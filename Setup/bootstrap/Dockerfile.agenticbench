@@ -1,0 +1,117 @@
+# Dockerfile.agenticbench
+#
+# Docker-backed sibling of the WSL "AgenticBench" distro (see
+# Setup/bootstrap/provision-agenticbench.sh and Setup/bootstrap/doctor-agenticbench.ps1).
+# This image is the credential/execution boundary for a semi-adversarial agent
+# under test: the harness hands this container a task and a workspace, and the
+# agent process running inside it must not be able to reach host secrets, the
+# Docker socket, or anything outside the one workspace directory it was given.
+#
+# Security posture (mirrors the WSL distro's provisioning contract exactly):
+#   - runs as an unprivileged, home-mode-0700 "agenticbench" user by default
+#     (never root at container-run time -- USER is set below and is the image
+#     default; the adapter only uses `docker exec -u root` transiently for the
+#     same reset/validate steps the WSL adapter performs as root, never to run
+#     the provider CLI itself);
+#   - the "sudo" binary is never installed and is asserted absent at build
+#     time, matching provision-agenticbench.sh's `apt-get purge -y sudo`;
+#   - no capabilities, privileged mode, or host bind mounts beyond the single
+#     per-run workspace directory are baked into the image -- those are
+#     properties of how the adapter invokes `docker run`/`docker exec`
+#     (see Evals/adapters/providers/invoke-agenticbench-docker.ps1), not of
+#     the image itself, and are proven with `docker inspect` in
+#     Setup/bootstrap/doctor-agenticbench-docker.ps1;
+#   - the Docker socket (/var/run/docker.sock) is never mounted into this
+#     image by any script in this repo -- doing so would be a container
+#     escape to the host and is treated as a hard security bug if ever added.
+#
+# Package set matches provision-agenticbench.sh's apt list.
+
+FROM debian:bookworm-slim
+
+ARG AGENTICBENCH_USER=agenticbench
+ENV DEBIAN_FRONTEND=noninteractive
+
+# --- Base packages (same list as the WSL distro's provisioning script) -----
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates curl git jq nodejs npm python3 python3-venv \
+        procps tar time util-linux \
+    && rm -rf /var/lib/apt/lists/*
+
+# --- Hard requirement: sudo must never be present in this image ------------
+# debian:bookworm-slim does not ship sudo, but we purge defensively (in case a
+# base-image update ever pulls it in transitively) and then assert its
+# absence so a future edit that reintroduces it fails the build loudly.
+RUN (apt-get purge -y sudo 2>/dev/null || true) \
+    && rm -f /usr/bin/sudo /usr/sbin/sudo \
+    && if [ -e /usr/bin/sudo ] || [ -e /usr/sbin/sudo ] || command -v sudo >/dev/null 2>&1; then \
+         echo "FATAL: sudo is present in the agenticbench image" >&2; exit 1; \
+       fi
+
+# --- Unprivileged benchmark user, matching the WSL side exactly ------------
+# Home mode 0700, no membership in sudo/adm/docker/disk/root, no login shell
+# surprises: same properties doctor-agenticbench.ps1 checks for the WSL user.
+RUN useradd --create-home --shell /bin/bash "${AGENTICBENCH_USER}" \
+    && chmod 0700 "/home/${AGENTICBENCH_USER}" \
+    && if id -nG "${AGENTICBENCH_USER}" | grep -Eq '(^| )(sudo|adm|docker|disk|root)( |$)'; then \
+         echo "FATAL: benchmark user belongs to a privileged group" >&2; exit 1; \
+       fi
+
+# Root-owned runtime scripts, installed the same way
+# Setup/bootstrap/sync-agenticbench-runtime.ps1 installs them into the WSL
+# distro: root-owned, mode 0755, under /opt/agenticbench/bin.
+RUN install -d -m 0755 /opt/agenticbench/bin /srv/agenticbench \
+    && install -d -m 0700 -o "${AGENTICBENCH_USER}" -g "${AGENTICBENCH_USER}" /srv/agenticbench/workspace \
+    && install -d -m 0700 -o "${AGENTICBENCH_USER}" -g "${AGENTICBENCH_USER}" "/home/${AGENTICBENCH_USER}/.agenticbench"
+
+COPY agenticbench-reset-workspace.sh agenticbench-run-provider.sh agenticbench-validate-workspace.sh /opt/agenticbench/bin/
+RUN chmod 0755 /opt/agenticbench/bin/*.sh && chown root:root /opt/agenticbench/bin/*.sh
+
+# Pre-create the credential-volume mount points owned by the benchmark user so
+# that when the two named, backend-exclusive Docker volumes
+# (agenticbench-codex-home / agenticbench-claude-home; see
+# doctor-agenticbench-docker.ps1 and invoke-agenticbench-docker.ps1) are first
+# mounted here, Docker seeds them from this (correctly-owned, empty) directory
+# instead of leaving them root-owned.
+RUN install -d -m 0700 -o "${AGENTICBENCH_USER}" -g "${AGENTICBENCH_USER}" \
+      "/home/${AGENTICBENCH_USER}/.codex" "/home/${AGENTICBENCH_USER}/.claude"
+
+# --- Compatibility shim for the reused shell scripts ------------------------
+# agenticbench-run-provider.sh / agenticbench-reset-workspace.sh /
+# agenticbench-validate-workspace.sh are shared, UNCHANGED, with the WSL
+# backend. They self-check `$WSL_DISTRO_NAME` purely as an "am I really
+# running inside the intended sandbox" identity gate, not because they need
+# real WSL. Setting it here to the same default the scripts already trust
+# ("AgenticBench") lets the identical scripts run unmodified in this
+# container; it grants no privilege and changes no security property.
+ENV WSL_DISTRO_NAME=AgenticBench \
+    AGENTICBENCH_DISTRO=AgenticBench \
+    AGENTICBENCH_USER=agenticbench \
+    HOME=/home/agenticbench \
+    PATH=/home/agenticbench/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# --- Install Codex CLI and Claude Code CLI for the agenticbench user --------
+# Same pattern as Setup/bootstrap/install-agenticbench-tools.sh /
+# sync-agenticbench-runtime.ps1: bootstrap a current Node via `n` under
+# $HOME/.local first (the Debian-packaged nodejs/npm pulled in above is only
+# used to run `n` itself), then npm-install both CLIs --prefix "$HOME/.local",
+# run as the unprivileged user, never as root.
+USER agenticbench
+WORKDIR /home/agenticbench
+RUN mkdir -p "$HOME/.local" \
+    && npm install --global --prefix "$HOME/.local" n \
+    && N_PREFIX="$HOME/.local" "$HOME/.local/bin/n" lts \
+    && export PATH="$HOME/.local/bin:$PATH" \
+    && codex_version="$(npm view @openai/codex dist-tags.latest)" \
+    && claude_version="$(npm view @anthropic-ai/claude-code dist-tags.latest)" \
+    && npm install --global --prefix "$HOME/.local" \
+         "@openai/codex@$codex_version" \
+         "@anthropic-ai/claude-code@$claude_version" \
+    && "$HOME/.local/bin/codex" --version \
+    && "$HOME/.local/bin/claude" --version
+
+# Never root at runtime.
+USER agenticbench
+WORKDIR /srv/agenticbench/workspace
+CMD ["/bin/bash"]

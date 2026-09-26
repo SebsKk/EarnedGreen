@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "run_id": "2026-09-20-154105",
+  "status": "pending",
+  "provider_spend_required": false,
+  "rationale": "This candidate proposes source-registry additions/updates and documentation-level observations only (see proposed-changes.md) -- no change to Runtime/stable behaviour, Router modules, or adaptive tooling is proposed for direct application. All eval cases below are static/review checks on the candidate's own artifacts, matching the zero-provider-spend pattern used by the 2026-07-30 run for its non-model-catalog buckets.",
+  "required_eval_arms": ["vanilla", "core", "core-router", "core-router-enforcement"],
+  "cases": [
+    {
+      "id": "EV-01",
+      "name": "Source patch applies and is reversible",
+      "kind": "static",
+      "blocking": true,
+      "method": "Dry-run source-registry.patch.json's 14 additions and 7 updates against Research/sources/registry.json; confirm every id is either genuinely new (adds) or already present (updates), and that a rollback restores the pre-patch file hash.",
+      "pass_criteria": "All entries apply cleanly; rollback reproduces the original registry.json hash."
+    },
+    {
+      "id": "EV-REJ",
+      "name": "Rejected and corrected claims stay out of any promoted text",
+      "kind": "static",
+      "blocking": true,
+      "method": "Grep proposed-changes.md and this report for the 4 rejected-claims.json ids and for the 3 'corrected' verdicts' original (uncorrected) wording (the fabricated 40%/55% statistic, the '4-constraint' number, the 'attention matrix' mechanism claim, the RAG-fallback/disclaimer-stripping/mistake-prevention-coach tips).",
+      "pass_criteria": "Zero occurrences of the rejected statistic/number/mechanism as fact; corrected claims only appear in their corrected form."
+    },
+    {
+      "id": "EV-CASE-CLAUDEMD",
+      "name": "CLAUDE.md length vs instruction-following on a fixture repo",
+      "kind": "empirical",
+      "blocking": false,
+      "method": "On a small fixture repo, run the same coding task twice: once with a concise, <=15-line CLAUDE.md containing only non-obvious rules (per prompt-habits-agentic-transfer-08/-11's 'include/exclude' table), and once with a bloated, >150-line CLAUDE.md padding the same rules with prose repository tours and self-evident advice. Compare rule-compliance (does the agent follow the buried rules?) and token/cost overhead across the vanilla/core/core-router/core-router-enforcement arms.",
+      "pass_criteria": "If accepted claims -02/-08/-11 are right, the concise file should show equal-or-better rule compliance at lower cost than the bloated file; a result where the bloated file wins would falsify a load-bearing claim in this candidate and must be reported, not suppressed."
+    },
+    {
+      "id": "EV-CASE-VERIFYLOOP",
+      "name": "Explicit verification criterion vs none, same task",
+      "kind": "empirical",
+      "blocking": false,
+      "method": "Give the same coding task with (a) a prompt containing no runnable check ('implement X') and (b) a prompt containing an explicit pass/fail check per prompt-habits-agentic-transfer-10 ('implement X; write/run these N tests; iterate until they pass'). Measure whether the harness declares the task done correctly on the first pass, how many rounds of user correction each needs, and final correctness against a held-out check.",
+      "pass_criteria": "Corroborates -10/-15/reddit-lane-16 if (b) shows fewer false-done reports and/or higher measured correctness than (a); this is the run's single most load-bearing synthesis claim and should be the first thing a future eval targets."
+    },
+    {
+      "id": "EV-VS",
+      "name": "Version-sensitive claim spot re-check at promotion",
+      "kind": "review",
+      "blocking": true,
+      "method": "At promotion time, re-open the cited tier-1 doc URL for a random sample of at least 8 of the 15 version_sensitive:true claims in claims.json (docs pages and API pages move fastest) and confirm the quoted text still matches.",
+      "pass_criteria": ">=7/8 still supported; any miss blocks that specific claim (not the whole bucket) pending re-verification."
+    },
+    {
+      "id": "EV-PROVENANCE",
+      "name": "Reddit-lane provenance honesty",
+      "kind": "static",
+      "blocking": true,
+      "method": "Confirm reddit-lane-00 and the report's method section both state plainly that the triggering Reddit post was supplied by the user via chat paste, not fetched by this session, and that no reddit-lane claim's sources array cites a working, independently-fetched Reddit URL as if it were directly retrieved.",
+      "pass_criteria": "No reddit-lane claim implies an automated Reddit fetch succeeded."
+    },
+    {
+      "id": "EV-RPT",
+      "name": "Report source integrity + PDF URI annotations",
+      "kind": "static",
+      "blocking": false,
+      "method": "Every Sources-appendix entry in report.md corresponds to a source cited in claims.json, rejected-claims.json, or source-registry.patch.json; render report.pdf via .automation/md_to_pdf.py and grep the PDF bytes for '/URI' to confirm clickable link annotations were embedded.",
+      "pass_criteria": "No orphan sources; PDF byte scan finds at least one '/URI' occurrence per external link, or an explicit note naming which renderer limitation, if any, prevented it."
+    }
+  ]
+}

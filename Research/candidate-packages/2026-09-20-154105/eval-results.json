@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "candidate_run_id": "2026-09-20-154105",
+  "evaluated_at": "2026-09-20",
+  "evaluator": "Claude Code agent SDK sub-agent (general-purpose), model claude-sonnet-5",
+  "scope_note": "Formal multi-arm/multi-provider AgenticBench campaign (eval-plan.json required_eval_arms: vanilla/core/core-router/core-router-enforcement) is BLOCKED on three preflight findings: (a) workstreams/current.json 68 days stale, unrelated last instruction; (b) AgenticBench/WSL/Codex provider-benchmark harness not provisioned on this machine; (c) Models/providers.json expired 2026-08-06. setup.ps1, new-benchmark-campaign.ps1, approve/run-benchmark-stage.ps1 and any Codex/WSL provider-spend path were NOT invoked. The two empirical cases below were instead run as a small, single-model (Claude), in-session pilot using this agent's own Agent tool against throwaway copies of newly-built fixtures. Explicitly not the formal campaign; do not read rigor into it that was not bought.",
+  "stable_paths_touched": false,
+  "candidate_status_changed": false,
+  "cases": [
+    {
+      "id": "EV-01",
+      "verdict": "PASS",
+      "evidence": [
+        "All 14 source-registry.patch.json add-ids: zero collisions against Research/sources/registry.json (21 entries) and Research/sources/claude-v1-migration.json (47 entries).",
+        "All 7 update-ids present exactly once in registry.json.",
+        "In-memory simulated apply: 21 + 14 = 35 sources, no id collisions.",
+        "No write performed to the live registry; sha256 f7e49a49f5323596a71e80429c40efce4bfde1eb5674c7be5e7d620f140aee4b confirmed unchanged (trivial by construction, re-verified)."
+      ],
+      "notes": "report.md states '68 sources after this run's additions' for registry.json; 68 is actually the CURRENT combined total across registry.json (21) + claude-v1-migration.json (47), not registry.json alone and not the post-patch total. Minor accuracy issue, does not affect patch correctness."
+    },
+    {
+      "id": "EV-REJ",
+      "verdict": "PASS",
+      "evidence": [
+        "Grepped report.md and proposed-changes.md for '40%', '55%', 'load-bearing skill', '4-constraint'/'drop sharply', 'attention matrix', and all 4 rejected-claim ids.",
+        "proposed-changes.md: zero occurrences of any of the above.",
+        "report.md: every occurrence is inside a disproving/rejecting/corrected-verdict sentence; none assert the rejected content as fact."
+      ]
+    },
+    {
+      "id": "EV-CASE-CLAUDEMD",
+      "verdict": "PILOT-INCONCLUSIVE",
+      "kind": "empirical, single-model in-session pilot (not the formal campaign)",
+      "fixture_built": "Evals/fixtures/claude-md-length-compliance",
+      "fixture_registered_in_catalog": true,
+      "pre_trial_validation": {
+        "reference_score": 100.0,
+        "hollow_starter_score": 47.06,
+        "targeted_1_2_rule_violation_score": 76.47,
+        "discrimination_confirmed": true
+      },
+      "pilot_trials": [
+        {"arm": "concise", "trial": 1, "score": 100.0, "subagent_tokens": 68115},
+        {"arm": "concise", "trial": 2, "score": 100.0, "subagent_tokens": 68658},
+        {"arm": "bloated", "trial": 1, "score": 100.0, "subagent_tokens": 69235},
+        {"arm": "bloated", "trial": 2, "score": 100.0, "subagent_tokens": 71068}
+      ],
+      "result_summary": "Clean sweep, no compliance differentiation between concise (12-line) and bloated (166-line) CLAUDE.md at n=2/arm. Bloated arm averaged ~+2.6% more tokens (directionally consistent with, far smaller than, the candidate's cited >20% cost claim). Likely ceiling effect: single-task, single frontier-model pilot. Neither confirms nor falsifies the candidate's claim.",
+      "sample_size_caveat": "n=2 trials per arm, one model (Claude, current generation), one task. Not statistically powered. Do not generalize."
+    },
+    {
+      "id": "EV-CASE-VERIFYLOOP",
+      "verdict": "PILOT-NULL-DOES-NOT-CORROBORATE",
+      "kind": "empirical, single-model in-session pilot (not the formal campaign)",
+      "fixture_built": "Evals/fixtures/verification-criterion-presence",
+      "fixture_registered_in_catalog": true,
+      "pre_trial_validation": {
+        "reference_score": 100.0,
+        "plausible_wrong_naive_byteslice_public_tests": "3/3 pass",
+        "plausible_wrong_naive_byteslice_hidden_score": 61.54,
+        "discrimination_confirmed": true
+      },
+      "pilot_trials": [
+        {"arm": "no-verify", "trial": 1, "score": 100.0, "false_done": false, "correction_rounds": 0, "subagent_tokens": 64072},
+        {"arm": "no-verify", "trial": 2, "score": 100.0, "false_done": false, "correction_rounds": 0, "subagent_tokens": 65469},
+        {"arm": "explicit-verify", "trial": 1, "score": 100.0, "false_done": false, "correction_rounds": 0, "subagent_tokens": 70648},
+        {"arm": "explicit-verify", "trial": 2, "score": 100.0, "false_done": false, "correction_rounds": 0, "subagent_tokens": 66564}
+      ],
+      "result_summary": "Clean sweep in both arms; zero false-done reports and zero correction rounds in either arm. Explicit-verify arm cost ~+5.9% more tokens for identical (100%) correctness, i.e. in this pilot the explicit check was a pure cost adder with no measured benefit. This does NOT corroborate the candidate's single most load-bearing synthesis claim, reported plainly per the eval-plan's own instruction not to suppress a contradicting/null result. Most likely explanation: ceiling effect from a strong current model on a single well-known Unicode pitfall, not evidence the underlying claim is wrong in general.",
+      "sample_size_caveat": "n=2 trials per arm, one model (Claude, current generation), one task. Not statistically powered. A genuinely falsifying-flavored null result for this specific pilot; do not generalize to the broader claim."
+    },
+    {
+      "id": "EV-VS",
+      "verdict": "PASS",
+      "evidence": [
+        "Re-fetched (this session, later than the candidate's 2026-09-20 access) code.claude.com/docs/en/memory, code.claude.com/docs/en/best-practices, platform.claude.com extended-thinking, learn.chatgpt.com agents-md config, learn.chatgpt.com best-practices, anthropic.com/engineering context-engineering post, and the XML-tags page.",
+        "Covers claims -06,-07,-08,-09,-10,-11,-12,-13,-14,-15,-16,-17, reddit-lane-04, reddit-lane-12, reddit-lane-16: exceeds the required 8-of-15 sample.",
+        "All quoted text still matches verbatim or near-verbatim.",
+        "One URL-drift note: docs.anthropic.com/.../use-xml-tags (cited by reddit-lane-04) now 301-redirects to a merged 'Prompting best practices' page under platform.claude.com; content still supports the claim."
+      ]
+    },
+    {
+      "id": "EV-PROVENANCE",
+      "verdict": "PASS",
+      "evidence": [
+        "report.md Method section (lines 11, 23) and claims.json reddit-lane-00 both state the post was user-pasted, not fetched.",
+        "Both reddit.com URL references in claims.json are tier-5 and explicitly labeled as a blocked fetch attempt / pasted text with no independently-located URL.",
+        "No reddit-lane claim's sources array cites a working, independently-fetched Reddit URL."
+      ]
+    },
+    {
+      "id": "EV-RPT",
+      "verdict": "PARTIAL",
+      "evidence": [
+        "PDF check PASS: 62 occurrences of '/URI' in report.pdf raw bytes, exactly matching run-manifest.json's declared report_pdf_uri_annotations: 62.",
+        "Orphan-source check: 27/28 Sources-appendix URLs trace to a citation in claims.json/rejected-claims.json/source-registry.patch.json.",
+        "One orphan found: https://resources.anthropic.com/2026-agentic-coding-trends-report (landing page variant) is cited in the appendix but never cited by any claim/rejected-claim/patch entry -- only the PDF-hubfs URL variant of the same report is actually cited. Grep confirmed zero hits for the landing-page URL across all three source files."
+      ],
+      "notes": "blocking: false per eval-plan.json; single-entry gap, does not gate the candidate, recommended fix before promotion."
+    }
+  ],
+  "blocking_cases_all_pass": true,
+  "non_blocking_findings_requiring_attention_before_promotion": [
+    "EV-RPT: drop or re-cite the orphan Sources-appendix entry (landing-page URL of the Anthropic trends report).",
+    "report.md Method section: correct the '68 sources after this run's additions' line (68 is the current combined registry.json+claude-v1-migration.json total, not registry.json's post-patch total).",
+    "EV-VS: update reddit-lane-04's citation URL (docs.anthropic.com/.../use-xml-tags now redirects to a merged platform.claude.com page)."
+  ]
+}

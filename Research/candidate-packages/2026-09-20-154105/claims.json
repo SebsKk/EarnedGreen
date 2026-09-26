@@ -1,0 +1,505 @@
+[
+  {
+    "id": "prompt-habits-agentic-transfer-01",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "Reddit remains blocked to this session's automated tooling: a direct WebFetch of https://www.reddit.com/r/PromptEngineering/ returned the tool error 'Claude Code is unable to fetch from www.reddit.com', and WebSearch queries for the exact post title ('16 prompt engineering habits...') returned zero reddit.com results despite several phrasings. This reconfirms the 2026-07-30 candidate's finding (report.md, Community signal / reddit-lane section) that this discovery lane cannot fetch Reddit threads directly.",
+    "applicability": "Claude Code WebFetch/WebSearch tools, checked 2026-09-20",
+    "version_sensitive": true,
+    "candidate_guidance": "Keep documenting the Reddit block as a standing tool limitation each time a run needs Reddit content; do not silently work around it or fabricate thread contents. When a user pastes Reddit content directly (as happened mid-run here), treat the pasted text as user-supplied tier-5 data with no independent fetch, not as something this session verified access to.",
+    "sources": [
+      { "title": "reddit.com r/PromptEngineering (fetch attempt, blocked)", "url": "https://www.reddit.com/r/PromptEngineering/", "tier": 5, "accessed_at": "2026-09-20" },
+      { "title": "2026-07-30 weekly-research candidate report.md (prior confirmation of the same block)", "url": "Research/candidate-packages/2026-07-30-weekly-research/report.md", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Directly reproduced today: WebFetch returned an explicit tool-level refusal (not a network error or 403 from Reddit itself), and two independent WebSearch phrasings surfaced zero reddit.com hits for a title that does exist (per the user's later paste). This is a tool-access fact, not a claim about Reddit's content, so it is not weakened by not knowing the post's contents.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-02",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "Per arXiv 2602.11988 ('Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?', Gloaguen et al., submitted Feb 2026, revised Jun 2026), providing repository-level context files (AGENTS.md/CLAUDE.md-style) to coding agents does not generally improve task success rates on SWE-bench-style and developer-committed-file tasks, while increasing inference cost by over 20% on average; the null result holds across different LLMs, different coding agents, and both LLM-generated and developer-committed context files.",
+    "applicability": "SWE-bench-derived and developer-committed-context-file tasks, coding agents, as evaluated in the paper (accessed 2026-09-20, v2)",
+    "version_sensitive": false,
+    "candidate_guidance": "This is the strongest single tier-2 grounding for the run's central question: the classic 'give it more context/instructions up front' habit does not transfer cleanly to agentic coding harnesses as a blanket rule -- it must be paired with the paper's own qualifier (below) about which parts of a context file actually help.",
+    "sources": [
+      { "title": "Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents? (arXiv:2602.11988)", "url": "https://arxiv.org/abs/2602.11988", "tier": 2, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Fetched the abstract page directly and quoted it verbatim; the statement above is a close paraphrase of the abstract's own summary sentence ('providing context files does not generally improve task success rates... while increasing inference cost by over 20% on average. This observation holds across different LLMs, coding agents, and for both LLM-generated and developer-committed context files.'). Directly supports the exact statement; already on the source registry as 'active' and listed as due for recheck in this run's source-registry-snapshot.json.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-03",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "The same paper (arXiv 2602.11988) qualifies the null result: instructions inside a context file ARE well followed by coding agents, but generic repository overviews -- despite being popular and recommended by model providers -- are not helpful. The paper's own conclusion is that context files remain useful for specifying non-standard coding practices, and any attempt to use them to improve performance should be rigorously evaluated before deployment.",
+    "applicability": "Same paper/scope as prompt-habits-agentic-transfer-02",
+    "version_sensitive": false,
+    "candidate_guidance": "Refines '02': the actionable takeaway is not 'CLAUDE.md/AGENTS.md is useless' but 'write specific non-standard rules, skip prose repository tours' -- which is exactly what Claude Code's own memory docs independently tell authors to do (see -08 and -11).",
+    "sources": [
+      { "title": "Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents? (arXiv:2602.11988)", "url": "https://arxiv.org/abs/2602.11988", "tier": 2, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Quoted verbatim from the same fetched abstract; the instructions-vs-overviews distinction and the closing 'rigorously evaluated before deployment' sentence are both present in the abstract text captured this run, not inferred from a secondary summary.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-04",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "Per arXiv 2606.20512 ('Probe-and-Refine Tuning of Repository Guidance for Coding Agents'), on SWE-bench Verified with Qwen3.5-35B-A3B at 200 steps across four trials, probe-and-refine-tuned repository guidance achieves 33.0% mean resolve rate vs. 28.3% for a static knowledge base vs. 25.5% unguided (p<0.001 for both contrasts). The improvement is attributed to coverage, not precision: refined guidance produces evaluable patches for 14.5 percentage points more instances, while per-patch precision stays statistically flat at about 59% -- i.e. better guidance helps the agent reach the right file, not write a better fix once there.",
+    "applicability": "SWE-bench Verified, Qwen3.5-35B-A3B, as measured in the paper (accessed 2026-09-20)",
+    "version_sensitive": false,
+    "candidate_guidance": "Important nuance for the synthesis: iteratively-tuned instruction files can beat both a static file and no file, but the mechanism is 'helps the agent find the right place to work', which is a context/retrieval effect, not a reasoning-quality effect -- it does not contradict -02's null on naive static files, it shows what makes the difference (iteration against real probes, not prose authored once).",
+    "sources": [
+      { "title": "Probe-and-Refine Tuning of Repository Guidance for Coding Agents (arXiv:2606.20512)", "url": "https://arxiv.org/abs/2606.20512", "tier": 2, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Numbers and the coverage-vs-precision framing were pulled directly from the abstract/summary fetched this run and cross-checked against two independent search snippets (arxiv abstract page and a third-party paper-note site) that reproduce the same 33.0/28.3/25.5 figures and 14.5pp/59% figures verbatim -- no discrepancy found between sources.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-05",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "Per arXiv 2602.05892 (ContextBench, 1,136 issue-resolution tasks across 66 repositories and 8 languages, four frontier LLMs, five coding agents), sophisticated agent scaffolding yields only marginal gains in context retrieval; LLMs consistently favor recall over precision (retrieving more than needed); and a substantial gap exists between context explored and context actually utilized when resolving an issue.",
+    "applicability": "ContextBench task suite, as evaluated in the paper (accessed 2026-09-20, v3)",
+    "version_sensitive": false,
+    "candidate_guidance": "Directly relevant to the 'be thorough / give it everything' style of prompt-habit: dumping more retrieved context at an agent is not the lever ContextBench finds moving; the lever is what fraction of retrieved context is actually used, which scaffolding alone does not fix.",
+    "sources": [
+      { "title": "ContextBench: A Benchmark for Context Retrieval in Coding Agents (arXiv:2602.05892)", "url": "https://arxiv.org/abs/2602.05892", "tier": 2, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Quoted phrasing ('sophisticated agent scaffolding yields only marginal gains', 'favor recall over precision', 'substantial gaps exist between explored and utilized context') matches the fetched abstract text closely enough to be treated as a direct citation, not a paraphrase drift.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-06",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "Anthropic's official engineering post 'Effective context engineering for AI agents' (anthropic.com/engineering) frames prompt engineering as 'methods for writing and organizing LLM instructions for optimal outcomes' -- a discrete, single-turn framing -- and positions context engineering as the broader, continuous discipline of curating the full token budget (instructions, tool results, memory, retrieved data) across an agent's iterative loop. The stated core principle is to find 'the smallest possible set of high-signal tokens that maximize the likelihood of some desired outcome.'",
+    "applicability": "Anthropic Engineering blog, live as of 2026-09-20",
+    "version_sensitive": true,
+    "candidate_guidance": "This is the vendor's own name for exactly the phenomenon this run investigates: classic prompt-engineering habits are framed by Anthropic itself as a subset of a larger, loop-aware discipline, not as directly portable techniques.",
+    "sources": [
+      { "title": "Effective context engineering for AI agents (Anthropic Engineering)", "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Fetched directly from anthropic.com; the definitional quotes ('the set of strategies for curating and maintaining the optimal set of tokens...', 'smallest possible set of high-signal tokens') were returned verbatim by the fetch, not inferred.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-07",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "The same Anthropic post reframes the classic 'give examples' habit for agent system prompts: rather than an exhaustive catalog of edge cases, it recommends 'a set of diverse, canonical examples' -- describing examples as doing the work of 'a picture worth a thousand words' for calibrating expected behavior, and separately recommends calibrating system-prompt specificity to the 'right altitude': specific enough to guide behavior, not so rigid it becomes brittle.",
+    "applicability": "Anthropic Engineering blog, live as of 2026-09-20",
+    "version_sensitive": true,
+    "candidate_guidance": "'Give examples' transfers, but the shape changes: few diverse canonical examples in a persistent system/agent prompt, not many exhaustive one-off examples in a single chat turn.",
+    "sources": [
+      { "title": "Effective context engineering for AI agents (Anthropic Engineering)", "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Same fetch as -06; the 'right altitude' and 'pictures worth a thousand words' / 'diverse, canonical examples' phrasing were returned directly from the page content.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-08",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "Claude Code's official memory docs (code.claude.com/docs/en/memory) state that CLAUDE.md and AGENTS.md files, and auto memory, are both loaded as context that 'Claude treats... as context, not enforced configuration'; to block an action regardless of what Claude decides, the docs direct authors to a PreToolUse hook instead. The same page states 'the more specific and concise your instructions, the more consistently Claude follows them.'",
+    "applicability": "Claude Code, docs live as of 2026-09-20",
+    "version_sensitive": true,
+    "candidate_guidance": "'Be specific' transfers, but with an explicit conciseness pairing absent from one-shot chat-prompting advice: in an always-loaded persistent file, length itself degrades compliance, so specificity must be bought with fewer, sharper rules, not more words. Hard requirements belong in hooks, not prose, a distinction one-shot prompting has no analogue for.",
+    "sources": [
+      { "title": "How Claude remembers your project (Claude Code docs: Memory)", "url": "https://code.claude.com/docs/en/memory", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Directly fetched; the 'context, not enforced configuration' and 'PreToolUse hook' sentences and the specific/concise sentence were returned verbatim in the fetch preview.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-09",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "Claude Code's official best-practices docs (code.claude.com/docs/en/best-practices) reframe 'be specific' as a table of concrete moves: scope the task to a file/scenario/testing preference, point Claude to the source that can answer a question (e.g. 'look through X's git history'), reference existing code patterns by name and let Claude generalize from them, and describe a bug as symptom + likely location + what 'fixed' looks like -- explicitly contrasted against vaguer one-line requests as the 'before' column in each example.",
+    "applicability": "Claude Code, docs live as of 2026-09-20",
+    "version_sensitive": true,
+    "candidate_guidance": "The generic 'be specific' listicle tip is real but underspecified for agentic coding: specificity here means naming files/patterns/success-criteria the agent can act on and check itself against, not simply adding adjectives to a request.",
+    "sources": [
+      { "title": "Best practices for Claude Code (Claude Code docs)", "url": "https://code.claude.com/docs/en/best-practices", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Full page fetched and quoted at length this run ('Provide specific context in your prompts' section, before/after table); statement is a direct paraphrase of that section's four table rows.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-10",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "The same Claude Code best-practices docs open with 'Give Claude a way to verify its work' as the single most emphasized pattern: give the agent something that returns pass/fail (tests, a build, a linter, a screenshot diff) so it can iterate against that signal itself instead of stopping when the work merely 'looks done'; the docs explicitly name 'you become the verification loop' as the failure mode of not doing this, and offer four escalating enforcement mechanisms (in-prompt, /goal condition, Stop hook, second-opinion subagent).",
+    "applicability": "Claude Code, docs live as of 2026-09-20",
+    "version_sensitive": true,
+    "candidate_guidance": "This is the sharpest reframing found in this run: classic single-shot habits like 'specify output format' or 'ask it to double-check its work' are subsumed by a stronger, agentic-loop-specific requirement -- an externally checkable pass/fail signal the harness can run in a loop -- that has no equivalent in one-shot chat prompting.",
+    "sources": [
+      { "title": "Best practices for Claude Code (Claude Code docs)", "url": "https://code.claude.com/docs/en/best-practices", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Directly quoted from the fetched page ('Give Claude a way to verify its work' is the guide's first and most heavily elaborated section, including the four-tier escalation list and the before/after table).",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-11",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "The same docs name 'the over-specified CLAUDE.md' as a common failure pattern: 'if your CLAUDE.md is too long, Claude ignores half of it because important rules get lost in the noise', with the explicit fix 'ruthlessly prune.' A separate line states 'Bloated CLAUDE.md files cause Claude to ignore your actual instructions!'",
+    "applicability": "Claude Code, docs live as of 2026-09-20",
+    "version_sensitive": true,
+    "candidate_guidance": "First-party, mechanism-independent corroboration of -02/-03's academic cost-without-benefit finding: two different measurement methods (an academic benchmark measuring task success/cost, and a vendor's own product-guidance page describing an attention/instruction-following failure mode) converge on the same practical rule -- keep instruction files short and prune aggressively -- via different reasoning, so treat this as converging evidence, not independent replication of the same study.",
+    "sources": [
+      { "title": "Best practices for Claude Code (Claude Code docs)", "url": "https://code.claude.com/docs/en/best-practices", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Verbatim quotes captured directly from the fetched page's 'Avoid common failure patterns' and 'Write an effective CLAUDE.md' sections.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-12",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "The same docs' worked subagent example defines a persona directly in a persistent, checked-in file ('.claude/agents/security-reviewer.md': 'You are a senior security engineer. Review code for: ...'), invoked by name ('Use a subagent to review this code for security issues') rather than restated per message. Role/persona framing therefore persists in agentic coding harnesses, but relocates from an ephemeral chat-turn instruction into a reusable, named subagent or skill definition.",
+    "applicability": "Claude Code subagents feature, docs live as of 2026-09-20",
+    "version_sensitive": true,
+    "candidate_guidance": "'Role prompting' does not disappear, it changes location and lifetime: from a line inside a single message to a versioned, git-tracked agent/skill definition that is invoked rather than re-typed. Whether the persona itself improves output quality is a separate, contested question (see -19).",
+    "sources": [
+      { "title": "Best practices for Claude Code (Claude Code docs)", "url": "https://code.claude.com/docs/en/best-practices", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "The exact subagent markdown example ('security-reviewer.md', 'You are a senior security engineer...') was returned verbatim by the fetch under 'Create custom subagents'.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-13",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "The same docs recommend, under 'Correcting over and over': after two failed in-conversation corrections on the same issue, run /clear and write a better initial prompt incorporating what was learned, stating 'a clean session with a better prompt almost always outperforms a long session with accumulated corrections.' A separate 'Manage context aggressively' section recommends /clear between unrelated tasks generally.",
+    "applicability": "Claude Code, docs live as of 2026-09-20",
+    "version_sensitive": true,
+    "candidate_guidance": "'Iterative refinement' as a chat-prompting habit (keep refining within the same thread) is explicitly inverted for agentic sessions past a small correction count: the recommended move is to abandon the polluted context and restart with a sharper prompt, not to keep iterating in place.",
+    "sources": [
+      { "title": "Best practices for Claude Code (Claude Code docs)", "url": "https://code.claude.com/docs/en/best-practices", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Quoted verbatim from the fetched page's 'Avoid common failure patterns' and 'Manage your session' sections.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-14",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "OpenAI's Codex/ChatGPT developer docs (learn.chatgpt.com) describe AGENTS.md discovery and inclusion as mechanically bounded: in each directory along the path, Codex checks for AGENTS.override.md, then AGENTS.md, then configured fallback filenames, includes at most one file per directory, concatenates root-down with closer files overriding earlier guidance, and stops adding files once the combined size reaches project_doc_max_bytes (32 KiB by default).",
+    "applicability": "OpenAI Codex CLI configuration, docs live as of 2026-09-20",
+    "version_sensitive": true,
+    "candidate_guidance": "Mechanical detail relevant to 'more instructions is better': Codex enforces a hard byte cap and a strict override hierarchy on guidance files, an architectural constraint with no analogue in single-message chat prompting, where there is no equivalent persistent, size-capped, directory-scoped instruction layer.",
+    "sources": [
+      { "title": "Custom instructions with AGENTS.md (ChatGPT/Codex developer docs)", "url": "https://learn.chatgpt.com/docs/agent-configuration/agents-md", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Search-fetched summary reproduced the specific mechanics (override/fallback order, one-file-per-directory, root-down concatenation, 32 KiB default cap) in enough procedural detail that this reads as a direct paraphrase of the docs' own configuration-reference text, not a generic restatement; a second query independently returned the same 32 KiB / project_doc_max_bytes figure.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-15",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "OpenAI's Codex best-practices guide (learn.chatgpt.com/guides/best-practices) states 'A short, accurate AGENTS.md is more useful than a long file full of vague rules,' and frames a good task prompt as four elements: Goal (the outcome wanted, not the method), Context (which files/folders/docs/examples/errors matter), Constraints (standards/architecture/safety/conventions to follow), and 'Done when' (an explicit completion/verification criterion, e.g. tests passing or a bug no longer reproducing).",
+    "applicability": "OpenAI Codex, docs live as of 2026-09-20",
+    "version_sensitive": true,
+    "candidate_guidance": "Cross-vendor convergence with -10/-11: OpenAI's own guidance names conciseness over length for durable instruction files (same rule as Claude Code's CLAUDE.md guidance, independently authored) and bakes a verification criterion ('Done when') into the mandatory structure of every task prompt, mirroring Claude Code's verification-loop emphasis. Treat as two vendors converging on the same practice, not as one confirming the other's data.",
+    "sources": [
+      { "title": "Prompting elements and AGENTS.md guidance (Codex/ChatGPT developer best practices)", "url": "https://learn.chatgpt.com/guides/best-practices", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Fetched directly; both the 'short, accurate AGENTS.md...' quote and the four labeled elements (Goal/Context/Constraints/Done when) were returned verbatim from the live page.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-16",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "Anthropic's current Claude API docs (platform.claude.com/docs/en/build-with-claude/extended-thinking, extended-thinking migration guidance, accessed 2026-09-20) show that reasoning depth is now controlled through an API/config parameter -- manual thinking budget_tokens on older models, or adaptive thinking plus an 'effort' setting on newer ones (Claude Opus 4.7 and later reject the manual 'enabled' mode outright) -- rather than through prompt text.",
+    "applicability": "Claude API (underlying Claude Code), docs live as of 2026-09-20",
+    "version_sensitive": true,
+    "candidate_guidance": "The classic 'tell it to think step by step' habit has a real successor in agentic harnesses, but it is a harness/API configuration knob (thinking mode + effort level), not a sentence added to the prompt; for coding-agent tasks the operative choice is which effort/thinking setting a session or subagent runs at, not whether the prompt contains 'think step by step.'",
+    "sources": [
+      { "title": "Extended thinking (Claude API docs)", "url": "https://platform.claude.com/docs/en/build-with-claude/extended-thinking", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "medium",
+    "reason": "Fetched the full live page; the deprecation/model-gating details (4.6 deprecated, 4.7+ reject it, migrate to adaptive thinking + effort) were returned verbatim. Confidence is medium rather than high because this describes the raw Messages API surface, and this run did not separately confirm exactly how Claude Code's own CLI exposes/maps this same knob to end users (e.g. via --effort or a settings key) -- that mapping is named as an open question below rather than asserted.",
+    "expires_at": "2026-10-04"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-17",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "Claude Code's non-interactive mode docs, quoted in the fetched best-practices page, show that structured output ('respond in JSON', 'use this schema') is requested via a CLI flag (--output-format json or stream-json) rather than prompt text asking the model to format its own reply; the plain-text, json, and stream-json formats are documented harness-level output modes.",
+    "applicability": "Claude Code CLI (claude -p), docs live as of 2026-09-20",
+    "version_sensitive": true,
+    "candidate_guidance": "This is the clearest case in this run of a classic one-shot habit ('specify the output format') not surviving in any prompt-engineering form: for machine-readable output in an agentic CLI, the mechanism is a harness flag, and asking the model in prose to emit JSON is neither necessary nor the documented path.",
+    "sources": [
+      { "title": "Best practices for Claude Code (Claude Code docs, 'Run non-interactive mode' section)", "url": "https://code.claude.com/docs/en/best-practices", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Quoted verbatim from the same full-page fetch used for -09/-10/-11/-13/-17: the exact commands (claude -p, --output-format json/stream-json) and format descriptions appear directly in 'Run non-interactive mode.'",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-18",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "Practitioner Simon Willison's 2026 'Agentic Engineering Patterns' work (per search-indexed summaries of simonwillison.net and a February 2026 Pragmatic Summit talk) centers red-green test-driven development as a primary practice for coding agents, on the reasoning that agents absorb the tedium of writing failing tests first and tests are 'effectively free.'",
+    "applicability": "Independent practitioner commentary, tier-5 source per this repo's registry, as of 2026-09-20",
+    "version_sensitive": false,
+    "candidate_guidance": "Use only as corroboration, never as the base for a claim: this is a tier-5 practitioner-watchlist lead (this run did not fetch simonwillison.net's primary post directly, only search-engine summaries of it and of secondary coverage). It is cited here solely because it independently points at the same 'give it a runnable check' pattern already grounded at tier 1 in -10/-15, from a source with no vendor incentive to say so.",
+    "sources": [
+      { "title": "Simon Willison - AI and tooling notes (registry entry: simon-willison)", "url": "https://simonwillison.net/tags/ai/", "tier": 5, "accessed_at": "2026-09-20" },
+      { "title": "Writing about Agentic Engineering Patterns (search-indexed summary)", "url": "https://simonwillison.net/2026/Feb/23/agentic-engineering-patterns/", "tier": 5, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "low",
+    "reason": "Not independently fetched this run (search-summary only); kept as a corroborating lead per the research brief's rule that tier 4-5 sources generate leads and must be corroborated to tier 1-2 to inform guidance -- the tier-1 corroboration is -10/-15, not this entry, and this entry alone should not move any repo guidance.",
+    "expires_at": "2026-09-27"
+  },
+  {
+    "id": "prompt-habits-agentic-transfer-19",
+    "bucket": "prompt-habits-agentic-transfer",
+    "statement": "Sourcegraph's engineering blog ('Context Engineering: A Practical Guide for AI Agents', sourcegraph.com/blog/context-engineering) states: 'We've seen agents perform worse with a 100K-token codebase summary than with a 5K-token targeted retrieval on the same task.' The post does not name the specific task, benchmark, or measured scores -- the comparison is presented qualitatively, not as a controlled experiment.",
+    "applicability": "Sourcegraph production engineering blog, as of 2026-09-20",
+    "version_sensitive": false,
+    "candidate_guidance": "Treat as a tier-3 vendor anecdote consistent with, but not independent proof of, ContextBench's more rigorous finding (-05) that more retrieved/summarized context is not automatically better; do not cite it with implied precision it does not have (no numbers, no named benchmark).",
+    "sources": [
+      { "title": "Context Engineering: A Practical Guide for AI Agents (Sourcegraph blog)", "url": "https://sourcegraph.com/blog/context-engineering", "tier": 3, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "medium",
+    "reason": "Fetched the specific page and quote directly; verdict is 'confirmed' only for the fact that Sourcegraph published this qualitative claim, not for the underlying quantitative comparison, which the post itself does not substantiate with numbers -- flagged explicitly rather than upgraded to look like a measured benchmark result.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "reddit-lane-00",
+    "bucket": "reddit-lane",
+    "statement": "Data provenance note: this candidate could NOT fetch the triggering Reddit post itself (r/PromptEngineering, title '16 prompt engineering habits that hold up in production (and why most advice breaks after 10 turns)', u/Suunsjs) -- Reddit remained blocked to this session's WebFetch/WebSearch (see prompt-habits-agentic-transfer-01). Mid-run, the user pasted the post's full text directly into chat. The 16 items below are drawn from that user-pasted text, cited as a tier-5 practitioner/social source with no independently-verified URL, not as content this session fetched itself.",
+    "applicability": "This candidate run only, 2026-09-20",
+    "version_sensitive": false,
+    "candidate_guidance": "Any future run touching this same post must not claim to have fetched it from reddit.com; cite it as user-supplied text, exactly as this entry does, unless Reddit access is unblocked.",
+    "sources": [
+      { "title": "r/PromptEngineering post text (pasted by user via chat, u/Suunsjs; exact post URL not independently located)", "url": "https://www.reddit.com/r/PromptEngineering/", "tier": 5, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "This is a provenance statement about this run's own evidence chain, not a technical claim -- verified true by construction (the paste is present in this session's transcript; no fetch tool call against reddit.com in this session ever returned content).",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "reddit-lane-01",
+    "bucket": "reddit-lane",
+    "statement": "Post item 1 ('Empty personas do not fix bad logic'): claims assigning a generic expert persona ('You are a world-class principal architect') changes stylistic tone but not underlying logical correctness, and recommends replacing generic personas with concrete operational rules.",
+    "applicability": "General LLM prompting, reasoning/coding tasks",
+    "version_sensitive": false,
+    "candidate_guidance": "Corroborated by peer-reviewed literature: cite instead of the Reddit post when writing any repo guidance on persona prompting. Consistent with prompt-habits-agentic-transfer-12's finding that Claude Code's own worked examples pair a persona with an explicit behavioral checklist rather than relying on the persona alone.",
+    "sources": [
+      { "title": "When 'A Helpful Assistant' Is Not Really Helpful: Personas in System Prompts Do Not Improve Performances of Large Language Models (ACL Anthology, Findings of EMNLP 2024)", "url": "https://aclanthology.org/2024.findings-emnlp.888/", "tier": 2, "accessed_at": "2026-09-20" },
+      { "title": "When Does Persona Prompting Actually Help? A Retrieval and Metric Analysis of Expert Role Injection in LLMs (arXiv:2605.29420)", "url": "https://arxiv.org/abs/2605.29420", "tier": 2, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "medium",
+    "reason": "Independent second look: multiple peer-reviewed/arXiv sources converge that persona prompting reliably shifts style/alignment-type behavior but does not reliably improve, and can degrade, accuracy on reasoning/coding/knowledge tasks -- directly supporting the post's claim. Confidence is medium rather than high because the underlying literature reports a nuanced, task-dependent effect (persona prompting helps writing/roleplay/alignment tasks) rather than the flatly negative framing in the post's headline; the claim as stated is the correct summary for coding/logic tasks specifically, which is this run's scope.",
+    "expires_at": "2026-12-19"
+  },
+  {
+    "id": "reddit-lane-02",
+    "bucket": "reddit-lane",
+    "statement": "Post item 2 ('The 4-constraint saturation ceiling'): claims that stacking more than 4 behavioral constraints into one prompt layer causes instruction recall to 'drop sharply', with the fix being to split rules into modular, task-specific prompts.",
+    "applicability": "General prompting and persistent instruction files",
+    "version_sensitive": false,
+    "candidate_guidance": "Keep the general principle (long, unstructured rule lists degrade instruction-following; split into scoped, on-demand modules) -- it is well grounded via -02/-03/-11 above and via this repo's own Skills mechanism (on-demand modules vs. one always-loaded file). Drop the specific number '4' and the word 'sharply' as unsupported false precision; no tier-1/2 source located that measures a threshold constraint count.",
+    "sources": [
+      { "title": "Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents? (arXiv:2602.11988)", "url": "https://arxiv.org/abs/2602.11988", "tier": 2, "accessed_at": "2026-09-20" },
+      { "title": "Best practices for Claude Code (Claude Code docs)", "url": "https://code.claude.com/docs/en/best-practices", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "corrected",
+    "confidence": "medium",
+    "reason": "Independent second look: no located tier-1/2 source states a numeric constraint-count threshold or a 'sharp drop' curve; this reads as a plausible-sounding but unverified precise number, structurally similar to the fabricated '40% fewer errors / 55% faster' statistic rejected elsewhere in this run (see rejected-claims.json). The qualitative direction (long instruction stacks degrade recall; split into modular skills) is well supported and kept; the quantitative specifics are corrected out.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "reddit-lane-03",
+    "bucket": "reddit-lane",
+    "statement": "Post item 3 ('Monolithic prompt files cause instruction drift'): claims a 400-line instruction file guarantees the model ignores rules buried in the middle, and cites the author's own tool 'autoharness' (github.com/tigerless-labs/autoharness) as a fix that distills sessions into modular, on-demand skills that auto-prune when stale.",
+    "applicability": "Persistent instruction/context files for coding agents",
+    "version_sensitive": false,
+    "candidate_guidance": "The general claim (long monolithic instruction files cause rules to be ignored) directly cross-references this run's own -02/-03/-11 findings and the repo's own notes-bank 'earned persistence' retirement mechanism (Runtime/stable/manifest.json, release 0.6.0 notes) -- treat as strongly corroborated. The 'autoharness' tool is a real, verifiable open-source project matching its stated description, but no independent benchmark of its effectiveness was located; treat the product mention as an unverified vendor claim riding on a well-supported general principle, not evidence for the principle itself.",
+    "sources": [
+      { "title": "GitHub - tigerless-labs/autoharness: a self-learning skill layer for Claude Code", "url": "https://github.com/tigerless-labs/autoharness", "tier": 3, "accessed_at": "2026-09-20" },
+      { "title": "Best practices for Claude Code (Claude Code docs)", "url": "https://code.claude.com/docs/en/best-practices", "tier": 1, "accessed_at": "2026-09-20" },
+      { "title": "Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents? (arXiv:2602.11988)", "url": "https://arxiv.org/abs/2602.11988", "tier": 2, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Verified the tool is real (GitHub repo exists, description matches the post's claim, has real commit/PR history) rather than a fabricated product name; verified the general instruction-drift claim against three independently-sourced tier-1/2 pieces of evidence already in this candidate. Did not find, and did not claim to find, a benchmark proving autoharness itself reduces drift -- that would require running it, which is out of scope for a research-only candidate.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "reddit-lane-04",
+    "bucket": "reddit-lane",
+    "statement": "Post item 4 ('XML tags beat Markdown for delimiter discipline'): claims wrapping distinct prompt components in explicit XML tags gives unambiguous parsing boundaries, especially when user data itself contains Markdown.",
+    "applicability": "Anthropic Claude prompting, current as of 2026-09-20",
+    "version_sensitive": true,
+    "candidate_guidance": "Directly confirmed by Anthropic's own official prompt-engineering documentation, which recommends exactly this technique for exactly this reason. Applies to Claude specifically as documented; this run did not verify whether OpenAI's docs make an equivalent recommendation.",
+    "sources": [
+      { "title": "Use XML tags to structure your prompts (Claude docs, prompt engineering)", "url": "https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/use-xml-tags", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Independent second look confirms Anthropic's own docs state this almost word for word: XML tags 'help Claude parse prompts more accurately' by clearly separating components like context, instructions and examples, preventing the model from mixing up instructions with user-supplied content -- a direct, tier-1, vendor-authored match to the post's claim and its stated reason.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "reddit-lane-05",
+    "bucket": "reddit-lane",
+    "statement": "Post item 5 ('Think step by step breaks structured JSON schemas'): claims that asking a model to think step by step in a tool-calling/API pipeline can cause it to emit conversational text before or inside a JSON block, breaking schema parsers, and recommends forcing reasoning into a dedicated schema key (e.g. an 'analysis' field before the 'payload' field).",
+    "applicability": "Structured-output / tool-calling pipelines (OpenAI and Claude APIs)",
+    "version_sensitive": false,
+    "candidate_guidance": "Directionally correct and matches known structured-output tooling practice (put a reasoning field before the answer field in the schema so the model reasons before committing), but this run located that guidance in third-party structured-output tooling documentation, not a first-party Anthropic/OpenAI statement of this specific failure mode -- cite accordingly if this is promoted.",
+    "sources": [
+      { "title": "Bad Schemas could break your LLM Structured Outputs (Instructor library blog)", "url": "https://python.useinstructor.com/blog/2024/09/26/bad-schemas-could-break-your-llm-structured-outputs/", "tier": 3, "accessed_at": "2026-09-20" },
+      { "title": "Structured model outputs (OpenAI API docs)", "url": "https://developers.openai.com/api/docs/guides/structured-outputs", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "medium",
+    "reason": "Independent second look: the OpenAI Structured Outputs docs (tier 1) confirm the general mechanism that schema adherence and field order matter for reasoning-then-answering, and a tier-3 practitioner source states the specific field-ordering failure/fix described in the post. No tier-1 Anthropic/OpenAI doc was located stating verbatim 'chain-of-thought breaks JSON', so confidence is medium, not high, and the claim is filed as tooling-ecosystem-corroborated rather than vendor-confirmed.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "reddit-lane-06",
+    "bucket": "reddit-lane",
+    "statement": "Post item 6 ('The token probability trap of negative constraints'): claims writing 'Do not output markdown tables' 'directly injects the tokens for markdown tables into the attention matrix', paradoxically making the forbidden output more likely, and recommends stating the positive invariant instead.",
+    "applicability": "General LLM prompting",
+    "version_sensitive": false,
+    "candidate_guidance": "Keep the behavioral recommendation (prefer positive, concrete instructions over negative ones) -- it is a widely repeated and reasonable prompting practice. Reject/strip the specific causal mechanism claim ('directly injects... into the attention matrix'): no tier-1/2 source located states or supports this specific transformer-internals mechanism; it reads as a plausible-sounding folk explanation for a real behavioral observation, not an established finding.",
+    "sources": [
+      { "title": "The Pink Elephant Problem: Why 'Don't Do That' Fails with LLMs (practitioner blog, mechanism claim unverified)", "url": "https://eval.16x.engineer/blog/the-pink-elephant-negative-instructions-llms-effectiveness-analysis", "tier": 5, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "corrected",
+    "confidence": "medium",
+    "reason": "Explicitly instructed second look at the mechanistic overreach: searched for Anthropic/OpenAI primary documentation making this specific attention-mechanism causal claim and found none; only secondary/practitioner blogs repeat the 'attention fires on the forbidden token' explanation, at tier 4-5. The behavioral tip itself (positive framing works better) is kept as directionally reasonable and widely repeated, but demoted from 'confirmed mechanism' to 'corrected' -- the mechanism clause should not be repeated as established fact.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "reddit-lane-07",
+    "bucket": "reddit-lane",
+    "statement": "Post item 7 ('The pre-commit assertion scratchpad'): claims that having a model assert its own compliance in a small '<validation>' block (e.g. output 'Directory valid: YES') before a high-stakes action noticeably reduces the probability of an out-of-bounds result.",
+    "applicability": "High-stakes agentic actions (e.g. file/path operations)",
+    "version_sensitive": false,
+    "candidate_guidance": "Do not promote this technique as a substitute for a mechanical check. This repo's own stable doctrine (Runtime/stable/manifest.json, release 0.6.3 notes) explicitly classifies a model's self- or model-review as 'reviewed-unverified', a NON_CERTIFYING provenance, and cites measured judge behavior of '0.72-0.94 pass at 0.20 true accuracy' -- i.e. a model asserting its own compliance can look confident while being wrong most of the time. The technique may have some value as a cheap pre-filter, but the post's framing (asserted compliance 'noticeably' drops error probability) overstates what this repo's own measurements support for that class of check.",
+    "sources": [
+      { "title": "Runtime/stable/manifest.json (release_0_6_3_delta: NON_CERTIFYING 'reviewed-unverified' provenance)", "url": "Runtime/stable/manifest.json", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "corrected",
+    "confidence": "high",
+    "reason": "Independent second look grounded in this repo's own measured, promoted finding rather than an external source: self-asserted compliance is exactly the class of signal the stable manifest already measured and downgraded to non-certifying. The claim is corrected, not rejected outright, because a self-assertion step is not necessarily harmful and may have some filtering value -- but it must never be reported as a verified/certifying check, which is the failure mode this correction exists to prevent.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "reddit-lane-08",
+    "bucket": "reddit-lane",
+    "statement": "Post item 8 ('Uninspected payload bloat burns budget'): claims static tool definitions and MCP schemas get re-sent on every turn, unnoticed by teams that only look at final token counts, and cites the author's open-sourced tool 'cost-xray' as a local proxy that breaks down the exact token cost of system prompts, schemas, and thinking blocks.",
+    "applicability": "Tool-using/MCP-connected coding agent sessions",
+    "version_sensitive": false,
+    "candidate_guidance": "The general mechanism (stateless-style APIs resend the full tool/schema definitions on every turn, so more connected tools/MCP servers costs more per turn regardless of whether they're used) is a well-documented property of how these APIs work and is consistent with this run's own findings on context/token management (e.g. Claude Code's context-window docs). 'cost-xray' is a real, verifiable open-source tool matching the description; no independent measurement of typical savings was located.",
+    "sources": [
+      { "title": "GitHub - tigerless-labs/cost-xray: see what Claude Code and Codex actually send to the API, and what each part costs", "url": "https://github.com/tigerless-labs/cost-xray", "tier": 3, "accessed_at": "2026-09-20" },
+      { "title": "Best practices for Claude Code (Claude Code docs, context-window guidance)", "url": "https://code.claude.com/docs/en/best-practices", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Verified 'cost-xray' is a real tool (two matching GitHub repos found, tigerless-labs/cost-xray and a roy-tong/cost-xray with identical description) rather than fabricated; the underlying mechanism claim about resent tool/schema definitions matches how documented tool-use APIs work and is not specific to this post. No performance/savings numbers were claimed in the post itself, so none needed verifying.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "reddit-lane-10",
+    "bucket": "reddit-lane",
+    "statement": "Post item 10 ('System prompt instructions cannot replace deterministic security'): claims a system prompt saying 'Never output SSNs or private keys' fails under adversarial context or edge-case tool outputs, i.e. prompt-level instructions are not a substitute for deterministic enforcement.",
+    "applicability": "Agentic coding harness security/guardrails",
+    "version_sensitive": false,
+    "candidate_guidance": "Strongly confirmed and already reflected in this repo's own -08 finding on Claude Code's own docs: 'Claude treats [CLAUDE.md/AGENTS.md/auto memory] as context, not enforced configuration. To block an action regardless of what Claude decides, use a PreToolUse hook instead.' Treat this as the vendor's own doctrine independently reaching the same conclusion as the post.",
+    "sources": [
+      { "title": "How Claude remembers your project (Claude Code docs: Memory)", "url": "https://code.claude.com/docs/en/memory", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Direct, near word-for-word match against a tier-1 vendor source already fetched and quoted in this same candidate (prompt-habits-agentic-transfer-08); this is one of the strongest-grounded items in the whole reddit-lane bucket.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "reddit-lane-12",
+    "bucket": "reddit-lane",
+    "statement": "Post item 12 ('Multi-turn context rot'): claims models do not maintain equal attention across a long (e.g. 30-turn) conversation, and recommends re-injecting critical invariant rules right before high-impact actions rather than assuming the model still remembers turn 1.",
+    "applicability": "Long agentic coding sessions",
+    "version_sensitive": true,
+    "candidate_guidance": "Confirmed by Claude Code's own docs: 'LLM performance degrades as context fills. When the context window is getting full, Claude may start forgetting earlier instructions or making more mistakes.' The specific re-injection tactic (repeat invariants right before high-impact actions) was not itself found in vendor docs, but is a reasonable operationalization of the confirmed underlying phenomenon.",
+    "sources": [
+      { "title": "Best practices for Claude Code (Claude Code docs)", "url": "https://code.claude.com/docs/en/best-practices", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Directly quoted from the same full best-practices page fetch used elsewhere in this candidate; the underlying phenomenon (context-fill degradation, forgetting earlier instructions) is stated in the vendor's own words, closely matching the post's claim.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "reddit-lane-13",
+    "bucket": "reddit-lane",
+    "statement": "Post item 13 ('Pass schema enums instead of open-ended string types'): claims that for categorization tasks, providing explicit string-literal enums (e.g. 'LOW'|'MEDIUM'|'HIGH'|'CRITICAL') instead of a freeform string field prevents random output variation.",
+    "applicability": "Structured/tool-use output schemas (OpenAI and Claude APIs)",
+    "version_sensitive": false,
+    "candidate_guidance": "This is standard, well-established JSON Schema / tool-use practice, not a novel or contested claim -- both major vendors' structured-output and tool-definition mechanisms natively support enum constraints for exactly this purpose. Safe to state as settled practice rather than a debatable 'habit.'",
+    "sources": [
+      { "title": "Structured model outputs (OpenAI API docs)", "url": "https://developers.openai.com/api/docs/guides/structured-outputs", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "OpenAI's own Structured Outputs documentation confirms schema-adherence guarantees built around JSON Schema, of which enum constraints are a native, standard construct; this is uncontroversial engineering practice with no plausible counter-evidence to weigh against it.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "reddit-lane-15",
+    "bucket": "reddit-lane",
+    "statement": "Post item 15 ('Format requirements belong at the end of the prompt'): claims that, due to 'recency bias in causal attention heads', structural formatting instructions placed at the very end of a prompt have significantly higher compliance than the same rules placed in the middle.",
+    "applicability": "Long-context prompting, general",
+    "version_sensitive": false,
+    "candidate_guidance": "Keep the general positional-effect claim (content placed in the middle of a long context is used/retrieved worse than content at the edges) -- it is a real, well-established, peer-reviewed phenomenon. Correct the specific framing: the established literature shows a U-shaped curve favoring BOTH the beginning and the end of context (not recency/end alone), it was measured for factual-content retrieval accuracy rather than specifically for instruction/format-compliance, and the 'causal attention heads' mechanistic language is a folk simplification beyond what the cited paper claims.",
+    "sources": [
+      { "title": "Lost in the Middle: How Language Models Use Long Contexts (arXiv:2307.03172; TACL 2024, vol. 12)", "url": "https://arxiv.org/abs/2307.03172", "tier": 2, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "corrected",
+    "confidence": "medium",
+    "reason": "Independent second look located the specific, well-cited academic paper this claim is adjacent to and confirmed it shows a primacy-AND-recency (U-shaped) effect for factual retrieval, not a recency-only effect for instruction/format compliance specifically -- the practical suggestion (do not bury formatting rules in the middle of a long prompt) survives, but 'recency bias' and 'causal attention heads' overstate and mis-specify what is actually established.",
+    "expires_at": "2026-10-20"
+  },
+  {
+    "id": "reddit-lane-16",
+    "bucket": "reddit-lane",
+    "statement": "Post item 16 ('Clear session history after merges'): claims the single easiest way to prevent instruction drift in coding agents is closing the terminal session once a ticket is merged, because carrying old debugging context into a new feature degrades reasoning.",
+    "applicability": "Agentic coding CLI sessions",
+    "version_sensitive": true,
+    "candidate_guidance": "Strongly confirmed, and one of the best cross-referenced items in this bucket: matches Claude Code's own 'Manage context aggressively' guidance ('/clear frequently between tasks') and its named 'kitchen sink session' failure pattern almost exactly, and is consistent with this repo's own measured finding that process/notes memory does not reliably transfer predicate strength across sessions (user memory: notes-as-code-first-transfer) -- restarting clean is the safer default the repo's own evidence already points to.",
+    "sources": [
+      { "title": "Best practices for Claude Code (Claude Code docs)", "url": "https://code.claude.com/docs/en/best-practices", "tier": 1, "accessed_at": "2026-09-20" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Directly quoted from the vendor's own docs ('/clear frequently between tasks to reset the context window entirely'; 'the kitchen sink session' antipattern); independently consistent with this repo's own prior measured findings on notes/process memory, which this run treats as converging evidence from two different sources, not duplicate confirmation of one study.",
+    "expires_at": "2026-10-20"
+  }
+]

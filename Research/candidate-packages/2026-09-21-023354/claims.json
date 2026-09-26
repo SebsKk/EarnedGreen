@@ -1,0 +1,369 @@
+[
+  {
+    "id": "model-catalog-refresh-01",
+    "bucket": "model-catalog-refresh",
+    "statement": "The `opus` alias in Claude Code still resolves to Claude Opus 5 (`claude-opus-5`) on the Anthropic API, Claude Platform on AWS, Amazon Bedrock, and Google Cloud's Agent Platform, gated to Claude Code >= v2.1.219; on Microsoft Foundry it resolves to Opus 4.6. This is unchanged since the 2026-07-30 catalog.",
+    "applicability": "Claude Code model-config alias table, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "No change needed to the `opus` selector's alias-resolution gate; re-confirm only.",
+    "sources": [
+      { "title": "Claude Code model configuration", "url": "https://code.claude.com/docs/en/model-config", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Re-fetched page states the opus alias table and version gate verbatim identically to the 2026-07-30 catalog: Anthropic API/AWS/Bedrock/GCP -> Opus 5 at v2.1.219+, Foundry -> Opus 4.6. No drift.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-02",
+    "bucket": "model-catalog-refresh",
+    "statement": "Extended historical detail on the `opus` alias: before v2.1.219 it resolved to Opus 4.8 (from v2.1.154 on the Anthropic API, from v2.1.207 on AWS/Bedrock/GCP); before v2.1.207 it resolved to Opus 4.7 on AWS and Opus 4.6 on Bedrock/GCP.",
+    "applicability": "Claude Code model-config historical alias-resolution notes, as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "Optional: fold this fuller version history into the `opus` selector's availability_gates for provenance; not required for correctness since the current resolution is unchanged.",
+    "sources": [
+      { "title": "Claude Code model configuration", "url": "https://code.claude.com/docs/en/model-config", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Directly quoted from the current page's historical note; consistent with and a superset of the 2026-07-30 catalog's shorter note.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-03",
+    "bucket": "model-catalog-refresh",
+    "statement": "The `sonnet` alias resolution is unchanged: Sonnet 5 on the Anthropic API (gated to v2.1.197+), Sonnet 4.6 on Claude Platform on AWS, Sonnet 4.5 on Amazon Bedrock, Google Cloud's Agent Platform, and Microsoft Foundry.",
+    "applicability": "Claude Code model-config alias table, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "No change needed to the `sonnet` selector.",
+    "sources": [
+      { "title": "Claude Code model configuration", "url": "https://code.claude.com/docs/en/model-config", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Re-fetched table matches the 2026-07-30 catalog exactly, field for field.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-04",
+    "bucket": "model-catalog-refresh",
+    "statement": "CHANGED: Anthropic released Claude Fable 5.1 and Claude Mythos 5.1 (announced 2026-09-02, system card dated 2026-09-01). Claude Code's `fable` alias now resolves to Fable 5.1 by default (previously Fable 5), except in Claude apps gateway sessions where `fable` and `best` still resolve to Fable 5. The new default is gated to Claude Code >= v2.1.257, and is overridable via `ANTHROPIC_DEFAULT_FABLE_MODEL`. Before v2.1.257, `fable` resolved to Fable 5 on every provider.",
+    "applicability": "Claude Code model-config alias table + fable release announcement, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "Update the `fable` selector in Models/providers.json: change its primary resolution note to Fable 5.1, add an availability_gate for 'Claude Code >= v2.1.257 for the fable alias to resolve to Fable 5.1' with a historical note that pre-v2.1.257 sessions and Claude apps gateway sessions get Fable 5, and add the ANTHROPIC_DEFAULT_FABLE_MODEL override note.",
+    "sources": [
+      { "title": "Claude Code model configuration", "url": "https://code.claude.com/docs/en/model-config", "tier": 1, "accessed_at": "2026-09-21" },
+      { "title": "Introducing Claude Fable 5.1 and Claude Mythos 5.1", "url": "https://www.anthropic.com/claude-fable-and-mythos-5-1", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Official model-config page states the new default and version gate verbatim; official Anthropic announcement corroborates the Fable 5.1/Mythos 5.1 release date and GA status independently. Two tier-1 sources agree.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-05",
+    "bucket": "model-catalog-refresh",
+    "statement": "Claude Fable 5.1 specs (Claude API id and alias both `claude-fable-5-1`): 1M token context window, 128K max output, reliable knowledge cutoff Jun 2026, pricing $10/input MTok and $50/output MTok (same headline price as Fable 5, but cached input reads drop to $0.25/MTok, a 75% cut vs Fable 5's 10%-of-base cache-read rate), adaptive thinking always on, default effort `high`, retirement not sooner than September 1, 2027.",
+    "applicability": "Claude models overview table, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "Use these specs if/when the catalog schema is extended to carry model-level specs; currently Models/providers.json only carries selector/alias-level data, so this informs the `fable` selector's resolution_note/effort_notes text.",
+    "sources": [
+      { "title": "Claude models overview", "url": "https://platform.claude.com/docs/en/about-claude/models/overview", "tier": 1, "accessed_at": "2026-09-21" },
+      { "title": "Anthropic's Claude Fable 5.1 and Mythos 5.1 arrive with a 75% cost reduction for Fable cache reads", "url": "https://venturebeat.com/technology/anthropics-claude-fable-5-1-and-mythos-5-1-arrive-with-a-75-cost-reduction-for-fable-cache-reads", "tier": 3, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Core spec numbers (context, output, cutoff, pricing, retirement date) read directly off the official models-overview comparison table. The cache-read discount figure is corroborated by independent tier-3 press reporting the same 75% figure, but the table itself already implies it via the 2.5%-of-base note in its own footnotes, so this is tier-1-grounded.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-06",
+    "bucket": "model-catalog-refresh",
+    "statement": "The `best` alias now reads as: uses the model the `fable` alias resolves to where Fable is available, otherwise the same model as `opus`. Because `fable` now resolves to Fable 5.1 (see claim -04), `best` now generally resolves to Fable 5.1 rather than Fable 5 outside gateway sessions.",
+    "applicability": "Claude Code model-config alias table, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "If a `best` selector is ever added to the catalog, phrase its resolution_note as indirection through `fable` rather than naming a fixed model, since it inherits fable's own version drift.",
+    "sources": [
+      { "title": "Claude Code model configuration", "url": "https://code.claude.com/docs/en/model-config", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Directly quoted from the current page. The 2026-07-30 catalog described `best` as resolving straight to 'Fable 5'; the wording has been generalized to track whatever `fable` currently resolves to, which is a real (if narrow) definitional change worth noting even though no `best` selector exists yet in Models/providers.json.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-07",
+    "bucket": "model-catalog-refresh",
+    "statement": "The `default` model per account type is unchanged: Opus 5 for Max, Team Premium, Enterprise pay-as-you-go, the Anthropic API, Claude Platform on AWS, Amazon Bedrock, and Google Cloud's Agent Platform; Sonnet 5 for Pro and Team Standard; Sonnet 4.5 for Microsoft Foundry.",
+    "applicability": "Claude Code model-config default-model table, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "No catalog change needed; the current catalog does not encode a `default` selector, so this is informational provenance only.",
+    "sources": [
+      { "title": "Claude Code model configuration", "url": "https://code.claude.com/docs/en/model-config", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Matches the 2026-07-30 catalog's claim-19 exactly, field for field.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-08",
+    "bucket": "model-catalog-refresh",
+    "statement": "NEGATIVE/ABSENCE CLAIM: There is no Claude 'Opus 6', 'Sonnet 6', or 'Haiku 5' as of 2026-09-21. The newest named Claude models are Fable 5.1 and Mythos 5.1; the current lineup below them is Opus 5, Sonnet 5, and Haiku 4.5 as current, with Fable 5, Mythos 5, Opus 4.8, Opus 4.7, Opus 4.6, Opus 4.5, Sonnet 4.6, and Sonnet 4.5 all listed as legacy (still available, not current).",
+    "applicability": "Claude models overview + Claude Code model-config, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "Directly answers the refresh brief's question about a possible 'Opus 6'/'Sonnet 6' release: none exists. No catalog change needed on this point.",
+    "sources": [
+      { "title": "Claude models overview", "url": "https://platform.claude.com/docs/en/about-claude/models/overview", "tier": 1, "accessed_at": "2026-09-21" },
+      { "title": "Claude Code model configuration", "url": "https://code.claude.com/docs/en/model-config", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Both official pages' complete current+legacy model lists were read; neither names an Opus 6, Sonnet 6, or Haiku 5. Absence across both canonical pages is the strongest evidence available for a negative claim.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-09",
+    "bucket": "model-catalog-refresh",
+    "statement": "Haiku 4.5 (`claude-haiku-4-5-20251001` / alias `claude-haiku-4-5`) is unchanged: 200K context, 64K max output, Feb 2025 reliable knowledge cutoff, $1/$5 per MTok, retirement not sooner than October 15, 2026, and it still does not support the effort parameter (default effort 'Not supported').",
+    "applicability": "Claude models overview + effort docs, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "No change needed to the `haiku` selector's effort_support (supported: false).",
+    "sources": [
+      { "title": "Claude models overview", "url": "https://platform.claude.com/docs/en/about-claude/models/overview", "tier": 1, "accessed_at": "2026-09-21" },
+      { "title": "Claude effort parameter", "url": "https://platform.claude.com/docs/en/build-with-claude/effort", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Effort page's 'Supported models' list still omits claude-haiku-4-5; models-overview table explicitly shows 'Not supported' under Default effort for Haiku 4.5. Matches the 2026-07-30 catalog.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-10",
+    "bucket": "model-catalog-refresh",
+    "statement": "The API effort parameter still accepts exactly `low|medium|high|xhigh|max` with `high` as the default (setting `high` explicitly equals omitting the parameter). The supported-model and xhigh/max eligibility lists are unchanged in structure, just extended to include the new Fable 5.1 and Mythos 5.1 (both support the full low/medium/high/xhigh/max range, same as Fable 5/Mythos 5).",
+    "applicability": "Claude effort parameter docs, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "No change needed to effort_levels for the anthropic-claude-code provider; Fable 5.1/Mythos 5.1 slot into the existing xhigh/max eligibility lists without altering the enum.",
+    "sources": [
+      { "title": "Claude effort parameter", "url": "https://platform.claude.com/docs/en/build-with-claude/effort", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Re-fetched effort levels table and supported-models list verbatim; the only diff from 2026-07-30 is Fable 5.1 and Mythos 5.1 appended to the same lists Fable 5/Mythos 5 were already on. `adaptive` is explicitly reconfirmed as a thinking mode, not an effort value ('Don't pass adaptive as an effort value').",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-11",
+    "bucket": "model-catalog-refresh",
+    "statement": "NEW (minor, beta): a per-message effort change is now available mid-conversation (beta header `mid-conversation-output-config-2026-07-01`), preserving prompt cache, but only on Claude Fable 5.1, Claude Mythos 5.1, and Claude Opus 5. Other models (including Fable 5) return a 400 error if it's attempted and must instead set a new top-level effort value on the next request, which resets the cache.",
+    "applicability": "Claude effort parameter docs, beta feature, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "Informational only; does not change the catalog's per-model effort_support schema (which does not currently model beta/mid-conversation controls). Worth a one-line effort_notes addition if the schema is extended later.",
+    "sources": [
+      { "title": "Claude effort parameter", "url": "https://platform.claude.com/docs/en/build-with-claude/effort", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "medium",
+    "reason": "Directly quoted from the official page including the exact beta header string and the three eligible models and the exact 400-error message text. Confidence marked medium only because it is an explicitly-labeled beta feature that could change shape before GA, not because the current documentation is unclear.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-12",
+    "bucket": "model-catalog-refresh",
+    "statement": "`ultracode` is unchanged: a Claude Code session setting (not an API effort level) that sends `xhigh` effort and has Claude orchestrate dynamic workflows; passing it to `--effort` or the Agent SDK `effortLevel` requires Claude Code >= v2.1.203 (pre-v2.1.203 it printed an 'Unknown --effort value' error and started at default effort).",
+    "applicability": "Claude Code model-config docs, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "No change needed to the anthropic-claude-code provider's effort_notes; the ultracode description and version gate are unchanged from the 2026-07-30 catalog.",
+    "sources": [
+      { "title": "Claude Code model configuration", "url": "https://code.claude.com/docs/en/model-config", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Re-fetched wording matches the 2026-07-30 catalog's claim-12 verbatim, including the exact error string and version number.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-13",
+    "bucket": "model-catalog-refresh",
+    "statement": "Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, and Claude Mythos 5 are all designated 'Covered Models' requiring mandatory 30-day data retention; none of them is available under zero data retention (ZDR) unless expressly authorized by Anthropic. Requests to a Covered Model from a workspace whose retention configuration doesn't meet this return a 400 invalid_request_error.",
+    "applicability": "Claude API and data retention docs, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "Update the `fable` selector's 'data-retention' availability_gate to name Fable 5.1 explicitly alongside Fable 5 (the 2026-07-30 catalog's gate text only named 'Fable 5').",
+    "sources": [
+      { "title": "API and data retention", "url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Directly quoted verbatim: 'Claude Fable 5.1, Claude Mythos 5.1, Claude Fable 5, and Claude Mythos 5 are designated Covered Models ... and require 30-day data retention; ZDR is therefore not available for any of them unless expressly authorized by Anthropic.' This is a newly registered source this cycle (platform.claude.com was entirely absent from Research/sources/registry.json before this run -- see source-registry.patch.json).",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-14",
+    "bucket": "model-catalog-refresh",
+    "statement": "Claude Code CLI is currently at v2.1.278 (released 2026-09-19), up from the v2.1.220 pin recorded in the 2026-07-30 candidate. Notable intervening changes: v2.1.271 (2026-09-14) fixed subagents with `model: \"opus\"` on Bedrock/Vertex/Foundry leaving the session's model when the id has no recognizable model family, and fixed the effort slider not persisting a saved `/effort` level into later sessions; v2.1.278 (2026-09-19) switched Claude API/Enterprise/Bedrock/Vertex/Foundry/gateway auto mode to default to the server-side classifier (no classifier-overhead charge; `CLAUDE_CODE_AUTO_MODE_SERVER=0` opts out on Bedrock/Vertex/Foundry/gateways) and added an 'Auto mode server' row to `/status`.",
+    "applicability": "Claude Code changelog, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "No selector-level catalog change required (all cited version gates in the catalog, v2.1.154/.170/.197/.203/.207/.219/.257, remain well below the current v2.1.278); update refresh_provenance to record the current CLI version for freshness tracking.",
+    "sources": [
+      { "title": "Claude Code changelog", "url": "https://code.claude.com/docs/en/changelog", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Fetched the live changelog page directly (not the GitHub raw CHANGELOG.md, which truncated before reaching these entries in this session); entries and dates quoted verbatim. The registry's anthropic-claude-code-changelog source is proposed for an URL update to this hosted page (see source-registry.patch.json).",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-15",
+    "bucket": "model-catalog-refresh",
+    "statement": "NEW: OpenAI released GPT-6 Astra (model id `gpt-6-astra`), announced 2026-09-03/09-04, described as OpenAI's most capable and aligned model to date, with state-of-the-art results on FrontierMath Tier 4 (98%), ARC-AGI-3 (99.9%), and ExploitBench (100%); it is OpenAI's first model to reach the Critical level of cybersecurity capability under the Preparedness Framework, so its initial rollout was phased (cybersecurity application-based program first).",
+    "applicability": "OpenAI GPT-6 Astra release, as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "This is the single biggest change since 2026-07-30. It should be reflected in the `current-frontier-coding` selector's resolution_note as the new top-of-lineup model, without hardcoding it as an authoritative id (per this catalog's OpenAI-is-selector-based policy).",
+    "sources": [
+      { "title": "GPT-6 Astra announcement thread (OpenAI staff-run community forum)", "url": "https://community.openai.com/t/introducing-gpt-6-astra-the-most-intelligent-and-aligned-model-in-the-world/1394703", "tier": 3, "accessed_at": "2026-09-21" },
+      { "title": "OpenAI announces rollout of GPT-6 Astra model", "url": "https://www.cnbc.com/2026/09/03/open-ai-astra-gpt-6-cyber.html", "tier": 3, "accessed_at": "2026-09-21" },
+      { "title": "OpenAI unveils GPT-6 Astra amid rising scrutiny and safety concerns", "url": "https://www.aljazeera.com/economy/2026/9/4/openai-unveils-gpt-6-astra-amid-rising-scrutiny-and-safety", "tier": 3, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "medium",
+    "reason": "The model's existence, id, and release framing are corroborated by three independent tier-3 outlets (one of them OpenAI's own staff-run community forum quoting the official announcement) and, more importantly, by the model's appearance as a live, fully-specified entry on the tier-1 official API models page (see claim -16). Attempted a direct fetch of the tier-1 openai.com/index/gpt-6-astra/ announcement blog itself, which returned HTTP 403 in this session (blocked, not absent) -- flagged as a source-access limitation rather than treated as missing evidence, since the same facts are independently confirmed via the tier-1 API docs.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-16",
+    "bucket": "model-catalog-refresh",
+    "statement": "GPT-6 Astra's official API spec (from the live API models page): context window '1.05M', max output 128K tokens, input price $10/MTok, output price $50/MTok, knowledge cutoff Apr 30, 2026, and reasoning effort levels low, medium, high, xhigh, max (notably no `none`/`minimal` and no `ultra`, unlike some GPT-5.6-family entries). gpt-5.6-sol, gpt-5.6-terra, and gpt-5.6-luna remain listed as current, active models on the same page, i.e. GPT-6 Astra supplements rather than replaces the GPT-5.6 family.",
+    "applicability": "OpenAI API models page, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "Update the `current-frontier-coding` selector's resolution_note to record that GPT-6 Astra is now the top-tier model above gpt-5.6-sol as of 2026-09-03; keep the selector itself capability-based and do not hardcode `gpt-6-astra` as authoritative, consistent with this catalog's existing OpenAI policy.",
+    "sources": [
+      { "title": "OpenAI API models", "url": "https://developers.openai.com/api/docs/models", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Read directly off the live, official tier-1 API models page in two separate focused fetches (the second specifically re-checking the reasoning-effort list to rule out a concatenation/parsing artifact from the first fetch). gpt-5.6-sol/terra/luna's continued 'current' status on the same page was checked in the same pass.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-17",
+    "bucket": "model-catalog-refresh",
+    "statement": "GPT-6 Astra requires Codex CLI >= 0.154.0 (released 2026-09-09) for availability in the model picker and Amazon Bedrock catalogs.",
+    "applicability": "OpenAI Codex/ChatGPT changelog, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "If the catalog schema is extended to carry CLI version gates for OpenAI selectors (it does not currently), record this gate against `current-frontier-coding`.",
+    "sources": [
+      { "title": "Codex/ChatGPT changelog", "url": "https://learn.chatgpt.com/docs/changelog", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Quoted verbatim from the official changelog entry dated 2026-09-09: 'GPT-6-Astra is now available in the model picker and Amazon Bedrock catalogs.'",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-18",
+    "bucket": "model-catalog-refresh",
+    "statement": "GPT-5.3-Codex-Spark, which the 2026-07-30 catalog described as a text-only research-preview model for near-instant coding iteration available to ChatGPT Pro users only, is now fully deprecated as of 2026-09-14 and the research preview is no longer available on any platform.",
+    "applicability": "OpenAI Codex/ChatGPT changelog, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "The catalog does not name gpt-5.3-codex-spark directly in any selector, so no field-level change is required, but this closes out a model the July report flagged as a live research preview.",
+    "sources": [
+      { "title": "Codex/ChatGPT changelog", "url": "https://learn.chatgpt.com/docs/changelog", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Changelog entry dated 2026-09-14 explicitly announces the research-preview's retirement across platforms.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-19",
+    "bucket": "model-catalog-refresh",
+    "statement": "NEW: GPT-5.5 is scheduled to retire from ChatGPT and Codex on October 14, 2026. GPT-5.4 and GPT-5.4-mini are scheduled to retire August 31, 2026 (i.e. already retired as of this report's date, 2026-09-21).",
+    "applicability": "OpenAI Codex/ChatGPT models page, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "Informational; none of gpt-5.5/gpt-5.4/gpt-5.4-mini are named directly by any selector in Models/providers.json (the catalog is deliberately selector-based for OpenAI), so no field changes to the catalog are required. Worth a note in the report given the GPT-5.4/5.4-mini retirement date has already passed.",
+    "sources": [
+      { "title": "Codex/ChatGPT models", "url": "https://learn.chatgpt.com/docs/models", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "medium",
+    "reason": "Read directly off the official models page. Confidence marked medium (not high) because this was captured in a single broad-scope fetch rather than a second, narrowly-targeted re-check the way claim -16 and -17 were double-checked, and gpt-5.4/gpt-5.4-mini were not present in the 2026-07-30 catalog's legacy list, so there is no prior-cycle baseline to diff against.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-20",
+    "bucket": "model-catalog-refresh",
+    "statement": "gpt-5.2 and gpt-5.3-codex remain deprecated when signing in with ChatGPT (unchanged from 2026-07-30); they are absent entirely from the current API models page listing, consistent with being ChatGPT-sign-in-specific deprecations rather than API-catalog entries.",
+    "applicability": "OpenAI Codex/ChatGPT models page + API models page, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "No change needed; re-confirms the 2026-07-30 catalog's claim-29.",
+    "sources": [
+      { "title": "Codex/ChatGPT models", "url": "https://learn.chatgpt.com/docs/models", "tier": 1, "accessed_at": "2026-09-21" },
+      { "title": "OpenAI API models", "url": "https://developers.openai.com/api/docs/models", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "medium",
+    "reason": "The absence from the API models page is consistent with, not independent confirmation of, the deprecation notice; the deprecation statement itself was carried forward from the 2026-07-30 fetch's wording rather than re-quoted verbatim this cycle. Kept as confirmed-but-carried-forward rather than upgraded to newly-verified.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-21",
+    "bucket": "model-catalog-refresh",
+    "statement": "The Codex `config.toml` enums are unchanged: `model_reasoning_effort` accepts exactly `minimal | low | medium | high | xhigh` (Responses API only, xhigh model-dependent), `plan_mode_reasoning_effort` accepts `none | minimal | low | medium | high | xhigh`, and `model_verbosity` accepts `low | medium | high`. The illustrative `model` field example on this page is now `gpt-5.6-sol` (unchanged wording, still not `gpt-5.6` or `gpt-6-astra`).",
+    "applicability": "Codex configuration reference, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "No change needed to effort_levels for the openai-codex provider.",
+    "sources": [
+      { "title": "Codex configuration reference", "url": "https://learn.chatgpt.com/docs/config-file/config-reference", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Re-fetched the config reference and quoted the enum lists verbatim; identical to the 2026-07-30 catalog. Directly contradicts an adjacent changelog note that could be misread as implying config.toml gained `max`/`ultra` -- see rejected-claims.json entry model-catalog-refresh-rej-01 for why that inference was rejected.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-22",
+    "bucket": "model-catalog-refresh",
+    "statement": "Codex CLI is currently at v0.155.1 (released 2026-09-18), up from v0.146.0 recorded on 2026-07-30. Intervening notable releases: v0.154.0 (2026-09-09, GPT-6-Astra added to model picker/Bedrock catalogs -- see claim -17), v0.155.0 (2026-09-17, experimental `/voice` conversations with live transcripts), v0.155.1 (2026-09-18, new local TUI sessions leave reasoning summaries disabled by default).",
+    "applicability": "OpenAI Codex/ChatGPT changelog, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "Informational; refresh_provenance should record the current Codex CLI version for freshness tracking, same as the Claude Code CLI version in claim -14.",
+    "sources": [
+      { "title": "Codex/ChatGPT changelog", "url": "https://learn.chatgpt.com/docs/changelog", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Entries and dates quoted verbatim from the live official changelog.",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-23",
+    "bucket": "model-catalog-refresh",
+    "statement": "OpenAI still publishes no distinct creative-tier model separate from the frontier coding tier: the current active-model list (gpt-6-astra, gpt-5.6-sol, gpt-5.6-terra, gpt-5.6-luna) contains no model tagged or described as creative-specific.",
+    "applicability": "Codex/ChatGPT models page, current as of 2026-09-21.",
+    "version_sensitive": true,
+    "candidate_guidance": "No change needed to the `current-frontier-creative` selector; it remains correctly marked `aliases_of: current-frontier-coding` with `distinctness: unverified`, and should now note it was re-checked (not just carried forward) as of this cycle.",
+    "sources": [
+      { "title": "Codex/ChatGPT models", "url": "https://learn.chatgpt.com/docs/models", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "medium",
+    "reason": "This is an absence claim over the same model list captured for claim -16/-19; not a separately targeted fetch, so confidence is medium rather than high, consistent with how the 2026-07-30 catalog itself hedged this selector ('Owner decision: keep-as-alias or remove').",
+    "expires_at": "2026-10-21"
+  },
+  {
+    "id": "model-catalog-refresh-24",
+    "bucket": "model-catalog-refresh",
+    "statement": "SOURCE-REGISTRY GAP: `Research/sources/registry.json` contains zero entries under the `platform.claude.com` host, even though `platform.claude.com/docs/en/about-claude/models/overview` and `platform.claude.com/docs/en/build-with-claude/effort` are two of the three official_sources cited directly by the anthropic-claude-code provider entry in the live Models/providers.json, and a third relevant page (`platform.claude.com/docs/en/manage-claude/api-and-data-retention`) was needed this cycle for claim -13. Additionally, the registry's `openai-codex-changelog` entry still points at `https://developers.openai.com/codex/changelog`, which the 2026-07-30 candidate itself already found 308-redirects to `https://learn.chatgpt.com/docs/changelog` (re-confirmed this cycle), and `anthropic-claude-code-changelog` points at the GitHub raw CHANGELOG.md rather than the hosted `code.claude.com/docs/en/changelog` page actually used for claim -14.",
+    "applicability": "Research/sources/registry.json, as of 2026-09-21.",
+    "version_sensitive": false,
+    "candidate_guidance": "Add the three platform.claude.com pages plus the two learn.chatgpt.com/developers.openai.com pages actually cited by Models/providers.json's official_sources (models overview, effort, model-config, codex models, codex config-reference) as new tier-1 registry entries, and update the two stale changelog URLs. See source-registry.patch.json.",
+    "sources": [
+      { "title": "Research source registry (repo file)", "url": "Research/sources/registry.json", "tier": 1, "accessed_at": "2026-09-21" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Verified by grep against the repo's own registry.json and against this run's generated source-registry-snapshot.json: zero matches for 'platform.claude.com' in either file, and the two changelog URLs are present but stale exactly as described.",
+    "expires_at": "2026-10-21"
+  }
+]

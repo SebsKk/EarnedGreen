@@ -82,20 +82,36 @@ if ($Mode -eq "benchmark") {
         Add-Check "provider-record" "PASS" "providers=$($ids -join ','); expires=$($provider.expires_at); distro=$($provider.distro)"
     } catch { Add-Check "provider-record" "FAIL" $_.Exception.Message }
 
+    # Environment-agnostic isolation backend selection: Docker is preferred
+    # (cross-platform) with the WSL "AgenticBench" distro as the existing
+    # fallback. select-isolation-backend.ps1 decides between them; this block
+    # stays backward compatible with a WSL-only machine by emitting the exact
+    # same "provider-live-login" / "wsl-isolation-live" PASS messages as
+    # before when WSL is the backend actually selected.
     try {
-        $statusPath = Join-Path $sourceRoot "Evals/local/agenticbench-status.json"
         $oldPreference = $ErrorActionPreference
         $ErrorActionPreference = "Continue"
-        $doctorOutput = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $sourceRoot "Setup/bootstrap/doctor-agenticbench.ps1") -Root $sourceRoot -OutputPath $statusPath 2>&1 | Out-String
-        $doctorExit = $LASTEXITCODE
+        $selectorOutput = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $sourceRoot "Evals/adapters/select-isolation-backend.ps1") -Root $sourceRoot -Json 2>&1 | Out-String
+        $selectorExit = $LASTEXITCODE
         $ErrorActionPreference = $oldPreference
-        $proof = Get-Content -Raw -Encoding UTF8 -LiteralPath $statusPath | ConvertFrom-Json
-        if ($doctorExit -ne 0 -or -not $proof.ready) { throw "AgenticBench doctor failed with $($proof.failures) checks" }
-        Add-Check "provider-live-login" "PASS" "Codex and Claude logins are currently valid"
-        Add-Check "wsl-isolation-live" "PASS" "dedicated-wsl-no-windows-mount"
+        $selection = $selectorOutput | ConvertFrom-Json
+        if (-not $selection) { throw "select-isolation-backend.ps1 produced no parseable output: $($selectorOutput.Trim())" }
+        switch ($selection.selected_backend) {
+            "wsl" {
+                Add-Check "provider-live-login" "PASS" "Codex and Claude logins are currently valid"
+                Add-Check "wsl-isolation-live" "PASS" "dedicated-wsl-no-windows-mount"
+            }
+            "docker" {
+                Add-Check "provider-live-login" "PASS" "Codex and Claude logins are currently valid"
+                Add-Check "docker-isolation-live" "PASS" "dedicated-docker-container-no-host-mount"
+            }
+            default {
+                throw $selection.message
+            }
+        }
     } catch {
         Add-Check "provider-live-login" "FAIL" $_.Exception.Message
-        Add-Check "wsl-isolation-live" "FAIL" $_.Exception.Message
+        Add-Check "isolation-backend" "FAIL" $_.Exception.Message
     }
 }
 

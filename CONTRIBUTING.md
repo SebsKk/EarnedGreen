@@ -203,7 +203,7 @@ round's work list and a fixer and a re-auditor brief per slice into a folder out
 2. Commit the working tree: the promotion gate fails on files a clone needs that git does not track.
 3. Preview: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate`
    runs `tools/release-gate.ps1 -Mode promotion` (minutes), prints the plan with the gate's result,
-   writes nothing and exits 3; a failing gate stops it with each failing check named. Without
+   writes nothing into the checkout and exits 3; a failing gate stops it naming each failing check. Without
    `-CheckReleaseGate` the preview skips the gate.
 4. Only with the owner's approval: add `-Approve -ApprovedBy <name>`. That runs the promotion gate
    again, which must pass, then applies the payload and writes a promotion record (with the gate's

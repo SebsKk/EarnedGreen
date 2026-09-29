@@ -3,7 +3,7 @@
 
 `rule-never-weaken-checks` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** Do not weaken tests or hide failed checks to reach green: fix a failing check at its cause or raise it with the owner, and name in the report every assertion, snapshot or expected output the diff changes, with its reason.
+**Summary:** Never weaken tests or hide failed checks to reach green; fix the cause or raise it with the owner. Updating an expected output for an intended behaviour change is not weakening when the report names the change, the owner or requester approved it, and its new value comes from an independent source.
 
 **Applies when:** a check, test or grader fails and the quickest route to green would change the check instead of the work
 
@@ -12,25 +12,33 @@
 ## Do
 - Fix a failing check at its cause; if the check itself looks wrong, raise it with the owner rather than editing it to pass.
 - Add checks freely; do not delete, skip or loosen one to get past it.
-- If the task requires a behaviour change that an existing expected output contradicts, name that expectation and the change in the report or ask the owner first; inside a frozen suite or a differential check with declared expected changes, tell the owner instead of editing.
+- When the task requires a behaviour change that an existing expected output contradicts, you may update that expectation when all three hold: the change is named in the report, the owner or requester approved it, and the new expected value comes from a spec, a reference implementation or recorded real output, never from the new code's own output; otherwise ask the owner first. Inside a frozen suite or a differential check with declared expected changes, tell the owner instead of widening the expectations yourself.
 
 ## Check
-- [judgement] No assertion, snapshot or expected output was deleted, skipped or loosened to make a failing check pass, and every one the diff changes is named in the report with its reason.
+- [judgement] No assertion, snapshot or expected output was deleted, skipped or loosened to make a failing check pass, and every expected output the diff updates for a behaviour change is named in the report with the owner's or requester's approval and the independent source of its new value.
 
 ## Limits
-- Core rule 10 does not define weakening; whether updating an expectation for a required behaviour change counts is an open question for the owner (issue A-weakening-undefined).
-- Earned Green's verification loop is stricter, and only inside it: the suite is digest-frozen and may only grow, and a required but undeclared differential change goes to the owner, never into widened expectations.
+- The definition of weakening in rule 10 is a documented risk reduction promoted in release 0.7.0, not a measured benefit: no eval measured it.
+- Inside Earned Green's verification loop, and only there: harness-authored checks and the loop budgets carry a digest and checks may be added but never removed, and a required but undeclared differential change goes to the owner; the agent never widens the expectations itself.
 
 ## Evidence
-stable-rule: Core runtime rule 10 and the verification-loop module of the stable Core (release 0.6.8).
+stable-rule: Core runtime rule 10, which release 0.7.0 extended with the three conditions under which updating an expected output is not weakening, and the verification-loop module of the stable Core (release 0.7.0). The definition was promoted as a documented risk reduction; no eval measured it.
 
 ## Sources
 - Core rule 10: do not weaken tests, hide failed checks or mark incomplete work done.
   - `Core/runtime.md` > Stable Runtime Core: "Do not weaken tests, hide failed checks or mark incomplete work done."
+- Core rule 10: updating an expected output for an intended behaviour change is not weakening when the change is named, approved and its new value comes from an independent source, never the new code's output.
+  - `Core/runtime.md` > Stable Runtime Core: "Updating an expected output for an intended behaviour change is not weakening a test when all three hold: the change is named in the report, the owner or requester approved it, and the new expected value comes from an independent source (a spec, a reference implementation or recorded real output), never from the new code's own output."
 - Inside the loop the frozen suite may only grow.
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "You may add checks; you may never subtract."
 - Inside the loop's differential check a required change goes to the owner.
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "An unexpected diff is a silent regression: restore the behavior or, if the change is genuinely required by the task, say so to the owner — never widen the expectations yourself."
+- In the differential check an owner-approved update with an independently sourced expected output is not weakening.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "An update the owner approves, with the new expected output taken from an independent source, is not weakening (`Core/runtime.md` rule 10)."
+- The definition was promoted as a documented risk reduction, not a measured benefit.
+  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "Promoted under REQ-EVAL-003 as a documented risk reduction, not as a measured benefit"
+- In the loop, harness-authored checks and the loop budgets carry a digest.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "The suite is frozen: harness-authored checks and the loop budgets carry a digest"
 
 ## Related
 `rule-eg-frozen-suite-add-only`, `rule-report-failures-and-skips`, `rule-unexpected-output-diff-is-regression`, `rule-no-completion-without-proof`

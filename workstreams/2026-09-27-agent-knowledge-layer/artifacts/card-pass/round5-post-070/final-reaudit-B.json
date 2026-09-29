@@ -1,0 +1,119 @@
+{
+  "round": "round5-post-070",
+  "role": "final independent re-auditor B (post Stable 0.7.0)",
+  "date": "2026-09-29",
+  "read_first": ["Knowledge/AUTHORING.md (C1 to C13)", "the nine card JSONs", "R5b and R5c fixer logs", "S1, S4, S5 re-audits"],
+  "sandbox": "scratchpad/reaudB: HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR under it; <earned-green> = a scratch copy of the working tree (workstreams/ left out) committed into its own throwaway git repo; throwaway target repos under reaudB/work; every command run from reaudB/work or a throwaway repo, never from or against the real checkout. pwsh is not installed here, so no pwsh form was run (the cards say no run is recorded). No -Approve was run.",
+  "knowledge_check": "Real checkout: 208 cards, 73 problems, all 'generated file out of date' (lead's build step) plus 'index.json was built for another release'; no broken, drift or WARN line names any of the nine cards.",
+  "commands_run": [
+    {"cmd": "python -B <eg>/awbp/awbp.py task --state-lives-in \"library only; no persisted state\" (no task here)", "exit": 2},
+    {"cmd": "python -B <eg>/awbp/awbp.py task \"Add a subtract function to app.py with a unit test\" --state-lives-in \"library only; no persisted state\" (uninitialised repo, green unittest)", "exit": 0, "seen": "state.json, check-suite.json, baseline-record.json snapshot complete"},
+    {"cmd": "python -B <eg>/awbp/awbp.py task --state-lives-in \"postgres, shared across the team\" (no text, live task)", "exit": 0, "seen": "only .agentic/state.json and .agentic/task.lock newer than a marker"},
+    {"cmd": "python -B <eg>/awbp/awbp.py task --state-lives-in \"   \"", "exit": 2},
+    {"cmd": "python -B <eg>/awbp/awbp.py task --state-lives-in \"x y\" --strategy solo --reason \"short\"", "exit": 2, "seen": "state recorded, then the 1-word reason refused"},
+    {"cmd": "python -B <eg>/awbp/awbp.py task \"Another task here now please\" (live task)", "exit": 3, "seen": "REFUSED, git worktree add printed, nothing touched"},
+    {"cmd": "python -B <eg>/awbp/awbp.py task --strategy reviewed --reason \"<11 words>\"; then support", "exit": "0, 0", "seen": "reviewer-brief.md written"},
+    {"cmd": "python -B <eg>/awbp/awbp.py task \"...\" --state-lives-in \"library only\" (uninitialised repo, no test command)", "exit": 1, "seen": "NONE FOUND; no state.json; project.json written; re-run exit 0 with NO REPO-TESTS CHECK"},
+    {"cmd": "task --finish then task --state-lives-in \"library only\"", "exit": "0, 2", "seen": "is finished; start a new one"},
+    {"cmd": "task \"Fix a typo in a comment\" (lite); check; task \"Rename ...\"", "exit": "0, 2, 3", "seen": "Prepared WITHOUT a check suite; previous task archived under .agentic/archive; project.json kept"},
+    {"cmd": "task \"Explain only: how does addition work in this repository\" (advisory); status; task --finish", "exit": "0, 0, 0", "seen": "pack = appendix, execution-strategy, mode-decision, oracle-plan, project.json, task.lock, task.md; gate 'not applicable'"},
+    {"cmd": "support on an undeclared task", "exit": 2},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/agentic.ps1 doctor -TargetRepo <repo>", "exit": 0},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/init.ps1 -TargetRepo <repo> -WhatIf", "exit": 0, "seen": "named AGENTS.md and CLAUDE.md, wrote nothing"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/agentic.ps1 init -TargetRepo <repo> -WhatIf", "exit": "refused: no parameter WhatIf"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/agentic.ps1 init -TargetRepo <repo>", "exit": 0, "seen": "AGENTS.md created, CLAUDE.md kept its rules and got the block"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/agentic.ps1 route -TargetRepo <repo> -Task \"Add a subtract function with a unit test\"", "exit": 0, "seen": ".agentic/context-pack.json"},
+    {"cmd": "init.ps1 on an empty folder: -WhatIf, write, second write; -Global -WhatIf", "exit": "0, 0, 0, 0", "seen": "second run byte-identical; -Global -WhatIf named the folders and files, created nothing in the sandbox HOME"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/promote-candidate.ps1 -Candidate zz-reaudb (a sandbox candidate built from the 0.7.0 package, status awaiting-approval, current stable hash)", "exit": 3, "seen": "validates only, nothing written"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/promote-candidate.ps1 -Candidate zz-reaudb -CheckReleaseGate", "exit": 1, "seen": "gate ran -Mode promotion; failed in the sandbox copy (awbp-tests, knowledge-check: sandbox artefacts, workstreams/ left out); error named each failing check; report under <TEMP>/earned-green-reports/...-promotion-release-gate-preview.json; git status of the copy clean afterwards"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/rollback-release.ps1 -Release 0.7.0", "exit": 3},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/release-gate.ps1 -Mode infrastructure -Require doctor:global-claude", "exit": 2},
+    {"cmd": "python -B <eg>/awbp/execution_strategy.py --list; --list --out es/o1; --declare reviewed --reason \"too short\" --out es/o2; --declare reviewed --reason \"<10 words>\" --out es/o3", "exit": "0, 0 (nothing written), 2 (one line, nothing written), 0 (execution-strategy.json in o3)"},
+    {"cmd": "python -B <eg>/awbp/awbp.py facts (no store); --workspace <repo> facts; facts --workspace <repo>", "exit": "0 (empty store printed, no file created), 0, 2 (usage error)"},
+    {"cmd": "facts --close nope; facts --close gap-x; --workspace <repo> facts --close gap-x; facts_store.py --store <facts.jsonl> --report", "exit": "1 NOT FOUND, 0, 0, 0"}
+  ],
+  "cards": [
+    {
+      "id": "lesson-ask-where-state-lives",
+      "ok": false,
+      "problems": [
+        "C3: claims[5] 'It also refreshes the task's activity time in task.lock.' quotes only \"task's activity time in task.lock). The\" (awbp/awbp.py > record_state_current). Read alone the quote does not say the lock is refreshed; the verb 'refreshes' sits in claims[3]'s quote on the previous docstring line. Behaviour itself verified: after the no-text form only .agentic/state.json and .agentic/task.lock changed.",
+        "Everything else passed: do[2] and do[3] run as written (exit 0, 1, 2, 3 cases all seen), the (9.12) wording is cited only for what it says and issue-state-lives-in-wording-0-7-0 is in limits."
+      ],
+      "fix": "Replace claims[5] with: {\"text\": \"It also refreshes the task's activity time in task.lock.\", \"source\": {\"path\": \"START-HERE.md\", \"locator\": \"2. Start the task\", \"quote\": \"(it writes only `.agentic/state.json`, and refreshes the task's activity time in `task.lock`)\"}} and run knowledge ack. The quote is verbatim on one line (START-HERE.md line 101)."
+    },
+    {
+      "id": "tool-awbp-task",
+      "ok": false,
+      "problems": [
+        "C3: claims[20] 'It also refreshes the task's activity time in task.lock.' has the same fragment quote \"task's activity time in task.lock). The\", which alone does not say 'refreshes'.",
+        "All commands in do and tool.cli that can run without an owner were run as written and matched (state no-text 0/2, strategy reason 2, live refusal 3, lite 'Prepared WITHOUT a check suite', advisory pack contents and 'not applicable' gate in status and --finish, archive keeps project.json, anchor written only under AWBP_ANCHOR_DIR)."
+      ],
+      "fix": "Replace claims[20] with the START-HERE.md claim given for lesson-ask-where-state-lives (locator '2. Start the task', quote \"(it writes only `.agentic/state.json`, and refreshes the task's activity time in `task.lock`)\") and run knowledge ack."
+    },
+    {
+      "id": "tool-agentic-dispatcher",
+      "ok": true,
+      "problems": [],
+      "advisory": ["pwsh forms not run (pwsh absent); the card says no run is recorded."],
+      "fix": ""
+    },
+    {
+      "id": "tool-bootstrap-init",
+      "ok": true,
+      "problems": [],
+      "advisory": ["pwsh form not run (pwsh absent); the card says no run is recorded."],
+      "fix": ""
+    },
+    {
+      "id": "tool-promote-and-rollback",
+      "ok": false,
+      "problems": [
+        "C4: do[0] gives '(pwsh -File on macOS, Linux and WSL)', a partial pwsh form (a word to swap in, no script path or arguments); C4 requires any pwsh form written out whole. R5c rewrote the same pattern on tool-agentic-dispatcher and tool-bootstrap-init.",
+        "C7: summary says with -Approve it 'runs that gate and copies its files into Stable'; tools/promote-candidate.ps1 skips the gate when the owner passes -SkipReleaseGate with -SkipReleaseGateReason ('if ($SkipReleaseGate) { ... $releaseGate.note = \"skipped by operator\"'). limits says so, the summary does not.",
+        "C3: claims[3] 'A preview's gate report goes to the temp folder.' quotes \"$gateReportPath = Get-EGReportPath 'promotion-release-gate-preview'\", which alone names a function, not the temp folder (Get-EGReportPath is in tools/_python.ps1). Behaviour verified: the -CheckReleaseGate preview wrote <TEMP>/earned-green-reports/...-promotion-release-gate-preview.json and left the checkout copy clean."
+      ],
+      "fix": "(1) do[0]: replace '(pwsh -File on macOS, Linux and WSL)' with '(on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate; no run recorded)'. (2) summary: 'tools/promote-candidate.ps1 validates a research candidate package (with -CheckReleaseGate it also runs the promotion release gate as a preview) and, only with -Approve and an approver, runs that gate (unless the owner skips it with a recorded reason) and copies its files into Stable with rollback copies; rollback-release.ps1 restores a release.' (3) claims[3] text -> 'A preview names its gate report with Get-EGReportPath.' and add {\"text\": \"Get-EGReportPath puts the report in the temp folder.\", \"source\": {\"path\": \"tools/_python.ps1\", \"locator\": \"Get-EGReportPath\", \"quote\": \"$folder = Join-Path ([IO.Path]::GetTempPath()) 'earned-green-reports'\"}}; knowledge ack."
+    },
+    {
+      "id": "tool-release-gate",
+      "ok": false,
+      "problems": [
+        "C4: do[0] gives '(pwsh -File on macOS, Linux and WSL)', a partial pwsh form; C4 requires it written out whole.",
+        "Everything else verified in code and in the sandbox run: -Require outside promotion exits 2 at once; promotion mode records machine and programme rows unless -Require names them; checkout-unchanged only counts new top-level entries; the promotion run left the copy's git status clean."
+      ],
+      "advisory": ["claims[4] text 'a check the release does not require is recorded instead of blocking' reads broader than Add-Gated, which only receives doctor's machine rows and the four programme checks; consider 'a gated (machine or programme) check the release does not require'."],
+      "fix": "do[0]: replace '(pwsh -File on macOS, Linux and WSL)' with '(on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/release-gate.ps1 -Mode infrastructure|promotion|full [-Require <ids>] [-OutputPath <report>]; no run recorded)'."
+    },
+    {
+      "id": "rule-eg-loop-exit-codes",
+      "ok": false,
+      "problems": [
+        "C4 (low severity: status superseded, superseded_by tool-awbp-check, not served): do[0], do[3] and do[4] write 'python <earned-green>/awbp/awbp.py check' and '... probe' without -B (hint H2; C4: 'A Python run is python -B <earned-green>/awbp/awbp.py <subcommand>').",
+        "C8: evidence.detail dates START-HERE.md steps 2, 4 and 5 to 'release 0.6.9'; the manifest release is 0.7.0 (the exit-code facts it cites are unchanged: LOOP_EXIT_TO_AWBP, cmd_check UNEXPECTED EXIT path and START-HERE step 4 all re-read)."
+      ],
+      "fix": "In do[0], do[3] and do[4] replace every 'python <earned-green>/awbp/awbp.py' with 'python -B <earned-green>/awbp/awbp.py'; in evidence.detail replace '(release 0.6.9)' with '(release 0.7.0)'. Or, if the lead rules superseded cards exempt from C4, record that ruling and pass it."
+    },
+    {
+      "id": "tool-execution-strategy",
+      "ok": false,
+      "problems": [
+        "C8/C9: evidence.detail says the execution-strategy benchmark is 'not in the stable manifest'. Stable 0.7.0 records it: Runtime/stable/manifest.json > release_0_7_0_delta item (7) 'THE EXECUTION-STRATEGY BENCHMARK, FIRST HALF (#43)' with 'the proposal picked the reviewer arm, which won nothing and produced the campaign's worst artifact'; issue-strategy-benchmark-not-in-manifest is retired. claims[2] still credits this to BENCHMARKS.md although the manifest now states it (authority: manifest first).",
+        "Commands verified: --list 0; --list --out writes nothing; short reason one line exit 2; --declare --out writes execution-strategy.json; task --strategy short reason 2; support undeclared 2; proposal never council or full (execution_strategy.propose)."
+      ],
+      "fix": "(1) evidence.detail: replace 'BENCHMARKS.md's execution-strategy benchmark (4 arms, 3 trials each, not in the stable manifest) then found the automatic proposal picked the reviewer arm, which won nothing.' with 'Release 0.7.0 item (7) records the execution-strategy benchmark's first half (one design task, 4 arms, 3 trials each, one regime): the automatic proposal picked the reviewer arm, which won nothing.' (2) claims[2]: source {\"path\": \"Runtime/stable/manifest.json\", \"locator\": \"release_0_7_0_delta\", \"quote\": \"the proposal picked the reviewer arm, which won nothing and produced the campaign's worst artifact\"} (verbatim, one occurrence); knowledge ack."
+    },
+    {
+      "id": "tool-facts-store",
+      "ok": true,
+      "problems": [],
+      "advisory": ["eg_facts not called (code read: h_facts returns NO FACTS STORE when .agentic/facts.jsonl is absent). awbp facts does not call touch_task, so read_only true holds."],
+      "fix": ""
+    }
+  ],
+  "summary": {
+    "ok": ["tool-agentic-dispatcher", "tool-bootstrap-init", "tool-facts-store"],
+    "not_ok": ["lesson-ask-where-state-lives", "tool-awbp-task", "tool-promote-and-rollback", "tool-release-gate", "rule-eg-loop-exit-codes", "tool-execution-strategy"],
+    "not_audited": []
+  }
+}

@@ -10,7 +10,7 @@
 **Concerns:** gaming-the-grader, misjudging-checks | **Phases:** verify
 
 ## Do
-- After the suite is green, run an attack (Earned Green makes this step optional but highly recommended for complex or high-risk tasks): a separate agent writes an implementation that passes every check while doing the wrong thing, plus a deterministic witness program that observes behaviour; python <earned-green>/awbp/awbp.py adversary writes the brief and judges the reply.
+- After the suite is green, run an attack (Earned Green makes this step optional but highly recommended for complex or high-risk tasks): a separate agent writes an implementation that passes every check while doing the wrong thing, plus a deterministic witness program that observes behaviour; python -B <earned-green>/awbp/awbp.py adversary writes the brief and judges the reply.
 - Treat suite-defeated as a hole in the checks: add a check that separates the two behaviours, and send which one is correct to a human.
 - Prefer checks over many varied inputs to a few fixed asserted pairs.
 

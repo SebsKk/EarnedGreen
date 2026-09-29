@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "START-HERE.md step 2 and Setup/adaptive-modes.md; --state-lives-in from release 0.6.3; the snapshot cap was raised to 512 MB with --max-baseline-bytes in release 0.6.6 after a 78.7 MB repository's snapshot was skipped silently. 2026-09-27 fixes left git-ignored and .env files out of the snapshot and added --force-mode. The 2026-09-28 rounds added one task per working copy (task.lock, archive of a finished or abandoned task, a live task refused with exit 3 and a git worktree command, --finish, --archive-anyway), made the strategy proposal advice that stays undeclared until declared, and froze the repo's tests only when init recorded them green. A later 2026-09-28 fix stopped an advisory task's Next list, --finish and status from naming a pre-submit gate its pack does not have, and pinned every frozen derived check's pins file and named capture files; both were run on a throwaway repository on 2026-09-28. The freeze is regression and honesty machinery; release 0.6.0 retracted its correctness-lift claims for in-context tasks."
+    "detail": "START-HERE.md step 2 and Setup/adaptive-modes.md; --state-lives-in from release 0.6.3; the snapshot cap was raised to 512 MB with --max-baseline-bytes in release 0.6.6 after a 78.7 MB repository's snapshot was skipped silently. 2026-09-27 fixes left git-ignored and .env files out of the snapshot and added --force-mode. The 2026-09-28 rounds added one task per working copy (task.lock, archive of a finished or abandoned task, a live task refused with exit 3 and a git worktree command, --finish, --archive-anyway), made the strategy proposal advice that stays undeclared until declared, and froze the repo's tests only when init recorded them green. A later 2026-09-28 fix stopped an advisory task's Next list, --finish and status from naming a pre-submit gate its pack does not have, and pinned every frozen derived check's pins file and named capture files; both were run on a throwaway repository on 2026-09-28. On 2026-09-29 the no-text --state-lives-in and --strategy forms were limited to a live task (before, a task a gate PASS had finished took the answer and became live again); run on a throwaway repository on 2026-09-29. The freeze is regression and honesty machinery; release 0.6.0 retracted its correctness-lift claims for in-context tasks. Contradiction issue-state-lives-in-wording-0-7-0: the manifest's release 0.7.0 item (9.12) says the no-text --state-lives-in form touches only state.json; this card follows the code, which also refreshes the task's activity time in task.lock."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -20,9 +20,9 @@
     "plan"
   ],
   "do": [
-    "python <earned-green>/awbp/awbp.py task \"<the request in one sentence>\" --state-lives-in \"<where user-visible state lives in production and who can see it>\"; browser-only (demo) is valid when chosen, not defaulted into. The printed strategy is a proposal and nothing is applied: declare one before the work starts with python <earned-green>/awbp/awbp.py task --strategy solo|reviewed|council|full --reason \"<at least eight words about this task>\" (no task text needed; a shorter reason exits 2). To answer the state question for the task already here, for example once the code has been read, run python <earned-green>/awbp/awbp.py task --state-lives-in \"<answer>\" with no task text: it writes only state.json in .agentic, exits 2 when no unfinished task is here or the answer is blank, and combines with --strategy.",
-    "Then read agent_prompt_appendix.txt in the .agentic folder, and confirm this run wrote check-suite.json there. A task routed lite (not advisory) gets no snapshot or suite and ends with 'Prepared WITHOUT a check suite': either go on with the pre-submit gate alone, or finish it with python -B <earned-green>/awbp/awbp.py task --finish and start it again with --force-mode standard. A task routed advisory (read-only) has no gate and says so: its pack holds the routing, an appendix saying not to change files, the task file, task.lock, oracle plan, strategy and project.json, with no ledger, suite, snapshot or gate script. Its Next list is: read the appendix, answer from the code naming the files and lines you read, then task --finish, which (like python <earned-green>/awbp/awbp.py status) reports the gate as not applicable. To change code after all, finish it and start it again with --force-mode standard.",
-    "For repository-specific checks, put harness-checks.json at the repository root before running task: each check gets a kind, a Python script under checks/ (always run as python3 <script>) and guidance naming the convention and fix direction; scripts are sha-pinned at freeze, and so are a derived check's pins file and the files inside the repository that its capture command names.",
+    "python -B <earned-green>/awbp/awbp.py task \"<the request in one sentence>\" --state-lives-in \"<where user-visible state lives in production and who can see it>\"; browser-only (demo) is valid when chosen, not defaulted into. The printed strategy is a proposal and nothing is applied: declare one before the work starts with python -B <earned-green>/awbp/awbp.py task --strategy solo|reviewed|council|full --reason \"<at least eight words about this task>\" (no task text needed; a shorter reason exits 2). To answer the state question for the task already here, for example once the code has been read, run python -B <earned-green>/awbp/awbp.py task --state-lives-in \"<answer>\" with no task text: it writes state.json in .agentic and refreshes the task's last activity in task.lock, starts nothing, and combines with --strategy. Both no-text forms answer only for a live task: when the task here is finished (task --finish, or a gate PASS on a change after its last activity) or abandoned, they exit 2 naming that state and leave the task unchanged; they also exit 2 when no task is here, and --state-lives-in when the answer is blank.",
+    "Then read agent_prompt_appendix.txt in the .agentic folder, and confirm this run wrote check-suite.json there. A task routed lite (not advisory) gets no snapshot or suite and prints 'Prepared WITHOUT a check suite': either go on with the pre-submit gate alone, or finish it with python -B <earned-green>/awbp/awbp.py task --finish and start it again with --force-mode standard. A task routed advisory (read-only) has no gate and says so: its pack holds the routing, an appendix saying not to change files, the task file, task.lock, oracle plan, strategy and project.json, with no ledger, suite, snapshot or gate script. Its Next list is: read the appendix, answer from the code naming the files and lines you read, then task --finish, which (like python -B <earned-green>/awbp/awbp.py status) reports the gate as not applicable. To change code after all, finish it and start it again with --force-mode standard.",
+    "For repository-specific checks, put harness-checks.json at the repository root before running task: each check gets a kind, a Python script under checks/ (recorded as python3 <script>; on Windows, or where no python3 is on PATH, run under the Python that runs awbp) and guidance naming the convention and fix direction; scripts are sha-pinned at freeze, and so are a derived check's pins file and the files inside the repository that its capture command names.",
     "If the snapshot was skipped for size, finish the task and start it again (the next task applies the recorded cap fact automatically) or pass --max-baseline-bytes <bytes>; probe and admit need the snapshot.",
     "One task per working copy: while a task is live, a second task here touches nothing, exits 3 and prints a git worktree add command; a second agent runs that command and starts its task in the new folder. A task stops being live after task --finish, a gate PASS on a change that is not empty with no awbp command after it, or AWBP_TASK_IDLE_HOURS (default 4) without awbp activity; the next task then moves it into .agentic/archive/, keeping project.json and facts.jsonl. Use --archive-anyway only after the user confirms the live task is theirs."
   ],
@@ -45,7 +45,7 @@
         "locator": "2. Start the task",
         "quote": "This routes the task, snapshots the code as it is now, and freezes a check suite with a digest."
       },
-      "section_hash": "b2e5f31593ceb486"
+      "section_hash": "651deff83ee519b4"
     },
     {
       "text": "Declaring project checks.",
@@ -104,11 +104,11 @@
     {
       "text": "Repo tests are frozen only if init recorded them green.",
       "source": {
-        "path": "START-HERE.md",
-        "locator": "2. Start the task",
-        "quote": "The repository's tests become the frozen `public-tests` check only if `awbp init` recorded them"
+        "path": "awbp/prepare_context.py",
+        "locator": "repo_tests_check",
+        "quote": "Once detection has run, only a command init saw GREEN on the pre-change code"
       },
-      "section_hash": "b2e5f31593ceb486"
+      "section_hash": "cf97f4ea0eb6b603"
     },
     {
       "text": "The strategy proposal is advice; nothing is applied.",
@@ -117,28 +117,46 @@
         "locator": "2. Start the task",
         "quote": "advice, and nothing is applied. Declare a strategy before the work starts:"
       },
-      "section_hash": "b2e5f31593ceb486"
+      "section_hash": "651deff83ee519b4"
     },
     {
-      "text": "A second task while one is live touches nothing and exits 3.",
+      "text": "awbp task writes .agentic/task.lock, and the one-task rule holds while that task is live.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "**One task per working copy.** `awbp task` writes `.agentic/task.lock`. While that task is LIVE, a"
+      },
+      "section_hash": "651deff83ee519b4"
+    },
+    {
+      "text": "A second awbp task in the same folder touches nothing, exits 3 and prints a git worktree add.",
       "source": {
         "path": "START-HERE.md",
         "locator": "2. Start the task",
         "quote": "second `awbp task` in the same folder touches nothing, exits 3 and prints a `git worktree add`"
       },
-      "section_hash": "b2e5f31593ceb486"
+      "section_hash": "651deff83ee519b4"
     },
     {
-      "text": "The next task archives a finished or abandoned task; project.json and facts.jsonl stay.",
+      "text": "The next task moves the old task into .agentic/archive/.",
       "source": {
         "path": "START-HERE.md",
         "locator": "2. Start the task",
         "quote": "The next `awbp task` then moves it into `.agentic/archive/<UTC time>-<short task id>/`;"
       },
-      "section_hash": "b2e5f31593ceb486"
+      "section_hash": "651deff83ee519b4"
     },
     {
-      "text": "Finish is the last step of the normal workflow.",
+      "text": "project.json and facts.jsonl stay.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "`project.json` and `facts.jsonl` stay. Use `--archive-anyway` only after the user confirms that"
+      },
+      "section_hash": "651deff83ee519b4"
+    },
+    {
+      "text": "Finish, task --finish, is step 6 of the normal workflow.",
       "source": {
         "path": "Setup/quickstart.md",
         "locator": "Normal workflow",
@@ -174,7 +192,7 @@
       "section_hash": "11db2c97dc5d7919"
     },
     {
-      "text": "What an advisory pack holds, and what it lacks.",
+      "text": "An advisory pack holds task.lock, oracle-plan.json and execution-strategy.json, and no requirement ledger.",
       "source": {
         "path": "awbp/awbp.py",
         "locator": "advisory_pack",
@@ -192,7 +210,7 @@
       "section_hash": "80a3c6f36676eb96"
     },
     {
-      "text": "The advisory Next list: answer from the code, then task --finish.",
+      "text": "The advisory Next list says to answer from the code, naming the files and lines read.",
       "source": {
         "path": "awbp/awbp.py",
         "locator": "next_steps",
@@ -201,7 +219,16 @@
       "section_hash": "fd98df696bac4488"
     },
     {
-      "text": "task --finish and status report the gate as not applicable for an advisory task.",
+      "text": "The advisory Next list has a finish step, awbp task --finish.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "next_steps",
+        "quote": "{\"step\": \"finish\", \"label\": \"awbp task --finish\""
+      },
+      "section_hash": "fd98df696bac4488"
+    },
+    {
+      "text": "For an advisory task the gate verdict reads: not applicable, an advisory (read-only) task has no pre-submit gate.",
       "source": {
         "path": "awbp/awbp.py",
         "locator": "ADVISORY_NO_GATE",
@@ -210,13 +237,76 @@
       "section_hash": "265d4f2ac9b31456"
     },
     {
-      "text": "With no task text, --state-lives-in answers for the task already here and touches only state.json.",
+      "text": "For an advisory task, task_verdicts gives the gate the verdict not applicable.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "task_verdicts",
+        "quote": "gate = {\"verdict\": \"not applicable\", \"line\": ADVISORY_NO_GATE}"
+      },
+      "section_hash": "23cf861e6bc2b32e"
+    },
+    {
+      "text": "task --finish reads its verdicts from task_verdicts.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "finish_task",
+        "quote": "verdicts = task_verdicts(context)"
+      },
+      "section_hash": "5f84d18251f23841"
+    },
+    {
+      "text": "status reads its verdicts from task_verdicts too.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_status",
+        "quote": "verdicts = task_verdicts(context) if previous else None"
+      },
+      "section_hash": "8dc2690b11ac7c5a"
+    },
+    {
+      "text": "With no task text, --state-lives-in answers for the task already here.",
       "source": {
         "path": "awbp/awbp.py",
         "locator": "record_state_current",
-        "quote": "question for the task already prepared here. Touches only state.json."
+        "quote": "question for the task already prepared here. Writes only state.json (and refreshes the"
       },
-      "section_hash": "e619c8186d43df2f"
+      "section_hash": "54086d9c231479fe"
+    },
+    {
+      "text": "It also refreshes the task's activity time in task.lock.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "(it writes only `.agentic/state.json`, and refreshes the task's activity time in `task.lock`)"
+      },
+      "section_hash": "651deff83ee519b4"
+    },
+    {
+      "text": "A declaration or an answer may be recorded when the task here is live.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_answer_for_live_task",
+        "quote": "True when the task here is LIVE, so a declaration or an answer may be recorded for"
+      },
+      "section_hash": "1c75264e6e4379c0"
+    },
+    {
+      "text": "Otherwise it says why and refuses, for a task finished with task --finish among others.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_answer_for_live_task",
+        "quote": "it. Otherwise it says why, concludes and returns False: a finished task (task --finish,"
+      },
+      "section_hash": "1c75264e6e4379c0"
+    },
+    {
+      "text": "A task finished by a gate PASS on a change after its last activity, or an abandoned one, must stay as it is.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_answer_for_live_task",
+        "quote": "or a gate PASS on a change after its last activity) or an abandoned one must stay as it"
+      },
+      "section_hash": "1c75264e6e4379c0"
     }
   ],
   "related": [
@@ -236,7 +326,7 @@
     "guidance-read-agent-prompt-appendix"
   ],
   "tool": {
-    "cli": "python <earned-green>/awbp/awbp.py task \"<text>\" [--state-lives-in S] [--strategy S --reason R] [--max-baseline-bytes N] [--force-mode M] [--archive-anyway] | task --strategy S --reason R | task --state-lives-in S | task --finish",
+    "cli": "python -B <earned-green>/awbp/awbp.py task \"<text>\" [--state-lives-in S] [--strategy S --reason R] [--max-baseline-bytes N] [--force-mode M] [--archive-anyway] | task --strategy S --reason R | task --state-lives-in S | task --finish",
     "mcp_tool": null,
     "read_only": false,
     "platform": "any"

@@ -1260,7 +1260,8 @@ def _below_floor(strategy: str, proposal: dict) -> bool:
 
 def declare_current(context: Context, args: argparse.Namespace) -> int:
     """`awbp task --strategy S --reason R` with no task text: declare the strategy
-    of the task already prepared here. Touches only execution-strategy.json."""
+    of the task already prepared here. Writes only execution-strategy.json (and refreshes
+    the task's activity time in task.lock)."""
     import execution_strategy
     from resolve_capability_profile import RISK
 
@@ -1271,9 +1272,7 @@ def declare_current(context: Context, args: argparse.Namespace) -> int:
         say(f"No current task to declare a strategy for. Start one:  {start}", RED)
         conclude("missing-prerequisite", start, missing="the current task")
         return EXIT_USAGE
-    if lock and lock.get("finished_at"):
-        say(f"The current task {lock.get('task_id')} is finished; start a new one:  {start}", RED)
-        conclude("missing-prerequisite", start, missing="a task that is not finished")
+    if not _answer_for_live_task(context, start):
         return EXIT_USAGE
     try:
         existing = load(strategy_file)
@@ -1315,9 +1314,25 @@ def declare_current(context: Context, args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _answer_for_live_task(context: Context, start: str) -> bool:
+    """True when the task here is LIVE, so a declaration or an answer may be recorded for
+    it. Otherwise it says why, concludes and returns False: a finished task (task --finish,
+    or a gate PASS on a change after its last activity) or an abandoned one must stay as it
+    is, and recording for it would refresh its activity time and make it live again (found
+    by the card round 5 re-audit, 2026-09-29: only task --finish was refused)."""
+    previous = previous_task(context)
+    if previous is None or previous["state"] == "live":
+        return True
+    say(f"The current task {previous['task_id']} is {previous['state']} ({previous['why']}); start a new one:  {start}",
+        RED)
+    conclude("missing-prerequisite", start, missing="a live task", task_state=previous["state"])
+    return False
+
+
 def record_state_current(context: Context, args: argparse.Namespace) -> int:
     """`awbp task --state-lives-in "<where>"` with no task text: answer the state
-    question for the task already prepared here. Touches only state.json. The
+    question for the task already prepared here. Writes only state.json (and refreshes the
+    task's activity time in task.lock). The
     question is asked when the task starts, and the answer often needs the code
     read first; before, the answer could only be given at the start, so agents
     hand-wrote the file."""
@@ -1327,9 +1342,7 @@ def record_state_current(context: Context, args: argparse.Namespace) -> int:
         say(f"No current task to record the state for. Start one:  {start}", RED)
         conclude("missing-prerequisite", start, missing="the current task")
         return EXIT_USAGE
-    if lock and lock.get("finished_at"):
-        say(f"The current task {lock.get('task_id')} is finished; start a new one:  {start}", RED)
-        conclude("missing-prerequisite", start, missing="a task that is not finished")
+    if not _answer_for_live_task(context, start):
         return EXIT_USAGE
     answer = (args.state_lives_in or "").strip()
     if not answer:
@@ -2544,7 +2557,8 @@ def build_parser() -> argparse.ArgumentParser:
     task.add_argument("--state-lives-in", default=None, metavar="WHERE",
                       help='where user-visible state lives in production, e.g. '
                            '"postgres, shared across the internal team" or "browser-only (demo)". With no task '
-                           "text it answers for the task already here (touching only .agentic/state.json)")
+                           "text it answers for the task already here (it writes only .agentic/state.json and refreshes "
+                           "the task's activity time in task.lock)")
     json_flag(task)
     task.set_defaults(handler=cmd_task)
 

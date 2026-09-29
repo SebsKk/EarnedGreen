@@ -143,7 +143,12 @@ if(-not $python){
     $summary='no valid report'
     if($runAll){
         $okRows=@($runAll.rows|Where-Object{$_.status -in @('PASS','SKIP')}).Count
-        $badRows=@($runAll.rows|Where-Object{$_.status -notin @('PASS','SKIP')}|ForEach-Object{"$($_.name) $($_.status)"})
+        # Each failing row with run_all's reason (its failing checks), so an intermittent failure seen once explains
+        # itself in the report (and in setup-status.json, which keeps this summary).
+        $badRows=@($runAll.rows|Where-Object{$_.status -notin @('PASS','SKIP')}|ForEach-Object{
+            $why=([string]$_.reason) -replace '\s+',' '
+            if($why.Length -gt 400){$why=$why.Substring(0,400)+'...'}
+            "$($_.name) $($_.status)$(if($why){" ($why)"})"})
         $summary="$okRows/$(@($runAll.rows).Count) rows ok"
         if($badRows.Count){
             $summary+="; not ok: $($badRows -join ', ')"

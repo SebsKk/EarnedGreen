@@ -10,7 +10,7 @@
 **Concerns:** false-completion, misjudging-checks | **Phases:** verify
 
 ## Do
-- python <earned-green>/awbp/awbp.py probe [--max-hunks N] (needs the snapshot taken by awbp.py task).
+- python -B <earned-green>/awbp/awbp.py probe [--max-hunks N] (needs the snapshot taken by awbp.py task).
 - NOT EARNED names each uncovered hunk and its lines: delete it, or cover it with a test in a new file the repository's test command finds (when init recorded the tests green, the frozen public-tests check runs it) or a check frozen with author and admit; then rerun check and probe.
 - NOTHING TO PROBE, INCONCLUSIVE and CANNOT PROBE are not passes: NOTHING TO PROBE means no hunk is substantive (an empty change, only comment, blank or import lines, or only test files, files the check suite owns or files the probe skips); INCONCLUSIVE means every probed revert left the file unparseable, so no hunk was shown necessary; CANNOT PROBE means the suite has no acceptance, differential or property check, so add one.
 - Only the first 40 substantive hunks are probed by default; a partial probe prints EARNED FOR THE PROBED HUNKS ONLY with the counts, and --max-hunks set to the substantive total probes them all.
@@ -27,7 +27,7 @@
 mechanism: Release 0.5.0 (Setup/earned-green.md); release 0.6.6 made it refuse an empty diff (NOTHING TO PROBE) instead of reporting EARNED; 2026-09-27 fixes made EARNED need at least one necessary hunk, named a partial probe, and added CANNOT PROBE for a suite with no behavioural check; the 2026-09-28 org-readiness round counts hunks in test files as check additions (so a covering repository test reaches EARNED), prints counts and hunk ids with EARNED and NOT EARNED, and says NOTHING TO PROBE whenever no hunk is substantive. Unmeasured as a correctness mechanism (CAPABILITIES.md asks whether it changes what ships or only what gets reported).
 
 ## Tool
-- cli: python <earned-green>/awbp/awbp.py probe
+- cli: python -B <earned-green>/awbp/awbp.py probe
 - mcp_tool: None
 - platform: any
 - read_only: False

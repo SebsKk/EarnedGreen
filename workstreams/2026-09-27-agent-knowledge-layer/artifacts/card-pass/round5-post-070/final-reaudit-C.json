@@ -1,0 +1,172 @@
+{
+  "auditor": "final-reaudit-C (fresh, independent, read-only)",
+  "date": "2026-09-29",
+  "release": "0.7.0",
+  "sandbox": "%TEMP%/egC-reaudit (system temp, not the drive root): robocopy of the checkout (node_modules left out; workstreams/ added for the second pass because knowledge check and three awbp suites need workstreams/current.json) committed into its own copied .git with origin removed; HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR under it; throwaway git repositories under work/; every command run from work/ or a throwaway repository. Against the real checkout only the read-only knowledge check. No -Approve, no knowledge ack, no git writes outside the copy. Sandbox removed afterwards.",
+  "knowledge_check_real_checkout": "exit 1: 208 cards, 75 problems, all 'generated file out of date' or index.json built for another release (the lead's build step). No broken, drift or WARN line names any of the ten cards.",
+  "overall": "FAIL",
+  "failing": [
+    "rule-run-preflight-yourself",
+    "rule-research-promotion",
+    "procedure-clone-to-ready-setup",
+    "lesson-ask-where-state-lives",
+    "tool-awbp-task",
+    "tool-promote-and-rollback",
+    "tool-execution-strategy"
+  ],
+  "commands_run": [
+    {"cmd": "python -B <eg>/awbp/awbp.py task \"Add a subtract function to app.py with a unit test\" --state-lives-in \"library only; no persisted state\" (uninitialised green repo)", "exit": 0, "seen": "init ran, state.json, check-suite.json, baseline; one anchor.json under AWBP_ANCHOR_DIR, nothing else in the sandboxed home or temp"},
+    {"cmd": "task --state-lives-in \"postgres, shared across the team\" (live task, no text)", "exit": 0, "seen": "only .agentic/state.json and .agentic/task.lock changed"},
+    {"cmd": "task --state-lives-in \"   \"", "exit": 2},
+    {"cmd": "task --strategy reviewed --reason \"too short here\"; support (undeclared); task --strategy reviewed --reason <13 words>; support", "exit": "2, 2, 0, 0", "seen": "support for reviewed wrote reviewer-brief.md only"},
+    {"cmd": "task --state-lives-in \"x y\" --strategy solo --reason \"short\"", "exit": 2, "seen": "state recorded, then the reason refused"},
+    {"cmd": "task \"Another task here now please\" (live)", "exit": 3},
+    {"cmd": "check; probe; powershell -NoProfile -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1; bash .agentic/run-pre-submit.sh", "exit": "0 GREEN, 0 EARNED, 1, 1 (gate FAIL: requirement has no proof; the forms run)"},
+    {"cmd": "gate result edited to a PASS on a non-empty change, then status; task --state-lives-in \"after a gate pass\"; status", "exit": "0, 0, 0", "seen": "status 'finished' before, the answer was accepted (exit 0, not 2) and status then said 'live': touch_task_lock refreshes last_activity past the PASS and revives the task"},
+    {"cmd": "task --finish; task --state-lives-in \"late\"; task --strategy solo --reason <8 words>", "exit": "0, 2, 2"},
+    {"cmd": "task \"Fix a typo in a comment\" (lite); check; probe", "exit": "0, 2, 2", "seen": "previous task archived under .agentic/archive, project.json kept; lite hint names task --finish then --force-mode standard"},
+    {"cmd": "task --force-mode bogus \"x y z\"", "exit": 2},
+    {"cmd": "task \"Explain only: how does addition work in this repository\" (advisory); task --finish", "exit": "0, 0", "seen": "pack: appendix, execution-strategy, mode-decision, oracle-plan, project.json, task.lock, task.md; --finish: probe and gate 'not applicable'"},
+    {"cmd": "task ... --state-lives-in \"library only\" on an uninitialised RED repo, then again", "exit": "1, 0", "seen": "first: tests RED, only project.json in .agentic, no state.json; second: proceeds with NO REPO-TESTS CHECK, state.json written"},
+    {"cmd": "same on a repo with no tests, then again", "exit": "1, 0"},
+    {"cmd": "python -B <eg>/awbp/execution_strategy.py --list; --list --out o1; --declare reviewed --reason \"too short\" --out o2; --declare reviewed --reason <11 words> --out o3", "exit": "0, 0 (nothing written), 2 (one line, nothing written), 0 (o3/execution-strategy.json)"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/preflight.ps1 -Mode core -TargetRepo <throwaway> (clean home, no setup record)", "exit": 0, "seen": "local-setup WARN; next_action 'From the repository root run: powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1 (optional: add -InstallCodex ...)'"},
+    {"cmd": "same with -NoWrite, home holding only an empty .claude folder, no claude or codex on PATH", "exit": 2, "seen": "-GlobalPointers added to next_action; doctor failed"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/setup.ps1 -InstallCodex -GlobalPointers -Distro NoSuchDistroC -SkipSelfTest", "exit": 0, "seen": "core_ready true, codex-install WARN, global pointers in the test home. The as-written form was not run: npm is installed in this machine's real WSL Ubuntu, so it would install Codex and Node there, outside the sandbox"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/setup.ps1 (workstreams present, knowledge built)", "exit": 0, "seen": "core_ready true, 16/16 core checks, wsl-isolation PASS, knowledge-check PASS, codex-login INFO"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/setup.ps1 -LoginCodex (run alone, right after the passing plain run)", "exit": 1, "seen": "core_ready false: infrastructure-gate 15/16, awbp-tests FAIL on test_org_platform_tools.py (54/54 when run on its own afterwards); codex-login WARN in optional_failed. Same result as the fixer's two runs"},
+    {"cmd": "preflight -NoWrite after that", "exit": 2, "seen": "local-setup FAIL (core_ready false)"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/release-gate.ps1 -Mode infrastructure -Require doctor:global-claude", "exit": 2},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/promote-candidate.ps1 -Candidate zz-reaudit-c (synthetic valid candidate)", "exit": 3},
+    {"cmd": "... -Candidate zz-reaudit-c-bad (candidate_id mismatch)", "exit": 1, "seen": "error naming the problem"},
+    {"cmd": "... -Candidate zz-reaudit-c -CheckReleaseGate, first pass (workstreams missing in the copy)", "exit": 1, "seen": "error naming each failing check, report under <TEMP>/earned-green-reports, copy's git status clean"},
+    {"cmd": "... -Candidate zz-reaudit-c -CheckReleaseGate, second pass (committed copy with workstreams and a fresh knowledge build)", "exit": 3, "seen": "gate passed, preview printed with the gate result, git status clean before and after"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/tools/rollback-release.ps1 -Release 0.7.0; -Release 0.0.0-none", "exit": "3, 1"},
+    {"cmd": "powershell -NoProfile -ExecutionPolicy Bypass -File <eg>/Setup/benchmark.ps1 -RefreshProviderCatalog (from another folder)", "exit": 1, "seen": "Missing AgenticBench"}
+  ],
+  "cards": {
+    "rule-never-weaken-checks": {
+      "ok": true,
+      "problems": [],
+      "verified": "All 7 quotes verbatim at their locators; the summary now keeps rule 10's scope ('an expected output for an intended behaviour change') and the three conditions; manifest release_0_7_0_delta item (6) says 'No eval measured it'. No commands. The em dash is inside a verbatim quote only."
+    },
+    "rule-run-preflight-yourself": {
+      "ok": false,
+      "problems": [
+        {
+          "item": "C3 (quote does not carry the claim)",
+          "evidence": "claims 'The recommended setup command on Windows.' quotes \"$hostName -NoProfile -ExecutionPolicy Bypass -File setup.ps1\" and 'Off Windows the recommended setup command has no -ExecutionPolicy.' quotes \"$hostName -NoProfile -File setup.ps1\". Neither quote says Windows or off Windows; that is only in the if on the same line of tools/preflight.ps1 > Get-SetupCommand: \"$command = if ($env:OS -eq \"Windows_NT\") { ... } else { ... }\".",
+          "fix": "Replace both claims with one: {\"text\": \"The recommended setup command has -ExecutionPolicy Bypass on Windows and not elsewhere.\", \"source\": {\"path\": \"tools/preflight.ps1\", \"locator\": \"Get-SetupCommand\", \"quote\": \"$command = if ($env:OS -eq \\\"Windows_NT\\\") { \\\"$hostName -NoProfile -ExecutionPolicy Bypass -File setup.ps1\\\" } else { \\\"$hostName -NoProfile -File setup.ps1\\\" }\"}} (line 33, verbatim, one line), then knowledge ack."
+        }
+      ],
+      "notes": [
+        "do[2] 'plus -GlobalPointers only when Claude Code or Codex is installed': Test-AgentInstalled also counts a bare .claude or .codex folder in the home folder (reproduced: an empty .claude folder, no claude or codex on PATH, added -GlobalPointers). The evidence records it and the code's own comment defines installed that way; clearer: 'plus -GlobalPointers when the claude or codex command is on PATH or a .claude or .codex folder exists in the home folder'."
+      ],
+      "verified": "Other quotes verbatim; Core/runtime.md Startup says it is 'the only statement of the startup steps'. Evidence runs reproduced (exit 0 with the WARN and the exact next_action; exit 2 with -GlobalPointers once a .claude folder exists). setup.ps1 read: only the four rows can be FAIL; wsl-isolation PASS/WARN/INFO, knowledge-check PASS/WARN; gate run without -OutputPath, so its report goes to the temp folder."
+    },
+    "rule-research-promotion": {
+      "ok": false,
+      "problems": [
+        {
+          "item": "C3 (quote does not carry the claim)",
+          "evidence": "claim 'Promotion record and rollback copies.' quotes \"recorded checks) and rollback copies under `Runtime/releases/<release>/`. `-SkipReleaseGate\" (CONTRIBUTING.md > Changing Stable). Read alone it names rollback copies but not a promotion record; 'writes a promotion record' is on the line before.",
+          "fix": "Change that claim's text to 'Rollback copies go under Runtime/releases/<release>/.' and add {\"text\": \"After approval the gate must pass, then the payload is applied and a promotion record written.\", \"source\": {\"path\": \"CONTRIBUTING.md\", \"locator\": \"Changing Stable\", \"quote\": \"again, which must pass, then applies the payload and writes a promotion record (with the gate's\"}} (line 209, verbatim), then knowledge ack."
+        }
+      ],
+      "verified": "do[1] matches tools/promote-candidate.ps1: validation first (a failing validation throws), -CheckReleaseGate runs the gate with a temp-folder report, exit 3 on a passing gate (reproduced), a failing gate throws naming each check (reproduced, exit 1), -Approve needs -ApprovedBy, runs the gate with -Evidence (Evals/reports), copies files, writes promotion-record.json and rollback copies under Runtime/releases/<release>/, -SkipReleaseGate needs a reason kept in the record. Other quotes verbatim."
+    },
+    "procedure-clone-to-ready-setup": {
+      "ok": false,
+      "problems": [
+        {
+          "item": "C4 (a command in do fails as written)",
+          "evidence": "do step 2, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/setup.ps1 -LoginCodex, exited 1 with core_ready false in my run (alone, right after a plain setup that passed 16/16): infrastructure-gate 15/16, awbp-tests FAIL on test_org_platform_tools.py, which passes 54/54 on its own. The fixer saw the same in two runs. The card says so only inside evidence.detail; limits and check never tell a reader that step 2 of the procedure ends in exit 1 and core_ready false.",
+          "fix": "Add to limits: 'In three runs on 2026-09-29 setup.ps1 -LoginCodex exited 1 with core_ready false: the infrastructure gate's awbp-tests check failed on test_org_platform_tools.py, which passes when run on its own, while plain setup runs before and after passed 16/16; the last step, setup.ps1 with no options, is the run whose exit and core_ready count.' The lead should open issue-setup-logincodex-gate-test-failure (Defect:) and cite it in that line."
+        }
+      ],
+      "notes": [
+        "-InstallCodex -GlobalPointers was run with -Distro NoSuchDistroC -SkipSelfTest, not as written: npm is installed in this machine's real WSL Ubuntu, so the as-written form would install Codex and Node there. That is the documented behaviour (limits[0]), not a card defect."
+      ],
+      "verified": "All 7 quotes verbatim. setup.ps1 read: four FAIL-able rows, coreChecks excludes wsl-isolation and knowledge-check, optional_failed and benchmark_ready as limits state; init.ps1 -Global writes both global files only, CLAUDE.md left alone when a line is exactly @AGENTS.md (Earned Green's CLAUDE.md line 1); install-codex-wsl.sh needs npm unless ~/.local/bin/node exists; release-gate.ps1 runs wsl-isolation as a blocking check in every mode; benchmark.ps1 -RefreshProviderCatalog from another folder exits 1 at the missing AgenticBench; plain setup exit 0, core_ready true, 16/16; preflight then local-setup PASS in the earlier chain."
+    },
+    "lesson-ask-where-state-lives": {
+      "ok": false,
+      "problems": [
+        {
+          "item": "C11 (close cards not linked both ways)",
+          "evidence": "lesson-ask-where-state-lives and tool-awbp-task share the covers entry mechanism-state-lives-in; tool-awbp-task lists the lesson in related, the lesson does not list tool-awbp-task (H7 does not fire because one side links).",
+          "fix": "related: add \"tool-awbp-task\"."
+        }
+      ],
+      "verified": "claims[5] now quotes START-HERE.md '2. Start the task' verbatim and carries 'refreshes'. do[2] and do[3] run as written: exit 0; red and no-test uninitialised repos exit 1 with only project.json and no state.json, the rerun proceeds (exit 0); no-text form changes only state.json and task.lock. issue-state-lives-in-wording-0-7-0 is in limits. Manifest 0.6.3 incident text matches the summary."
+    },
+    "tool-awbp-task": {
+      "ok": false,
+      "problems": [
+        {
+          "item": "C7 (not true on every path)",
+          "evidence": "do[0]: the no-text --state-lives-in form 'exits 2 when no unfinished task is here or the answer is blank'. awbp/awbp.py record_state_current refuses only when there is no lock and no task.md, or the lock has finished_at (task --finish or a failed preparation). A task finished by a gate PASS (previous_task: 'the pre-submit gate passed for it') has no finished_at: reproduced, status said finished, the answer was accepted with exit 0, and touch_task moved last_activity past the PASS so status then said live.",
+          "fix": "do[0]: replace 'exits 2 when no unfinished task is here or the answer is blank' with 'exits 2 when no task is here, the task was closed with task --finish, or the answer is blank (a task that a gate PASS finished takes the answer and becomes live again)'. The lead may also want a Defect issue for the revival."
+        },
+        {
+          "item": "C7 (always)",
+          "evidence": "do[2]: 'a Python script under checks/ (always run as python3 <script>)'. prepare_context.compile_check_suite records ['python3', <script>], but harness_checks.portable_command replaces the leading python3 with the Python running the harness on Windows always, and elsewhere when no usable python3 exists.",
+          "fix": "do[2]: replace '(always run as python3 <script>)' with '(recorded as python3 <script>; on Windows, or where no usable python3 exists, run under the Python that runs awbp)'."
+        },
+        {
+          "item": "C3 (quote does not carry the claim)",
+          "evidence": "claim 'Repo tests are frozen only if init recorded them green.' quotes \"The repository's tests become the frozen `public-tests` check only if `awbp init` recorded them\": the word green is on the next line. Claim 'The next task archives a finished or abandoned task; project.json and facts.jsonl stay.' quotes \"The next `awbp task` then moves it into `.agentic/archive/<UTC time>-<short task id>/`;\", which says nothing about project.json and facts.jsonl.",
+          "fix": "(1) Re-source the first: {\"path\": \"awbp/prepare_context.py\", \"locator\": \"repo_tests_check\", \"quote\": \"Once detection has run, only a command init saw GREEN on the pre-change code\"} (verbatim, one line). (2) Change the second's text to 'The next task moves the old task into .agentic/archive/.' and add {\"text\": \"project.json and facts.jsonl stay.\", \"source\": {\"path\": \"START-HERE.md\", \"locator\": \"2. Start the task\", \"quote\": \"`project.json` and `facts.jsonl` stay. Use `--archive-anyway` only after the user confirms that\"}} (verbatim, one line). Then knowledge ack."
+        }
+      ],
+      "verified": "claims[20] now quotes START-HERE.md and carries 'refreshes'. Summary 'unless routed lite' holds for advisory too (adaptive_router routes advisory as lite). All other do and tool.cli forms run as written with the stated exits (strategy 2/0, support 2/0, live refusal 3, lite 'Prepared WITHOUT a check suite' and check/probe exit 2, advisory pack contents and 'not applicable' gate, archive keeps project.json, anchor only under AWBP_ANCHOR_DIR, --force-mode bogus refused). Snapshot selection (.env out, templates kept, git-ignored out) read in harness_checks."
+    },
+    "tool-promote-and-rollback": {
+      "ok": false,
+      "problems": [
+        {
+          "item": "C7 (only)",
+          "evidence": "summary: 'only with -Approve and an approver does it run that gate (unless the owner skips it with a recorded reason) and copy the files into Stable'. tools/promote-candidate.ps1 runs the same gate without -Approve: 'if ($CheckReleaseGate -and -not $Approve) { Invoke-ReleaseGate }' (reproduced: the preview ran release-gate.ps1 -Mode promotion and exited 3). Only the copy needs -Approve.",
+          "fix": "summary: 'promote-candidate.ps1 validates a candidate (-CheckReleaseGate also previews the promotion gate); only with -Approve and an approver does it copy the files into Stable with rollback copies, once that gate passes or the owner skips it with a recorded reason. rollback-release.ps1 restores a release.' (298 characters)."
+        }
+      ],
+      "verified": "do[0] pwsh form written out whole; every preview branch reproduced (valid 3, invalid candidate 1 with the error, -CheckReleaseGate 3 on a passing gate and 1 naming each failing check, checkout unchanged, rollback preview 3 and unknown release 1). Claims verbatim; the Get-EGReportPath claim pair now carries the temp folder."
+    },
+    "tool-release-gate": {
+      "ok": true,
+      "problems": [],
+      "notes": [
+        "do[0] 'and each suite's own report to the folder the report names as parts_folder, unless -OutputPath names the report file' can be read as -OutputPath also moving the parts; release-gate.ps1 always puts parts_folder in the temp folder. Clearer: '... writes it to <temp>/earned-green-reports/<timestamp>-release-gate-<mode>.json, or to the file -OutputPath names, and each suite's own report to the temp folder the report names as parts_folder'."
+      ],
+      "verified": "pwsh form written whole. -Require outside promotion exits 2 at once (reproduced); unknown -Require ids exit 2; Add-Gated records doctor machine rows and the four programme checks with why_not_blocking; run_all --no-tracked only in infrastructure; both Python checks fail without Python 3.11+; checkout-unchanged in every mode. Promotion-mode runs reproduced through promote-candidate (fail and pass)."
+    },
+    "tool-execution-strategy": {
+      "ok": false,
+      "problems": [
+        {
+          "item": "C7 (states more than the code does)",
+          "evidence": "do[2]: 'For reviewed, council or full, python -B <earned-green>/awbp/awbp.py support writes reviewer and council briefs into .agentic'. support_briefs.emit writes a council brief only for a declared council (models.council); for reviewed it wrote reviewer-brief.md only (reproduced).",
+          "fix": "do[2]: 'For reviewed, council or full, python -B <earned-green>/awbp/awbp.py support writes a reviewer brief into .agentic, and for council or full also one brief per council member, for subagents; treat reviewer findings as evidence to resolve.'"
+        },
+        {
+          "item": "C5 (number without its base)",
+          "evidence": "evidence.detail: 'gave the best-formatted document at 52% of the cost'. Manifest release_0_6_4_delta: 'at 52% of the uniform-expensive cost'.",
+          "fix": "evidence.detail: '52% of the cost' -> '52% of the uniform-expensive arm's cost'."
+        }
+      ],
+      "verified": "claims[2] now sourced from the manifest release_0_7_0_delta (verbatim, one occurrence) and 'not in the stable manifest' is gone. propose never returns council or full; MCP declare returns recorded false; --list, --out and short-reason behaviour reproduced; support exits 2 while undeclared. CAPABILITIES.md C quote verbatim."
+    },
+    "rule-eg-loop-exit-codes": {
+      "ok": true,
+      "problems": [],
+      "notes": [
+        "evidence.detail names START-HERE.md steps 2, 4 and 5; the card now also cites step 6 (the pre-submit gate). Optional: 'steps 2, 4, 5 and 6'."
+      ],
+      "verified": "Superseded by tool-awbp-check (current). Every python form now has -B; the pre-submit gate forms run (exit 1 with the gate's own FAIL verdict, both shells); check GREEN 0, lite check 2 with the finish then --force-mode standard hint. LOOP_EXIT_TO_AWBP, the UNEXPECTED EXIT branch, verify_suite_integrity (empty, no id, duplicate id, digest missing or mismatched, no harness check) and the 0.6.2 numbers (88.7 vs 33.3, 71.3 vs 43.0, 3 valid trials per arm) checked."
+    }
+  },
+  "round_notes": [
+    "266 of 592 related links between current cards are one-way (repo-wide); C11 asks for both ways. Only the pair that shares a covers entry is failed here.",
+    "Proposed issues for the lead: (a) setup.ps1 -LoginCodex fails the infrastructure gate on test_org_platform_tools.py reproducibly while the test passes alone; (b) awbp task --state-lives-in (and touch_task generally) revives a task that a gate PASS had finished."
+  ]
+}

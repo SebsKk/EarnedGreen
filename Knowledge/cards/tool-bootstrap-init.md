@@ -10,21 +10,21 @@
 **Concerns:** environment-setup, instruction-conflict | **Phases:** configure
 
 ## Do
-- powershell -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf lists the files it would write (not the block text); run it without -WhatIf to write, then diff each file. Without -TargetRepo it acts on the current folder. Use pwsh -File in place of powershell -ExecutionPolicy Bypass -File on macOS, Linux and WSL.
+- powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf lists the files it would write (not the block text); run it without -WhatIf to write, then diff each file. Without -TargetRepo it acts on the current folder. On macOS, Linux and WSL the run is pwsh -NoProfile -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf (no run recorded).
 
 ## Check
 - [judgement] The repository's existing rules are unchanged apart from the managed block.
 
 ## Limits
-- Writes agent instruction files, including global user configuration with -Global, which creates ~/.claude and ~/.codex and writes both pointers whether or not either agent is installed; doctor and preflight then count that agent as installed because its home folder exists. Written for Windows PowerShell; on macOS, Linux and WSL run it with pwsh -File (PowerShell 7); no run there is recorded yet.
+- Writes agent instruction files, including global user configuration with -Global, which creates ~/.claude and ~/.codex and writes both pointers whether or not either agent is installed; doctor and preflight then count that agent as installed because its home folder exists. Written for Windows PowerShell; on macOS, Linux and WSL it needs PowerShell 7 (the pwsh command above); no run there is recorded yet.
 - CLAUDE.md is left alone only when one of its lines is exactly @AGENTS.md (spaces before or after it allowed, nothing else on the line), as in Earned Green's own; a CLAUDE.md that only mentions @AGENTS.md inside other text gets its own block. A missing AGENTS.md or CLAUDE.md is created, and an empty (0-byte) one is treated as empty text and gets the block alone.
 - The rewrite trims whitespace around the block and writes UTF-8 without BOM in the file's own line ending (LF for an LF file, CRLF for a new or CRLF file), so a diff can show whitespace changes beside the block.
 
 ## Evidence
-mechanism: Setup/quickstart.md, Guidance pointers for fresh sessions (optional); tools/init.ps1 and its help (Get-Help). Supports -WhatIf. Run on throwaway repositories on 2026-09-28: -WhatIf named each file and wrote nothing (with -Global it also named the folders it would create, and created none); 0-byte AGENTS.md and CLAUDE.md each got the block alone, exit 0; a CLAUDE.md line ' @AGENTS.md ' left CLAUDE.md untouched while '@AGENTS.md extra' gave it a block; an LF file stayed LF; a second run changed no byte. Not measured.
+mechanism: Setup/quickstart.md, Guidance pointers for fresh sessions (optional); tools/init.ps1 and its help (Get-Help). Supports -WhatIf. Run on throwaway repositories on 2026-09-28: -WhatIf named each file and wrote nothing (with -Global it also named the folders it would create, and created none); 0-byte AGENTS.md and CLAUDE.md each got the block alone, exit 0; a CLAUDE.md line ' @AGENTS.md ' left CLAUDE.md untouched while '@AGENTS.md extra' gave it a block; an LF file stayed LF; a second run changed no byte. Run again on 2026-09-29 with -NoProfile in Windows PowerShell 5.1 on an empty throwaway repository: -WhatIf named AGENTS.md and CLAUDE.md and wrote nothing, the run without it wrote both, and a second run changed no byte; the pwsh form was not run (pwsh is not installed there). Not measured.
 
 ## Tool
-- cli: powershell -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 [-TargetRepo DIR] [-Global] [-WhatIf]
+- cli: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 [-TargetRepo DIR] [-Global] [-WhatIf]
 - mcp_tool: None
 - platform: windows
 - read_only: False

@@ -10,7 +10,7 @@
 **Concerns:** broken-instrument, evaluation-validity | **Phases:** verify
 
 ## Do
-- Before trusting a verdict, grade a known-good and a known-hollow case through the same path; python <earned-green>/awbp/calibration_gate.py --good <score> --hollow <score> exits 0 when they separate and exits 2, refusing to grade, when they do not (scores as fractions 0 to 1 under the default bands good 0.70 to 1.00 and hollow 0.00 to 0.40, or pass --config with bands).
+- Before trusting a verdict, grade a known-good and a known-hollow case through the same path; python -B <earned-green>/awbp/calibration_gate.py --good <score> --hollow <score> exits 0 when they separate and exits 2, refusing to grade, when they do not (scores as fractions 0 to 1 under the default bands good 0.70 to 1.00 and hollow 0.00 to 0.40, or pass --config with bands).
 - Run that calibration through the exact path used for real grading, with the same environment variables, shell, stubs and routes.
 - When a score moves sharply or lands on a suspicious value (0, 100, every arm equal), inspect the instrument's configuration, stubs and environment before the work.
 - Check that each check's verdict depends only on the behaviour it names (no shared suite, no stale route or stub).

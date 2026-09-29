@@ -10,7 +10,7 @@
 **Concerns:** misjudging-checks, false-completion | **Phases:** verify
 
 ## Do
-- Where no mutation tool fits the language or a new dependency is unwelcome, revert each hunk of the diff in a scratch copy and rerun the behavioural checks; python <earned-green>/awbp/awbp.py probe does this and names each hunk as file and line range.
+- Where no mutation tool fits the language or a new dependency is unwelcome, revert each hunk of the diff in a scratch copy and rerun the behavioural checks; python -B <earned-green>/awbp/awbp.py probe does this and names each hunk as file and line range.
 
 ## Limits
 - The source gives reasons for the choice, not a measured comparison with mutation testing; the probe itself is wired and unmeasured.

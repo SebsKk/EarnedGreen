@@ -53,4 +53,4 @@ operational-lesson: Setup/earned-green.md (release 0.5.0 mechanics, kept authori
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "a program named `-encodedCommand` and the capture cannot start. When the line"
 
 ## Related
-`rule-protect-existing-test-files`, `rule-unexpected-output-diff-is-regression`, `finding-regression-guards-envelope`, `tool-awbp-probe`, `definition-necessity-probe`, `lesson-check-must-be-seen-red`
+`rule-protect-existing-test-files`, `rule-unexpected-output-diff-is-regression`, `finding-regression-guards-envelope`, `tool-awbp-probe`, `definition-necessity-probe`, `lesson-check-must-be-seen-red`, `tool-awbp-author-admit`

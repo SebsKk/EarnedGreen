@@ -1,0 +1,138 @@
+{
+  "auditor": "final-reaudit-A (fresh, independent, read-only)",
+  "date": "2026-09-29",
+  "release": "0.7.0",
+  "sandbox": "Three robocopy scratch copies of the checkout (C:/egA/eg, eg2, eg3; eg3 committed in its own copied .git); HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR under C:/egA; throwaway git repositories C:/egA/tr1..tr6; capture outside the repository at C:/egA/cap/capture.py. Nothing run against the real checkout except the read-only knowledge check.",
+  "knowledge_check_real_checkout": "exit 1: 73 generated-file FAIL lines (index.json built for another release; 72 cards/*.md out of date: the lead's build step). No broken, drift or WARN line names any of the nine cards. knowledge round --since none on a copy lists none of the nine cards (no hints).",
+  "overall": "FAIL",
+  "failing": [
+    "rule-never-weaken-checks",
+    "rule-run-preflight-yourself",
+    "rule-research-promotion",
+    "procedure-clone-to-ready-setup"
+  ],
+  "cards": {
+    "rule-never-weaken-checks": {
+      "ok": false,
+      "problems": [
+        {
+          "item": "C7 (overclaim in summary)",
+          "evidence": "Core/runtime.md rule 10 scopes the exception: \"Updating an expected output for an intended behaviour change is not weakening a test when all three hold\". The summary drops the scope: \"Updating an expected output is not weakening when the change is named in the report, approved, and its new value comes from an independent source.\" (do[2] and claim 2 keep the scope; only the summary loses it.)",
+          "fix": "summary: \"Do not weaken tests or hide failed checks to reach green: fix a failing check at its cause or raise it with the owner. Updating an expected output for an intended behaviour change is not weakening when the change is named in the report, the owner or requester approved it, and its new value comes from an independent source.\""
+        }
+      ],
+      "verified": "All 7 quotes verbatim at their locators (Core/runtime.md, verification-loop.md, manifest release_0_7_0_delta item 6). No commands. Scope portable fits. Limits scoped correctly ('and only there')."
+    },
+    "rule-run-preflight-yourself": {
+      "ok": false,
+      "problems": [
+        {
+          "item": "C7 (not true on every path)",
+          "evidence": "do[2]: \"...the infrastructure release gate with every check passed except wsl-isolation and knowledge-check (its report goes to the temp folder); both are setup's own WARN rows.\" Setup/bootstrap/setup.ps1 writes wsl-isolation as PASS, WARN or INFO (\"Add 'wsl-isolation' 'PASS'\", \"'INFO' 'no usable WSL distribution...'\") and knowledge-check as PASS or WARN (\"Add 'knowledge-check' 'PASS'\"), and writes no knowledge-check row at all under -SkipSelfTest. Sandbox run 3 today: knowledge-check WARN, wsl-isolation PASS. They are WARN rows only when they fail.",
+          "fix": "replace \"both are setup's own WARN rows.\" with \"setup reports both in rows of its own instead (WARN when they fail, never FAIL).\""
+        }
+      ],
+      "commands_run": [
+        "powershell -NoProfile -ExecutionPolicy Bypass -File C:/egA/eg/tools/preflight.ps1 -Mode core -TargetRepo C:/egA/tr1 (from C:/egA, outside both): exit 0, local-setup WARN, next_action 'From the repository root run: powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1 (optional: add -InstallCodex ...)', wrote Evals/local/preflight-status.json in the copy",
+        "same with -NoWrite after setup: exit 0, local-setup PASS"
+      ],
+      "verified": "All 15 quotes verbatim. Get-SetupCommand, Get-SetupOptionalAdvice, the -NoWrite write and the four core_ready rows read in code. Test-AgentInstalled counts a home .claude/.codex folder as installed; the evidence already records that, acceptable."
+    },
+    "rule-research-promotion": {
+      "ok": false,
+      "problems": [
+        {
+          "item": "C7/C8 (preview exit stated for one path only)",
+          "evidence": "do[1]: the preview \"runs the promotion release gate, prints the plan, writes nothing into the checkout and exits 3.\" tools/promote-candidate.ps1 Invoke-ReleaseGate throws on a failing gate (\"throw \\\"release-gate.ps1 -Mode promotion failed (...); refusing promotion.$hint Report: $gateReportPath\\\"\"), so the plan is not printed and the exit is 1. CONTRIBUTING.md > Changing Stable, which this card quotes, says so: \"exits 3; a failing gate stops it naming each failing check\". Reproduced today on a committed scratch copy with a synthetic candidate: exit 1, 'release-gate.ps1 -Mode promotion failed (2 blocking check(s): awbp-tests ...; knowledge-check: 208 cards, 73 problems); refusing promotion', git status clean, report under the temp folder. The real checkout's knowledge check currently has the same 73 generated-file problems, so a preview there would take this path until knowledge build runs.",
+          "fix": "do[1] second sentence onward: \"Promote only through the explicit approved step after the required evals pass. Commit the working tree first. The preview, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (on macOS and Linux: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate, untested there), runs the promotion release gate and writes nothing into the checkout (the gate's report goes to the temp folder); when the gate passes it prints the plan and exits 3, and when it fails it stops with an error naming each failing check. Only with the owner's approval add -Approve -ApprovedBy <name>: that runs the promotion gate again, which must pass, keeps its report under Evals/reports, then copies the candidate's files into place and writes a promotion record and rollback copies under Runtime/releases/<release>/.\" Add a claim for the failing-gate branch: CONTRIBUTING.md, \"Changing Stable\", quote \"writes nothing into the checkout and exits 3; a failing gate stops it naming each failing check. Without\" (already present; restate its text as 'The preview exits 3 when the gate passes; a failing gate stops it naming each failing check.')."
+        },
+        {
+          "item": "C4 (pwsh form as a word to swap in)",
+          "evidence": "do[1]: \"(pwsh in place of powershell on macOS and Linux)\". AUTHORING.md C4: \"any pwsh form is written out whole, never as a word to swap in\".",
+          "fix": "covered by the do[1] text above (the pwsh command written out whole)."
+        }
+      ],
+      "notes": [
+        "evidence.detail says \"stable Core (release 0.6.9)\"; Stable is 0.7.0 (the two quoted Core files did not change in 0.7.0). Suggest \"(unchanged in release 0.7.0)\"."
+      ],
+      "verified": "All 9 quotes verbatim. -Approve path read in code: Invoke-ReleaseGate -Evidence writes the gate report under Evals/reports; -SkipReleaseGate is the recorded bypass. Not run: -Approve (forbidden)."
+    },
+    "finding-diff-derived-predicates-narrow": {
+      "ok": true,
+      "problems": [],
+      "commands_run": [
+        "python -B C:/egA/eg/awbp/commit_miner.py --repo C:/egA/tr2: exit 0 ('0 candidate(s) from 3 commits scanned')",
+        "python -B C:/egA/eg/awbp/oracle_cli.py derive --repo C:/egA/tr2 --before-ref <fix>~1 --after-ref <fix> --valid-ref <other> --output pins.json --capture \"{python}\" C:/egA/cap/capture.py (from C:/egA/work): exit 0, 28 admitted; pins.json valid_variant_refs has 1 entry",
+        "same without --valid-ref: exit 0; the no-valid-ref warning is in pins.json 'warning' only, not on the terminal (matches check[0])",
+        "python -B C:/egA/eg/awbp/oracle_cli.py evaluate --pins pins.json --tree C:/egA/tr2: exit 0, green"
+      ],
+      "verified": "9/9, reference and valid variant green, zero model calls, three generations of mind-derived predicates: manifest notes verbatim. oracle-guide quotes verbatim. measured-positive backed by a manifest claim."
+    },
+    "deadend-strategy-proposal-picked-losing-arm": {
+      "ok": true,
+      "problems": [],
+      "commands_run": [
+        "task \"...\" --strategy solo --reason \"...\" on uninitialised C:/egA/tr3: ran init (baseline green), exit 0, one anchor.json under AWBP_ANCHOR_DIR",
+        "second task while live: exit 3, prints declare/finish/--archive-anyway forms",
+        "task --finish then task without --strategy: 'Strategy: UNDECLARED - nothing was applied'; task --strategy reviewed --reason \"...\": exit 0, execution-strategy.json declared true",
+        "init then task on C:/egA/tr4: exit 0/0",
+        "task on red-baseline C:/egA/tr5: 'tests are RED before any agent work', exit 1"
+      ],
+      "verified": "Manifest release_0_7_0_delta item 7 and 8.4, release_0_6_4_delta, BENCHMARKS.md and execution_strategy.py CAVEAT/propose/REQUIRED_REASON_WORDS quotes verbatim; 17 invented endpoints, 9 absent from gap report, 3 of 4 graded falsified match the manifest."
+    },
+    "procedure-clone-to-ready-setup": {
+      "ok": false,
+      "problems": [
+        {
+          "item": "C8/C5 (evidence states superseded behaviour)",
+          "evidence": "evidence.detail: \"infrastructure-gate (tools/release-gate.ps1 -Mode infrastructure passed every check except wsl-isolation; -SkipSelfTest leaves it out)\" and the recorded run \"each exited 1 with core_ready false only because the gate's knowledge-check failed\". Setup/bootstrap/setup.ps1 now excludes both: \"$coreChecks = @($gateChecks | Where-Object { $_.id -notin @('wsl-isolation', 'knowledge-check') })\"; Setup/README.md: \"passed every check except `wsl-isolation` and `knowledge-check`\". The card's own limits[2] already says knowledge-check never decides core_ready, so evidence contradicts limits. Today in the sandbox, plain setup with knowledge-check WARN (208 cards, 73 problems) exited 0 with core_ready true.",
+          "fix": "evidence.detail: replace \"passed every check except wsl-isolation; -SkipSelfTest leaves it out\" with \"passed every check except wsl-isolation and knowledge-check, which setup reports in rows of its own; -SkipSelfTest leaves it out\", and replace the 2026-09-28 run sentence with today's: \"Run from another folder on a scratch copy on 2026-09-29 with a sandboxed home: -InstallCodex -GlobalPointers with -Distro naming a missing distribution and -SkipSelfTest (nothing installed in the real WSL) exited 0, core_ready true, codex-install WARN, global pointers written to the test home; -LoginCodex (no Codex in WSL, so no login prompt) listed codex-login in optional_failed; setup with no options exited 0, core_ready true, 16/16 core gate checks passed, wsl-isolation PASS in Ubuntu, knowledge-check WARN and not counted; preflight then reported local-setup PASS.\" (The -LoginCodex run exited 1 only because awbp-tests failed while a second release gate ran beside it; rerun it alone before recording its exit code.)"
+        }
+      ],
+      "commands_run": [
+        "powershell -ExecutionPolicy Bypass -File C:/egA/eg2/setup.ps1 -InstallCodex -GlobalPointers -Distro NoSuchDistroEgA -SkipSelfTest: exit 0 (the as-written form would install Codex in the real WSL, so -Distro was used as the card allows)",
+        "... -LoginCodex: exit 1, core_ready false: awbp-tests failed (test_org_cli2_shells.py) while the promotion gate ran concurrently; codex-login WARN in optional_failed",
+        "... setup.ps1 with no options: exit 0, core_ready true, knowledge-check WARN not counted",
+        "preflight -NoWrite afterwards: local-setup PASS, exit 0"
+      ],
+      "verified": "All 7 quotes verbatim. install-codex-wsl.sh read (npm needed unless ~/.local node exists; n for Node). release-gate.ps1: wsl-isolation blocks in every mode; promote-candidate.ps1 runs -Mode promotion."
+    },
+    "procedure-maintain-earned-green": {
+      "ok": true,
+      "problems": [],
+      "notes": [
+        "do[4] writes the pwsh form as a phrase to splice (\"pwsh -NoProfile -File in place of powershell -NoProfile -ExecutionPolicy Bypass -File\"); C4 prefers it written out whole: \"on macOS and Linux: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id>, untested there\". Not failed: the prefix is given whole, not a single word."
+      ],
+      "commands_run": [
+        "from the copy's root: python -B awbp/awbp.py knowledge check (exit 1, 73 generated), knowledge ack rule-never-weaken-checks (exit 0), knowledge build (exit 0), knowledge install-skill (exit 0, into the sandboxed home), knowledge check again (exit 0)",
+        "promote-candidate.ps1 -Candidate <synthetic> -CheckReleaseGate on a committed copy: gate failed, error named each failing check, exit 1 (not 3), git status clean, report in the temp folder: matches do[4]",
+        "run_all.py exercised through both release gates (100/101 and 16/16 core)"
+      ],
+      "verified": "All 23 quotes verbatim; run_all.py exit logic (ok = all PASS/SKIP), --only, --no-tracked read in code; Get-EGReportPath temp folder."
+    },
+    "procedure-awbp-harness-workflow": {
+      "ok": true,
+      "problems": [],
+      "notes": [
+        "evidence.detail gives \"all nine runs 92 on the citation-rendering report-builder family\" without naming its source (manifest release_0_6_3_delta for 9 runs all 92; BENCHMARKS.md Results for the family). Suggest crediting them (C9)."
+      ],
+      "commands_run": [
+        "init on C:/egA/tr1: Ready, exit 0; init on a repo with no tests: 'No test command could be identified', exit 1",
+        "task (standard), task --strategy solo --reason: exit 0/0; implement with a new test file; check GREEN exit 0; probe EARNED exit 0",
+        "powershell -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1: exit 1 on REQ-TASK-... with no proof, printing the exact JSON; bash .agentic/run-pre-submit.sh (Git Bash): exit 1 same; after a verified requirements row: PASS exit 0, weak []",
+        "task --finish: prints last probe and gate, exit 0",
+        "lite task (--force-mode lite): check exit 2, probe exit 2, message names --finish then --force-mode standard"
+      ],
+      "verified": "All 15 quotes verbatim; EXIT_CODES, LOOP_EXIT_TO_AWBP (3 -> 4, 2 -> 5), probe verdict strings, advisory_pack (advisory routes lite with no suite or gate) read in code."
+    },
+    "rule-eg-frozen-suite-add-only": {
+      "ok": true,
+      "problems": [],
+      "notes": [
+        "evidence.detail says the verification-loop module is from \"(release 0.6.9)\"; release 0.7.0 changed that module (items 5, 6, g). Suggest \"(release 0.7.0)\".",
+        "limits[1] \"(9 runs, all 92 on a 0 to 100 scale)\": the scale is not in the quoted manifest text; harmless but uncredited."
+      ],
+      "verified": "All 23 quotes verbatim. verify_suite_integrity (own digest field only), verify_refreeze ('if not chain and current == expected'), verify_external_anchor, anchor_root and pre_submit_gate._verification_loop (WARNING on missing anchor, anchored digest used) read; awbp check runs verification_loop step, which calls verify_suite_integrity only, as check[0] says. Advisory tasks route lite, so 'lite-routed task freezes none' covers them. 0.6.2 and 0.6.3 numbers match the manifest."
+    }
+  }
+}

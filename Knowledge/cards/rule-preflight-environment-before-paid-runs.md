@@ -14,7 +14,7 @@
 - Check each live, immediately before the run: call every command for its version, test every required variable is set and non-empty, run the provider's own login-status command, and probe the sandbox for the access it must not have.
 - Stop with no paid call while any check fails, and record only booleans and versions, never credentials, account ids or raw login output.
 - In an unattended loop, re-check before each run: authentication loss, provider drift or an isolation failure stops the loop before the next run.
-- In Earned Green: powershell -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode benchmark (Windows, with its dedicated WSL distribution); do not start when it fails (exit 2). Benchmark mode adds an unexpired local provider record naming Codex and Claude and the live login and isolation doctor to the core checks: the manifest targets, doctor on -TargetRepo (default the current directory), the objective check, the local setup record, and the workstreams/current.json handoff only when the target is the Earned Green checkout itself, where its age only warns. It writes preflight-status.json under Evals/local in the Earned Green clone (skip with -NoWrite), and benchmark mode also writes agenticbench-status.json there.
+- In Earned Green: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode benchmark (Windows, with its dedicated WSL distribution); do not start when it fails (exit 2). Benchmark mode adds an unexpired local provider record naming Codex and Claude and the live login and isolation doctor to the core checks: the manifest targets, doctor on -TargetRepo (default the current directory), the objective check, the local setup record, and the workstreams/current.json handoff only when the target is the Earned Green checkout itself, where its age only warns. It writes preflight-status.json under Evals/local in the Earned Green clone (skip with -NoWrite), and benchmark mode also writes agenticbench-status.json there.
 
 ## Check
 - [mechanical] A passing preflight record made immediately before the first paid call names each checked command, variable, login and isolation property, and holds no secret values.
@@ -24,13 +24,11 @@
 - Earned Green's benchmark preflight is Windows and WSL specific; the portable list above is a generalisation of its checks, not a measured procedure.
 
 ## Evidence
-stable-rule: Step 5 of the stable bootstraps (Claude/BOOTSTRAP.md, Codex/BOOTSTRAP.md) requires tools/preflight.ps1 -Mode benchmark before provider-backed benchmark runs; its live checks (both CLIs, both logins, dedicated user, no sudo, no Windows interop, no mounted C:) are listed in Setup/README.md. The portable checklist generalises that preflight. Its environment-variable item is this card's generalisation too: in release 0.6.3 an unset VITE_API_BASE_URL that would have scored every arm a believable zero is one of five instrument defects the manifest cites as earning the calibration gate (re-grade known-good and known-hollow before grading; tool-calibration-gate), not an environment preflight. Not measured.
+stable-rule: Step 5 of Core/runtime.md > Startup (the stable bootstraps stated it until release 0.7.0 made Startup the only statement of the steps) requires tools/preflight.ps1 -Mode benchmark immediately before a provider-backed benchmark run; its live checks (both CLIs, both logins, dedicated user, no sudo, no Windows interop, no mounted C:) are listed in Setup/README.md. The portable checklist generalises that preflight. Its environment-variable item is this card's generalisation too: in release 0.6.3 an unset VITE_API_BASE_URL that would have scored every arm a believable zero is one of five instrument defects the manifest cites as earning the calibration gate (re-grade known-good and known-hollow before grading; tool-calibration-gate), not an environment preflight. Not measured.
 
 ## Sources
-- Preflight immediately before provider-backed runs.
-  - `Claude/BOOTSTRAP.md` > Claude Stable Bootstrap: "5. Use `tools/preflight.ps1 -Mode benchmark` immediately before provider-backed benchmark runs."
-- It checks live authentication and isolation.
-  - `Claude/BOOTSTRAP.md` > Claude Stable Bootstrap: "It adds live authentication and isolation checks."
+- Earned Green's Startup step 5: immediately before a provider-backed benchmark run, run preflight in benchmark mode, which adds live authentication and isolation checks.
+  - `Core/runtime.md` > Startup: "Immediately before a provider-backed benchmark run, run `tools/preflight.ps1 -Mode benchmark`; it adds live authentication and isolation checks."
 - What the benchmark doctor verifies before a run.
   - `Setup/README.md` > Subscription benchmark environment: "Before a benchmark, `doctor-agenticbench.ps1` verifies the dedicated user, private home, missing `sudo`, disabled Windows interop, unmounted `C:`, root-owned runner, both CLIs and both authentication booleans."
 - An unset environment variable was one of the instrument defects that earned the calibration gate.
@@ -41,4 +39,4 @@ stable-rule: Step 5 of the stable bootstraps (Claude/BOOTSTRAP.md, Codex/BOOTSTR
   - `Setup/benchmarking/benchmarking-handbook.md` > Canary rule: "Authentication loss, provider drift, isolation failure or any ceiling stops before the next run."
 
 ## Related
-`procedure-benchmark-environment`, `tool-eg-preflight`, `lesson-admit-fixture-before-paid-runs`, `rule-canary-call-before-paid-comparison`, `lesson-instrument-wrong-more-than-work`, `tool-calibration-gate`
+`procedure-benchmark-environment`, `tool-eg-preflight`, `lesson-admit-fixture-before-paid-runs`, `rule-canary-call-before-paid-comparison`, `lesson-instrument-wrong-more-than-work`, `tool-calibration-gate`, `procedure-earned-green-startup`

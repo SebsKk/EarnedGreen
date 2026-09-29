@@ -284,6 +284,9 @@ def promote_flow(shell: str, box: Path) -> None:
     check("-CheckReleaseGate: the dry run runs the promotion gate and previews (exit 3) when it passes",
           code == 3 and gate_args.is_file() and gate_args.read_text(encoding="utf-8-sig").startswith("promotion|")
           and '"mode"' in out and "objective-complete" in out, f"exit {code}: {out[-500:]}")
+    reports = sb / "Evals" / "reports"
+    check("... and writes nothing into the checkout: the preview's gate report goes to the temp folder",
+          not reports.exists() or not any(reports.iterdir()), str(list(reports.iterdir()) if reports.exists() else ""))
 
     code, out = promote(shell, sb, box, "fail", "-CheckReleaseGate")
     check("-CheckReleaseGate: a failing gate stops the dry run (not exit 3), naming the check and its summary",

@@ -10,8 +10,8 @@
 **Concerns:** model-choice | **Phases:** configure
 
 ## Do
-- python <earned-green>/awbp/resolve_capability_profile.py --provider <anthropic-claude-code|openai-codex> --profile <profile> --risk <low|medium|high|critical>; profile ids are listed in Models/profiles.json (for example balanced-daily or deep-implementation), and any other name is refused as unknown. The answer is advice: recommendation_only true and automation_allowed false, with the reason in automation_blocked_by; Claude selectors are family aliases such as sonnet.
-- Windows equivalents: powershell -ExecutionPolicy Bypass -File <earned-green>/tools/model-route.ps1 -Provider <p> -Profile <profile> [-Risk <r>] (a thin launcher that prints the Python resolver's JSON; -Risk defaults to low), and powershell -ExecutionPolicy Bypass -File <earned-green>/tools/model-refresh-plan.ps1 for catalogue expiry (pwsh -File on macOS, Linux and WSL). Over MCP: eg_resolve_model with {provider, profile, risk}, and eg_model_refresh_plan.
+- python -B <earned-green>/awbp/resolve_capability_profile.py --provider <anthropic-claude-code|openai-codex> --profile <profile> --risk <low|medium|high|critical>; profile ids are listed in Models/profiles.json (for example balanced-daily or deep-implementation), and any other name is refused as unknown. The answer is advice: recommendation_only true and automation_allowed false, with the reason in automation_blocked_by; Claude selectors are family aliases such as sonnet.
+- Windows equivalents: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-route.ps1 -Provider <p> -Profile <profile> [-Risk <r>] (a thin launcher that prints the Python resolver's JSON; -Risk defaults to low), and powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-refresh-plan.ps1 for catalogue expiry (pwsh -File on macOS, Linux and WSL). Over MCP: eg_resolve_model with {provider, profile, risk}, and eg_model_refresh_plan.
 
 ## Check
 - [mechanical] The resolved selector comes from an unexpired catalogue, or the expiry is recorded.
@@ -23,7 +23,7 @@
 mechanism: Release 0.6.4 wired profile resolution into the task pack; the cost router is wired and unmeasured (n=1). Since 2026-09-28 (owner decision) a resolved selector is advice: automation_allowed is false unless a caller opts in, because Models/README.md keeps automatic switching recommendation-only until A/B evals show it helps, and an expired catalogue blocks it even then. tools/model-route.ps1 is a thin launcher that prints the Python resolver's schema-2 JSON unchanged; its -Risk defaults to low, where the Python resolver requires --risk.
 
 ## Tool
-- cli: python <earned-green>/awbp/resolve_capability_profile.py --provider P --profile PROFILE --risk R
+- cli: python -B <earned-green>/awbp/resolve_capability_profile.py --provider P --profile PROFILE --risk R
 - mcp_tool: eg_resolve_model
 - platform: any
 - read_only: True

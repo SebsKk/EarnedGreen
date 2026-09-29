@@ -16,10 +16,12 @@
 - [judgement] Each platform mechanism the work depends on was confirmed on the installed version, not assumed from documentation.
 
 ## Evidence
-stable-rule: Step 7 of Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md (release 0.6.8).
+stable-rule: The platform note of Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md, which release 0.7.0 kept when it reduced both bootstraps to pointers to Core/runtime.md > Startup.
 
 ## Sources
-- Claude bootstrap step 7.
-  - `Claude/BOOTSTRAP.md` > Claude Stable Bootstrap: "Use Claude-specific mechanisms only when the installed version confirms they exist."
-- Codex bootstrap step 7.
-  - `Codex/BOOTSTRAP.md` > Codex Stable Bootstrap: "Use Codex-specific mechanisms only when the installed version confirms they exist."
+- The Claude bootstrap's platform note.
+  - `Claude/BOOTSTRAP.md` > Claude Stable Bootstrap: "Use Claude-specific mechanisms only when the installed version confirms they exist"
+- The Codex bootstrap's platform note.
+  - `Codex/BOOTSTRAP.md` > Codex Stable Bootstrap: "Use Codex-specific mechanisms only when the installed version confirms they exist"
+- Release 0.7.0 kept this note in each bootstrap.
+  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "each bootstrap keeps its platform note (use a platform mechanism only when the installed version confirms it;"

@@ -11,7 +11,7 @@
 
 ## Do
 - Keep a known-good fixture and a deliberately hollow one (a stub or fake that must fail) for the instrument, and score both through the same path the real grading uses.
-- Run python <earned-green>/awbp/calibration_gate.py --good <score> --hollow <score> with scores as fractions 0 to 1 (convert 0 to 100 scores), or --config cal.json holding {good, hollow, bands: {good: [lo, hi], hollow: [lo, hi]}, min_separation} for custom bands. Exit 0 means grade; 2 means refuse; --output F also writes the verdict.
+- Run python -B <earned-green>/awbp/calibration_gate.py --good <score> --hollow <score> with scores as fractions 0 to 1 (convert 0 to 100 scores), or --config cal.json holding {good, hollow, bands: {good: [lo, hi], hollow: [lo, hi]}, min_separation} for custom bands. Exit 0 means grade; 2 means refuse; --output F also writes the verdict.
 - Over MCP: eg_check_calibration with {good_score, hollow_score}; it uses the default bands only.
 - When it refuses, fix the instrument before grading anything and report no score.
 
@@ -28,7 +28,7 @@
 mechanism: Promoted in release 0.6.3, earned by five instrument defects in one day, three of which produced plausible numbers. Release 0.6.4 made it blocking in pre_submit_gate for tasks that register a known-good/known-hollow pair; a task with no pair is named as uncalibrated, not blocked. Default bands on a 0 to 1 scale: good 0.70 to 1.00, hollow 0.00 to 0.40; minimum separation 0.25, which cannot refuse on its own under the default bands. BENCHMARKS.md calls it the highest-value mechanism in the repository (measured by construction; earned by 5 instrument defects in one day); CAPABILITIES.md: no A/B test.
 
 ## Tool
-- cli: python <earned-green>/awbp/calibration_gate.py --good X --hollow Y | --config F
+- cli: python -B <earned-green>/awbp/calibration_gate.py --good X --hollow Y | --config F
 - mcp_tool: eg_check_calibration
 - platform: any
 - read_only: True

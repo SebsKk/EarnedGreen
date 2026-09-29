@@ -10,7 +10,7 @@
 **Concerns:** environment-setup | **Phases:** configure
 
 ## Do
-- powershell -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 [-TargetRepo <repo>] [-Json] (pwsh -File on macOS, Linux and WSL; without -TargetRepo the target is the current folder); FAIL rows say what failed, and the global-pointer row names the setup command. Over MCP: eg_doctor, listed only when the server runs inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1, and callable by name elsewhere.
+- powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 [-TargetRepo <repo>] [-Json] (pwsh -File on macOS, Linux and WSL; without -TargetRepo the target is the current folder); FAIL rows say what failed, and the global-pointer row names the setup command. Over MCP: eg_doctor, listed only when the server runs inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1, and callable by name elsewhere.
 
 ## Check
 - [mechanical] doctor reports no FAIL rows.
@@ -18,21 +18,24 @@
 ## Limits
 - Written for Windows PowerShell (the platform, execution-policy and long-path rows run only on Windows); on macOS, Linux and WSL run it with pwsh -File (PowerShell 7); no run there is recorded yet. It reads global agent config files and prints absolute toolchain paths, so its output is host information.
 - Exits 2 when any row is FAIL, otherwise 0; WARN rows (knowledge-layer drift or broken cards, for one) do not fail it. A global pointer is required only for Claude Code or Codex when installed (its CLI on PATH or its home folder present); otherwise that row is INFO.
+- Every row carries a scope: machine (the global pointers, installed commands, platform, execution policy, long paths and OneDrive rows) or repository (all others). -Json adds repository_passed and repository_failures beside the totals, and release-gate.ps1 -Mode promotion blocks only on repository rows and records the machine rows.
 
 ## Evidence
-mechanism: AGENTS.md step 6 and Claude/BOOTSTRAP.md step 6. Read-only checks; not measured.
+mechanism: Core/runtime.md > Startup step 3; preflight runs doctor itself (step 2), so doctor on its own is for diagnosis. Read-only checks; not measured.
 
 ## Tool
-- cli: powershell -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 [-TargetRepo DIR] [-Json]
+- cli: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 [-TargetRepo DIR] [-Json]
 - mcp_tool: eg_doctor
 - platform: windows
 - read_only: True
 
 ## Sources
-- When to run doctor.
-  - `Claude/BOOTSTRAP.md` > Claude Stable Bootstrap: "6. Run `tools/doctor.ps1` for deeper diagnostics when preflight fails or setup, discovery, hooks or platform compatibility is uncertain."
+- Run doctor on its own only when preflight fails or setup, discovery, hooks or platform compatibility is uncertain.
+  - `Core/runtime.md` > Startup: "Run `tools/doctor.ps1` on its own only when preflight fails, or when setup, discovery, hooks or platform compatibility is uncertain."
 - Outside the checkout the server lists 25 tools and keeps the checkout-only ones callable by name.
   - `CAPABILITIES.md` > E. Infrastructure, not a correctness mechanism: "started outside this checkout it lists 25 and keeps the 9 that read this checkout callable by name (`AWBP_MCP_ALL_TOOLS=1` lists all 34)"
+- Global pointer, installed command, OneDrive, platform, execution policy and long path rows are machine rows; the rest are repository rows.
+  - `tools/doctor.ps1` > Get-DoctorScope: "if ($id -like 'global-*' -or $id -like 'command:*' -or $id -in @('onedrive', 'platform', 'powershell-execution-policy', 'windows-long-paths')) { return 'machine' }"
 
 ## Related
 `tool-eg-preflight`, `procedure-earned-green-startup`

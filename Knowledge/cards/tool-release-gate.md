@@ -3,32 +3,33 @@
 
 `tool-release-gate` | tool | status: current | tier: reference | scope: earned-green-internal
 
-**Summary:** tools/release-gate.ps1 runs the Evals suites, parse checks, doctor, the Python suites and knowledge check; mode infrastructure is setup, promotion gates a release (machine and programme checks recorded, not blocking), full is the programme completion gate.
+**Summary:** tools/release-gate.ps1 runs the Evals suites, parse checks, doctor, the Python suites and knowledge check; mode infrastructure is setup, promotion gates a release (machine and programme checks recorded, not blocking, unless -Require names them), full is the programme completion gate.
 
 **Applies when:** preparing an Earned Green release or promotion
 
 **Concerns:** research-governance | **Phases:** verify, research
 
 ## Do
-- powershell -ExecutionPolicy Bypass -File tools/release-gate.ps1 -Mode infrastructure|promotion|full [-Require <ids>] [-OutputPath <report>] (pwsh -File on macOS, Linux and WSL); exit 1 when a blocking check fails. It prints the report and writes it to <temp>/earned-green-reports/<timestamp>-release-gate-<mode>.json, and each suite's own report to the folder the report names as parts_folder, unless -OutputPath names the report file.
+- powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/release-gate.ps1 -Mode infrastructure|promotion|full [-Require <ids>] [-OutputPath <report>] (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/release-gate.ps1 -Mode infrastructure|promotion|full [-Require <ids>] [-OutputPath <report>]; no run recorded); exit 1 when a blocking check fails; -Require is for promotion mode only (in another mode, or naming no check of the gate, it exits 2). It prints the report and writes it to <temp>/earned-green-reports/<timestamp>-release-gate-<mode>.json, and each suite's own report to the folder the report names as parts_folder, unless -OutputPath names the report file.
 
 ## Check
 - [mechanical] Before promotion the latest promotion-mode report shows passed true; its recorded list names each machine or programme check with why_not_blocking.
 
 ## Limits
 - Runs the repository's own Evals scripts, Python suites (awbp/tests/run_all.py, compared with git-tracked files in promotion and full mode) and knowledge check; the two Python checks fail when no Python 3.11+ is found. Needs PowerShell (tested under Windows PowerShell 5.1; no pwsh run on macOS or Linux is recorded).
+- In promotion mode doctor blocks only on its repository rows unless -Require names a recorded check; its machine rows (global pointers, installed commands, platform, execution policy, long paths, OneDrive), the objective, the fixture count and the AgenticBench proofs are recorded with why_not_blocking, and each one -Require names (the candidate's release_gate_requires, ids such as doctor:global-claude or verified-provider-config) blocks instead. In every mode a run that leaves a new top-level entry in the checkout fails the checkout-unchanged check.
 
 ## Evidence
-mechanism: Run in full mode by promote-candidate.ps1 -Approve, which keeps that report under Evals/reports, unless the owner passes -SkipReleaseGate with a recorded reason; Setup/bootstrap/setup.ps1 runs it in infrastructure mode unless -SkipSelfTest. Since 2026-09-28 it also runs the Python suites and knowledge check, and writes nothing into the checkout unless -OutputPath asks. Not measured.
+mechanism: Run in promotion mode (with the candidate's release_gate_requires as -Require) by promote-candidate.ps1 -Approve, which keeps that report under Evals/reports (unless the owner skips the gate with -SkipReleaseGate and a recorded reason), and by its -CheckReleaseGate preview, whose report goes to the temp folder; Setup/bootstrap/setup.ps1 runs it in infrastructure mode unless -SkipSelfTest. Since 2026-09-28 it also runs the Python suites and knowledge check, and writes nothing into the checkout unless -OutputPath asks. Not measured.
 
 ## Tool
-- cli: powershell -ExecutionPolicy Bypass -File <earned-green>/tools/release-gate.ps1 [-Mode infrastructure|full] [-OutputPath F]
+- cli: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/release-gate.ps1 [-Mode infrastructure|promotion|full] [-Require IDS] [-OutputPath F]
 - mcp_tool: None
 - platform: windows
 - read_only: False
 
 ## Sources
-- Promotion with -Approve runs the promotion gate, which must pass.
+- Promotion with -Approve runs the promotion gate.
   - `CONTRIBUTING.md` > Changing Stable: "4. Only with the owner's approval: add `-Approve -ApprovedBy <name>`. That runs the promotion gate"
 - The gate runs the parse checks, doctor and the Python suites.
   - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "runs every Evals script, the JSON and PowerShell parse checks, `tools/doctor.ps1`, the Python suites"
@@ -36,7 +37,7 @@ mechanism: Run in full mode by promote-candidate.ps1 -Approve, which keeps that 
   - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "through `run_all.py` and `knowledge check`. It writes nothing into the checkout unless `-OutputPath`"
 - Without -OutputPath the report goes to a dated file in the temp folder.
   - `tools/_python.ps1` > Get-EGReportPath: "<temp>/earned-green-reports/<yyyy-MM-dd-HHmmss>-<Name>.json (the folder is created)"
-- In promotion mode a check the release does not require is recorded instead of blocking.
+- In promotion mode a gated (machine or programme) check the release does not require is recorded instead of blocking.
   - `tools/release-gate.ps1` > Add-Gated: "if($Mode -eq 'promotion' -and $script:requireList -notcontains $row.id){"
 - Full mode is the programme's completion gate, not a release gate.
   - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "- `full`: the programme's completion gate, red until the whole objective is met; every check blocks."

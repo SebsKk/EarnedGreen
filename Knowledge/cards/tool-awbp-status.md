@@ -11,7 +11,7 @@
 
 ## Do
 - python -B <earned-green>/awbp/awbp.py status [--json] (over MCP eg_repo_status with {repo}); when init has not run it prints 'not initialised' with the runnable init command and exits 2.
-- Read the task line before starting work: a live task belongs to whoever started it, and a second task in the same working copy is refused (exit 3); a finished or abandoned task is moved into .agentic/archive/ by the next python <earned-green>/awbp/awbp.py task, so nothing needs deleting between tasks. With --json, next_command is the step the task is at.
+- Read the task line before starting work: a live task belongs to whoever started it, and a second task in the same working copy is refused (exit 3); a finished or abandoned task is moved into .agentic/archive/ by the next python -B <earned-green>/awbp/awbp.py task, so nothing needs deleting between tasks. With --json, next_command is the step the task is at.
 
 ## Check
 - [judgement] status shows the test command, the task's state and the frozen checks you expect before work resumes.

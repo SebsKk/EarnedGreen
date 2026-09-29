@@ -37,4 +37,4 @@ external: BENCHMARKS.md (2026-07-30): external, secondhand, not re-measured here
   - `awbp/check_admission.py` > admit: "passes on the baseline: a valid regression guard"
 
 ## Related
-`lesson-instrument-wrong-more-than-work`, `lesson-check-must-be-seen-red`, `tool-calibration-gate`
+`lesson-instrument-wrong-more-than-work`, `lesson-check-must-be-seen-red`, `tool-calibration-gate`, `tool-awbp-author-admit`

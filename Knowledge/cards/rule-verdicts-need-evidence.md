@@ -3,7 +3,7 @@
 
 `rule-verdicts-need-evidence` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Give each requirement or check one of four verdicts, PASS, FAIL, BLOCKED or NOT_APPLICABLE; a PASS needs evidence and a NOT_APPLICABLE needs a stated reason.
+**Summary:** Give each requirement or check one of four verdicts, PASS, FAIL, BLOCKED or NOT_APPLICABLE; a PASS needs evidence and a NOT_APPLICABLE needs a stated reason (in a ledger file it is the status value not_applicable).
 
 **Applies when:** reporting the status of requirements, checks or tasks
 
@@ -16,16 +16,21 @@
 ## Check
 - [mechanical] No PASS lacks an evidence reference and no NOT_APPLICABLE lacks a reason.
 
+## Limits
+- The reason is checked mechanically only in the ledgers those two tools read (the repository objective, and a harness task's evidence rows); in any other report it is a rule, not an enforced check.
+
 ## Evidence
-stable-rule: Core runtime rule 10 and the verification-evidence and objective-integrity modules of the stable Core (release 0.6.8); the three files spell the last verdict three ways.
+stable-rule: Core runtime rule 10 and the verification-evidence and objective-integrity modules of the stable Core (release 0.7.0, which made rule 10 spell the last verdict NOT_APPLICABLE as verification-evidence.md does; objective-integrity.md keeps not_applicable because it describes the ledger value). tools/objective-check.ps1 rejects an objective requirement with status not_applicable and empty notes, and awbp/pre_submit_gate.py (_requirement_row) rejects an evidence row with status not_applicable and an empty reason.
 
 ## Sources
 - Core rule 10.
-  - `Core/runtime.md` > Stable Runtime Core: "Use PASS, FAIL, BLOCKED or NOT APPLICABLE with evidence."
+  - `Core/runtime.md` > Stable Runtime Core: "Use PASS, FAIL, BLOCKED or NOT_APPLICABLE with evidence."
 - PASS requires evidence.
   - `Core/knowledge-modules/verification-evidence.md` > Verification and Evidence: "Verdicts are `PASS`, `FAIL`, `BLOCKED` or `NOT_APPLICABLE`. `PASS` requires evidence."
 - Not applicable needs a reason.
   - `Core/knowledge-modules/objective-integrity.md` > Objective Integrity Gate: "`not_applicable` requires a reason."
+- In a ledger file NOT_APPLICABLE is the status not_applicable, and it needs a reason that two tools enforce.
+  - `Core/knowledge-modules/verification-evidence.md` > Verification and Evidence: "In a ledger file the same verdict is the status value `not_applicable`, and it requires a reason: `tools/objective-check.ps1` rejects an objective requirement with that status and empty `notes`, and the pre-submit gate (`awbp/pre_submit_gate.py`) rejects a requirement's evidence row with that status and an empty `reason`."
 
 ## Related
 `rule-verify-final-state`, `rule-requirement-ledger`

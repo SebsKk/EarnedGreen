@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "AGENTS.md step 6. Read-only; exit 2 on structural errors, 1 when requirements are open (0 with -AllowIncomplete), 0 on pass. Open requirements print as OPEN lines, or under incomplete with -Json. Since 2026-09-28 the default objective is the one the stable manifest names, resolved against the checkout rather than the working directory. Not measured."
+    "detail": "Core/runtime.md > Completion: the repository-level objective ledger applies only where a repository has one, here the objective the manifest names, and every task still keeps its own requirement ledger. Preflight runs objective-check itself (Startup step 2). Read-only; exit 2 on structural errors, 1 when requirements are open (0 with -AllowIncomplete), 0 on pass. Open requirements print as OPEN lines, or under incomplete with -Json. Since 2026-09-28 the default objective is the one the stable manifest names, resolved against the checkout rather than the working directory. Not measured."
   },
   "tier": "reference",
   "scope": "earned-green-internal",
@@ -19,7 +19,7 @@
     "report"
   ],
   "do": [
-    "powershell -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 [-ObjectivePath <objective file>] [-AllowIncomplete] [-Json] (pwsh -File on macOS, Linux and WSL); without -ObjectivePath it checks the objective Runtime/stable/manifest.json names, resolved against the Earned Green checkout, from any working directory. Over MCP, eg_objective_check checks the active objective named by the stable manifest."
+    "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 [-ObjectivePath <objective file>] [-AllowIncomplete] [-Json] (pwsh -File on macOS, Linux and WSL); without -ObjectivePath it checks the objective Runtime/stable/manifest.json names, resolved against the Earned Green checkout, from any working directory. Over MCP, eg_objective_check checks the active objective named by the stable manifest."
   ],
   "check": [
     {
@@ -32,13 +32,13 @@
   ],
   "claims": [
     {
-      "text": "objective-check prevents false completion.",
+      "text": "objective-check checks the repository-level objective ledger, which here is the objective the stable manifest names.",
       "source": {
-        "path": "AGENTS.md",
-        "locator": "Agentic Work - Stable Entry Point",
-        "quote": "6. Use `tools/doctor.ps1` to diagnose setup and `tools/objective-check.ps1` to prevent false completion."
+        "path": "Core/runtime.md",
+        "locator": "Completion",
+        "quote": "A repository-level objective ledger applies only where a repository has one: here, the objective the manifest names (checked by `tools/objective-check.ps1`)"
       },
-      "section_hash": "4dbb72949d996b68"
+      "section_hash": "d0888ffe12412bc4"
     },
     {
       "text": "Run from another directory, the default reads the objective the stable manifest names.",
@@ -59,7 +59,7 @@
     "tool-ps1-objective-check"
   ],
   "tool": {
-    "cli": "powershell -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 [-ObjectivePath F] [-AllowIncomplete] [-Json]",
+    "cli": "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 [-ObjectivePath F] [-AllowIncomplete] [-Json]",
     "mcp_tool": "eg_objective_check",
     "read_only": true,
     "platform": "windows"

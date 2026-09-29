@@ -10,11 +10,11 @@
 **Concerns:** long-running-work, false-completion | **Phases:** implement, verify
 
 ## Do
-- Run python <earned-green>/awbp/awbp.py check from the workspace; it runs one step of the loop script (awbp/verification_loop.py, copied into the workspace) and maps the script's codes onto awbp's one table (script 2 becomes 5, script 3 becomes 4).
+- Run python -B <earned-green>/awbp/awbp.py check from the workspace; it runs one step of the loop script (awbp/verification_loop.py, copied into the workspace) and maps the script's codes onto awbp's one table (script 2 becomes 5, script 3 becomes 4).
 - On exit 1 (RED), read loop-feedback.json in the workspace's .agentic folder, fix each listed failure at its cause, and run the step again.
 - On exit 5 (STOPPED; exit 2 when the loop script is run directly), stop mutating, write a checkpoint, and tell the owner what is blocking, with the remaining structured failures.
-- On exit 0 (GREEN), run python <earned-green>/awbp/awbp.py probe to test whether the green was earned, then, from the repository root, run the pre-submit gate that the task step wrote into .agentic (run-pre-submit.ps1 with powershell -ExecutionPolicy Bypass -File on Windows, run-pre-submit.sh with bash elsewhere); the gate re-runs the suite itself.
-- Exit 4 (exit 3 from the loop script) is a suite integrity failure (a frozen check or budget no longer matches the suite's digest, or the suite is empty or malformed in structure); a suite file that cannot be parsed crashes the step, which then exits 1. python <earned-green>/awbp/awbp.py check reports a loop-script code other than 0 to 3 as UNEXPECTED EXIT, a crash rather than a verdict, and exits 1. After a lite-routed task there is no suite: the check command exits 2 and says to finish the task with task --finish, then start it again with --force-mode standard.
+- On exit 0 (GREEN), run python -B <earned-green>/awbp/awbp.py probe to test whether the green was earned, then, from the repository root, run the pre-submit gate that the task step wrote into .agentic (on Windows: powershell -NoProfile -ExecutionPolicy Bypass -File .agentic\run-pre-submit.ps1; on macOS, Linux and WSL: bash .agentic/run-pre-submit.sh); the gate re-runs the suite itself.
+- Exit 4 (exit 3 from the loop script) is a suite integrity failure (a frozen check or budget no longer matches the suite's digest, or the suite is empty or malformed in structure); a suite file that cannot be parsed crashes the step, which then exits 1. python -B <earned-green>/awbp/awbp.py check reports a loop-script code other than 0 to 3 as UNEXPECTED EXIT, a crash rather than a verdict, and exits 1. After a lite-routed task there is no suite: the check command exits 2 and says to finish the task with python -B <earned-green>/awbp/awbp.py task --finish, then start it again with --force-mode standard.
 
 ## Check
 - [judgement] No code change was made after STOPPED (exit 5 from the check command, or exit 2 from the loop script) without the owner's go-ahead.
@@ -24,7 +24,7 @@
 - An uncaught error inside the loop step also exits 1 and prints RED; read the step's output when loop-feedback.json does not explain the failure. Command details are on tool-awbp-check.
 
 ## Evidence
-stable-rule: Verification-loop module of the stable Core (it names the loop script's own codes) and START-HERE.md steps 2, 4 and 5 (release 0.6.9); awbp/awbp.py maps the loop script's codes onto the one exit-code table every awbp subcommand uses; measured scope from releases 0.6.0, 0.6.2 and 0.6.3.
+stable-rule: Verification-loop module of the stable Core (it names the loop script's own codes) and START-HERE.md steps 2, 4 and 5 (release 0.7.0); awbp/awbp.py maps the loop script's codes onto the one exit-code table every awbp subcommand uses; measured scope from releases 0.6.0, 0.6.2 and 0.6.3.
 
 ## Sources
 - Loop script exit 0 and exit 1.
@@ -35,6 +35,10 @@ stable-rule: Verification-loop module of the stable Core (it names the loop scri
   - `START-HERE.md` > 4. Loop until green: "- **GREEN**, exit 0: go to step 5."
 - START-HERE.md step 5: after GREEN, the probe reverts each hunk of the change.
   - `START-HERE.md` > 5. Prove the green was earned: "Run it after GREEN: the probe does not check that the suite is green. It reverts each hunk of your"
+- START-HERE.md step 6: the pre-submit gate on Windows.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "- Windows: `powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1`"
+- START-HERE.md step 6: the pre-submit gate on macOS, Linux and WSL.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "- macOS, Linux and WSL: `bash .agentic/run-pre-submit.sh`"
 - The gate re-runs the suite.
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "The gate re-runs this entire suite itself at completion."
 - START-HERE.md step 4: STOPPED means stop and tell the human.

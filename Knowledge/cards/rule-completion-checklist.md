@@ -19,16 +19,16 @@
 - [mechanical] When work continues, a handoff with one next action exists.
 
 ## Limits
-- Objective coverage is repo-scoped: a repository that loads this Core without its own objective treats that part as not applicable; the other parts still apply.
+- Objective coverage has two scopes: a repository-level objective ledger applies only where a repository has one, and a repository is never failed for lacking one; every task still keeps its own per-task requirement ledger and is not complete while a requirement in it lacks evidence.
 
 ## Evidence
-stable-rule: Core/runtime.md Completion section (release 0.6.8).
+stable-rule: Core/runtime.md Completion section (release 0.7.0).
 
 ## Sources
 - Completion requirements.
   - `Core/runtime.md` > Completion: "Completion requires: applicable objective requirements covered, routed gates satisfied, final diff reviewed, relevant checks recorded and a resumable handoff written when work continues."
-- Objective coverage is repo-scoped.
-  - `Core/runtime.md` > Completion: "uses its own objective when one is present, and otherwise this objective-coverage requirement is not applicable."
+- Objective coverage is repo-scoped; every task keeps its own ledger.
+  - `Core/runtime.md` > Completion: "A repository is never failed for lacking a repository-level ledger, and a task is never complete while a requirement in its own ledger lacks evidence."
 
 ## Related
 `rule-no-completion-without-proof`, `rule-keep-state-resumable`

@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
-    "detail": "Differential check kind in the verification-loop module of the stable Core (release 0.6.8)."
+    "detail": "Differential check kind in the verification-loop module, and Core runtime rule 10, of the stable Core (release 0.7.0, which defined when updating an expected output is not weakening a test)."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -21,7 +21,7 @@
   "do": [
     "Declare the expected output changes before comparing, then run the pre-change baseline and the changed code on the same inputs and diff the outputs.",
     "Restore the behaviour behind every difference the declared changes do not cover.",
-    "If an uncovered difference is genuinely required by the task, say so to the owner instead of widening the declared expected changes yourself."
+    "If an uncovered difference is genuinely required by the task, say so to the owner instead of widening the declared expected changes yourself; update the expected output only after the owner or requester approves, name the change in the report, and take the new value from an independent source (a spec, a reference implementation or recorded real output), never from the changed code's own output."
   ],
   "check": [
     {
@@ -31,7 +31,7 @@
   ],
   "limits": [
     "The source states this for Earned Green's differential check, which runs the same command on the pre-change baseline and on the workspace.",
-    "Whether updating a snapshot or golden file for a required change counts as weakening a test is an open question for the owner (issue A-weakening-undefined)."
+    "Updating an expected output for an intended behaviour change is not weakening a test only when all three conditions of Core rule 10 hold: named in the report, approved by the owner or requester, new value from an independent source. The rule is a documented risk reduction, not a measured benefit (release_0_7_0_delta item 6)."
   ],
   "claims": [
     {
@@ -41,7 +41,7 @@
         "locator": "Verification Loop",
         "quote": "every output difference must be covered by the declared expected changes."
       },
-      "section_hash": "fcffe8310114977a"
+      "section_hash": "9fd4034614abe586"
     },
     {
       "text": "Unexpected diff inside the differential check.",
@@ -50,7 +50,34 @@
         "locator": "Verification Loop",
         "quote": "An unexpected diff is a silent regression: restore the behavior or, if the change is genuinely required by the task, say so to the owner — never widen the expectations yourself."
       },
-      "section_hash": "fcffe8310114977a"
+      "section_hash": "9fd4034614abe586"
+    },
+    {
+      "text": "An owner-approved update with the expected output from an independent source is not weakening.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "An update the owner approves, with the new expected output taken from an independent source, is not weakening (`Core/runtime.md` rule 10)."
+      },
+      "section_hash": "9fd4034614abe586"
+    },
+    {
+      "text": "Rule 10's three conditions for updating an expected output.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "Updating an expected output for an intended behaviour change is not weakening a test when all three hold: the change is named in the report, the owner or requester approved it, and the new expected value comes from an independent source (a spec, a reference implementation or recorded real output), never from the new code's own output."
+      },
+      "section_hash": "462bc59beb34b170"
+    },
+    {
+      "text": "The definition is a documented risk reduction, not a measured benefit.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_7_0_delta",
+        "quote": "Promoted under REQ-EVAL-003 as a documented risk reduction, not as a measured benefit"
+      },
+      "section_hash": "10b35cfbc79dc144"
     }
   ],
   "related": [

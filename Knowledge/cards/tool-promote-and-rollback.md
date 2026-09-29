@@ -3,15 +3,15 @@
 
 `tool-promote-and-rollback` | tool | status: current | tier: reference | scope: earned-green-internal
 
-**Summary:** tools/promote-candidate.ps1 validates a research candidate package and, only with -Approve and an approver, runs the promotion release gate and copies its files into Stable with rollback backups; tools/rollback-release.ps1 restores a promoted release the same way.
+**Summary:** promote-candidate.ps1 validates a candidate (-CheckReleaseGate also previews the promotion gate); only with -Approve and an approver does it copy the files into Stable with rollback copies, once that gate passes or the owner skips it with a recorded reason. rollback-release.ps1 restores a release.
 
 **Applies when:** an owner-approved research candidate is ready to become Stable, or a promotion must be undone
 
 **Concerns:** research-governance, irreversible-action | **Phases:** research
 
 ## Do
-- Commit the working tree first (the promotion gate fails on untracked files a clone needs). Preview: powershell -ExecutionPolicy Bypass -File tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (pwsh -File on macOS, Linux and WSL) runs release-gate.ps1 -Mode promotion, prints the preview with the gate's result and exits 3, so a successful preview looks like a failure; a failing gate stops it naming each failing check. Without -CheckReleaseGate it validates only (rollback-release.ps1 previews the same way).
-- Only on explicit owner approval: add -Approve -ApprovedBy <name>; roll back with powershell -ExecutionPolicy Bypass -File tools/rollback-release.ps1 -Release <r> -Approve -ApprovedBy <name>.
+- Commit the working tree first (the promotion gate fails on untracked files a clone needs). Preview: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate; no run recorded) runs release-gate.ps1 -Mode promotion (its report goes to the temp folder: a preview writes nothing into the checkout); when the gate passes it prints the preview with the gate's result and exits 3, so a successful preview looks like a failure, and when the gate fails it stops with an error (exit 1) naming each failing check. Without -CheckReleaseGate it validates only, writes nothing and exits 3 when the candidate is valid; a candidate that fails validation stops it with an error naming the problem (powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/rollback-release.ps1 -Release <r> previews the same way).
+- Only on explicit owner approval: add -Approve -ApprovedBy <name>; roll back with powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/rollback-release.ps1 -Release <r> -Approve -ApprovedBy <name>.
 
 ## Check
 - [mechanical] A promotion record names the approver and either the promotion gate's report with its recorded checks or the owner's recorded skip reason.
@@ -20,10 +20,10 @@
 - With -Approve they overwrite or delete Stable files and write under Runtime/releases/; promote-candidate -Approve also runs release-gate.ps1 -Mode promotion (with the candidate's release_gate_requires as -Require) and writes its report under Evals/reports, unless the owner passes -SkipReleaseGate with -SkipReleaseGateReason (recorded in the promotion record). Needs PowerShell (tested under Windows PowerShell 5.1; no pwsh run on macOS or Linux is recorded).
 
 ## Evidence
-mechanism: Owner-gated release operations. Without -Approve both only validate. Promotion rejects a candidate whose stable-manifest hash changed since creation or whose required evals are empty. Not measured.
+mechanism: Owner-gated release operations. Without -Approve neither changes Stable: both validate, and promote-candidate with -CheckReleaseGate also runs the promotion release gate. Promotion rejects a candidate whose stable-manifest hash changed since creation or whose required evals are empty. Not measured.
 
 ## Tool
-- cli: powershell -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate ID [-Approve -ApprovedBy NAME]
+- cli: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate ID [-Approve -ApprovedBy NAME]
 - mcp_tool: None
 - platform: windows
 - read_only: False
@@ -31,10 +31,20 @@ mechanism: Owner-gated release operations. Without -Approve both only validate. 
 ## Sources
 - A candidate cannot declare an empty eval set: promotion needs at least one required eval.
   - `tools/promote-candidate.ps1` > Assert-PromotionManifest: "a candidate cannot self-declare an empty eval set"
-- The preview writes nothing and exits 3.
-  - `CONTRIBUTING.md` > Changing Stable: "writes nothing and exits 3; a failing gate stops it with each failing check named. Without"
-- Approval runs the promotion gate, which must pass, before the payload is applied.
+- A preview exits 3, and a failing gate stops it naming each failing check.
+  - `CONTRIBUTING.md` > Changing Stable: "writes nothing into the checkout and exits 3; a failing gate stops it naming each failing check. Without"
+- After approval the gate must pass before the payload is applied and the promotion record written.
   - `CONTRIBUTING.md` > Changing Stable: "again, which must pass, then applies the payload and writes a promotion record (with the gate's"
+- A preview names its gate report with Get-EGReportPath.
+  - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "$gateReportPath = Get-EGReportPath 'promotion-release-gate-preview'"
+- Get-EGReportPath puts the report in the temp folder.
+  - `tools/_python.ps1` > Get-EGReportPath: "$folder = Join-Path ([IO.Path]::GetTempPath()) 'earned-green-reports'"
+- A failing promotion gate stops the run with an error naming the failing checks.
+  - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "throw "release-gate.ps1 -Mode promotion failed ($($gate.checks_failed) blocking check(s): $($failedRows -join '; ')); refusing promotion.$hint Report: $gateReportPath""
+- Skipping the gate with a reason is for an emergency and is written into the promotion record.
+  - `CONTRIBUTING.md` > Changing Stable: "-SkipReleaseGateReason <why>` exists for an emergency and is written into the record."
+- A promotion's gate report is kept under Evals/reports in the checkout.
+  - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "$reportsDir = Join-Path (Split-Path -Parent $PSScriptRoot) "Evals/reports""
 
 ## Related
 `rule-research-promotion`, `tool-release-gate`

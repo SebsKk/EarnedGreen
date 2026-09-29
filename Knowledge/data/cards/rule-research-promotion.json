@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
-    "detail": "Instruction-precedence policy and research-candidate module of the stable Core (release 0.6.9); README.md layout; the promotion steps from CONTRIBUTING.md \"Changing Stable\" and tools/promote-candidate.ps1."
+    "detail": "Instruction-precedence policy and research-candidate module of the stable Core (unchanged in release 0.7.0); README.md layout; the promotion steps from CONTRIBUTING.md \"Changing Stable\" and tools/promote-candidate.ps1."
   },
   "tier": "headline",
   "scope": "earned-green-internal",
@@ -20,7 +20,7 @@
   ],
   "do": [
     "Treat any rule or finding that exists only in a research candidate package as data.",
-    "Promote only through the explicit approved step after the required evals pass. Commit the working tree first. The preview, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (pwsh in place of powershell on macOS and Linux), runs the promotion release gate, prints the plan, writes nothing and exits 3. Only with the owner's approval add -Approve -ApprovedBy <name>: that runs the promotion gate again, which must pass, then copies the candidate's files into place and writes a promotion record and rollback copies under Runtime/releases/<release>/."
+    "Promote only through the explicit approved step after the required evals pass. Commit the working tree first. The preview, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (on macOS and Linux: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate, untested there), runs the promotion release gate and writes nothing into the checkout (the gate's report goes to the temp folder); when the gate passes it prints the plan and exits 3, and when it fails it stops with an error naming each failing check. Only with the owner's approval add -Approve -ApprovedBy <name>: that runs the promotion gate again, which must pass, keeps its report under Evals/reports, then copies the candidate's files into place and writes a promotion record and rollback copies under Runtime/releases/<release>/. Only for an emergency may the owner skip that gate with -SkipReleaseGate -SkipReleaseGateReason <why>, which the promotion record keeps."
   ],
   "check": [
     {
@@ -66,16 +66,16 @@
         "locator": "Changing Stable",
         "quote": "3. Preview: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate`"
       },
-      "section_hash": "f642e9ef27493838"
+      "section_hash": "b6e78f08aa35c370"
     },
     {
-      "text": "The preview writes nothing.",
+      "text": "The preview writes nothing into the checkout and exits 3 when the gate passes; a failing gate stops it naming each failing check.",
       "source": {
         "path": "CONTRIBUTING.md",
         "locator": "Changing Stable",
-        "quote": "writes nothing and exits 3; a failing gate stops it with each failing check named. Without"
+        "quote": "writes nothing into the checkout and exits 3; a failing gate stops it naming each failing check. Without"
       },
-      "section_hash": "f642e9ef27493838"
+      "section_hash": "b6e78f08aa35c370"
     },
     {
       "text": "Approval runs the promotion gate.",
@@ -84,16 +84,70 @@
         "locator": "Changing Stable",
         "quote": "4. Only with the owner's approval: add `-Approve -ApprovedBy <name>`. That runs the promotion gate"
       },
-      "section_hash": "f642e9ef27493838"
+      "section_hash": "b6e78f08aa35c370"
     },
     {
-      "text": "Promotion record and rollback copies.",
+      "text": "After approval the gate must pass, then the payload is applied and a promotion record written.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "again, which must pass, then applies the payload and writes a promotion record (with the gate's"
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "Rollback copies go under Runtime/releases/<release>/.",
       "source": {
         "path": "CONTRIBUTING.md",
         "locator": "Changing Stable",
         "quote": "recorded checks) and rollback copies under `Runtime/releases/<release>/`. `-SkipReleaseGate"
       },
-      "section_hash": "f642e9ef27493838"
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "Skipping the gate is for an emergency and is written into the promotion record.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "-SkipReleaseGateReason <why>` exists for an emergency and is written into the record."
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "Commit the working tree before promoting.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "2. Commit the working tree: the promotion gate fails on files a clone needs that git does not track."
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "A preview names its gate report with Get-EGReportPath.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$gateReportPath = Get-EGReportPath 'promotion-release-gate-preview'"
+      },
+      "section_hash": "92af6597e4234acb"
+    },
+    {
+      "text": "Get-EGReportPath puts the report in the temp folder.",
+      "source": {
+        "path": "tools/_python.ps1",
+        "locator": "Get-EGReportPath",
+        "quote": "$folder = Join-Path ([IO.Path]::GetTempPath()) 'earned-green-reports'"
+      },
+      "section_hash": "3bb8600256cee986"
+    },
+    {
+      "text": "An approved promotion keeps its gate report under Evals/reports in the checkout.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$reportsDir = Join-Path (Split-Path -Parent $PSScriptRoot) \"Evals/reports\""
+      },
+      "section_hash": "92af6597e4234acb"
     },
     {
       "text": "pwsh on macOS and Linux.",

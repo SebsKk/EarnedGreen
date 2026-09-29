@@ -12,14 +12,15 @@
 ## Do
 - At task start, write down where user-visible state lives in production and who else can see it.
 - If the answer is browser-only or local, record it as a deliberate demo choice and state it in the report.
-- In Earned Green, record it with python <earned-green>/awbp/awbp.py task "<task>" --state-lives-in "<answer>" (writes the answer to state.json in the task's .agentic folder; the same command also routes the task and, on a standard or critical route only, copies the pre-change workspace into .agentic, leaving out .env files and, in a git work tree, git-ignored files, and freezes a check suite; a lite route writes neither and says so, and --force-mode standard overrides it; a new task is refused with exit 3 while a lite task started earlier is still live, so finish that one first with python <earned-green>/awbp/awbp.py task --finish). On a repository not yet initialised (no project.json in its .agentic folder) the command first runs init, which runs the project's test suite; unless a test command is found and that run comes back green it stops with exit 1 before recording the answer. init has then written project.json into .agentic, so re-running the same command proceeds.
-- When the answer needs the code read first, give it to the live task instead: python <earned-green>/awbp/awbp.py task --state-lives-in "<answer>" with no task text writes only state.json and starts nothing.
+- In Earned Green, record it with python -B <earned-green>/awbp/awbp.py task "<task>" --state-lives-in "<answer>" (writes the answer to state.json in the task's .agentic folder; the same command also routes the task and, on a standard or critical route only, copies the pre-change workspace into .agentic, leaving out .env files and, in a git work tree, git-ignored files, and freezes a check suite; a lite route writes neither and says so, and --force-mode standard overrides it; a new task is refused with exit 3 while a lite task started earlier is still live, so finish that one first with python -B <earned-green>/awbp/awbp.py task --finish). On a repository not yet initialised (no project.json in its .agentic folder) the command first runs init, which runs the project's test suite; unless a test command is found and that run comes back green it stops with exit 1 before recording the answer. init has then written project.json into .agentic, so re-running the same command proceeds.
+- When the answer needs the code read first, give it to the live task instead: python -B <earned-green>/awbp/awbp.py task --state-lives-in "<answer>" with no task text writes state.json, refreshes the task's last activity in task.lock, and starts nothing. It answers only for a live task: when the task here is finished (task --finish, or a gate PASS on a change after its last activity) or abandoned, it exits 2 naming that state and leaves the task unchanged; it also exits 2 when no task is here or the answer is blank.
 
 ## Check
 - [judgement] The plan names the production storage location for user-visible state and who can read it.
 
 ## Limits
 - One incident; the field records the decision, it does not check the implementation.
+- issue-state-lives-in-wording-0-7-0: the manifest's release 0.7.0 item (9.12) says the no-text form touches only state.json; this card follows the code, which also refreshes the task's activity time in task.lock.
 
 ## Evidence
 operational-lesson: Release 0.6.3, from the idea-tracker from-scratch build (one incident). Earned Green's task command records the answer; 'browser-only (demo)' is a valid answer but must be chosen explicitly.
@@ -31,8 +32,18 @@ operational-lesson: Release 0.6.3, from the idea-tracker from-scratch build (one
   - `Runtime/stable/manifest.json` > release_0_6_3_delta: "'browser-only (demo)' is a valid answer that must be CHOSEN."
 - The incident.
   - `Runtime/stable/manifest.json` > release_0_6_3_delta: "a polished TEAM board storing the team's ideas in one person's browser; nobody noticed until the owner asked whether it worked in production"
-- The answer can be given to the task already here.
-  - `awbp/awbp.py` > record_state_current: "question for the task already prepared here. Touches only state.json."
+- With no task text, the answer goes to the task already prepared here and is written to state.json.
+  - `awbp/awbp.py` > record_state_current: "question for the task already prepared here. Writes only state.json (and refreshes the"
+- Release 0.7.0: with no task text, --state-lives-in answers the state question for the live task.
+  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "awbp task --state-lives-in <where> without task text answers the state question for the live task, touching only its .agentic/state.json."
+- It also refreshes the task's activity time in task.lock.
+  - `START-HERE.md` > 2. Start the task: "(it writes only `.agentic/state.json`, and refreshes the task's activity time in `task.lock`)"
+- A declaration or an answer may be recorded when the task here is live.
+  - `awbp/awbp.py` > _answer_for_live_task: "True when the task here is LIVE, so a declaration or an answer may be recorded for"
+- Otherwise it says why and refuses, for a task finished with task --finish among others.
+  - `awbp/awbp.py` > _answer_for_live_task: "it. Otherwise it says why, concludes and returns False: a finished task (task --finish,"
+- A task finished by a gate PASS on a change after its last activity, or an abandoned one, must stay as it is.
+  - `awbp/awbp.py` > _answer_for_live_task: "or a gate PASS on a change after its last activity) or an abandoned one must stay as it"
 
 ## Related
-`finding-from-scratch-has-no-measured-oracle`
+`finding-from-scratch-has-no-measured-oracle`, `tool-awbp-task`

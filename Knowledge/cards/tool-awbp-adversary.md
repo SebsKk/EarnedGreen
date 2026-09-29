@@ -10,8 +10,8 @@
 **Concerns:** misjudging-checks, self-grading | **Phases:** verify
 
 ## Do
-- python <earned-green>/awbp/awbp.py adversary writes adversary-brief.md in .agentic; give it to a subagent whose job is to defeat the checks.
-- Save its reply and run python <earned-green>/awbp/awbp.py adversary <reply-file>; on suite-defeated add a check that pins the observed difference, then rerun check.
+- python -B <earned-green>/awbp/awbp.py adversary writes adversary-brief.md in .agentic; give it to a subagent whose job is to defeat the checks.
+- Save its reply and run python -B <earned-green>/awbp/awbp.py adversary <reply-file>; on suite-defeated add a check that pins the observed difference, then rerun check.
 - On checks-held, read which checks caught the attack; an attack that died on an unrelated check proves little.
 
 ## Check
@@ -26,7 +26,7 @@
 mechanism: Release 0.5.0 (Setup/earned-green.md), with one end-to-end run on an unseen repository where a real adversary defeated an admitted suite. Unmeasured (CAPABILITIES.md). Verdicts: checks-held, suite-defeated (exit 1), no-divergence, inconclusive.
 
 ## Tool
-- cli: python <earned-green>/awbp/awbp.py adversary [reply-file]
+- cli: python -B <earned-green>/awbp/awbp.py adversary [reply-file]
 - mcp_tool: None
 - platform: any
 - read_only: False

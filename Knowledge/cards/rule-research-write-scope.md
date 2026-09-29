@@ -17,15 +17,15 @@
 - [mechanical] No file under Core, Runtime/stable or the bootstraps changed during a research run.
 
 ## Evidence
-stable-rule: Research-candidate module of the stable Core (release 0.6.8), AGENTS.md and Setup/quickstart.md.
+stable-rule: Research-candidate module of the stable Core (release 0.6.8), Core/runtime.md > Startup (release 0.7.0) and Setup/quickstart.md.
 
 ## Sources
 - Write scope and prohibitions.
   - `Core/knowledge-modules/research-candidate.md` > Research Candidate Governance: "It must not modify Stable, Core, platform bootstrap, global pointers, sibling repositories, Git history or remote systems."
 - Where research may write.
   - `Core/knowledge-modules/research-candidate.md` > Research Candidate Governance: "Research may write only inside a new `Research/candidate-packages/<run-id>/` directory and dated research-outputs."
-- AGENTS.md.
-  - `AGENTS.md` > Agentic Work - Stable Entry Point: "Research writes candidate packages only and never edits Stable directly."
+- Core Startup: research writes candidate packages only, never Stable.
+  - `Core/runtime.md` > Startup: "research writes candidate packages only, never Stable."
 - Weekly research.
   - `Setup/quickstart.md` > Weekly research: "It never edits Stable, global pointers, sibling repos, Git history or remotes."
 

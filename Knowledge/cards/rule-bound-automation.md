@@ -18,8 +18,11 @@
 - [mechanical] The loop has a written stop condition and a maximum number of turns before it starts.
 - [judgement] The loop stopped for one of its declared reasons, and the reason is recorded.
 
+## Limits
+- These controls bound cost, risk and authority and are not a correctness claim: release 0.6.0 retracted the correctness-lift claims for verification loops on in-context tasks, and the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on vextrum-era-v3-gen4 and portal-insights-era-v1.
+
 ## Evidence
-stable-rule: Core runtime rule 9 and the loop-control module of the stable Core (release 0.6.8).
+stable-rule: Core runtime rule 9 and the loop-control module of the stable Core (release 0.7.0).
 
 ## Sources
 - Core rule 9.
@@ -32,6 +35,12 @@ stable-rule: Core runtime rule 9 and the loop-control module of the stable Core 
   - `Core/knowledge-modules/loop-control.md` > Loop Control: "allowed actions and isolation boundary,"
 - Stop conditions.
   - `Core/knowledge-modules/loop-control.md` > Loop Control: "Stop on completion, budget, no progress, repeated failure, required new authority or unsafe uncertainty."
+- Loop controls are not a correctness claim.
+  - `Core/knowledge-modules/loop-control.md` > Loop Control: "These controls bound cost, risk and authority; they are not a correctness claim. Release 0.6.0 retracted the correctness-lift claims for verification loops on in-context tasks."
+- The measured exception is release 0.6.2's forcing loop.
+  - `Core/knowledge-modules/loop-control.md` > Loop Control: "The measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates, on its two measured-hard families"
+- The two families are vextrum-era-v3-gen4 and portal-insights-era-v1.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "88.7 vs 33.3 on vextrum-era-v3-gen4 and 71.3 vs 43.0 on portal-insights-era-v1"
 
 ## Related
 `rule-keep-state-resumable`, `rule-human-approval-irreversible-actions`, `procedure-loop-manifest`

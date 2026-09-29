@@ -10,8 +10,8 @@
 **Concerns:** unfamiliar-codebase, evidence-provenance, user-facing-quality | **Phases:** orient, implement, verify
 
 ## Do
-- List host files: python <earned-green>/awbp/host_rules.py --repo <repo> --discover (MCP: eg_host_rules with only repo). Discovery matches by name pattern, skips files whose names look like tests (for example theme-toggle.spec.js) and keeps only the repository's own source (not .agentic, node_modules, third_party or other vendored or build folders, fixture folders or nested repositories); when it finds none it exits 1 and prints the runnable oracle_plan command.
-- Extract one: python <earned-green>/awbp/host_rules.py --file <path> (MCP: eg_host_rules with repo and file as a path inside the repo). Extractors: js_exports, json_tokens, css_variables, and directives (.md lines containing MUST, MUST NOT, NEVER, ALWAYS, DO NOT or REQUIRED).
+- List host files: python -B <earned-green>/awbp/host_rules.py --repo <repo> --discover (MCP: eg_host_rules with only repo). Discovery matches by name pattern, skips files whose names look like tests (for example theme-toggle.spec.js) and keeps only the repository's own source (not .agentic, node_modules, third_party or other vendored or build folders, fixture folders or nested repositories); when it finds none it exits 1 and prints the runnable oracle_plan command.
+- Extract one: python -B <earned-green>/awbp/host_rules.py --file <path> (MCP: eg_host_rules with repo and file as a path inside the repo). Extractors: js_exports, json_tokens, css_variables, and directives (.md lines containing MUST, MUST NOT, NEVER, ALWAYS, DO NOT or REQUIRED).
 - Check the work against the extracted rules and cite the file; if usable is false, treat the file as silent, not as passing.
 
 ## Check
@@ -26,7 +26,7 @@
 mechanism: Release 0.6.5 (provenance host, rank 3), generalised from a 2026-07-21 client deliverable where extraction versus hand transcription was the only mechanically measurable difference between two arms. That result (one client document, one trial per arm) was obtained with a per-repo reference extractor; awbp/host_rules.py generalised it in 0.6.5 and has no measurement of its own. BENCHMARKS.md lists it as promoted on one task, one axis, one trial per arm, and no longer labels it measured positive; CAPABILITIES.md files it under one trial per arm, exploratory and not a verdict, and calls one axis on one task thin for a rank-3 claim. At one trial per arm it is inconclusive (see finding-host-conventions-extracted). Since 2026-09-27 discovery skips test files with oracle_plan's test-file name matcher, and since 2026-09-28 it keeps only files oracle_plan's ownership rule counts as the repository's own source.
 
 ## Tool
-- cli: python <earned-green>/awbp/host_rules.py --repo <repo> --discover | --file <path>
+- cli: python -B <earned-green>/awbp/host_rules.py --repo <repo> --discover | --file <path>
 - mcp_tool: eg_host_rules
 - platform: any
 - read_only: True

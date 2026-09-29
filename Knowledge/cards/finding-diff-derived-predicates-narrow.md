@@ -10,9 +10,9 @@
 **Concerns:** no-ground-truth, misjudging-checks | **Phases:** plan, verify
 
 ## Do
-- Find a fix commit covering the behaviour at stake; python <earned-green>/awbp/commit_miner.py --repo <repo> ranks candidates, and choosing among them stays a human decision.
-- Derive predicates: python -B <earned-green>/awbp/oracle_cli.py derive --repo <repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <other-valid-ref> --output pins.json --capture "{python}" capture.py
-- Use the derived pins as checks the implementing agent did not write, and run them with python <earned-green>/awbp/oracle_cli.py evaluate --pins pins.json --tree <repo>.
+- Find a fix commit covering the behaviour at stake; python -B <earned-green>/awbp/commit_miner.py --repo <repo> ranks candidates, and choosing among them stays a human decision.
+- Derive predicates: python -B <earned-green>/awbp/oracle_cli.py derive --repo <repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <other-valid-ref> --output pins.json --capture "{python}" <absolute-path-to>/capture.py (derive runs the capture inside a temporary checkout of each ref, so give its absolute path unless capture.py is committed at every ref).
+- Use the derived pins as checks the implementing agent did not write, and run them with python -B <earned-green>/awbp/oracle_cli.py evaluate --pins pins.json --tree <repo>.
 
 ## Check
 - [mechanical] The pins file lists at least one valid_variant_refs entry, or the agent's report repeats the pins file's no-valid-ref warning (derive writes it only into pins.json, not to the terminal); and evaluate was run on the implementation with its exit status recorded.
@@ -23,7 +23,7 @@
 - On wide, underspecified reworks exact single-reference predicates over-constrain: add --relational (release 0.6.1) or split into per-behaviour derives, and name text dimensions as unverified.
 
 ## Evidence
-measured-positive: Release 0.6.0 notes: 9/9 defective solutions red, reference and a valid variant green, zero model calls, on one fixture material that three generations of mind-derived predicates missed. Needs git history holding a before/after pair for the behaviour at stake. Setup/oracle-guide.md says derived oracles are not a correctness multiplier for new behaviour ('measured null, twice') and names the one measured exception, scoped by release 0.6.2, which refines rather than replaces the 0.6.0 map: derived predicates alone grade rather than lift, but a verification loop held to a frozen derived suite beat a well-configured agent on two measured-hard tasks (finding-forcing-loop-hard-families).
+measured-positive: Release 0.6.0 notes: 9/9 defective solutions red, reference and a valid variant green, zero model calls, on one fixture material that three generations of mind-derived predicates missed. Needs git history holding a before/after pair for the behaviour at stake. Setup/oracle-guide.md says derived oracles are not a correctness multiplier for new behaviour ('measured null, twice') and names the one measured exception, scoped by release 0.6.2, which refines rather than replaces the 0.6.0 map: derived predicates alone grade rather than lift, but a verification loop held to a frozen derived suite beat a well-configured agent on two measured-hard tasks (finding-forcing-loop-hard-families). do[1] run on 2026-09-29 with <earned-green> a scratch copy, HOME, USERPROFILE, LOCALAPPDATA, APPDATA, TEMP and AWBP_ANCHOR_DIR in a scratch folder, from a folder outside a throwaway git repository whose capture lived outside it: with the capture's absolute path derive exited 0 (12 predicates admitted, one valid variant) and evaluate on the fix exited 0; the relative capture.py exited 1 (capture not found in the temporary checkout).
 
 ## Sources
 - Narrow behavioural changes: 9 of 9 red, zero model calls.
@@ -36,6 +36,10 @@ measured-positive: Release 0.6.0 notes: 9/9 defective solutions red, reference a
   - `Setup/oracle-guide.md` > What this measurably is NOT: "* Not a correctness multiplier for new behaviour — measured null, twice."
 - Guide: the one measured exception, scoped by release 0.6.2.
   - `Setup/oracle-guide.md` > What this measurably is NOT: "The one measured exception is scoped (release 0.6.2): on two measured-hard"
+- derive runs the capture inside a temporary checkout of each ref.
+  - `Setup/oracle-guide.md` > The one thing you write: a capture: "`derive` runs the capture inside a temporary checkout of each ref, so give the"
+- Give the capture's absolute path unless the capture file is committed at every ref.
+  - `Setup/oracle-guide.md` > The one thing you write: a capture: "capture's absolute path unless the capture file is committed at every ref."
 
 ## Related
 `finding-valid-variant-kills-format-pinning`, `finding-forcing-loop-hard-families`, `deadend-single-reference-oracle-wide-rework`, `finding-regression-guards-envelope`

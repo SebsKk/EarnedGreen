@@ -2,7 +2,7 @@
 """Round R small fixes (2026-09-28): four defects the independent card re-auditors reproduced.
 
   setup   Setup/bootstrap/setup.ps1: core_ready no longer depends on the WSL isolation proof. The infrastructure
-          release gate still runs that proof (and the gate itself, promotion's -Mode full included, still fails
+          release gate still runs that proof (and the gate itself, promotion's -Mode promotion included, still fails
           on it), but setup counts every gate check except wsl-isolation, which it reports in its own optional
           row. The rows that can be FAIL are exactly the four the setup.ps1 header and Setup/README.md name, and
           the pointer row is FAIL when tools/init.ps1 fails.
@@ -126,7 +126,7 @@ def infrastructure_gate_ids() -> list[str]:
 def test_setup_static() -> None:
     ids = infrastructure_gate_ids()
     gate = (ROOT / "tools" / "release-gate.ps1").read_text(encoding="utf-8-sig")
-    check("the release gate itself still runs the wsl-isolation proof (promotion's -Mode full gate keeps it)",
+    check("the release gate itself still runs the wsl-isolation proof (the promotion gate keeps it)",
           "wsl-isolation" in ids and "Run-JsonTest 'wsl-isolation' 'Evals/test-wsl-isolation.ps1'" in gate, ids)
     check("... and still fails on any check it runs (its verdict leaves no check out)",
           "$failed=@($checks|Where-Object{-not $_.passed}).Count" in gate)
@@ -136,11 +136,11 @@ def test_setup_static() -> None:
     check("setup.ps1: no WSL, Codex or isolation row can be FAIL", not [r for r in can_fail if re.search(r"wsl|codex|isolation", r)], can_fail)
     header = " ".join(" ".join(line.lstrip("# ") for line in text.split("$ErrorActionPreference", 1)[0].splitlines()
                                if line.lstrip().startswith("#")).split())
-    missing = [r for r in CORE_ROWS + ["core_ready", "wsl-isolation", "-Mode full"] if r not in header]
+    missing = [r for r in CORE_ROWS + ["core_ready", "wsl-isolation", "-Mode promotion"] if r not in header]
     check("setup.ps1 header names every row that decides core_ready, and says the gate's wsl-isolation check is not one",
           not missing and re.search(r"except wsl-isolation", header) is not None, f"missing {missing}: {header[:400]}")
     readme = section((ROOT / "Setup" / "README.md").read_text(encoding="utf-8"), "Clone-to-ready")
-    missing = [r for r in CORE_ROWS + ["core_ready", "wsl-isolation", "-Mode full", "optional_failed"] if r not in readme]
+    missing = [r for r in CORE_ROWS + ["core_ready", "wsl-isolation", "-Mode promotion", "optional_failed"] if r not in readme]
     check("Setup/README.md Clone-to-ready names every row that decides core_ready and the wsl-isolation exception",
           not missing and "except `wsl-isolation`" in readme, f"missing {missing}")
     check("Setup/README.md keeps the sentence cards quote (optional WSL, Codex and login)",

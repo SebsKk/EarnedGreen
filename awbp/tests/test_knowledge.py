@@ -216,6 +216,11 @@ def test_planted_defects():
             mut_card("deadend-self-authored-checks", lambda c, r: c["evidence"].update(strength="stable-rule")), "cannot have evidence.strength")
     planted("candidate status needs candidate evidence",
             mut_card("rule-loop-budget", lambda c, r: c.update(status="candidate")), "must go together")
+    # A card too large for one MCP answer is never delivered: eg_get_cards lists it in `omitted` on every call
+    # (a doubled evidence paragraph on tool-awbp-task, 2026-09-29, broke the registry suite and setup's gate).
+    planted("a card too large for one answer is rejected",
+            mut_card("rule-loop-budget", lambda c, r: c["evidence"].update(detail="x" * (K.CARD_MAX_CHARS + 1))),
+            "characters")
 
     def elsewhere(c, r):
         c["claims"][0]["source"]["locator"] = "Startup"

@@ -17,12 +17,12 @@
 - e2e: the harness starts the app, waits for its ready_url, runs the command that drives it and always tears it down, with no model. derived: the self-describing pins oracle_cli writes, with zero authoring calls; the freeze pins by sha256 the pins file, its corpus when named, and every existing file inside the working copy that the capture command names (a script, a module run with -m, a file argument), and changing or deleting one fails the check as tampering, naming the file.
 
 ## Limits
-- The stable Core verification-loop module lists five of these kinds; e2e and derived are named in Setup/adaptive-modes.md and run by harness_checks.py. Self-describing pins run under either derived layer (diff or relation); only the relation layer's corpus form fails closed, because no awbp release ships relation_oracle (procedure-oracle-cli-pins).
+- Before release 0.7.0 the stable Core verification-loop module listed only five of these kinds; it now lists all seven, the ones run_suite in harness_checks.py runs. Self-describing pins run under either derived layer (diff or relation); only the relation layer's corpus form fails closed, because no awbp release ships relation_oracle (procedure-oracle-cli-pins).
 - A derived check's capture outside the working copy, a capture command that names no file, and files the capture only imports or reads are not pinned.
 - In lean mode the pre-submit gate treats a suite with no acceptance, differential, property or finding check (for example only symbol-sweep, e2e or derived checks) as nothing executable and then requires a recorded verification command.
 
 ## Evidence
-mechanism: Kinds as named in the stable Core verification-loop module (five) and Setup/adaptive-modes.md (seven, adding e2e and derived), the release 0.4.0 loop architecture, which the manifest notes keep authoritative. Loop value is scoped: release 0.6.0 retracted loop correctness claims on in-context tasks, and release 0.6.2 measured a lift only for a loop over frozen diff-derived predicates on two hard families (vextrum-era-v3-gen4, portal-insights-era-v1).
+mechanism: Kinds as named in the stable Core verification-loop module (all seven since release 0.7.0, which added e2e and derived to match what run_suite in awbp/harness_checks.py runs) and Setup/adaptive-modes.md, the release 0.4.0 loop architecture, which the manifest notes keep authoritative. Loop value is scoped: release 0.6.0 retracted loop correctness claims on in-context tasks, and release 0.6.2 measured a lift only for a loop over frozen diff-derived predicates on two hard families (vextrum-era-v3-gen4, portal-insights-era-v1).
 
 ## Sources
 - Acceptance check, as defined in the stable Core.
@@ -35,10 +35,10 @@ mechanism: Kinds as named in the stable Core verification-loop module (five) and
   - `Setup/adaptive-modes.md` > The seven kinds of check: "**property** — invariants over real data samples. **Requirements that live in the data are still requirements**"
 - Finding check: blocks until a proving command or a written waiver.
   - `Setup/adaptive-modes.md` > The seven kinds of check: "**finding** — an independent verifier's finding, blocking until a proving command re-executes green or a human waives it in writing. Prose never closes a finding."
-- e2e check: the harness starts, drives and tears down the app.
-  - `Setup/adaptive-modes.md` > The seven kinds of check: "**e2e** — the harness starts the app (`start`), waits for its `ready_url`, runs the `command` that drives it, and always tears it down."
-- derived check: oracle_cli pins, sha-pinned, zero authoring calls.
-  - `Setup/adaptive-modes.md` > The seven kinds of check: "**derived** — mechanically derived predicates: the self-describing pins `oracle_cli` writes ([oracle-guide.md](oracle-guide.md)), sha-pinned, with zero authoring calls."
+- e2e check, as defined in the stable Core: the harness starts, drives and tears down the app, and the command runs without a model.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "**e2e** — the harness starts the app (`start`), waits for its `ready_url`, runs the `command` that drives it, and always tears it down; the command must run without a model."
+- derived check, as defined in the stable Core: oracle_cli pins, sha-pinned, zero authoring calls.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "**derived** — mechanically derived predicates, such as the self-describing pins `oracle_cli` writes (they carry their own capture command), sha-pinned through the check's `files` list, with zero authoring calls."
 - What the freeze pins for a derived check, and that a changed or deleted one fails as tampering.
   - `Setup/adaptive-modes.md` > The seven kinds of check: "What the freeze pins: the pins file, its corpus when named, and every file inside the working copy that the capture command names (a script, a module run with `-m`, a file argument); changing or deleting one fails the check as tampering, naming the file."
 - What the freeze does not pin.
@@ -49,6 +49,8 @@ mechanism: Kinds as named in the stable Core verification-loop module (five) and
   - `awbp/harness_checks.py` > RELATION_CORPUS_UNSHIPPED: "self-describing pins (oracle_cli derive --relational, or guards) run under either layer"
 - The gate's lean-mode failure when nothing is executable.
   - `awbp/pre_submit_gate.py` > _verification_loop: "lean evidence requires an executable check in the suite or at least one recorded verification command"
+- Release 0.7.0: the Core module listed five kinds while run_suite runs seven, and now also lists e2e and derived.
+  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "listed five check kinds, acceptance, differential, symbol-sweep, property and finding, while run_suite in awbp/harness_checks.py runs seven. The module now also lists e2e"
 
 ## Related
 `rule-unexpected-output-diff-is-regression`, `rule-analyze-change-impact`, `rule-failing-data-property-is-a-requirement`, `rule-findings-close-by-proof-not-prose`, `rule-empty-check-suite-is-not-evidence`

@@ -3,41 +3,53 @@
 
 `procedure-earned-green-startup` | procedure | status: current | tier: reference | scope: earned-green-internal
 
-**Summary:** When working inside the Earned Green repository, go in order: read the stable manifest, Core runtime and platform bootstrap, run core preflight, route substantive tasks to a Context Pack, run benchmark preflight before provider-backed runs, and run the objective check before completion.
+**Summary:** In Earned Green follow Core/runtime.md > Startup, the only statement of the steps: read the manifest, Core and platform bootstrap once each, run core preflight (it runs doctor and the objective check), route substantive work to a Context Pack, and run benchmark preflight before provider-backed runs.
 
 **Applies when:** starting a substantive session inside the Earned Green repository
 
 **Concerns:** environment-setup, context-loss | **Phases:** orient, configure
 
 ## Do
-- Read Runtime/stable/manifest.json, then Core/runtime.md and the platform bootstrap it names (Claude/BOOTSTRAP.md or Codex/BOOTSTRAP.md); the bootstrap does not re-read the manifest.
-- Run powershell -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <repo> yourself (see rule-run-preflight-yourself for setup_required); run powershell -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 -TargetRepo <repo> for deeper diagnostics when preflight fails or setup, discovery, hooks or platform compatibility is uncertain; read workstreams/current.json when continuing work in Earned Green itself.
-- For substantive work run powershell -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task>" -Repo <repo> and load only the selected Context Pack modules (rule-load-only-routed-context), then follow the repository's own commands and conventions.
+- Read Runtime/stable/manifest.json, then Core/runtime.md, then the platform bootstrap the manifest names under platform_adapters (Claude/BOOTSTRAP.md or Codex/BOOTSTRAP.md), each once; the bootstrap adds platform notes only.
+- Before substantive work run powershell -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <repo> yourself; it runs doctor.ps1 and objective-check.ps1, so do not run those two again at startup (see rule-run-preflight-yourself for setup_required). Read workstreams/current.json when continuing work in Earned Green itself. Run powershell -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 -TargetRepo <repo> on its own only when preflight fails, or when setup, discovery, hooks or platform compatibility is uncertain.
+- For substantive work run powershell -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task>" -Repo <repo> and load only the selected Context Pack modules (rule-load-only-routed-context); the task fingerprint is the pack's fingerprint field, not a separate step. Then follow the repository's own commands and conventions.
 - Immediately before provider-backed benchmark runs, run powershell -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode benchmark.
-- Before completion run powershell -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 (it checks the objective the stable manifest names, from any folder). On macOS, Linux and WSL write pwsh -File in place of powershell -ExecutionPolicy Bypass -File.
+- Before claiming completion, powershell -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 checks the repository-level objective the stable manifest names (from any folder); every task also keeps its own requirement ledger. On macOS, Linux and WSL write pwsh -File in place of powershell -ExecutionPolicy Bypass -File.
 
 ## Check
 - [mechanical] Preflight ran and its result is recorded before substantive edits.
 
 ## Limits
-- Applies only inside Earned Green. Core/runtime.md Startup says run doctor, the objective check and the router; the bootstraps run core preflight first (which itself runs doctor and the objective check) and run doctor again for deeper diagnostics when preflight fails or setup, discovery, hooks or platform compatibility is uncertain; this card follows the bootstraps (issue-startup-steps-differ).
+- Applies only inside Earned Green. Where these tools are not available, Startup's last step says to run the repository's own doctor, checks and router if it has them.
 - Every command here is a PowerShell script (preflight.ps1, doctor.ps1, route.ps1, objective-check.ps1): on Windows they run with powershell -ExecutionPolicy Bypass -File (a stock client's Restricted policy refuses plain -File); under WSL, macOS or Linux only with pwsh installed.
 - preflight writes Evals/local/preflight-status.json in the Earned Green checkout unless -NoWrite, and with -Mode benchmark its AgenticBench doctor also writes Evals/local/agenticbench-status.json there, even with -NoWrite; route.ps1 writes .agentic/context-pack.json in the repository it routes for (-Repo, default the current folder) unless -NoWrite.
 
 ## Evidence
-stable-rule: AGENTS.md, Core/runtime.md and the platform bootstraps (Claude/BOOTSTRAP.md, Codex/BOOTSTRAP.md) as of release 0.6.9. Their startup steps differ (preflight first versus doctor plus objective check); recorded as an open issue (issue-startup-steps-differ). Commands run from a throwaway folder on 2026-09-28, preflight on scratch copies of the checkout: core preflight exit 0 (local-setup WARN without a setup record, PASS after setup); benchmark preflight exit 2, and with -NoWrite it still rewrote agenticbench-status.json; doctor exit 0; route wrote .agentic/context-pack.json into -Repo; objective-check exit 1 on the incomplete objective.
+stable-rule: Core/runtime.md > Startup and > Completion as of release 0.7.0, which made Startup the only statement of the steps (release_0_7_0_delta item 1); AGENTS.md, CLAUDE.md and the two platform bootstraps point there and restate none of them. Commands run on 2026-09-29 from a throwaway git repository, with <earned-green> a scratch copy of the checkout and HOME, USERPROFILE, LOCALAPPDATA, APPDATA, TEMP and AWBP_ANCHOR_DIR in a scratch folder: core preflight exit 2 (its doctor row FAIL only because the sandbox home had no global CLAUDE.md; objective-integrity WARN; local-setup WARN without a setup record); doctor exit 2 for the same reason; route exit 0 and wrote .agentic/context-pack.json, with a fingerprint field, into -Repo; objective-check exit 1 on the incomplete objective; benchmark preflight exit 2 (no provider snapshot, no AgenticBench distribution).
 
 ## Sources
-- Router and Context Pack.
-  - `AGENTS.md` > Agentic Work - Stable Entry Point: "4. For substantive work, create a Context Pack with `tools/route.ps1` and read only its selected modules."
-- Doctor and objective check.
-  - `AGENTS.md` > Agentic Work - Stable Entry Point: "6. Use `tools/doctor.ps1` to diagnose setup and `tools/objective-check.ps1` to prevent false completion."
-- Preflight first in the bootstrap, and current.json.
-  - `Claude/BOOTSTRAP.md` > Claude Stable Bootstrap: "3. Before substantive work, run `tools/preflight.ps1 -Mode core -TargetRepo <current-repo>`. Run it yourself; do not ask the user to repeat setup when the persistent checks pass. Read `workstreams/current.json` when continuing this source-of-truth repository."
+- Core/runtime.md > Startup is the only statement of the startup steps.
+  - `Core/runtime.md` > Startup: "This is the only statement of the startup steps."
+- Read the manifest, Core and the platform bootstrap once each.
+  - `Core/runtime.md` > Startup: "Read the manifest, then this file, then your platform's bootstrap, each once; the bootstrap adds platform notes only."
+- Core preflight, run by the agent itself.
+  - `Core/runtime.md` > Startup: "Before substantive work, run `tools/preflight.ps1 -Mode core -TargetRepo <current-repo>` yourself."
+- Preflight runs doctor and the objective check, so they are not run again.
+  - `Core/runtime.md` > Startup: "It checks the manifest's targets and runs `tools/doctor.ps1` and `tools/objective-check.ps1`, so do not run those two again."
+- Read workstreams/current.json when continuing.
+  - `Core/runtime.md` > Startup: "When continuing work in this repository, read `workstreams/current.json`."
+- Doctor on its own only to diagnose.
+  - `Core/runtime.md` > Startup: "Run `tools/doctor.ps1` on its own only when preflight fails, or when setup, discovery, hooks or platform compatibility is uncertain."
+- Route to a Context Pack; the fingerprint is its field.
+  - `Core/runtime.md` > Startup: "For substantive work, create a Context Pack with `tools/route.ps1` and read only the modules it selects. The task fingerprint is the pack's `fingerprint` field, not a separate step."
 - Benchmark preflight.
-  - `Claude/BOOTSTRAP.md` > Claude Stable Bootstrap: "5. Use `tools/preflight.ps1 -Mode benchmark` immediately before provider-backed benchmark runs."
-- Doctor for deeper diagnostics, including when discovery is uncertain.
-  - `Claude/BOOTSTRAP.md` > Claude Stable Bootstrap: "6. Run `tools/doctor.ps1` for deeper diagnostics when preflight fails or setup, discovery, hooks or platform compatibility is uncertain."
+  - `Core/runtime.md` > Startup: "Immediately before a provider-backed benchmark run, run `tools/preflight.ps1 -Mode benchmark`; it adds live authentication and isolation checks."
+- Then the repository's own commands and conventions.
+  - `Core/runtime.md` > Startup: "Follow the target repository's commands and conventions. Where these tools are not available, run the repository's own doctor, checks and router if it has them."
+- The objective check covers the repository-level objective the manifest names.
+  - `Core/runtime.md` > Completion: "here, the objective the manifest names (checked by `tools/objective-check.ps1`)"
+- Every task keeps its own requirement ledger.
+  - `Core/runtime.md` > Completion: "Every task, in any repository, keeps a per-task requirement ledger"
 
 ## Related
-`tool-eg-preflight`, `tool-eg-doctor`, `tool-route-context-pack`, `tool-objective-check`, `rule-load-only-routed-context`, `rule-run-preflight-yourself`
+`tool-eg-preflight`, `tool-eg-doctor`, `tool-route-context-pack`, `tool-objective-check`, `rule-load-only-routed-context`, `rule-run-preflight-yourself`, `rule-preflight-environment-before-paid-runs`

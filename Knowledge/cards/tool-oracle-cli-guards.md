@@ -10,7 +10,7 @@
 **Concerns:** regression-risk, nondeterministic-output | **Phases:** plan, verify
 
 ## Do
-- python -B <earned-green>/awbp/oracle_cli.py guards --tree <repo> --output guards.json --capture "{python}" <abs-path>/capture.py (--capture goes last; {python} quoted: unquoted, Windows PowerShell reads it as a script block and passes -encodedCommand arguments in its place, so the capture cannot start).
+- python -B <earned-green>/awbp/oracle_cli.py guards --tree <repo> --output guards.json --capture "{python}" <abs-path>/capture.py (--capture goes last; keep the python placeholder in double quotes: unquoted, Windows PowerShell reads it as a script block and passes -encodedCommand arguments in its place, so the capture cannot start).
 - Read the printed findings first: determinism (two identical runs differed) and totality (the capture reported an error for an input) are places to look now, not pins.
 - After the change: python -B <earned-green>/awbp/oracle_cli.py evaluate --pins guards.json --tree <repo>; exit 1 lists the pins whose output moved. When a move is intended, record why and regenerate the guards.
 
@@ -26,7 +26,7 @@
 mechanism: Promoted in release 0.6.0 as the everywhere-deployable regression layer; envelope pins were green on 11/11 real implementations. The manifest notes list silent_defect_rate 0.0 vs 0.25 on the medi-ny campaign under this regression-protection regime (before-state differentials plus envelope guards), and CAPABILITIES.md's pre_submit_gate row files it under regression protection too, as evidence for that regime and not a measurement of today's oracle_cli guards. BENCHMARKS.md reports the number on the parser rework as a harness arm against a bare baseline, from the release 0.4.0 campaign, which predates oracle_cli (0.6.0): the number was not produced by today's guards command. Release 0.6.2 records that the envelope advantage was not differentiated on vextrum-era-v3-gen4 (0.0 both arms) and stands on medi-ny alone.
 
 ## Tool
-- cli: python <earned-green>/awbp/oracle_cli.py guards --tree DIR --output F --capture CMD...
+- cli: python -B <earned-green>/awbp/oracle_cli.py guards --tree DIR --output F --capture CMD...
 - mcp_tool: None
 - platform: any
 - read_only: False

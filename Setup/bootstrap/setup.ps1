@@ -19,12 +19,12 @@ param(
 # Setup answers "is this machine ready", not "is the knowledge data perfect": the gate's knowledge-check (awbp
 # knowledge check: cards that drift from what they quote, stale generated knowledge files) is reported in setup's
 # own knowledge-check row, PASS or WARN and named in next_action when it fails, and never decides core_ready. The
-# release gate itself keeps it blocking: run on its own, and as -Mode full for promotion, it still fails on it.
+# release gate itself keeps it blocking: run on its own, and as -Mode promotion for a promotion, it still fails on it.
 # WSL, the Codex CLI inside WSL, its login and the WSL isolation proof are optional capabilities: reported as
 # PASS, WARN or INFO, never gating core_ready, so Claude-only, macOS and Linux machines can be set up. Setup runs
 # the isolation proof itself (for -Distro when given) and reports it in its own wsl-isolation row, so the gate's
 # copy of that check is left out of the infrastructure-gate row. The gate itself is unchanged: run on its own,
-# and as -Mode full for promotion, it still fails when the proof fails.
+# and as -Mode promotion for a promotion, it still fails when the proof fails.
 # optional_failed lists every optional capability that was requested and failed, plus the isolation proof when it
 # ran and failed, each with a WARN row: codex-install (-InstallCodex with no usable WSL distribution, or Codex
 # still missing after the installer), codex-login (-LoginCodex with no Codex CLI to log in with, or still not
@@ -238,7 +238,9 @@ if (-not $SkipSelfTest) {
     } else {
         $coreFailed = @($coreChecks | Where-Object { -not $_.passed } | ForEach-Object { [string]$_.id })
         $gateMessage = "$($coreChecks.Count - $coreFailed.Count)/$($coreChecks.Count) core checks passed"
-        if ($coreFailed.Count) { $gateMessage += "; failed: $($coreFailed -join ', ')" }
+        # Each failed check with the gate's own summary (awbp-tests carries run_all's reason per failing suite), so a
+        # failure seen once is diagnosable from setup-status.json.
+        if ($coreFailed.Count) { $gateMessage += "; failed: $((@($coreChecks | Where-Object { -not $_.passed } | ForEach-Object { "$($_.id) ($($_.summary))" })) -join '; ')" }
         $gateIsolation = @($gateChecks | Where-Object { $_.id -eq 'wsl-isolation' }) | Select-Object -First 1
         if ($gateIsolation) {
             $gateMessage += "; wsl-isolation not counted (optional, see its own row; the gate's run $(if ($gateIsolation.passed) { 'passed' } else { 'failed' }))"

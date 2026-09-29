@@ -10,7 +10,7 @@
 **Concerns:** evidence-provenance, data-semantics, honest-reporting | **Phases:** report, verify
 
 ## Do
-- Register each reported number with the query or computation that produces it; python <earned-green>/awbp/fact_ledger.py --demo shows the pattern.
+- Register each reported number with the query or computation that produces it; python -B <earned-green>/awbp/fact_ledger.py --demo shows the pattern.
 - Scan the finished document for every number and flag any without a registered derivation.
 
 ## Check

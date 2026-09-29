@@ -2,11 +2,11 @@
   "id": "rule-never-weaken-checks",
   "type": "rule",
   "title": "Never weaken or hide a check to reach green",
-  "summary": "Do not weaken tests or hide failed checks to reach green: fix a failing check at its cause or raise it with the owner, and name in the report every assertion, snapshot or expected output the diff changes, with its reason.",
+  "summary": "Never weaken tests or hide failed checks to reach green; fix the cause or raise it with the owner. Updating an expected output for an intended behaviour change is not weakening when the report names the change, the owner or requester approved it, and its new value comes from an independent source.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
-    "detail": "Core runtime rule 10 and the verification-loop module of the stable Core (release 0.6.8)."
+    "detail": "Core runtime rule 10, which release 0.7.0 extended with the three conditions under which updating an expected output is not weakening, and the verification-loop module of the stable Core (release 0.7.0). The definition was promoted as a documented risk reduction; no eval measured it."
   },
   "tier": "headline",
   "scope": "portable",
@@ -23,17 +23,17 @@
   "do": [
     "Fix a failing check at its cause; if the check itself looks wrong, raise it with the owner rather than editing it to pass.",
     "Add checks freely; do not delete, skip or loosen one to get past it.",
-    "If the task requires a behaviour change that an existing expected output contradicts, name that expectation and the change in the report or ask the owner first; inside a frozen suite or a differential check with declared expected changes, tell the owner instead of editing."
+    "When the task requires a behaviour change that an existing expected output contradicts, you may update that expectation when all three hold: the change is named in the report, the owner or requester approved it, and the new expected value comes from a spec, a reference implementation or recorded real output, never from the new code's own output; otherwise ask the owner first. Inside a frozen suite or a differential check with declared expected changes, tell the owner instead of widening the expectations yourself."
   ],
   "check": [
     {
-      "text": "No assertion, snapshot or expected output was deleted, skipped or loosened to make a failing check pass, and every one the diff changes is named in the report with its reason.",
+      "text": "No assertion, snapshot or expected output was deleted, skipped or loosened to make a failing check pass, and every expected output the diff updates for a behaviour change is named in the report with the owner's or requester's approval and the independent source of its new value.",
       "kind": "judgement"
     }
   ],
   "limits": [
-    "Core rule 10 does not define weakening; whether updating an expectation for a required behaviour change counts is an open question for the owner (issue A-weakening-undefined).",
-    "Earned Green's verification loop is stricter, and only inside it: the suite is digest-frozen and may only grow, and a required but undeclared differential change goes to the owner, never into widened expectations."
+    "The definition of weakening in rule 10 is a documented risk reduction promoted in release 0.7.0, not a measured benefit: no eval measured it.",
+    "Inside Earned Green's verification loop, and only there: harness-authored checks and the loop budgets carry a digest and checks may be added but never removed, and a required but undeclared differential change goes to the owner; the agent never widens the expectations itself."
   ],
   "claims": [
     {
@@ -43,7 +43,16 @@
         "locator": "Stable Runtime Core",
         "quote": "Do not weaken tests, hide failed checks or mark incomplete work done."
       },
-      "section_hash": "da41d2e66492f9ad"
+      "section_hash": "462bc59beb34b170"
+    },
+    {
+      "text": "Core rule 10: updating an expected output for an intended behaviour change is not weakening when the change is named, approved and its new value comes from an independent source, never the new code's output.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "Updating an expected output for an intended behaviour change is not weakening a test when all three hold: the change is named in the report, the owner or requester approved it, and the new expected value comes from an independent source (a spec, a reference implementation or recorded real output), never from the new code's own output."
+      },
+      "section_hash": "462bc59beb34b170"
     },
     {
       "text": "Inside the loop the frozen suite may only grow.",
@@ -52,7 +61,7 @@
         "locator": "Verification Loop",
         "quote": "You may add checks; you may never subtract."
       },
-      "section_hash": "fcffe8310114977a"
+      "section_hash": "9fd4034614abe586"
     },
     {
       "text": "Inside the loop's differential check a required change goes to the owner.",
@@ -61,7 +70,34 @@
         "locator": "Verification Loop",
         "quote": "An unexpected diff is a silent regression: restore the behavior or, if the change is genuinely required by the task, say so to the owner — never widen the expectations yourself."
       },
-      "section_hash": "fcffe8310114977a"
+      "section_hash": "9fd4034614abe586"
+    },
+    {
+      "text": "In the differential check an owner-approved update with an independently sourced expected output is not weakening.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "An update the owner approves, with the new expected output taken from an independent source, is not weakening (`Core/runtime.md` rule 10)."
+      },
+      "section_hash": "9fd4034614abe586"
+    },
+    {
+      "text": "The definition was promoted as a documented risk reduction, not a measured benefit.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_7_0_delta",
+        "quote": "Promoted under REQ-EVAL-003 as a documented risk reduction, not as a measured benefit"
+      },
+      "section_hash": "10b35cfbc79dc144"
+    },
+    {
+      "text": "In the loop, harness-authored checks and the loop budgets carry a digest.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "The suite is frozen: harness-authored checks and the loop budgets carry a digest"
+      },
+      "section_hash": "9fd4034614abe586"
     }
   ],
   "related": [

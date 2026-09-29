@@ -1,0 +1,328 @@
+{
+  "slice": "S5-tool-definition",
+  "sandbox": "sandbox: HOME, USERPROFILE, LOCALAPPDATA, APPDATA, TEMP, TMP and AWBP_ANCHOR_DIR in a private scratch folder; cwd a throwaway git repo outside the checkout",
+  "cards": {
+    "tool-eg-doctor": {
+      "outcome": "changed",
+      "changes": [
+        "claims[0]: re-pointed from the removed Claude/BOOTSTRAP.md step 6 to Core/runtime.md > Startup step 3 (doctor on its own only when preflight fails or setup, discovery, hooks or platform compatibility is uncertain); hash ddf8812172bfddba",
+        "evidence.detail: AGENTS.md step 6 and Claude/BOOTSTRAP.md step 6 no longer exist; now cites Core/runtime.md > Startup step 3 and that preflight runs doctor (step 2)",
+        "limits: added row scopes (machine vs repository, from Get-DoctorScope), repository_passed and repository_failures in -Json, and that release-gate -Mode promotion blocks only on repository rows (tools/release-gate.ps1 promotion branch; CONTRIBUTING.md)",
+        "claims: added tools/doctor.ps1 > Get-DoctorScope claim (hash f7d6aceba3a7deda)",
+        "do[0], tool.cli: powershell form now -NoProfile -ExecutionPolicy Bypass -File (C4 canonical form)",
+        "behaviour review (AGENTS.md, BOOTSTRAP.md): the card no longer cites either; Core/runtime.md > Startup is the only statement of the steps (release_0_7_0_delta (1))"
+      ],
+      "commands_run": [
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 -Json -> 0, JSON with passed, failures, repository_passed, repository_failures and a scope on every row",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 -TargetRepo . -Json -> 0, repository_passed true"
+      ],
+      "hints": []
+    },
+    "tool-eg-preflight": {
+      "outcome": "changed",
+      "changes": [
+        "claims[0]: 'Run it yourself' quote gone from Claude/BOOTSTRAP.md; restated from Core/runtime.md > Startup step 2 (run tools/preflight.ps1 ... yourself)",
+        "claims[1] (new): core preflight checks the manifest's targets and runs doctor and objective-check itself (Startup step 2)",
+        "claims[2] (was claims[1]): benchmark mode adds live authentication and isolation checks, re-quoted from Startup step 5",
+        "evidence.detail: 'Claude/BOOTSTRAP.md steps 3 and 5' -> 'Core/runtime.md > Startup steps 2 and 5'",
+        "do[0], tool.cli: -NoProfile added",
+        "behaviour review (AGENTS.md, CLAUDE.md, BOOTSTRAP.md): only the citation was affected; preflight.ps1 unchanged since ba61178"
+      ],
+      "commands_run": [
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo . -NoWrite -Json -> 0, failures 0, setup_required true, next_action names setup.ps1 (no -GlobalPointers in the sandbox, optional -InstallCodex), handoff not checked for a foreign repo; nothing written"
+      ],
+      "hints": []
+    },
+    "tool-objective-check": {
+      "outcome": "changed",
+      "changes": [
+        "claims[0]: AGENTS.md step 6 is gone; restated as 'objective-check checks the repository-level objective ledger, here the objective the manifest names' from Core/runtime.md > Completion (hash d0888ffe12412bc4)",
+        "evidence.detail: cites Core/runtime.md > Completion (repository ledger only where one exists; every task keeps its own ledger) and Startup step 2 (preflight runs it)",
+        "do[0], tool.cli: -NoProfile added",
+        "behaviour review (AGENTS.md): reviewed; objective-check.ps1 unchanged"
+      ],
+      "commands_run": [
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 -Json (from the throwaway repo) -> 1, the manifest's objective read from outside the checkout, open requirements under incomplete, errors empty",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 -AllowIncomplete -> 0, RESULT: INCOMPLETE"
+      ],
+      "hints": []
+    },
+    "tool-route-context-pack": {
+      "outcome": "changed",
+      "changes": [
+        "claims[0]: AGENTS.md step 4 gone; re-quoted from Core/runtime.md > Startup step 4",
+        "evidence.detail: 'AGENTS.md step 4' -> 'Core/runtime.md > Startup step 4'; added that release 0.7.0 made Runtime/adaptive-modes.json and Router/catalog/adaptive-modules.json stable as operational routing only, with no mode, budget or catalog entry changed",
+        "claims: two release_0_7_0_delta claims added for that (hash 10b35cfbc79dc144)",
+        "do[0], do[1], tool.cli: -NoProfile added",
+        "behaviour review (AGENTS.md, objective-integrity, verification-loop, workstream-logging): the module names are still in the router catalogs and their text changes do not affect routing; reviewed, no further change"
+      ],
+      "commands_run": [
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task \"fix login password retries\" -Repo . -NoWrite -> 0, nothing written",
+        "python -B <earned-green>/awbp/adaptive_router.py --task \"fix login password retries\" --force-mode lite -> 0",
+        "python -B <earned-green>/awbp/prepare_or_route.py --task \"fix login password retries\" --route-only -> 0",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task \"fix login password retries\" -Adaptive -NoWrite -ForceMode Lite -> 0; the repo still had no .agentic folder afterwards"
+      ],
+      "hints": []
+    },
+    "definition-eg-check-kinds": {
+      "outcome": "changed",
+      "changes": [
+        "claims[0..2]: re-read Core/knowledge-modules/verification-loop.md in full; the acceptance, differential and symbol-sweep quotes still hold; new hash 9fd4034614abe586 (knowledge ack printed no further change)",
+        "claims for e2e and derived: re-pointed from Setup/adaptive-modes.md to the Core module, which now lists both (release_0_7_0_delta (g)); the e2e claim now carries 'the command must run without a model', which the card's do states",
+        "claims: added a release_0_7_0_delta (g) claim",
+        "evidence.detail and limits[0]: said the Core module lists five kinds; it now lists all seven, the ones run_suite in awbp/harness_checks.py runs (code read: acceptance, differential, symbol-sweep, property, e2e, derived, finding)",
+        "behaviour review (verification-loop): covered by the above; the new differential sentence (an owner-approved update from an independent source is not weakening) does not contradict the card"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py knowledge ack definition-eg-check-kinds -> 0, no section printed (hashes already set after the re-read)"
+      ],
+      "hints": []
+    },
+    "tool-release-gate": {
+      "outcome": "changed",
+      "changes": [
+        "evidence.detail: said promote-candidate -Approve runs full mode; the code runs -Mode promotion with release_gate_requires as -Require (Invoke-ReleaseGate), also in a -CheckReleaseGate preview",
+        "do[0]: -File tools/release-gate.ps1 -> <earned-green>/tools/release-gate.ps1 with -NoProfile; added that -Require outside promotion mode, or naming no check, exits 2",
+        "limits: added that promotion mode blocks only on doctor's repository rows and records the machine rows, the objective, the fixture count and the AgenticBench proofs with why_not_blocking; checkout-unchanged fails in every mode",
+        "tool.cli: listed only infrastructure|full; now infrastructure|promotion|full with -Require"
+      ],
+      "commands_run": [
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/release-gate.ps1 -Mode infrastructure -Require doctor -> 2, '-Require is for -Mode promotion'",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/release-gate.ps1 -Mode infrastructure -> 1; report printed and written to <TEMP>/earned-green-reports/<stamp>-release-gate-infrastructure.json with parts_folder in temp; blocking failures awbp-tests (84/100 rows ok in this sandbox) and knowledge-check (other slices' cards mid-edit)",
+        "-Mode promotion and -Mode full not run (promotion compares with git-tracked files while the tree is mid-round; full needs the objective complete): read in code, unverified by run"
+      ],
+      "hints": [
+        "H4 do[0]: fixed (<earned-green>/tools/release-gate.ps1)"
+      ]
+    },
+    "tool-promote-and-rollback": {
+      "outcome": "changed",
+      "changes": [
+        "do[0], do[1]: checkout-relative tools/... -> <earned-green>/tools/..., -NoProfile added; do[0] now says the -CheckReleaseGate preview keeps the gate report under Evals/reports in the checkout, and that without it the preview validates only, writes nothing and exits 3",
+        "claims[1]: text narrowed to 'A preview exits 3, and a failing gate stops it naming each failing check'; CONTRIBUTING.md's 'writes nothing' is not true for a -CheckReleaseGate preview (see proposals)",
+        "claims: added tools/promote-candidate.ps1 > Invoke-ReleaseGate claim, report under Evals/reports (hash 45965c646d6dd7a1)",
+        "tool.cli: -NoProfile"
+      ],
+      "commands_run": [
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate 2026-09-28-stable-0-7-0 -> 1, refused: promotion manifest status must be awaiting-eval or awaiting-approval (no candidate in the checkout awaits approval)",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate cand-x -Root <scratch fake root holding a synthetic awaiting-approval candidate> -> 3, preview JSON, nothing written",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/rollback-release.ps1 -Release 0.7.0 -> 3, preview JSON, git status unchanged",
+        "-CheckReleaseGate preview and -Approve not run: the first writes a report into the shared checkout and runs the full promotion gate, the second changes Stable; both unverified by run, read in code"
+      ],
+      "hints": [
+        "H4 do[0]: fixed",
+        "H4 do[1]: fixed"
+      ]
+    },
+    "tool-fact-ledger": {
+      "outcome": "changed",
+      "changes": [
+        "do[3], tool.cli: python -> python -B",
+        "related: added lesson-empty-result-is-not-a-pass (both cover mechanism-empty-derivation-reported-failed)"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/fact_ledger.py --demo -> 1 as the card says (unledgered 1990)"
+      ],
+      "hints": [
+        "H2 do[3]: fixed",
+        "H2 tool.cli: fixed",
+        "H7: fixed on this side (related now names lesson-empty-result-is-not-a-pass); the reverse link is proposed below"
+      ]
+    },
+    "tool-fixture-admission": {
+      "outcome": "changed",
+      "changes": [
+        "do[0], tool.cli: python -B",
+        "do[0]: added that without --output the record goes to evidence/fixture-admission-<id>.json in the checkout (default_record_path)"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/fixture_admission.py --fixture <earned-green>/Evals/adaptive-fixtures/implicit-conventions-v1 --output <scratch>/fa.json -> 0, verdict PASS",
+        "python -B <earned-green>/awbp/fixture_admission.py --fixture <earned-green>/Evals/fixtures/api-compatibility --output <scratch>/x.json -> 1 with a FileNotFoundError traceback (that fixture has no fixture-contract.json; see proposals)"
+      ],
+      "hints": [
+        "H2 do[0]: fixed",
+        "H2 tool.cli: fixed"
+      ]
+    },
+    "tool-host-rules": {
+      "outcome": "changed",
+      "changes": [
+        "do[0], do[1], tool.cli: python -B"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/host_rules.py --repo . --discover -> 1, no host files, prints the runnable oracle_plan command",
+        "python -B <earned-green>/awbp/host_rules.py --file CONTRIBUTING.md -> 0, directives, usable=True"
+      ],
+      "hints": [
+        "H2 do[0]: fixed",
+        "H2 do[1]: fixed",
+        "H2 tool.cli: fixed"
+      ]
+    },
+    "tool-model-route": {
+      "outcome": "changed",
+      "changes": [
+        "do[0], tool.cli: python -B",
+        "do[1]: -NoProfile added"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile balanced-daily --risk low -> 0, selector sonnet, recommendation_only true, automation_allowed false with automation_blocked_by",
+        "python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile nope --risk low -> 1, unknown capability profile",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-route.ps1 -Provider openai-codex -Profile deep-implementation -> 0, automation_allowed false",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-refresh-plan.ps1 -> 0"
+      ],
+      "hints": [
+        "H2 do[0]: fixed",
+        "H2 tool.cli: fixed"
+      ]
+    },
+    "tool-notes-bank": {
+      "outcome": "changed",
+      "changes": [
+        "do[0], tool.cli: python -B"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/notes_bank.py show -> 0 (total: 4)",
+        "python -B <earned-green>/awbp/notes_bank.py route --audience implementer -> 0",
+        "capture --campaign not run: needs a campaign file; unverified"
+      ],
+      "hints": [
+        "H2 do[0]: fixed",
+        "H2 tool.cli: fixed"
+      ]
+    },
+    "tool-oracle-cli-derive": {
+      "outcome": "changed",
+      "changes": [
+        "tool.cli: python -B",
+        "do[0]: the parenthetical no longer writes a bare {python}; it says to keep the python placeholder in double quotes (the command itself already had \"{python}\")"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/oracle_cli.py derive --repo <throwaway repo3> --before-ref f33c4cf~1 --after-ref f33c4cf --valid-ref alt --output pins.json --capture \"{python}\" <abs>/capture.py -> 0, admitted 30, driver_errors 0 (Git Bash)",
+        "the same derive from Windows PowerShell 5.1 with \"{python}\" in double quotes -> 0, driver_errors 0"
+      ],
+      "hints": [
+        "H3 do[0]: fixed (the hit was the bare {python} in the explanatory parenthetical, not the command)",
+        "H2 tool.cli: fixed"
+      ]
+    },
+    "tool-oracle-cli-guards": {
+      "outcome": "changed",
+      "changes": [
+        "tool.cli: python -B",
+        "do[0]: parenthetical reworded as for derive"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/oracle_cli.py guards --tree <repo3> --output guards.json --capture \"{python}\" <abs>/capture.py -> 0, 5 pins, no findings (Git Bash and Windows PowerShell 5.1)",
+        "python -B <earned-green>/awbp/oracle_cli.py evaluate --pins guards.json --tree <repo3> -> 0"
+      ],
+      "hints": [
+        "H3 do[0]: fixed (prose, as for derive)",
+        "H2 tool.cli: fixed"
+      ]
+    },
+    "tool-oracle-plan": {
+      "outcome": "changed",
+      "changes": [
+        "do[1]: both init forms python -B"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/oracle_plan.py --repo . -> 0, WEAK before init",
+        "python -B <earned-green>/awbp/awbp.py init (repo root, tests folder) -> 0, baseline recorded; oracle_plan then STRONG from repo-tests",
+        "python -B <earned-green>/awbp/awbp.py --workspace <repo2> init -> 1 on a repo with no detectable test command (it says what to fix), as expected"
+      ],
+      "hints": [
+        "H2 do[1]: fixed"
+      ]
+    },
+    "tool-process-metrics": {
+      "outcome": "changed",
+      "changes": [
+        "do[0], tool.cli: python -B",
+        "do[0]: '--output is valid only with a single --run-dir' made exact: with several it is ignored and nothing is written"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/process_metrics.py --run-dir <run1> --fixture <earned-green>/Evals/adaptive-fixtures/adaptive-contract-evolution-v4 --output <scratch>/pm.json -> 0, file written",
+        "the same with two --run-dir and --combined <scratch>/pmc.json -> 0, file written",
+        "the same with two --run-dir and --output -> 0, no file written (code: output only when len(rows) == 1)"
+      ],
+      "hints": [
+        "H2 do[0]: fixed",
+        "H2 tool.cli: fixed"
+      ]
+    },
+    "tool-spec-synthesis": {
+      "outcome": "changed",
+      "changes": [
+        "do[0], do[2], tool.cli: python -B"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/spec_synthesis.py compile --task \"add a subtract function\" --workspace . --output-dir <scratch>/spec -> 0",
+        "python -B <earned-green>/awbp/spec_synthesis.py validate --spec <scratch>/spec/spec.json --workspace . --task \"add a subtract function\" -> 1 on the unfilled spec (the card's check wants a filled spec to pass)",
+        "--freeze not run; unverified"
+      ],
+      "hints": [
+        "H2 do[0]: fixed",
+        "H2 do[2]: fixed",
+        "H2 tool.cli: fixed"
+      ]
+    },
+    "definition-awbp-no-model-calls": {
+      "outcome": "changed",
+      "changes": [
+        "do[0]: python -B"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py author -> 0, writes the brief",
+        "python -B <earned-green>/awbp/awbp.py adversary -> 0, writes the brief",
+        "python -B <earned-green>/awbp/awbp.py support -> 2, refuses an undeclared strategy (manifest 0.7.0 (8.4)); the card only says to budget subagents for the briefs these write"
+      ],
+      "hints": [
+        "H2 do[0]: fixed"
+      ]
+    },
+    "definition-necessity-probe": {
+      "outcome": "changed",
+      "changes": [
+        "do[0]: python -B"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py task \"add a subtract function sub(a, b) to calc.py\" -> 0",
+        "python -B <earned-green>/awbp/awbp.py probe -> 0, EARNED, 1 of 1 substantive hunks necessary"
+      ],
+      "hints": [
+        "H2 do[0]: fixed"
+      ]
+    },
+    "definition-vacuity-gate": {
+      "outcome": "changed",
+      "changes": [
+        "do[2]: python -B"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py admit <scratch>/reply.json -> 0, frozen into check-suite.json, admission-report.json in .agentic"
+      ],
+      "hints": [
+        "H2 do[2]: fixed"
+      ]
+    },
+    "tool-pre-submit-gate": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review (objective-integrity): the module gained the two-scope paragraph (per-task ledger everywhere, repository ledger only where one exists). The card's statement that under harness-generated evidence every ledger requirement needs proof concerns the per-task ledger and still holds; awbp/pre_submit_gate.py unchanged since ba61178; knowledge check shows no line for the card"
+      ],
+      "commands_run": [
+        "none needed: no command text changed"
+      ],
+      "hints": []
+    }
+  },
+  "proposals": [
+    "lesson-empty-result-is-not-a-pass (other slice): add tool-fact-ledger to related, to close H7 both ways (both cover mechanism-empty-derivation-reported-failed).",
+    "CONTRIBUTING.md > Changing Stable step 3 says the -CheckReleaseGate preview writes nothing; tools/promote-candidate.ps1 Invoke-ReleaseGate writes <checkout>/Evals/reports/<stamp>-promotion-release-gate.json in that preview too (the two untracked reports of 2026-09-29 13:22 and 13:29 in Evals/reports fit this). The document or the code should change; the card follows the code.",
+    "awbp/fixture_admission.py on a fixture without fixture-contract.json (for example Evals/fixtures/api-compatibility) exits 1 with a Python traceback, not a one-line message.",
+    "The infrastructure release gate run in this sandbox (TEMP under AppData, USERPROFILE sandboxed) had awbp-tests at 84/100 rows ok (FAIL: hook_failclosed, platform_reports, pack_derived, external_anchor, refreeze_gate, tests_hermetic, tests_portability, mcp_posix, snapshot_consumers; CRASH: mcp_capabilities, mcp_security, evidence_shape_errors, gate_weak_proof, snapshot_secrets, gate_manifest_wording, probe_test_only_message). Cause not investigated (possibly concurrent runs or the sandbox path); worth a run_all.py on a quiet tree.",
+    "Most other cards still write 'powershell -ExecutionPolicy Bypass -File' without -NoProfile, while AUTHORING.md C4 gives the -NoProfile form; H1 does not flag it."
+  ],
+  "disagreements": []
+}

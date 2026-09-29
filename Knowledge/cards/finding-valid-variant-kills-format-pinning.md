@@ -10,7 +10,7 @@
 **Concerns:** misjudging-checks, no-ground-truth | **Phases:** verify
 
 ## Do
-- Pass --valid-ref for every known-valid alternative implementation when running python <earned-green>/awbp/oracle_cli.py derive.
+- Pass --valid-ref for every known-valid alternative implementation when running python -B <earned-green>/awbp/oracle_cli.py derive.
 - If history holds no valid variant, treat the derived pins as possibly over-constrained and review each failure on correct-looking work before calling it a defect.
 
 ## Check

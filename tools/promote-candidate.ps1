@@ -74,12 +74,18 @@ $releaseGate = [ordered]@{ enforced = $false; passed = $null; mode = $null; repo
 
 # release-gate.ps1 is this script's sibling (always the real tool, even when -Root points elsewhere) and validates
 # the source repo it lives in. Fail closed: no report, a failing report or a non-zero exit refuses.
-function Invoke-ReleaseGate {
+# A promotion keeps its gate report under Evals/reports as evidence; a dry run writes nothing into the checkout,
+# so its report goes to the temp folder (the path is in the preview).
+function Invoke-ReleaseGate([switch]$Evidence) {
     $gateScript = Join-Path $PSScriptRoot "release-gate.ps1"
     if (-not (Test-Path -LiteralPath $gateScript)) { throw "release-gate.ps1 not found next to promote-candidate.ps1; refusing promotion." }
-    $reportsDir = Join-Path (Split-Path -Parent $PSScriptRoot) "Evals/reports"
-    if (-not (Test-Path -LiteralPath $reportsDir)) { New-Item -ItemType Directory -Force -Path $reportsDir | Out-Null }
-    $gateReportPath = Join-Path $reportsDir ("{0}-promotion-release-gate.json" -f (Get-Date -Format 'yyyy-MM-dd-HHmmss'))
+    if ($Evidence) {
+        $reportsDir = Join-Path (Split-Path -Parent $PSScriptRoot) "Evals/reports"
+        if (-not (Test-Path -LiteralPath $reportsDir)) { New-Item -ItemType Directory -Force -Path $reportsDir | Out-Null }
+        $gateReportPath = Join-Path $reportsDir ("{0}-promotion-release-gate.json" -f (Get-Date -Format 'yyyy-MM-dd-HHmmss'))
+    } else {
+        $gateReportPath = Get-EGReportPath 'promotion-release-gate-preview'
+    }
     $gateArgs = @('-Mode', 'promotion', '-OutputPath', $gateReportPath)
     if ($gateRequires.Count) { $gateArgs += @('-Require', ($gateRequires -join ',')) }
     $oldPref = $ErrorActionPreference
@@ -132,7 +138,7 @@ if ($SkipReleaseGate) {
     $releaseGate.note = "skipped by operator"
     Write-Warning "Release gate SKIPPED by operator: $SkipReleaseGateReason"
 } else {
-    Invoke-ReleaseGate
+    Invoke-ReleaseGate -Evidence
 }
 
 $releasePath = Join-Path $rootPath ("Runtime/releases/{0}" -f $manifest.release)

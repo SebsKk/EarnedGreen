@@ -34,4 +34,4 @@ operational-lesson: Release 0.6.6: awbp probe reported earned on an empty diff b
   - `Runtime/stable/manifest.json` > release_0_6_5_delta: "Extraction of ZERO rules from a file that exists is reported `usable: false`, never as an empty rule set, because a document checked against no rules passes all of them."
 
 ## Related
-`lesson-check-must-be-seen-red`, `lesson-parser-silently-matches-nothing`, `lesson-silent-cap-disables-capability`, `tool-awbp-probe`
+`lesson-check-must-be-seen-red`, `lesson-parser-silently-matches-nothing`, `lesson-silent-cap-disables-capability`, `tool-awbp-probe`, `tool-fact-ledger`

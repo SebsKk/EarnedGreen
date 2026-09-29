@@ -54,5 +54,5 @@ Research writes only `Research/candidate-packages/<run-id>/` and a dated linked 
 - Stable guidance: `Runtime/stable/manifest.json` and `Core/runtime.md`.
 - Candidate research has no authority.
 - Explicit current user direction and repository policy follow `Core/policies/instruction-precedence.md`.
-- Verdicts are PASS, FAIL, BLOCKED or NOT APPLICABLE; PASS requires evidence.
+- Verdicts are PASS, FAIL, BLOCKED or NOT_APPLICABLE; PASS requires evidence (in a ledger file the status is `not_applicable`, with a reason).
 - No commit or push is performed by these setup/research commands.

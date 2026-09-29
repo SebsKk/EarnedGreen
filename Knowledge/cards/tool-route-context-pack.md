@@ -10,8 +10,8 @@
 **Concerns:** cost-control, environment-setup | **Phases:** orient
 
 ## Do
-- Classic: powershell -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task>" [-Repo <repo>] -NoWrite (pwsh -File in place of powershell -ExecutionPolicy Bypass -File on macOS, Linux and WSL); without -NoWrite it writes the Context Pack as context-pack.json in the .agentic folder of -Repo (default: the current directory), never into Runtime/session.
-- Adaptive, read-only, three ways to the same routing JSON, each needing the task as text or a file (--task or --task-file, -Task or -TaskFile): python -B <earned-green>/awbp/adaptive_router.py --task "<task>" [--force-mode lite|standard|critical], python -B <earned-green>/awbp/prepare_or_route.py --task "<task>" --route-only, or powershell -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task>" -Adaptive -NoWrite [-ForceMode lite|standard|critical].
+- Classic: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task>" [-Repo <repo>] -NoWrite (pwsh -File in place of powershell -NoProfile -ExecutionPolicy Bypass -File on macOS, Linux and WSL); without -NoWrite it writes the Context Pack as context-pack.json in the .agentic folder of -Repo (default: the current directory), never into Runtime/session.
+- Adaptive, read-only, three ways to the same routing JSON, each needing the task as text or a file (--task or --task-file, -Task or -TaskFile): python -B <earned-green>/awbp/adaptive_router.py --task "<task>" [--force-mode lite|standard|critical], python -B <earned-green>/awbp/prepare_or_route.py --task "<task>" --route-only, or powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task>" -Adaptive -NoWrite [-ForceMode lite|standard|critical].
 - Without --route-only or -NoWrite the adaptive path writes into the repository's .agentic folder. An advisory task gets only mode-decision.json, a one-line agent_prompt_appendix.txt and, for a task given as text, task-contract.md; lite gets the whole pack but no baseline snapshot or check suite; standard and critical also get both, plus a freeze anchor outside the repository under ~/.earned-green/anchors (AWBP_ANCHOR_DIR overrides). Any mode may add relevant-findings.json.
 - Over MCP: eg_route_classic (route.ps1 -NoWrite) and eg_route_task (adaptive routing only; no pack or baseline is written).
 
@@ -24,17 +24,17 @@
 - With a security signal (for example login, password or secret) security-boundaries displaces the lowest-scored module that is not always-on when the budget is full; in lite it is added beyond the one-module budget. With no signal selection is unchanged.
 
 ## Evidence
-mechanism: AGENTS.md step 4 and Setup/adaptive-modes.md (in route.ps1 the adaptive layer is opt-in; awbp task always routes through it). BENCHMARKS.md Null 2: the mode ladder gave zero correctness lift wherever measured and is kept only as a scoping guardrail. Release 0.6.9 made six Core modules reachable that one router could never select: the classic catalogue gained objective-integrity, reliability-contract, verification-loop and risk-discovery, the adaptive one workstream-logging and frontend-runtime (22 of 22 positive probes load their module; 0 of 22 before). security-boundaries keeps a reserved slot in both routers, and in every adaptive mode, whenever the task carries a security signal. After promotion the two routers were given one shared security vocabulary, which both now read from awbp/risk-signals.json, and a single-word term also matches its plural (retry and retries); awbp/tests/test_owner_router_signals.py pins both. Since 2026-09-28 the classic path writes its pack into the target repository's .agentic folder, not Runtime/session in the checkout.
+mechanism: Core/runtime.md > Startup step 4 and Setup/adaptive-modes.md (in route.ps1 the adaptive layer is opt-in; awbp task always routes through it). BENCHMARKS.md Null 2: the mode ladder gave zero correctness lift wherever measured and is kept only as a scoping guardrail. Release 0.6.9 made six Core modules reachable that one router could never select: the classic catalogue gained objective-integrity, reliability-contract, verification-loop and risk-discovery, the adaptive one workstream-logging and frontend-runtime (22 of 22 positive probes load their module; 0 of 22 before). security-boundaries keeps a reserved slot in both routers, and in every adaptive mode, whenever the task carries a security signal. After promotion the two routers were given one shared security vocabulary, which both now read from awbp/risk-signals.json, and a single-word term also matches its plural (retry and retries); awbp/tests/test_owner_router_signals.py pins both. Release 0.7.0 made the adaptive mode files (Runtime/adaptive-modes.json, Router/catalog/adaptive-modules.json) stable as operational routing only, with no correctness claim; no mode, budget or catalog entry changed. Since 2026-09-28 the classic path writes its pack into the target repository's .agentic folder, not Runtime/session in the checkout.
 
 ## Tool
-- cli: powershell -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task T [-Repo R] [-NoWrite] | -Adaptive (-Task T | -TaskFile F) [-NoWrite]
+- cli: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task T [-Repo R] [-NoWrite] | -Adaptive (-Task T | -TaskFile F) [-NoWrite]
 - mcp_tool: eg_route_classic
 - platform: windows
 - read_only: False
 
 ## Sources
-- Context Pack via route.ps1.
-  - `AGENTS.md` > Agentic Work - Stable Entry Point: "4. For substantive work, create a Context Pack with `tools/route.ps1` and read only its selected modules."
+- For substantive work, create a Context Pack with route.ps1 and read only the modules it selects.
+  - `Core/runtime.md` > Startup: "For substantive work, create a Context Pack with `tools/route.ps1` and read only the modules it selects."
 - The mode ladder is scoping only.
   - `BENCHMARKS.md` > Null 2 — the mode ladder: "ladder is retained only as a scoping guardrail. It is not a correctness mechanism"
 - In route.ps1 the adaptive layer is opt-in; awbp task always routes through it.
@@ -59,6 +59,10 @@ mechanism: AGENTS.md step 4 and Setup/adaptive-modes.md (in route.ps1 the adapti
   - `awbp/harness_checks.py` > anchor_root: "<home>/.earned-green/anchors, or AWBP_ANCHOR_DIR when set (tests must set it)."
 - route.ps1 -Adaptive -ForceMode takes any case: Lite gives the same routing decision as lite.
   - `awbp/tests/test_org_platform_r_small_fixes.py` > test_route: "-ForceMode Lite and -ForceMode lite give the same routing decision"
+- Release 0.7.0: the adaptive mode files are stable as operational routing, with no correctness claim.
+  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "THE ADAPTIVE MODE FILES ARE STABLE AS OPERATIONAL ROUTING, WITH NO CORRECTNESS CLAIM"
+- Release 0.7.0 changed no mode, capability, budget or catalog entry.
+  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "No mode, capability, budget or catalog entry changed, and neither router reads the status field."
 
 ## Related
 `procedure-earned-green-startup`, `deadend-scaffolding-no-correctness-lift`, `deadend-mode-ladder-zero-lift`

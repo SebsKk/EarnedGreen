@@ -10,8 +10,8 @@
 **Concerns:** false-completion, gaming-the-grader, regression-risk | **Phases:** implement, verify
 
 ## Do
-- python <earned-green>/awbp/awbp.py check runs the verification_loop.py step copied into .agentic (over MCP eg_verify_suite checks the suite's integrity without running it). python <earned-green>/awbp/verification_loop.py ingest-findings --suite <check-suite> --findings <findings> adds an independent verifier's findings as blocking checks and re-freezes the suite with a refreezes record (the same step is appended to the task's external freeze anchor outside the repository), which the pre-submit gate accepts.
-- GREEN (exit 0): proceed. Run python <earned-green>/awbp/awbp.py probe to test whether the green was earned, then, from the repository root, the pre-submit gate the task wrote into .agentic (run-pre-submit.ps1 with powershell -ExecutionPolicy Bypass -File on Windows, run-pre-submit.sh with bash elsewhere); the gate re-runs the suite itself.
+- python -B <earned-green>/awbp/awbp.py check runs the verification_loop.py step copied into .agentic (over MCP eg_verify_suite checks the suite's integrity without running it). python -B <earned-green>/awbp/verification_loop.py ingest-findings --suite <check-suite> --findings <findings> adds an independent verifier's findings as blocking checks and re-freezes the suite with a refreezes record (the same step is appended to the task's external freeze anchor outside the repository), which the pre-submit gate accepts.
+- GREEN (exit 0): proceed. Run python -B <earned-green>/awbp/awbp.py probe to test whether the green was earned, then, from the repository root, the pre-submit gate the task wrote into .agentic (run-pre-submit.ps1 with powershell -ExecutionPolicy Bypass -File on Windows, run-pre-submit.sh with bash elsewhere); the gate re-runs the suite itself.
 - RED (exit 1): read loop-feedback.json in .agentic, fix each listed failure at its cause (the failing check's guidance names the direction), and run check again.
 - STOPPED (exit 5): stop editing, write a checkpoint, and tell the owner what is blocking, with the remaining failures from loop-feedback.json; do not raise the budget or weaken a check. Once the budget is spent, every later run that is not green exits 5. Compare iteration with max_iterations in loop-feedback.json and give both in the escalation.
 - Exit 4: the suite file itself was altered (a harness row or budget edited, an id duplicated or removed, the suite emptied; harness_checks.verify_suite_integrity compares the freeze digest); restore it. A check added by hand without authored_by harness is outside the digest. An edited or deleted pinned file (a check script, a derived check's pins file or corpus, or a capture file its capture command names) is caught differently: that check fails with 'check script was modified after freeze: <path>' or 'check script missing: <path>' (for a capture, followed by a note that it is tampering) and the run exits 1; restore the file. Any other exit of the loop step is printed as UNEXPECTED EXIT and exits 1, a crash, not tampering.
@@ -26,10 +26,10 @@
 - The iteration count and no-progress history live in loop-state.json in .agentic for the current task; the next awbp task moves them into .agentic/archive/ with the rest of a finished or abandoned task, so each task starts its budget at zero. The loop step also records activity in .agentic/task.lock.
 
 ## Evidence
-mechanism: START-HERE.md step 4, the Verification Loop module of the stable Core (release 0.6.9) and Setup/adaptive-modes.md; since the 2026-09-28 org-readiness round awbp check maps the loop step's own exits (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one awbp exit table (0, 1, 5, 4). Check kinds are acceptance, differential, symbol-sweep, property, e2e, finding and derived. Default budgets: 5 iterations and a no-progress limit of 2 (prepare_context.py). Release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks; the measured positive (release 0.6.2) is a loop forcing a frozen suite of diff-derived predicates on two hard families.
+mechanism: START-HERE.md step 4, the Verification Loop module of the stable Core (release 0.7.0, which added e2e and derived to the module's list of check kinds and the 0.6.0 retraction scope) and Setup/adaptive-modes.md; since the 2026-09-28 org-readiness round awbp check maps the loop step's own exits (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one awbp exit table (0, 1, 5, 4). Check kinds are acceptance, differential, symbol-sweep, property, e2e, finding and derived. Default budgets: 5 iterations and a no-progress limit of 2 (prepare_context.py). Release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks; the measured positive (release 0.6.2) is a loop forcing a frozen suite of diff-derived predicates on two hard families.
 
 ## Tool
-- cli: python <earned-green>/awbp/awbp.py check
+- cli: python -B <earned-green>/awbp/awbp.py check
 - mcp_tool: None
 - platform: any
 - read_only: False
@@ -71,6 +71,10 @@ mechanism: START-HERE.md step 4, the Verification Loop module of the stable Core
   - `awbp/harness_checks.py` > _check_derived: "Only diff_oracle is imported: it runs self-describing pins (what oracle_cli"
 - The relation layer's corpus form needs relation_oracle, which no awbp release ships.
   - `awbp/harness_checks.py` > RELATION_CORPUS_UNSHIPPED: "a derived check of layer relation with a corpus needs relation_oracle, which this awbp release does not"
+- Release 0.7.0: the Core module, which listed five check kinds while run_suite runs seven, now also lists e2e and derived.
+  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "Core/knowledge-modules/verification-loop.md listed five check kinds, acceptance, differential, symbol-sweep, property and finding, while run_suite in awbp/harness_checks.py runs seven. The module now also lists e2e (the harness starts the app, waits for its ready_url, runs the command that drives it and always tears it down; the command must run without a model) and derived"
+- Release 0.7.0: the Verification Loop module now carries the 0.6.0 retraction of the loop's correctness-lift claims.
+  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "Core/knowledge-modules/verification-loop.md and loop-control.md read as unconditional quality mechanisms. Both now state that release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks"
 
 ## Related
 `tool-pre-submit-gate`, `rule-never-weaken-checks`, `finding-forcing-loop-hard-families`, `rule-eg-frozen-suite-add-only`

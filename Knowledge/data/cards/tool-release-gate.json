@@ -2,11 +2,11 @@
   "id": "tool-release-gate",
   "type": "tool",
   "title": "Earned Green release gate: the repo's own suites before a release",
-  "summary": "tools/release-gate.ps1 runs the Evals suites, parse checks, doctor, the Python suites and knowledge check; mode infrastructure is setup, promotion gates a release (machine and programme checks recorded, not blocking), full is the programme completion gate.",
+  "summary": "tools/release-gate.ps1 runs the Evals suites, parse checks, doctor, the Python suites and knowledge check; mode infrastructure is setup, promotion gates a release (machine and programme checks recorded, not blocking, unless -Require names them), full is the programme completion gate.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Run in full mode by promote-candidate.ps1 -Approve, which keeps that report under Evals/reports, unless the owner passes -SkipReleaseGate with a recorded reason; Setup/bootstrap/setup.ps1 runs it in infrastructure mode unless -SkipSelfTest. Since 2026-09-28 it also runs the Python suites and knowledge check, and writes nothing into the checkout unless -OutputPath asks. Not measured."
+    "detail": "Run in promotion mode (with the candidate's release_gate_requires as -Require) by promote-candidate.ps1 -Approve, which keeps that report under Evals/reports (unless the owner skips the gate with -SkipReleaseGate and a recorded reason), and by its -CheckReleaseGate preview, whose report goes to the temp folder; Setup/bootstrap/setup.ps1 runs it in infrastructure mode unless -SkipSelfTest. Since 2026-09-28 it also runs the Python suites and knowledge check, and writes nothing into the checkout unless -OutputPath asks. Not measured."
   },
   "tier": "reference",
   "scope": "earned-green-internal",
@@ -19,7 +19,7 @@
     "research"
   ],
   "do": [
-    "powershell -ExecutionPolicy Bypass -File tools/release-gate.ps1 -Mode infrastructure|promotion|full [-Require <ids>] [-OutputPath <report>] (pwsh -File on macOS, Linux and WSL); exit 1 when a blocking check fails. It prints the report and writes it to <temp>/earned-green-reports/<timestamp>-release-gate-<mode>.json, and each suite's own report to the folder the report names as parts_folder, unless -OutputPath names the report file."
+    "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/release-gate.ps1 -Mode infrastructure|promotion|full [-Require <ids>] [-OutputPath <report>] (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/release-gate.ps1 -Mode infrastructure|promotion|full [-Require <ids>] [-OutputPath <report>]; no run recorded); exit 1 when a blocking check fails; -Require is for promotion mode only (in another mode, or naming no check of the gate, it exits 2). It prints the report and writes it to <temp>/earned-green-reports/<timestamp>-release-gate-<mode>.json, and each suite's own report to the folder the report names as parts_folder, unless -OutputPath names the report file."
   ],
   "check": [
     {
@@ -28,17 +28,18 @@
     }
   ],
   "limits": [
-    "Runs the repository's own Evals scripts, Python suites (awbp/tests/run_all.py, compared with git-tracked files in promotion and full mode) and knowledge check; the two Python checks fail when no Python 3.11+ is found. Needs PowerShell (tested under Windows PowerShell 5.1; no pwsh run on macOS or Linux is recorded)."
+    "Runs the repository's own Evals scripts, Python suites (awbp/tests/run_all.py, compared with git-tracked files in promotion and full mode) and knowledge check; the two Python checks fail when no Python 3.11+ is found. Needs PowerShell (tested under Windows PowerShell 5.1; no pwsh run on macOS or Linux is recorded).",
+    "In promotion mode doctor blocks only on its repository rows unless -Require names a recorded check; its machine rows (global pointers, installed commands, platform, execution policy, long paths, OneDrive), the objective, the fixture count and the AgenticBench proofs are recorded with why_not_blocking, and each one -Require names (the candidate's release_gate_requires, ids such as doctor:global-claude or verified-provider-config) blocks instead. In every mode a run that leaves a new top-level entry in the checkout fails the checkout-unchanged check."
   ],
   "claims": [
     {
-      "text": "Promotion with -Approve runs the promotion gate, which must pass.",
+      "text": "Promotion with -Approve runs the promotion gate.",
       "source": {
         "path": "CONTRIBUTING.md",
         "locator": "Changing Stable",
         "quote": "4. Only with the owner's approval: add `-Approve -ApprovedBy <name>`. That runs the promotion gate"
       },
-      "section_hash": "f642e9ef27493838"
+      "section_hash": "b6e78f08aa35c370"
     },
     {
       "text": "The gate runs the parse checks, doctor and the Python suites.",
@@ -68,7 +69,7 @@
       "section_hash": "3bb8600256cee986"
     },
     {
-      "text": "In promotion mode a check the release does not require is recorded instead of blocking.",
+      "text": "In promotion mode a gated (machine or programme) check the release does not require is recorded instead of blocking.",
       "source": {
         "path": "tools/release-gate.ps1",
         "locator": "Add-Gated",
@@ -95,7 +96,7 @@
     "tool-ps1-release-gate"
   ],
   "tool": {
-    "cli": "powershell -ExecutionPolicy Bypass -File <earned-green>/tools/release-gate.ps1 [-Mode infrastructure|full] [-OutputPath F]",
+    "cli": "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/release-gate.ps1 [-Mode infrastructure|promotion|full] [-Require IDS] [-OutputPath F]",
     "mcp_tool": null,
     "read_only": false,
     "platform": "windows"

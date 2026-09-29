@@ -13,7 +13,7 @@
 - Import FactLedger from <earned-green>/awbp/fact_ledger.py and register each fact with the query that derives it: register(name, derive, source=..., layer=...); a fact without a source string is refused.
 - Name the layer (for example collection versus intelligence store) on every fact when more than one store is involved: derive_all raises ValueError and derives nothing when two or more different layers are named and any fact names none, and it cannot tell that unlabelled facts come from different stores.
 - Run derive_all() and investigate every failed fact: it fails None, zero (0, 0.0, False), the empty string, [] and {}, and any derivation that raises; an empty tuple, set or other container is reported ok, so return a list or a count.
-- Run audit(document_text) and resolve every unledgered number before publishing; python <earned-green>/awbp/fact_ledger.py --demo shows the output (it exits 1 on purpose: its document carries an unledgered 1990).
+- Run audit(document_text) and resolve every unledgered number before publishing; python -B <earned-green>/awbp/fact_ledger.py --demo shows the output (it exits 1 on purpose: its document carries an unledgered 1990).
 
 ## Check
 - [mechanical] audit(document_text) on the final document reports clean (no unledgered numbers).
@@ -28,7 +28,7 @@
 mechanism: Release 0.6.5 (provenance data, rank 4), generalised from a 2026-07-21 client deliverable where four numbers had been typed in without a query and the worst error reported one store's small count as the size of the whole estate. BENCHMARKS.md lists a figure that understated a real archive by twenty-seven years because a date filter nobody wrote down discarded 947 rows; its only source is the fact_ledger.py docstring, which does not say whether that query belonged to the instrument or to the work. BENCHMARKS.md: promoted in 0.6.5, no A/B; CAPABILITIES.md: not A/B tested.
 
 ## Tool
-- cli: python <earned-green>/awbp/fact_ledger.py --demo (library: FactLedger.register, derive_all, audit)
+- cli: python -B <earned-green>/awbp/fact_ledger.py --demo (library: FactLedger.register, derive_all, audit)
 - mcp_tool: None
 - platform: any
 - read_only: True
@@ -50,4 +50,4 @@ mechanism: Release 0.6.5 (provenance data, rank 4), generalised from a 2026-07-2
   - `awbp/fact_ledger.py` > _UNINTERESTING: "_UNINTERESTING = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100}"
 
 ## Related
-`finding-host-conventions-extracted`, `tool-api-catalog`, `lesson-numbers-need-their-query`, `lesson-state-a-numbers-scope`
+`finding-host-conventions-extracted`, `tool-api-catalog`, `lesson-numbers-need-their-query`, `lesson-state-a-numbers-scope`, `lesson-empty-result-is-not-a-pass`

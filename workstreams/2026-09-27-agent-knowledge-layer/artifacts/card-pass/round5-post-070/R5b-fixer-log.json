@@ -1,0 +1,80 @@
+{
+  "round": "round5-post-070",
+  "role": "R5b fixer (follow-up of the S3 re-audit)",
+  "date": "2026-09-29",
+  "read_first": ["Knowledge/AUTHORING.md", "S3-rule-finding-dead-end-procedure-reaudit.json"],
+  "sandbox": "Scratch folder <scratchpad>/r5b: HOME, USERPROFILE, LOCALAPPDATA, APPDATA, TEMP, TMP and AWBP_ANCHOR_DIR inside it; <earned-green> = a scratch copy of awbp/ at r5b/egc; a throwaway git repository r5b/work/orepo (commits base, alt-bad, fix, alt-valid) with the capture at r5b/work/caps/capture.py, outside the repository and not in its history. Commands run from r5b/work (outside the repository). No doc, code, Stable or other card edited; no knowledge build, no install-skill, no git write.",
+  "cards": [
+    {
+      "id": "finding-diff-derived-predicates-narrow",
+      "outcome": "fixed",
+      "changes": [
+        "do[1]: capture written as <absolute-path-to>/capture.py, with the reason (derive runs the capture inside a temporary checkout of each ref; absolute path unless capture.py is committed at every ref).",
+        "Added two claims at Setup/oracle-guide.md > The one thing you write: a capture, one per quoted line ('`derive` runs the capture inside a temporary checkout of each ref, so give the' and 'capture's absolute path unless the capture file is committed at every ref.'); a single quote spanning the line break was refused by ack, so split.",
+        "evidence.detail: sandbox run recorded."
+      ],
+      "commands": [
+        {"cmd": "python -B <egc>/awbp/oracle_cli.py derive --repo orepo --before-ref ca8dc02~1 --after-ref ca8dc02 --valid-ref 9415167 --output pins-rel.json --capture \"{python}\" capture.py", "exit": 1, "note": "old form: capture command exited 2 in ...\\oracle-worktree-...: can't open file ...\\capture.py"},
+        {"cmd": "python -B <egc>/awbp/oracle_cli.py derive --repo orepo --before-ref ca8dc02~1 --after-ref ca8dc02 --valid-ref 9415167 --output pins.json --capture \"{python}\" <abs>/work/caps/capture.py", "exit": 0, "note": "new form: admitted 12, rejected_format_pinning 0, valid_variant_refs 1, warning null"},
+        {"cmd": "python -B <egc>/awbp/oracle_cli.py evaluate --pins pins.json --tree orepo", "exit": 0, "note": "green true on the fix"},
+        {"cmd": "python -B awbp/awbp.py knowledge ack finding-diff-derived-predicates-narrow", "exit": 0, "note": "first attempt with a two-line quote exit 1 (quote no longer at locator); fixed by splitting"}
+      ]
+    },
+    {
+      "id": "deadend-strategy-proposal-picked-losing-arm",
+      "outcome": "fixed",
+      "changes": [
+        "claims[9].text narrowed to 'The manifest scopes it to one task in one regime.' (quote unchanged, re-read at release_0_7_0_delta).",
+        "New claims[10]: 'Neither this measurement nor the earlier n=1 result for the reviewed strategy makes any strategy a default.' quoting release_0_7_0_delta verbatim: 'It adds a second measurement beside the n=1 result for the reviewed strategy in release_0_6_4_delta, which stands as recorded, and neither makes any strategy a default.'"
+      ],
+      "commands": [{"cmd": "python -B awbp/awbp.py knowledge ack deadend-strategy-proposal-picked-losing-arm", "exit": 0}]
+    },
+    {
+      "id": "procedure-clone-to-ready-setup",
+      "outcome": "fixed",
+      "changes": [
+        "limits[2] last sentence: tools/release-gate.ps1 still fails on it in every mode, run on its own and as -Mode promotion, which tools/promote-candidate.ps1 runs for a promotion (read: release-gate.ps1 line 102 Run-JsonTest 'wsl-isolation' unconditional, Run-JsonTest appends to $script:checks).",
+        "claims[5] re-quoted from the corrected Setup/README.md > Clone-to-ready: 'The release gate itself is unchanged: run on its own, and as `-Mode promotion` for a promotion, it still fails when the proof fails.'",
+        "New claims[6] at tools/promote-candidate.ps1 > Invoke-ReleaseGate: \"$gateArgs = @('-Mode', 'promotion', '-OutputPath', $gateReportPath)\".",
+        "claims[0] to [4]: quotes re-read verbatim in the edited Clone-to-ready section, then acked."
+      ],
+      "commands": [{"cmd": "python -B awbp/awbp.py knowledge ack procedure-clone-to-ready-setup", "exit": 0}],
+      "not_run": "setup.ps1 not re-run: no command of the card changed."
+    },
+    {
+      "id": "procedure-maintain-earned-green",
+      "outcome": "fixed",
+      "changes": [
+        "do[4]: -CheckReleaseGate runs tools/release-gate.ps1 -Mode promotion, writes the gate's report to the temp folder and nothing into the checkout, exits 3 when the gate passes; when the gate fails it stops with an error naming each failing check instead of exiting 3.",
+        "Claim 'The promotion preview writes nothing and exits 3.' restated as 'The -CheckReleaseGate preview runs the promotion gate and exits 3; a failing gate stops it with each failing check named.' (CONTRIBUTING.md > Changing Stable, same quote, re-read).",
+        "Added code claims: tools/promote-candidate.ps1 > Invoke-ReleaseGate \"$gateReportPath = Get-EGReportPath 'promotion-release-gate-preview'\" (preview branch, no -Evidence); tools/_python.ps1 > Get-EGReportPath \"$folder = Join-Path ([IO.Path]::GetTempPath()) 'earned-green-reports'\"; tools/promote-candidate.ps1 > Invoke-ReleaseGate the throw naming failing checks and refusing promotion.",
+        "Code read: promote-candidate.ps1 line 128 calls Invoke-ReleaseGate without -Evidence when -CheckReleaseGate and not -Approve, line 130 exit 3; $ErrorActionPreference Stop makes the throw terminate the script. release-gate.ps1 header: writes nothing into the checkout unless -OutputPath asks, checkout-unchanged check enforces it."
+      ],
+      "commands": [{"cmd": "python -B awbp/awbp.py knowledge ack procedure-maintain-earned-green", "exit": 0}],
+      "not_run": "promote-candidate.ps1 -CheckReleaseGate not run: needs a complete candidate package and runs the full promotion gate (minutes); the behaviour is read from the code."
+    },
+    {
+      "id": "rule-run-preflight-yourself",
+      "outcome": "fixed",
+      "changes": [
+        "claims[8] and claims[9]: quotes re-read verbatim in the edited Setup/README.md > Clone-to-ready, acked.",
+        "claims[10] (broken) re-quoted: 'The release gate itself is unchanged: run on its own, and as `-Mode promotion` for a promotion, it still fails when the proof fails.'; text now names -Mode promotion.",
+        "do[2] last clause: the release gate, run on its own and as -Mode promotion for a promotion, still fails on it."
+      ],
+      "commands": [{"cmd": "python -B awbp/awbp.py knowledge ack rule-run-preflight-yourself", "exit": 0}]
+    },
+    {
+      "id": "rule-never-weaken-checks",
+      "outcome": "no change",
+      "note": "Re-read check[0] as narrowed by the lead. knowledge check names this card on no line, so not acked."
+    }
+  ],
+  "final_check": {
+    "cmd": "python -B awbp/awbp.py knowledge check",
+    "exit": 1,
+    "note": "No line names any of the six cards. The 14 remaining problems (2 broken, 12 drift) are on other slices' cards: lesson-ask-where-state-lives, tool-awbp-task, procedure-awbp-harness-workflow, rule-eg-frozen-suite-add-only, rule-eg-loop-exit-codes, tool-execution-strategy, tool-facts-store."
+  },
+  "proposals_for_lead": [
+    "CONTRIBUTING.md > Changing Stable still says the preview 'writes nothing'; it writes its gate report to the temp folder. Consider 'writes nothing into the checkout'."
+  ]
+}

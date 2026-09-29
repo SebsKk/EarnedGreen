@@ -2,11 +2,11 @@
   "id": "tool-promote-and-rollback",
   "type": "tool",
   "title": "Promote a research candidate into Stable, or roll a release back",
-  "summary": "tools/promote-candidate.ps1 validates a research candidate package and, only with -Approve and an approver, runs the promotion release gate and copies its files into Stable with rollback backups; tools/rollback-release.ps1 restores a promoted release the same way.",
+  "summary": "promote-candidate.ps1 validates a candidate (-CheckReleaseGate also previews the promotion gate); only with -Approve and an approver does it copy the files into Stable with rollback copies, once that gate passes or the owner skips it with a recorded reason. rollback-release.ps1 restores a release.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Owner-gated release operations. Without -Approve both only validate. Promotion rejects a candidate whose stable-manifest hash changed since creation or whose required evals are empty. Not measured."
+    "detail": "Owner-gated release operations. Without -Approve neither changes Stable: both validate, and promote-candidate with -CheckReleaseGate also runs the promotion release gate. Promotion rejects a candidate whose stable-manifest hash changed since creation or whose required evals are empty. Not measured."
   },
   "tier": "reference",
   "scope": "earned-green-internal",
@@ -19,8 +19,8 @@
     "research"
   ],
   "do": [
-    "Commit the working tree first (the promotion gate fails on untracked files a clone needs). Preview: powershell -ExecutionPolicy Bypass -File tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (pwsh -File on macOS, Linux and WSL) runs release-gate.ps1 -Mode promotion, prints the preview with the gate's result and exits 3, so a successful preview looks like a failure; a failing gate stops it naming each failing check. Without -CheckReleaseGate it validates only (rollback-release.ps1 previews the same way).",
-    "Only on explicit owner approval: add -Approve -ApprovedBy <name>; roll back with powershell -ExecutionPolicy Bypass -File tools/rollback-release.ps1 -Release <r> -Approve -ApprovedBy <name>."
+    "Commit the working tree first (the promotion gate fails on untracked files a clone needs). Preview: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate; no run recorded) runs release-gate.ps1 -Mode promotion (its report goes to the temp folder: a preview writes nothing into the checkout); when the gate passes it prints the preview with the gate's result and exits 3, so a successful preview looks like a failure, and when the gate fails it stops with an error (exit 1) naming each failing check. Without -CheckReleaseGate it validates only, writes nothing and exits 3 when the candidate is valid; a candidate that fails validation stops it with an error naming the problem (powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/rollback-release.ps1 -Release <r> previews the same way).",
+    "Only on explicit owner approval: add -Approve -ApprovedBy <name>; roll back with powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/rollback-release.ps1 -Release <r> -Approve -ApprovedBy <name>."
   ],
   "check": [
     {
@@ -42,22 +42,67 @@
       "section_hash": "f27283d16ddc28d2"
     },
     {
-      "text": "The preview writes nothing and exits 3.",
+      "text": "A preview exits 3, and a failing gate stops it naming each failing check.",
       "source": {
         "path": "CONTRIBUTING.md",
         "locator": "Changing Stable",
-        "quote": "writes nothing and exits 3; a failing gate stops it with each failing check named. Without"
+        "quote": "writes nothing into the checkout and exits 3; a failing gate stops it naming each failing check. Without"
       },
-      "section_hash": "f642e9ef27493838"
+      "section_hash": "b6e78f08aa35c370"
     },
     {
-      "text": "Approval runs the promotion gate, which must pass, before the payload is applied.",
+      "text": "After approval the gate must pass before the payload is applied and the promotion record written.",
       "source": {
         "path": "CONTRIBUTING.md",
         "locator": "Changing Stable",
         "quote": "again, which must pass, then applies the payload and writes a promotion record (with the gate's"
       },
-      "section_hash": "f642e9ef27493838"
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "A preview names its gate report with Get-EGReportPath.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$gateReportPath = Get-EGReportPath 'promotion-release-gate-preview'"
+      },
+      "section_hash": "92af6597e4234acb"
+    },
+    {
+      "text": "Get-EGReportPath puts the report in the temp folder.",
+      "source": {
+        "path": "tools/_python.ps1",
+        "locator": "Get-EGReportPath",
+        "quote": "$folder = Join-Path ([IO.Path]::GetTempPath()) 'earned-green-reports'"
+      },
+      "section_hash": "3bb8600256cee986"
+    },
+    {
+      "text": "A failing promotion gate stops the run with an error naming the failing checks.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "throw \"release-gate.ps1 -Mode promotion failed ($($gate.checks_failed) blocking check(s): $($failedRows -join '; ')); refusing promotion.$hint Report: $gateReportPath\""
+      },
+      "section_hash": "92af6597e4234acb"
+    },
+    {
+      "text": "Skipping the gate with a reason is for an emergency and is written into the promotion record.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "-SkipReleaseGateReason <why>` exists for an emergency and is written into the record."
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "A promotion's gate report is kept under Evals/reports in the checkout.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$reportsDir = Join-Path (Split-Path -Parent $PSScriptRoot) \"Evals/reports\""
+      },
+      "section_hash": "92af6597e4234acb"
     }
   ],
   "related": [
@@ -70,7 +115,7 @@
     "tool-ps1-rollback-release"
   ],
   "tool": {
-    "cli": "powershell -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate ID [-Approve -ApprovedBy NAME]",
+    "cli": "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate ID [-Approve -ApprovedBy NAME]",
     "mcp_tool": null,
     "read_only": false,
     "platform": "windows"

@@ -3,27 +3,26 @@
 
 `rule-design-references-with-consumer` | rule | status: current | tier: reference | scope: portable
 
-**Summary:** Mocks, specs and other design references belong with the tool or component that consumes them, not inside the workstream log, which is a journal of the work.
+**Summary:** Mocks, specs and other design references belong with the tool or component that consumes them, not inside the workstream log, which is a journal of the work; the log links to them where they inform a decision.
 
 **Applies when:** deciding where to store mocks, specs or design references produced during a feature
 
 **Concerns:** context-loss | **Phases:** implement, handoff
 
 ## Do
-- Store each design reference beside the code or tool that renders or implements it, and point to it from the workstream.
+- Store each design reference beside the code or tool that renders or implements it, and link to it from the workstream where it informs a decision, without copying it in.
 
 ## Check
-- [judgement] Design references live beside their consumer, and the workstream points to them.
-
-## Limits
-- The same policy's list of workstream contents also names design references; this more specific sentence is the one followed here.
+- [judgement] Design references live beside their consumer, and the workstream links to those that inform a decision instead of holding copies.
 
 ## Evidence
-stable-rule: Workstream-logging policy of the stable Core (release 0.6.8).
+stable-rule: Workstream-logging policy of the stable Core, as clarified by release 0.7.0 (owner decision: link where it informs a decision).
 
 ## Sources
-- Design references are a separate concern.
-  - `Core/policies/workstream-logging.md` > Workstream Logging: "Design references (mocks, specs) are a separate concern: they belong with the tool or component that consumes them, not in the workstream log, which is a journal."
+- Design references are a separate concern, linked from the log.
+  - `Core/policies/workstream-logging.md` > Workstream Logging: "Design references (mocks, specs) are a separate concern: they belong with the tool or component that consumes them, not in the workstream log, which is a journal; the log links to them where they inform a decision."
+- The workstream's artifacts list links design references rather than copying them.
+  - `Core/policies/workstream-logging.md` > Workstream Logging: "design references are linked from the log where they inform a decision, not copied into it."
 
 ## Related
 `rule-keep-a-workstream-log`

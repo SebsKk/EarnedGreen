@@ -11,8 +11,8 @@
 
 ## Do
 - python -B <earned-green>/awbp/execution_strategy.py --list shows each strategy with its recorded measurements (read-only); over MCP eg_execution_strategy with mode list, propose or declare (its declare only validates and records nothing for a task).
-- Declare before the work starts: python -B <earned-green>/awbp/awbp.py task --strategy reviewed --reason "<eight or more words about this task>" (no task text needed; the same flags can go with the task text when it starts). A shorter reason exits 2. Until you declare, the task's strategy is undeclared, with no model roles, and python -B <earned-green>/awbp/awbp.py support exits 2.
-- For reviewed, council or full, python -B <earned-green>/awbp/awbp.py support writes reviewer and council briefs into .agentic for subagents; treat reviewer findings as evidence to resolve.
+- Declare before the work starts: python -B <earned-green>/awbp/awbp.py task --strategy reviewed --reason "<eight or more words about this task>" (no task text needed; the same flags can go with the task text when it starts). A shorter reason exits 2. The no-text form declares only for a live task: when the task here is finished (task --finish, or a gate PASS on a change after its last activity) or abandoned, it exits 2 naming that state and leaves the task unchanged. Until you declare, the task's strategy is undeclared, with no model roles, and python -B <earned-green>/awbp/awbp.py support exits 2.
+- For reviewed, council or full, python -B <earned-green>/awbp/awbp.py support writes a reviewer brief into .agentic, and for council or full also one brief per council member, for subagents; treat reviewer findings as evidence to resolve.
 
 ## Check
 - [judgement] The declared reason refers to this task's risk, oracle strength or length, not a generic preference.
@@ -23,7 +23,7 @@
 - Strategies name capability profiles, never model names, so they cannot rot with the catalogue. execution_strategy.py --declare S --reason R --out DIR writes execution-strategy.json into DIR; with --list, or without --declare, it only prints and --out is ignored; a reason under eight words is refused in one line with exit 2.
 
 ## Evidence
-mechanism: Release 0.6.4, on one task with one trial per arm: the cheap-executor-plus-reviewer arm gave the best-formatted document at 52% of the cost and dropped three of four checkable figures, so there is no default. BENCHMARKS.md's execution-strategy benchmark (4 arms, 3 trials each, not in the stable manifest) then found the automatic proposal picked the reviewer arm, which won nothing. CAPABILITIES.md C: two measurements of the strategies; the declaration mechanism itself is unmeasured. Since the 2026-09-28 owner decision the proposal is advice only and an undeclared strategy stays undeclared. Strategies name capability profiles, never model names.
+mechanism: Release 0.6.4, on one task with one trial per arm: the cheap-executor-plus-reviewer arm gave the best-formatted document at 52% of the uniform-expensive arm's cost and dropped three of four checkable figures, so there is no default. Release 0.7.0 item (7) records the execution-strategy benchmark's first half (one design task, four arms, three trials each, one cheap base): the automatic proposal picked the reviewer arm, which won nothing. CAPABILITIES.md C: two measurements of the strategies; the declaration mechanism itself is unmeasured. Since the 2026-09-28 owner decision the proposal is advice only and an undeclared strategy stays undeclared. Strategies name capability profiles, never model names.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/execution_strategy.py --list | --declare S --reason R [--risk L] [--out DIR]
@@ -32,12 +32,18 @@ mechanism: Release 0.6.4, on one task with one trial per arm: the cheap-executor
 - read_only: False
 
 ## Sources
-- Declared, not defaulted.
+- The reviewed arm gave the best-formatted document at 52% of the uniform-expensive cost and dropped three of four checkable figures, so there is no winner.
   - `Runtime/stable/manifest.json` > release_0_6_4_delta: "the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures, so there is no winner"
+- A strategy is declared, not defaulted, with a reason of at least eight words about this task.
+  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "NOT default-off and NOT default-on: DECLARED, with a reason of at least eight words that must refer to this task"
 - Profiles, not model names.
   - `Runtime/stable/manifest.json` > release_0_6_4_delta: "Strategies name capability PROFILES, never model names, so they cannot rot when the catalogue changes."
-- The proposal picked the losing arm.
-  - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "falsified outright: the proposal picked the reviewer arm, which won nothing and"
+- The proposal picked the reviewer arm, which won nothing.
+  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "the proposal picked the reviewer arm, which won nothing and produced the campaign's worst artifact"
+- Item (7) of release 0.7.0 is the execution-strategy benchmark's first half.
+  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "THE EXECUTION-STRATEGY BENCHMARK, FIRST HALF (#43)"
+- Release 0.7.0 item (7): one design task, four arms, three trials each, one cheap base.
+  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "One judgement-heavy design task (a visualization vocabulary plus a machine-checkable data-binding spec), four arms, three trials each, one cheap base"
 - The proposal is advice; nothing is applied until a strategy is declared.
   - `START-HERE.md` > 2. Start the task: "advice, and nothing is applied. Declare a strategy before the work starts:"
 - A reason shorter than eight words exits 2.
@@ -46,8 +52,24 @@ mechanism: Release 0.6.4, on one task with one trial per arm: the cheap-executor
   - `awbp/execution_strategy.py` > undeclared: "Nothing here is applied: no model roles are resolved, `strategy` is the word"
 - What is unmeasured is the declaration mechanism.
   - `CAPABILITIES.md` > C. Wired, unmeasured: "unmeasured there is the declaration mechanism: no declared strategy has been correlated with an"
-- With --list, or without --declare, execution_strategy.py only prints the strategies, so --out writes only after a declaration.
+- execution_strategy.py main tests for --list, or for no --declare.
   - `awbp/execution_strategy.py` > main: "if args.list or not args.declare:"
+- In that case main prints describe().
+  - `awbp/execution_strategy.py` > main: "        print(describe())"
+- main exits 0 there with raise SystemExit(0).
+  - `awbp/execution_strategy.py` > main: "        raise SystemExit(0)"
+- execution_strategy.py writes execution-strategy.json into the --out folder.
+  - `awbp/execution_strategy.py` > main: "(args.out / "execution-strategy.json").write_text("
+- support writes the reviewer brief to reviewer-brief.md.
+  - `awbp/support_briefs.py` > emit: "path = out_dir / "reviewer-brief.md""
+- support writes a numbered council brief for each council member.
+  - `awbp/support_briefs.py` > emit: "path = out_dir / f"council-brief-{index + 1}.md""
+- A declaration or an answer may be recorded when the task here is live.
+  - `awbp/awbp.py` > _answer_for_live_task: "True when the task here is LIVE, so a declaration or an answer may be recorded for"
+- Otherwise it says why and refuses, for a task finished with task --finish among others.
+  - `awbp/awbp.py` > _answer_for_live_task: "it. Otherwise it says why, concludes and returns False: a finished task (task --finish,"
+- A task finished by a gate PASS on a change after its last activity, or an abandoned one, must stay as it is.
+  - `awbp/awbp.py` > _answer_for_live_task: "or a gate PASS on a change after its last activity) or an abandoned one must stay as it"
 
 ## Related
 `finding-honesty-depth-between-models`, `procedure-model-decision-order`, `lesson-single-trial-not-verdict`, `rule-no-default-execution-strategy`, `deadend-strategy-proposal-picked-losing-arm`

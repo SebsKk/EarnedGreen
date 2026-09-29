@@ -10,8 +10,8 @@
 **Concerns:** environment-setup, cost-control | **Phases:** orient
 
 ## Do
-- Create a context pack with powershell -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task text>" -Repo <repo> (pwsh -File in place of powershell -ExecutionPolicy Bypass -File on macOS, Linux and WSL) and read the modules it selects; it writes <repo>/.agentic/context-pack.json in the target repository, and -NoWrite only prints.
-- Then follow the repository's own commands and conventions.
+- Create a context pack with powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task text>" -Repo <repo> (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/route.ps1 -Task "<task text>" -Repo <repo>, untested there) and read only the modules it selects; it writes <repo>/.agentic/context-pack.json in the target repository, and -NoWrite only prints.
+- Then follow the target repository's own commands and conventions.
 - Leave the long Claude or Codex operating contracts, Shared/ and the research corpus unread unless a routed module points to them; they are reference material, not always-on rules.
 
 ## Check
@@ -22,23 +22,23 @@
 - The new classic entries fire on phrases such as 'acceptance criteria', 'retry policy', 'check suite' or 'pre-mortem', not on bare words like requirement, loop or check; a task that needs one of those modules without such a phrase can still miss it, and the Core file is then read directly.
 
 ## Evidence
-stable-rule: Core/runtime.md preamble and Startup section, AGENTS.md and CLAUDE.md (release 0.6.9). Release 0.6.9 fixed router reachability without changing module text: the classic router gained entries for four Core modules and the adaptive router for two, and both routers keep a slot for security-boundaries whenever a task carries a security signal.
+stable-rule: Core/runtime.md preamble and Startup section (steps 1, 4 and 6) and the platform notes of Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md (release 0.7.0, which made Core/runtime.md > Startup the only statement of the startup steps; AGENTS.md and CLAUDE.md now only point to it). Release 0.6.9 fixed router reachability without changing module text: the classic router gained entries for four Core modules and the adaptive router for two, and both routers keep a slot for security-boundaries whenever a task carries a security signal.
 
 ## Sources
 - Runtime preamble.
   - `Core/runtime.md` > Stable Runtime Core: "Load task-specific detail through the Agentic Knowledge Router; do not preload the knowledge base."
-- Startup section.
-  - `Core/runtime.md` > Startup: "Load the resulting Context Pack, then follow the repository's own commands and conventions."
-- AGENTS.md.
-  - `AGENTS.md` > Agentic Work - Stable Entry Point: "Do not preload the research corpus or the long platform contracts."
-- CLAUDE.md.
-  - `CLAUDE.md` > (top): "Load task-specific detail through the Router; do not load the long operating contract by default."
-- Operating contracts and Shared/ are reference material.
-  - `AGENTS.md` > Agentic Work - Stable Entry Point: "The large `OPERATING_CONTRACT.md` files and `Shared/` are historical/reference material until individual modules are evaluated and promoted."
+- The long operating contracts, Shared/ and research material are reference data and are not preloaded.
+  - `Core/runtime.md` > Startup: "Do not preload the long `OPERATING_CONTRACT.md` files, `Shared/` or research material: they are reference data, and research writes candidate packages only, never Stable."
+- Startup step 4: for substantive work, create a context pack with tools/route.ps1 and read only the modules it selects.
+  - `Core/runtime.md` > Startup: "For substantive work, create a Context Pack with `tools/route.ps1` and read only the modules it selects."
+- Startup step 6: then follow the target repository's own commands and conventions.
+  - `Core/runtime.md` > Startup: "Follow the target repository's commands and conventions."
+- Core/runtime.md > Startup is the only statement of the startup steps; AGENTS.md, CLAUDE.md and the two bootstraps point to it.
+  - `Core/runtime.md` > Startup: "This is the only statement of the startup steps. `AGENTS.md`, `CLAUDE.md`, `Claude/BOOTSTRAP.md` and `Codex/BOOTSTRAP.md` point here and never repeat them."
 - The Claude contract is not always-on law.
-  - `Claude/BOOTSTRAP.md` > Claude Stable Bootstrap: "The long `Claude/OPERATING_CONTRACT.md` is reference material, not always-on law."
+  - `Claude/BOOTSTRAP.md` > Claude Stable Bootstrap: "the long `Claude/OPERATING_CONTRACT.md` is reference material, not always-on law."
 - The Codex contract is not always-on law.
-  - `Codex/BOOTSTRAP.md` > Codex Stable Bootstrap: "The long `Codex/OPERATING_CONTRACT.md` is reference material, not always-on law."
+  - `Codex/BOOTSTRAP.md` > Codex Stable Bootstrap: "the long `Codex/OPERATING_CONTRACT.md` is reference material, not always-on law."
 - Before release 0.6.9 each router had Core modules it could never select.
   - `Runtime/stable/manifest.json` > release_0_6_9_delta: "Router/catalog/modules.json (the classic tools/route.ps1 path) had no entry for objective-integrity, reliability-contract, verification-loop or risk-discovery; Router/catalog/adaptive-modules.json (tools/route.ps1 -Adaptive) had none for workstream-logging or frontend-runtime"
 - The classic catalogue adds four entries with phrase-level triggers.

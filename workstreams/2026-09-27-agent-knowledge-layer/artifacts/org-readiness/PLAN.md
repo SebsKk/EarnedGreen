@@ -92,6 +92,12 @@ logs, `owner-decisions/audit-W5.json` (problems and the START-HERE walkthrough),
   Earned Green).
 - DONE card re-sync (rounds 4 to 4f), knowledge build, skill reinstall; both stranger runs completed and their
   friction was fixed (README log, 2026-09-28 STRANGER RUNS DONE).
+- OPEN (issue-setup-gate-platform-tools-intermittent; a plain run after -InstallCodex failed the same way once, so not -LoginCodex alone), unexplained (2026-09-29): a card fixer ran `setup.ps1 -LoginCodex` twice in a sandbox and setup exited 1
+  both times because the infrastructure gate's awbp-tests row failed on test_org_platform_tools.py; plain setup
+  between them passed 16/16, and the suite passes alone and three times in parallel (54/54 each). -LoginCodex starts
+  a real `codex login --device-auth` in WSL that waits for a person, which is the likely difference; reproducing it
+  needs the owner at the device login. Next: run `setup.ps1 -LoginCodex` once with the owner present and read the
+  gate's awbp-tests row in Evals/local/setup-status.json.
 - DONE 0.7.0 re-verification on the final code (B3d-candidate-final.json: 19/19, 98/98 suites, dry run clean);
   OPEN the owner's approval, then promotion and the post-promotion card re-sync (53 cards, 35 quotes gone).
 - OPEN for the owner: an `awbp evidence add` helper (Linux stranger: consumer_inspections and requirement rows

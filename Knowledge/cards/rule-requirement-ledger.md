@@ -19,10 +19,10 @@
 - [judgement] No material requirement stated by the user or the spec is missing from the ledger.
 
 ## Limits
-- Core rule 3 (a stable ID per material requirement) applies in every repository. Only the objective-coverage requirement is repo-scoped: Earned Green's own objective ledger governs only the Earned Green repository, and a repository that loads its Core through the global pointer uses its own objective, or, without one, that requirement does not apply.
+- Two scopes: the per-task requirement ledger applies to every task in any repository; only the repository-level objective ledger is repo-scoped. Earned Green's objective (checked by tools/objective-check.ps1) governs only the Earned Green repository, a foreign repository uses its own when it has one, and a repository without one is never failed for lacking it.
 
 ## Evidence
-stable-rule: Core runtime rule 3, AGENTS.md step 5, the Completion section and the objective-integrity module of the stable Core (release 0.6.8).
+stable-rule: Core runtime rule 3, the Completion section, AGENTS.md's Completion line and the objective-integrity module of the stable Core (release 0.7.0, which made all three state the same two scopes).
 
 ## Sources
 - Core rule 3.
@@ -33,12 +33,14 @@ stable-rule: Core runtime rule 3, AGENTS.md step 5, the Completion section and t
   - `Core/knowledge-modules/objective-integrity.md` > Objective Integrity Gate: "Use the smallest useful ledger."
 - What to keep and what to skip.
   - `Core/knowledge-modules/objective-integrity.md` > Objective Integrity Gate: "Preserve material behavior, compatibility, security, documentation, migration and observability requirements; do not create rows for prose that cannot change the outcome."
-- AGENTS.md step 5.
-  - `AGENTS.md` > Agentic Work - Stable Entry Point: "Preserve all applicable objective requirement IDs and attach evidence before completion."
-- The ledger is repo-scoped.
-  - `Core/runtime.md` > Completion: "The objective ledger named by the manifest is repo-scoped: it governs only this repository."
-- Foreign repositories.
-  - `Core/runtime.md` > Completion: "A foreign repo that loads this Core via the global pointer uses its own objective when one is present, and otherwise this objective-coverage requirement is not applicable."
+- AGENTS.md: every task keeps a per-task requirement ledger with an ID and evidence for each requirement.
+  - `AGENTS.md` > Agentic Work - Stable Entry Point: "every task keeps a per-task requirement ledger with an ID and evidence for each requirement"
+- The per-task requirement ledger applies to every task in any repository.
+  - `Core/runtime.md` > Completion: "Every task, in any repository, keeps a per-task requirement ledger: each material requirement from the task gets a stable ID and evidence"
+- The repository-level objective ledger applies only where a repository has one; in Earned Green it is the manifest's objective, and a foreign repository uses its own when present.
+  - `Core/runtime.md` > Completion: "A repository-level objective ledger applies only where a repository has one: here, the objective the manifest names (checked by `tools/objective-check.ps1`); a foreign repository that loads this Core uses its own when present."
+- A repository is never failed for lacking a repository-level ledger; a task is never complete while its own ledger lacks evidence.
+  - `Core/runtime.md` > Completion: "A repository is never failed for lacking a repository-level ledger, and a task is never complete while a requirement in its own ledger lacks evidence."
 
 ## Related
 `rule-no-completion-without-proof`, `rule-verdicts-need-evidence`, `procedure-requirement-ledger`

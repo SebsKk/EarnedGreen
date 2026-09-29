@@ -10,8 +10,8 @@
 **Concerns:** self-grading, misjudging-checks | **Phases:** plan, verify
 
 ## Do
-- python <earned-green>/awbp/awbp.py author writes author-brief.md in .agentic; give it to a subagent with a clean context (one that has not read your reasoning).
-- Save the raw reply and run python <earned-green>/awbp/awbp.py admit <reply-file>. Every check needs a requirement_ref and an expectation: red-before-green-after (new behaviour) or green-before-green-after (a regression guard). A red-before check passing on the old code is rejected as vacuous; one red without an assertion (import error or unrecognised output) is suspicious and not admitted. An admitted check that names a requirement in requirement_ref is that requirement's proof for the pre-submit gate, which fails while a requirement has no proof.
+- python -B <earned-green>/awbp/awbp.py author writes author-brief.md in .agentic; give it to a subagent with a clean context (one that has not read your reasoning).
+- Save the raw reply and run python -B <earned-green>/awbp/awbp.py admit <reply-file>. Every check needs a requirement_ref and an expectation: red-before-green-after (new behaviour) or green-before-green-after (a regression guard). A red-before check passing on the old code is rejected as vacuous; one red without an assertion (import error or unrecognised output) is suspicious and not admitted. An admitted check that names a requirement in requirement_ref is that requirement's proof for the pre-submit gate, which fails while a requirement has no proof.
 - If nothing is admitted, re-brief with admission-report.json from .agentic instead of writing the checks yourself.
 - Prefer a rank-4 source when one exists: a test in a new file the repository's test command finds (when init recorded the tests green, the frozen public-tests check runs it and the probe credits it), oracle_cli derive, or a fact ledger. Admitted authored checks are rank 1, and authoring is optional.
 - admit re-freezes check-suite.json and appends the added ids to its refreezes record and to the task's external freeze anchor outside the repository (~/.earned-green/anchors/<key>/anchor.json, or under AWBP_ANCHOR_DIR); the pre-submit gate holds the suite's digest and refreezes record to that anchor and recomputes the digest back through the record to the task-time one, so admitted checks pass while a hand-edited suite (budget raised, a check rewritten or removed) still fails. Never edit enforcement.json or the anchor to make the gate pass.
@@ -28,7 +28,7 @@
 mechanism: Release 0.5.0 mechanism (Setup/earned-green.md), node/JS hardening in release 0.6.0; a 2026-09-28 owner decision added the external freeze anchor, so removing admitted checks with their refreezes record no longer passes the gate. BENCHMARKS.md Null 1 and release 0.6.3: agent-authored gate-admitted checks measured zero lift, 9 runs all scoring 92 on the citation-rendering report-builder family, silent_defect_rate 0.125 in every arm; the diagnosed cause is a clean-context author writing a weaker observable than the held-out oracle, so more loop iterations could not find the defect.
 
 ## Tool
-- cli: python <earned-green>/awbp/awbp.py author | admit <reply-file>
+- cli: python -B <earned-green>/awbp/awbp.py author | admit <reply-file>
 - mcp_tool: None
 - platform: any
 - read_only: False
@@ -56,4 +56,4 @@ mechanism: Release 0.5.0 mechanism (Setup/earned-green.md), node/JS hardening in
   - `START-HERE.md` > 6. Run the pre-submit gate: "1. A check that exercises the requirement and names it with `"requirement_ref": "<id>"`. Freeze it"
 
 ## Related
-`deadend-agent-authored-checks`, `tool-awbp-task`, `tool-oracle-cli-derive`
+`deadend-agent-authored-checks`, `tool-awbp-task`, `tool-oracle-cli-derive`, `lesson-verify-refactor-by-differential`, `finding-external-calibration-gates`

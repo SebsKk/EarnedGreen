@@ -10,7 +10,7 @@
 **Concerns:** environment-setup | **Phases:** orient, configure
 
 ## Do
-- powershell -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <repo> [-Json] [-NoWrite] (pwsh -File on macOS, Linux and WSL).
+- powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <repo> [-Json] [-NoWrite] (pwsh -File on macOS, Linux and WSL).
 - On setup_required, report it: its next_action names the setup command for this machine (setup.ps1, with -GlobalPointers when Claude Code or Codex is installed here, and on Windows with WSL but no Codex an optional -InstallCodex). With -GlobalPointers setup rewrites the user's global Claude and Codex instruction files (CLAUDE.md in ~/.claude, AGENTS.md in ~/.codex); -InstallCodex installs the Codex CLI into the default WSL distribution (-Distro names another). Run it only with the user's consent. Otherwise resolve the failed checks without reinstalling components that pass.
 
 ## Check
@@ -21,19 +21,21 @@
 - Written for Windows PowerShell; on macOS, Linux and WSL run it with pwsh -File (PowerShell 7); no run there is recorded yet. It runs doctor, objective-check and handoff-check as child processes; handoff-check runs only when -TargetRepo is the checkout or a folder in it (absolute, relative such as ., or with a trailing separator); for any other repository the handoff is reported as INFO, not checked.
 
 ## Evidence
-mechanism: Claude/BOOTSTRAP.md steps 3 and 5. Core mode's child scripts (doctor, objective-check, handoff-check) only read; the preflight itself writes a status file unless -NoWrite. Not measured.
+mechanism: Core/runtime.md > Startup steps 2 and 5. Core mode's child scripts (doctor, objective-check, handoff-check) only read; the preflight itself writes a status file unless -NoWrite. Not measured.
 
 ## Tool
-- cli: powershell -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core|benchmark [-TargetRepo DIR] [-Json] [-NoWrite]
+- cli: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core|benchmark [-TargetRepo DIR] [-Json] [-NoWrite]
 - mcp_tool: None
 - platform: windows
 - read_only: False
 
 ## Sources
-- Run preflight yourself.
-  - `Claude/BOOTSTRAP.md` > Claude Stable Bootstrap: "Run it yourself; do not ask the user to repeat setup when the persistent checks pass."
-- Benchmark mode adds live checks.
-  - `Claude/BOOTSTRAP.md` > Claude Stable Bootstrap: "It adds live authentication and isolation checks."
+- Run preflight yourself before substantive work.
+  - `Core/runtime.md` > Startup: "Before substantive work, run `tools/preflight.ps1 -Mode core -TargetRepo <current-repo>` yourself."
+- Core-mode preflight checks the manifest's targets and runs doctor and objective-check itself.
+  - `Core/runtime.md` > Startup: "It checks the manifest's targets and runs `tools/doctor.ps1` and `tools/objective-check.ps1`, so do not run those two again."
+- Benchmark mode adds live authentication and isolation checks.
+  - `Core/runtime.md` > Startup: "run `tools/preflight.ps1 -Mode benchmark`; it adds live authentication and isolation checks."
 - The recommended setup adds -GlobalPointers only when Claude Code or Codex is installed here.
   - `tools/preflight.ps1` > Get-SetupCommand: "if ((Test-AgentInstalled "claude" ".claude") -or (Test-AgentInstalled "codex" ".codex")) { $command += " -GlobalPointers" }"
 - Codex in WSL is an optional extra.

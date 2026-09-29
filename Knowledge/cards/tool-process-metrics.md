@@ -10,7 +10,7 @@
 **Concerns:** evaluation-validity | **Phases:** research
 
 ## Do
-- One run: python <earned-green>/awbp/process_metrics.py --run-dir <dir> --fixture <fixture-dir> [--grade <grade.json>] [--output F]. Several runs: repeat --run-dir and write with --combined F (--output is valid only with a single --run-dir). Over MCP: eg_process_metrics with {run_dirs, fixture, grades}.
+- One run: python -B <earned-green>/awbp/process_metrics.py --run-dir <dir> --fixture <fixture-dir> [--grade <grade.json>] [--output F]. Several runs: repeat --run-dir and write with --combined F (--output writes only with a single --run-dir; with several it is ignored and nothing is written). Over MCP: eg_process_metrics with {run_dirs, fixture, grades}.
 
 ## Limits
 - Needs Earned Green run records and a fixture contract with process ground truth; writes only with --output or --combined.
@@ -19,7 +19,7 @@
 mechanism: Campaign instrumentation. CAPABILITIES.md files it as infrastructure run only through the on-request MCP tool eg_process_metrics, which matches the code: nothing runs it automatically. Not measured.
 
 ## Tool
-- cli: python <earned-green>/awbp/process_metrics.py --run-dir DIR --fixture DIR
+- cli: python -B <earned-green>/awbp/process_metrics.py --run-dir DIR --fixture DIR
 - mcp_tool: eg_process_metrics
 - platform: any
 - read_only: True

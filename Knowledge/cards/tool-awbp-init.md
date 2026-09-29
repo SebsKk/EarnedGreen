@@ -10,7 +10,7 @@
 **Concerns:** environment-setup, misjudging-checks, observability | **Phases:** orient, configure
 
 ## Do
-- From the repository: python <earned-green>/awbp/awbp.py init (--no-verify skips the test run, and the output then says the baseline was not verified).
+- From the repository: python -B <earned-green>/awbp/awbp.py init (--no-verify skips the test run, and the output then says the baseline was not verified).
 - Trust the run only when init printed a line reading baseline run followed by GREEN (exit 0), and no PROBLEM line. NOT READY after RED means the suite fails before any change: fix it first, or proceed knowing there is no acceptance check, and say so; its Per test line says whether any tests green at baseline still count as an oracle for the oracle plan (tests red at baseline never do, and are named in project.json). NOT READY after baseline run NOT RUN (runner missing, or no verdict within 300 seconds) means the tests never ran: install the runner (the printed Fix line, when one is given) or make the suite finish within 300 seconds, then rerun init.
 - No test command found: tell the user; do not invent one.
 - Read the HEADS UP list of files the suite touched (six printed, all in project.json in .agentic); awbp did not write them, the suite did. Files already dirty before the run are not listed.
@@ -28,7 +28,7 @@
 mechanism: START-HERE.md step 1. Release 0.6.6 fixed init saying Ready on a red suite and added the working-tree diff after a baseline run silently rewrote four tracked files through code generation on a 4,925-commit repository; a 2026-09-27 fix made a run with no verdict (missing runner, timeout) NOT READY too; a 2026-09-28 owner decision made the baseline run record per-test results, and the oracle plan counts repo tests only for the tests green there. No outcome measurement.
 
 ## Tool
-- cli: python <earned-green>/awbp/awbp.py init [--no-verify]
+- cli: python -B <earned-green>/awbp/awbp.py init [--no-verify]
 - mcp_tool: None
 - platform: any
 - read_only: False

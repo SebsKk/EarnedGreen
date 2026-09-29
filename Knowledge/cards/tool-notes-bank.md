@@ -10,7 +10,7 @@
 **Concerns:** process-overhead, context-loss | **Phases:** research
 
 ## Do
-- python <earned-green>/awbp/notes_bank.py show | route --audience check-author|implementer|reviewer|any [--tags a,b] (read-only); capture --campaign <c.json> --output <drafts.json> writes drafts. Over MCP: eg_notes_bank with mode show or route.
+- python -B <earned-green>/awbp/notes_bank.py show | route --audience check-author|implementer|reviewer|any [--tags a,b] (read-only); capture --campaign <c.json> --output <drafts.json> writes drafts. Over MCP: eg_notes_bank with mode show or route.
 
 ## Limits
 - Measured zero as a correctness mechanism; prefer facts consumed by tools.
@@ -19,7 +19,7 @@
 mechanism: Promoted in release 0.6.0 as process memory only (measured: style transfers, predicate strength does not; its own retirement rule fired live). BENCHMARKS.md Null 3 and CAPABILITIES.md record it as measured zero and still promoted as process memory only, with the MCP tool eg_notes_bank as its only caller. facts_store is the tool-consumed replacement.
 
 ## Tool
-- cli: python <earned-green>/awbp/notes_bank.py show|route|capture ...
+- cli: python -B <earned-green>/awbp/notes_bank.py show|route|capture ...
 - mcp_tool: eg_notes_bank
 - platform: any
 - read_only: False

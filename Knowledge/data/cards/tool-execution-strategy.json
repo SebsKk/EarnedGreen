@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Release 0.6.4, on one task with one trial per arm: the cheap-executor-plus-reviewer arm gave the best-formatted document at 52% of the cost and dropped three of four checkable figures, so there is no default. BENCHMARKS.md's execution-strategy benchmark (4 arms, 3 trials each, not in the stable manifest) then found the automatic proposal picked the reviewer arm, which won nothing. CAPABILITIES.md C: two measurements of the strategies; the declaration mechanism itself is unmeasured. Since the 2026-09-28 owner decision the proposal is advice only and an undeclared strategy stays undeclared. Strategies name capability profiles, never model names."
+    "detail": "Release 0.6.4, on one task with one trial per arm: the cheap-executor-plus-reviewer arm gave the best-formatted document at 52% of the uniform-expensive arm's cost and dropped three of four checkable figures, so there is no default. Release 0.7.0 item (7) records the execution-strategy benchmark's first half (one design task, four arms, three trials each, one cheap base): the automatic proposal picked the reviewer arm, which won nothing. CAPABILITIES.md C: two measurements of the strategies; the declaration mechanism itself is unmeasured. Since the 2026-09-28 owner decision the proposal is advice only and an undeclared strategy stays undeclared. Strategies name capability profiles, never model names."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -20,8 +20,8 @@
   ],
   "do": [
     "python -B <earned-green>/awbp/execution_strategy.py --list shows each strategy with its recorded measurements (read-only); over MCP eg_execution_strategy with mode list, propose or declare (its declare only validates and records nothing for a task).",
-    "Declare before the work starts: python -B <earned-green>/awbp/awbp.py task --strategy reviewed --reason \"<eight or more words about this task>\" (no task text needed; the same flags can go with the task text when it starts). A shorter reason exits 2. Until you declare, the task's strategy is undeclared, with no model roles, and python -B <earned-green>/awbp/awbp.py support exits 2.",
-    "For reviewed, council or full, python -B <earned-green>/awbp/awbp.py support writes reviewer and council briefs into .agentic for subagents; treat reviewer findings as evidence to resolve."
+    "Declare before the work starts: python -B <earned-green>/awbp/awbp.py task --strategy reviewed --reason \"<eight or more words about this task>\" (no task text needed; the same flags can go with the task text when it starts). A shorter reason exits 2. The no-text form declares only for a live task: when the task here is finished (task --finish, or a gate PASS on a change after its last activity) or abandoned, it exits 2 naming that state and leaves the task unchanged. Until you declare, the task's strategy is undeclared, with no model roles, and python -B <earned-green>/awbp/awbp.py support exits 2.",
+    "For reviewed, council or full, python -B <earned-green>/awbp/awbp.py support writes a reviewer brief into .agentic, and for council or full also one brief per council member, for subagents; treat reviewer findings as evidence to resolve."
   ],
   "check": [
     {
@@ -36,11 +36,20 @@
   ],
   "claims": [
     {
-      "text": "Declared, not defaulted.",
+      "text": "The reviewed arm gave the best-formatted document at 52% of the uniform-expensive cost and dropped three of four checkable figures, so there is no winner.",
       "source": {
         "path": "Runtime/stable/manifest.json",
         "locator": "release_0_6_4_delta",
         "quote": "the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures, so there is no winner"
+      },
+      "section_hash": "cc98851016b67a59"
+    },
+    {
+      "text": "A strategy is declared, not defaulted, with a reason of at least eight words about this task.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_4_delta",
+        "quote": "NOT default-off and NOT default-on: DECLARED, with a reason of at least eight words that must refer to this task"
       },
       "section_hash": "cc98851016b67a59"
     },
@@ -54,13 +63,31 @@
       "section_hash": "cc98851016b67a59"
     },
     {
-      "text": "The proposal picked the losing arm.",
+      "text": "The proposal picked the reviewer arm, which won nothing.",
       "source": {
-        "path": "BENCHMARKS.md",
-        "locator": "The execution-strategy benchmark (first half)",
-        "quote": "falsified outright: the proposal picked the reviewer arm, which won nothing and"
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_7_0_delta",
+        "quote": "the proposal picked the reviewer arm, which won nothing and produced the campaign's worst artifact"
       },
-      "section_hash": "af2a4bd5a963fc36"
+      "section_hash": "10b35cfbc79dc144"
+    },
+    {
+      "text": "Item (7) of release 0.7.0 is the execution-strategy benchmark's first half.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_7_0_delta",
+        "quote": "THE EXECUTION-STRATEGY BENCHMARK, FIRST HALF (#43)"
+      },
+      "section_hash": "10b35cfbc79dc144"
+    },
+    {
+      "text": "Release 0.7.0 item (7): one design task, four arms, three trials each, one cheap base.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_7_0_delta",
+        "quote": "One judgement-heavy design task (a visualization vocabulary plus a machine-checkable data-binding spec), four arms, three trials each, one cheap base"
+      },
+      "section_hash": "10b35cfbc79dc144"
     },
     {
       "text": "The proposal is advice; nothing is applied until a strategy is declared.",
@@ -69,7 +96,7 @@
         "locator": "2. Start the task",
         "quote": "advice, and nothing is applied. Declare a strategy before the work starts:"
       },
-      "section_hash": "b2e5f31593ceb486"
+      "section_hash": "651deff83ee519b4"
     },
     {
       "text": "A reason shorter than eight words exits 2.",
@@ -78,7 +105,7 @@
         "locator": "2. Start the task",
         "quote": "The reason must be at least eight words about this task. A shorter one exits 2."
       },
-      "section_hash": "b2e5f31593ceb486"
+      "section_hash": "651deff83ee519b4"
     },
     {
       "text": "An undeclared record resolves no model roles.",
@@ -99,13 +126,85 @@
       "section_hash": "00bd490352a09c3b"
     },
     {
-      "text": "With --list, or without --declare, execution_strategy.py only prints the strategies, so --out writes only after a declaration.",
+      "text": "execution_strategy.py main tests for --list, or for no --declare.",
       "source": {
         "path": "awbp/execution_strategy.py",
         "locator": "main",
         "quote": "if args.list or not args.declare:"
       },
       "section_hash": "8e28d84211ec3c0d"
+    },
+    {
+      "text": "In that case main prints describe().",
+      "source": {
+        "path": "awbp/execution_strategy.py",
+        "locator": "main",
+        "quote": "        print(describe())"
+      },
+      "section_hash": "8e28d84211ec3c0d"
+    },
+    {
+      "text": "main exits 0 there with raise SystemExit(0).",
+      "source": {
+        "path": "awbp/execution_strategy.py",
+        "locator": "main",
+        "quote": "        raise SystemExit(0)"
+      },
+      "section_hash": "8e28d84211ec3c0d"
+    },
+    {
+      "text": "execution_strategy.py writes execution-strategy.json into the --out folder.",
+      "source": {
+        "path": "awbp/execution_strategy.py",
+        "locator": "main",
+        "quote": "(args.out / \"execution-strategy.json\").write_text("
+      },
+      "section_hash": "8e28d84211ec3c0d"
+    },
+    {
+      "text": "support writes the reviewer brief to reviewer-brief.md.",
+      "source": {
+        "path": "awbp/support_briefs.py",
+        "locator": "emit",
+        "quote": "path = out_dir / \"reviewer-brief.md\""
+      },
+      "section_hash": "2b7f5a8c3edc7db2"
+    },
+    {
+      "text": "support writes a numbered council brief for each council member.",
+      "source": {
+        "path": "awbp/support_briefs.py",
+        "locator": "emit",
+        "quote": "path = out_dir / f\"council-brief-{index + 1}.md\""
+      },
+      "section_hash": "2b7f5a8c3edc7db2"
+    },
+    {
+      "text": "A declaration or an answer may be recorded when the task here is live.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_answer_for_live_task",
+        "quote": "True when the task here is LIVE, so a declaration or an answer may be recorded for"
+      },
+      "section_hash": "1c75264e6e4379c0"
+    },
+    {
+      "text": "Otherwise it says why and refuses, for a task finished with task --finish among others.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_answer_for_live_task",
+        "quote": "it. Otherwise it says why, concludes and returns False: a finished task (task --finish,"
+      },
+      "section_hash": "1c75264e6e4379c0"
+    },
+    {
+      "text": "A task finished by a gate PASS on a change after its last activity, or an abandoned one, must stay as it is.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_answer_for_live_task",
+        "quote": "or a gate PASS on a change after its last activity) or an abandoned one must stay as it"
+      },
+      "section_hash": "1c75264e6e4379c0"
     }
   ],
   "related": [

@@ -10,7 +10,7 @@
 **Concerns:** cost-control, security-boundary | **Phases:** plan, configure
 
 ## Do
-- Run awbp without an API key or provider setup; budget and approve only the subagents you spawn for the briefs that python <earned-green>/awbp/awbp.py author, adversary and support write.
+- Run awbp without an API key or provider setup; budget and approve only the subagents you spawn for the briefs that python -B <earned-green>/awbp/awbp.py author, adversary and support write.
 - Treat the repository's own test suite, which awbp runs, as able to make whatever calls it makes; awbp does not sandbox it.
 
 ## Limits

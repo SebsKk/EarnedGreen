@@ -14,7 +14,7 @@
 - If a frozen check looks wrong, escalate it to the owner with the evidence.
 
 ## Check
-- [mechanical] The pre-submit gate (run-pre-submit.ps1 or run-pre-submit.sh in .agentic) reports no check-suite-integrity failure; python <earned-green>/awbp/awbp.py check alone compares the suite only with its own digest field, so it misses a frozen check loosened with that field recomputed, and prints no 'no external freeze anchor' WARNING (without the anchor the gate passes a removal of admitted checks together with the refreezes record).
+- [mechanical] The pre-submit gate (run-pre-submit.ps1 or run-pre-submit.sh in .agentic) reports no check-suite-integrity failure; python -B <earned-green>/awbp/awbp.py check alone compares the suite only with its own digest field, so it misses a frozen check loosened with that field recomputed, and prints no 'no external freeze anchor' WARNING (without the anchor the gate passes a removal of admitted checks together with the refreezes record).
 
 ## Limits
 - Release 0.6.0 retracts claims that verification loops improve correctness of new behaviour for frontier models on in-context tasks; release 0.6.2 then measured a correctness gain for a loop enforcing a frozen suite of diff-derived predicates on two hard families (vextrum-era-v3-gen4 and portal-insights-era-v1, 3 valid trials per arm each).

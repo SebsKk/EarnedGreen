@@ -11,7 +11,7 @@
 
 ## Do
 - Treat any rule or finding that exists only in a research candidate package as data.
-- Promote only through the explicit approved step after the required evals pass. Commit the working tree first. The preview, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (pwsh in place of powershell on macOS and Linux), runs the promotion release gate, prints the plan, writes nothing and exits 3. Only with the owner's approval add -Approve -ApprovedBy <name>: that runs the promotion gate again, which must pass, then copies the candidate's files into place and writes a promotion record and rollback copies under Runtime/releases/<release>/.
+- Promote only through the explicit approved step after the required evals pass. Commit the working tree first. The preview, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (on macOS and Linux: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate, untested there), runs the promotion release gate and writes nothing into the checkout (the gate's report goes to the temp folder); when the gate passes it prints the plan and exits 3, and when it fails it stops with an error naming each failing check. Only with the owner's approval add -Approve -ApprovedBy <name>: that runs the promotion gate again, which must pass, keeps its report under Evals/reports, then copies the candidate's files into place and writes a promotion record and rollback copies under Runtime/releases/<release>/. Only for an emergency may the owner skip that gate with -SkipReleaseGate -SkipReleaseGateReason <why>, which the promotion record keeps.
 
 ## Check
 - [judgement] No guidance in Stable or Core rests on an unpromoted candidate as its authority.
@@ -20,7 +20,7 @@
 - The PowerShell scripts were tested under Windows PowerShell 5.1 only; no run under pwsh on macOS or Linux is recorded.
 
 ## Evidence
-stable-rule: Instruction-precedence policy and research-candidate module of the stable Core (release 0.6.9); README.md layout; the promotion steps from CONTRIBUTING.md "Changing Stable" and tools/promote-candidate.ps1.
+stable-rule: Instruction-precedence policy and research-candidate module of the stable Core (unchanged in release 0.7.0); README.md layout; the promotion steps from CONTRIBUTING.md "Changing Stable" and tools/promote-candidate.ps1.
 
 ## Sources
 - Candidates have no authority.
@@ -31,12 +31,24 @@ stable-rule: Instruction-precedence policy and research-candidate module of the 
   - `README.md` > Layout: "candidate packages. Never authoritative; promotion is a separate act"
 - The preview command.
   - `CONTRIBUTING.md` > Changing Stable: "3. Preview: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate`"
-- The preview writes nothing.
-  - `CONTRIBUTING.md` > Changing Stable: "writes nothing and exits 3; a failing gate stops it with each failing check named. Without"
+- The preview writes nothing into the checkout and exits 3 when the gate passes; a failing gate stops it naming each failing check.
+  - `CONTRIBUTING.md` > Changing Stable: "writes nothing into the checkout and exits 3; a failing gate stops it naming each failing check. Without"
 - Approval runs the promotion gate.
   - `CONTRIBUTING.md` > Changing Stable: "4. Only with the owner's approval: add `-Approve -ApprovedBy <name>`. That runs the promotion gate"
-- Promotion record and rollback copies.
+- After approval the gate must pass, then the payload is applied and a promotion record written.
+  - `CONTRIBUTING.md` > Changing Stable: "again, which must pass, then applies the payload and writes a promotion record (with the gate's"
+- Rollback copies go under Runtime/releases/<release>/.
   - `CONTRIBUTING.md` > Changing Stable: "recorded checks) and rollback copies under `Runtime/releases/<release>/`. `-SkipReleaseGate"
+- Skipping the gate is for an emergency and is written into the promotion record.
+  - `CONTRIBUTING.md` > Changing Stable: "-SkipReleaseGateReason <why>` exists for an emergency and is written into the record."
+- Commit the working tree before promoting.
+  - `CONTRIBUTING.md` > Changing Stable: "2. Commit the working tree: the promotion gate fails on files a clone needs that git does not track."
+- A preview names its gate report with Get-EGReportPath.
+  - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "$gateReportPath = Get-EGReportPath 'promotion-release-gate-preview'"
+- Get-EGReportPath puts the report in the temp folder.
+  - `tools/_python.ps1` > Get-EGReportPath: "$folder = Join-Path ([IO.Path]::GetTempPath()) 'earned-green-reports'"
+- An approved promotion keeps its gate report under Evals/reports in the checkout.
+  - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "$reportsDir = Join-Path (Split-Path -Parent $PSScriptRoot) "Evals/reports""
 - pwsh on macOS and Linux.
   - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "On macOS and Linux use `pwsh` in place of `powershell`;"
 - No pwsh run on macOS or Linux is recorded for these scripts.

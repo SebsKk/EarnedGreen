@@ -14,7 +14,7 @@
 - Run every suite from the checkout root with python -B awbp/tests/run_all.py (exit 0 only when every row is PASS or SKIP; --only <pattern> narrows it). It adds a knowledge check row and a tracked-files row that stays red until the owner commits new files (--no-tracked leaves it out). A new suite is awbp/tests/test_<area>_<what>.py: hermetic (AWBP_ANCHOR_DIR pointed at a temporary folder whenever it starts a harness task), ending with the line N passed, M failed.
 - Change a shared list or table only where CONTRIBUTING.md's Single sources of truth table says it lives (the risk phrases in awbp/risk-signals.json, the exit codes in EXIT_CODES in awbp/awbp.py, the provenance ladder in coverage_manifest.PROVENANCE_RANK, the runnable command in eg_paths.cli_command, the MCP tools in mcp_server.TOOLS and mcp_capabilities.SPECS, the cards in Knowledge/data); the tests it names fail when a copy drifts.
 - After a doc or code edit run, from the checkout root, python -B awbp/awbp.py knowledge check. Fix each BROKEN card first (a quote gone from its locator, a missing source or field) by correcting its quote or locator; for DRIFT re-read the changed section and run python -B awbp/awbp.py knowledge ack <card-id> only if the card still holds, otherwise rewrite it; give a whole-file code claim (WARN) a def, class, assignment or function locator. Then python -B awbp/awbp.py knowledge build, and python -B awbp/awbp.py knowledge install-skill to refresh the installed skill.
-- Change Stable (Runtime, Core, Router, Models, Research/sources, AGENTS.md, CLAUDE.md and the two BOOTSTRAP.md files) only through a candidate package under Research/candidate-packages and powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> (on macOS and Linux, pwsh -NoProfile -File in place of powershell -NoProfile -ExecutionPolicy Bypass -File): commit the working tree first, preview with -CheckReleaseGate (it runs the promotion release gate, writes nothing and exits 3); add -Approve -ApprovedBy <name> only with the owner's approval, then run knowledge build and re-sync the cards that cite what changed (rule-research-promotion).
+- Change Stable (Runtime, Core, Router, Models, Research/sources, AGENTS.md, CLAUDE.md and the two BOOTSTRAP.md files) only through a candidate package under Research/candidate-packages and powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> (on macOS and Linux, pwsh -NoProfile -File in place of powershell -NoProfile -ExecutionPolicy Bypass -File): commit the working tree first, preview with -CheckReleaseGate (it runs tools/release-gate.ps1 -Mode promotion, writes the gate's report to the temp folder and nothing into the checkout, and exits 3 when the gate passes; when the gate fails it stops with an error naming each failing check instead of exiting 3); add -Approve -ApprovedBy <name> only with the owner's approval, then run knowledge build and re-sync the cards that cite what changed (rule-research-promotion).
 
 ## Check
 - [mechanical] python -B awbp/tests/run_all.py ends with every row PASS or SKIP (the tracked-files row excepted until the owner commits), and python -B awbp/awbp.py knowledge check prints no FAIL or WARN line naming a card you touched.
@@ -26,7 +26,7 @@
 - On Windows keep TEMP short: about 100 characters deep, git inside several suites fails with Filename too long. Keep the checkout's path short too, or enable long paths: nested fixture folders pushed past the 260-character limit show up as a failing or hanging suite.
 
 ## Evidence
-mechanism: CONTRIBUTING.md, the maintainers' guide added in the 2026-09-28 org-readiness round (The owner's rules, Run everything, Adding a test, Single sources of truth, After a doc or code edit, Changing Stable), read against awbp/tests/run_all.py (exit 0 only when every row is PASS or SKIP; the knowledge check and tracked-files rows) and awbp/knowledge.py (check sorts broken data before drift; build refuses broken data only). AGENTS.md, a Stable file, states that research writes candidate packages only. CONTRIBUTING.md itself is not on the Stable list it gives. Not measured.
+mechanism: CONTRIBUTING.md, the maintainers' guide added in the 2026-09-28 org-readiness round (The owner's rules, Run everything, Adding a test, Single sources of truth, After a doc or code edit, Changing Stable), read against awbp/tests/run_all.py (exit 0 only when every row is PASS or SKIP; the knowledge check and tracked-files rows) and awbp/knowledge.py (check sorts broken data before drift; build refuses broken data only). Core/runtime.md > Startup, a Stable file, states that research writes candidate packages only, never Stable. CONTRIBUTING.md itself is not on the Stable list it gives. Not measured.
 
 ## Sources
 - Git is the owner's step; contributors stop at the working tree.
@@ -61,14 +61,20 @@ mechanism: CONTRIBUTING.md, the maintainers' guide added in the 2026-09-28 org-r
   - `CONTRIBUTING.md` > After a doc or code edit: the knowledge layer: "`skill/SKILL.md`. Drift does not block it; broken data does (it prints `not built` and exits 1)."
 - A whole-file code claim drifts on any edit and gets a WARN.
   - `CONTRIBUTING.md` > After a doc or code edit: the knowledge layer: "A code claim with an empty locator hashes the whole file, so any edit to that file drifts it;"
-- The promotion preview writes nothing and exits 3.
-  - `CONTRIBUTING.md` > Changing Stable: "writes nothing and exits 3; a failing gate stops it with each failing check named. Without"
+- The -CheckReleaseGate preview runs the promotion gate and exits 3; a failing gate stops it with each failing check named.
+  - `CONTRIBUTING.md` > Changing Stable: "writes nothing into the checkout and exits 3; a failing gate stops it naming each failing check. Without"
+- In the preview the gate's report path comes from Get-EGReportPath.
+  - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "$gateReportPath = Get-EGReportPath 'promotion-release-gate-preview'"
+- That report path is in the temp folder.
+  - `tools/_python.ps1` > Get-EGReportPath: "$folder = Join-Path ([IO.Path]::GetTempPath()) 'earned-green-reports'"
+- A failing gate throws an error naming each failing check and refusing promotion.
+  - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "throw "release-gate.ps1 -Mode promotion failed ($($gate.checks_failed) blocking check(s): $($failedRows -join '; ')); refusing promotion.$hint Report: $gateReportPath""
 - After a promotion, rebuild the knowledge index and re-sync the cards.
   - `CONTRIBUTING.md` > Changing Stable: "5. After a promotion, rebuild the knowledge index (`knowledge build`), because it records the"
 - pwsh on macOS and Linux.
   - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "On macOS and Linux use `pwsh` in place of `powershell`;"
-- Research writes candidate packages only and never edits Stable.
-  - `AGENTS.md` > Agentic Work - Stable Entry Point: "Research writes candidate packages only and never edits Stable directly."
+- Research writes candidate packages only, never Stable.
+  - `Core/runtime.md` > Startup: "research writes candidate packages only, never Stable."
 
 ## Related
 `rule-research-promotion`, `tool-release-gate`, `tool-promote-and-rollback`, `rule-never-weaken-checks`, `lesson-check-must-be-seen-red`, `procedure-earned-green-startup`

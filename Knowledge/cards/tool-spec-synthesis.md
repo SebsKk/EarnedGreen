@@ -10,9 +10,9 @@
 **Concerns:** spec-ambiguity | **Phases:** plan
 
 ## Do
-- python <earned-green>/awbp/spec_synthesis.py compile --task "<text>" --workspace <repo> [--output-dir DIR] writes spec.json and spec.md (default: the repo's .agentic folder).
+- python -B <earned-green>/awbp/spec_synthesis.py compile --task "<text>" --workspace <repo> [--output-dir DIR] writes spec.json and spec.md (default: the repo's .agentic folder).
 - Fill it from the code: every surface, each convention citing a real file, each decision pinned by evidence or escalated to the owner (an escalation blocks completion).
-- python <earned-green>/awbp/spec_synthesis.py validate --spec spec.json --workspace <repo> --task "<text>" (or --task-file F; over MCP eg_validate_spec); add --freeze <record> to freeze on first PASS (writes the record; later runs enforce it). In a task pack written by awbp.py task, a spec.json in .agentic makes the pre-submit gate fail until the spec validates and is frozen with the record spec-freeze.json in .agentic.
+- python -B <earned-green>/awbp/spec_synthesis.py validate --spec spec.json --workspace <repo> --task "<text>" (or --task-file F; over MCP eg_validate_spec); add --freeze <record> to freeze on first PASS (writes the record; later runs enforce it). In a task pack written by awbp.py task, a spec.json in .agentic makes the pre-submit gate fail until the spec validates and is frozen with the record spec-freeze.json in .agentic.
 
 ## Check
 - [mechanical] validate passes on the filled spec before implementation starts.
@@ -25,7 +25,7 @@
 mechanism: CAPABILITIES.md: measured on one from-scratch build (the idea-tracker internal board app), saturated: two builds scored near-identically while a human found four defects by eye. A spec is provenance spec, rank 2, below the independence floor (release 0.6.3). tools/spec-synthesis.ps1 is a thin launcher for the same commands.
 
 ## Tool
-- cli: python <earned-green>/awbp/spec_synthesis.py compile|validate ...
+- cli: python -B <earned-green>/awbp/spec_synthesis.py compile|validate ...
 - mcp_tool: eg_validate_spec
 - platform: any
 - read_only: False

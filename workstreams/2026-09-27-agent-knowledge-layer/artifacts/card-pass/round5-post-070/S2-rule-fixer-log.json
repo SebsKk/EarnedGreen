@@ -1,0 +1,147 @@
+{
+  "slice": "S2-rule",
+  "sandbox": "All runs from a private scratch folder outside the checkout (scratchpad/s2/work), with HOME, USERPROFILE, LOCALAPPDATA, APPDATA, TEMP, TMP and AWBP_ANCHOR_DIR pointed into scratchpad/s2. Preflight and route ran against a scratch copy of the whole checkout (scratchpad/s2/eg, copied 2026-09-29) so nothing was written into the real checkout's Evals/local. The -TargetRepo/-Repo was a throwaway git repository created in scratchpad/s2/target (git init and one commit there, in scratch only; no git command touched the checkout). pwsh is not installed on this machine, so every pwsh form is unverified.",
+  "cards": {
+    "rule-load-only-routed-context": {
+      "outcome": "changed",
+      "changes": [
+        "claims[1]-[4]: the old Startup, AGENTS.md and CLAUDE.md quotes are gone (release 0.7.0 made Core/runtime.md > Startup the only statement of the steps; AGENTS.md and CLAUDE.md are pointers). Replaced by four Core/runtime.md > Startup quotes: step 1 (no preload of OPERATING_CONTRACT.md, Shared/, research material), step 4 (Context Pack with tools/route.ps1, read only the selected modules), step 6 (follow the target repository's commands and conventions) and the 'only statement of the startup steps' sentence.",
+        "claims[5], claims[6]: re-quoted from the new bootstrap text ('the long `Claude/OPERATING_CONTRACT.md` is reference material, not always-on law.' and the Codex twin).",
+        "claims[0]: acked after re-reading Core/runtime.md > Stable Runtime Core; the preamble quote is unchanged.",
+        "evidence.detail: sources restated as Core preamble + Startup steps 1, 4, 6 and the bootstraps' platform notes (release 0.7.0); AGENTS.md and CLAUDE.md dropped as sources. The 0.6.9 router sentence kept.",
+        "do[0]: added -NoProfile to the Windows form (C4 written form) and wrote the pwsh form out whole instead of 'pwsh -File in place of ...', marked untested there. do[1]: 'target repository's own commands' to match Startup step 6.",
+        "behaviour review (AGENTS.md, CLAUDE.md, runtime.md): corrected as above. (objective-integrity, verification-loop, workstream-logging): limits re-checked against Router/catalog/modules.json and adaptive-modules.json: adaptive still has no risk-discovery entry, neither lists instruction-precedence, classic triggers are phrase-level (verification-loop: 'check suite', objective-integrity: 'acceptance criteria', risk-discovery: 'pre-mortem'); adaptive-modules.json status is now stable with stable_scope but no entry changed (0.7.0 delta item 3). Limits unchanged."
+      ],
+      "commands_run": [
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <scratch copy>/tools/route.ps1 -Task \"add a retry policy to the http client\" -Repo <throwaway repo> -> exit 0; printed the pack JSON and wrote <repo>/.agentic/context-pack.json (Test-Path True)",
+        "pwsh -NoProfile -File <earned-green>/tools/route.ps1 ... -> NOT RUN, pwsh not installed; card states it untested",
+        "knowledge hash / ack rule-load-only-routed-context -> exit 0",
+        "knowledge check -> no line names the card"
+      ],
+      "hints": []
+    },
+    "rule-never-weaken-checks": {
+      "outcome": "changed",
+      "changes": [
+        "Core rule 10 now defines when updating an expected output is not weakening (0.7.0 delta item 6), so limits[0] ('Core rule 10 does not define weakening ... open question, issue A-weakening-undefined') was false: replaced by 'the definition is a documented risk reduction promoted in release 0.7.0, not a measured benefit: no eval measured it' (manifest: 'Promoted under REQ-EVAL-003 as a documented risk reduction, not as a measured benefit').",
+        "summary, do[2], check[0]: restated to the three conditions of rule 10 (named in the report, owner or requester approved, new value from an independent source, never the new code's own output); inside the loop the owner decides, never widen expectations yourself.",
+        "claims: added rule 10's new sentence (Core/runtime.md > Stable Runtime Core), verification-loop's new differential sentence ('An update the owner approves, with the new expected output taken from an independent source, is not weakening'), and the manifest release_0_7_0_delta risk-reduction quote; the three old claims kept, re-hashed after re-reading.",
+        "evidence.detail: release 0.7.0, not measured.",
+        "behaviour review (verification-loop): module now also carries the 0.6.0 retraction scope and the e2e/derived check kinds; the card's add-only and differential claims still hold."
+      ],
+      "commands_run": [
+        "knowledge ack rule-never-weaken-checks -> exit 0",
+        "knowledge check -> first run: 'FAIL rule-never-weaken-checks: summary longer than 300 characters'; summary shortened to 270, reformatted; rerun: no line names the card"
+      ],
+      "hints": []
+    },
+    "rule-no-ceremonial-checks": {
+      "outcome": "acked_only",
+      "changes": ["Re-read Core/knowledge-modules/verification-evidence.md whole: 0.7.0 added only the ledger not_applicable paragraph; the quoted sentence and the card still hold."],
+      "commands_run": ["knowledge ack rule-no-ceremonial-checks -> exit 0", "knowledge check -> no line names the card"],
+      "hints": []
+    },
+    "rule-no-completion-without-proof": {
+      "outcome": "acked_only",
+      "changes": ["Re-read Core/runtime.md > Stable Runtime Core (rule 3 unchanged; rule 10 changed) and objective-integrity.md (0.7.0 added the 'Two scopes' paragraph). Both quotes present, card holds.", "behaviour review (objective-integrity): reviewed, no change; the card speaks of applicable requirements, which the two-scope text does not alter."],
+      "commands_run": ["knowledge ack rule-no-completion-without-proof -> exit 0", "knowledge check -> no line names the card"],
+      "hints": []
+    },
+    "rule-orient-proportionally": {
+      "outcome": "acked_only",
+      "changes": ["Re-read Core/runtime.md > Stable Runtime Core: rule 2 unchanged; the section changed only in rule 10 and the Startup/Completion subsections."],
+      "commands_run": ["knowledge ack rule-orient-proportionally -> exit 0", "knowledge check -> no line names the card"],
+      "hints": []
+    },
+    "rule-persist-signal-not-transcripts": {
+      "outcome": "acked_only",
+      "changes": ["Re-read Core/runtime.md > Stable Runtime Core: rule 8 unchanged. session-handoff claim unaffected."],
+      "commands_run": ["knowledge ack rule-persist-signal-not-transcripts -> exit 0", "knowledge check -> no line names the card"],
+      "hints": []
+    },
+    "rule-platform-features-only-when-confirmed": {
+      "outcome": "changed",
+      "changes": [
+        "claims[0], claims[1]: bootstraps rewritten in 0.7.0; the sentence now ends in ';' not '.', so re-quoted without the terminal period ('Use Claude-specific mechanisms only when the installed version confirms they exist', Codex twin). Claim text 'bootstrap step 7' was wrong (no numbered steps any more): now 'the bootstrap's platform note'.",
+        "claims[2]: added release_0_7_0_delta quote that each bootstrap keeps its platform note.",
+        "evidence.detail: 'Step 7 of ...' replaced by the platform note kept by release 0.7.0.",
+        "behaviour review (BOOTSTRAP.md): corrected as above."
+      ],
+      "commands_run": ["knowledge hash Claude/BOOTSTRAP.md / Codex/BOOTSTRAP.md / manifest release_0_7_0_delta -> exit 0", "knowledge ack -> exit 0", "knowledge check -> no line names the card"],
+      "hints": []
+    },
+    "rule-preflight-environment-before-paid-runs": {
+      "outcome": "changed",
+      "changes": [
+        "claims[0], claims[1]: the bootstrap step 5 quotes are gone; the step now lives in Core/runtime.md > Startup step 5. Merged into one claim quoting 'Immediately before a provider-backed benchmark run, run `tools/preflight.ps1 -Mode benchmark`; it adds live authentication and isolation checks.'",
+        "evidence.detail: source is now Startup step 5 (the bootstraps stated it until 0.7.0).",
+        "do[4]: added -NoProfile to the Earned Green command (C4 written form).",
+        "related: added procedure-earned-green-startup (H7).",
+        "behaviour review (BOOTSTRAP.md): corrected as above. Read tools/preflight.ps1 (param block, current.json branch, benchmark provider-record and doctor-agenticbench branch, NoWrite, exit 2 on failures): the do[4] description matches the code and the run below."
+      ],
+      "commands_run": [
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <scratch copy>/tools/preflight.ps1 -Mode benchmark (from scratch/work) -> exit 2: stable-runtime PASS, doctor PASS, objective-integrity WARN, current-workstream INFO (not the checkout), local-setup WARN, provider-record FAIL (Evals/local/provider-settings.json missing), provider-live-login FAIL, wsl-isolation-live FAIL; wrote preflight-status.json and agenticbench-status.json under the copy's Evals/local",
+        "knowledge ack -> exit 0; knowledge check -> no line names the card"
+      ],
+      "hints": ["H7: fixed on this side (related now lists procedure-earned-green-startup); the reverse link belongs to another slice, see proposals"]
+    },
+    "rule-prove-every-ledger-requirement": {
+      "outcome": "acked_only",
+      "changes": ["Re-read Core/runtime.md > Stable Runtime Core (rule 3 unchanged) and objective-integrity.md whole; all three quotes present and the card holds. behaviour review (objective-integrity, runtime.md): reviewed, no change; the card is about the per-task ledger the gate compiles, consistent with the new two-scope text and with 0.7.0 delta item 9.3."],
+      "commands_run": ["knowledge ack rule-prove-every-ledger-requirement -> exit 0", "knowledge check -> no line names the card"],
+      "hints": []
+    },
+    "rule-reexecution-not-reported-green": {
+      "outcome": "acked_only",
+      "changes": ["Re-read Core/runtime.md top (rule 6 unchanged) and verification-loop.md whole (added scope paragraph, e2e/derived kinds, rule-10 pointer); 'The gate re-runs this entire suite itself at completion...' unchanged. behaviour review (verification-loop): reviewed, no change."],
+      "commands_run": ["knowledge ack rule-reexecution-not-reported-green -> exit 0", "knowledge check -> no line names the card"],
+      "hints": []
+    },
+    "rule-report-failures-and-skips": {
+      "outcome": "acked_only",
+      "changes": ["Re-read verification-evidence.md and runtime.md top; both quotes unchanged. behaviour review (verification-evidence): reviewed, no change."],
+      "commands_run": ["knowledge ack rule-report-failures-and-skips -> exit 0", "knowledge check -> no line names the card"],
+      "hints": []
+    },
+    "rule-requirement-ledger": {
+      "outcome": "changed",
+      "changes": [
+        "claims[4]: AGENTS.md step 5 is gone; re-quoted AGENTS.md's Completion line ('every task keeps a per-task requirement ledger with an ID and evidence for each requirement').",
+        "claims[5], claims[6]: the old Completion sentences are gone; replaced by three Completion quotes: the per-task ledger in any repository, the repository-level ledger only where a repository has one (Earned Green: the manifest's objective; a foreign repository its own), and 'A repository is never failed for lacking a repository-level ledger, and a task is never complete while a requirement in its own ledger lacks evidence.'",
+        "limits[0]: rewritten to the two scopes of release 0.7.0 delta item 2.",
+        "evidence.detail: Core rule 3, Completion, AGENTS.md's Completion line and objective-integrity (release 0.7.0).",
+        "claims[0]-[3]: re-read and acked, quotes unchanged."
+      ],
+      "commands_run": ["knowledge hash AGENTS.md / Core/runtime.md Completion -> exit 0", "knowledge ack rule-requirement-ledger -> exit 0", "knowledge check -> no line names the card"],
+      "hints": []
+    },
+    "rule-research-write-scope": {
+      "outcome": "changed",
+      "changes": ["claims[2]: AGENTS.md no longer says it; re-pointed to Core/runtime.md > Startup step 1 ('research writes candidate packages only, never Stable.'). evidence.detail updated. behaviour review (AGENTS.md): nothing else named."],
+      "commands_run": ["knowledge ack rule-research-write-scope -> exit 0", "knowledge check -> no line names the card"],
+      "hints": []
+    },
+    "rule-run-preflight-yourself": {
+      "outcome": "changed",
+      "changes": [
+        "claims[0]-[3]: the bootstrap step quotes and the old doctor-first Startup quote are gone. Replaced by four Core/runtime.md > Startup step 2 quotes: run core preflight yourself; it runs doctor and objective-check, so do not run them again; do not ask the user to repeat setup when persistent checks pass; setup.ps1 only on setup_required, a reboot or new session needs no reinstall or login. claims[4] (rule 9) re-read and acked.",
+        "limits[0] removed: the recorded divergence between Core Startup and the bootstraps was settled by release 0.7.0 delta item 1 (issue-startup-steps-differ).",
+        "summary, do[0]: preflight runs doctor and the objective check itself; -NoProfile added; pwsh form written out whole, untested. do[3]: 'the bootstraps themselves do not mention consent' -> 'the Startup steps themselves do not mention consent' (true: Startup has no consent wording).",
+        "evidence.detail: source is Startup step 2 (0.7.0); run observations refreshed from the 2026-09-29 sandbox run."
+      ],
+      "commands_run": [
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <scratch copy>/tools/preflight.ps1 -Mode core -TargetRepo <throwaway repo> -> exit 0, failures=0 warnings=2, local-setup WARN, Next: 'From the repository root run: powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1 (optional: add -InstallCodex to install the Codex CLI inside WSL)'",
+        "same, after creating <sandbox home>/.claude -> exit 2: doctor FAIL (global-claude: missing <home>/.claude/CLAUDE.md), Next adds -GlobalPointers",
+        "pwsh form -> NOT RUN, pwsh not installed",
+        "knowledge ack -> exit 0; knowledge check -> no line names the card"
+      ],
+      "hints": []
+    }
+  },
+  "proposals": [
+    "Retire issue A-weakening-undefined (lead): release_0_7_0_delta item (6) and Core/runtime.md rule 10 now define it ('Updating an expected output for an intended behaviour change is not weakening a test when all three hold'). rule-unexpected-output-diff-is-regression (another slice) still cites it in limits as an open question and should be corrected first.",
+    "procedure-earned-green-startup (another slice): add rule-preflight-environment-before-paid-runs to related so the H7 pair is linked both ways.",
+    "Coverage: release_0_7_0_delta items (1), (2) and (6) are now cited by rule-load-only-routed-context / rule-platform-features-only-when-confirmed, rule-requirement-ledger (via Core Completion) and rule-never-weaken-checks; the lead decides whether that satisfies 'cover release_0_7_0_delta'."
+  ],
+  "disagreements": []
+}

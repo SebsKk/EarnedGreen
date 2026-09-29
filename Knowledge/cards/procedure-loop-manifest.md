@@ -19,7 +19,7 @@
 
 ## Limits
 - loop-checkpoint.ps1 writes the state file on start, progress, failure and complete; -Action status only prints the state (and exits 4 if a stop condition has tripped). It needs PowerShell: Windows PowerShell, or pwsh elsewhere.
-- It enforces budgets and the kill switch; it does not judge whether the work is right. complete requires -Evidence but is accepted in any state, even on a stopped loop (exit 0; the stop reason stays in the state file).
+- It enforces budgets and the kill switch; it does not judge whether the work is right (the loop-control module states that these controls bound cost, risk and authority and are not a correctness claim). complete requires -Evidence but is accepted in any state, even on a stopped loop (exit 0; the stop reason stays in the state file).
 - Set max_iterations, max_no_progress and max_seconds to positive numbers: a missing or zero value stops the loop on the first call. A missing or zero max_cost means no cost budget; failures stop the loop only when they exceed max_failures, the other budgets when they are reached.
 
 ## Evidence
@@ -38,6 +38,8 @@ mechanism: The rule it serves is Core/knowledge-modules/loop-control.md (Stable)
   - `Core/knowledge-modules/loop-control.md` > Loop Control: "Stop on completion, budget, no progress, repeated failure, required new authority or unsafe uncertainty."
 - A regression test pins exit 4 once a stop condition, here the kill switch, has tripped.
   - `awbp/tests/test_fix_report_only_tools.py` > test_loop_status: "check("status still reports a tripped kill switch (exit 4)","
+- Loop controls are not a correctness claim.
+  - `Core/knowledge-modules/loop-control.md` > Loop Control: "These controls bound cost, risk and authority; they are not a correctness claim."
 
 ## Related
 `rule-bound-automation`, `rule-keep-state-resumable`

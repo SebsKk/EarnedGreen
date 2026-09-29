@@ -12,23 +12,29 @@
 ## Do
 - Declare the expected output changes before comparing, then run the pre-change baseline and the changed code on the same inputs and diff the outputs.
 - Restore the behaviour behind every difference the declared changes do not cover.
-- If an uncovered difference is genuinely required by the task, say so to the owner instead of widening the declared expected changes yourself.
+- If an uncovered difference is genuinely required by the task, say so to the owner instead of widening the declared expected changes yourself; update the expected output only after the owner or requester approves, name the change in the report, and take the new value from an independent source (a spec, a reference implementation or recorded real output), never from the changed code's own output.
 
 ## Check
 - [judgement] Every output difference outside the declared expected changes was restored or reported to the owner, and the declared changes were not widened by the worker.
 
 ## Limits
 - The source states this for Earned Green's differential check, which runs the same command on the pre-change baseline and on the workspace.
-- Whether updating a snapshot or golden file for a required change counts as weakening a test is an open question for the owner (issue A-weakening-undefined).
+- Updating an expected output for an intended behaviour change is not weakening a test only when all three conditions of Core rule 10 hold: named in the report, approved by the owner or requester, new value from an independent source. The rule is a documented risk reduction, not a measured benefit (release_0_7_0_delta item 6).
 
 ## Evidence
-stable-rule: Differential check kind in the verification-loop module of the stable Core (release 0.6.8).
+stable-rule: Differential check kind in the verification-loop module, and Core runtime rule 10, of the stable Core (release 0.7.0, which defined when updating an expected output is not weakening a test).
 
 ## Sources
 - Differential check.
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "every output difference must be covered by the declared expected changes."
 - Unexpected diff inside the differential check.
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "An unexpected diff is a silent regression: restore the behavior or, if the change is genuinely required by the task, say so to the owner — never widen the expectations yourself."
+- An owner-approved update with the expected output from an independent source is not weakening.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "An update the owner approves, with the new expected output taken from an independent source, is not weakening (`Core/runtime.md` rule 10)."
+- Rule 10's three conditions for updating an expected output.
+  - `Core/runtime.md` > Stable Runtime Core: "Updating an expected output for an intended behaviour change is not weakening a test when all three hold: the change is named in the report, the owner or requester approved it, and the new expected value comes from an independent source (a spec, a reference implementation or recorded real output), never from the new code's own output."
+- The definition is a documented risk reduction, not a measured benefit.
+  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "Promoted under REQ-EVAL-003 as a documented risk reduction, not as a measured benefit"
 
 ## Related
 `rule-never-weaken-checks`, `finding-regression-guards-envelope`, `tool-oracle-cli-guards`

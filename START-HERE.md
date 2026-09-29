@@ -98,7 +98,7 @@ The reason must be at least eight words about this task. A shorter one exits 2.
 
 **Where the state lives.** If the task creates or changes state a user can see, `awbp task` asks
 where that state lives in production and who else can see it. Answer for the task already here
-(it writes only `.agentic/state.json`), or give `--state-lives-in` with the task text at the start:
+(it writes only `.agentic/state.json`, and refreshes the task's activity time in `task.lock`), or give `--state-lives-in` with the task text at the start:
 
 ```
 python -B <earned-green>/awbp/awbp.py task --state-lives-in "<where it lives, who can see it>"

@@ -1,0 +1,32 @@
+{
+  "card": "rule-never-weaken-checks",
+  "auditor": "fresh independent re-auditor (reaudit2), read-only",
+  "date": "2026-09-29",
+  "verdict": "fail",
+  "summary": "Claims 1 to 6 are verbatim at their locators, hashes match, and they support their text. Claim 7 (manifest release_0_7_0_delta) misstates its source: its text says 'the release that added the rule', but release 0.7.0 did not add rule 10 (the same delta says 'Core/runtime.md rule 10 forbade weakening tests without defining it'); it added the definition. Its text also widens the quote: the quote alone says the rule closes 'the second path' (quietly re-baselining a test to its own output) by naming the one legitimate route, not that it is 'the only way to change an expectation', and 'That is' leans on the previous claim. Fails C3 (quote alone does not carry the text), C7/C9 (inaccurate attribution). The rest of the card passes.",
+  "steps": {
+    "knowledge_check": "Only line naming the card: 'FAIL generated file out of date: Knowledge/cards/rule-never-weaken-checks.md; run build' (the lead's build step, same as every card this round; no broken, drift or WARN line).",
+    "section_hashes": "Core/runtime.md 'Stable Runtime Core' = 462bc59beb34b170; verification-loop.md 'Verification Loop' = 9fd4034614abe586; manifest release_0_7_0_delta = 10b35cfbc79dc144. All match the card.",
+    "commands": "The card states no commands (C4 not applicable).",
+    "numbers": "No numbers other than release 0.7.0 and rule 10, both correct (C5).",
+    "issues": "Knowledge/data/issues.json is {\"issues\": []}; the card cites no issue id and presents nothing as an open issue."
+  },
+  "claims": [
+    {"n": 1, "ok": true, "note": "Verbatim in rule 10 of Core/runtime.md under '# Stable Runtime Core'."},
+    {"n": 2, "ok": true, "note": "Verbatim in rule 10; text now says 'when', matching the source."},
+    {"n": 3, "ok": true, "note": "Verbatim in verification-loop.md intro; 'frozen suite may only grow' supported with the preceding frozen-suite sentence in the same section."},
+    {"n": 4, "ok": true, "note": "Verbatim in the differential bullet."},
+    {"n": 5, "ok": true, "note": "Verbatim in the differential bullet."},
+    {"n": 6, "ok": true, "note": "Verbatim in release_0_7_0_delta item (6)."},
+    {"n": 7, "ok": false, "note": "Quote verbatim in release_0_7_0_delta item (6), but the text 'the release that added the rule names it as the only way to change an expectation' is not what the source says: 0.7.0 added the definition to an existing rule 10, and the quote names the one legitimate route that closes the path of re-baselining a test to its own output, not every way of changing an expectation. 'That is' is a reference to another claim (C12).", "suggested_fix": "Text: 'Release 0.7.0 says the definition closes the path of quietly re-baselining a test to the agent's own output by naming the one legitimate route.' Quote (verbatim, same locator): 'without a definition an agent could either refuse a required change or quietly re-baseline a test to its own output, and the rule closes the second path by naming the one legitimate route'."}
+  ],
+  "fields": {
+    "summary": "ok once claim 7 is fixed: 'only when' rests on the manifest's 'one legitimate route'; it omits 'for an intended behaviour change', which is acceptable in a summary.",
+    "evidence": "ok: stable-rule; states the 0.7.0 extension and that no eval measured it, as the delta says.",
+    "do": "ok: item 3 matches rule 10's three conditions and the differential bullet ('never widen the expectations yourself').",
+    "check": "ok as a judgement check; 'every one the diff changes' reads as existing assertions, consistent with 'Add checks freely'.",
+    "limits": "ok: limit 1 matches the delta; limit 2 matches verification-loop.md (digest-frozen, add only, required change goes to the owner).",
+    "related": "ok: all four related cards are current; three link back. rule-no-completion-without-proof does not list this card in related (C11 asks both ways); minor, not the failing reason."
+  },
+  "checklist": {"C1": "pass", "C2": "pass", "C3": "fail (claim 7)", "C4": "n/a", "C5": "pass", "C6": "pass (portable, no commands)", "C7": "fail (claim 7 overstates)", "C8": "n/a (no code behaviour)", "C9": "fail (claim 7 credits 0.7.0 with adding rule 10)", "C10": "pass", "C11": "pass with the minor back-link note", "C12": "minor (claim 7 'That is')", "C13": "pass"}
+}

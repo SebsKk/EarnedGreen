@@ -1,0 +1,52 @@
+{
+  "fixer": "final-fixer3 (fresh)",
+  "date": "2026-09-29",
+  "verdict_fixed": "final-reaudit-D.json (problems and advisory notes) on rule-run-preflight-yourself, procedure-clone-to-ready-setup, tool-awbp-task, tool-execution-strategy",
+  "sandbox": "%TEMP%/egfix3 (system temp) with HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR under it; commands run from there; removed when done. setup.ps1 not run at all (no -LoginCodex). No -Approve, no build, no install-skill, no git.",
+  "commands_run": [
+    {"cmd": "python -B <eg>/awbp/awbp.py knowledge ack rule-run-preflight-yourself", "exit": 0},
+    {"cmd": "python -B <eg>/awbp/awbp.py knowledge ack procedure-clone-to-ready-setup", "exit": 0},
+    {"cmd": "python -B <eg>/awbp/awbp.py knowledge ack tool-awbp-task", "exit": 0},
+    {"cmd": "python -B <eg>/awbp/awbp.py knowledge ack tool-execution-strategy (twice, after a text tightening)", "exit": 0},
+    {"cmd": "python -B <eg>/awbp/awbp.py knowledge check (first run)", "exit": 1, "seen": "FAIL tool-awbp-task: check and limits allow at most 3 entries (the new issue sentence was a 4th limit); moved it into evidence.detail, which AUTHORING.md > Issues allows"},
+    {"cmd": "python -B <eg>/awbp/awbp.py knowledge check (final)", "exit": 1, "seen": "208 cards, 75 problems, all 'generated file out of date' or 'index.json was built for another release' (the lead's build step); no broken, drift or WARN line names any of the four cards"}
+  ],
+  "cards": {
+    "rule-run-preflight-yourself": {
+      "changes": [
+        "C3: claim 'core_ready is four rows; ...' split: text now 'The infrastructure gate row counts every check except wsl-isolation and knowledge-check.' (quote Setup/README.md line 48 unchanged), plus new claim 'core_ready is true exactly when none of four rows is FAIL.' quoting the whole line 43 ('What decides `core_ready` ... and no other row can be FAIL.'), longer than the verdict's suggested quote so 'it' is bound to core_ready inside the quote."
+      ],
+      "verified": "Setup/README.md > Clone-to-ready re-read; both quotes verbatim; ack re-hashed the new claim."
+    },
+    "procedure-clone-to-ready-setup": {
+      "changes": [
+        "Issues rule / C7 / C4: limits[2] from 'Even so, in three agent sandbox runs' replaced with the verdict's text, citing issue-setup-gate-platform-tools-intermittent (the renamed issue) instead of the old id, and ending 'when it fails only on awbp-tests, run it again.'",
+        "evidence.detail: added 'The final re-audit D's first plain setup run (after -InstallCodex -GlobalPointers, no -LoginCodex) exited 1 the same way; its immediate rerun exited 0, 16/16 (issue-setup-gate-platform-tools-intermittent).'"
+      ],
+      "verified": "Knowledge/data/issues.json issue-setup-gate-platform-tools-intermittent read: four failing runs (three -LoginCodex, one plain after -InstallCodex -GlobalPointers), each immediate plain rerun 16/16; the card's wording matches. No quote changed."
+    },
+    "tool-awbp-task": {
+      "changes": [
+        "Issues rule: evidence.detail now cites issue-state-lives-in-wording-0-7-0 with the side taken (the code: also refreshes task.lock). Put in evidence.detail, not limits, because knowledge check allows at most 3 limits.",
+        "C3 (a): 'The advisory Next list says to answer from the code, naming the files and lines read.' plus new claim 'The advisory Next list has a finish step, awbp task --finish.' quoting next_steps '{\"step\": \"finish\", \"label\": \"awbp task --finish\"'.",
+        "C3 (b): verdict text used for the ADVISORY_NO_GATE claim; added three claims so --finish and status are carried: task_verdicts 'gate = {\"verdict\": \"not applicable\", \"line\": ADVISORY_NO_GATE}', finish_task 'verdicts = task_verdicts(context)', cmd_status 'verdicts = task_verdicts(context) if previous else None'.",
+        "C3 (c): advisory pack claim text now 'An advisory pack holds task.lock, oracle-plan.json and execution-strategy.json, and no requirement ledger.'",
+        "Advisory: do[1] 'ends with' -> 'prints' 'Prepared WITHOUT a check suite'.",
+        "Advisory: second-task claim narrowed to its quote ('A second awbp task in the same folder touches nothing, exits 3 and prints a git worktree add.') plus new claim quoting '**One task per working copy.** `awbp task` writes `.agentic/task.lock`. While that task is LIVE, a'.",
+        "Advisory: 'Finish is the last step' -> 'Finish, task --finish, is step 6 of the normal workflow.'"
+      ],
+      "verified": "awbp/awbp.py next_steps, ADVISORY_NO_GATE, task_verdicts (line 1058 branch), finish_task and cmd_status (both call task_verdicts), advisory_pack docstring; START-HERE.md > 2. Start the task; Setup/quickstart.md > Normal workflow (6 steps). All quotes re-read and ack'd. No command changed, so no command rerun."
+    },
+    "tool-execution-strategy": {
+      "changes": [
+        "C3: claims[0] text now the 52% sentence its quote states; new claim 'A strategy is declared, not defaulted, with a reason of at least eight words about this task.' quoting release_0_6_4_delta 'NOT default-off and NOT default-on: DECLARED, ...'.",
+        "C3: benchmark claim text now 'Release 0.7.0 item (7): one design task, four arms, three trials each, one cheap base.'; new claim 'Item (7) of release 0.7.0 is the execution-strategy benchmark's first half.' quoting 'THE EXECUTION-STRATEGY BENCHMARK, FIRST HALF (#43)'.",
+        "Advisory: the --list/--declare claim split into four main claims: 'if args.list or not args.declare:', '        print(describe())', '        raise SystemExit(0)', '(args.out / \"execution-strategy.json\").write_text('."
+      ],
+      "verified": "Runtime/stable/manifest.json release_0_6_4_delta and release_0_7_0_delta read at the quoted sentences; awbp/execution_strategy.py main read whole. Quotes verbatim, ack'd."
+    }
+  },
+  "proposals_for_lead": [
+    "issue-setup-gate-platform-tools-intermittent says the gate's awbp-tests summary is 'kept in Evals/local/setup-status.json'. Setup/bootstrap/setup.ps1 writes only its own rows ($checks) there; the infrastructure-gate row message names failed check ids ('failed: awbp-tests'), not the gate check's summary, and the gate runs without -OutputPath, so the reason lands in the gate's report under the temp folder. The comment in tools/release-gate.ps1 ('and in setup-status.json, which keeps this summary') appears untrue. Not put on any card; please re-check and correct the issue text or setup.ps1."
+  ]
+}

@@ -10,7 +10,7 @@
 **Concerns:** research-governance | **Phases:** research
 
 ## Do
-- python <earned-green>/awbp/claims_ledger.py [--as-of YYYY-MM-DD]; reads only unless --output F is given; exit 1 on a structural problem, 0 otherwise (expired rechecks are warnings). Over MCP: eg_claims_ledger.
+- python -B <earned-green>/awbp/claims_ledger.py [--as-of YYYY-MM-DD]; reads only unless --output F is given; exit 1 on a structural problem, 0 otherwise (expired rechecks are warnings). Over MCP: eg_claims_ledger.
 
 ## Limits
 - Traceability bookkeeping; it does not check that a claim is true.
@@ -20,7 +20,7 @@
 mechanism: Research infrastructure; CAPABILITIES.md lists it under infrastructure, reached through the MCP tool eg_claims_ledger on request and listed only inside this checkout; nothing runs it automatically. The default map is Research/claims/claims-rules-map.json in the Earned Green checkout, found from the script's own location. Not measured.
 
 ## Tool
-- cli: python <earned-green>/awbp/claims_ledger.py [--map F] [--as-of D]
+- cli: python -B <earned-green>/awbp/claims_ledger.py [--map F] [--as-of D]
 - mcp_tool: eg_claims_ledger
 - platform: any
 - read_only: True

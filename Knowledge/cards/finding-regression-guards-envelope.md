@@ -12,7 +12,7 @@
 ## Do
 - Write a capture: a small program that runs the code over 10 to 30 documented inputs and prints one JSON object mapping each input to what the code observably did.
 - Before changing anything, run python -B <earned-green>/awbp/oracle_cli.py guards --tree <repo> --output guards.json --capture "{python}" capture.py; it captures twice and reports unstable or crashing inputs as findings instead of pinning them.
-- After the change, run python <earned-green>/awbp/oracle_cli.py evaluate --pins guards.json --tree <repo>; exit 1 means a pinned behaviour changed, an input errored or the capture failed: read the printed red and errors lists.
+- After the change, run python -B <earned-green>/awbp/oracle_cli.py evaluate --pins guards.json --tree <repo>; exit 1 means a pinned behaviour changed, an input errored or the capture failed: read the printed red and errors lists.
 - Classify every red pin as a regression to fix or an intended change to confirm with the owner.
 
 ## Check

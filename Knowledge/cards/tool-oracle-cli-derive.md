@@ -10,7 +10,7 @@
 **Concerns:** no-ground-truth, regression-risk, wide-rework | **Phases:** plan, verify
 
 ## Do
-- python -B <earned-green>/awbp/oracle_cli.py derive --repo <repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <ref> --output pins.json --capture "{python}" <abs-path>/capture.py (--valid-ref repeats; --capture goes last; ~1 rather than ^, which cmd.exe treats as an escape; {python} quoted: unquoted, Windows PowerShell reads it as a script block and passes -encodedCommand arguments in its place, so the capture cannot start).
+- python -B <earned-green>/awbp/oracle_cli.py derive --repo <repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <ref> --output pins.json --capture "{python}" <abs-path>/capture.py (--valid-ref repeats; --capture goes last; ~1 rather than ^, which cmd.exe treats as an escape; keep the python placeholder in double quotes: unquoted, Windows PowerShell reads it as a script block and passes -encodedCommand arguments in its place, so the capture cannot start).
 - Give a --valid-ref (a different but correct implementation of the same behaviour) whenever history has one; without it the pins carry a warning that nothing filtered incidental formatting.
 - For a wide change add --relational; dimensions with no countable observable stay unverified and belong in the coverage manifest as named gaps.
 - Read the printed summary (admitted, relational_admitted, rejected_format_pinning, driver_errors) before using the pins.
@@ -27,7 +27,7 @@
 mechanism: Release 0.6.0: on narrow behavioural changes diff-derived predicates were near-perfect oracles (9/9 defective solutions red, the reference and a valid variant green, zero model calls); the valid-variant filter removed 40 of 70 candidates as format-pinning on first use. Release 0.6.1 added --relational (kinds the reference gained must be present; per-kind count direction) for wide changes. Release 0.6.2: a loop forcing a frozen suite of derived relational predicates (30 on vextrum-era-v3-gen4) beat well-configured vanilla on vextrum-era-v3-gen4 (88.7 vs 33.3) and portal-insights-era-v1 (71.3 vs 43.0), 0 to 100, 3 valid trials per arm, about 2.5x token cost on the first; vextrum-dataflow-era-v1 was untestable as hard. Easy tasks saturate (hermes-etl all 100), so the lift is claimed only for hard tasks. Those results are for predicates plus a forcing loop, not for derive alone. Run on 2026-09-28 from Windows PowerShell 5.1: an unquoted {python} reached the command as -encodedCommand <base64> (with -inputFormat xml -outputFormat text appended to the line) and derive exited 1 with FileNotFoundError; quoted, it ran.
 
 ## Tool
-- cli: python <earned-green>/awbp/oracle_cli.py derive --repo R --before-ref A --after-ref B [--valid-ref V]... [--relational] --output F --capture CMD...
+- cli: python -B <earned-green>/awbp/oracle_cli.py derive --repo R --before-ref A --after-ref B [--valid-ref V]... [--relational] --output F --capture CMD...
 - mcp_tool: None
 - platform: any
 - read_only: False

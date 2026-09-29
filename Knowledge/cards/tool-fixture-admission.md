@@ -10,7 +10,7 @@
 **Concerns:** evaluation-validity, broken-instrument | **Phases:** research, verify
 
 ## Do
-- python <earned-green>/awbp/fixture_admission.py --fixture <dir> [--output F]; exit 0 only on PASS.
+- python -B <earned-green>/awbp/fixture_admission.py --fixture <dir> [--output F]; exit 0 only on PASS. Without --output the record is written to evidence/fixture-admission-<id>.json in the Earned Green checkout.
 
 ## Check
 - [mechanical] An admission record with verdict PASS exists for the fixture before any paid call.
@@ -22,7 +22,7 @@
 mechanism: Created after a campaign spent 6 paid calls on a fixture with ambiguous task text and a grader that collapsed on the first exception. BENCHMARKS.md records that CodeScaleBench reached the same layer independently, and narrows the convergence: their implemented gate is two checks (empty answer scores 0, gold scores above 0). CAPABILITIES.md: nothing calls it.
 
 ## Tool
-- cli: python <earned-green>/awbp/fixture_admission.py --fixture DIR [--output F]
+- cli: python -B <earned-green>/awbp/fixture_admission.py --fixture DIR [--output F]
 - mcp_tool: None
 - platform: any
 - read_only: False

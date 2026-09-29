@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "CONTRIBUTING.md, the maintainers' guide added in the 2026-09-28 org-readiness round (The owner's rules, Run everything, Adding a test, Single sources of truth, After a doc or code edit, Changing Stable), read against awbp/tests/run_all.py (exit 0 only when every row is PASS or SKIP; the knowledge check and tracked-files rows) and awbp/knowledge.py (check sorts broken data before drift; build refuses broken data only). AGENTS.md, a Stable file, states that research writes candidate packages only. CONTRIBUTING.md itself is not on the Stable list it gives. Not measured."
+    "detail": "CONTRIBUTING.md, the maintainers' guide added in the 2026-09-28 org-readiness round (The owner's rules, Run everything, Adding a test, Single sources of truth, After a doc or code edit, Changing Stable), read against awbp/tests/run_all.py (exit 0 only when every row is PASS or SKIP; the knowledge check and tracked-files rows) and awbp/knowledge.py (check sorts broken data before drift; build refuses broken data only). Core/runtime.md > Startup, a Stable file, states that research writes candidate packages only, never Stable. CONTRIBUTING.md itself is not on the Stable list it gives. Not measured."
   },
   "tier": "reference",
   "scope": "earned-green-internal",
@@ -26,7 +26,7 @@
     "Run every suite from the checkout root with python -B awbp/tests/run_all.py (exit 0 only when every row is PASS or SKIP; --only <pattern> narrows it). It adds a knowledge check row and a tracked-files row that stays red until the owner commits new files (--no-tracked leaves it out). A new suite is awbp/tests/test_<area>_<what>.py: hermetic (AWBP_ANCHOR_DIR pointed at a temporary folder whenever it starts a harness task), ending with the line N passed, M failed.",
     "Change a shared list or table only where CONTRIBUTING.md's Single sources of truth table says it lives (the risk phrases in awbp/risk-signals.json, the exit codes in EXIT_CODES in awbp/awbp.py, the provenance ladder in coverage_manifest.PROVENANCE_RANK, the runnable command in eg_paths.cli_command, the MCP tools in mcp_server.TOOLS and mcp_capabilities.SPECS, the cards in Knowledge/data); the tests it names fail when a copy drifts.",
     "After a doc or code edit run, from the checkout root, python -B awbp/awbp.py knowledge check. Fix each BROKEN card first (a quote gone from its locator, a missing source or field) by correcting its quote or locator; for DRIFT re-read the changed section and run python -B awbp/awbp.py knowledge ack <card-id> only if the card still holds, otherwise rewrite it; give a whole-file code claim (WARN) a def, class, assignment or function locator. Then python -B awbp/awbp.py knowledge build, and python -B awbp/awbp.py knowledge install-skill to refresh the installed skill.",
-    "Change Stable (Runtime, Core, Router, Models, Research/sources, AGENTS.md, CLAUDE.md and the two BOOTSTRAP.md files) only through a candidate package under Research/candidate-packages and powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> (on macOS and Linux, pwsh -NoProfile -File in place of powershell -NoProfile -ExecutionPolicy Bypass -File): commit the working tree first, preview with -CheckReleaseGate (it runs the promotion release gate, writes nothing and exits 3); add -Approve -ApprovedBy <name> only with the owner's approval, then run knowledge build and re-sync the cards that cite what changed (rule-research-promotion)."
+    "Change Stable (Runtime, Core, Router, Models, Research/sources, AGENTS.md, CLAUDE.md and the two BOOTSTRAP.md files) only through a candidate package under Research/candidate-packages and powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> (on macOS and Linux, pwsh -NoProfile -File in place of powershell -NoProfile -ExecutionPolicy Bypass -File): commit the working tree first, preview with -CheckReleaseGate (it runs tools/release-gate.ps1 -Mode promotion, writes the gate's report to the temp folder and nothing into the checkout, and exits 3 when the gate passes; when the gate fails it stops with an error naming each failing check instead of exiting 3); add -Approve -ApprovedBy <name> only with the owner's approval, then run knowledge build and re-sync the cards that cite what changed (rule-research-promotion)."
   ],
   "check": [
     {
@@ -189,13 +189,40 @@
       "section_hash": "0b60e1c1fc8bc5b7"
     },
     {
-      "text": "The promotion preview writes nothing and exits 3.",
+      "text": "The -CheckReleaseGate preview runs the promotion gate and exits 3; a failing gate stops it with each failing check named.",
       "source": {
         "path": "CONTRIBUTING.md",
         "locator": "Changing Stable",
-        "quote": "writes nothing and exits 3; a failing gate stops it with each failing check named. Without"
+        "quote": "writes nothing into the checkout and exits 3; a failing gate stops it naming each failing check. Without"
       },
-      "section_hash": "f642e9ef27493838"
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "In the preview the gate's report path comes from Get-EGReportPath.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$gateReportPath = Get-EGReportPath 'promotion-release-gate-preview'"
+      },
+      "section_hash": "92af6597e4234acb"
+    },
+    {
+      "text": "That report path is in the temp folder.",
+      "source": {
+        "path": "tools/_python.ps1",
+        "locator": "Get-EGReportPath",
+        "quote": "$folder = Join-Path ([IO.Path]::GetTempPath()) 'earned-green-reports'"
+      },
+      "section_hash": "3bb8600256cee986"
+    },
+    {
+      "text": "A failing gate throws an error naming each failing check and refusing promotion.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "throw \"release-gate.ps1 -Mode promotion failed ($($gate.checks_failed) blocking check(s): $($failedRows -join '; ')); refusing promotion.$hint Report: $gateReportPath\""
+      },
+      "section_hash": "92af6597e4234acb"
     },
     {
       "text": "After a promotion, rebuild the knowledge index and re-sync the cards.",
@@ -204,7 +231,7 @@
         "locator": "Changing Stable",
         "quote": "5. After a promotion, rebuild the knowledge index (`knowledge build`), because it records the"
       },
-      "section_hash": "f642e9ef27493838"
+      "section_hash": "b6e78f08aa35c370"
     },
     {
       "text": "pwsh on macOS and Linux.",
@@ -216,13 +243,13 @@
       "section_hash": "cd6167840ac0da5b"
     },
     {
-      "text": "Research writes candidate packages only and never edits Stable.",
+      "text": "Research writes candidate packages only, never Stable.",
       "source": {
-        "path": "AGENTS.md",
-        "locator": "Agentic Work - Stable Entry Point",
-        "quote": "Research writes candidate packages only and never edits Stable directly."
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "research writes candidate packages only, never Stable."
       },
-      "section_hash": "4dbb72949d996b68"
+      "section_hash": "ddf8812172bfddba"
     }
   ],
   "related": [

@@ -2,11 +2,11 @@
   "id": "rule-verdicts-need-evidence",
   "type": "rule",
   "title": "Use PASS, FAIL, BLOCKED or NOT_APPLICABLE, each backed by evidence",
-  "summary": "Give each requirement or check one of four verdicts, PASS, FAIL, BLOCKED or NOT_APPLICABLE; a PASS needs evidence and a NOT_APPLICABLE needs a stated reason.",
+  "summary": "Give each requirement or check one of four verdicts, PASS, FAIL, BLOCKED or NOT_APPLICABLE; a PASS needs evidence and a NOT_APPLICABLE needs a stated reason (in a ledger file it is the status value not_applicable).",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
-    "detail": "Core runtime rule 10 and the verification-evidence and objective-integrity modules of the stable Core (release 0.6.8); the three files spell the last verdict three ways."
+    "detail": "Core runtime rule 10 and the verification-evidence and objective-integrity modules of the stable Core (release 0.7.0, which made rule 10 spell the last verdict NOT_APPLICABLE as verification-evidence.md does; objective-integrity.md keeps not_applicable because it describes the ledger value). tools/objective-check.ps1 rejects an objective requirement with status not_applicable and empty notes, and awbp/pre_submit_gate.py (_requirement_row) rejects an evidence row with status not_applicable and an empty reason."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -28,16 +28,18 @@
       "kind": "mechanical"
     }
   ],
-  "limits": [],
+  "limits": [
+    "The reason is checked mechanically only in the ledgers those two tools read (the repository objective, and a harness task's evidence rows); in any other report it is a rule, not an enforced check."
+  ],
   "claims": [
     {
       "text": "Core rule 10.",
       "source": {
         "path": "Core/runtime.md",
         "locator": "Stable Runtime Core",
-        "quote": "Use PASS, FAIL, BLOCKED or NOT APPLICABLE with evidence."
+        "quote": "Use PASS, FAIL, BLOCKED or NOT_APPLICABLE with evidence."
       },
-      "section_hash": "da41d2e66492f9ad"
+      "section_hash": "462bc59beb34b170"
     },
     {
       "text": "PASS requires evidence.",
@@ -46,7 +48,7 @@
         "locator": "Verification and Evidence",
         "quote": "Verdicts are `PASS`, `FAIL`, `BLOCKED` or `NOT_APPLICABLE`. `PASS` requires evidence."
       },
-      "section_hash": "10913ff6f967f835"
+      "section_hash": "8bbfcaa2024ce603"
     },
     {
       "text": "Not applicable needs a reason.",
@@ -55,7 +57,16 @@
         "locator": "Objective Integrity Gate",
         "quote": "`not_applicable` requires a reason."
       },
-      "section_hash": "af28e04d0157c3c9"
+      "section_hash": "068ccf8fddb0d380"
+    },
+    {
+      "text": "In a ledger file NOT_APPLICABLE is the status not_applicable, and it needs a reason that two tools enforce.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-evidence.md",
+        "locator": "Verification and Evidence",
+        "quote": "In a ledger file the same verdict is the status value `not_applicable`, and it requires a reason: `tools/objective-check.ps1` rejects an objective requirement with that status and empty `notes`, and the pre-submit gate (`awbp/pre_submit_gate.py`) rejects a requirement's evidence row with that status and an empty `reason`."
+      },
+      "section_hash": "8bbfcaa2024ce603"
     }
   ],
   "related": [

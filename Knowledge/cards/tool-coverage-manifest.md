@@ -12,7 +12,7 @@
 ## Do
 - List each requirement as {id, statement}: the statement is what the report prints, and bare ids tell the reader something is uncovered but not what. List each check as {id, covers: [requirement ids], provenance}.
 - Provenance: diff-derived, data, repo-tests (rank 4); host, relation, acceptance, finding (3); spec (2); authored, council (1); reviewed-unverified (0). Only rank 3 and above counts as independent, and reviewed-unverified never moves a requirement into the verified column.
-- Run python <earned-green>/awbp/coverage_manifest.py --dimensions dims.json --checks checks.json (files hold {dimensions:[...]} and {checks:[...]}; --output F also writes the manifest); exit 1 flags a check claiming an undeclared requirement, and a duplicate requirement id, an id-less check or an unknown provenance stops it with an error (duplicate check ids are not detected). MCP: eg_coverage_manifest.
+- Run python -B <earned-green>/awbp/coverage_manifest.py --dimensions dims.json --checks checks.json (files hold {dimensions:[...]} and {checks:[...]}; --output F also writes the manifest); exit 1 flags a check claiming an undeclared requirement, and a duplicate requirement id, an id-less check or an unknown provenance stops it with an error (duplicate check ids are not detected). MCP: eg_coverage_manifest.
 - Put the NOT MECHANICALLY COVERED block first in the report, by name, before any green result.
 
 ## Check
@@ -28,7 +28,7 @@
 mechanism: In the pre-submit gate since release 0.6.0, where the report itself only informs. Release 0.6.3 set the provenance ranks and the independence floor above spec, and made the report open with the gap after an idea-tracker build where a correctly rejected predicate left its dimension in the unverified column, nobody read it because the summary opened with green, and the owner found that defect by eye. Since a 2026-09-28 owner decision the gate takes the manifest's verified list as proof of each requirement and fails on a requirement nothing proves. CAPABILITIES.md: a reporting change with no correctness claim; no A/B test.
 
 ## Tool
-- cli: python <earned-green>/awbp/coverage_manifest.py --dimensions F --checks F
+- cli: python -B <earned-green>/awbp/coverage_manifest.py --dimensions F --checks F
 - mcp_tool: eg_coverage_manifest
 - platform: any
 - read_only: True

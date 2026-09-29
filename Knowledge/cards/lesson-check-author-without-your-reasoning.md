@@ -10,7 +10,7 @@
 **Concerns:** self-grading, misjudging-checks | **Phases:** plan, verify
 
 ## Do
-- Give the check author the requirements and the pre-change state, not your plan or reasoning; in Earned Green, python <earned-green>/awbp/awbp.py author (after init and task) writes that brief for a fresh subagent.
+- Give the check author the requirements and the pre-change state, not your plan or reasoning; in Earned Green, python -B <earned-green>/awbp/awbp.py author (after init and task) writes that brief for a fresh subagent.
 - Do not count a clean-context author's checks as independent evidence on their own; keep the repository's own tests and any checks derived from history or data alongside them.
 
 ## Check

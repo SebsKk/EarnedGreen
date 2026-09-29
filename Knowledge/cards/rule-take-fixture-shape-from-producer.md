@@ -33,4 +33,4 @@ stable-rule: Stable Core (release 0.6.8): the verification-evidence and database
   - `Setup/evidence-and-external-corroboration.md` > 2. Tests that agree with themselves prove nothing: "came out of it is *take the shape from the producer and run it for real*."
 
 ## Related
-`rule-independent-evaluation-fixtures`, `lesson-test-double-invents-failures`
+`rule-independent-evaluation-fixtures`

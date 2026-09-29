@@ -118,6 +118,28 @@ def main() -> int:
               and not (empty / ".agentic" / "state.json").exists(),
               f"exit {none_here.returncode}: {(none_here.stdout + none_here.stderr)[-300:]}")
 
+        # A task the pre-submit gate finished (a PASS on a non-empty change, written after the last awbp activity)
+        # is not live either: answering for it must not revive it (found by the card round 5 re-audit, 2026-09-29:
+        # only task --finish was refused, and the answer's activity stamp made the task live again).
+        gate = ws / ".agentic" / "pre-submit-result.json"
+        gate.write_text(json.dumps({"verdict": "PASS", "completion_allowed": True,
+                                    "change": {"empty": False, "substantive_hunks": 1}}), encoding="utf-8")
+        future = __import__("time").time() + 5
+        os.utime(gate, (future, future))
+        lock_gate = read(ws / ".agentic" / "task.lock")
+        for extra in ((), ("--strategy", "solo", "--reason", REASON)):
+            done = awbp(ws, "task", "--state-lives-in", "after the gate", *extra)
+            check(f"a task the gate finished is not answered for (exit 2){' (with --strategy)' if extra else ''}, "
+                  "and it stays finished",
+                  done.returncode == 2 and read(ws / ".agentic" / "state.json").get("state_lives_in") == "none"
+                  and read(ws / ".agentic" / "task.lock") == lock_gate,
+                  f"exit {done.returncode}: {(done.stdout + done.stderr)[-300:]}")
+        strategy_only = awbp(ws, "task", "--strategy", "solo", "--reason", REASON)
+        check("--strategy alone does not declare for a task the gate finished (exit 2), the lock unchanged",
+              strategy_only.returncode == 2 and read(ws / ".agentic" / "task.lock") == lock_gate,
+              f"exit {strategy_only.returncode}: {(strategy_only.stdout + strategy_only.stderr)[-300:]}")
+        gate.unlink()
+
         finished = awbp(ws, "task", "--finish")
         after_finish = awbp(ws, "task", "--state-lives-in", "somewhere else")
         check("a finished task is not answered for (exit 2), state.json unchanged",

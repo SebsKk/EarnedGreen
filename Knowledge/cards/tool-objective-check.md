@@ -10,7 +10,7 @@
 **Concerns:** false-completion | **Phases:** verify, report
 
 ## Do
-- powershell -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 [-ObjectivePath <objective file>] [-AllowIncomplete] [-Json] (pwsh -File on macOS, Linux and WSL); without -ObjectivePath it checks the objective Runtime/stable/manifest.json names, resolved against the Earned Green checkout, from any working directory. Over MCP, eg_objective_check checks the active objective named by the stable manifest.
+- powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 [-ObjectivePath <objective file>] [-AllowIncomplete] [-Json] (pwsh -File on macOS, Linux and WSL); without -ObjectivePath it checks the objective Runtime/stable/manifest.json names, resolved against the Earned Green checkout, from any working directory. Over MCP, eg_objective_check checks the active objective named by the stable manifest.
 
 ## Check
 - [mechanical] objective-check run without -AllowIncomplete exits 0; or it exits 1 (never 2) and every requirement it reports open (OPEN lines, or the incomplete list with -Json) is named as not done in the final report.
@@ -19,17 +19,17 @@
 - It checks the ledger's form, not whether the evidence is true; needs PowerShell (tested under Windows PowerShell; no pwsh run on macOS or Linux is recorded).
 
 ## Evidence
-mechanism: AGENTS.md step 6. Read-only; exit 2 on structural errors, 1 when requirements are open (0 with -AllowIncomplete), 0 on pass. Open requirements print as OPEN lines, or under incomplete with -Json. Since 2026-09-28 the default objective is the one the stable manifest names, resolved against the checkout rather than the working directory. Not measured.
+mechanism: Core/runtime.md > Completion: the repository-level objective ledger applies only where a repository has one, here the objective the manifest names, and every task still keeps its own requirement ledger. Preflight runs objective-check itself (Startup step 2). Read-only; exit 2 on structural errors, 1 when requirements are open (0 with -AllowIncomplete), 0 on pass. Open requirements print as OPEN lines, or under incomplete with -Json. Since 2026-09-28 the default objective is the one the stable manifest names, resolved against the checkout rather than the working directory. Not measured.
 
 ## Tool
-- cli: powershell -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 [-ObjectivePath F] [-AllowIncomplete] [-Json]
+- cli: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 [-ObjectivePath F] [-AllowIncomplete] [-Json]
 - mcp_tool: eg_objective_check
 - platform: windows
 - read_only: True
 
 ## Sources
-- objective-check prevents false completion.
-  - `AGENTS.md` > Agentic Work - Stable Entry Point: "6. Use `tools/doctor.ps1` to diagnose setup and `tools/objective-check.ps1` to prevent false completion."
+- objective-check checks the repository-level objective ledger, which here is the objective the stable manifest names.
+  - `Core/runtime.md` > Completion: "A repository-level objective ledger applies only where a repository has one: here, the objective the manifest names (checked by `tools/objective-check.ps1`)"
 - Run from another directory, the default reads the objective the stable manifest names.
   - `awbp/tests/test_org_platform_tools.py` > test_paths: "objective-check from another directory reads the manifest's objective"
 

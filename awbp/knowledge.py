@@ -361,6 +361,12 @@ def validate_card(card: dict, concern_ids: set, card_ids: set, repo: Path) -> li
     return broken + drift
 
 
+# The largest a card may be, as JSON characters. A card over what one MCP answer holds (mcp_server.RESPONSE_CAP,
+# 36,000 across a tool result) is never delivered: eg_get_cards lists it in `omitted` on every call. Two thirds of
+# the cap leaves room for the answer's envelope; the largest card today is about 16,000.
+CARD_MAX_CHARS = 24_000
+
+
 def validate_card_parts(card: dict, concern_ids: set, card_ids: set,
                         repo: Path) -> tuple[list[str], list[str], list[str]]:
     """(broken, drift, warnings) for one card. Drift is a claim whose quote is still at its
@@ -370,6 +376,10 @@ def validate_card_parts(card: dict, concern_ids: set, card_ids: set,
     warnings: list[str] = []
     e = []
     cid = card.get("id", "?")
+    size = len(json.dumps({k: v for k, v in card.items() if k != "_file"}, ensure_ascii=False))
+    if size > CARD_MAX_CHARS:
+        e.append(f"card is {size} characters, over {CARD_MAX_CHARS}: the MCP server could never return it in one "
+                 "answer, so split it into cards that each carry one idea")
     for k in card:
         if k != "_file" and k not in CARD_FIELDS:
             e.append(f"unknown field {k!r}")

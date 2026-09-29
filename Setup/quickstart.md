@@ -1,18 +1,47 @@
-# Agentic Work - One-Page Quickstart
+# Earned Green - One-Page Quickstart
 
 ## Start anywhere
 
-Fresh Claude and Codex sessions load the promoted manifest from `AgenticWorkBestPractices/Runtime/stable/manifest.json`. Global and repository pointers contain only a small bootstrap; long contracts and research candidates are not loaded automatically.
+There is one onboarding path. An agent reads [`START-HERE.md`](../START-HERE.md) and follows it:
+the human only says *"Read START-HERE.md and use it."* A person reads the same steps in the
+[README](../README.md), section "Use it on your own repository". To give Claude Code or Codex the
+read-only tools and the `earned-green` skill, follow the README section "Use it from Claude Code
+or Codex (MCP)".
 
 ## Normal workflow
 
-1. **Diagnose once:** `powershell -ExecutionPolicy Bypass -File tools/agentic.ps1 doctor -TargetRepo <repo>`
-2. **Install safely:** `powershell -ExecutionPolicy Bypass -File tools/agentic.ps1 init -TargetRepo <repo>` — idempotent managed block; existing repo rules remain.
-3. **Route the task:** `powershell -ExecutionPolicy Bypass -File tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>"`
-4. **Work from the Context Pack:** minimal Core plus selected task/risk modules.
-5. **Prove completion:** run the objective checker and record relevant test/runtime evidence.
+The steps START-HERE.md explains, each run from the repository you work in. `<earned-green>` is the
+absolute path of the Earned Green clone; write `python3` where that is the name of Python 3.11 or
+newer.
 
-The route includes a capability profile. Resolve it with `agentic.ps1 model-recommend` only when useful. The result is scoped to the task/session, respects explicit user choice, and never silently changes the user's default model. Actual model and effort belong in evidence.
+1. **Once per repository:** `python -B <earned-green>/awbp/awbp.py init`
+2. **Start the task:** `python -B <earned-green>/awbp/awbp.py task "<task>"`, then read
+   `.agentic/agent_prompt_appendix.txt`.
+3. **Implement, then check until GREEN:** `python -B <earned-green>/awbp/awbp.py check`
+4. **Prove the green was earned:** `python -B <earned-green>/awbp/awbp.py probe`
+5. **Run the pre-submit gate:** `powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1`
+   on Windows, `bash .agentic/run-pre-submit.sh` on macOS, Linux and WSL.
+6. **Finish:** `python -B <earned-green>/awbp/awbp.py task --finish`
+
+The task pack names the models its capability profiles resolve to (`model_selection` in
+`.agentic/enforcement.json`). That is advice: automatic model switching stays off until a
+comparison shows it helps (`Models/README.md`), and nothing switches a model for you. Actual model
+and effort belong in evidence.
+
+## Guidance pointers for fresh sessions (PowerShell, optional)
+
+A pointer block in a repository's `AGENTS.md` and `CLAUDE.md` (and, with
+`setup.ps1 -GlobalPointers`, in the global files) makes fresh Claude and Codex sessions read the promoted
+manifest at `<earned-green>/Runtime/stable/manifest.json`, then `Core/runtime.md` and the platform
+bootstrap. The block is small; long contracts and research candidates are not loaded
+automatically. This is not a second way to run the harness above. On macOS and Linux these scripts
+need PowerShell 7 (`pwsh` in place of `powershell`); no run there is recorded yet.
+
+- **Diagnose:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>`
+- **Install the pointer block:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo>`
+  (idempotent; the repository's existing rules remain).
+- **Route a task to a Context Pack:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>"`
+  (written to `<repo>/.agentic/context-pack.json`).
 
 ## Weekly research
 

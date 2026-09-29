@@ -1,0 +1,66 @@
+{
+  "id": "lesson-running-a-suite-is-not-a-read",
+  "type": "lesson",
+  "title": "Running another project's test suite can modify its files",
+  "summary": "Running another project's test suite is not read-only: on an unfamiliar repository the baseline run triggered code generation that rewrote four tracked files without notice, so diff the working tree across every run and name each file it touched.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.6, one open-source repository (213 MB, 4,925 commits). Earned Green's init now compares git status --porcelain before and after the baseline run and names each file whose status line is new, stating that it did not write them."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "you run a test suite, build or generator in a repository you do not own",
+  "concerns": [
+    "observability",
+    "irreversible-action",
+    "environment-setup"
+  ],
+  "phases": [
+    "orient",
+    "verify"
+  ],
+  "do": [
+    "Take a content fingerprint (path and hash of every file, git-ignored files included) before and after running a suite, build or generator; git status alone is not enough.",
+    "Name every file the run changed in the report and say which step changed it."
+  ],
+  "check": [
+    {
+      "text": "A content fingerprint (path and hash of every file, ignored files included) taken before the run matches one taken after it, or every difference is listed.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One repository; the lesson is the check, not a frequency estimate.",
+    "git status alone misses further edits to files that were already modified and any git-ignored output; Earned Green's init compares git status lines before and after the baseline run, so it has the same gap, reports nothing outside a git repository, and records nothing when the runner is missing or the run times out."
+  ],
+  "claims": [
+    {
+      "text": "The suite rewrote tracked files.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_6_delta",
+        "quote": "(6) RUNNING SOMEBODY'S SUITE IS NOT A READ. The baseline run triggered a code-generation step that rewrote four tracked files, and nothing said so."
+      },
+      "section_hash": "8e2ba383d13ff7f3"
+    },
+    {
+      "text": "init now diffs the tree.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_6_delta",
+        "quote": "`init` now diffs the working tree across the run and names every file the suite touched, stating plainly that awbp did not write them."
+      },
+      "section_hash": "8e2ba383d13ff7f3"
+    }
+  ],
+  "related": [
+    "lesson-execute-instructions-on-unseen-repo",
+    "lesson-evidence-write-once"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-running-suite-is-not-a-read"
+  ],
+  "tool": null
+}

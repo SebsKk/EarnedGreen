@@ -1,0 +1,91 @@
+{
+  "id": "lesson-trace-the-whole-chain",
+  "type": "lesson",
+  "title": "Every stage of a pipeline existing does not mean the chain is connected",
+  "summary": "Trace a configured pipeline end to end with a real input: Earned Green's task to mode to profile to model chain had every stage built and enforced, yet nothing ever resolved a profile to a model until one missing function call was added.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.4: adaptive_router chose the profiles, prepare_context wrote them into the pack, pre_submit_gate enforced their presence, and nothing resolved a profile to a model. Resolution now fails soft and loud: an expired catalogue or unsatisfiable profile disables automation and records why instead of guessing a model name. Since 2026-09-28 (owner decision #41) the resolved models are advice in any case: automation_allowed is false unless a caller opts in, Claude slots name a family alias, and an expired catalogue yields the tier name, never an old version. Release 0.6.9, a second case of the same shape: six Core modules existed but one of the two routers could never select them, because its catalogue had no entry for them; on the live catalogues 0 of 22 realistic tasks that need these modules loaded them, and after the catalogue entries were added 22 of 22 positive probes did."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "you build or change a multi-stage pipeline where each stage is tested on its own",
+  "concerns": [
+    "false-completion",
+    "change-impact"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Run one real input through every stage and check the final output uses what the first stage decided.",
+    "Make each hand-off fail loudly, with the reason recorded, when the next stage has nothing to consume."
+  ],
+  "check": [
+    {
+      "text": "An end-to-end test asserts that the final stage's output reflects the first stage's decision.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Two incidents from one programme (release 0.6.4 and release 0.6.9)."
+  ],
+  "claims": [
+    {
+      "text": "The missing link.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_4_delta",
+        "quote": "The chain task -> mode -> profile -> model existed in full: adaptive_router chose the profiles, prepare_context wrote them into the pack, pre_submit_gate enforced their presence, and NOTHING ever resolved a profile to a model. One function call."
+      },
+      "section_hash": "cc98851016b67a59"
+    },
+    {
+      "text": "Soft and loud failure.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_4_delta",
+        "quote": "failure is soft and loud: an expired catalogue or an unsatisfiable profile disables automation and records why instead of guessing a model name"
+      },
+      "section_hash": "cc98851016b67a59"
+    },
+    {
+      "text": "Six modules existed but one router could never select them.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_9_delta",
+        "quote": "six Core modules existed but one of the two routers could never select them"
+      },
+      "section_hash": "c70365cc526327f1"
+    },
+    {
+      "text": "Before the fix no task that needed them loaded them; after it every positive probe did.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_9_delta",
+        "quote": "22 of 22 positive probes load their module (0 of 22 on the live catalogs)"
+      },
+      "section_hash": "c70365cc526327f1"
+    },
+    {
+      "text": "Since 2026-09-28 the resolved models are advice: automation is off unless a caller opts in.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "resolve_models",
+        "quote": "ADVICE, NOT AUTOMATION (owner decision #41, 2026-09-28). Models/README.md"
+      },
+      "section_hash": "acb7c1491b0d4a55"
+    }
+  ],
+  "related": [
+    "lesson-empty-result-is-not-a-pass",
+    "procedure-model-decision-order"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-chain-missing-one-link",
+    "mechanism-model-resolution-soft-loud-failure"
+  ],
+  "tool": null
+}

@@ -49,6 +49,16 @@ DRIVER = HERE / "diff_oracle_driver.mjs"
 
 NODE_TIMEOUT = 120
 
+# The capture driver this CLI was written against is not shipped in this repo.
+# Said plainly, with what does work, instead of a node MODULE_NOT_FOUND trace.
+DRIVER_MISSING = (
+    f"diff_oracle.py's capture driver {DRIVER.name} is not present next to it ({DRIVER}), "
+    "so capture() and this command line cannot run here. "
+    "The library entry points work without it: derive(before, after, valid_variants), "
+    "derive_relational(before, after, valid_variants) and evaluate(predicates, streams), "
+    "over streams captured by your own command. Use awbp/oracle_cli.py, which drives them."
+)
+
 
 # --- generic projections over an emitted stream (list of strings) -----------------
 
@@ -180,6 +190,8 @@ def build_corpus() -> dict[str, Any]:
 # --- capture ----------------------------------------------------------------------
 
 def capture(workspace: Path, corpus_file: Path, module_rel: str = "src/editionPdf.js") -> dict[str, Any]:
+    if not DRIVER.exists():
+        raise RuntimeError(DRIVER_MISSING)
     completed = subprocess.run(
         ["node", str(DRIVER), str(corpus_file), module_rel],
         cwd=workspace, capture_output=True, text=True, encoding="utf-8",
@@ -411,6 +423,9 @@ def main() -> None:
     parser.add_argument("--corpus", type=Path, help="corpus JSON; default: the built-in generator")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if not DRIVER.exists():
+        print(DRIVER_MISSING, file=sys.stderr)
+        raise SystemExit(2)
 
     corpus_file = args.corpus
     if corpus_file is None:

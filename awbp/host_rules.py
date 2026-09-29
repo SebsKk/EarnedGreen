@@ -29,8 +29,15 @@ import argparse
 import json
 import re
 import sys
+sys.dont_write_bytecode = True   # entry points write no __pycache__ into the checkout, with or without -B
 from dataclasses import dataclass, field
 from pathlib import Path
+
+# One definition of "this is a test file" (harness_checks.TEST_FILE, which
+# oracle_plan's host detector uses too), and one ownership rule (oracle_plan's
+# own_source and contained), so the two tools cannot disagree about what counts
+# as the repository's own host file.
+from oracle_plan import TEST_FILE, contained, own_source
 
 # Files that carry house rules, by convention rather than by guess. Kept in sync
 # with the `host` detector in oracle_plan.py, which reports that they exist; this
@@ -38,11 +45,6 @@ from pathlib import Path
 DISCOVERY = ("**/tokens*.json", "**/theme*.js", "**/theme*.json", "**/*brandBook*",
              "**/*brand-book*", "**/design-system*", "**/tailwind.config.*",
              "**/*.tokens.*", "**/CONVENTIONS.md", "**/STYLEGUIDE.md")
-
-EXCLUDED_PARTS = {"node_modules", ".git", "dist", "build", "__pycache__", ".venv",
-                  "venv", "site-packages", ".next", "coverage", "vendor",
-                  "runs", "artifacts", "returned-workspace", "rollback"}
-
 
 @dataclass
 class Rules:
@@ -103,11 +105,6 @@ def js_literal(source: str, name: str) -> str:
                 return source[start:i + 1]
         i += 1
     raise ValueError(f"unterminated literal for {name}")
-
-
-def js_fields(block: str, key: str) -> list[str]:
-    """Every `key: "value"` in a literal block, in source order."""
-    return re.findall(rf"{re.escape(key)}\s*:\s*[\"'`]([^\"'`]*)[\"'`]", block)
 
 
 # ── extractors ────────────────────────────────────────────────────────────────
@@ -204,24 +201,34 @@ def extract(path: Path) -> Rules:
     return rules
 
 
-def _own(repo: Path, path: Path) -> bool:
-    try:
-        parts = path.relative_to(repo).parts
-    except ValueError:
-        return False
-    return not any(part in EXCLUDED_PARTS for part in parts)
-
-
 def discover(repo: Path, limit: int = 12) -> list[Path]:
-    """Host files this repo actually has, deduplicated, own source only."""
+    """Host files this repo actually has, deduplicated, own source only.
+
+    Test files are skipped with the same matcher oracle_plan's host detector uses:
+    a test exercises the values rather than stating them, and **/theme*.js used to
+    offer e2e/theme-toggle.spec.js as a repository's design conventions."""
     found: list[Path] = []
     for pattern in DISCOVERY:
         for hit in repo.glob(pattern):
-            if hit.is_file() and _own(repo, hit) and hit not in found:
+            if TEST_FILE.match(hit.name):
+                continue
+            # glob() follows directory junctions on Windows, so a lexical check is
+            # not enough to keep discovery inside the repo: `contained` resolves.
+            if hit.is_file() and own_source(repo, hit) and contained(repo, hit) and hit not in found:
                 found.append(hit)
                 if len(found) >= limit:
                     return found
     return found
+
+
+def oracle_plan_command(repo: Path) -> str:
+    """The runnable oracle_plan command line for `repo`."""
+    argv = [sys.executable, "-B", str(Path(__file__).resolve().parent / "oracle_plan.py"), "--repo", str(repo)]
+    try:
+        import eg_paths
+        return eg_paths.join_command(argv)
+    except (ImportError, AttributeError):
+        return " ".join(argv)
 
 
 def main() -> None:
@@ -240,7 +247,8 @@ def main() -> None:
     if args.discover and not args.file:
         hits = discover(args.repo.resolve())
         if not hits:
-            print("no host files found. This repo's strongest oracle is not 'host'.")
+            print("no host files found. This repo's strongest oracle is not 'host'. To see what it "
+                  f"does have: {oracle_plan_command(args.repo.resolve())}  (over MCP: eg_oracle_plan)")
             raise SystemExit(1)
         print(f"HOST FILES ({len(hits)}) — extract, do not transcribe\n")
         for hit in hits:

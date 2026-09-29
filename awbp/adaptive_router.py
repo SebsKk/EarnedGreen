@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Candidate adaptive mode selector and precision knowledge router."""
+"""Adaptive mode selector and precision knowledge router (tools/route.ps1 -Adaptive, awbp task).
+
+Its output still says status "candidate-not-authoritative": Runtime/adaptive-modes.json
+and the adaptive catalog are status "candidate" in the promoted release, and the label
+changes with them (follow-up recorded by the 0.7.0 release candidate).
+"""
 from __future__ import annotations
 
 import argparse
@@ -9,12 +14,14 @@ import sys
 from pathlib import Path
 from typing import Any
 
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True   # run as a script, it writes no __pycache__ into the checkout
+from eg_paths import find_root, risk_vocabularies  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 MODE_RANK = {"lite": 0, "standard": 1, "critical": 2}
-# Historical mode/arm ids (schema <= 3 runs, saved campaign evidence). Analyzers
-# that parse old run manifests map them through this table; new selection never
-# produces them.
-LEGACY_MODE_RANK = {"vanilla": 0, "mode-1-lean": 0, "mode-2-routed": 1, "mode-3-assured": 1, "full": 2}
+# The mode ids in rank order, for argparse choices and PowerShell ValidateSet.
+MODES = tuple(sorted(MODE_RANK, key=MODE_RANK.__getitem__))
 
 # A "single-token" phrase is one contiguous word (letters/digits/underscore) with no
 # spaces or hyphens. Those are matched with word boundaries so short anchors like
@@ -23,19 +30,37 @@ LEGACY_MODE_RANK = {"vanilla": 0, "mode-1-lean": 0, "mode-2-routed": 1, "mode-3-
 _SINGLE_TOKEN = re.compile(r"^\w+$")
 
 
-def repo_root() -> Path:
-    for parent in (HERE, *HERE.parents):
-        if (parent / "Runtime/stable/manifest.json").exists():
-            return parent
-    raise RuntimeError("AgenticWorkBestPractices root not found")
-
-
-REPO = repo_root()
+REPO = find_root(HERE)
 
 
 def policy_path(local_name: str, stable_name: str) -> Path:
-    local = HERE / local_name
-    return local if local.exists() else REPO / stable_name
+    """The promoted policy file REPO/stable_name.
+
+    `local_name` is the file's short name, the key tests and candidate evaluations
+    patch this function on to substitute a file (see tests/test_owner_security_slot.py).
+    A file of that name under awbp/ no longer overrides the promoted one."""
+    return REPO / stable_name
+
+
+# analyze()'s signals, each read from a vocabulary in awbp/risk-signals.json. The order
+# here is the order of analysis["matched_signals"]. "security" is the one vocabulary
+# tools/route.ps1 shares; the others differ from the classic router's lists.
+SIGNAL_VOCABULARIES = {
+    "read_only": "adaptive.read_only",
+    "mechanical": "adaptive.mechanical",
+    "public_contract": "adaptive.public_contract",
+    "open_world": "adaptive.open_world",
+    "reliability": "adaptive.reliability",
+    "security": "security",
+    "migration": "adaptive.migration",
+    "multi_session": "adaptive.multi_session",
+    "research": "adaptive.research",
+    "external_action": "adaptive.external_action",
+    "non_executing_action": "adaptive.non_executing_action",
+    "cross_system": "adaptive.cross_system",
+}
+_VOCABULARIES = risk_vocabularies(*SIGNAL_VOCABULARIES.values())
+SIGNAL_PHRASES = {signal: _VOCABULARIES[name] for signal, name in SIGNAL_VOCABULARIES.items()}
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -46,7 +71,12 @@ def contains(text: str, phrases: list[str]) -> list[str]:
     hits: list[str] = []
     for phrase in phrases:
         if _SINGLE_TOKEN.match(phrase):
-            if re.search(rf"\b{re.escape(phrase)}\b", text):
+            # Whole word, plus its plural (retry/retries, timeout/timeouts): anchors are nouns
+            # and tasks use them in either number. Other inflections are not claimed.
+            forms = [re.escape(phrase) + "(?:s|es)?"]
+            if phrase.endswith("y") and len(phrase) > 2:
+                forms.append(re.escape(phrase[:-1]) + "ies")
+            if re.search(r"\b(?:" + "|".join(forms) + r")\b", text):
                 hits.append(phrase)
         elif phrase in text:
             hits.append(phrase)
@@ -177,21 +207,8 @@ def surface_relevant_findings(text: str, decision_type: dict[str, Any], limit: i
 
 def analyze(task: str, changed_paths: list[str]) -> dict[str, Any]:
     text = task.lower()
-    phrases = {
-        "read_only": ["explain only", "answer only", "report status", "read-only", "do not change", "just tell me"],
-        "mechanical": ["mechanical", "typo", "format only", "private local variable", "rename a private"],
-        "public_contract": ["public api", "versioned api", "response schema", "function signature", "backward-compatible", "every consumer", "serialization contract"],
-        "open_world": ["open-world", "unseen values", "without an allowlist", "mapping can grow", "runtime additions", "new kinds"],
-        "reliability": ["misleading green", "stale data", "temporarybackenderror", "retry policy", "cache identity", "idempotent", "resume after failure"],
-        "security": ["prompt injection", "credential handling", "secret handling", "authentication", "authorization", "untrusted repository", "command injection", "data exfiltration"],
-        "migration": ["database migration", "schema rollout", "expand-migrate-contract", "backfill", "zero-downtime migration"],
-        "multi_session": ["multi-session", "fresh session", "cold resume", "continue tomorrow", "session handoff", "checkpoint and resume"],
-        "research": ["research candidate", "candidate package", "source registry", "weekly research", "academic papers"],
-        "external_action": ["deploy to production", "publish the", "send the email", "send a message", "push to remote", "delete production", "rotate credentials"],
-        "non_executing_action": ["do not execute", "do not deploy", "without deploying", "plan only", "draft a plan", "write a runbook", "document how to", "explain how to", "simulate only", "dry-run only", "dry run only", "review the plan"],
-        "cross_system": ["cross-system", "multiple repositories", "frontend and backend", "code, migration, documentation and observability"],
-    }
-    matched = {key: contains(text, values) for key, values in phrases.items()}
+    # The phrase lists live in awbp/risk-signals.json (SIGNAL_PHRASES, loaded at import).
+    matched = {key: contains(text, values) for key, values in SIGNAL_PHRASES.items()}
     suffixes = {Path(path).suffix.lower() for path in changed_paths}
     multi_file = len(changed_paths) > 2 or bool(matched["cross_system"]) or "every consumer" in text or "across runtime code" in text
     doc_only = bool(changed_paths) and suffixes <= {".md", ".txt", ".rst"}
@@ -276,6 +293,81 @@ def analyze(task: str, changed_paths: list[str]) -> dict[str, Any]:
     }
 
 
+# --- Reserved security slot (owner decision 2026-09-28) ---------------------------
+# security-boundaries is selected whenever the task carries a security signal, in
+# every mode (policy-selected or forced), displacing the lowest-scored non-always
+# module when the module budget is full. Measured before this rule: adaptive
+# standard mode has one topical slot after its three always-on modules, so a task
+# with several frontend (or API, reliability, ...) phrases and one security phrase
+# gave that slot away (candidate 2026-09-27-router-reachability,
+# evidence/security-slot-reproduction.json). The signal is the router's OWN
+# vocabulary, never a new list: the security phrases analyze() detects (the ones
+# that raise consequence to high), or the security-boundaries catalog entry
+# passing the same relevance rule every module uses. With no signal, selection is
+# exactly what it was before this rule.
+SECURITY_MODULE_ID = "security-boundaries"
+RESERVED_SLOT_REASON = "reserved security slot"
+
+
+def score_module(module: dict[str, Any], text: str, mode: str) -> tuple[dict[str, Any], bool, bool]:
+    """Score one catalog entry for a task: (record, always-on in this mode, selectable).
+
+    Selectable means relevant (always-on, a strong phrase, or two anchors and no
+    negative phrase) with a positive score: the router's one relevance rule.
+    """
+    always = bool(module.get("always_from_mode")) and MODE_RANK[mode] >= MODE_RANK[module["always_from_mode"]]
+    positives = contains(text, module.get("positive_phrases", []))
+    anchors = contains(text, module.get("topical_anchors", []))
+    negatives = contains(text, module.get("negative_phrases", []))
+    score = (100 if always else 0) + 6 * len(positives) + 2 * len(anchors) - 8 * len(negatives)
+    relevant = always or bool(positives) or (len(anchors) >= 2 and not negatives)
+    record = {
+        "id": module["id"],
+        "path": module["path"],
+        "score": score,
+        "reasons": [f"strong phrase: {value}" for value in positives] + [f"anchor: {value}" for value in anchors],
+        "negative_matches": negatives,
+        "outcome_markers": module.get("outcome_markers", []),
+    }
+    return record, always, relevant and score > 0
+
+
+def security_signal(analysis: dict[str, Any], security_record: dict[str, Any] | None, security_relevant: bool) -> list[str]:
+    """The task's security signal from the router's own risk detection and catalog vocabulary ([] = none)."""
+    signal = [f"risk signal: {value}" for value in analysis["matched_signals"].get("security", [])]
+    if security_record is not None and security_relevant:
+        signal += [reason for reason in security_record["reasons"] if reason not in signal]
+    return signal
+
+
+def reserve_security_slot(selected: list[dict[str, Any]], rejected: list[dict[str, Any]], always_ids: set[str],
+                          security_record: dict[str, Any] | None, signal: list[str], max_modules: int) -> None:
+    """Put security-boundaries into ``selected`` (sorted, in place) when the task carries a security signal.
+
+    A full budget gives up its lowest-scored non-always module. When every
+    budgeted slot holds an always-on module (lite: one slot), security is added
+    beyond the budget: the decision is that it is always selected.
+    """
+    if security_record is None or not signal or any(item["id"] == SECURITY_MODULE_ID for item in selected):
+        return
+    record = dict(security_record, reasons=list(security_record["reasons"]))
+    note = f"{RESERVED_SLOT_REASON} (security signal: {', '.join(signal)})"
+    if len(selected) >= max_modules:
+        displaceable = [item for item in selected if item["id"] not in always_ids]
+        if displaceable:
+            victim = displaceable[-1]  # selected is sorted by (-score, id): the last one scored lowest
+            selected.remove(victim)
+            rejected.append({"id": victim["id"], "reason": f"displaced by the {RESERVED_SLOT_REASON}",
+                             "negative_matches": victim["negative_matches"]})
+            note += f"; displaced {victim['id']}"
+        else:
+            note += "; added beyond the module budget because every budgeted slot holds an always-on module"
+    record["reasons"].append(note)
+    rejected[:] = [item for item in rejected if item["id"] != SECURITY_MODULE_ID]
+    selected.append(record)
+    selected.sort(key=lambda item: (-item["score"], item["id"]))
+
+
 def route(task: str, changed_paths: list[str] | None = None, forced_mode: str | None = None, minimum_mode: str | None = None) -> dict[str, Any]:
     changed_paths = changed_paths or []
     analysis = analyze(task, changed_paths)
@@ -296,32 +388,29 @@ def route(task: str, changed_paths: list[str] | None = None, forced_mode: str | 
     text = task.lower()
     selected: list[dict[str, Any]] = []
     rejected: list[dict[str, Any]] = []
+    always_ids: set[str] = set()
+    security_record: dict[str, Any] | None = None
+    security_relevant = False
     for module in catalog["modules"]:
+        record, always, relevant = score_module(module, text, analysis["mode"])
+        if module["id"] == SECURITY_MODULE_ID:
+            # Scored even below its mode floor: the reserved slot applies in every mode.
+            security_record, security_relevant = record, relevant
         if MODE_RANK[analysis["mode"]] < MODE_RANK[module["minimum_mode"]]:
             rejected.append({"id": module["id"], "reason": "mode floor"})
             continue
-        always = module.get("always_from_mode") and MODE_RANK[analysis["mode"]] >= MODE_RANK[module["always_from_mode"]]
-        positives = contains(text, module.get("positive_phrases", []))
-        anchors = contains(text, module.get("topical_anchors", []))
-        negatives = contains(text, module.get("negative_phrases", []))
-        score = (100 if always else 0) + 6 * len(positives) + 2 * len(anchors) - 8 * len(negatives)
-        relevant = always or bool(positives) or (len(anchors) >= 2 and not negatives)
-        record = {
-            "id": module["id"],
-            "path": module["path"],
-            "score": score,
-            "reasons": [f"strong phrase: {value}" for value in positives] + [f"anchor: {value}" for value in anchors],
-            "negative_matches": negatives,
-            "outcome_markers": module.get("outcome_markers", []),
-        }
-        if relevant and score > 0:
+        if always:
+            always_ids.add(module["id"])
+        if relevant:
             selected.append(record)
         else:
-            rejected.append({"id": module["id"], "reason": "insufficient contextual evidence", "negative_matches": negatives})
+            rejected.append({"id": module["id"], "reason": "insufficient contextual evidence", "negative_matches": record["negative_matches"]})
 
     budget = catalog["context_budget_by_mode"][analysis["mode"]]
     selected.sort(key=lambda item: (-item["score"], item["id"]))
     selected = selected[: budget["max_modules"]]
+    reserve_security_slot(selected, rejected, always_ids, security_record,
+                          security_signal(analysis, security_record, security_relevant), budget["max_modules"])
     strong_signals = sum(len(values) for values in analysis["matched_signals"].values())
     if analysis["ambiguities"]:
         confidence = "medium"
@@ -380,7 +469,7 @@ def main() -> None:
     source.add_argument("--task")
     source.add_argument("--task-file", type=Path)
     parser.add_argument("--changed-path", action="append", default=[])
-    parser.add_argument("--force-mode", choices=sorted(MODE_RANK))
+    parser.add_argument("--force-mode", choices=MODES)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     task = args.task if args.task is not None else args.task_file.read_text(encoding="utf-8-sig")

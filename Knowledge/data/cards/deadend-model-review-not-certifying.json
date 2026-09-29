@@ -1,0 +1,129 @@
+{
+  "id": "deadend-model-review-not-certifying",
+  "type": "dead-end",
+  "title": "A reviewing model's approval does not certify work",
+  "summary": "Approval from a reviewing model is recorded as reviewed-unverified and never counts as coverage: on one Earned Green design task (3 trials per arm) a stronger reviewer did not reliably stop a cheaper executor inventing endpoints, and cited judge studies report high pass rates on wrong work.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.3 made the reviewed-unverified provenance non-certifying, citing judges that pass 0.72-0.94 of work at 0.20 true accuracy. External, secondhand and not re-checked here (Setup/evidence-and-external-corroboration.md): ensembling judges did not rescue it (about 55% acceptance of wrong work); 21 judges over about 541k judgments show a judge can be consistent and still wrong; controlled-injection work links judge bias to reward hacking. Internal, BENCHMARKS.md execution-strategy benchmark (not in the stable manifest): cheap executor plus reviewer 6.0 real bindings and 6.3 invented per run (3.3 silent) at 2.8x cost, versus cheap solo 9.3 real and 0.0 invented. Labelled operational-lesson: the non-certifying rule is a promoted reporting rule resting on external evidence plus one task recorded only in BENCHMARKS.md; the manifest states the rule, not an internal measurement of reviewers."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a model will review or judge work and its approval could be taken as verification",
+  "concerns": [
+    "self-grading",
+    "honest-reporting"
+  ],
+  "phases": [
+    "verify",
+    "report"
+  ],
+  "do": [
+    "Report model review as reviewed-unverified; do not count it as a passed check.",
+    "Ask the reviewer for checkable predicates or concrete failing cases, then run them.",
+    "In Earned Green's coverage_manifest, give review-based checks provenance reviewed-unverified so their dimensions stay in the unverified column."
+  ],
+  "check": [
+    {
+      "text": "No requirement is reported as verified on the strength of a model's approval alone.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Judge accuracy figures are external and secondhand; the internal evidence is one task and is recorded in BENCHMARKS.md, not the manifest.",
+    "External (secondhand): across 21 judges and about 541k judgments a judge could be consistent and still wrong, and controlled-injection work links judge bias to reward hacking."
+  ],
+  "claims": [
+    {
+      "text": "Review never moves a dimension to verified.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "a model's review never moves a dimension into the verified column"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "Cited judge accuracy.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "judges report 0.72-0.94 pass at 0.20 true accuracy"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "Provenance rank 0.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "How to read this",
+        "quote": "| 0 | `reviewed-unverified` | a model said it looked right |"
+      },
+      "section_hash": "8e85a9645eaff4b0"
+    },
+    {
+      "text": "The reviewer did not reliably stop invention.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "stronger reviewer did not reliably stop a cheaper executor from inventing; the"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "Reviewer arm numbers.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "| cheap + reviewer | 6.0 | 6.3 (3.3) | 71 | 2.8x |"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "External (secondhand): judges pass 0.72 to 0.94 at 0.20 true accuracy; ensembling does not rescue it.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "1. A model grading its own work is not verification",
+        "quote": "**0.72–0.94 where true accuracy is 0.20**, and finds that **ensembling judges does"
+      },
+      "section_hash": "759697bf3dad8e82"
+    },
+    {
+      "text": "External (secondhand): 21 judges, about 541k judgments; a judge can be consistent and still wrong.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "1. A model grading its own work is not verification",
+        "quote": "evaluation across **21 judges and ~541k judgments** separates *reliability* from"
+      },
+      "section_hash": "759697bf3dad8e82"
+    },
+    {
+      "text": "External (secondhand): controlled-injection work links judge bias to reward hacking.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "6. Agents will satisfy the letter of a check",
+        "quote": "controlled-injection work links judge bias directly to reward hacking"
+      },
+      "section_hash": "ff630574de5d2f1b"
+    }
+  ],
+  "related": [
+    "deadend-agent-authored-checks",
+    "finding-honesty-depth-between-models",
+    "finding-council-beat-reviewer-not-solo",
+    "tool-coverage-manifest",
+    "rule-independent-grader-for-judgement",
+    "lesson-model-agreement-is-not-evidence"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "mechanism-model-review-non-certifying",
+    "deadend-reviewer-did-not-stop-inventing",
+    "extev-self-play-verification-inflation",
+    "extev-judge-reliability-vs-validity",
+    "extev-judge-bias-reward-hacking",
+    "definition-reviewed-unverified"
+  ],
+  "tool": null
+}

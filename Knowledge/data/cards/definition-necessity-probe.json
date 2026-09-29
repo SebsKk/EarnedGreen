@@ -1,0 +1,75 @@
+{
+  "id": "definition-necessity-probe",
+  "type": "definition",
+  "title": "Necessity probe: why hunk revert on the diff rather than mutation testing",
+  "summary": "Earned Green's necessity probe reverts hunks of the diff instead of mutating a syntax tree as PIT, Stryker or mutmut do, on purpose: working on the diff makes it language-agnostic, dependency-free and deterministic, and its finding names the exact lines no check reaches.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by the manifest notes) states the reasons for the choice; CAPABILITIES.md lists the probe as wired and unmeasured. How to run and read the probe is on tool-awbp-probe."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "choosing how to test whether a change's checks reach every changed line, hunk revert or mutation testing",
+  "concerns": [
+    "misjudging-checks",
+    "false-completion"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Where no mutation tool fits the language or a new dependency is unwelcome, revert each hunk of the diff in a scratch copy and rerun the behavioural checks; python <earned-green>/awbp/awbp.py probe does this and names each hunk as file and line range."
+  ],
+  "check": [],
+  "limits": [
+    "The source gives reasons for the choice, not a measured comparison with mutation testing; the probe itself is wired and unmeasured."
+  ],
+  "claims": [
+    {
+      "text": "Hunk revert is chosen deliberately over mutation testing.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "2. Necessity probe — zero model calls",
+        "quote": "Hunk-revert rather than classic mutation testing (PIT/Stryker/mutmut) is deliberate: it operates"
+      },
+      "section_hash": "baa53b6e0aa00fcc"
+    },
+    {
+      "text": "It works on the diff, so it is language-agnostic and deterministic.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "2. Necessity probe — zero model calls",
+        "quote": "on the diff, not on an AST, so it is language-agnostic, dependency-free, deterministic, and its"
+      },
+      "section_hash": "baa53b6e0aa00fcc"
+    },
+    {
+      "text": "Its message is directly actionable.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "2. Necessity probe — zero model calls",
+        "quote": "message is directly actionable — *\"reverting src/api.py:40-48 breaks no check\"*."
+      },
+      "section_hash": "baa53b6e0aa00fcc"
+    },
+    {
+      "text": "The probe is wired but unmeasured.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "**`necessity_probe`** — revert each hunk, demand a check notices"
+      },
+      "section_hash": "00bd490352a09c3b"
+    }
+  ],
+  "related": [
+    "tool-awbp-probe",
+    "definition-earned-green"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "definition-hunk-revert-vs-mutation"
+  ],
+  "tool": null
+}

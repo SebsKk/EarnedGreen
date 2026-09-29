@@ -1,0 +1,169 @@
+{
+  "id": "rule-load-only-routed-context",
+  "type": "rule",
+  "title": "Earned Green: load task detail through the router, not by preloading",
+  "summary": "Under Earned Green's Core, keep the always-on context to the manifest, runtime core and platform bootstrap, and load task modules only through the context pack tools/route.ps1 selects; the long operating contracts, Shared/ and the research corpus are reference only.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core/runtime.md preamble and Startup section, AGENTS.md and CLAUDE.md (release 0.6.9). Release 0.6.9 fixed router reachability without changing module text: the classic router gained entries for four Core modules and the adaptive router for two, and both routers keep a slot for security-boundaries whenever a task carries a security signal."
+  },
+  "tier": "supporting",
+  "scope": "earned-green-internal",
+  "applies_when": "starting substantive work in Earned Green or in a repository that loads its Core",
+  "concerns": [
+    "environment-setup",
+    "cost-control"
+  ],
+  "phases": [
+    "orient"
+  ],
+  "do": [
+    "Create a context pack with powershell -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task \"<task text>\" -Repo <repo> (pwsh -File in place of powershell -ExecutionPolicy Bypass -File on macOS, Linux and WSL) and read the modules it selects; it writes <repo>/.agentic/context-pack.json in the target repository, and -NoWrite only prints.",
+    "Then follow the repository's own commands and conventions.",
+    "Leave the long Claude or Codex operating contracts, Shared/ and the research corpus unread unless a routed module points to them; they are reference material, not always-on rules."
+  ],
+  "check": [
+    {
+      "text": "Beyond the context pack and the Core modules the router cannot reach, no reference material was loaded by default.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Since release 0.6.9 the classic router can select objective-integrity, reliability-contract, verification-loop and risk-discovery, and the adaptive router workstream-logging and frontend-runtime; the adaptive catalogue still has no risk-discovery entry and neither catalogue lists Core/policies/instruction-precedence.md, so that policy is read directly when instructions conflict.",
+    "The new classic entries fire on phrases such as 'acceptance criteria', 'retry policy', 'check suite' or 'pre-mortem', not on bare words like requirement, loop or check; a task that needs one of those modules without such a phrase can still miss it, and the Core file is then read directly."
+  ],
+  "claims": [
+    {
+      "text": "Runtime preamble.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "Load task-specific detail through the Agentic Knowledge Router; do not preload the knowledge base."
+      },
+      "section_hash": "da41d2e66492f9ad"
+    },
+    {
+      "text": "Startup section.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "Load the resulting Context Pack, then follow the repository's own commands and conventions."
+      },
+      "section_hash": "7d83227c8cbfa3b6"
+    },
+    {
+      "text": "AGENTS.md.",
+      "source": {
+        "path": "AGENTS.md",
+        "locator": "Agentic Work - Stable Entry Point",
+        "quote": "Do not preload the research corpus or the long platform contracts."
+      },
+      "section_hash": "4dbb72949d996b68"
+    },
+    {
+      "text": "CLAUDE.md.",
+      "source": {
+        "path": "CLAUDE.md",
+        "locator": "",
+        "quote": "Load task-specific detail through the Router; do not load the long operating contract by default."
+      },
+      "section_hash": "13e6b3290d1875b0"
+    },
+    {
+      "text": "Operating contracts and Shared/ are reference material.",
+      "source": {
+        "path": "AGENTS.md",
+        "locator": "Agentic Work - Stable Entry Point",
+        "quote": "The large `OPERATING_CONTRACT.md` files and `Shared/` are historical/reference material until individual modules are evaluated and promoted."
+      },
+      "section_hash": "4dbb72949d996b68"
+    },
+    {
+      "text": "The Claude contract is not always-on law.",
+      "source": {
+        "path": "Claude/BOOTSTRAP.md",
+        "locator": "Claude Stable Bootstrap",
+        "quote": "The long `Claude/OPERATING_CONTRACT.md` is reference material, not always-on law."
+      },
+      "section_hash": "d8404e52240ecf97"
+    },
+    {
+      "text": "The Codex contract is not always-on law.",
+      "source": {
+        "path": "Codex/BOOTSTRAP.md",
+        "locator": "Codex Stable Bootstrap",
+        "quote": "The long `Codex/OPERATING_CONTRACT.md` is reference material, not always-on law."
+      },
+      "section_hash": "4ea2fa746f1d29ff"
+    },
+    {
+      "text": "Before release 0.6.9 each router had Core modules it could never select.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_9_delta",
+        "quote": "Router/catalog/modules.json (the classic tools/route.ps1 path) had no entry for objective-integrity, reliability-contract, verification-loop or risk-discovery; Router/catalog/adaptive-modules.json (tools/route.ps1 -Adaptive) had none for workstream-logging or frontend-runtime"
+      },
+      "section_hash": "c70365cc526327f1"
+    },
+    {
+      "text": "The classic catalogue adds four entries with phrase-level triggers.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_9_delta",
+        "quote": "(1) modules.json adds four entries with phrase level triggers"
+      },
+      "section_hash": "c70365cc526327f1"
+    },
+    {
+      "text": "Bare words were left out of the triggers on purpose.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_9_delta",
+        "quote": "Bare words such as requirement, cache, loop or check were left out on purpose because they match unrelated work."
+      },
+      "section_hash": "c70365cc526327f1"
+    },
+    {
+      "text": "The adaptive catalogue adds two entries.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_9_delta",
+        "quote": "(2) adaptive-modules.json adds two entries at minimum mode standard."
+      },
+      "section_hash": "c70365cc526327f1"
+    },
+    {
+      "text": "Both routers reserve a slot for security-boundaries when a task carries a security signal.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_9_delta",
+        "quote": "awbp/adaptive_router.py and tools/route.ps1 now always select security-boundaries when the task carries a security signal, in every adaptive mode (policy selected or forced) and in the classic router, displacing the lowest scored non-always module when the module budget or the classic character limit is full; with no security signal nothing changes."
+      },
+      "section_hash": "c70365cc526327f1"
+    },
+    {
+      "text": "The routed pack is written into the target repository.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
+        "quote": "(written to `<repo>/.agentic/context-pack.json`)."
+      },
+      "section_hash": "567acf9dc66d393c"
+    }
+  ],
+  "related": [
+    "procedure-earned-green-startup",
+    "tool-route-context-pack"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-load-detail-via-router",
+    "rule-agents-no-preload-corpus",
+    "rule-claude-load-via-router-not-contract",
+    "definition-operating-contracts-reference-only",
+    "definition-claude-contract-not-law",
+    "definition-codex-contract-not-law"
+  ],
+  "tool": null
+}

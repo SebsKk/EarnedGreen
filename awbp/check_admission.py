@@ -27,6 +27,7 @@ import argparse
 import json
 import re
 import sys
+sys.dont_write_bytecode = True   # entry points write no __pycache__ into the checkout, with or without -B
 from pathlib import Path
 from typing import Any
 

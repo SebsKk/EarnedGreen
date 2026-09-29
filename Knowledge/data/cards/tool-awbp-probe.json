@@ -1,0 +1,103 @@
+{
+  "id": "tool-awbp-probe",
+  "type": "tool",
+  "title": "Revert each hunk to test whether a green was earned",
+  "summary": "After the suite is green, run awbp probe: it reverts each substantive hunk of your change in a temporary copy and re-runs the acceptance, differential and property checks; a hunk whose revert breaks none of them is unnecessary or untested code, and the verdict is NOT EARNED.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Release 0.5.0 (Setup/earned-green.md); release 0.6.6 made it refuse an empty diff (NOTHING TO PROBE) instead of reporting EARNED; 2026-09-27 fixes made EARNED need at least one necessary hunk, named a partial probe, and added CANNOT PROBE for a suite with no behavioural check; the 2026-09-28 org-readiness round counts hunks in test files as check additions (so a covering repository test reaches EARNED), prints counts and hunk ids with EARNED and NOT EARNED, and says NOTHING TO PROBE whenever no hunk is substantive. Unmeasured as a correctness mechanism (CAPABILITIES.md asks whether it changes what ships or only what gets reported)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a frozen suite has gone green and the work is about to be reported done",
+  "concerns": [
+    "false-completion",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "python <earned-green>/awbp/awbp.py probe [--max-hunks N] (needs the snapshot taken by awbp.py task).",
+    "NOT EARNED names each uncovered hunk and its lines: delete it, or cover it with a test in a new file the repository's test command finds (when init recorded the tests green, the frozen public-tests check runs it) or a check frozen with author and admit; then rerun check and probe.",
+    "NOTHING TO PROBE, INCONCLUSIVE and CANNOT PROBE are not passes: NOTHING TO PROBE means no hunk is substantive (an empty change, only comment, blank or import lines, or only test files, files the check suite owns or files the probe skips); INCONCLUSIVE means every probed revert left the file unparseable, so no hunk was shown necessary; CANNOT PROBE means the suite has no acceptance, differential or property check, so add one.",
+    "Only the first 40 substantive hunks are probed by default; a partial probe prints EARNED FOR THE PROBED HUNKS ONLY with the counts, and --max-hunks set to the substantive total probes them all."
+  ],
+  "check": [
+    {
+      "text": "The probe on the final change printed plain EARNED and exited 0; any other verdict (EARNED FOR THE PROBED HUNKS ONLY, NOT EARNED, INCONCLUSIVE, CANNOT PROBE, NOTHING TO PROBE) is reported as that verdict, with each hunk in uncovered_hunks of necessity-report.json named by path and span and the number of unprobed hunks (hunks_substantive minus hunks_probed) given.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Copies the workspace (without .agentic, .git, node_modules and caches) to the system temp folder once per hunk and runs the checks each time; writes necessity-report.json in .agentic. Hunks in test files (a test-file name, a tests, test, spec or __tests__ folder, or the test folder init detected) are listed as check additions, never probed or counted as uncovered. Symbol-sweep, derived, e2e and finding checks never count.",
+    "EARNED means at least one probed hunk was shown necessary and none uncovered; a hunk whose revert breaks Python syntax is inconclusive-structural and counts neither way, so read inconclusive_structural beside hunks_probed. It does not show the checks are right.",
+    "Exit 0 only for EARNED (a partial probe included); every other verdict exits 1. A missing or size-skipped snapshot stops before any probe with exit 2."
+  ],
+  "claims": [
+    {
+      "text": "What probe does: revert each hunk after GREEN.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "Run it after GREEN: the probe does not check that the suite is green. It reverts each hunk of your"
+      },
+      "section_hash": "d117070792a3e042"
+    },
+    {
+      "text": "NOT EARNED names each uncovered hunk: unneeded or untested code.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "- **NOT EARNED**, exit 1: it names each uncovered hunk and its lines. Each one is unneeded code or"
+      },
+      "section_hash": "d117070792a3e042"
+    },
+    {
+      "text": "Empty diffs no longer report EARNED.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_6_delta",
+        "quote": "(8) `awbp probe` REPORTED EARNED ON AN EMPTY DIFF"
+      },
+      "section_hash": "8e2ba383d13ff7f3"
+    },
+    {
+      "text": "Hunks in test files are check additions, never uncovered code.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "files as check additions, never as uncovered code, and the product hunk your new test needs"
+      },
+      "section_hash": "d117070792a3e042"
+    },
+    {
+      "text": "NOTHING TO PROBE whenever no hunk is substantive; not a pass.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "- **NOTHING TO PROBE**, exit 1: no hunk is substantive. The change is empty; or it holds only"
+      },
+      "section_hash": "d117070792a3e042"
+    }
+  ],
+  "related": [
+    "procedure-report-from-harness",
+    "tool-awbp-check",
+    "lesson-empty-result-is-not-a-pass"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-awbp-probe",
+    "tool-necessity-probe",
+    "procedure-necessity-probe",
+    "definition-not-earned-hunk"
+  ],
+  "tool": {
+    "cli": "python <earned-green>/awbp/awbp.py probe",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "any"
+  }
+}

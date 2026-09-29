@@ -1,0 +1,311 @@
+﻿{
+    "schema_version":  1,
+    "generated_at":  "2026-07-30T14:00:00+02:00",
+    "expires_at":  "2026-08-06T14:00:00+02:00",
+    "refresh_provenance":  "Refreshed 2026-07-30. Anthropic facts (opus->Opus 5, CLI v2.1.219 gate, Opus 4.8 legacy, Opus 4.1 retirement) re-verified LIVE against platform.claude.com/docs and code.claude.com/docs. OpenAI selectors carried from the 2026-07-30 weekly-research tier-1 fetch (developers.openai.com); catalog is selector-based, so model ids are deliberately non-authoritative.",
+    "policy":  {
+                   "volatile_data_only":  true,
+                   "recommendation_only":  true,
+                   "never_persist_user_default":  true,
+                   "require_actual_model_logging":  true,
+                   "expired_catalog_behavior":  "warn-and-use-provider-current-alias-or-explicit-user-choice"
+               },
+    "providers":  [
+                      {
+                          "id":  "anthropic-claude-code",
+                          "official_sources":  [
+                                                   "https://platform.claude.com/docs/en/about-claude/models/overview",
+                                                   "https://code.claude.com/docs/en/model-config",
+                                                   "https://platform.claude.com/docs/en/build-with-claude/effort"
+                                               ],
+                          "discovery":  {
+                                            "method":  "official-models-api-and-docs",
+                                            "refresh_days":  7
+                                        },
+                          "effort_levels":  [
+                                                "low",
+                                                "medium",
+                                                "high",
+                                                "xhigh",
+                                                "max"
+                                            ],
+                          "effort_notes":  "Re-verified 2026-07-30 (platform.claude.com/docs/en/build-with-claude/effort): the API effort parameter accepts exactly low|medium|high|xhigh|max with `high` the default (setting `high` equals omitting it). `ultracode` is NOT an API effort level - it is a Claude Code SESSION setting that sends `xhigh` AND has Claude orchestrate dynamic workflows (needs Claude Code v2.1.203+ for `--effort ultracode`). `xhigh` is available on Fable 5 / Mythos 5 / Opus 5 / Opus 4.8 / Opus 4.7 / Sonnet 5; Opus 4.6 and Sonnet 4.6 support `max` but not `xhigh`. Haiku 4.5 does not support the effort parameter.",
+                          "selectors":  [
+                                            {
+                                                "id":  "haiku",
+                                                "kind":  "provider-current-alias",
+                                                "traits":  [
+                                                               "tool-use",
+                                                               "coding",
+                                                               "low-latency",
+                                                               "low-cost",
+                                                               "high-throughput"
+                                                           ],
+                                                "profiles":  [
+                                                                 "fast-low-risk",
+                                                                 "research-worker"
+                                                             ],
+                                                "effort_support":  {
+                                                                       "supported":  false,
+                                                                       "reason":  "the effort parameter is not supported on Claude Haiku 4.5",
+                                                                       "source":  "https://platform.claude.com/docs/en/build-with-claude/effort"
+                                                                   }
+                                            },
+                                            {
+                                                "id":  "sonnet",
+                                                "kind":  "provider-current-alias",
+                                                "traits":  [
+                                                               "tool-use",
+                                                               "coding",
+                                                               "strong-reasoning",
+                                                               "balanced",
+                                                               "agentic-coding"
+                                                           ],
+                                                "profiles":  [
+                                                                 "balanced-daily",
+                                                                 "deep-implementation",
+                                                                 "research-synthesizer"
+                                                             ],
+                                                "effort_support":  {
+                                                                       "supported":  true,
+                                                                       "levels":  [
+                                                                                      "low",
+                                                                                      "medium",
+                                                                                      "high",
+                                                                                      "xhigh",
+                                                                                      "max"
+                                                                                  ],
+                                                                       "default":  "high"
+                                                                   },
+                                                "availability_gates":  [
+                                                                           {
+                                                                               "kind":  "cli-version",
+                                                                               "requirement":  "Claude Code \u003e= v2.1.197 for Sonnet 5",
+                                                                               "source":  "https://code.claude.com/docs/en/model-config"
+                                                                           },
+                                                                           {
+                                                                               "kind":  "alias-resolution",
+                                                                               "requirement":  "`sonnet` resolves to Sonnet 5 on the Anthropic API, Sonnet 4.6 on Claude Platform on AWS, and Sonnet 4.5 on Amazon Bedrock / Google Cloud / Microsoft Foundry (re-verified 2026-07-30)",
+                                                                               "source":  "https://code.claude.com/docs/en/model-config"
+                                                                           }
+                                                                       ]
+                                            },
+                                            {
+                                                "id":  "opus",
+                                                "kind":  "provider-current-alias",
+                                                "traits":  [
+                                                               "tool-use",
+                                                               "coding",
+                                                               "frontier-reasoning",
+                                                               "highest-reliability",
+                                                               "critique"
+                                                           ],
+                                                "profiles":  [
+                                                                 "deep-implementation",
+                                                                 "architecture-high-risk",
+                                                                 "adversarial-review",
+                                                                 "research-synthesizer"
+                                                             ],
+                                                "effort_support":  {
+                                                                       "supported":  true,
+                                                                       "levels":  [
+                                                                                      "low",
+                                                                                      "medium",
+                                                                                      "high",
+                                                                                      "xhigh",
+                                                                                      "max"
+                                                                                  ],
+                                                                       "default":  "high"
+                                                                   },
+                                                "availability_gates":  [
+                                                                           {
+                                                                               "kind":  "cli-version",
+                                                                               "requirement":  "Claude Code \u003e= v2.1.219 for the `opus` alias to resolve to Opus 5 (re-verified 2026-07-30); before v2.1.219 the alias resolved to Opus 4.8 from v2.1.154",
+                                                                               "source":  "https://code.claude.com/docs/en/model-config"
+                                                                           },
+                                                                           {
+                                                                               "kind":  "alias-resolution",
+                                                                               "requirement":  "`opus` resolves to Opus 5 on the Anthropic API, Claude Platform on AWS, Amazon Bedrock and Google Cloud; to Opus 4.6 on Microsoft Foundry (re-verified 2026-07-30). Opus 4.8 (claude-opus-4-8) is now a LEGACY model; the prior 'opus to Opus 4.8' fact is stale",
+                                                                               "source":  "https://code.claude.com/docs/en/model-config"
+                                                                           },
+                                                                           {
+                                                                               "kind":  "parameter-constraint",
+                                                                               "requirement":  "temperature/top_p/top_k return HTTP 400 on Opus 4.7+ and Sonnet 5",
+                                                                               "source":  "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+                                                                           }
+                                                                       ]
+                                            },
+                                            {
+                                                "id":  "fable",
+                                                "kind":  "provider-current-alias",
+                                                "traits":  [
+                                                               "tool-use",
+                                                               "coding",
+                                                               "frontier-reasoning",
+                                                               "creative-reasoning",
+                                                               "multimodal"
+                                                           ],
+                                                "profiles":  [
+                                                                 "creative-design",
+                                                                 "architecture-high-risk"
+                                                             ],
+                                                "effort_support":  {
+                                                                       "supported":  true,
+                                                                       "levels":  [
+                                                                                      "low",
+                                                                                      "medium",
+                                                                                      "high",
+                                                                                      "xhigh",
+                                                                                      "max"
+                                                                                  ],
+                                                                       "default":  "high"
+                                                                   },
+                                                "availability_gates":  [
+                                                                           {
+                                                                               "kind":  "data-retention",
+                                                                               "requirement":  "Fable 5 is unavailable under zero data retention; requires 30-day retention",
+                                                                               "source":  "https://code.claude.com/docs/en/model-config"
+                                                                           },
+                                                                           {
+                                                                               "kind":  "cli-version",
+                                                                               "requirement":  "Claude Code \u003e= v2.1.170 for Fable 5",
+                                                                               "source":  "https://code.claude.com/docs/en/model-config"
+                                                                           }
+                                                                       ]
+                                            }
+                                        ]
+                      },
+                      {
+                          "id":  "openai-codex",
+                          "official_sources":  [
+                                                   "https://learn.chatgpt.com/docs/models",
+                                                   "https://learn.chatgpt.com/docs/config-file/config-reference"
+                                               ],
+                          "discovery":  {
+                                            "method":  "official-model-catalog-and-runtime-availability",
+                                            "refresh_days":  7
+                                        },
+                          "effort_levels":  [
+                                                "minimal",
+                                                "low",
+                                                "medium",
+                                                "high",
+                                                "xhigh"
+                                            ],
+                          "effort_notes":  "Re-checked 2026-07-30 (carried from weekly-research tier-1). The Codex config.toml `model_reasoning_effort` enum is minimal|low|medium|high|xhigh (xhigh model-dependent, Responses API only); this config enum is the authoritative one encoded here. The ChatGPT/Codex UI surface additionally exposes Max and Ultra (Ultra parallelises via subagents), and the API models page shows reasoning levels up to `max` - deliberately NOT encoded, since the selectors are capability-based, not id/enum-authoritative.",
+                          "selectors":  [
+                                            {
+                                                "id":  "current-fast",
+                                                "kind":  "capability-selector",
+                                                "traits":  [
+                                                               "tool-use",
+                                                               "coding",
+                                                               "low-latency",
+                                                               "low-cost",
+                                                               "high-throughput"
+                                                           ],
+                                                "profiles":  [
+                                                                 "fast-low-risk",
+                                                                 "research-worker"
+                                                             ],
+                                                "effort_support":  {
+                                                                       "supported":  true,
+                                                                       "levels":  [
+                                                                                      "minimal",
+                                                                                      "low",
+                                                                                      "medium",
+                                                                                      "high",
+                                                                                      "xhigh"
+                                                                                  ],
+                                                                       "default":  "medium"
+                                                                   },
+                                                "resolution_note":  "cost-sensitive tier, currently gpt-5.6-luna (carried from 2026-07-30 weekly-research, tier-1 developers.openai.com); the ID is deliberately NOT authoritative here - the selector is."
+                                            },
+                                            {
+                                                "id":  "current-balanced",
+                                                "kind":  "capability-selector",
+                                                "traits":  [
+                                                               "tool-use",
+                                                               "coding",
+                                                               "strong-reasoning",
+                                                               "balanced",
+                                                               "agentic-coding"
+                                                           ],
+                                                "profiles":  [
+                                                                 "balanced-daily",
+                                                                 "deep-implementation",
+                                                                 "research-synthesizer"
+                                                             ],
+                                                "effort_support":  {
+                                                                       "supported":  true,
+                                                                       "levels":  [
+                                                                                      "minimal",
+                                                                                      "low",
+                                                                                      "medium",
+                                                                                      "high",
+                                                                                      "xhigh"
+                                                                                  ],
+                                                                       "default":  "medium"
+                                                                   },
+                                                "resolution_note":  "balanced tier, currently gpt-5.6-terra (carried from 2026-07-30 weekly-research, tier-1 developers.openai.com)."
+                                            },
+                                            {
+                                                "id":  "current-frontier-coding",
+                                                "kind":  "capability-selector",
+                                                "traits":  [
+                                                               "tool-use",
+                                                               "coding",
+                                                               "frontier-reasoning",
+                                                               "highest-reliability",
+                                                               "agentic-coding",
+                                                               "critique"
+                                                           ],
+                                                "profiles":  [
+                                                                 "deep-implementation",
+                                                                 "architecture-high-risk",
+                                                                 "adversarial-review",
+                                                                 "research-synthesizer"
+                                                             ],
+                                                "effort_support":  {
+                                                                       "supported":  true,
+                                                                       "levels":  [
+                                                                                      "minimal",
+                                                                                      "low",
+                                                                                      "medium",
+                                                                                      "high",
+                                                                                      "xhigh"
+                                                                                  ],
+                                                                       "default":  "medium"
+                                                                   },
+                                                "resolution_note":  "frontier tier, currently gpt-5.6-sol (carried from 2026-07-30 weekly-research, tier-1 developers.openai.com)."
+                                            },
+                                            {
+                                                "id":  "current-frontier-creative",
+                                                "kind":  "capability-selector",
+                                                "traits":  [
+                                                               "frontier-reasoning",
+                                                               "creative-reasoning",
+                                                               "multimodal"
+                                                           ],
+                                                "profiles":  [
+                                                                 "creative-design"
+                                                             ],
+                                                "effort_support":  {
+                                                                       "supported":  true,
+                                                                       "levels":  [
+                                                                                      "minimal",
+                                                                                      "low",
+                                                                                      "medium",
+                                                                                      "high",
+                                                                                      "xhigh"
+                                                                                  ],
+                                                                       "default":  "medium"
+                                                                   },
+                                                "aliases_of":  "current-frontier-coding",
+                                                "distinctness":  "unverified",
+                                                "resolution_note":  "OpenAI publishes no creative-tier model (re-checked 2026-07-30): this selector currently resolves to the same frontier model as current-frontier-coding. Kept for provider coverage of the creative-design profile, explicitly marked non-distinct. Owner decision: keep-as-alias or remove."
+                                            }
+                                        ]
+                      }
+                  ]
+}

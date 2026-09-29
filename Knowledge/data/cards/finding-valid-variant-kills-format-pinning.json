@@ -1,0 +1,66 @@
+{
+  "id": "finding-valid-variant-kills-format-pinning",
+  "type": "finding",
+  "title": "A second valid implementation filters out format-pinning predicates",
+  "summary": "When deriving predicates from one reference fix, also require them to pass on an independent valid implementation: on the first fixture this filter removed 40 of 70 candidate predicates that pinned incidental formatting, and without a valid variant nothing guards against such pins.",
+  "status": "current",
+  "evidence": {
+    "strength": "measured-positive",
+    "detail": "Release 0.6.0 notes and Setup/oracle-guide.md: with one valid variant (--valid-ref), 40 of 70 candidates died as format-pinning on the first fixture; with none, the pins file carries an explicit warning. One fixture."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "you derive checks from one reference solution and other correct solutions could differ in incidental details",
+  "concerns": [
+    "misjudging-checks",
+    "no-ground-truth"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Pass --valid-ref for every known-valid alternative implementation when running python <earned-green>/awbp/oracle_cli.py derive.",
+    "If history holds no valid variant, treat the derived pins as possibly over-constrained and review each failure on correct-looking work before calling it a defect."
+  ],
+  "check": [
+    {
+      "text": "The derive run used at least one --valid-ref, or the report says none was available.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One fixture; the 40 of 70 ratio will differ elsewhere."
+  ],
+  "claims": [
+    {
+      "text": "Filter result on first use.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "the valid-variant filter kills format-pinning (40 of 70 candidates on first use)"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "With no valid variant nothing protects against pinning.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "70 candidates died as format-pinning on our first fixture; with none, nothing"
+      },
+      "section_hash": "3deaa56408884a7d"
+    }
+  ],
+  "related": [
+    "finding-diff-derived-predicates-narrow",
+    "lesson-instrument-pins-reference-quirks",
+    "tool-oracle-cli-derive"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "mechanism-valid-variant-filter",
+    "finding-valid-ref-filters-format-pinning",
+    "guidance-give-valid-ref"
+  ],
+  "tool": null
+}

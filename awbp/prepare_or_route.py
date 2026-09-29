@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+sys.dont_write_bytecode = True   # entry points write no __pycache__ into the checkout, with or without -B
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent

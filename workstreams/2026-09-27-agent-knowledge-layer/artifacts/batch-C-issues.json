@@ -1,0 +1,190 @@
+{
+ "issues": [
+  {
+   "id": "issue-harness-copies-missing-modules",
+   "title": "Harness copies in .agentic lack calibration_gate, instrument_hygiene and diff_oracle",
+   "detail": "awbp/prepare_context.py copies pre_submit_gate.py, coverage_manifest.py, harness_checks.py and verification_loop.py into the task's .agentic folder, but not calibration_gate.py, instrument_hygiene.py or diff_oracle.py, and those copies import the missing modules lazily from their own directory. By code reading (not executed): a calibration.json registered beside the gate copy makes the gate fail with 'calibration.json present but unusable' (ImportError is in the caught list and appends a failure); instrument hygiene reports 'unavailable' instead of running; and a derived check built from oracle_cli pins fails closed with 'oracle modules unavailable here'. So release_0_6_4_delta's 'calibration is now blocking' and Setup/oracle-guide.md's 'the verification-loop harness consumes them directly as a derived check' may not work through awbp.py check or run-pre-submit. Cards tool-calibration-gate, tool-instrument-hygiene and procedure-oracle-cli-pins avoid telling agents to rely on these paths. Needs a run on a scratch repository to confirm, then a fix (copy the modules or import from awbp/).",
+   "sources": [
+    "awbp/prepare_context.py",
+    "awbp/pre_submit_gate.py",
+    "awbp/harness_checks.py",
+    "Runtime/stable/manifest.json",
+    "Setup/oracle-guide.md"
+   ]
+  },
+  {
+   "id": "issue-probe-truncation-silent",
+   "title": "awbp probe reports EARNED without saying it probed only the first 40 hunks",
+   "detail": "necessity_probe.probe() probes at most max_hunks=40 substantive hunks and sets truncated=true beyond that, computing earned over the probed hunks only. awbp.py probe does not pass --max-hunks and prints 'EARNED - every substantive hunk is necessary' without mentioning truncation, so a large change can be reported earned with unprobed hunks. The card tool-awbp-probe tells agents to read hunks_probed and truncated.",
+   "sources": [
+    "awbp/necessity_probe.py",
+    "awbp/awbp.py"
+   ]
+  },
+  {
+   "id": "issue-strategy-benchmark-not-in-manifest",
+   "title": "The execution-strategy benchmark is recorded in BENCHMARKS.md and code, not in the manifest",
+   "detail": "BENCHMARKS.md 'Family 7 - the execution-strategy benchmark (first half)' records 4 arms x 3 trials, three of four graded predictions falsified, and the environment's automatic strategy proposal picking the reviewer arm, which won nothing. awbp/execution_strategy.py --list quotes the same campaign as 'family J'. Runtime/stable/manifest.json (release 0.6.7) has no delta for it, CAPABILITIES.md still says execution_strategy is n=1 and declared by hand, and awbp.py task still applies the automatic proposal when no strategy is given. tool-execution-strategy cites BENCHMARKS.md and labels the proposal low confidence; the owner should record the result in Stable or rule on the proposal's default use.",
+   "sources": [
+    "BENCHMARKS.md",
+    "awbp/execution_strategy.py",
+    "CAPABILITIES.md",
+    "Runtime/stable/manifest.json",
+    "awbp/awbp.py"
+   ]
+  },
+  {
+   "id": "issue-route-forcemode-legacy-names",
+   "title": "route.ps1 -Adaptive -ForceMode can never succeed",
+   "detail": "tools/route.ps1 validates -ForceMode against legacy names (vanilla, mode-1-lean, mode-2-routed, mode-3-assured, full) and passes the value to awbp/prepare_or_route.py --force-mode, whose choices are lite, standard and critical, so every forced adaptive route fails. adaptive_router.py --force-mode works. Recorded in tool-route-context-pack.",
+   "sources": [
+    "tools/route.ps1",
+    "awbp/prepare_or_route.py",
+    "awbp/adaptive_router.py"
+   ]
+  },
+  {
+   "id": "issue-report-only-tools-write",
+   "title": "Tools described as report-only or status-only write files",
+   "detail": "awbp/vault_hygiene.py and tools/vault-hygiene.ps1 describe the scan as REPORT-ONLY and say it never edits anything, but the CLI always writes two dated report files into the repository (default research-outputs/hygiene). tools/loop-checkpoint.ps1 -Action status also rewrites the loop state file. awbp.py check and harness_checks.run_suite delete every __pycache__ folder and .pyc file in the workspace. The cards state each write plainly.",
+   "sources": [
+    "awbp/vault_hygiene.py",
+    "tools/vault-hygiene.ps1",
+    "tools/loop-checkpoint.ps1",
+    "awbp/harness_checks.py"
+   ]
+  },
+  {
+   "id": "issue-envelope-number-attribution",
+   "title": "The medi-ny silent_defect_rate 0.0 vs 0.25 is credited to three different mechanisms",
+   "detail": "Runtime/stable/manifest.json notes list it under regression protection with 'before-state differentials + envelope guards (oracle_cli guards)'; CAPABILITIES.md credits it to pre_submit_gate; BENCHMARKS.md calls the winning arm the 'oracle loop'. The campaign ran in the release 0.4.0 era (Setup/earned-green.md), before oracle_cli existed (promoted in 0.6.0). tool-oracle-cli-guards and tool-pre-submit-gate state that the number was not produced by today's guards command and stands on one campaign.",
+   "sources": [
+    "Runtime/stable/manifest.json",
+    "CAPABILITIES.md",
+    "BENCHMARKS.md",
+    "Setup/earned-green.md"
+   ]
+  },
+  {
+   "id": "issue-oracle-plan-availability-signals",
+   "title": "oracle_plan can report STRONG with no usable oracle",
+   "detail": "awbp/oracle_plan.py marks diff-derived available when any of the last 200 commit subjects contains fix, bug, correct, repair or regress, and repo-tests available whenever test files exist, even if the suite is red (only awbp init runs it) or never exercises the task. Either makes the verdict STRONG. The cards state both limits; the owner may want the verdict to consult init's baseline result.",
+   "sources": [
+    "awbp/oracle_plan.py",
+    "awbp/awbp.py"
+   ]
+  },
+  {
+   "id": "issue-readme-release-stale",
+   "title": "README.md status names release 0.6.5",
+   "detail": "README.md Status says 'Release 0.6.5' and 'Measured on six task families' while Runtime/stable/manifest.json is at 0.6.7 and BENCHMARKS.md lists seven families.",
+   "sources": [
+    "README.md",
+    "Runtime/stable/manifest.json",
+    "BENCHMARKS.md"
+   ]
+  },
+  {
+   "id": "issue-awbp-refreeze-breaks-gate",
+   "title": "The pre-submit gate fails permanently after awbp admit or verification_loop ingest-findings",
+   "detail": "awbp task records the suite's harness_freeze_sha256 in .agentic/enforcement.json (prepare_context.py, check_suite_freeze_sha256). awbp admit merges the admitted checks and recomputes the digest (check_authoring.merge), and verification_loop.py ingest-findings appends finding checks and recomputes it too, but neither updates enforcement.json. pre_submit_gate.py then appends 'suite freeze digest does not match the enforcement record' and the gate can never pass. Reproduced by the batch C auditor on 2026-09-27 in a scratch repository: awbp init, awbp task, awbp author, awbp admit <reply> (one check admitted), then powershell -File .agentic/run-pre-submit.ps1: verdict FAIL on that line only. By code reading, critical mode is worse: when verifier-findings.json exists the gate REQUIRES the findings to be ingested into the suite, and ingestion breaks the digest check, so no critical task with findings can pass. README.md 'Use it on your own repository' also says nothing is written outside .agentic, while admit writes the admitted check files into <repo>/checks/ (check_authoring.materialize, overwriting same-named files). Fix: have admit and ingest-findings update enforcement.json (or have the gate accept a re-freeze recorded by the harness). Cards procedure-awbp-harness-workflow, tool-awbp-author-admit, tool-awbp-check and tool-pre-submit-gate carry a known-defect limit.",
+   "sources": [
+    "awbp/prepare_context.py",
+    "awbp/check_authoring.py",
+    "awbp/verification_loop.py",
+    "awbp/pre_submit_gate.py",
+    "awbp/awbp.py",
+    "README.md"
+   ]
+  },
+  {
+   "id": "issue-awbp-init-ready-on-unrun-suite",
+   "title": "awbp init prints Ready and exits 0 when the suite did not run or failed with 'No module named'",
+   "detail": "project_detect.main exits 0 whenever baseline_run.green is not False, and awbp.py cmd_init then prints 'Ready. The repo's own tests pass today'. green is absent, not False, when the runner is missing (FileNotFoundError), when the run times out after 300 s, and whenever a red run's output contains 'No module named', 'is not recognized as', 'command not found', 'cannot find the path' or 'executable file not found' (classified runner_missing). So a suite failing with an ordinary ModuleNotFoundError in the code under test is reported as Ready. Reproduced by the batch C auditor on 2026-09-27: a pytest suite failing with ModuleNotFoundError printed 'baseline run RED', a PROBLEM line, then 'Ready ...' with exit 0. Release 0.6.6 fixed Ready on a red suite only for runs classified red. The harness does not use such a suite as an acceptance check (prepare_context requires green to be True), so the harm is the misleading Ready line. Card tool-awbp-init tells agents to look for 'baseline run GREEN' and no PROBLEM line.",
+   "sources": [
+    "awbp/project_detect.py",
+    "awbp/awbp.py",
+    "awbp/prepare_context.py",
+    "Runtime/stable/manifest.json"
+   ]
+  },
+  {
+   "id": "issue-awbp-lite-task-no-suite",
+   "title": "A lite-routed awbp task writes no baseline snapshot or check suite, and cannot be forced to another mode",
+   "detail": "prepare_context.prepare snapshots the workspace, freezes check-suite.json and copies harness_checks.py and verification_loop.py only when the routed mode has the verification-loop capability; in Runtime/adaptive-modes.json lite does not (standard and critical do). awbp task prints 'Prepared' either way, then awbp check and awbp probe answer 'Missing ... Run awbp task' to someone who just ran it, and awbp task has no --force-mode (prepare_or_route.py has one; route.ps1's is broken, see issue-route-forcemode-legacy-names). Reproduced by the batch C auditor on 2026-09-27: awbp task \"Fix a typo in a comment\" routed lite, no check-suite.json, no baseline. Cards procedure-awbp-harness-workflow, tool-awbp-task and tool-awbp-adversary say so.",
+   "sources": [
+    "awbp/prepare_context.py",
+    "awbp/awbp.py",
+    "Runtime/adaptive-modes.json"
+   ]
+  },
+  {
+   "id": "issue-awbp-derived-check-fails-in-pack",
+   "title": "A derived check can never pass under awbp check, and a registered calibration pair always fails the gate",
+   "detail": "Confirms by reproduction two parts of issue-harness-copies-missing-modules. (1) awbp task copies only harness_checks.py and verification_loop.py (plus pre_submit_gate.py and coverage_manifest.py) into .agentic; the copied harness_checks._check_derived imports diff_oracle (or relation_oracle, which does not exist anywhere in awbp/) and fails closed with 'oracle modules unavailable here ... No module named diff_oracle'. Reproduced by the batch C auditor on 2026-09-27 with a derived check declared in harness-checks.json. Setup/oracle-guide.md and the manifest notes still say the harness consumes oracle_cli pins as a derived check. (2) pre_submit_gate.py imports calibration_gate from its own folder; calibration_gate.py is not copied, so any .agentic/calibration.json produces 'calibration.json present but unusable: No module named calibration_gate' and blocks completion whatever the scores. Reproduced by the batch C fixer on 2026-09-27: scratch repo, awbp init, awbp task (standard mode), write {\"good\": 0.9, \"hollow\": 0.1} to .agentic/calibration.json, run-pre-submit.ps1: verdict FAIL with that single failure. So release_0_6_4_delta's 'calibration is now blocking' cannot be exercised through the task pack. Fix: copy the modules into .agentic or import them from awbp/. Cards tool-awbp-check, procedure-oracle-cli-pins and tool-calibration-gate carry a known-defect limit.",
+   "sources": [
+    "awbp/prepare_context.py",
+    "awbp/harness_checks.py",
+    "awbp/pre_submit_gate.py",
+    "Setup/oracle-guide.md",
+    "Runtime/stable/manifest.json"
+   ]
+  },
+  {
+   "id": "issue-awbp-oracle-plan-data-marker",
+   "title": "oracle_plan reports a rank-4 data source, and so STRONG, from a .env file alone",
+   "detail": "oracle_plan.plan marks source 'data' available ('store reachable: ...') when a .env, alembic.ini or docker-compose.yml exists at the repository root, when any path has a 'migrations' component, or when a .sql file with 'schema' in its name exists. None of these shows a store is reachable, and any one makes the verdict STRONG with the advice to build a fact ledger over live data. Reproduced by the batch C auditor on 2026-09-27: a repository with only a gitignored .env reported 'data: store reachable: .env' at rank 4. Complements issue-oracle-plan-availability-signals (commit-subject and test-file heuristics). Card tool-oracle-plan states the heuristic and the defect.",
+   "sources": [
+    "awbp/oracle_plan.py"
+   ]
+  },
+  {
+   "id": "issue-awbp-snapshot-copies-secrets",
+   "title": "The awbp task baseline snapshot copies every workspace file, gitignored secrets included, while messages call it tracked source",
+   "detail": "harness_checks.snapshot_baseline copies every file under the workspace except those under .agentic, .git, __pycache__, .pytest_cache and node_modules into .agentic/baseline-workspace, so gitignored files (.env secrets, .venv, build output) are copied and count toward the 512 MB cap. The code's own size-cap remedy text, the release 0.6.6 notes and awbp/mcp_exclusions.json describe it as a copy of tracked source. Reproduced by the batch C auditor on 2026-09-27: a gitignored .env was copied into .agentic/baseline-workspace. Either snapshot git ls-files (plus untracked non-ignored files) or say plainly that everything is copied. Cards tool-awbp-task and procedure-awbp-harness-workflow state the copy.",
+   "sources": [
+    "awbp/harness_checks.py",
+    "awbp/mcp_exclusions.json",
+    "Runtime/stable/manifest.json"
+   ]
+  },
+  {
+   "id": "issue-awbp-facts-store-writers",
+   "title": "CAPABILITIES.md names project_detect as a facts_store writer; the code has one writer, the snapshot cap",
+   "detail": "The CAPABILITIES.md row for facts_store lists 'writers: project_detect, snapshot cap'. The only call that records a fact is harness_checks.snapshot_baseline (baseline-exceeds-default-cap); project_detect.py never touches the store, and the finding that a suite rewrites files lives only in .agentic/project.json (working_tree_touched). Found by the batch C auditor by code reading and confirmed by the fixer (the only .record( call outside tests is in harness_checks.py). Card tool-facts-store follows the code.",
+   "sources": [
+    "CAPABILITIES.md",
+    "awbp/harness_checks.py",
+    "awbp/project_detect.py",
+    "awbp/facts_store.py"
+   ]
+  },
+  {
+   "id": "issue-awbp-host-rules-offers-test-files",
+   "title": "host_rules --discover offers test files as host files; the release 0.6.6 exclusion lives only in oracle_plan",
+   "detail": "oracle_plan's host detector skips files its test matcher recognises (after e2e/theme-toggle.spec.ts was offered as a repository's design conventions), but host_rules.discover matches DISCOVERY globs such as **/theme*.js with no test filter. Reproduced by the batch C auditor on 2026-09-27: host_rules.py --discover listed e2e/theme-toggle.spec.js as a host file. The eg_host_rules MCP tool uses the same discovery. Cards tool-host-rules and tool-oracle-plan-test-discovery state the difference.",
+   "sources": [
+    "awbp/host_rules.py",
+    "awbp/oracle_plan.py",
+    "Runtime/stable/manifest.json"
+   ]
+  },
+  {
+   "id": "issue-awbp-commit-miner-scanned-count",
+   "title": "commit_miner reports --limit as the number of commits scanned",
+   "detail": "commit_miner sets commits_scanned to the limit argument, not the number of commits git log returned, so a 2-commit repository prints '0 candidate(s) from 400 commits scanned'. Reproduced by the batch C auditor on 2026-09-27. Minor; card tool-commit-miner states it.",
+   "sources": [
+    "awbp/commit_miner.py"
+   ]
+  },
+  {
+   "id": "issue-setup-globalpointers-skips-repo-pointers",
+   "title": "setup.ps1 -GlobalPointers refreshes only the global pointers but reports repository pointers refreshed",
+   "detail": "Setup/bootstrap/setup.ps1 runs tools/init.ps1 -Global when -GlobalPointers is given and tools/init.ps1 -TargetRepo <root> otherwise, yet records 'repository and global pointers refreshed' in the first case. With -GlobalPointers the user's ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md are rewritten and the repository's AGENTS.md/CLAUDE.md are not touched. Found by the batch C fixer by code reading on 2026-09-27, not executed. Card procedure-clone-to-ready-setup states which files each form writes.",
+   "sources": [
+    "Setup/bootstrap/setup.ps1",
+    "tools/init.ps1"
+   ]
+  }
+ ]
+}

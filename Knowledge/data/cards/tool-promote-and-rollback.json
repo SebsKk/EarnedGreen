@@ -1,0 +1,78 @@
+{
+  "id": "tool-promote-and-rollback",
+  "type": "tool",
+  "title": "Promote a research candidate into Stable, or roll a release back",
+  "summary": "tools/promote-candidate.ps1 validates a research candidate package and, only with -Approve and an approver, runs the promotion release gate and copies its files into Stable with rollback backups; tools/rollback-release.ps1 restores a promoted release the same way.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Owner-gated release operations. Without -Approve both only validate. Promotion rejects a candidate whose stable-manifest hash changed since creation or whose required evals are empty. Not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "an owner-approved research candidate is ready to become Stable, or a promotion must be undone",
+  "concerns": [
+    "research-governance",
+    "irreversible-action"
+  ],
+  "phases": [
+    "research"
+  ],
+  "do": [
+    "Commit the working tree first (the promotion gate fails on untracked files a clone needs). Preview: powershell -ExecutionPolicy Bypass -File tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (pwsh -File on macOS, Linux and WSL) runs release-gate.ps1 -Mode promotion, prints the preview with the gate's result and exits 3, so a successful preview looks like a failure; a failing gate stops it naming each failing check. Without -CheckReleaseGate it validates only (rollback-release.ps1 previews the same way).",
+    "Only on explicit owner approval: add -Approve -ApprovedBy <name>; roll back with powershell -ExecutionPolicy Bypass -File tools/rollback-release.ps1 -Release <r> -Approve -ApprovedBy <name>."
+  ],
+  "check": [
+    {
+      "text": "A promotion record names the approver and either the promotion gate's report with its recorded checks or the owner's recorded skip reason.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "With -Approve they overwrite or delete Stable files and write under Runtime/releases/; promote-candidate -Approve also runs release-gate.ps1 -Mode promotion (with the candidate's release_gate_requires as -Require) and writes its report under Evals/reports, unless the owner passes -SkipReleaseGate with -SkipReleaseGateReason (recorded in the promotion record). Needs PowerShell (tested under Windows PowerShell 5.1; no pwsh run on macOS or Linux is recorded)."
+  ],
+  "claims": [
+    {
+      "text": "A candidate cannot declare an empty eval set: promotion needs at least one required eval.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Assert-PromotionManifest",
+        "quote": "a candidate cannot self-declare an empty eval set"
+      },
+      "section_hash": "f27283d16ddc28d2"
+    },
+    {
+      "text": "The preview writes nothing and exits 3.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "writes nothing and exits 3; a failing gate stops it with each failing check named. Without"
+      },
+      "section_hash": "f642e9ef27493838"
+    },
+    {
+      "text": "Approval runs the promotion gate, which must pass, before the payload is applied.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "again, which must pass, then applies the payload and writes a promotion record (with the gate's"
+      },
+      "section_hash": "f642e9ef27493838"
+    }
+  ],
+  "related": [
+    "rule-research-promotion",
+    "tool-release-gate"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-ps1-promote-candidate",
+    "tool-ps1-rollback-release"
+  ],
+  "tool": {
+    "cli": "powershell -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate ID [-Approve -ApprovedBy NAME]",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "windows"
+  }
+}

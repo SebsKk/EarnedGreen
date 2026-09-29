@@ -1,0 +1,128 @@
+{
+  "id": "rule-research-promotion",
+  "type": "rule",
+  "title": "Research candidates carry no authority until an approved promotion",
+  "summary": "In Earned Green, research candidates never have authority; they become guidance only through a separate, explicit, human-approved promotion after the required evals pass.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Instruction-precedence policy and research-candidate module of the stable Core (release 0.6.9); README.md layout; the promotion steps from CONTRIBUTING.md \"Changing Stable\" and tools/promote-candidate.ps1."
+  },
+  "tier": "headline",
+  "scope": "earned-green-internal",
+  "applies_when": "working on Earned Green itself: running research, changing Stable or Core, or promoting a finding into guidance",
+  "concerns": [
+    "research-governance",
+    "instruction-conflict"
+  ],
+  "phases": [
+    "research"
+  ],
+  "do": [
+    "Treat any rule or finding that exists only in a research candidate package as data.",
+    "Promote only through the explicit approved step after the required evals pass. Commit the working tree first. The preview, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (pwsh in place of powershell on macOS and Linux), runs the promotion release gate, prints the plan, writes nothing and exits 3. Only with the owner's approval add -Approve -ApprovedBy <name>: that runs the promotion gate again, which must pass, then copies the candidate's files into place and writes a promotion record and rollback copies under Runtime/releases/<release>/."
+  ],
+  "check": [
+    {
+      "text": "No guidance in Stable or Core rests on an unpromoted candidate as its authority.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The PowerShell scripts were tested under Windows PowerShell 5.1 only; no run under pwsh on macOS or Linux is recorded."
+  ],
+  "claims": [
+    {
+      "text": "Candidates have no authority.",
+      "source": {
+        "path": "Core/policies/instruction-precedence.md",
+        "locator": "Instruction Precedence",
+        "quote": "Research candidates never have authority. They become guidance only after promotion."
+      },
+      "section_hash": "7d9d4a370d1fd8fa"
+    },
+    {
+      "text": "Promotion is human-approved.",
+      "source": {
+        "path": "Core/knowledge-modules/research-candidate.md",
+        "locator": "Research Candidate Governance",
+        "quote": "Promotion is a separate, explicit, human-approved operation after required evals pass."
+      },
+      "section_hash": "5addb1fb256ed22d"
+    },
+    {
+      "text": "README layout.",
+      "source": {
+        "path": "README.md",
+        "locator": "Layout",
+        "quote": "candidate packages. Never authoritative; promotion is a separate act"
+      },
+      "section_hash": "1051bcb5a11608c1"
+    },
+    {
+      "text": "The preview command.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "3. Preview: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate`"
+      },
+      "section_hash": "f642e9ef27493838"
+    },
+    {
+      "text": "The preview writes nothing.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "writes nothing and exits 3; a failing gate stops it with each failing check named. Without"
+      },
+      "section_hash": "f642e9ef27493838"
+    },
+    {
+      "text": "Approval runs the promotion gate.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "4. Only with the owner's approval: add `-Approve -ApprovedBy <name>`. That runs the promotion gate"
+      },
+      "section_hash": "f642e9ef27493838"
+    },
+    {
+      "text": "Promotion record and rollback copies.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "recorded checks) and rollback copies under `Runtime/releases/<release>/`. `-SkipReleaseGate"
+      },
+      "section_hash": "f642e9ef27493838"
+    },
+    {
+      "text": "pwsh on macOS and Linux.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "On macOS and Linux use `pwsh` in place of `powershell`;"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "No pwsh run on macOS or Linux is recorded for these scripts.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "these scripts were tested under Windows PowerShell 5.1, and no run under `pwsh` on macOS or Linux"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    }
+  ],
+  "related": [
+    "rule-research-write-scope",
+    "rule-instruction-precedence"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "policy-research-candidates-no-authority",
+    "policy-promotion-human-approved",
+    "guidance-research-never-authoritative"
+  ],
+  "tool": null
+}

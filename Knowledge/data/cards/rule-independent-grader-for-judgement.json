@@ -1,0 +1,75 @@
+{
+  "id": "rule-independent-grader-for-judgement",
+  "type": "rule",
+  "title": "Do not let the generator grade its own judgement calls on high-risk work",
+  "summary": "On high-risk tasks the agent that produced the work does not grade its own subjective output: use deterministic graders first, and a fresh-context independent evaluator only where judgement cannot be avoided.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Loop-control module of the stable Core (release 0.6.8). The limit comes from release 0.6.3, whose non-certifying provenance cites external judge studies (secondhand, not re-measured here)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "on high-risk work, the same agent or model would both produce the work and judge whether it is good",
+  "concerns": [
+    "self-grading",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "Turn every criterion that can be checked mechanically into a deterministic check (test, script, query) and grade with those first.",
+    "For what remains a judgement, use an evaluator with fresh context that has not seen the generator's reasoning."
+  ],
+  "check": [
+    {
+      "text": "No high-risk criterion was graded only by the agent that produced the work.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "A model reviewer does not certify: Earned Green never lets a model's review move a dimension into the verified column (release 0.6.3), citing judge studies it did not re-run that report 0.72-0.94 pass rates at 0.20 true accuracy (0 to 1 scale)."
+  ],
+  "claims": [
+    {
+      "text": "Loop control: grader independence.",
+      "source": {
+        "path": "Core/knowledge-modules/loop-control.md",
+        "locator": "Loop Control",
+        "quote": "The generator does not grade its own subjective work for high-risk tasks. Use deterministic graders first and an independent fresh-context evaluator where judgment is required."
+      },
+      "section_hash": "b6b35ddd236fe9fd"
+    },
+    {
+      "text": "Model review is non-certifying.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "a model's review never moves a dimension into the verified column"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "Why model review is non-certifying.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "judges report 0.72-0.94 pass at 0.20 true accuracy"
+      },
+      "section_hash": "e11735545eceef41"
+    }
+  ],
+  "related": [
+    "deadend-agent-authored-checks",
+    "deadend-model-review-not-certifying",
+    "rule-bound-automation"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-generator-not-grade-own-high-risk",
+    "rule-deterministic-graders-first"
+  ],
+  "tool": null
+}

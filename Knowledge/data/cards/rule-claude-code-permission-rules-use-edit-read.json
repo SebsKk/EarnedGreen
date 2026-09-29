@@ -1,0 +1,84 @@
+{
+  "id": "rule-claude-code-permission-rules-use-edit-read",
+  "type": "rule",
+  "title": "Write Claude Code file rules as Edit and Read; other tool names protect nothing",
+  "summary": "Claude Code checks file access only against Read and Edit path rules; a rule written for Write, NotebookEdit, Glob or MultiEdit is accepted and then ignored, so a deny rule written that way protects nothing. Paths that must stay unreadable also need the sandbox.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Security-boundaries module of the stable Core, promoted in release 0.6.8 under REQ-EVAL-003 as a documented risk reduction; the section was re-checked against the live Claude Code permissions documentation on 2026-09-26."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing or reviewing Claude Code permission rules (allow, deny, sandbox) meant to protect files",
+  "concerns": [
+    "security-boundary",
+    "environment-setup"
+  ],
+  "phases": [
+    "implement"
+  ],
+  "do": [
+    "Write file rules as Edit(...) for anything that changes files and Read(...) for anything that reads or searches them; a rule written for Write, NotebookEdit, Glob or MultiEdit is accepted and never consulted.",
+    "For a path nothing may change, add an Edit deny rule: a Read deny rule also blocks edits and writes to that path, but not notebook edits.",
+    "For a path that must stay unreadable, use the sandbox as well: these rules do not stop a script that opens files itself, or a command that reads files without naming them, such as a recursive grep run from the parent folder.",
+    "A rule path starting with one slash is relative to the settings file's location, not the drive root; an absolute path needs two slashes."
+  ],
+  "check": [
+    {
+      "text": "No file rule in the permission settings names Write, NotebookEdit, Glob or MultiEdit; every protected path has an Edit or Read rule.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "Every path that must stay unreadable is covered by the sandbox, not only by a Read rule.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Checked against the Claude Code permissions documentation on 2026-09-26; permission semantics can change between releases, so re-check them after upgrading Claude Code."
+  ],
+  "claims": [
+    {
+      "text": "Rules for other tool names are accepted and ignored.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "is accepted and then ignored, so a deny rule written that way protects nothing"
+      },
+      "section_hash": "fe23f01735fb3e1c"
+    },
+    {
+      "text": "A Read deny rule does not block notebook edits.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "also blocks edits and writes to that path, but not notebook edits"
+      },
+      "section_hash": "fe23f01735fb3e1c"
+    },
+    {
+      "text": "Unreadable paths need the sandbox.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "For a path that must stay unreadable, use the sandbox."
+      },
+      "section_hash": "fe23f01735fb3e1c"
+    },
+    {
+      "text": "Promoted in 0.6.8 as a documented risk reduction.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_8_delta",
+        "quote": "Promoted under REQ-EVAL-003 as a documented risk reduction."
+      },
+      "section_hash": "0043763bf2b09063"
+    }
+  ],
+  "related": [
+    "rule-enforce-hard-boundaries-mechanically"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": null
+}

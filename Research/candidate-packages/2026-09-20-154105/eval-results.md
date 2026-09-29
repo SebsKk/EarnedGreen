@@ -267,3 +267,9 @@ implied by `eval-plan.json`'s `required_eval_arms` remains blocked on the
 three preflight items noted at the top of this document and needs separate
 human authorization. EV-RPT's single orphan source is a minor, non-blocking
 fix-before-promotion item.
+
+## Addendum 2026-09-26: fixture v2 and promotion
+
+- `verification-criterion-presence` v2: the v1 starter raised `NotImplementedError`, which broke the harness contract (the starter must pass public tests and fail only the hidden grader), so `release-gate -Mode full` reported fixture-discrimination red. v2's starter is a plausible byte-slicing implementation that passes all public tests and scores 61.54 on the hidden grader; the reference still scores 100 (validate-outcome-harness: 21/21). The pilot above ran on v1 and stays as recorded.
+- EV-RPT fixed: the orphan landing-page source was removed from report.md and the source count line corrected; report.pdf re-rendered.
+- Staged for release 0.6.8 (source-registry patch only) in `2026-09-21-023354/promotion/`; not yet promoted, pending the owner's run of `tools/promote-candidate.ps1`. Neither conditional doc note in proposed-changes.md was promoted: note 2's condition (existing general prompting guidance) is not met, and note 1 would add a rule to Core without eval evidence, which REQ-EVAL-003 forbids; this run's own pilot on that rule found no difference at n=2.

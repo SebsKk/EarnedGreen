@@ -1,0 +1,103 @@
+{
+  "id": "tool-release-gate",
+  "type": "tool",
+  "title": "Earned Green release gate: the repo's own suites before a release",
+  "summary": "tools/release-gate.ps1 runs the Evals suites, parse checks, doctor, the Python suites and knowledge check; mode infrastructure is setup, promotion gates a release (machine and programme checks recorded, not blocking), full is the programme completion gate.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Run in full mode by promote-candidate.ps1 -Approve, which keeps that report under Evals/reports, unless the owner passes -SkipReleaseGate with a recorded reason; Setup/bootstrap/setup.ps1 runs it in infrastructure mode unless -SkipSelfTest. Since 2026-09-28 it also runs the Python suites and knowledge check, and writes nothing into the checkout unless -OutputPath asks. Not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "preparing an Earned Green release or promotion",
+  "concerns": [
+    "research-governance"
+  ],
+  "phases": [
+    "verify",
+    "research"
+  ],
+  "do": [
+    "powershell -ExecutionPolicy Bypass -File tools/release-gate.ps1 -Mode infrastructure|promotion|full [-Require <ids>] [-OutputPath <report>] (pwsh -File on macOS, Linux and WSL); exit 1 when a blocking check fails. It prints the report and writes it to <temp>/earned-green-reports/<timestamp>-release-gate-<mode>.json, and each suite's own report to the folder the report names as parts_folder, unless -OutputPath names the report file."
+  ],
+  "check": [
+    {
+      "text": "Before promotion the latest promotion-mode report shows passed true; its recorded list names each machine or programme check with why_not_blocking.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Runs the repository's own Evals scripts, Python suites (awbp/tests/run_all.py, compared with git-tracked files in promotion and full mode) and knowledge check; the two Python checks fail when no Python 3.11+ is found. Needs PowerShell (tested under Windows PowerShell 5.1; no pwsh run on macOS or Linux is recorded)."
+  ],
+  "claims": [
+    {
+      "text": "Promotion with -Approve runs the promotion gate, which must pass.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "4. Only with the owner's approval: add `-Approve -ApprovedBy <name>`. That runs the promotion gate"
+      },
+      "section_hash": "f642e9ef27493838"
+    },
+    {
+      "text": "The gate runs the parse checks, doctor and the Python suites.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "runs every Evals script, the JSON and PowerShell parse checks, `tools/doctor.ps1`, the Python suites"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "It writes nothing into the checkout unless -OutputPath names a file.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "through `run_all.py` and `knowledge check`. It writes nothing into the checkout unless `-OutputPath`"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "Without -OutputPath the report goes to a dated file in the temp folder.",
+      "source": {
+        "path": "tools/_python.ps1",
+        "locator": "Get-EGReportPath",
+        "quote": "<temp>/earned-green-reports/<yyyy-MM-dd-HHmmss>-<Name>.json (the folder is created)"
+      },
+      "section_hash": "3bb8600256cee986"
+    },
+    {
+      "text": "In promotion mode a check the release does not require is recorded instead of blocking.",
+      "source": {
+        "path": "tools/release-gate.ps1",
+        "locator": "Add-Gated",
+        "quote": "if($Mode -eq 'promotion' -and $script:requireList -notcontains $row.id){"
+      },
+      "section_hash": "13aa49710575f7bb"
+    },
+    {
+      "text": "Full mode is the programme's completion gate, not a release gate.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "- `full`: the programme's completion gate, red until the whole objective is met; every check blocks."
+      },
+      "section_hash": "cd6167840ac0da5b"
+    }
+  ],
+  "related": [
+    "tool-promote-and-rollback",
+    "rule-research-promotion"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-ps1-release-gate"
+  ],
+  "tool": {
+    "cli": "powershell -ExecutionPolicy Bypass -File <earned-green>/tools/release-gate.ps1 [-Mode infrastructure|full] [-OutputPath F]",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "windows"
+  }
+}

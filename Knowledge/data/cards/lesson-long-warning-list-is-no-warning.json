@@ -1,0 +1,62 @@
+{
+  "id": "lesson-long-warning-list-is-no-warning",
+  "type": "lesson",
+  "title": "A near-miss list too long to read works like no list",
+  "summary": "Flag near misses by matching whole tokens, not substrings: Earned Green's substring matcher flagged files such as latest-brief.ts and spec_synthesis.py and produced 466 near misses on one repository, and a list that long is the same as none.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.7, test discovery: matching moved to tokens; 'it' was dropped as a token because it is the Italian language code and flagged locales/it.d.ts. Near misses are printed and counted, which surfaced archive/clients/test.py on an Airflow repository."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "you add warnings, near-miss lists or fuzzy matches to a tool's output",
+  "concerns": [
+    "observability"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Match names by token (split on separators and case), not by substring, when flagging candidates.",
+    "Check the size of any warning list on a real repository; if nobody would read it, tighten the matcher before shipping."
+  ],
+  "check": [
+    {
+      "text": "The warning or near-miss list on a real repository is short enough to review item by item.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "One tool's matcher; the threshold for too long is a judgement."
+  ],
+  "claims": [
+    {
+      "text": "Token matching and the 466 near misses.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_7_delta",
+        "quote": "Matching is by TOKEN, never substring - the substring version flagged `latest-brief.ts` and `spec_synthesis.py` and produced 466 near misses on one repository, and a near-miss list that long is the same as none."
+      },
+      "section_hash": "614de561d15cc19e"
+    },
+    {
+      "text": "A two-letter token collided with a language code.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_7_delta",
+        "quote": "`it` was dropped as a token: it is the Italian language code and flagged `locales/it.d.ts`."
+      },
+      "section_hash": "614de561d15cc19e"
+    }
+  ],
+  "related": [
+    "lesson-silent-under-counting"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-match-by-token-not-substring"
+  ],
+  "tool": null
+}

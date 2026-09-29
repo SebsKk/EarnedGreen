@@ -1,0 +1,77 @@
+{
+  "slice": "A1-rules",
+  "auditor": "independent re-auditor, round 3 (read-only)",
+  "method": "Scope from round3-A1-rules.json: changed [lesson-check-author-without-your-reasoning, rule-check-author-without-your-reasoning, rule-eg-frozen-suite-add-only, rule-eg-loop-exit-codes]; acked_only has only rule-capability-must-self-activate, so the sample of 5 is that one card. knowledge.validate_card was run in memory (python -B, no repo writes): no problems on any of the 5, every quote found at its locator and every section_hash current. Each data file equals fmt_card output. knowledge.check (coverage off) reports only 'generated file out of date' for the 4 changed cards, which clears on the planned build. Sources read: START-HERE.md in full, CAPABILITIES.md in full, Core/knowledge-modules/verification-loop.md, Setup/adaptive-modes.md > The verification loop, manifest release_0_6_3_delta and release_0_6_9_delta ('NO MODULE TEXT CHANGES'). Code read: awbp/harness_checks.py (verify_refreeze, record_refreeze, anchor_root, start_anchor, _append_anchor_step, verify_external_anchor, verify_suite_integrity), awbp/pre_submit_gate.py 365-421, awbp/prepare_context.py compile_check_suite, prepare and _start_anchor, awbp/project_detect.py init, awbp/awbp.py cmd_task, lite_hint, cmd_author, cmd_admit, cmd_check, awbp/verification_loop.py, awbp/check_authoring.py header and build_brief. Owner decisions read: W2a and W2b in full, and the START-HERE and CAPABILITIES entries of W3a and W3b. The anchor behaviour was also run: awbp/tests/test_owner_external_anchor.py with AWBP_ANCHOR_DIR, TMP and TEMP set to a private scratch folder passed 32 of 32, including 'admitted checks removed with the in-suite refreezes record: gate FAILS' and 'anchor absent, clean suite: falls back to today's check and passes'. No file under awbp/ changed.",
+  "cards": [
+    {
+      "id": "lesson-check-author-without-your-reasoning",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "The re-sourcing is correct. check_authoring.py line 15 reads 'the one job where a fresh context is the product, not an overhead.' awbp.py cmd_author (lines 372-373) prints the clean-context sentence and the 'inherits your assumptions' sentence. START-HERE '3. Implement' holds the 'checks are already frozen' quote, and CAPABILITIES B lists check_authoring + check_admission as '`awbp author` / `admit`, opt-in'. The summary, the detail ('START-HERE.md no longer has an authoring step') and the zero-lift limit all match the sources.",
+        "do[0] can be run as written: cmd_author requires project.json and task.md ('after init and task') and writes .agentic/author-brief.md. The provenance-rank limit matches release_0_6_3_delta ('authored/council=1', 'independence floor set ABOVE spec').",
+        "Behaviour review. External anchor: the card only says 'gate-admitted'. Admit now also appends its re-freeze step to the external anchor, and nothing the card states changes. START-HERE step 3: this is handled. Oracle_plan baseline: do[1] ('keep the repository's own tests ... alongside') is still sound advice.",
+        "Still open from round 2 (optional): '3 arms x 3 trials' has no claim behind it. It is still consistent with BENCHMARKS.md row 57 and with 'Null 1', whose text now reads 'The citation-rendering family. Three arms ... three trials each'.",
+        "Seen outside the card, a code/doc divergence and not a card defect: awbp.py cmd_task (lines 340-342) still ends with 'Prepared. Next: awbp author ...', while START-HERE now goes straight to '3. Implement'."
+      ]
+    },
+    {
+      "id": "rule-check-author-without-your-reasoning",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "This card is superseded by the lesson, which is current, and nothing current links to it. It has the same re-sourcing as the lesson: claims 0 and 1 now point at check_authoring.py and awbp.py, and the quotes are present. The detail no longer cites START-HERE step 3. The CAPABILITIES B hash matches, and B changed only its notes_bank and spec_synthesis rows (W3b)."
+      ]
+    },
+    {
+      "id": "rule-eg-frozen-suite-add-only",
+      "ok": false,
+      "problems": [
+        "claims[13].text 'With no re-freeze record, a suite back at the task-time digest passes the gate.' is no longer true of the gate. It is true only of verify_refreeze on its own, which is the no-anchor fallback. When an anchor records re-freeze steps, verify_external_anchor fails a suite whose refreezes differ from the anchored ones (harness_checks.py 321-326), and the gate adds that as a check-suite-integrity failure (pre_submit_gate.py 420-421). The run test confirms it: 'admitted checks removed with the in-suite refreezes record: gate FAILS'. This source line is rendered to agents and now contradicts limits[2]. The fixer re-quoted claims[15] but left the text of this claim unchanged.",
+        "Minor, now in tension with change 3: limits[1] says the suite holds 'the repository's own tests when they run green at task time'. Nothing runs them at task time. compile_check_suite reads project.json test.baseline_run.green, which is recorded by awbp init, and cmd_task re-runs init only when project.json is missing. When that baseline is red, did not run or was skipped with --no-verify, and a tests/ folder exists, the suite still gets public-tests as 'python3 -m unittest discover -s tests' with no green run (prepare_context.py 86-103). The owner decision uses the wording 'green at the awbp init baseline'. W2a's not_done note ('only when the baseline is green') misses the same tests/ fallback."
+      ],
+      "fix": "claims[13].text: 'With no re-freeze record, a suite back at the task-time digest passes the re-freeze check (verify_refreeze); only the external anchor, when present, catches admitted checks removed together with that record.' limits[1]: replace 'the repository's own tests when they run green at task time' with 'the repository's own tests when awbp init's baseline run found them green (otherwise, when a tests/ folder exists, an unverified unittest discover over it)'. Optional, for check[0]: add 'and prints no \"no external freeze anchor\" WARNING (warnings row check-suite-anchor)', because without the anchor the same gate passes that removal. After editing, re-run validate_card; no section_hash changes, since only authored text moves.",
+      "notes": [
+        "The rest was verified in code and by the test run. The anchor path is anchor_root()/<key>/anchor.json, with anchor_root = AWBP_ANCHOR_DIR or ~/.earned-green/anchors. The key is the first 16 hex characters of sha256 of the resolved workspace path. prepare() writes the anchor through _start_anchor. record_refreeze appends each step to the suite and to the anchor, so admit (check_authoring.merge) and ingest-findings both append. With an anchor, the gate checks the chain against the anchored digest (claims[15]). With no anchor it warns on stderr, adds a check-suite-anchor warnings row, and a removal of admitted checks passes. 'A second copy, not a secret' matches W2b's residual_risk. 'A check without authored_by: harness is outside the digest' matches harness_freeze_sha256.",
+        "check[0] still holds: awbp check calls only verify_suite_integrity, which compares the suite with its own digest field, and anchor problems surface as check-suite-integrity failures.",
+        "The START-HERE locators '4. Loop until green' and '2. Start the task' are current. The detail 'steps 2 and 4 ... (release 0.6.9)' is correct.",
+        "Router behaviour review: the card makes no routing claim. 0.6.9 changes only the catalogs and router code, not the verification-loop module text, so nothing here moves.",
+        "START-HERE step 3 behaviour review: the card never relied on the authoring step. limits[1] still says 'checks admitted later through author/admit join it', which is true because that is opt-in."
+      ]
+    },
+    {
+      "id": "rule-eg-loop-exit-codes",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "This card is superseded by tool-awbp-check, which is current, and nothing current links to it. The locators '4. Loop until green' and '5. Prove the green was earned' and the quote '**GREEN** → go to step 5.' match START-HERE, and the claim texts and detail were renumbered to match.",
+        "The exit codes were re-checked after the W2a and W2b edits. verification_loop.py lines 17-18 still document '3 integrity failure'. step() returns integrity-failure only from verify_suite_integrity, and an unparseable suite raises in load() (exit 1). awbp.py cmd_check prints UNEXPECTED EXIT with 'This is NOT a proven integrity failure' (lines 438-439), and lite_hint gives the --force-mode standard hint. W2b touched verification_loop.py only in comments."
+      ]
+    },
+    {
+      "id": "rule-capability-must-self-activate",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": [
+        "The ack was right. W3b changed CAPABILITIES 'A. Measured positive' only in the pre_submit_gate row (the medi-ny attribution and the 'ONE campaign' wording). The commit_miner row, 'yes, same 2 families (it chose the commits)', is unchanged, and the claim still holds.",
+        "The limit still holds in code: no awbp path imports or runs commit_miner or oracle_cli derive. The only callers are mcp_capabilities.py (eg_commit_miner, by name) and tests. The card is superseded by lesson-capability-must-run-unprompted, which is current, and nothing current links to it."
+      ]
+    }
+  ],
+  "global_notes": [
+    "Knowledge/cards/*.md for the 4 changed cards are out of date, as expected before the planned 'python awbp/knowledge.py build' (the 0.6.9 delta asks for it).",
+    "Only one acked_only card exists in this slice, so the sample is 1, not 5."
+  ],
+  "summary": {
+    "n": 5,
+    "all_ok": 4,
+    "changed_verified": 4,
+    "acks_confirmed": 1,
+    "problems": 2,
+    "cards_needing_fix": ["rule-eg-frozen-suite-add-only"]
+  }
+}

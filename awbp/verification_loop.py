@@ -16,12 +16,21 @@ cannot buy itself iterations or disable no-progress termination.
 
 Exit codes: 0 green | 1 failures remain, iterate | 2 terminated (budget or
 no-progress) | 3 integrity failure (suite tampered or unreadable).
+`awbp check` maps these onto awbp's one exit-code table (2 -> 5, 3 -> 4).
+
+Every step also refreshes the task's last activity in .agentic/task.lock
+(touch_task_lock), so a task driven by running this step directly never looks
+abandoned to the next `awbp task`. awbp.py refreshes the lock through the same
+function: the rule lives here because this file travels in the task pack.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+sys.dont_write_bytecode = True   # entry points write no __pycache__ into the checkout, with or without -B
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +38,34 @@ import harness_checks
 
 DEFAULT_MAX_ITERATIONS = 5
 DEFAULT_NO_PROGRESS_LIMIT = 2
+TASK_LOCK = "task.lock"
+
+
+def touch_task_lock(agentic: Path) -> bool:
+    """Refresh last_activity in <agentic>/task.lock. True when it was refreshed.
+
+    Never creates a lock, never revives a finished task, never touches a lock it
+    cannot read, and never raises: a failed refresh must not break the command
+    it runs inside."""
+    path = Path(agentic) / TASK_LOCK
+    try:
+        lock = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(lock, dict) or lock.get("finished_at"):
+        return False
+    lock["last_activity"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    temporary = path.with_name(f"{TASK_LOCK}.{os.getpid()}.tmp")
+    try:
+        temporary.write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8")
+        os.replace(temporary, path)
+    except OSError:
+        try:
+            temporary.unlink()
+        except OSError:
+            pass
+        return False
+    return True
 
 
 def load(path: Path) -> dict[str, Any]:
@@ -60,6 +97,7 @@ def evaluate_state(state: dict[str, Any], suite: dict[str, Any]) -> str:
 
 
 def step(suite_path: Path, workspace: Path) -> dict[str, Any]:
+    touch_task_lock(workspace / ".agentic")
     suite = load(suite_path)
     integrity = harness_checks.verify_suite_integrity(suite)
     if integrity:
@@ -128,7 +166,11 @@ def ingest_findings(suite_path: Path, findings_path: Path) -> dict[str, Any]:
             "claim": row.get("claim", ""),
         })
         added.append(finding_id)
-    suite["harness_freeze_sha256"] = harness_checks.harness_freeze_sha256(suite)
+    # Recorded, not just recomputed: the gate compares against the digest
+    # enforcement.json captured at task time and accepts this re-freeze only
+    # because the record lets it prove the change was an addition. The same step
+    # is appended to the external anchor outside the workspace (record_refreeze).
+    harness_checks.record_refreeze(suite, added, "verification_loop.ingest_findings")
     dump(suite_path, suite)
     return {"verdict": "ingested", "added": added, "total_checks": len(suite["checks"])}
 

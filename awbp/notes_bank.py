@@ -45,6 +45,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+# save_bank, record_measurement: library API with no caller here (the bank's earned-persistence write half).
+__all__ = ["DEFAULT_BANK", "NoteError", "validate_note", "load_bank", "save_bank", "relevant_notes",
+           "render_for_brief", "record_measurement", "draft_from_campaign"]
+
 HERE = Path(__file__).resolve().parent
 DEFAULT_BANK = HERE / "notes" / "bank.json"
 

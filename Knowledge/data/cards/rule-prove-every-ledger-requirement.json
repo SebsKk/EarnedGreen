@@ -1,0 +1,238 @@
+{
+  "id": "rule-prove-every-ledger-requirement",
+  "type": "rule",
+  "title": "Prove every ledger requirement before the pre-submit gate",
+  "summary": "A GREEN check and an EARNED probe prove only the requirements a check names (the repository's own tests name none), and the pre-submit gate fails while any ledger requirement has no proof: give each a check naming it, a verified evidence row the gate re-runs, or a not_applicable row with a reason.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core/runtime.md rule 3 and the objective-integrity module of the stable Core (release 0.6.9): completion is blocked while an applicable requirement is pending, not_applicable needs a reason, and green tests cover only what they exercise. START-HERE.md step 6 gives the three proofs and the lite evidence. Since a 2026-09-28 owner decision the pre-submit gate enforces it for the harness-generated evidence of standard and critical tasks: a requirement is proven only by a certifying frozen check that covers it (covers or requirement_ref) or by an evidence.json row the gate accepts (pre_submit_gate._requirement_proof); a lite task's agent-recorded evidence needs an accepted row for every requirement. Run on a throwaway git repository on 2026-09-28: with awbp check GREEN and the probe EARNED the gate failed on the one requirement awbp task compiled from the task text, then passed with an appended requirement_ref check, with a verified row, and with a not_applicable row in turn; a verified row whose command failed on re-run, and a not_applicable row with an empty reason, failed it; a lite task failed until its row, a verification run and a ready completion claim were recorded, and its PASS left the task live. Since the same day the gate also names a weak proof without changing the verdict: a requirement proven only by checks the agent appended (none authored_by harness, so no vacuity gate showed them failing without the change), or by a verified row with no test or migration item, goes into requirement_proof.weak and a requirement-proof-weak warning with the remedy (pre_submit_gate._requirement_proof; awbp/tests/test_org_gate_weak_proof.py). Reproduced on 2026-09-28: an appended python3 -c pass check naming the requirement, and a verified row of kind manual whose command exits 1, each passed the gate with that warning. Not measured."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "you are finishing a task run through the awbp harness and are about to run the pre-submit gate or report the task done",
+  "concerns": [
+    "false-completion",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "verify",
+    "report"
+  ],
+  "do": [
+    "Before the gate, read objective-ledger.json in .agentic and list each requirement id with its statement. A GREEN python -B <earned-green>/awbp/awbp.py check proves none of them: the repository's own public-tests check names no requirement.",
+    "Prove a requirement with a check that exercises it and names it with \"requirement_ref\": \"<id>\": freeze it with python -B <earned-green>/awbp/awbp.py author, then python -B <earned-green>/awbp/awbp.py admit <reply-file> (admit first runs it on the code before the change, where a new-behaviour check must fail), or append it to \"checks\" in check-suite.json in .agentic without \"authored_by\": \"harness\" (with that field the frozen digest changes, check exits 4 and the gate fails for integrity); an appended check skips that test, and the gate marks a requirement proven only by appended checks as weak.",
+    "Or add a row to \"requirements\" in evidence.json in .agentic: {\"requirement_id\": \"<id>\", \"status\": \"verified\", \"evidence\": [{\"kind\": \"test\", \"command\": \"<command>\", \"exit_code\": 0}]}, with a command that fails without your change; keep kind test, because the gate re-runs only evidence items of kind test or migration, and fails when one exits non-zero. Only when the requirement truly does not apply: {\"requirement_id\": \"<id>\", \"status\": \"not_applicable\", \"reason\": \"<why>\"}.",
+    "In a task routed lite, evidence.json in .agentic carries everything: a verified or not_applicable row for every requirement, at least one \"verification_runs\" entry such as {\"command\": \"python3 -m unittest discover -s tests\", \"exit_code\": 0}, and \"completion_claim\": {\"status\": \"ready\", \"summary\": \"<one line>\"}. A lite PASS never finishes the task: run python -B <earned-green>/awbp/awbp.py task --finish.",
+    "Run the gate (powershell -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1 on Windows, bash .agentic/run-pre-submit.sh on macOS, Linux and WSL) until PASS; each failure saying a requirement has no proof prints the JSON to add for it. Report which proof each requirement has, every proof requirement_proof.weak names, and every requirement proven only by not_applicable."
+  ],
+  "check": [
+    {
+      "text": "pre-submit-result.json in .agentic shows verdict PASS; in a standard or critical task its requirement_proof section lists every ledger requirement under by_check or by_evidence_row, none under unproven, and none under weak that the report does not name.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "Each covering check and each verified row's command fails on the code before the change, so it proves the requirement instead of merely running.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "A check proves a requirement because it names it: the gate re-runs it and needs it green, and nothing tests that it fails without the change (admit's vacuity gate does; an appended check skips it), so even python3 -c pass naming the requirement passes. For a verified row the gate re-runs only evidence items of kind test or migration and accepts any exit 0; a row with no such item passes with nothing run. In a standard or critical task the gate still passes both but names them in requirement_proof.weak and a requirement-proof-weak warning with the remedy; a lite task gets no such warning. It never judges a not_applicable reason, and a covering check whose provenance is reviewed-unverified never proves a requirement.",
+    "It asks only for the requirements in the ledger awbp task compiled from the task text, so a requirement the ledger missed is never asked for (rule-requirement-ledger).",
+    "Proving the requirements is not earning the green: the gate only warns when the probe never ran, is stale or found uncovered hunks."
+  ],
+  "claims": [
+    {
+      "text": "Never claim completion while an applicable requirement lacks proof.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "Never claim completion while an applicable requirement lacks proof."
+      },
+      "section_hash": "da41d2e66492f9ad"
+    },
+    {
+      "text": "A pending applicable requirement blocks completion.",
+      "source": {
+        "path": "Core/knowledge-modules/objective-integrity.md",
+        "locator": "Objective Integrity Gate",
+        "quote": "Completion is blocked when an applicable requirement is pending, an ambiguity changes observable behavior, or claimed evidence cannot be reproduced."
+      },
+      "section_hash": "af28e04d0157c3c9"
+    },
+    {
+      "text": "not_applicable requires a reason; green covers only what it exercises.",
+      "source": {
+        "path": "Core/knowledge-modules/objective-integrity.md",
+        "locator": "Objective Integrity Gate",
+        "quote": "`not_applicable` requires a reason. Green tests cover only the requirements they actually exercise."
+      },
+      "section_hash": "af28e04d0157c3c9"
+    },
+    {
+      "text": "The gate fails while a requirement has no proof and prints the JSON to add.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "gate fails while any of them has no proof, and the failure prints the exact JSON to add."
+      },
+      "section_hash": "1134de6784a7b99c"
+    },
+    {
+      "text": "An appended check must not claim authored_by harness.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "Never give an appended check `\"authored_by\": \"harness\"`: that changes the frozen digest, and"
+      },
+      "section_hash": "1134de6784a7b99c"
+    },
+    {
+      "text": "An evidence row verified by a command the gate re-runs.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "A row in `\"requirements\"` in `.agentic/evidence.json`, verified by a command the gate re-runs."
+      },
+      "section_hash": "1134de6784a7b99c"
+    },
+    {
+      "text": "Pick a command that fails without the change.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "Pick a command that fails without your change:"
+      },
+      "section_hash": "1134de6784a7b99c"
+    },
+    {
+      "text": "Or a row marked not applicable, with a reason.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "A row marked not applicable, with a reason:"
+      },
+      "section_hash": "1134de6784a7b99c"
+    },
+    {
+      "text": "A lite task keeps all its evidence in evidence.json.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "A **lite** task keeps all its evidence in `.agentic/evidence.json`: each requirement row verified"
+      },
+      "section_hash": "1134de6784a7b99c"
+    },
+    {
+      "text": "A lite PASS never finishes the task.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "awbp command ran after it. A lite PASS never finishes it, because nothing measured the change:"
+      },
+      "section_hash": "1134de6784a7b99c"
+    },
+    {
+      "text": "The gate's failure for an unproven requirement.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "UNPROVEN",
+        "quote": "{rid} has no proof: no check in the frozen suite covers it and .agentic/evidence.json records nothing"
+      },
+      "section_hash": "8c385e512c75a364"
+    },
+    {
+      "text": "A check proves a requirement when the coverage manifest lists it as verified.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_requirement_proof",
+        "quote": "verified = {str(row.get(\"id\")) for row in (coverage or {}).get(\"verified\") or []}"
+      },
+      "section_hash": "16508d9019d1f3d7"
+    },
+    {
+      "text": "A check covers a requirement through covers or requirement_ref.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_coverage",
+        "quote": "covers = row.get(\"covers\") or ([row[\"requirement_ref\"]] if row.get(\"requirement_ref\") else [])"
+      },
+      "section_hash": "1a8563416ad41879"
+    },
+    {
+      "text": "reviewed-unverified never certifies.",
+      "source": {
+        "path": "awbp/coverage_manifest.py",
+        "locator": "NON_CERTIFYING_PROVENANCE",
+        "quote": "NON_CERTIFYING_PROVENANCE = {\"reviewed-unverified\"}"
+      },
+      "section_hash": "5d4c1129f5c69d86"
+    },
+    {
+      "text": "An empty not_applicable reason fails.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_requirement_row",
+        "quote": "\"reason\": \"not_applicable without reason\""
+      },
+      "section_hash": "2a86fc0ca1669cae"
+    },
+    {
+      "text": "The gate re-runs a recorded command and fails on a non-zero exit.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verify_command_entry",
+        "quote": "re-execution failed (observed exit {actual_exit}): {command}"
+      },
+      "section_hash": "6f82a946ed619e42"
+    },
+    {
+      "text": "The gate warns, and does not fail, on a missing, stale or NOT EARNED probe.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "the gate warns when the probe never ran, is stale, or found uncovered hunks, and does not fail for it"
+      },
+      "section_hash": "00bd490352a09c3b"
+    },
+    {
+      "text": "The gate re-runs only evidence items of kind test or migration.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_RUN_KINDS",
+        "quote": "_RUN_KINDS = {\"test\", \"migration\"}"
+      },
+      "section_hash": "bcdff4de378be63f"
+    },
+    {
+      "text": "The gate names weak proofs without changing the verdict.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_requirement_proof",
+        "quote": "`weak` names the proofs that prove little (the verdict does not change; the policy"
+      },
+      "section_hash": "16508d9019d1f3d7"
+    },
+    {
+      "text": "A no-op appended check naming the requirement draws the requirement-proof-weak warning.",
+      "source": {
+        "path": "awbp/tests/test_org_gate_weak_proof.py",
+        "locator": "end_to_end",
+        "quote": "check(\"end to end: the gate's result warns requirement-proof-weak for a no-op appended check\","
+      },
+      "section_hash": "2e5b3313315825ee"
+    }
+  ],
+  "related": [
+    "tool-pre-submit-gate",
+    "tool-coverage-manifest",
+    "procedure-awbp-harness-workflow",
+    "tool-awbp-author-admit",
+    "rule-green-covers-only-what-it-exercises",
+    "rule-requirement-ledger",
+    "rule-no-completion-without-proof"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": null
+}

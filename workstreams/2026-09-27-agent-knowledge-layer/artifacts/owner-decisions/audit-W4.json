@@ -1,0 +1,451 @@
+{
+ "auditor": "independent read-only audit of W4-doc-remainders.json",
+ "date": "2026-09-28",
+ "manifest_release_audited_against": "0.6.9",
+ "method": "Each 'after' confirmed in the live file by reading all nine files in full. Manifest keys read in Runtime/stable/manifest.json. Code claims checked by reading awbp/awbp.py (cmd_task 622-804, cmd_admit 842-883, cmd_probe 908-954), awbp/necessity_probe.py, awbp/prepare_context.py 64-152, awbp/project_detect.py init, awbp/check_authoring.py 199-232 and 284-330, awbp/check_admission.py 82-130, awbp/harness_checks.py 1-110 and 771-819, awbp/pre_submit_gate.py 515-560 and 645, awbp/instrument_hygiene.py selftest, awbp/oracle_plan.py 1-24 and 501-524, awbp/facts_store.py, awbp/coverage_manifest.py:67, the candidate oracle_bootstrap.py 375-428. Run records read: loop-campaign-medi-ny-v4-lean.json (scope), silent-defect-rate-loop-campaign-medi-ny-v4-lean.json, portal-family3-predictions.json, portal-family3-observed.json, dataflow-replication-predictions.json. Knowledge check re-run read-only (python -B awbp/knowledge.py check): 205 cards, 95 problems, matching W4's log.",
+ "note": "changes[] is in the same order as W4-doc-remainders.json changes[0..25].",
+ "counts": {
+  "changes": 26,
+  "present": 26,
+  "true_to_source": 24,
+  "changes_with_problems": 14,
+  "audit_issues_resolved": 6,
+  "audit_issues_deferred_ok": 4,
+  "audit_issues_not_resolved": 0
+ },
+ "changes": [
+  {
+   "file": "README.md",
+   "issue_id": "issue-readme-release-stale",
+   "present": true,
+   "true_to_source": true,
+   "problems": []
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue_id": "issue-replication-history",
+   "present": true,
+   "true_to_source": true,
+   "problems": []
+  },
+  {
+   "file": "Setup/earned-green.md",
+   "issue_id": "issue-guide-scope-and-staleness",
+   "present": true,
+   "true_to_source": true,
+   "problems": []
+  },
+  {
+   "file": "Setup/adaptive-modes.md",
+   "issue_id": "issue-guide-scope-and-staleness",
+   "present": true,
+   "true_to_source": true,
+   "problems": []
+  },
+  {
+   "file": "Setup/earned-green.md",
+   "issue_id": "D-earned-definition-vs-optional-adversary",
+   "present": true,
+   "true_to_source": false,
+   "problems": [
+    "Mostly true to the code; one clause is false on a reachable path. 'so the repo's own tests are regression checks the baseline already passes' holds only for the detected command (prepare_context.py:92-98). After a red, runner-missing or --no-verify init, prepare_context.py:99-105 still freezes 'python3 -m unittest discover -s tests' as the public-tests acceptance check whenever tests/ exists, and that command is never run against the baseline. W4 found this (not_changed observation) but kept the unqualified conclusion.",
+    "Minor overstatement shared with the probe's own message: 'every substantive hunk ... necessary' is stronger than the code. earned = bool(necessary) and not uncovered (necessity_probe.py:295); a hunk whose revert leaves a .py file unparseable is inconclusive-structural (necessity_probe.py:244-245) and counts neither way, so awbp probe prints EARNED (awbp.py:939-940) with such hunks unproven."
+   ]
+  },
+  {
+   "file": "Setup/earned-green.md",
+   "issue_id": "D-earned-definition-vs-optional-adversary",
+   "present": true,
+   "true_to_source": true,
+   "problems": []
+  },
+  {
+   "file": "START-HERE.md",
+   "issue_id": "D-earned-definition-vs-optional-adversary",
+   "present": true,
+   "true_to_source": false,
+   "problems": [
+    "Same fallback overgeneralisation as the earned-green.md sentence: the concluding 'so the repo's own tests are regression checks the pre-change code already passes' is false when prepare_context.py:99-105 adds the unverified unittest fallback.",
+    "'only if init saw it pass today': init runs once per repo; prepare_context.py:95 checks only baseline_run.green, not when it was recorded (project_detect.py:600 recorded_at). earned-green.md's 'that day' is the accurate wording."
+   ]
+  },
+  {
+   "file": "START-HERE.md",
+   "issue_id": "D-earned-definition-vs-optional-adversary",
+   "present": true,
+   "true_to_source": true,
+   "problems": [
+    "Verdict strings match awbp.py:921-953. The EARNED line has the same inconclusive-structural nuance as earned-green.md (necessity_probe.py:244-245, 295).",
+    "'NOTHING TO PROBE -> your change is empty' is narrower than the code: it fires whenever no hunk is substantive (necessity_probe.py:70-83, 268), for example a comment-, blank-line- or import-only change, or a change only to suite-owned files.",
+    "'frozen in only if the vacuity gate shows it discriminates on the pre-change code' is true for red-before-green-after checks only; the gate also admits green-before-green-after regression guards because they PASS on the baseline (check_admission.py:113-115), which is not discrimination there."
+   ]
+  },
+  {
+   "file": "Setup/README.md",
+   "issue_id": "D-earned-definition-vs-optional-adversary",
+   "present": true,
+   "true_to_source": true,
+   "problems": [
+    "Minor: the parenthetical definition of earned inherits the inconclusive-structural nuance."
+   ]
+  },
+  {
+   "file": "Setup/earned-green.md",
+   "issue_id": "issue-authored-checks-still-instructed",
+   "present": true,
+   "true_to_source": true,
+   "problems": [
+    "Minor, pre-existing wording kept: the admit comment 'only discriminating checks are frozen in' also covers green-before-green-after guards admitted for passing on the baseline (check_admission.py:113-115). Seven commands listed, 'Two commands' gone, checks/ written only by materialize via admit (check_authoring.py:199-232, awbp.py:875): all verified."
+   ]
+  },
+  {
+   "file": "README.md",
+   "issue_id": "issue-authored-checks-still-instructed",
+   "present": true,
+   "true_to_source": true,
+   "problems": []
+  },
+  {
+   "file": "START-HERE.md",
+   "issue_id": "issue-authored-checks-still-instructed",
+   "present": true,
+   "true_to_source": true,
+   "problems": [
+    "Minor: START-HERE step 0 still says 'Nothing is written into the user's repo except .agentic/' without the checks/ caveat this change states."
+   ]
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue_id": "issue-medi-ny-baseline-strength",
+   "present": true,
+   "true_to_source": true,
+   "problems": [
+    "Not a new error: the parser-rework section's arm table still shows two rows (bare baseline 0.25, harness 0.00) and omits vanilla-loop 0.0417 from the same record; this is the deferred issue-envelope-number-attribution."
+   ]
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue_id": "issue-regime-labels-for-positive-families",
+   "present": true,
+   "true_to_source": true,
+   "problems": [
+    "The regime label 'wide rework' is inferred rather than quoted: release_0_6_2_delta counts family 3 as the replication of the regime-3 wide-rework recipe and portal-family3-predictions.json describes a 26-commit era on a FastAPI surface, but neither calls family 3 'wide' in those words. Acceptable under ruling A. Python and API surface are exact to the record."
+   ]
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue_id": "issue-regime-labels-for-positive-families",
+   "present": true,
+   "true_to_source": true,
+   "problems": [
+    "The renamed heading is now an uncovered unit in the knowledge check (disclosed by W4; reproduced)."
+   ]
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue_id": "issue-era-instrument-description",
+   "present": true,
+   "true_to_source": true,
+   "problems": []
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue_id": "issue-instrument-defect-count",
+   "present": true,
+   "true_to_source": true,
+   "problems": [
+    "Low, pre-existing: of the bullets that remain, only the backspace-byte predicate is dated to 2026-07-21 by the manifest (release_0_6_4_delta; the layout predicates via 0.6.3's one-day five defects). The test-runner-path and 947-row date-filter bullets are not in the manifest (947 is cited by awbp/fact_ledger.py)."
+   ]
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue_id": "issue-n1-labelled-measured-positive",
+   "present": true,
+   "true_to_source": true,
+   "problems": [
+    "Wording only: BENCHMARKS.md says 'one family' where CAPABILITIES.md now says '1 task'."
+   ]
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue_id": "issue-n1-labelled-measured-positive",
+   "present": true,
+   "true_to_source": true,
+   "problems": [
+    "Low tension, pre-existing: BENCHMARKS.md still says the fact ledger was 'validated on one deliverable', which the manifest does not state; CAPABILITIES.md now says no A/B."
+   ]
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue_id": "issue-notes-bank-status",
+   "present": true,
+   "true_to_source": true,
+   "problems": []
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue_id": "issue-notes-bank-status",
+   "present": true,
+   "true_to_source": true,
+   "problems": []
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue_id": "issue-capabilities-audit-stale",
+   "present": true,
+   "true_to_source": true,
+   "problems": [
+    "The doc is now right but the code comment it describes is not: pre_submit_gate.py:524-526 still says a check with no must_fire_on example 'is reported, not failed' (code, outside W4's files)."
+   ]
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue_id": "issue-capabilities-audit-stale",
+   "present": true,
+   "true_to_source": true,
+   "problems": []
+  },
+  {
+   "file": "Setup/evidence-and-external-corroboration.md",
+   "issue_id": "issue-codescalebench-triad",
+   "present": true,
+   "true_to_source": true,
+   "problems": []
+  },
+  {
+   "file": "Setup/benchmarking/verification-loop-results.md",
+   "issue_id": "D-check-kinds-count",
+   "present": true,
+   "true_to_source": true,
+   "problems": []
+  },
+  {
+   "file": "Setup/adaptive-modes.md",
+   "issue_id": "coordinator-item-13-unqualified-77-to-100",
+   "present": true,
+   "true_to_source": true,
+   "problems": [
+    "Low: 'the highest-leverage component measured' is carried from the dated report (verification-loop-results.md item 3), whose Phase 5 changed guidance, the iteration ceiling (2 to 3) and harness-written evidence together, so guidance's own leverage was never isolated; the manifest does not state it. It is now labelled as the 0.4.0 reading and retracted, so it is no longer an unqualified lift claim."
+   ]
+  }
+ ],
+ "not_changed": [
+  {
+   "issue_id": "issue-medi-ny-baseline-strength",
+   "reason_holds": true,
+   "note": "Setup/adaptive-modes.md:13-17 shows Unscaffolded control, Loop only, Lean scaffold + loop, three trials each, matching the record's scope '3 arms x 3 trial(s)' and the silent-defect-rate record's three arms."
+  },
+  {
+   "issue_id": "issue-family-numbering / issue-replication-history (family-2 row: oracle rank 4, regime 'rework')",
+   "reason_holds": true,
+   "note": "dataflow-replication-predictions.json P-R1 says 'a four-module underspecified orchestration rework'; its oracle-loop arm is 'loop + 90 frozen gen-4 pins' and 'pins derive from the era's own history'; coverage_manifest.py:67 ranks diff-derived 4. Supported by a run record and code, as ruling A allows."
+  },
+  {
+   "issue_id": "D-earned-definition-vs-optional-adversary (W3a#36 citation)",
+   "reason_holds": true,
+   "note": "The START-HERE line stands on owner ruling B; only the citation was wrong."
+  },
+  {
+   "issue_id": "coordinator-item-13-unqualified-77-to-100 (scan of my files)",
+   "reason_holds": true,
+   "note": "Confirmed by grep of all nine files: no unqualified 77-to-100 remains. Line numbers in the log are off by two (earned-green.md claim now at 12-13, retraction at 26-27). verification-loop-results.md 'What is true now' item 2 is covered by the new 2026-09-28 note and the 2026-07-19 status block."
+  },
+  {
+   "issue_id": "D-check-kinds-count (remaining half)",
+   "reason_holds": true,
+   "note": "Core/knowledge-modules/verification-loop.md:13-19 still lists five kinds (no e2e, no derived). Core-only; expected to remain."
+  },
+  {
+   "issue_id": "issue-capabilities-audit-stale (awbp/awbp.py module docstring)",
+   "reason_holds": true,
+   "note": "Docstring (awbp.py:2-21) still omits demo, support, facts, knowledge and mcp (subparsers at awbp.py:1208-1222). Another agent has meanwhile edited the docstring's --strategy lines. Expected to remain."
+  },
+  {
+   "issue_id": "issue-verdict-vocabulary",
+   "reason_holds": true,
+   "note": "Unchanged at Core/runtime.md:14, Core/knowledge-modules/verification-evidence.md:15, Core/knowledge-modules/objective-integrity.md:5 and Setup/quickstart.md:28; needs an owner/Stable token decision."
+  },
+  {
+   "issue_id": "issue-workstream-design-references",
+   "reason_holds": true,
+   "note": "Core/policies/workstream-logging.md:9 and :13 unchanged. Core-only."
+  },
+  {
+   "issue_id": "issue-necessity-earned-versus-leak (guides point to the leak caveat)",
+   "reason_holds": true,
+   "note": "Keeping the pointer is acceptable, but the stated reason is weak: the leak is stated by a dated report (verification-loop-results.md status block, fixture repaired in v2) and by BENCHMARKS.md, so stating it in the guides would not be invention under ruling A."
+  },
+  {
+   "issue_id": "issue-authored-checks-still-instructed (START-HERE step 0 implementation/awbp.py fallback)",
+   "reason_holds": true,
+   "note": "Harmless at the repo root and not part of ruling C."
+  },
+  {
+   "issue_id": "new_problems: logs number owner decisions differently",
+   "reason_holds": true,
+   "note": "Log-level only; no document text carries the numbering."
+  },
+  {
+   "issue_id": "observation-prepare-context-unittest-fallback (code, not fixed)",
+   "reason_holds": true,
+   "note": "The observation is correct (prepare_context.py:97-105 contradicts its own comment at 86-87) and not changing code is right. But the docs' concluding clause 'so the repo's own tests are regression checks the baseline already passes' (earned-green.md, START-HERE.md) should have been scoped to the detected command; see changes."
+  },
+  {
+   "issue_id": "deferred: D-strategy-default",
+   "reason_holds": true,
+   "note": "Expected to remain. Since the audit the code changed: awbp.py:768-789 (owner decision #42) shows the proposal and never applies it; an undeclared task is recorded as 'undeclared' (execution_strategy.py:299-318). README 'no default' now matches code; CAPABILITIES.md execution_strategy row ('an explicit --strategy wins') and step 2 ('records the reason') are now stale against code as well as the manifest."
+  },
+  {
+   "issue_id": "deferred: D-council-never-run",
+   "reason_holds": true,
+   "note": "Expected to remain: BENCHMARKS.md council arm 'first flight ever' vs CAPABILITIES.md 'unmeasured', the evidence guide 'designed, not run' and execution_strategy.py:272-276 'never been run'."
+  },
+  {
+   "issue_id": "deferred: issue-capabilities-audit-stale (execution_strategy n=1 wording)",
+   "reason_holds": true,
+   "note": "Expected to remain with the strategy work."
+  },
+  {
+   "issue_id": "deferred: issue-strategy-benchmark-not-in-manifest",
+   "reason_holds": true,
+   "note": "Tied to strategy/council; expected to remain."
+  },
+  {
+   "issue_id": "deferred: issue-envelope-number-attribution",
+   "reason_holds": true,
+   "note": "Expected to remain. W4's hand-off note is accurate to silent-defect-rate-loop-campaign-medi-ny-v4-lean.json: vanilla 0.25 (0.25/0.25/0.25), standard-loop 0.0, vanilla-loop 0.0417 (0.125/0/0)."
+  }
+ ],
+ "issues": [
+  {
+   "id": "D-check-kinds-count",
+   "verdict": "DEFERRED-OK",
+   "remaining": "Setup side resolved (verification-loop-results.md note, adaptive-modes.md seven kinds). Core/knowledge-modules/verification-loop.md still lists five kinds; Core-only."
+  },
+  {
+   "id": "D-earned-definition-vs-optional-adversary",
+   "verdict": "RESOLVED",
+   "remaining": "EARNED is now defined as awbp probe prints it in earned-green.md, START-HERE.md and Setup/README.md, and the vacuity gate is scoped to awbp admit. Residual precision points only: inconclusive-structural hunks, NOTHING TO PROBE covers non-substantive diffs, regression guards are admitted without discriminating, and the unittest-fallback clause."
+  },
+  {
+   "id": "issue-capabilities-audit-stale",
+   "verdict": "DEFERRED-OK",
+   "remaining": "instrument_hygiene wording fixed and correct to pre_submit_gate.py:527-560. Remaining: awbp.py docstring omits five subcommands; execution_strategy n=1 and proposal wording (strategy work; now also stale against awbp.py:768-789)."
+  },
+  {
+   "id": "issue-guide-scope-and-staleness",
+   "verdict": "RESOLVED",
+   "remaining": "Both headers are version-free and true to the manifest notes."
+  },
+  {
+   "id": "issue-medi-ny-baseline-strength",
+   "verdict": "RESOLVED",
+   "remaining": "BENCHMARKS.md row is 3 x 3, matching the run record. The two-row arm table under the parser rework belongs to the deferred envelope-attribution issue."
+  },
+  {
+   "id": "issue-readme-release-stale",
+   "verdict": "RESOLVED",
+   "remaining": ""
+  },
+  {
+   "id": "issue-regime-labels-for-positive-families",
+   "verdict": "RESOLVED",
+   "remaining": "Family 3 is 'wide rework', Python, API surface; the regime label is inferred from release_0_6_2_delta and the record, not quoted."
+  },
+  {
+   "id": "issue-replication-history",
+   "verdict": "RESOLVED",
+   "remaining": "0.6.9 row added. Low, outside the issue: the release history has no 0.5.0 row."
+  },
+  {
+   "id": "issue-verdict-vocabulary",
+   "verdict": "DEFERRED-OK",
+   "remaining": "Core/runtime.md:14 'NOT APPLICABLE', verification-evidence.md:15 'NOT_APPLICABLE', objective-integrity.md:5 'not_applicable', Setup/quickstart.md:28; needs an owner/Stable token decision."
+  },
+  {
+   "id": "issue-workstream-design-references",
+   "verdict": "DEFERRED-OK",
+   "remaining": "Core/policies/workstream-logging.md:9 and :13 unchanged."
+  },
+  {
+   "id": "audit.new_problems[0] stale 0.6.8 across README, earned-green, adaptive-modes, BENCHMARKS history",
+   "verdict": "RESOLVED",
+   "remaining": ""
+  },
+  {
+   "id": "audit.new_problems[1] START-HERE step 3 removed vs earned-green vacuity+necessity definition",
+   "verdict": "RESOLVED",
+   "remaining": "earned-green.md now defines EARNED by the probe and scopes the vacuity gate to awbp admit."
+  },
+  {
+   "id": "audit.new_problems[2] author/admit listed as normal steps; admit references",
+   "verdict": "RESOLVED",
+   "remaining": "Code still steers the other way: awbp task prints 'Next: awbp author ... have a CLEAN-CONTEXT subagent answer it' (awbp.py:801-803)."
+  },
+  {
+   "id": "audit.new_problems[3] CAPABILITIES host_rules under A, fact_ledger 100%",
+   "verdict": "RESOLVED",
+   "remaining": ""
+  },
+  {
+   "id": "audit.new_problems[4] strategy proposal vs manifest DECLARED and README no default",
+   "verdict": "DEFERRED-OK",
+   "remaining": "CAPABILITIES.md row and step 2 unchanged; code now never applies the proposal, so CAPABILITIES is the only document out of line."
+  },
+  {
+   "id": "audit.new_problems[5] medi-ny 0.25 vs 0.0 credited three ways",
+   "verdict": "DEFERRED-OK",
+   "remaining": "BENCHMARKS 'harness', CAPABILITIES pre_submit_gate row, evidence guide section 1 'the loop's 0.0', README 'this harness 0%'."
+  },
+  {
+   "id": "audit.new_problems[6] evidence guide 'runs our own triad'",
+   "verdict": "RESOLVED",
+   "remaining": ""
+  },
+  {
+   "id": "audit.new_problems[7] BENCHMARKS Family 1 'each repair replayed'",
+   "verdict": "RESOLVED",
+   "remaining": ""
+  },
+  {
+   "id": "audit.new_problems[8] BENCHMARKS family-2 oracle rank 4 and regime 'rework'",
+   "verdict": "RESOLVED",
+   "remaining": "Kept, now backed by the run record and coverage_manifest.py:67."
+  },
+  {
+   "id": "audit.new_problems[9] CAPABILITIES step 4 example-less check 'reported'",
+   "verdict": "RESOLVED",
+   "remaining": "The same stale sentence survives as a code comment at pre_submit_gate.py:524-526."
+  },
+  {
+   "id": "audit.new_problems[10] council status split",
+   "verdict": "DEFERRED-OK",
+   "remaining": "Unchanged, as briefed."
+  },
+  {
+   "id": "audit.new_problems[11] verification-loop-results lists e2e as unmechanised",
+   "verdict": "RESOLVED",
+   "remaining": ""
+  },
+  {
+   "id": "audit.new_problems[12] logs number owner decisions differently",
+   "verdict": "DEFERRED-OK",
+   "remaining": "Log-level only; W3a/W3b logs still differ, no document affected."
+  }
+ ],
+ "new_problems": [
+  "Knowledge layer broken by W4's edits (disclosed, not fixed): python -B awbp/knowledge.py check now reports 205 cards, 95 problems (9 before W4 per its log). W4 attributes 86 to its edits: 22 card claims whose quote or heading is gone (need rewriting) and 63 changed sections needing re-read and ack, plus the uncovered unit 'BENCHMARKS.md > Family 3 (analytics era rework on an existing API surface, Python)'. Until the card owner fixes these, eg_ knowledge tools serve claims that no longer match the docs.",
+  "earned-green.md and START-HERE.md step 2 conclude 'so the repo's own tests are regression checks the baseline already passes'. False on a reachable path: prepare_context.py:99-105 freezes an unverified 'python3 -m unittest discover -s tests' public-tests check after a red, runner-missing or --no-verify init whenever tests/ exists. W4 knew (not_changed observation). Scope the sentence to the detected command, or fix the code.",
+  "EARNED definition (earned-green.md, START-HERE.md step 5, Setup/README.md) says every substantive hunk is necessary; the code also allows inconclusive-structural hunks (revert leaves a .py file unparseable) as long as one hunk is necessary and none uncovered (necessity_probe.py:244-245, 295; awbp.py:939-940). The probe's own EARNED message has the same overstatement.",
+  "START-HERE.md step 5: 'NOTHING TO PROBE -> your change is empty' is narrower than the code, which fires on any diff with no substantive hunk (comment-, blank- or import-only; necessity_probe.py:70-83, 268). And 'frozen in only if the vacuity gate shows it discriminates' ignores green-before-green-after guards, admitted for passing on the baseline (check_admission.py:113-115).",
+  "START-HERE.md step 2 'only if init saw it pass today': the code checks init's recorded baseline_run.green, not its date (prepare_context.py:95; project_detect.py:600). earned-green.md's 'that day' is right.",
+  "Code contradicts ruling C: after awbp task the tool prints 'Next: awbp author ... have a CLEAN-CONTEXT subagent answer it' (awbp.py:801-803), steering agents into the step START-HERE removed. Code, outside W4's files; awbp.py is being edited by another agent.",
+  "START-HERE.md step 0 still says 'Nothing is written into the user's repo except .agentic/' while 'If something breaks' now adds admitted checks under checks/.",
+  "Setup/adaptive-modes.md keeps 'the highest-leverage component measured' for failure guidance. The dated report's Phase 5 changed guidance, the iteration ceiling and evidence generation together, so the leverage was never isolated. Labelled and retracted now; low.",
+  "pre_submit_gate.py:524-526 comment still says an example-less check 'is reported, not failed', the wording CAPABILITIES.md just corrected (code, low).",
+  "Scan, pre-existing, not introduced by W4: CAPABILITIES.md credits commit_miner with the two wins ('it chose the commits'; 'oracle_cli and commit_miner produced the only wins'). Neither the manifest (release_0_6_2_delta names oracle_cli derive only) nor any file in the candidate evidence folder mentions commit_miner for families 1 or 3.",
+  "Scan, pre-existing: BENCHMARKS.md 'data-provenance fact ledger | validated on one deliverable' is not in the manifest (release_0_6_5_delta gives no validation) and now sits beside CAPABILITIES.md 'no A/B'.",
+  "Scan, pre-existing, low: BENCHMARKS.md release history has no 0.5.0 row and dates the 'first envelope measurement' to 0.4.0, while the manifest records silent_defect_rate 0.0 vs 0.25 under the 0.6.0 notes (runs from the 0.4.0 campaign, measured afterwards). BENCHMARKS.md also opens with 'Every campaign this repository has run' but does not list hermes-etl-skip-v1 or vextrum-era-v2, the two null families behind the 0.6.0 retraction.",
+  "Scan: no remaining version, arm-count or unqualified 77-to-100 claim in the nine files contradicts manifest 0.6.9, apart from the deferred strategy, council and envelope-attribution items and the pre-existing items above."
+ ]
+}

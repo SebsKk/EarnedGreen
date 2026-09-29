@@ -1,0 +1,63 @@
+{
+  "id": "rule-migration-production-scale",
+  "type": "rule",
+  "title": "Check migrations against production scale and data shape, not local fixtures",
+  "summary": "Check constraints, indexes, locks and execution cost at production scale, and never infer the production data shape only from local fixtures.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Database-migration module of the stable Core (release 0.6.8)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a migration or data change will run against a production-sized database",
+  "concerns": [
+    "performance",
+    "data-semantics"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "Estimate or measure run time and lock duration on production-sized data before scheduling.",
+    "Check that new constraints hold on real data and that indexes exist for the new access paths.",
+    "Profile the real data (nulls, duplicates, value ranges) instead of assuming it looks like the fixtures."
+  ],
+  "check": [
+    {
+      "text": "Lock duration and run time were estimated from production-scale data.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "Production-scale cost.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Check constraints, indexes, locks and production-scale execution cost."
+      },
+      "section_hash": "c9213ec92a558292"
+    },
+    {
+      "text": "Not from fixtures.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Never infer production data shape only from local fixtures."
+      },
+      "section_hash": "c9213ec92a558292"
+    }
+  ],
+  "related": [
+    "rule-migration-compatibility-plan"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-check-constraints-locks-cost",
+    "rule-no-prod-data-shape-from-fixtures"
+  ],
+  "tool": null
+}

@@ -1,0 +1,86 @@
+{
+  "id": "rule-validate-the-validator-first",
+  "type": "rule",
+  "title": "Test a cross-check or QA instrument on known answers before trusting it",
+  "summary": "Before a cross-check, confidence gate or QA instrument decides anything, test it on inputs with known answers; in one real build a broken regex cross-check misread 1,332 as 332 and false-flagged 48 of 57 records.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Risk-discovery module of the stable Core (release 0.6.8): seed examples from one real product postmortem with 22 defects in one build."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a script, regex, query, detector or grader will decide whether work or data is correct",
+  "concerns": [
+    "broken-instrument",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "Run the instrument on a few inputs whose correct verdict is already known, including one it should flag and one it should pass.",
+    "Fix or drop the instrument if it disagrees with the known answers, before using any of its verdicts."
+  ],
+  "check": [
+    {
+      "text": "The instrument was run on known-answer inputs and matched them before its verdicts were used.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "A wrong instrument can create work as well as hide it: in the same build a case-sensitive check nearly caused a fix of a non-bug.",
+    "One seed example from a single postmortem; derive this task's own risks rather than treating seeds as a checklist."
+  ],
+  "claims": [
+    {
+      "text": "Verifier-validity seed.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "was the confidence arbiter (mis-parsed \"1,332\" as 332, took max-id instead of"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "False flags.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "count, false-flagged 48/57 records); a case-sensitive offline check missed"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Validate the validator.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "nearly caused a \"fix\" of a non-bug. Validate the validator first."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Seeds are not a rubric.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "must never be treated as a rubric or a coverage checklist."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    }
+  ],
+  "related": [
+    "rule-task-evaluator-disagreement",
+    "tool-calibration-gate",
+    "lesson-instrument-wrong-more-than-work",
+    "rule-derive-risks-from-real-surfaces"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-validate-the-validator-first",
+    "definition-verifier-validity"
+  ],
+  "tool": null
+}

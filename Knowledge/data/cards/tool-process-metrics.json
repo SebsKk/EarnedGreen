@@ -1,0 +1,51 @@
+{
+  "id": "tool-process-metrics",
+  "type": "tool",
+  "title": "Compute process metrics for benchmark ablation runs",
+  "summary": "process_metrics computes, per benchmark run, how completely the agent enumerated and edited downstream consumers, the self-attestation gap (consumers marked verified while the semantic grade says otherwise) and token cost.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Campaign instrumentation. CAPABILITIES.md files it as infrastructure run only through the on-request MCP tool eg_process_metrics, which matches the code: nothing runs it automatically. Not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "analysing Earned Green benchmark runs",
+  "concerns": [
+    "evaluation-validity"
+  ],
+  "phases": [
+    "research"
+  ],
+  "do": [
+    "One run: python <earned-green>/awbp/process_metrics.py --run-dir <dir> --fixture <fixture-dir> [--grade <grade.json>] [--output F]. Several runs: repeat --run-dir and write with --combined F (--output is valid only with a single --run-dir). Over MCP: eg_process_metrics with {run_dirs, fixture, grades}."
+  ],
+  "check": [],
+  "limits": [
+    "Needs Earned Green run records and a fixture contract with process ground truth; writes only with --output or --combined."
+  ],
+  "claims": [
+    {
+      "text": "CAPABILITIES.md files it as infrastructure run only through eg_process_metrics, on request.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "E. Infrastructure, not a correctness mechanism",
+        "quote": "| `process_metrics` | `eg_process_metrics`, on request | campaign instrumentation |"
+      },
+      "section_hash": "878135a704e5f101"
+    }
+  ],
+  "related": [
+    "procedure-measure-silent-defect-rate"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-process-metrics"
+  ],
+  "tool": {
+    "cli": "python <earned-green>/awbp/process_metrics.py --run-dir DIR --fixture DIR",
+    "mcp_tool": "eg_process_metrics",
+    "read_only": true,
+    "platform": "any"
+  }
+}

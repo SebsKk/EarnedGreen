@@ -38,8 +38,15 @@ if ($exists) {
     $homeMode = Invoke-Wsl @('-d', $DistroName, '--', 'stat', '-c', '%a', '/home/agenticbench')
     Add-Check 'private-home' ($homeMode.ExitCode -eq 0 -and $homeMode.Output -eq '700') $homeMode.Output
 
-    $mount = Invoke-Wsl @('-d', $DistroName, '-u', 'root', '--', 'mountpoint', '-q', '/mnt/c')
-    Add-Check 'windows-drive-not-mounted' ($mount.ExitCode -ne 0) 'C: is not a mount point inside AgenticBench'
+    # Every Windows drive, not just C: a drvfs mount, or a 9p mount serving a drive (aname=drvfs), anywhere in
+    # /proc/mounts fails. WSL's read-only 9p share of the Windows driver store (aname=drivers) is not a drive and
+    # is listed in the message instead.
+    $mounts = Invoke-Wsl @('-d', $DistroName, '-u', 'root', '-e', 'cat', '/proc/mounts')
+    $mountRows = @($mounts.Output -split "`r?`n" | ForEach-Object { , @($_ -split '\s+') } | Where-Object { $_.Count -ge 4 })
+    $driveMounts = @($mountRows | Where-Object { $_[2] -eq 'drvfs' -or ($_[2] -eq '9p' -and $_[3] -match 'aname=drvfs') } | ForEach-Object { $_[1] })
+    $otherShares = @($mountRows | Where-Object { $_[2] -eq '9p' -and $_[3] -notmatch 'aname=drvfs' } | ForEach-Object { $_[1] })
+    $mountMessage = if ($mounts.ExitCode -ne 0) { "could not read /proc/mounts: $($mounts.Output)" } elseif ($driveMounts.Count) { "Windows drive mounts inside AgenticBench: $($driveMounts -join ', ')" } else { "no drvfs or drive-9p mount in /proc/mounts" + $(if ($otherShares.Count) { "; other 9p shares (not drives): $($otherShares -join ', ')" } else { '' }) }
+    Add-Check 'windows-drive-not-mounted' ($mounts.ExitCode -eq 0 -and $driveMounts.Count -eq 0) $mountMessage
 
     $interop = Invoke-Wsl @('-d', $DistroName, '--', 'printenv', 'WSL_INTEROP')
     Add-Check 'windows-interop-disabled' ($interop.ExitCode -ne 0 -and -not $interop.Output) 'WSL_INTEROP is absent'

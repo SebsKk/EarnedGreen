@@ -1,0 +1,138 @@
+{
+  "id": "lesson-single-trial-not-verdict",
+  "type": "lesson",
+  "title": "One run per arm is exploratory; use at least three and a fixed margin",
+  "summary": "The same setup on identical inputs scored 73 in one run and 89 in another, so Earned Green treats single-trial comparisons as exploratory and requires at least three trials per arm, with a margin fixed in advance, before calling a result.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Setup/adaptive-modes.md benchmark protocol (release 0.4.0 era): the same arm scored 73 and 89 on identical inputs, a 16-point swing (scores 0 to 100). Release 0.6.2 verdicts use 3 valid trials per arm, with non-overlapping distributions (vextrum-era-v3-gen4) or a pre-committed 16-point band (portal-insights-era-v1). CAPABILITIES.md files one-trial-per-arm results as exploratory, not a verdict, and lists two execution-strategy measurements: one task with one trial per arm (release 0.6.4), then a benchmark of 4 arms x 3 trials on one design task. BENCHMARKS.md lists three from-scratch campaigns: the board app (2 arms x 1 trial), the client document (3 x 1) and the execution-strategy benchmark (4 x 3 plus a canary)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "you will compare runs of a nondeterministic agent, model or pipeline and report which is better",
+  "concerns": [
+    "nondeterministic-output",
+    "evaluation-validity",
+    "honest-reporting"
+  ],
+  "phases": [
+    "plan",
+    "verify",
+    "report"
+  ],
+  "do": [
+    "Run at least three trials per arm and report every trial, not only the mean.",
+    "Fix the margin that counts as a difference before running (Earned Green used a 16-point band on a 0 to 100 score).",
+    "Label single-run results as exploratory in the report."
+  ],
+  "check": [
+    {
+      "text": "Each arm reports three or more trials with per-trial scores.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "The difference claimed exceeds a variance band fixed before the runs.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Three trials is Earned Green's minimum, not a statistical power calculation.",
+    "Two of Earned Green's from-scratch campaigns (the board app and the client document) ran one trial per arm; treat their results as exploratory."
+  ],
+  "claims": [
+    {
+      "text": "Single trials are exploratory.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Benchmark protocol",
+        "quote": "Single-trial results are exploratory and may never be reported as verdicts. The same arm scored 73 and 89 on identical inputs."
+      },
+      "section_hash": "303be572a1c0e5a3"
+    },
+    {
+      "text": "A 16-point swing.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "What the measurements say",
+        "quote": "the same arm has swung 16 points between runs"
+      },
+      "section_hash": "bc5f11c2563fdfae"
+    },
+    {
+      "text": "The pre-committed band used in release 0.6.2.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "gap 28.3 > the 16-pt band (P-3V1 pre-committed rule)"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "CAPABILITIES.md files a one-trial-per-arm result as exploratory, not a verdict.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "A2. One trial per arm: exploratory, not a verdict",
+        "quote": "A2. One trial per arm: exploratory, not a verdict"
+      },
+      "section_hash": "ebc11c74102e1a2e"
+    },
+    {
+      "text": "Two execution-strategy measurements exist: one task with one trial per arm, then a benchmark of 4 arms x 3 trials.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "What has to change, in order",
+        "quote": "Two measurements exist: one task with one trial per arm (manifest"
+      },
+      "section_hash": "3259551258aacc63"
+    },
+    {
+      "text": "The board-app from-scratch campaign ran 2 arms x 1 trial.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Results",
+        "quote": "| 4 | internal board app, built from nothing | from scratch | 2 | 2 × 1 |"
+      },
+      "section_hash": "bc53de87a64515b3"
+    },
+    {
+      "text": "The execution-strategy benchmark ran 3 trials per arm.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Results",
+        "quote": "| — | design system + data-bound spec, judgement regime | from scratch | 4 (bindings) / 1 (beauty) | 4 × 3 + canary |"
+      },
+      "section_hash": "bc53de87a64515b3"
+    },
+    {
+      "text": "Non-overlapping distributions on vextrum-era-v3-gen4.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "non-overlapping distributions (worst loop trial 83 > best configured 50)"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "The client-document from-scratch campaign ran 3 arms x 1 trial.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Results",
+        "quote": "| — | client-facing document, built from nothing | from scratch | 4 | 3 × 1 |"
+      },
+      "section_hash": "bc53de87a64515b3"
+    }
+  ],
+  "related": [
+    "lesson-easy-tasks-cannot-show-lift",
+    "procedure-preregister-comparisons",
+    "finding-strategy-comparison-n1-no-winner"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "guidance-three-trials-per-arm",
+    "guidance-single-trial-not-verdict",
+    "guidance-one-trial-per-arm-not-answer"
+  ],
+  "tool": null
+}

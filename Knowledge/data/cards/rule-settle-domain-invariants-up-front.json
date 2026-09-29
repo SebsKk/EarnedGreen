@@ -1,0 +1,82 @@
+{
+  "id": "rule-settle-domain-invariants-up-front",
+  "type": "rule",
+  "title": "Settle domain invariants (cumulative vs flow, dedup, restatement) up front",
+  "summary": "Decide data semantics such as cumulative versus per-period values, deduplication and restatement before building on them; found mid-flight they destabilize everything built earlier, as when amendments double-counted about 3% in one real build.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Risk-discovery module of the stable Core (release 0.6.8): seed examples from one real product postmortem with 22 defects in one build."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "the result depends on what records mean: running totals, re-listed items, amendments, restatements or duplicates",
+  "concerns": [
+    "data-semantics",
+    "spec-ambiguity"
+  ],
+  "phases": [
+    "plan"
+  ],
+  "do": [
+    "Before implementing, write down for each quantity whether it is cumulative or per-period, how duplicates and re-listed items are identified, and how restatements or amendments replace earlier values.",
+    "Record these decisions where later work will see them (in Earned Green's spec flow, convention_inventory and decision_points)."
+  ],
+  "check": [
+    {
+      "text": "Each quantity used has a recorded decision on cumulative or flow, deduplication and restatement.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "One seed example from a single postmortem; derive this task's own risks rather than treating seeds as a checklist."
+  ],
+  "claims": [
+    {
+      "text": "Domain-invariants seed.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "semantics discovered mid-flight destabilize everything built before them."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Double counting.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "cross-document deltas were non-monotonic; amendments double-counted ~3%."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Up front.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "These belong in `convention_inventory` and `decision_points` up front."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Seeds are not a rubric.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "must never be treated as a rubric or a coverage checklist."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    }
+  ],
+  "related": [
+    "rule-failing-data-property-is-a-requirement",
+    "rule-derive-risks-from-real-surfaces"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-domain-invariants-up-front",
+    "definition-domain-invariants"
+  ],
+  "tool": null
+}

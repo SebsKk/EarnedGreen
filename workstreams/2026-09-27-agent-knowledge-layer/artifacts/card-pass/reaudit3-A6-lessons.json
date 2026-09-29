@@ -1,0 +1,191 @@
+{
+  "slice": "A6-lessons",
+  "auditor": "independent re-auditor, round 3 (read-only)",
+  "method": "Scope from round3-A6-lessons.json: 11 changed cards, and all 8 acked_only cards (more than the sample of 5 asked for), plus lesson-run-artifacts-can-leak-credentials, which round 3 behaviour-reviewed without editing. I imported awbp/knowledge.py validate_card from a scratch script (python -B, no repo writes). All 20 cards return 0 problems: every quote is found at its locator, every section_hash is current, and each file equals fmt_card output. I read every located section in full: BENCHMARKS.md, README.md, CAPABILITIES.md and START-HERE.md end to end; the manifest's release_0_6_2/3/4/5/6/9 deltas and notes; Setup/earned-green.md; Setup/evidence-and-external-corroboration.md sections 4 and 6 and 'What we still do not claim'; Setup/adaptive-modes.md; Setup/benchmarking/*. Owner decisions W1, W2a, W2b, W3a and W3b were read. Code read: awbp.py (cmd_admit, cmd_adversary, lite_hint, the cmd_task strategy proposal), check_authoring.merge, harness_checks.record_refreeze and the anchor block, the instrument_hygiene selftest in pre_submit_gate, the prepare_context module copy, the host test-file exclusion in oracle_plan and host_rules, and the verdicts in check_adversary. Router/catalog/modules.json and adaptive-modules.json now hold the 0.6.9 entries. No card in this slice carries a stale 'release 0.6.8' stamp.",
+  "acked_sample": [
+    "lesson-dollar-figures-are-estimates",
+    "lesson-evidence-write-once",
+    "lesson-independent-audit-finds-defects",
+    "lesson-instrument-pins-reference-quirks",
+    "lesson-keep-nulls-labelled",
+    "lesson-preregister-predictions",
+    "lesson-read-the-evidence-not-the-verdict",
+    "lesson-state-a-numbers-scope"
+  ],
+  "cards": [
+    {
+      "id": "lesson-attack-the-suite-with-a-witness",
+      "ok": false,
+      "problems": [
+        "evidence.detail says 'Setup/earned-green.md and START-HERE.md define an earned green by the vacuity gate and the necessity probe alone'. That holds for Setup/earned-green.md > The mechanism ('earned only if the first two hold: the vacuity gate and the necessity probe'). START-HERE.md no longer names the vacuity gate at all, because step 3 (author/admit) was removed. Its step 5 takes EARNED from 'awbp probe' alone, and W3a records exactly that ('START-HERE already takes EARNED from the probe alone'). The sentence therefore credits START-HERE with the definition the round-3 edit removed from it.",
+        "Everything else checks out. The optional-but-highly-recommended wording is verbatim in both Setup/earned-green.md > The mechanism and START-HERE.md > 5. Prove the green was earned. The adversary verdicts (checks-held, suite-defeated, no-divergence, inconclusive) match check_adversary. The limit that a lite-routed task has no frozen suite matches cmd_adversary and lite_hint ('re-run: awbp task \"<text>\" --force-mode standard'). Claims 0, 3 and 4 are still true of their re-read sections. Behaviour review: the card makes no claim about the gate's freeze anchor or the routers, so neither change affects it."
+      ],
+      "fix": "evidence.detail: replace 'Setup/earned-green.md and START-HERE.md define an earned green by the vacuity gate and the necessity probe alone; the adversarial review is optional but highly recommended for complex or high-risk tasks.' with 'Setup/earned-green.md defines an earned green by the vacuity gate and the necessity probe alone (START-HERE.md takes EARNED from awbp probe); both call the adversarial review optional but highly recommended for complex or high-risk tasks.'"
+    },
+    {
+      "id": "lesson-change-reporting-not-behaviour",
+      "ok": true,
+      "problems": [
+        "Verified. Claims 4, 8 and 9 sit in 'Client-facing document, three arms', and the scope sentence 'That is a different axis from correctness, where prose instruction measured inert' is present. README > What it actually is now says 'measured zero on correctness'. BENCHMARKS line 330 reads 'promoted; one family, one axis, one trial per arm', and CAPABILITIES A still reads 'yes, 1 family, 1 axis'. Both related findings (host-conventions-extracted, house-style-instruction-sufficient) are labelled inconclusive, as the card says. limits[2] states the owner's scoped ruling: prose instruction is inert for correctness and a house-style instruction is sufficient for surface conventions (52 in the canary, then 0 in every arm, no loop). The release_0_6_3_delta quotes (six mechanisms, the three zeros, 'cannot improve an output') are unchanged."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-check-must-be-seen-red",
+      "ok": true,
+      "problems": [
+        "Verified. Claim 4 was re-sourced to Setup/earned-green.md > '1. Vacuity gate — zero model calls', and both new quotes are present. The CAPABILITIES C instrument_hygiene row now reads 'inside the gate: pre_submit_gate runs its selftest ...'. pre_submit_gate builds rules from must_fire_on/red_on and calls instrument_hygiene.selftest, and prepare_context copies instrument_hygiene.py into the pack. BENCHMARKS.md > Null 1 carries the author-ceiling quote. START-HERE.md has no author/admit step, and W3a gives the manifest's zero-lift result as the reason, which the card states.",
+        "Verified against code: cmd_admit requires context.baseline (lite_hint names --force-mode standard). check_authoring.merge re-freezes through harness_checks.record_refreeze, whose docstring says the step is 'recorded twice: in the suite, and in the external anchor'. anchor_root() is ~/.earned-green/anchors, or AWBP_ANCHOR_DIR when set. Minor, no edit needed: the external append happens only when the suite points at the current anchor record. For a task with no anchor, record_refreeze prints a WARNING and the gate falls back to enforcement.json with its own WARNING (W2b). 'Recorded ... in the external anchor' is true of any task started under the current code."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-easy-tasks-cannot-show-lift",
+      "ok": true,
+      "problems": [
+        "Verified. Claim 5 is in 'Client-facing document, three arms': 'The claims axis tied. Pre-registered prediction P-2 said the environment would win there by ≥15 points ... as the difficulty canary had already warned.' Claim 6's re-hashed section 4 still says easy families saturated. The release_0_6_2_delta quotes (hermes-etl all-100, 13 then 27 calls, the saturation brake, gray-zone canary 57) match."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-fixture-leak-inflates-score",
+      "ok": true,
+      "problems": [
+        "Verified. Claims 0 and 1 sit in 'The parser rework — the envelope measurement', where the arms are now 'bare baseline 0.25 / harness 0.00'. The detail's '0.00 with the harness', credited by the manifest to regression protection, matches the manifest notes ('(1) REGRESSION PROTECTION ... silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign'). Claim 3's re-hashed section still says 'arm-symmetric ... repaired in fixture v2' (its new sentence concerns the prose null only). Claim 8's section 4 is unchanged in substance. The handbook quotes are unchanged."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-instrument-wrong-more-than-work",
+      "ok": true,
+      "problems": [
+        "Verified. BENCHMARKS > The meta-result now says 'thirteen'. README says 'One day's session produced thirteen defects'. BENCHMARKS line 328 and CAPABILITIES C both give 'earned by 5 instrument defects in one day'. The binding-checker claim sits in 'The execution-strategy benchmark (first half)'. The 13 (0.6.4), 5 (0.6.3), five more (0.6.5) and 28 (0.6.6) match the manifest, and the unreconciled 13 and 5 is stated honestly (W3a lists the same gap under needs_stable_change).",
+        "Minor: limits[0] and the detail say README gives 13 'for 2026-07-21'. README says only 'One day's session' and gives no date (BENCHMARKS and release 0.6.4 do date it). Optional fix: 'Sources give 13 for 2026-07-21 (release 0.6.4, BENCHMARKS.md; README.md: one day's session) ...'.",
+        "Pre-existing, not a round-3 criterion, still open from reaudit2: covers lists finding-five-instrument-defects-release-0-6-5, lesson-layout-predicates-green-on-visible-defect, lesson-instrument-defect-30-query-strings and mechanism-calibration-gate-highest-value, whose content appears only in evidence.detail (authoring-brief rule 6). limits has one free slot."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-numbers-need-their-query",
+      "ok": true,
+      "problems": [
+        "Verified. BENCHMARKS line 331 now reads '| data-provenance fact ledger | validated on one deliverable |', and the '100% oracle independence' figure survives only in CAPABILITIES C ('validated by construction (100% oracle independence)'), as the detail now says. release_0_6_5_delta names 'THE 2026-07-21 CLIENT INSTRUMENT' as the source campaign, which supports the summary's date."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-passing-your-own-target-is-not-evidence",
+      "ok": true,
+      "problems": [
+        "Verified. Both quotes are in 'Client-facing document, three arms' ('B's craft pass is partly tautological ... Passing it is the mechanism working, not independent evidence ... It is not counted as a win'), and the table still reads 3 arms, one trial each."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-single-trial-not-verdict",
+      "ok": true,
+      "problems": [
+        "Verified. The Results rows are now '| 4 | internal board app ... | 2 × 1 |', '| — | client-facing document ... | 3 × 1 |' and '| — | design system + data-bound spec ... | 4 × 3 + canary |', all quoted verbatim. Claim 1's re-hashed 'What the measurements say' still carries 'the same arm has swung 16 points between runs' (the section's added sentence is the correctness-scope note). Claim 3's CAPABILITIES 'One task, one trial per arm is not an answer.' is unchanged, and the detail's three from-scratch campaigns match the table."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-unmeasured-mechanism-ships-disabled",
+      "ok": true,
+      "problems": [
+        "Verified. Setup/evidence-and-external-corroboration.md > 'What we still do not claim' now says the tiered loop and council are candidate-only and 'The Stable pre_submit_gate does not call them and awbp has no review command'. awbp.py has no review subcommand. cmd_task calls execution_strategy.propose and uses it unless --strategy is given (origin 'proposed by the environment'). CAPABILITIES B still lists the mode ladder as 'every task, automatically'. BENCHMARKS still reads 'support council | candidate only; never shipped enabled', and the proposal-falsified quote sits in 'The execution-strategy benchmark (first half)'. Behaviour review: 0.6.9 changes which modules the routers select, not whether the mode ladder runs, so nothing here is stale."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-trace-the-whole-chain",
+      "ok": true,
+      "problems": [
+        "Verified. Both new quotes are in release_0_6_9_delta ('six Core modules existed but one of the two routers could never select them'; '22 of 22 positive probes load their module (0 of 22 on the live catalogs)'). The live catalogs now hold objective-integrity, reliability-contract, verification-loop and risk-discovery (modules.json) and workstream-logging and frontend-runtime (adaptive-modules.json). The 0.6.4 quotes are unchanged. 'Two incidents from one programme' is accurate, and the release-0.6.9 case fits the card's missing-link shape."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-dollar-figures-are-estimates",
+      "ok": true,
+      "problems": [
+        "Ack right. 'How to read this' changed only in the provenance table (rank 3 gained 'finding'). The dollar-figures callout, with 'dedicated WSL distro on a subscription**, not metered API calls' and the token-value-estimate sentence, is unchanged."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-evidence-write-once",
+      "ok": true,
+      "problems": [
+        "Ack right. The meta-result changed only 'eighteen' to 'thirteen'. The overwritten-fingerprint bullet is still listed under the 2026-07-21 session, as the detail says."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-independent-audit-finds-defects",
+      "ok": true,
+      "problems": [
+        "Ack right. 'What we still do not claim' changed in the tiered-loop bullet (candidate-only, gate does not call them). The audit bullet ('eight defects including two critical ones ... fixed and pinned by tests named after the findings') is unchanged, and the card's candidate-only statement now agrees with the section even more directly."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-instrument-pins-reference-quirks",
+      "ok": true,
+      "problems": [
+        "Ack right. Section 6 changed in its 'What it changed here' paragraph (capture_adversary candidate-only, not an admission blocker). The 'Ours' paragraph quoted ('Over-constraint and its inverse appeared repeatedly ... aliases, write verbs, value quirks') is unchanged, and the 0.6.2 claims match."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-keep-nulls-labelled",
+      "ok": true,
+      "problems": [
+        "Ack right. The status table changed rows (host rules 'promoted; one family, one axis, one trial per arm'; fact ledger's 100% removed; notes 'notes bank promoted as process memory only'). No measured-zero row was deleted, and the quoted 'Nothing in the \"measured zero\" rows was deleted' sentence stands. The top-of-file 'Three of the ideas ... All three measured zero' is unchanged."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-preregister-predictions",
+      "ok": true,
+      "problems": [
+        "Ack right (superseded by procedure-preregister-comparisons, not served). The 'How to read this' pre-registration paragraph ('every campaign below links the file ... the failure is recorded next to the prediction') is unchanged, and P-D4 and P-2 are still recorded as falsified in BENCHMARKS."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-read-the-evidence-not-the-verdict",
+      "ok": true,
+      "problems": [
+        "Ack right. The meta-result's broken-fixture bullet is unchanged. Behaviour review (repo-tests baseline): the card makes no claim that repo tests always count as an oracle. Its detector incidents are historical, and its limit still holds: oracle_plan builds host candidates from files not matching TEST_FILE, and host_rules imports the same TEST_FILE matcher. The W2a change (repo tests count only when green at the awbp init baseline) makes nothing here wrong."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-state-a-numbers-scope",
+      "ok": true,
+      "problems": [
+        "Ack right. The date-filter bullet ('discarded 947 real rows and understated an archive by twenty-seven years') is unchanged. The meta-result changed only in its count, and release_0_6_5_delta still carries the one-store-as-estate quote."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-run-artifacts-can-leak-credentials",
+      "ok": true,
+      "problems": [
+        "Behaviour review confirmed (round 3 made no edit). The card does not mention whether the adversary step is optional. Its limits describe what the snapshot, adversary scratch and probe copies contain, and those facts are unaffected by the optional-adversary ruling. The new external anchor (~/.earned-green/anchors/<key>/anchor.json) stores digests, the workspace path and re-freeze steps, not workspace files, so it adds no copy of credentials. validate_card: 0 problems."
+      ],
+      "fix": ""
+    }
+  ],
+  "summary": {
+    "n": 20,
+    "all_ok": 19,
+    "changed_verified": 11,
+    "changed_ok": 10,
+    "acks_confirmed": 8,
+    "behaviour_review_confirmed": 1,
+    "not_ok": ["lesson-attack-the-suite-with-a-witness"],
+    "mechanical": "validate_card: 0 problems on all 20 cards; every file equals fmt_card output"
+  }
+}

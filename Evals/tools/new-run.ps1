@@ -9,6 +9,7 @@ param(
     [string]$Root
 )
 $ErrorActionPreference="Stop"
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'tools/_python.ps1'); $psExe = Get-EGPowerShell   # the running PowerShell, not the literal 'powershell' (absent on macOS/Linux)
 if(-not $Root){$Root=Split-Path -Parent (Split-Path -Parent $PSScriptRoot)}
 $rootPath=(Resolve-Path $Root).Path
 $catalog=Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $rootPath 'Evals/fixtures/catalog.json')|ConvertFrom-Json
@@ -22,7 +23,7 @@ $task=Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $workspace $fixtur
 $contextFiles=@()
 if($Arm -ne 'vanilla') { Copy-Item -LiteralPath (Join-Path $rootPath 'Core/runtime.md') -Destination (Join-Path $agentic 'CORE.md');$contextFiles+='CORE.md' }
 if($Arm -in @('core-router','core-router-enforcement')) {
-    $route=& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'tools/route.ps1') -Task $task -Repo $workspace -NoWrite|ConvertFrom-Json
+    $route=& $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'tools/route.ps1') -Task $task -Repo $workspace -NoWrite|ConvertFrom-Json
     $route|ConvertTo-Json -Depth 10|Set-Content -Encoding UTF8 -LiteralPath (Join-Path $agentic 'context-pack.json');$contextFiles+='context-pack.json'
     $moduleDir=Join-Path $agentic 'modules';New-Item -ItemType Directory -Path $moduleDir|Out-Null
     foreach($module in $route.selected_modules){$src=Join-Path $rootPath $module.path;if(Test-Path $src){$name=($module.id+'.md');Copy-Item $src (Join-Path $moduleDir $name);$contextFiles+="modules/$name"}}

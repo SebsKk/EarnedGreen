@@ -1,0 +1,103 @@
+{
+  "group": "F4-scripts",
+  "defects": [
+    {
+      "issue_id": "issue-route-forcemode-legacy-names",
+      "test_file": "awbp/tests/test_fix_route_forcemode.py",
+      "red_output": [
+        "FAIL  -Adaptive -ForceMode critical succeeds and routes to critical — exit=1 mode=None stderr='...route.ps1 : Cannot validate argument on parameter 'ForceMode'. The argument \"critical\" does not belong to ...'",
+        "FAIL  -Adaptive -ForceMode lite succeeds and routes to lite — exit=1 mode=None (same ValidateSet refusal)",
+        "FAIL  -Adaptive -ForceMode standard succeeds and routes to standard — exit=1 mode=None (same ValidateSet refusal)",
+        "FAIL  legacy name is refused by route.ps1 itself, not by argparse downstream — usage: prepare_or_route.py [-h] (--task TASK | --task-file TASK_FILE) ...",
+        "FAIL  -ForceMode without -Adaptive is still refused — exit=1",
+        "2 passed, 5 failed"
+      ],
+      "bites_when_reintroduced": true,
+      "fix": "tools/route.ps1: the -ForceMode ValidateSet now lists lite, standard, critical (awbp/adaptive_router.py MODE_RANK, the choices prepare_or_route.py --force-mode accepts) instead of the legacy vanilla/mode-1-lean/mode-2-routed/mode-3-assured/full. A legacy name is now refused by route.ps1 up front instead of by argparse downstream. The classic-path guard (-ForceMode only valid with -Adaptive) is unchanged.",
+      "files_changed": ["tools/route.ps1"],
+      "green_output": "7 passed, 0 failed"
+    },
+    {
+      "issue_id": "issue-report-only-tools-write",
+      "test_file": "awbp/tests/test_fix_report_only_tools.py",
+      "red_output": [
+        "FAIL  vault_hygiene.py bare scan writes nothing — wrote ['research-outputs/hygiene/vault-hygiene-report-20260927.json', 'research-outputs/hygiene/vault-hygiene-report-20260927.md']",
+        "FAIL  tools/vault-hygiene.ps1 bare scan writes nothing — wrote ['research-outputs/hygiene/vault-hygiene-report-20260927.json', 'research-outputs/hygiene/vault-hygiene-report-20260927.md']",
+        "FAIL  --write-report writes to the default hygiene folder — exit=2 vault_hygiene.py: error: unrecognized arguments: --write-report",
+        "FAIL  status with no state creates no state file",
+        "FAIL  status leaves the state file byte-identical",
+        "FAIL  status with a tripped kill switch still writes nothing",
+        "FAIL  progress still persists state — 0 (status had persisted 'stopped', so progress was refused)",
+        "9 passed, 7 failed"
+      ],
+      "bites_when_reintroduced": true,
+      "fix": "awbp/vault_hygiene.py: a bare CLI run now prints the headline summary and writes nothing; the dated JSON + Markdown reports are written only with an explicit output option: --output-dir DIR (unchanged flag, now opt-in) or the new --write-report (writes to the old default folder, research-outputs/hygiene or the candidate evidence/). The summary keys report_json/report_markdown are kept and are null when nothing was written. Docstring updated. tools/vault-hygiene.ps1 passes arguments through unchanged; only its comment was corrected. tools/loop-checkpoint.ps1: -Action status no longer creates or rewrites the state file and no longer bumps updated_at; it still prints the state, still reports a stop condition that has tripped (e.g. kill switch) and still exits 4 on stopped. start/progress/failure/complete persist exactly as before. Bite checked separately for each file (vault: 2 fails; loop: 4 fails). Out of scope and not touched: the harness_checks/awbp.py check __pycache__ deletion named in the same issue (harness_checks.py is not in this group's files).",
+      "files_changed": ["awbp/vault_hygiene.py", "tools/vault-hygiene.ps1", "tools/loop-checkpoint.ps1"],
+      "green_output": "16 passed, 0 failed"
+    },
+    {
+      "issue_id": "issue-setup-globalpointers-skips-repo-pointers",
+      "test_file": "awbp/tests/test_fix_setup_globalpointers.py",
+      "red_output": [
+        "FAIL  -GlobalPointers does not claim the repository pointers were refreshed — 'repository and global pointers refreshed'",
+        "7 passed, 2 failed (the second failure was a test-side check that PowerShell's own AppData cache counted as writes into the fake home; narrowed to pointer files before the fix, then re-run red: 8 passed, 1 failed on the reintroduced defect)"
+      ],
+      "bites_when_reintroduced": true,
+      "fix": "Setup/bootstrap/setup.ps1: with -GlobalPointers the repo-pointers check message now reads 'global pointers refreshed (~/.claude/CLAUDE.md, ~/.codex/AGENTS.md); repository pointers not touched', which is what init.ps1 -Global actually does (matches card procedure-clone-to-ready-setup). The default message 'repository pointers refreshed' and the check id 'repo-pointers' are unchanged. Behaviour unchanged. Tested only in a sandbox: a copy of setup.ps1 with a stub tools/init.ps1 that just logs its arguments, a stub Evals/test-wsl-isolation.ps1, a stub wsl.bat first on PATH, fake HOME/USERPROFILE/HOMEDRIVE/HOMEPATH and -SkipSelfTest; the real setup.ps1 was never run and no real pointer file was touched.",
+      "files_changed": ["Setup/bootstrap/setup.ps1"],
+      "green_output": "9 passed, 0 failed"
+    },
+    {
+      "issue_id": "issue-diff-oracle-cli-driver",
+      "test_file": "awbp/tests/test_fix_diff_oracle_cli.py",
+      "red_output": [
+        "FAIL  CLI prints no Python traceback — ... code: 'MODULE_NOT_FOUND' ... Node.js v22.16.0",
+        "FAIL  message names the missing driver — (only the tail of node's MODULE_NOT_FOUND trace)",
+        "FAIL  message names the working library entry points",
+        "FAIL  CLI writes nothing when it cannot run — ['diff-oracle-corpus.json']",
+        "FAIL  capture() raises RuntimeError naming the missing driver — driver failed in ...: ules/cjs/loader:1057:19) at resolveForCJSWithHooks ...",
+        "4 passed, 5 failed"
+      ],
+      "bites_when_reintroduced": true,
+      "fix": "awbp/diff_oracle.py: new DRIVER_MISSING message naming the missing diff_oracle_driver.mjs and the entry points that work (derive(), derive_relational(), evaluate(), driven by awbp/oracle_cli.py). main() checks for the driver right after argument parsing (so --help still works), prints the message to stderr and exits 2 before writing the corpus file. capture() raises RuntimeError(DRIVER_MISSING) before shelling to node, so harness_checks (which catches RuntimeError and fails closed) keeps its contract with a readable reason. derive/derive_relational/evaluate unchanged. Test runs a temp copy of the module so it holds even if a driver is added later.",
+      "files_changed": ["awbp/diff_oracle.py"],
+      "green_output": "9 passed, 0 failed"
+    }
+  ],
+  "all_suites": {
+    "test_api_catalog": "6 passed, 2 failed (baseline, pins live VextrumBackend endpoint count; untouched)",
+    "test_demo": "27 passed, 0 failed",
+    "test_fact_ledger_and_host_rules": "32 passed, 0 failed",
+    "test_facts_store": "19 passed, 0 failed",
+    "test_fix_check_exit_codes": "9 passed, 0 failed",
+    "test_fix_commit_miner_scanned": "6 passed, 0 failed",
+    "test_fix_diff_oracle_cli": "9 passed, 0 failed",
+    "test_fix_fix_commit_words": "12 passed, 0 failed",
+    "test_fix_host_rules_test_files": "8 passed, 0 failed",
+    "test_fix_init_ready_unrun": "16 passed, 0 failed",
+    "test_fix_oracle_plan_data_marker": "11 passed, 0 failed",
+    "test_fix_probe_truncation": "6 passed, 0 failed",
+    "test_fix_probe_verdicts": "11 passed, 0 failed",
+    "test_fix_report_only_tools": "16 passed, 0 failed",
+    "test_fix_route_forcemode": "7 passed, 0 failed",
+    "test_fix_setup_globalpointers": "9 passed, 0 failed",
+    "test_independence_and_calibration": "15 passed, 0 failed (unittest: Ran 15 tests, OK)",
+    "test_knowledge": "88 passed, 0 failed",
+    "test_mcp_capabilities": "275 passed, 0 failed",
+    "test_mcp_parity": "116 passed, 0 failed",
+    "test_mcp_security": "44 passed, 0 failed",
+    "test_mcp_server": "128 passed, 0 failed",
+    "test_mcp_v2": "715 passed, 0 failed",
+    "test_oracle_plan_ownership": "14 passed, 0 failed",
+    "test_strategy_proposal": "22 passed, 0 failed",
+    "test_test_discovery": "40 passed, 0 failed",
+    "Evals/run-evals.ps1": "12 passed, 0 failed (report written to private scratch via -OutputPath)",
+    "Evals/test-runtime-controls.ps1": "5 passed, 0 failed (report written to private scratch via -OutputPath)"
+  },
+  "not_fixed": [
+    {
+      "issue_id": "issue-report-only-tools-write",
+      "reason": "Partial by scope: the same issue also names awbp.py check / harness_checks.run_suite deleting __pycache__ and read-only tools writing __pycache__ without -B. Those live in awbp/harness_checks.py and awbp/awbp.py, which this group does not own; not touched. Follow-up outside my files: Claude/commands/weekly-hygiene.md says 'Equivalent direct call: python awbp/vault_hygiene.py', which now prints the summary only; its primary command already passes --output-dir, so it still writes the report. The cards tool-vault-hygiene and tool-route-context-pack (Knowledge/, read-only) still describe the old behaviour."
+    }
+  ]
+}

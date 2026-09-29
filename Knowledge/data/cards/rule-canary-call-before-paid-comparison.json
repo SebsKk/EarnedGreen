@@ -1,0 +1,97 @@
+{
+  "id": "rule-canary-call-before-paid-comparison",
+  "type": "rule",
+  "title": "Spend one canary call before a paid comparison on an untried fixture",
+  "summary": "Before paying for a comparison on a fixture with no valid paid history, spend exactly one call on the cheapest arm, approve the main stage separately from that validated canary record, and never count the canary as a trial.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Benchmark protocol in Setup/adaptive-modes.md (release 0.4.0); Setup/benchmarking/benchmarking-handbook.md defines a validated canary record and Evals/tools/run-benchmark-stage.ps1 enforces it with the record test in Evals/tools/fixture-admission.ps1. Applied in release 0.6.2: a bare canary of 100 stopped the vextrum-dataflow-era-v1 campaign under its saturation brake, and a gray-zone canary of 57 (0 to 100 scale) on portal-insights-era-v1 needed an explicit owner decision."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "you are about to spend paid model calls comparing agents, models or setups on a new fixture",
+  "concerns": [
+    "evaluation-validity",
+    "cost-control"
+  ],
+  "phases": [
+    "plan",
+    "research"
+  ],
+  "do": [
+    "Run one call on the cheapest arm of the new fixture, keep its run-record, and confirm the grading was valid and scored at least two distinct check dimensions before asking for the main stage.",
+    "Seek approval for the main stage with that record attached; the canary's own approval does not cover the main runs.",
+    "Keep the canary out of trial counts and arm means."
+  ],
+  "check": [
+    {
+      "text": "The trial list excludes the canary, and the main-stage approval cites the canary record.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "Before any main-stage run, the canary's run-record showed a valid outcome and at least two distinct grader check dimensions.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One canary call says nothing about which arm is better; in release 0.6.2 canaries served as difficulty gates (a bare canary of 100 stopped one campaign under its saturation brake).",
+    "In Earned Green a canary record counts as validated when its run-record shows outcome_valid=true and at least two distinct grader check dimensions; Evals/tools/run-benchmark-stage.ps1 refuses later-stage runs for that fixture until then, so a grader that collapses to one dimension blocks further spend."
+  ],
+  "claims": [
+    {
+      "text": "The canary rule.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Benchmark protocol",
+        "quote": "- **The canary rule.** A fixture with no valid paid history gets exactly one call on the cheapest arm; the main stage needs separate approval built from a validated canary record. The canary is not a trial."
+      },
+      "section_hash": "303be572a1c0e5a3"
+    },
+    {
+      "text": "A canary at the ceiling stopped a campaign.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "What makes a canary record valid, and the script that enforces it.",
+      "source": {
+        "path": "Setup/benchmarking/benchmarking-handbook.md",
+        "locator": "Canary rule",
+        "quote": "`run-benchmark-stage.ps1` refuses every later-stage run for that fixture until the canary run-record exists with `outcome_valid=true` and at least two distinct grader check dimensions"
+      },
+      "section_hash": "d351b8d16151a0a5"
+    },
+    {
+      "text": "The canary record test the stage runner loads requires at least two distinct grader dimensions.",
+      "source": {
+        "path": "Evals/tools/fixture-admission.ps1",
+        "locator": "Test-CanaryRunRecordValid",
+        "quote": "return ((Get-RunRecordDistinctDimensionCount -Record $Record) -ge 2)"
+      },
+      "section_hash": "ec5e4fbe6c41f840"
+    },
+    {
+      "text": "The same test rejects a record whose outcome_valid is not true.",
+      "source": {
+        "path": "Evals/tools/fixture-admission.ps1",
+        "locator": "Test-CanaryRunRecordValid",
+        "quote": "if ($names -notcontains 'outcome_valid' -or -not [bool]$Record.outcome_valid) { return $false }"
+      },
+      "section_hash": "ec5e4fbe6c41f840"
+    }
+  ],
+  "related": [
+    "lesson-easy-tasks-cannot-show-lift",
+    "procedure-preregister-comparisons"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "guidance-canary-rule"
+  ],
+  "tool": null
+}

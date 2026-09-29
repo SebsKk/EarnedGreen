@@ -1,0 +1,65 @@
+{
+  "id": "tool-awbp-demo",
+  "type": "tool",
+  "title": "Show why self-written checks are not evidence with the shipped demo",
+  "summary": "To explain why an agent's own tests are not proof, run the shipped demo: one frozen change passes its self-written suite 7 of 7 while two predicates derived from the module's repair history fail, in under a second with no install, key or network.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "README.md; the demo runs only the shipped fixture under awbp/demo, never the user's repository. It illustrates the idea and measures nothing: its silent_defect_rate (0.22 against 0.00) describes this 30-line fixture only."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "explaining to a person why tests an agent wrote for its own change do not prove the change",
+  "concerns": [
+    "self-grading"
+  ],
+  "phases": [
+    "orient",
+    "report"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/awbp.py demo, or python -B <earned-green>/awbp/demo.py --json for a machine-readable summary; over MCP the eg_demo tool takes no arguments."
+  ],
+  "check": [],
+  "limits": [
+    "A fixed illustration; its numbers are not a campaign result.",
+    "It executes shipped fixture code in-process; awbp.py demo writes nothing, with or without -B. demo.py run directly without -B writes __pycache__ under awbp/demo."
+  ],
+  "claims": [
+    {
+      "text": "No install, key, network or config.",
+      "source": {
+        "path": "README.md",
+        "locator": "Earned Green",
+        "quote": "No install, no API key, no network, no config. It runs in under a second and"
+      },
+      "section_hash": "ddb060e8b047aff0"
+    },
+    {
+      "text": "Two verdicts on one change.",
+      "source": {
+        "path": "README.md",
+        "locator": "Earned Green",
+        "quote": "Same change. Same repository. Two verdicts. **The disagreement is the product.**"
+      },
+      "section_hash": "ddb060e8b047aff0"
+    }
+  ],
+  "related": [
+    "deadend-agent-authored-checks"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-mcp-demo",
+    "tool-awbp-demo",
+    "tool-demo-cli",
+    "procedure-run-demo"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/awbp.py demo",
+    "mcp_tool": "eg_demo",
+    "read_only": true,
+    "platform": "any"
+  }
+}

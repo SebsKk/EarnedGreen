@@ -1,0 +1,85 @@
+{
+  "id": "rule-test-inputs-beyond-discovery",
+  "type": "rule",
+  "title": "Test inputs the discovery sample never contained",
+  "summary": "When the input domain can grow, give unknown values an explicit path and test values absent from discovery and fixtures, plus empty, malformed, reordered, duplicated, mixed-case and Unicode inputs; use property or generative assertions where examples cannot span the inputs.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core runtime rule 4 and the Required challenges of the generalization-assurance policy (release 0.6.8)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "code must handle inputs beyond the examples used to build it",
+  "concerns": [
+    "open-world-inputs",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Give values the code has never seen an explicit unknown path instead of treating the observed values as the complete set.",
+    "Add test cases with values that appear in no discovery output or development fixture.",
+    "Add empty, malformed, reordered, duplicated, mixed-case and Unicode cases where they apply.",
+    "Where examples cannot cover the input class, assert properties (round trips, invariants, metamorphic relations) over generated inputs."
+  ],
+  "check": [
+    {
+      "text": "At least one test feeds a value absent from the development fixtures.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "Core rule 4.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "Handle unknowns and test unseen inputs when the domain can grow."
+      },
+      "section_hash": "da41d2e66492f9ad"
+    },
+    {
+      "text": "Unseen values.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Required challenges",
+        "quote": "Test values absent from initial discovery and development fixtures."
+      },
+      "section_hash": "a5df78efd9b8442b"
+    },
+    {
+      "text": "Edge-case inputs.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Required challenges",
+        "quote": "Test empty, malformed, reordered, duplicated, mixed-case and Unicode inputs where applicable."
+      },
+      "section_hash": "a5df78efd9b8442b"
+    },
+    {
+      "text": "Property-style assertions.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Required challenges",
+        "quote": "Prefer property, generative or metamorphic assertions when examples cannot span the input class."
+      },
+      "section_hash": "a5df78efd9b8442b"
+    }
+  ],
+  "related": [
+    "rule-classify-open-or-closed-world",
+    "rule-independent-evaluation-fixtures"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-handle-unknowns-test-unseen",
+    "rule-test-values-absent-from-discovery",
+    "rule-test-edge-case-inputs",
+    "rule-prefer-property-generative-metamorphic"
+  ],
+  "tool": null
+}

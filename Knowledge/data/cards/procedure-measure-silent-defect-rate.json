@@ -1,0 +1,86 @@
+{
+  "id": "procedure-measure-silent-defect-rate",
+  "type": "procedure",
+  "title": "Measure behaviours broken at 'done', not only the score",
+  "summary": "When comparing agents, harnesses or setups, record silent_defect_rate (the share of required behaviours broken at the moment the agent reports done) beside the score; it is the axis that saturates last, and so far it separated arms on one campaign (medi-ny) only.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "BENCHMARKS.md, Two axes. It separated arms on one campaign only: medi-ny, 0.25 for the bare baseline arm versus 0.00 for the harness arm (the manifest notes credit it to regression protection); BENCHMARKS.md says this envelope number does not depend on the fixture's leak of the fix shape. It was 0.0 in both arms on vextrum-era-v3-gen4 and 0.125 in every arm on the citation-rendering report-builder family."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "comparing agent setups, harnesses or models on the same tasks",
+  "concerns": [
+    "evaluation-validity",
+    "false-completion"
+  ],
+  "phases": [
+    "plan",
+    "verify",
+    "report"
+  ],
+  "do": [
+    "For each run, check every required behaviour with a held-out oracle at the moment the agent reports done, and record the fraction broken.",
+    "Report it next to the score for each arm, with n and trials per arm."
+  ],
+  "check": [
+    {
+      "text": "Each arm's result lists both score and silent_defect_rate with the number of trials.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Needs a held-out oracle for every required behaviour; without one the rate cannot be computed.",
+    "Measured to separate arms on one campaign only."
+  ],
+  "claims": [
+    {
+      "text": "The definition.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "How to read this",
+        "quote": "`silent_defect_rate` is the share of required behaviours that are broken *at the"
+      },
+      "section_hash": "8e85a9645eaff4b0"
+    },
+    {
+      "text": "The one campaign where it separated.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Not differentiated on the next family.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "the silent-defect-rate envelope advantage was NOT differentiated on this task (0.0 both arms)"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "Setup/earned-green.md gives the same definition: required behaviours a held-out oracle finds broken at done.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "Prior art, honestly",
+        "quote": "held-out oracle finds broken at the moment the agent reports done."
+      },
+      "section_hash": "758993fc4e67f4f2"
+    }
+  ],
+  "related": [
+    "procedure-preregister-comparisons",
+    "lesson-single-trial-not-verdict",
+    "finding-silent-defect-rate-medi-ny"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "mechanism-silent-defect-rate-second-axis",
+    "definition-silent-defect-rate"
+  ],
+  "tool": null
+}

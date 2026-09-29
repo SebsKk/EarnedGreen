@@ -4,8 +4,10 @@
 Governance-adapted Obsidian-vault-maintenance kernel: a periodic pass hunting
 contradictions, staleness, broken references and orphans across Core/, the
 Router catalog, Research/knowledge-base, Research/sources, workstreams/, Models/
-and the candidate package docs. It NEVER deletes or edits anything: the output
-is a dated JSON + Markdown hygiene report (review-before-commit always). A
+and the candidate package docs. It NEVER deletes or edits anything. A bare run
+prints the headline summary and writes nothing; --output-dir DIR or
+--write-report also writes a dated JSON + Markdown hygiene report
+(review-before-commit always). A
 future promoted /weekly-hygiene command runs this and hands the report to the
 owner.
 
@@ -36,8 +38,16 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True   # run as a script, it writes no __pycache__ into the checkout
+from eg_paths import find_root  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 CANDIDATE = HERE.parent
+# The promoted files this scan reads. A same-named file under awbp/ no longer overrides them.
+ADAPTIVE_CATALOG = "Router/catalog/adaptive-modules.json"
+CLAIMS_MAP = "Research/claims/claims-rules-map.json"
+FINDINGS_INDEX = "Research/knowledge-base/findings-index.json"
 
 MD_LINK = re.compile(r"\[[^\]]*\]\(([^)#\s]+)(?:#[^)]*)?\)")
 V1_ARTIFACTS = ("research-workflow.js", "engine/state.json")
@@ -45,21 +55,8 @@ V1_ARTIFACTS = ("research-workflow.js", "engine/state.json")
 V1_MENTION_EXEMPT_MARKERS = ("v1", "legacy", "historical", "reference-only", "deprecated", "not** part", "not part")
 
 
-def repo_root() -> Path:
-    for parent in (HERE, *HERE.parents):
-        if (parent / "Runtime/stable/manifest.json").exists():
-            return parent
-    raise RuntimeError("AgenticWorkBestPractices root not found")
-
-
 def load_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8-sig"))
-
-
-def policy_path(local_name: str, stable_rel: str, repo: Path) -> Path:
-    """Candidate-local artifact wins when present; otherwise the promoted Stable copy."""
-    local = HERE / local_name
-    return local if local.exists() else repo / stable_rel
 
 
 def parse_day(value: str | None) -> date | None:
@@ -107,7 +104,7 @@ def check_cross_references(repo: Path) -> dict[str, Any]:
 
     # Router catalogs (stable + candidate) -> module paths.
     for catalog_path, base in ((repo / "Router/catalog/modules.json", repo),
-                               (policy_path("router-catalog.json", "Router/catalog/adaptive-modules.json", repo), None)):
+                               (repo / ADAPTIVE_CATALOG, None)):
         if not catalog_path.exists():
             record(catalog_path.parent, catalog_path.name, "catalog-missing")
             continue
@@ -129,9 +126,8 @@ def check_cross_references(repo: Path) -> dict[str, Any]:
                 record(doc, target, "markdown-link")
 
     # Claims-rules map artifacts + findings index corpus files.
-    for map_name, stable_rel in (("claims-rules-map.json", "Research/claims/claims-rules-map.json"),
-                                 ("findings-index.json", "Research/knowledge-base/findings-index.json")):
-        map_path = policy_path(map_name, stable_rel, repo)
+    for map_name, stable_rel in (("claims-rules-map.json", CLAIMS_MAP), ("findings-index.json", FINDINGS_INDEX)):
+        map_path = repo / stable_rel
         if not map_path.exists():
             record(HERE, map_name, "package-artifact-missing")
             continue
@@ -191,12 +187,12 @@ def check_staleness(repo: Path, today: date, max_workstream_age_days: int) -> di
                 stale.append({"artifact": claims_path.name, "field": f"{claim['id']}.expires_at",
                               "value": claim.get("expires_at"), "issue": "candidate claim expired"})
 
-    map_path = policy_path("claims-rules-map.json", "Research/claims/claims-rules-map.json", repo)
+    map_path = repo / CLAIMS_MAP
     if map_path.exists():
         for claim in load_json(map_path).get("claims", []):
             recheck = parse_day(claim.get("recheck_at"))
             if recheck and recheck < today:
-                stale.append({"artifact": "implementation/claims-rules-map.json", "field": f"{claim['id']}.recheck_at",
+                stale.append({"artifact": CLAIMS_MAP, "field": f"{claim['id']}.recheck_at",
                               "value": claim.get("recheck_at"), "issue": "harvested claim past recheck date"})
 
     return {"stale_items": stale, "stale_count": len(stale)}
@@ -275,8 +271,7 @@ def check_orphans(repo: Path) -> dict[str, Any]:
 
     # Knowledge modules/policies in no catalog and linked by no scanned doc.
     catalog_paths: set[str] = set()
-    for catalog_path in (repo / "Router/catalog/modules.json",
-                         policy_path("router-catalog.json", "Router/catalog/adaptive-modules.json", repo)):
+    for catalog_path in (repo / "Router/catalog/modules.json", repo / ADAPTIVE_CATALOG):
         if catalog_path.exists():
             for module in load_json(catalog_path).get("modules", []):
                 catalog_paths.add(module.get("path", ""))
@@ -290,8 +285,8 @@ def check_orphans(repo: Path) -> dict[str, Any]:
                             "detail": "in no router catalog and mentioned by no scanned doc"})
 
     # Findings never linked in the claims-rules map.
-    index_path = policy_path("findings-index.json", "Research/knowledge-base/findings-index.json", repo)
-    map_path = policy_path("claims-rules-map.json", "Research/claims/claims-rules-map.json", repo)
+    index_path = repo / FINDINGS_INDEX
+    map_path = repo / CLAIMS_MAP
     if index_path.exists() and map_path.exists():
         linked: set[str] = set()
         for rule in load_json(map_path).get("rules", []):
@@ -367,7 +362,7 @@ def render_markdown(report: dict[str, Any]) -> str:
 
 
 def run_scan(today: date, max_workstream_age_days: int) -> dict[str, Any]:
-    repo = repo_root()
+    repo = find_root(HERE)
     return {
         "schema_version": 1,
         "generated_at": today.isoformat(),
@@ -389,10 +384,16 @@ def main() -> None:
     # Candidate layout keeps writing into the package's evidence/; the promoted
     # copy (awbp/) defaults to the repo's hygiene output area instead
     # of inventing a tools/evidence directory.
+    # The scan is report-only: a bare run prints the headline summary and writes
+    # NOTHING. The dated JSON + Markdown report files are written only when asked
+    # for, with --output-dir DIR or --write-report (default folder below).
     default_output = CANDIDATE / "evidence"
     if not (CANDIDATE / "run-manifest.json").exists():
-        default_output = repo_root() / "research-outputs" / "hygiene"
-    parser.add_argument("--output-dir", type=Path, default=default_output)
+        default_output = find_root(HERE) / "research-outputs" / "hygiene"
+    parser.add_argument("--output-dir", type=Path, default=None,
+                        help="write the dated JSON + Markdown report into DIR (implies --write-report)")
+    parser.add_argument("--write-report", action="store_true",
+                        help=f"write the dated report files (default folder: {default_output})")
     parser.add_argument("--as-of", help="override today's date (YYYY-MM-DD)")
     parser.add_argument("--max-workstream-age-days", type=int, default=7)
     parser.add_argument("--gate-package", action="store_true",
@@ -400,16 +401,19 @@ def main() -> None:
     args = parser.parse_args()
     today = datetime.strptime(args.as_of, "%Y-%m-%d").date() if args.as_of else datetime.now(timezone.utc).date()
     report = run_scan(today, args.max_workstream_age_days)
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    stamp = today.strftime("%Y%m%d")
-    json_path = args.output_dir / f"vault-hygiene-report-{stamp}.json"
-    md_path = args.output_dir / f"vault-hygiene-report-{stamp}.md"
-    json_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    md_path.write_text(render_markdown(report), encoding="utf-8")
+    json_path = md_path = None
+    if args.output_dir is not None or args.write_report:
+        output_dir = args.output_dir if args.output_dir is not None else default_output
+        output_dir.mkdir(parents=True, exist_ok=True)
+        stamp = today.strftime("%Y%m%d")
+        json_path = output_dir / f"vault-hygiene-report-{stamp}.json"
+        md_path = output_dir / f"vault-hygiene-report-{stamp}.md"
+        json_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        md_path.write_text(render_markdown(report), encoding="utf-8")
     print(json.dumps({
         "verdict": "PASS" if not (args.gate_package and report["cross_references"]["package_broken_count"]) else "FAIL",
-        "report_json": str(json_path),
-        "report_markdown": str(md_path),
+        "report_json": str(json_path) if json_path else None,
+        "report_markdown": str(md_path) if md_path else None,
         "broken_references": report["cross_references"]["broken_count"],
         "package_broken_references": report["cross_references"]["package_broken_count"],
         "unmentioned_tools": len(report["cross_references"]["unmentioned_tools"]),

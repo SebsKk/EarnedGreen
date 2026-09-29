@@ -1,0 +1,124 @@
+{
+  "id": "rule-classify-open-or-closed-world",
+  "type": "rule",
+  "title": "Classify the value universe before generalizing from examples",
+  "summary": "For parsers, extractors, classifiers, mappings, regexes and integrations, decide whether the set of values is closed (fixed by an authoritative protocol, schema or invariant) or open, and never turn discovery samples into production allowlists.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core runtime rule 4 and the generalization-assurance policy of the stable Core (release 0.6.8)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "writing or changing code that parses, maps, classifies or matches values learned from examples or sample data, or adding a new kind to a set that will keep growing (types, categories, block kinds, currencies)",
+  "concerns": [
+    "open-world-inputs",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "plan",
+    "implement"
+  ],
+  "do": [
+    "Record whether the value set is closed-world, naming the authoritative protocol, schema or domain invariant, or open-world.",
+    "Closed-world: test completeness against that source, or detect upstream drift from it.",
+    "Open-world (including a set of kinds that keeps growing): do not encode the observed values as the universe; give unknown values a defined path, make adding a kind a data or schema change, and emit telemetry when unknowns arrive."
+  ],
+  "check": [
+    {
+      "text": "No large literal list, long regex alternation or repeated value branch in the change was built from observed samples without a domain invariant.",
+      "kind": "judgement"
+    },
+    {
+      "text": "Code handling open-world values has a tested path for a value it has never seen.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "Core rule 4.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "Decide whether the domain is closed-world or open-world. Never turn discovery samples into production allowlists."
+      },
+      "section_hash": "da41d2e66492f9ad"
+    },
+    {
+      "text": "Where the policy applies.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Generalization Assurance",
+        "quote": "Apply to parsers, discovery, extraction, classification, mapping, regexes, providers, integrations and any behavior inferred from examples."
+      },
+      "section_hash": "98e6c625f551d3e7"
+    },
+    {
+      "text": "Closed-world handling.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Required decision",
+        "quote": "the complete set is defined by an authoritative protocol, schema or domain invariant. Record that source and test completeness or upstream drift."
+      },
+      "section_hash": "30019f22451065cc"
+    },
+    {
+      "text": "Open-world handling.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Required decision",
+        "quote": "new values can appear. Do not encode observed values as the universe. Provide an unknown path, data/schema-driven extension and useful telemetry."
+      },
+      "section_hash": "30019f22451065cc"
+    },
+    {
+      "text": "Suspicious patterns.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Suspicious patterns",
+        "quote": "Large literal lists created from discovery output."
+      },
+      "section_hash": "f8465e762c6259d1"
+    },
+    {
+      "text": "Suspicious patterns.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Suspicious patterns",
+        "quote": "Repeated `if value == ...` branches without a domain invariant."
+      },
+      "section_hash": "f8465e762c6259d1"
+    },
+    {
+      "text": "A set that keeps growing needs an unknown path and data/schema-driven extension.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Required decision",
+        "quote": "Provide an unknown path, data/schema-driven extension and useful telemetry."
+      },
+      "section_hash": "30019f22451065cc"
+    }
+  ],
+  "related": [
+    "rule-test-inputs-beyond-discovery",
+    "rule-hardcoded-constants-traceable",
+    "lesson-silent-under-counting"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-classify-closed-or-open-world",
+    "rule-no-discovery-samples-as-allowlists",
+    "rule-classify-value-universe",
+    "rule-closed-world-record-source-test-drift",
+    "rule-open-world-no-observed-universe",
+    "rule-open-world-unknown-path-telemetry",
+    "definition-closed-world",
+    "definition-open-world",
+    "definition-suspicious-literal-lists",
+    "definition-suspicious-regex-alternations",
+    "definition-suspicious-value-branches",
+    "definition-suspicious-no-unknown-behavior"
+  ],
+  "tool": null
+}

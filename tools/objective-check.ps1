@@ -1,11 +1,18 @@
 [CmdletBinding()]
 param(
-    [string]$ObjectivePath = "Objectives/active/OBJ-20260712-agentic-work-best-practices.json",
+    # Default: the objective the stable manifest names, resolved against this checkout (not the current directory).
+    [string]$ObjectivePath,
     [switch]$AllowIncomplete,
     [switch]$Json
 )
 
 $ErrorActionPreference = "Stop"
+if (-not $ObjectivePath) {
+    $sourceRoot = Split-Path -Parent $PSScriptRoot
+    $manifest = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $sourceRoot "Runtime/stable/manifest.json") | ConvertFrom-Json
+    if (-not $manifest.objective) { throw "Runtime/stable/manifest.json names no objective; pass -ObjectivePath." }
+    $ObjectivePath = Join-Path $sourceRoot ([string]$manifest.objective)
+}
 $objective = Get-Content -Raw -Encoding UTF8 -LiteralPath $ObjectivePath | ConvertFrom-Json
 $errors = New-Object System.Collections.Generic.List[string]
 $warnings = New-Object System.Collections.Generic.List[string]

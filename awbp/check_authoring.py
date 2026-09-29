@@ -31,6 +31,7 @@ import json
 import re
 import shutil
 import sys
+sys.dont_write_bytecode = True   # entry points write no __pycache__ into the checkout, with or without -B
 from pathlib import Path
 from typing import Any, Callable
 
@@ -248,7 +249,7 @@ def runnable(check: dict[str, Any], detected: dict[str, Any]) -> dict[str, Any]:
     except project_detect.UnrunnableCheck as error:
         raise AuthoringError(str(error)) from error
     compiled = dict(check)
-    compiled["command"] = harness_checks._portable_command(command)
+    compiled["command"] = harness_checks.portable_command(command)
     return compiled
 
 
@@ -348,22 +349,6 @@ def author(brief: str, responder: Responder, baseline_dir: Path, scratch: Path,
     }
 
 
-def to_suite(result: dict[str, Any], config: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Freeze the admitted checks into a harness-authored suite.
-
-    `authored_by: harness` is not a lie about who typed the check: it records
-    that the HARNESS admitted it, which is what the freeze digest protects. The
-    implementer may add checks; it may never weaken these.
-    """
-    files = result["files"]
-    aux = _auxiliary_files(result)
-    checks = [dict(check, authored_by="harness", files=_pin(files, [check["script"], *aux]))
-              for check in result["checks"]]
-    suite = {"schema_version": 1, "config": config or {}, "checks": checks}
-    suite["harness_freeze_sha256"] = harness_checks.harness_freeze_sha256(suite)
-    return suite
-
-
 def _auxiliary_files(result: dict[str, Any]) -> list[str]:
     """Shared helper files: everything in `files` that is no check's own script.
 
@@ -393,7 +378,12 @@ def merge(suite: dict[str, Any], result: dict[str, Any], detected: dict[str, Any
         compiled["authored_by"] = "harness"
         compiled["files"] = _pin(result["files"], [check["script"], *aux])
         merged.setdefault("checks", []).append(compiled)
-    merged["harness_freeze_sha256"] = harness_checks.harness_freeze_sha256(merged)
+    # Recorded, not just recomputed: the pre-submit gate holds the digest from
+    # task time and accepts the new one only with a record it can verify. The
+    # step also goes to the external anchor the suite points at (outside the
+    # workspace), which is what the gate matches the in-suite record against.
+    harness_checks.record_refreeze(merged, [check["id"] for check in result["checks"]],
+                                   "check_authoring.merge")
     return merged
 
 

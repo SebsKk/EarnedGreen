@@ -1,0 +1,80 @@
+{
+  "id": "procedure-requirement-ledger",
+  "type": "procedure",
+  "title": "Draft the requirement ledger from the task text with objective_compiler",
+  "summary": "Earned Green's objective_compiler turns task text into a draft requirement ledger (stable ids, evidence types, material ambiguities) to review before implementing; it takes list items, a '# Task:' objective line and normative prose, so requirements stated implicitly must be added by hand.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "The rule it serves is Core/knowledge-modules/objective-integrity.md (Stable): convert every material requirement into a stable ledger row before implementation. objective_compiler.py is a tool for that rule: it turns task text into requirement ids, evidence types and material ambiguities; it is infrastructure, not measured (CAPABILITIES.md). Its own strategy string: explicit list items, task objective and normative prose outside code fences."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a task has several requirements and a draft ledger would save writing the rows by hand",
+  "concerns": [
+    "false-completion",
+    "spec-ambiguity"
+  ],
+  "phases": [
+    "plan",
+    "report"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/objective_compiler.py --task \"<task text>\" prints a draft ledger (--output F writes it); over MCP eg_compile_objective with {task}.",
+    "Review the draft against the task and the conversation: add requirements stated implicitly, drop rows for prose that cannot change the outcome, and keep the ids stable from then on."
+  ],
+  "check": [
+    {
+      "text": "The draft ledger was reviewed and every requirement the user or spec stated has a row.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The compiler takes explicit list items, the objective from a line starting '# Task:' and prose sentences with normative keywords, all outside code fences (fenced lines and other headings are skipped); when it finds none of these it falls back to one row holding the whole task, and requirements stated implicitly are missed, so review its draft.",
+    "Infrastructure, not a correctness mechanism, and not measured (CAPABILITIES.md)."
+  ],
+  "claims": [
+    {
+      "text": "CAPABILITIES.md lists objective_compiler as infrastructure that builds the requirement ledger.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "E. Infrastructure, not a correctness mechanism",
+        "quote": "| `objective_compiler` | `prepare_context` | requirement ledger |"
+      },
+      "section_hash": "878135a704e5f101"
+    },
+    {
+      "text": "Ledger rows before implementation.",
+      "source": {
+        "path": "Core/knowledge-modules/objective-integrity.md",
+        "locator": "Objective Integrity Gate",
+        "quote": "Convert every material requirement into a stable ledger row before implementation."
+      },
+      "section_hash": "af28e04d0157c3c9"
+    },
+    {
+      "text": "Fenced and blank lines are skipped before list items are read.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "candidate_statements",
+        "quote": "if in_fence or not stripped:"
+      },
+      "section_hash": "3ef261476431ac18"
+    }
+  ],
+  "related": [
+    "tool-coverage-manifest",
+    "rule-verify-final-state",
+    "rule-requirement-ledger"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-objective-compiler"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/objective_compiler.py --task TEXT | --task-file F",
+    "mcp_tool": "eg_compile_objective",
+    "read_only": true,
+    "platform": "any"
+  }
+}

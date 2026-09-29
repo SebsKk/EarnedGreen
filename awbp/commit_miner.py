@@ -27,10 +27,13 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
 import sys
+
+sys.dont_write_bytecode = True   # read-only tools write no __pycache__ into the checkout, with or without -B
 from pathlib import Path
 from typing import Any
+
+import safe_git
 
 _FIX_WORDS = re.compile(r"\b(fix(es|ed)?|bug|broken|wrong|incorrect|correct(s|ed)?|repair(s|ed)?|"
                         r"regress(ion|ed)?|hotfix|naprawa|poprawka|błąd)\b", re.I)
@@ -41,12 +44,33 @@ _LOG_FORMAT = "%H%x1f%P%x1f%ad%x1f%s"
 _FIELD = "\x1f"
 
 
+MAX_LIMIT = 100_000
+
+
+def _bounded_int(value: Any, name: str, low: int, high: int) -> int:
+    """Every numeric parameter is coerced to a bounded int BEFORE it reaches git.
+
+    Without this, `limit='-output=PATH'` reaches git as `-{limit}` == `--output=PATH`
+    and turns a read-only `git log` into a command that WRITES a file (reproduced).
+    A bounded int cannot form an option at all.
+    """
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be an integer")
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{name} must be an integer")
+    if not (low <= number <= high):
+        raise ValueError(f"{name} must be between {low} and {high}")
+    return number
+
+
 def _git(repo: Path, *args: str) -> str:
-    completed = subprocess.run(["git", "-C", str(repo), *args],
-                               capture_output=True, text=True, encoding="utf-8",
-                               errors="replace", timeout=120)
+    completed = safe_git.run(repo, *args, timeout=120)
     if completed.returncode != 0:
-        raise RuntimeError(f"git {' '.join(args[:2])} failed in {repo}: {completed.stderr[:300]}")
+        # No repository path or raw git stderr in the message: those can echo
+        # config values and local paths back to the caller.
+        raise RuntimeError(f"git {args[0]} failed")
     return completed.stdout
 
 
@@ -100,15 +124,20 @@ def score(commit: dict[str, Any], max_source_files: int = 4) -> dict[str, Any] |
 
 
 def mine(repo: Path, limit: int = 400, max_source_files: int = 4) -> dict[str, Any]:
-    raw = _git(repo, "log", f"--format={_LOG_FORMAT}", "--numstat",
+    limit = _bounded_int(limit, "limit", 1, MAX_LIMIT)
+    max_source_files = _bounded_int(max_source_files, "max_source_files", 1, 1000)
+    raw = _git(repo, "log", f"--format={_LOG_FORMAT}", "--numstat", "--no-show-signature",
                "--date=short", f"-{limit}")
-    candidates = [row for row in (score(c, max_source_files) for c in parse_log(raw)) if row]
+    commits = parse_log(raw)
+    candidates = [row for row in (score(c, max_source_files) for c in commits) if row]
     candidates.sort(key=lambda row: (-row["score"], row["date"]), reverse=False)
     candidates.sort(key=lambda row: -row["score"])
     return {
         "schema_version": 1,
         "repo": repo.name,
-        "commits_scanned": limit,
+        # What git returned, not what was asked for: a 2-commit repository used to
+        # report "from 400 commits scanned" because this echoed --limit.
+        "commits_scanned": len(commits),
         "candidates": candidates,
         "note": ("ranked replay candidates; turning one into a fixture still requires judgement "
                  "(statable task, drivable surface, no answer leak) plus the admission gate"),
@@ -128,9 +157,10 @@ def main() -> None:
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     result = mine(args.repo.resolve(), args.limit, args.max_source_files)
+    top = _bounded_int(args.top, "top", 1, MAX_LIMIT)
     if args.output:
         args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    for row in result["candidates"][:args.top]:
+    for row in result["candidates"][:top]:
         print(f"{row['score']}  {row['sha']}  {row['date']}  files={len(row['source_files'])} "
               f"churn={row['churn']}  {row['subject'][:80]}")
     print(f"\n{len(result['candidates'])} candidate(s) from {result['commits_scanned']} commits scanned")

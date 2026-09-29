@@ -1,0 +1,60 @@
+{
+  "id": "definition-awbp-no-model-calls",
+  "type": "definition",
+  "title": "awbp makes no model or network calls; subagents are your spend",
+  "summary": "Earned Green's awbp harness never calls a model or the network: it writes briefs and judges replies, and the only model calls are subagents the driving agent spawns for its author, adversary and support (reviewer or council) briefs, so spend stays under that agent's approval.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "START-HERE.md and Setup/earned-green.md. START-HERE.md says no step makes a network or model call and that the only model call is the subagent the agent chooses to spawn in step 5, where the optional author brief and the optional adversary brief are named; awbp.py support emits briefs for a declared reviewer or council strategy and refuses an undeclared one. None of them makes a provider call. A design property of the tool, not a measurement."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "planning cost, credentials or network access for a task that uses Earned Green's awbp harness",
+  "concerns": [
+    "cost-control",
+    "security-boundary"
+  ],
+  "phases": [
+    "plan",
+    "configure"
+  ],
+  "do": [
+    "Run awbp without an API key or provider setup; budget and approve only the subagents you spawn for the briefs that python <earned-green>/awbp/awbp.py author, adversary and support write.",
+    "Treat the repository's own test suite, which awbp runs, as able to make whatever calls it makes; awbp does not sandbox it."
+  ],
+  "check": [],
+  "limits": [
+    "The no-network property covers awbp's own steps; init, task, check and probe run the repository's test suite, which may call the network or write files."
+  ],
+  "claims": [
+    {
+      "text": "No step makes a network or model call; the only model call START-HERE.md names is a subagent the agent chooses to spawn.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "If something breaks",
+        "quote": "network call or a model call — the only model call is the subagent *you* choose to spawn in"
+      },
+      "section_hash": "ec8938a36148b13c"
+    },
+    {
+      "text": "No provider integration is required.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "Using it",
+        "quote": "**No provider integration is required.** `awbp` never calls a model. It emits briefs and judges"
+      },
+      "section_hash": "d919aba845c7884d"
+    }
+  ],
+  "related": [
+    "procedure-locate-awbp",
+    "lesson-running-a-suite-is-not-a-read"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "definition-awbp-makes-no-model-calls",
+    "definition-no-provider-integration"
+  ],
+  "tool": null
+}

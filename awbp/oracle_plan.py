@@ -13,6 +13,9 @@ The ranking is measured, not assumed:
                                                 while a human eye found four defects
     authored / council                 rank 1   measured ZERO lift, three times
 
+repo-tests counts only against the baseline `awbp init` recorded, and only for the
+tests that were green in it; tests red at baseline are named, never counted.
+
 A task whose only available source is rank 2 or below can still be done. It just
 cannot produce a green that means much, and this says so at the start rather than
 letting the report imply otherwise at the end.
@@ -25,14 +28,21 @@ import argparse
 import json
 import os
 import re
-import subprocess
 from fnmatch import fnmatch
 import sys
+
+sys.dont_write_bytecode = True   # read-only tools write no __pycache__ into the checkout, with or without -B
+import time
 from pathlib import Path
 
-RANK = {"diff-derived": 4, "data": 4, "repo-tests": 4,
-        "host": 3, "relation": 3, "acceptance": 3, "finding": 3,
-        "spec": 2, "council": 1, "authored": 1, "reviewed-unverified": 0}
+import safe_git
+# The measured ladder has one home, coverage_manifest.PROVENANCE_RANK; RANK is
+# that same dict under the name this module and its callers have always used.
+from coverage_manifest import PROVENANCE_RANK as RANK
+# One definition of "this is a test file", shared with the necessity probe, the
+# pre-submit gate and host_rules; it lives in harness_checks because the gate's
+# task-pack copy can import that module and not this one.
+from harness_checks import TEST_FILE
 
 # Directories whose contents are NOT this repo's own evidence. Two of these were
 # found by looking at what the first version reported: on a JS project it offered
@@ -87,8 +97,11 @@ def _nested_workspace(repo: Path, directory: Path, cache: dict[Path, bool]) -> b
 _NESTED_CACHE: dict[Path, bool] = {}
 
 
-def _own(repo: Path, path: Path) -> bool:
-    """True when `path` is this repo's own source: not vendored, generated, or nested."""
+def own_source(repo: Path, path: Path) -> bool:
+    """True when `path` is this repo's own source: not vendored, generated, or nested.
+
+    The one ownership rule: host_rules' discovery uses it too, so the two tools
+    agree on what the repository's own material is."""
     try:
         parts = path.relative_to(repo).parts
     except ValueError:
@@ -105,6 +118,9 @@ def _own(repo: Path, path: Path) -> bool:
     return not _nested_workspace(repo, path.parent, _NESTED_CACHE)
 
 
+_own = own_source      # the old name, still used by tests/test_oracle_plan_ownership.py and test_test_discovery.py
+
+
 # ── finding the tests: read the declaration, then guess, then admit the gap ────
 #
 # Two silent under-reports on one unfamiliar repository, an hour apart, said the
@@ -119,30 +135,21 @@ def _own(repo: Path, path: Path) -> bool:
 #      folklore: jest and vitest carry testMatch/include, playwright carries
 #      testMatch, pytest carries python_files and testpaths. A repository that
 #      says what its tests are should never be guessed at.
-#   2. FALL BACK to the built-in shapes below when nothing is declared.
+#   2. FALL BACK to the built-in shapes (TEST_FILE, from harness_checks) when
+#      nothing is declared.
 #   3. REPORT THE NEAR MISSES. Anything that looks test-adjacent and did NOT
 #      match is counted and named. Conventions cannot be enumerated in advance,
 #      so the guarantee that can actually be kept is not "never miss one" but
 #      "never miss one silently".
-TEST_FILE = re.compile(
-    r"""(?ix)
-    ^ (?: test_.+ \. (?: py|rb|lua )                     # pytest, minitest
-        | .+ _test \. (?: py|go|rb|dart|ex|exs|rs|lua|ts|js )
-        | test .+ \. (?: js|jsx|ts|tsx|mjs|cjs )         # testFoo.ts
-        | .+ [._-] (?: test|spec|tests|specs )
-              \. (?: js|jsx|ts|tsx|mjs|cjs|py|rb|php|dart )
-        | .+ _spec \. (?: rb|lua )
-        | .+ Test \. (?: java|kt|kts|cs|php|scala|groovy )
-        | .+ Tests \. (?: cs|swift|java|kt )
-        | .+ Spec \. (?: java|kt|kts|scala|groovy )
-        | .+ \. (?: t|feature )                           # perl, cucumber
-      ) $""")
 
 # A file sitting in one of these directories is test material even when its name
 # follows no convention at all: `e2e/login.ts`, `__tests__/index.js`, `spec/api.rb`.
 # `it` is deliberately ABSENT. It is the Italian language code, and including it
 # flagged `src/locales/it.d.ts` and an `it-*.js` locale bundle as missed tests on
 # a real repository. A token that common costs more in noise than it recovers.
+# Wider than harness_checks.TEST_DIR_NAMES on purpose: discovery may over-count
+# (red tests never count, near misses are printed), while the probe must not let
+# product code in such a folder escape as test material.
 TEST_DIR_NAMES = {"test", "tests", "__tests__", "spec", "specs", "e2e",
                   "integration-tests", "unit-tests", "testing", "acceptance"}
 
@@ -179,8 +186,105 @@ _DECLARED = re.compile(
 _QUOTED = re.compile(r"""["'`]([^"'`\n]{1,200})["'`]""")
 
 
+# ── bounds on the walk (red-team finding P1) ───────────────────────────────────
+# Pointed at a huge non-git tree (a whole drive, the Windows directory) the walk
+# used to run until the MCP server's 60s hard timeout killed it, and it could be
+# fired again and again because the tool is read-only and auto-approved. The walk
+# now stops at whichever of these comes first and SAYS SO: `truncated: true`, and
+# the report prints that every count below is a lower bound. Stopping quietly
+# would be the silent under-report this module exists to prevent.
+WALK_MAX_ENTRIES = 20_000      # os.walk fallback: files plus directories visited
+GIT_MAX_ENTRIES = 100_000      # tracked paths taken from `git ls-files` (cheap, authoritative)
+WALK_MAX_DEPTH = 32            # directory levels below the repository root
+TIME_BUDGET = 25.0             # seconds for detect() as a whole: well under the 60s tool cap
+GIT_TIMEOUT = 15               # per git call, and never more than the budget left
+
+
+def _remaining(deadline: float | None) -> float:
+    return float("inf") if deadline is None else deadline - time.monotonic()
+
+
+def walk_bounded(repo: Path, *, max_entries: int = WALK_MAX_ENTRIES,
+                 max_depth: int = WALK_MAX_DEPTH, git_max_entries: int = GIT_MAX_ENTRIES,
+                 deadline: float | None = None) -> tuple[list[Path], dict]:
+    """walk(), with an entry cap, a depth cap and a deadline.
+
+    Returns (files, info). `info["truncated"]` is True when any bound stopped the
+    walk early, and `info["reasons"]` says which, so a caller can never mistake a
+    partial listing for the whole repository.
+    """
+    info: dict = {"source": "git", "entries": 0, "truncated": False, "reasons": [],
+                  "limits": {"max_entries": max_entries, "git_max_entries": git_max_entries,
+                             "max_depth": max_depth}}
+
+    def stop(reason: str) -> None:
+        info["truncated"] = True
+        if reason not in info["reasons"]:
+            info["reasons"].append(reason)
+
+    timeout = max(1, int(min(GIT_TIMEOUT, _remaining(deadline))))
+    listing = safe_git.capture(repo, "ls-files", "-z", timeout=timeout) if _remaining(deadline) > 1 else ""
+    if listing:
+        out: list[Path] = []
+        for index, rel in enumerate(listing.split("\0")):
+            if not rel:
+                continue
+            if len(out) >= git_max_entries:
+                stop(f"more than {git_max_entries} tracked files")
+                break
+            if index % 256 == 0 and _remaining(deadline) <= 0:
+                stop("time budget spent")
+                break
+            path = repo / rel
+            if own_source(repo, path) and contained(repo, path):
+                out.append(path)
+        info["entries"] = len(out)
+        return out, info
+
+    info["source"] = "walk"
+    out = []
+    entries = 0
+    for current, directories, files in os.walk(repo):
+        here = Path(current)
+        if _remaining(deadline) <= 0:
+            stop("time budget spent")
+            directories[:] = []
+            break
+        try:
+            depth = len(here.relative_to(repo).parts)
+        except ValueError:
+            directories[:] = []
+            continue
+        # os.walk follows directory JUNCTIONS on Windows (they are not symlinks),
+        # so a junction inside the repo would walk files that live outside it.
+        # Prune any directory whose real path is not inside the repo, and confine
+        # the files the same way.
+        directories[:] = [d for d in directories
+                          if d not in EXCLUDED_PARTS and "fixture" not in d.lower()
+                          and not any((here / d / m).exists() for m in NESTED_REPO_MARKERS)
+                          and contained(repo, here / d)]
+        if depth >= max_depth and directories:
+            stop(f"deeper than {max_depth} levels")
+            directories[:] = []
+        full = False
+        for name in files:
+            if entries >= max_entries:
+                full = True
+                break
+            entries += 1
+            if contained(repo, here / name):
+                out.append(here / name)
+        entries += len(directories)
+        if full or entries >= max_entries and directories:
+            stop(f"more than {max_entries} files and directories")
+            directories[:] = []
+            break
+    info["entries"] = entries
+    return out, info
+
+
 def walk(repo: Path) -> list[Path]:
-    """Every file that is this repository's own source.
+    """Every file that is this repository's own source (bounded: see walk_bounded).
 
     ASK GIT FIRST. `git ls-files` is the authoritative answer to "what is this
     repository's own material": it excludes everything ignored — build output,
@@ -197,19 +301,19 @@ def walk(repo: Path) -> list[Path]:
     os.walk is the fallback for a directory that is not a git repository at all,
     and it prunes as it descends rather than filtering afterwards.
     """
-    listing = _run(repo, "git", "ls-files", "-z")
-    if listing:
-        return [repo / rel for rel in listing.split("\0")
-                if rel and _own(repo, repo / rel)]
+    return walk_bounded(repo)[0]
 
-    out: list[Path] = []
-    for current, directories, files in os.walk(repo):
-        here = Path(current)
-        directories[:] = [d for d in directories
-                          if d not in EXCLUDED_PARTS and "fixture" not in d.lower()
-                          and not any((here / d / m).exists() for m in NESTED_REPO_MARKERS)]
-        out.extend(here / name for name in files)
-    return out
+
+def contained(repo: Path, path: Path) -> bool:
+    """True only when `path` really lives inside `repo`, after following any
+    symlink or junction. Lexical checks are not enough on Windows, where glob()
+    and os.walk follow directory junctions (host_rules' discovery uses this too)."""
+    try:
+        real = path.resolve()
+        root = repo.resolve()
+    except (OSError, ValueError, RuntimeError):
+        return False
+    return real == root or root in real.parents
 
 
 def declared_test_patterns(repo: Path, files: list[Path]) -> dict:
@@ -341,50 +445,265 @@ def find_tests(repo: Path, files: list[Path]) -> dict:
     }
 
 
-def _run(repo: Path, *args: str) -> str:
+# A fix commit says so as a WORD. Matching substrings counted "add prefix",
+# "debug logging", "trim suffix" and "refresh fixtures" as fixes, and one such
+# subject was enough to mark diff-derived available and the plan STRONG.
+FIX_SUBJECT = re.compile(
+    r"""(?ix) \b (?: (?: bug | hot )? fix (?: es|ed|ing )?
+                   | bugs?
+                   | correct (?: s|ed|ing|ion|ions )?
+                   | repair (?: s|ed|ing )?
+                   | regress (?: es|ed|ing|ion|ions )? ) \b""")
+
+SQLITE_SUFFIXES = {".db", ".sqlite", ".sqlite3"}
+SQLITE_HEADER = b"SQLite format 3\x00"
+LEDGER_MAX_BYTES = 5_000_000
+REACH_MAX_CANDIDATES = 64
+
+
+def _data_reached(repo: Path, files: list[Path], deadline: float | None) -> list[str]:
+    """Evidence that data is actually reachable, not merely configured.
+
+    Two kinds count. A fact-ledger summary (fact_ledger.py's output: provenance
+    'data') holding at least one fact that derived successfully, which is a query
+    that returned a value. And a SQLite database file in the repo, checked by its
+    header rather than its suffix, which is data the agent can open right now.
+    """
+    reached: list[str] = []
+    looked = 0
+    for path in files:
+        if looked >= REACH_MAX_CANDIDATES or _remaining(deadline) <= 0:
+            break
+        suffix = path.suffix.lower()
+        name = path.name.lower()
+        is_db = suffix in SQLITE_SUFFIXES
+        is_ledger = suffix == ".json" and ("ledger" in name or "fact" in name)
+        if not (is_db or is_ledger):
+            continue
+        looked += 1
+        try:
+            if is_db:
+                with path.open("rb") as handle:
+                    if handle.read(len(SQLITE_HEADER)) == SQLITE_HEADER:
+                        reached.append(str(path.relative_to(repo)))
+                continue
+            if path.stat().st_size > LEDGER_MAX_BYTES:
+                continue
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            continue
+        facts = data.get("facts") if isinstance(data, dict) else None
+        if (data.get("provenance") == "data" and isinstance(facts, dict)
+                and any(isinstance(f, dict) and f.get("ok") is True for f in facts.values())):
+            reached.append(str(path.relative_to(repo)))
+    return reached
+
+
+# ── repo tests count only against a BASELINE (owner decision, 2026-09-28) ──────
+#
+# The first version marked repo-tests available, rank 4, whenever test files
+# existed, even when `awbp init` had just found the suite red. A test that is red
+# before the agent starts cannot say whether the agent's work is right, so a
+# STRONG verdict resting on it was a green nobody earned. What counts now is what
+# the baseline run recorded in .agentic/project.json (project_detect.init):
+#
+#   green         every test the baseline run ran passed: all of them count
+#   partly-red    red, and the runner named which tests passed: only those count,
+#                 and the red ones are NAMED, never silently dropped
+#   all-red       every test the runner named was red: none counts
+#   red-unknown   red, and per-test results are unavailable: none is known green
+#   not-run       init found no test command, or the suite never ran: not available
+#   not-recorded  init has not run here, or ran with --no-verify: the tests exist
+#                 (the row stays available) but nothing counts until a baseline does
+#
+# oracle_plan never runs the suite itself. Running a stranger's suite is not a
+# read (project_detect.verify_test_command says why), and this tool is read-only.
+PROJECT_MAX_BYTES = 20_000_000
+BASELINE_IDS_SHOWN = 200          # ids carried in the plan; project.json keeps them all
+RED_AT_BASELINE = "red at baseline: not an oracle for this task unless fixing them IS the task"
+_COUNTED_STATES = {"green", "partly-red"}
+_UNAVAILABLE_STATES = {"all-red", "red-unknown", "not-run"}
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
+
+
+def _count(value, fallback: int) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else fallback
+
+
+def _ids(values) -> list[str]:
+    """Test ids from project.json, which is the repository's data: bounded and flattened."""
+    if not isinstance(values, list):
+        return []
+    return [_CONTROL.sub(" ", str(value))[:300] for value in values if str(value).strip()]
+
+
+def read_baseline(repo: Path) -> dict:
+    """What `awbp init` recorded about this repository's own suite (see above)."""
+    path = repo / ".agentic" / "project.json"
+    if not path.is_file() or not contained(repo, path):
+        return {"state": "not-recorded", "why": "awbp init has not recorded a baseline run here"}
     try:
-        out = subprocess.run(args, cwd=repo, capture_output=True, text=True, timeout=25)
-        return out.stdout if out.returncode == 0 else ""
-    except (OSError, subprocess.SubprocessError):
-        return ""
+        if path.stat().st_size > PROJECT_MAX_BYTES:
+            raise ValueError("larger than the read cap")
+        project = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as error:
+        return {"state": "not-recorded",
+                "why": f".agentic/project.json could not be read ({type(error).__name__})"}
+    test = project.get("test") if isinstance(project, dict) else None
+    test = test if isinstance(test, dict) else {}
+    if not test.get("command"):
+        return {"state": "not-run", "why": "awbp init identified no test command"}
+    run = test.get("baseline_run")
+    if not isinstance(run, dict):
+        return {"state": "not-recorded",
+                "why": "awbp init ran with --no-verify, so no baseline run was recorded"}
+    base = {"recorded_at": run.get("recorded_at"), "exit_code": run.get("exit_code")}
+    if run.get("ran") is not True or not isinstance(run.get("green"), bool):
+        return {**base, "state": "not-run",
+                "why": _CONTROL.sub(" ", str(run.get("reason") or "the baseline run produced no result"))[:300]}
+    per = run.get("per_test") if isinstance(run.get("per_test"), dict) else {}
+    if per.get("available") is not True:
+        reason = _CONTROL.sub(" ", str(per.get("reason") or "per-test results unavailable"))[:300]
+        if run["green"]:
+            return {**base, "state": "green", "green": None, "red": 0, "per_test": reason,
+                    "why": "the baseline run was green, so every test it ran passed", "passing": [],
+                    "failing": []}
+        return {**base, "state": "red-unknown", "green": None, "red": None, "per_test": reason,
+                "why": reason, "passing": [], "failing": []}
+    passing, failing = _ids(per.get("passing")), _ids(per.get("failing"))
+    counts = per.get("counts") if isinstance(per.get("counts"), dict) else {}
+    green = _count(counts.get("passing"), len(passing))
+    red = _count(counts.get("failing"), len(failing))
+    found = {**base, "green": green, "red": red, "per_test": "available",
+             "format": str(per.get("format") or "")[:80], "passing": passing, "failing": failing}
+    if failing:
+        state = "partly-red" if passing else "all-red"
+        why = ("some tests were red at baseline" if passing
+               else "every test the runner named was red at baseline")
+    elif run["green"]:
+        state, why = "green", "every test the runner named passed at baseline"
+    else:
+        state, why = "red-unknown", "the baseline run was red but named no failing test"
+    return {**found, "state": state, "why": why}
 
 
-def detect(repo: Path, task: str = "") -> list[dict]:
-    """Every oracle source this repo can actually supply, with the evidence."""
+def baseline_summary(baseline: dict) -> str:
+    """One plain clause saying what the baseline makes of the repo's tests."""
+    state, green, red = baseline.get("state"), baseline.get("green"), baseline.get("red")
+    if state == "green":
+        if green:
+            return (f"baseline GREEN at awbp init: {'its 1 test passes' if green == 1 else f'all {green} tests pass'}"
+                    f" and {'counts' if green == 1 else 'count'} as the oracle")
+        return ("baseline GREEN at awbp init: every test the runner ran passed "
+                f"({baseline.get('per_test') or 'per-test results unavailable'})")
+    if state == "partly-red":
+        counted = ("the 1 test green at baseline counts" if green == 1
+                   else f"the {green} tests green at baseline count")
+        dropped = "the 1 red one does not" if red == 1 else f"the {red} red ones do not"
+        return f"baseline RED at awbp init: {counted} as the oracle, {dropped}"
+    if state == "all-red":
+        named = ("the 1 test the runner named was red" if red == 1
+                 else f"all {red} tests the runner named were red")
+        return f"baseline RED at awbp init: {named}, so none is an oracle"
+    if state == "red-unknown":
+        return (f"baseline RED at awbp init; {baseline.get('why')}; no test is known green, "
+                f"so the suite is not counted")
+    if state == "not-run":
+        return f"the suite never ran at awbp init ({baseline.get('why')}); not available as an oracle"
+    return (f"NO BASELINE ({baseline.get('why')}); not counted as an oracle until awbp init "
+            f"records which tests pass today")
+
+
+def _repo_tests_row(repo: Path, tests: list[str], scan: dict) -> dict:
+    evidence = f"{len(tests)} test files, e.g. {tests[0]}"
+    if scan["declared_in"]:
+        evidence += (f"; patterns declared in {', '.join(scan['declared_in'])} "
+                     f"were read, not guessed")
+    baseline = read_baseline(repo)
+    state = baseline["state"]
+    how = ("run the repo's own suite; it was written before this task existed, "
+           "so it cannot have been shaped to agree with the work.")
+    if state == "partly-red":
+        how += (" Only the tests green at baseline count; a red one turning green is "
+                "evidence only when fixing it IS the task.")
+    return {
+        "source": "repo-tests",
+        "available": state not in _UNAVAILABLE_STATES,
+        "counts_as_oracle": state in _COUNTED_STATES,
+        "evidence": f"{evidence}; {baseline_summary(baseline)}",
+        "near_misses": scan["near_misses"],
+        "declared_patterns": scan["declared_patterns"],
+        "how": how,
+        "baseline": {k: v for k, v in baseline.items() if k not in ("passing", "failing")},
+        "green_at_baseline": (baseline.get("passing") or [])[:BASELINE_IDS_SHOWN],
+        "red_at_baseline": (baseline.get("failing") or [])[:BASELINE_IDS_SHOWN],
+    }
+
+
+ORACLE_GUIDE = Path("Setup", "oracle-guide.md")
+
+
+def _command(script: str, *args: str) -> str:
+    """A runnable command line for an awbp script: this interpreter, -B, its absolute path."""
+    argv = [sys.executable, "-B", str(Path(__file__).resolve().parent / script), *args]
+    try:
+        import eg_paths
+        return eg_paths.join_command(argv)
+    except (ImportError, AttributeError):
+        return " ".join(f'"{part}"' if " " in part else part for part in argv)
+
+
+def diff_derived_how(repo: Path) -> str:
+    """How to build the diff-derived oracle, as commands a reader can run as they are."""
+    guide = Path(__file__).resolve().parent.parent / ORACLE_GUIDE
+    mine = _command("commit_miner.py", "--repo", str(repo))
+    # <fix>~1 rather than <fix>^: a caret is an escape character in cmd.exe.
+    derive = _command("oracle_cli.py", "derive", "--repo", str(repo), "--before-ref", "<fix>~1",
+                      "--after-ref", "<fix>", "--output", ".agentic/diff-pins.json", "--capture")
+    return ("oracle_cli derive turns a real before/after into relational predicates. Pick the commit: "
+            f"{mine} ranks which commits are worth replaying. Then: {derive} \"{{python}}\" <absolute path of your "
+            f"capture script>  (the capture is a few lines you write once; keep {{python}} in double quotes, "
+            f"which Windows PowerShell otherwise rewrites; {guide} shows how, and why to add --valid-ref)")
+
+
+def detect(repo: Path, task: str = "", *, stats: dict | None = None,
+           deadline: float | None = None) -> list[dict]:
+    """Every oracle source this repo can actually supply, with the evidence.
+
+    `stats`, when given, receives the walk's bounds report (see walk_bounded);
+    `deadline` is a time.monotonic() value the whole detection must finish by."""
     found: list[dict] = []
 
     # -- rank 4 -----------------------------------------------------------------
-    commits = _run(repo, "git", "log", "--oneline", "-200").strip().splitlines()
+    git_timeout = max(1, int(min(GIT_TIMEOUT, _remaining(deadline))))
+    commits = safe_git.capture(repo, "log", "--oneline", "-200",
+                               timeout=git_timeout).strip().splitlines()
     if commits:
-        fixes = [c for c in commits
-                 if any(w in c.lower() for w in ("fix", "bug", "correct", "repair", "regress"))]
+        fixes = [c for c in commits if FIX_SUBJECT.search(c)]
         found.append({
             "source": "diff-derived", "available": bool(fixes),
             "evidence": f"{len(commits)} recent commits, {len(fixes)} look like fixes",
-            "how": "oracle_cli derive: turn a real before/after into relational predicates. "
-                   "commit_miner ranks which commits are worth replaying.",
+            "how": diff_derived_how(repo),
         })
 
     # One walk, one match, and the misses are reported. The earlier version ran
     # seven overlapping globs and summed their matches, so a file under tests/ was
     # counted twice and the evidence line reported 51 suites where 27 existed.
-    files = list(walk(repo))
+    files, walk_info = walk_bounded(repo, deadline=deadline)
+    if stats is not None:
+        stats.update(walk_info)
     scan = find_tests(repo, files)
     tests = scan["matched"]
     if tests:
-        evidence = f"{len(tests)} test files, e.g. {tests[0]}"
-        if scan["declared_in"]:
-            evidence += (f"; patterns declared in {', '.join(scan['declared_in'])} "
-                         f"were read, not guessed")
-        found.append({
-            "source": "repo-tests", "available": True,
-            "evidence": evidence,
-            "near_misses": scan["near_misses"],
-            "declared_patterns": scan["declared_patterns"],
-            "how": "run the repo's own suite; it was written before this task existed, "
-                   "so it cannot have been shaped to agree with the work.",
-        })
+        # Counted only against the baseline awbp init recorded (see read_baseline).
+        found.append(_repo_tests_row(repo, tests, scan))
 
+    # A HINT that a store is configured somewhere is not evidence that any data can
+    # be reached from here. A repository whose only rank-4 signal was a gitignored
+    # .env was reported STRONG ("store reachable: .env"). Hints are still shown,
+    # as an unavailable row, so the reader knows a store may exist; only evidence
+    # of an actual reach (a fact ledger holding a derived fact, or a database file
+    # that is really a database) makes the source available.
     data_markers = []
     for marker in (".env", "alembic.ini", "docker-compose.yml"):
         if (repo / marker).exists():
@@ -394,10 +713,18 @@ def detect(repo: Path, task: str = "") -> list[dict]:
                    or "migrations" in {part.lower() for part in p.parts}]
     if schema_like:
         data_markers.append(str(schema_like[0].relative_to(repo)))
-    if data_markers:
+    reached = _data_reached(repo, files, deadline)
+    if reached or data_markers:
+        if reached:
+            evidence = "data reached: " + ", ".join(reached[:4])
+        else:
+            evidence = ("store hinted, NOT shown reachable: "
+                        + ", ".join(sorted(set(data_markers))[:4])
+                        + ". Configuration says a store exists somewhere; derive one fact "
+                          "from it (fact_ledger) before counting it as an oracle")
         found.append({
-            "source": "data", "available": True,
-            "evidence": "store reachable: " + ", ".join(sorted(set(data_markers))[:4]),
+            "source": "data", "available": bool(reached),
+            "evidence": evidence,
             "how": "fact_ledger.py: register each fact with the query that produces it, then "
                    "audit BACKWARDS — every number in the output must trace to a derivation. "
                    "An unledgered number was typed in by the author.",
@@ -441,9 +768,16 @@ def detect(repo: Path, task: str = "") -> list[dict]:
     return found
 
 
-def plan(repo: Path, task: str = "") -> dict:
-    sources = detect(repo, task)
-    usable = [s for s in sources if s["available"]]
+def plan(repo: Path, task: str = "", time_budget: float = TIME_BUDGET) -> dict:
+    walk_info: dict = {}
+    sources = detect(repo, task, stats=walk_info, deadline=time.monotonic() + time_budget)
+    # What decides the verdict is what COUNTS, not what exists. For every source
+    # but repo-tests the two are the same; repo-tests counts only against the
+    # baseline awbp init recorded (read_baseline).
+    for source in sources:
+        source.setdefault("counts_as_oracle", bool(source["available"]))
+    usable = [s for s in sources if s["counts_as_oracle"]]
+    repo_tests = next((s for s in sources if s["source"] == "repo-tests"), None)
     best = max((RANK.get(s["source"], 0) for s in usable), default=0)
     strongest = [s["source"] for s in usable if RANK.get(s["source"], 0) == best]
     independent = [s for s in usable if RANK.get(s["source"], 0) >= 3]
@@ -462,6 +796,9 @@ def plan(repo: Path, task: str = "") -> dict:
                   "green will mean the work agrees with its own description. Say so in the "
                   "report, and consider whether a hollow fixture can serve as the admission "
                   "surface instead of an absent baseline.")
+    if repo_tests is not None and not repo_tests["counts_as_oracle"]:
+        advice += (" The repo's own tests are NOT counted: "
+                   f"{baseline_summary(repo_tests.get('baseline') or {})}.")
 
     return {
         "schema_version": 1,
@@ -471,6 +808,12 @@ def plan(repo: Path, task: str = "") -> dict:
         "independence_ceiling": round(len(independent) / len(usable), 2) if usable else 0.0,
         "advice": advice,
         "sources": sources,
+        "truncated": bool(walk_info.get("truncated")),
+        "walk": walk_info,
+        # New in the baseline rule: None when the repo has no test files at all.
+        "repo_tests_baseline": ({**repo_tests["baseline"], "summary": baseline_summary(repo_tests["baseline"]),
+                                 "red_at_baseline": repo_tests["red_at_baseline"]}
+                                if repo_tests is not None else None),
         "rule": ("everything the agent authors about its own correctness has measured zero; "
                  "everything from outside the agent has carried the wins"),
     }
@@ -480,10 +823,29 @@ def render(result: dict) -> str:
     lines = [f"ORACLE PLAN: {result['verdict']}  "
              f"(strongest available: {', '.join(result['strongest_available']) or 'none'})",
              "", f"  {result['advice']}", ""]
+    if result.get("truncated"):
+        walk_info = result.get("walk") or {}
+        lines += [f"  WALK TRUNCATED ({'; '.join(walk_info.get('reasons', [])) or 'bounded'}): "
+                  f"stopped after {walk_info.get('entries', '?')} entries. Every count below is a "
+                  f"LOWER BOUND, not this directory's size. Point at the project folder, not a "
+                  f"parent of it.", ""]
     for row in sorted(result["sources"], key=lambda r: -RANK.get(r["source"], 0)):
-        mark = "yes" if row["available"] else "no "
+        # [yes] counts toward the verdict; [ ? ] exists but does not count yet (repo
+        # tests with no baseline recorded); [no ] is not available.
+        counts = row.get("counts_as_oracle", row["available"])
+        mark = "yes" if counts else (" ? " if row["available"] else "no ")
         lines.append(f"  [{mark}] rank {RANK.get(row['source'], 0)}  {row['source']}")
         lines.append(f"          {row['evidence']}")
+        # RED TESTS ARE NAMED, NOT DROPPED. Excluding them quietly would make a
+        # partly-red suite read as a smaller green one.
+        red = row.get("red_at_baseline") or []
+        if red:
+            total = max(len(red), _count((row.get("baseline") or {}).get("red"), 0))
+            lines.append(f"          {RED_AT_BASELINE} ({total}):")
+            for test_id in red[:5]:
+                lines.append(f"            x {test_id}")
+            if total > 5:
+                lines.append(f"            ... and {total - 5} more (all named in .agentic/project.json)")
         # NEAR MISSES ARE PRINTED, NOT FILED. No list of conventions is ever
         # complete, so the promise this tool can actually keep is not "nothing is
         # missed" but "nothing is missed quietly". Two silent under-reports on one
@@ -496,8 +858,10 @@ def render(result: dict) -> str:
                 lines.append(f"            ? {miss}")
             if len(misses) > 5:
                 lines.append(f"            ... and {len(misses) - 5} more (--out for the full list)")
-        if row["available"]:
+        if counts:
             lines.append(f"          -> {row['how']}")
+        elif row["available"] and row["source"] == "repo-tests":
+            lines.append("          -> run  awbp init  to record which tests pass today; only those will count")
     return "\n".join(lines)
 
 

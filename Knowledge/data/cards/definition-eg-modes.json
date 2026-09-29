@@ -1,0 +1,132 @@
+{
+  "id": "definition-eg-modes",
+  "type": "definition",
+  "title": "Earned Green's three modes: lite, standard and critical",
+  "summary": "Earned Green routes each task to one of three modes: lite for advisory work and trivial narrow edits (at most 4 requirements, 2 changed files), standard for other code changes (with the verification loop), critical only for critical blast radius (adding a human scope gate and independent verifier).",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Setup/adaptive-modes.md (the release 0.4.0 architecture, which the manifest notes keep authoritative); the machine-readable Runtime/adaptive-modes.json is itself marked candidate. Setup/adaptive-modes.md says only consequence selects a mode, but the code also uses breadth: adaptive_router.analyze keeps a doc or mechanical edit lite only when it is narrow with at most 4 requirements, and prepare_context._route_within_scope escalates a lite route to standard past 4 compiled requirements or 2 changed paths, but awbp task passes no changed paths (awbp._run_prepare), so in awbp only the requirement count applies; this card follows the code. Run on 2026-09-28: adaptive_router.py routed 'Fix the typo in the docs' lite with one --changed-path .md and standard with three, while awbp task, with three .md files modified in the working copy, routed it lite; in awbp task a four-item typo list (lite in the router, 5 compiled requirements) and a five-item one routed standard; consequence was low in all. The mode ladder measured zero correctness lift (release 0.6.3 lists mode ladders among the three mechanisms measured at exactly zero); per-family numbers are not published."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "working on Earned Green's router, or reading which mode an Earned Green task or context pack was given",
+  "concerns": [
+    "process-overhead",
+    "cost-control"
+  ],
+  "phases": [
+    "plan",
+    "configure"
+  ],
+  "do": [
+    "lite: advisory answers and trivial mechanical or documentation edits (at most 4 requirements and 2 files, a heuristic boundary, not a measured threshold); minimal core, compact ledger and completion gate.",
+    "standard: every other change that mutates code (features, parsers, public contracts, security-sensitive changes, wide refactors, multi-session work); precision context pack plus the verification loop.",
+    "critical: only critical blast radius (deploys, credential rotation, production data rollouts, cross-system releases); standard plus a human scope gate and an independent verifier. Explaining, planning or dry-running a deploy is not a deploy.",
+    "Two axes attach capabilities without changing the mode: clarity (an underspecified task gets spec synthesis with a frozen requirement ledger) and continuity (multi-session work gets durable checkpoints and handoff). Breadth never raises a task above standard, but a doc or mechanical edit beyond the lite boundary (more than 4 requirements or more than 2 changed files) routes to standard, not lite (changed files count only when the router is given them, as <earned-green>/awbp/adaptive_router.py --changed-path or <earned-green>/tools/route.ps1 -ChangedPath do; awbp.py task gives none).",
+    "See the routing for a task without writing anything: python -B <earned-green>/awbp/adaptive_router.py --task \"<task>\"."
+  ],
+  "check": [],
+  "limits": [
+    "Modes set cost and governance, not correctness: the mode ladder measured zero correctness lift.",
+    "Spec synthesis under the clarity axis guards against silent scope shrink; it is not a quality claim, and spec-derived grading saturated when measured.",
+    "In awbp a lite task gets no baseline snapshot or check suite (awbp task says so; finishing it with awbp task --finish and starting it again with --force-mode standard gets both), and an advisory lite task gets no pre-submit gate script either, only a read-only instruction in .agentic."
+  ],
+  "claims": [
+    {
+      "text": "Modes are for cost and governance.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "The three modes",
+        "quote": "Modes exist for **cost** and **governance**. They do not exist to make the model smarter — that job belongs to the loop."
+      },
+      "section_hash": "8e53109fa75aff9b"
+    },
+    {
+      "text": "The lite row of the mode table.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "The three modes",
+        "quote": "| **lite** | Advisory answers; trivial mechanical or doc edits (≤4 requirements, ≤2 files) | Minimal core, compact ledger, completion gate |"
+      },
+      "section_hash": "8e53109fa75aff9b"
+    },
+    {
+      "text": "The critical row of the mode table.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "The three modes",
+        "quote": "| **critical** | Only critical blast radius: deploys, credential rotation, production data rollouts, cross-system releases | standard + human scope gate + independent verifier |"
+      },
+      "section_hash": "8e53109fa75aff9b"
+    },
+    {
+      "text": "Only critical consequence buys the human gate; explaining, planning or dry-running a deploy is not a deploy.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "The three modes",
+        "quote": "Only **consequence** selects a mode, and only critical consequence buys the human gate. Explaining, planning or dry-running a deploy is not a deploy."
+      },
+      "section_hash": "8e53109fa75aff9b"
+    },
+    {
+      "text": "Clarity and continuity attach capabilities without changing the mode.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "The three modes",
+        "quote": "Two axes attach capabilities without changing the mode: **clarity** (an underspecified task gets spec synthesis with a frozen requirement ledger"
+      },
+      "section_hash": "8e53109fa75aff9b"
+    },
+    {
+      "text": "Mode ladders measured at exactly zero.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "the three mechanisms this programme measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code) all tried to change model behaviour"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "In the router a mechanical or doc edit is lite only when its breadth is narrow and it has at most 4 requirements.",
+      "source": {
+        "path": "awbp/adaptive_router.py",
+        "locator": "analyze",
+        "quote": "elif (matched[\"mechanical\"] or doc_only) and breadth == \"narrow\" and reqs <= 4:"
+      },
+      "section_hash": "7e76af4d1218057b"
+    },
+    {
+      "text": "prepare_context escalates a lite route to standard past the lite boundary's requirement or changed-path count (awbp task passes no changed paths).",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "_route_within_scope",
+        "quote": "or len(changed_paths) > boundary.get(\"max_changed_files\", 2)):"
+      },
+      "section_hash": "8e7f43b1428720a1"
+    },
+    {
+      "text": "awbp task gives prepare_context.py the task file and workspace (plus a baseline cap or forced mode), never a changed path.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_run_prepare",
+        "quote": "prepare_args = [\"--task-file\", str(task_file), \"--workspace\", str(context.workspace)]"
+      },
+      "section_hash": "fcee14eb4adba64d"
+    }
+  ],
+  "related": [
+    "deadend-mode-ladder-zero-lift",
+    "tool-route-context-pack",
+    "rule-human-approval-irreversible-actions"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "definition-adaptive-mode-lite",
+    "definition-adaptive-mode-standard",
+    "definition-adaptive-mode-critical",
+    "definition-clarity-continuity-axes",
+    "guidance-consequence-selects-mode"
+  ],
+  "tool": null
+}

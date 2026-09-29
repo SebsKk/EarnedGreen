@@ -1,6 +1,9 @@
-# Earned green: checks that must prove they discriminate
+# Earned green: when a green counts
 
-*Release 0.5.0. See also [adaptive-modes.md](adaptive-modes.md) for the loop this extends, and
+*Release 0.5.0. The current Stable release still names these mechanics authoritative (see
+[`Runtime/stable/manifest.json`](../Runtime/stable/manifest.json), notes). The definition of
+earned below is stated as the current code applies it. See also
+[adaptive-modes.md](adaptive-modes.md) for the loop this extends, and
 [benchmarking/verification-loop-results.md](benchmarking/verification-loop-results.md) for the
 measurement that justified it.*
 
@@ -20,21 +23,43 @@ against them*:
 | Clone-and-use | `compile_check_suite` hardcoded `tests/` and `python3 -m unittest` | "Simple" only for the shape the harness was built against. |
 | Confidence | A green suite means "the checks passed" | [SpecBench](https://arxiv.org/abs/2605.21384): a saturated visible suite is where hacking hides, not where it is absent. |
 
+Release 0.6.0 later retracted the correctness-lift framing of that 77 to 100: the null returned on
+two independent task families (`Runtime/stable/manifest.json`, notes).
+
 ## The mechanism
 
-A green result is **earned** only if all three hold. Anything else is **claimed** green, and the
-harness refuses to certify it.
+A green result is **earned** when `awbp probe` prints EARNED. That needs at least one substantive
+hunk of the change shown necessary for a frozen behavioural check (acceptance, differential or
+property), and no uncovered hunk: every hunk that could be judged is necessary. A hunk in a `.py`
+file whose revert leaves the file unparseable cannot be judged either way; EARNED then states how
+many substantive hunks are necessary and how many could not be judged. Only Python files are
+parsed: in any other language such a revert is run against the checks like any other. When no
+hunk is substantive (an empty change; one of only comments, blank lines or imports; or one that
+touches only test files, files the check suite owns, or files the probe skips such as `.png`,
+`.pdf`, `.pyc`, `.env` and git-ignored files), the probe prints NOTHING TO PROBE, which is never
+earned. Anything else is **claimed** green, and the probe does not certify it.
+
+EARNED is worth what the frozen suite is worth. At `awbp task` the test command `awbp init`
+detected becomes an acceptance check only if init recorded it passing when it ran; then the repo's
+own tests are regression checks the baseline already passes. Otherwise no repo-tests check is
+frozen, no command is guessed in its place, and `awbp task` says why. Checks declared in `harness-checks.json` are frozen as declared. A
+check you add later with `awbp admit` must first pass the vacuity gate. Adding checks is optional:
+self-authored admitted checks measured zero correctness lift (release 0.6.3). Adversarial review
+is optional but highly recommended for complex or high-risk tasks.
 
 ### 1. Vacuity gate — zero model calls
 
-Every proposed check runs against the **pre-change baseline snapshot** the harness already takes:
+Every check proposed through `awbp admit` runs against the **pre-change baseline snapshot** the
+harness already takes:
 
 | `expectation` | required baseline result | otherwise |
 |---|---|---|
 | `red-before-green-after` | **FAIL** | vacuous → rejected |
 | `green-before-green-after` | **PASS** | asserts something already broken → rejected |
 
-A check that passes before the feature exists proves nothing about the feature.
+A check that passes before the feature exists proves nothing about the feature. The second row is
+different: a regression guard is admitted because it passes on the baseline. It pins behaviour
+that must not change; it does not discriminate there.
 
 **The subtlety that makes it real:** the baseline failure must be an **assertion**, not an
 import/collection error. `import new_module` → `ImportError` → red; the agent then creates an
@@ -80,18 +105,38 @@ attack that could not be run is never reported as an attack the checks defeated.
 
 ## Using it
 
-Two commands, from the repository you are in. Nothing is installed; nothing is written into the
-repo except `.agentic/`; no step makes a network call.
+Run these from the repository you are in. Nothing is installed; nothing is written into the repo
+except `.agentic/`, and, only if you use `awbp admit`, the admitted checks under `checks/`. No
+step makes a network call.
 
 ```
-python tools/adaptive/awbp.py init                  # once per repo: detect the stack, verify tests are green today
-python tools/adaptive/awbp.py task "<what you want>"   # route, snapshot the baseline, freeze the suite
-python tools/adaptive/awbp.py author                # write the check brief for a clean-context subagent
-python tools/adaptive/awbp.py admit <reply-file>    # only discriminating checks are frozen in
-python tools/adaptive/awbp.py check                 # run the frozen suite (what the loop and the gate run)
-python tools/adaptive/awbp.py probe                 # is the green EARNED?
-python tools/adaptive/awbp.py adversary [reply]     # brief, then judge, an attack on the checks
+python -B <earned-green>/awbp/awbp.py init
+python -B <earned-green>/awbp/awbp.py task "<what you want>"
+python -B <earned-green>/awbp/awbp.py author
+python -B <earned-green>/awbp/awbp.py admit <reply-file>
+python -B <earned-green>/awbp/awbp.py check
+python -B <earned-green>/awbp/awbp.py probe
+python -B <earned-green>/awbp/awbp.py adversary
+python -B <earned-green>/awbp/awbp.py adversary <reply-file>
+python -B <earned-green>/awbp/awbp.py task --finish
 ```
+
+In order: `init` once per repository (detect the stack, check the tests are green today); `task`
+(route, snapshot the baseline, freeze the suite); `author` and `admit`, optional (write the check
+brief for a clean-context subagent, then freeze only the checks the vacuity gate admits); `check`
+(run the frozen suite, what the loop and the gate run); `probe` (is the green EARNED?);
+`adversary`, optional (write the brief, then judge the attack); the pre-submit gate
+(`powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1` on Windows,
+`bash .agentic/run-pre-submit.sh` elsewhere); `task --finish` (mark the task finished; the next
+task archives it). Write `python3` where that is the name of Python 3.11 or newer.
+[`START-HERE.md`](../START-HERE.md) says what each step prints and what to do next.
+
+One task per working copy: a finished or abandoned task is archived into `.agentic/archive/` by
+the next `awbp task`, and a LIVE one is never touched (see `START-HERE.md`, step 2).
+
+`author` and `admit` are optional. Self-authored checks admitted through the vacuity gate measured
+zero correctness lift: nine runs, all scored 92 (release 0.6.3; [BENCHMARKS.md](../BENCHMARKS.md),
+Null 1).
 
 For an agent, [`START-HERE.md`](../START-HERE.md) at the repository root is the whole onboarding:
 point Claude or Codex at that one file.
@@ -105,7 +150,10 @@ stays where the approval ceiling lives.
 **Retroactive, on release 0.4.0's own winning trials:** the 100/100/100 was **earned** —
 `necessity_ratio = 1.0` on all three `standard-loop` trials, zero uncovered hunks. That is the
 first independent answer to the objection that a saturated visible suite is theatre. Cost: zero
-calls. (`evidence/necessity-retro-standard-loop.json`.)
+calls. (`Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/necessity-retro-standard-loop.json`.)
+Earned here means every hunk was necessary. It is not a correctness lift: release 0.6.0 retracted
+that framing. Scope caveats on the 100/100/100 are in
+[benchmarking/verification-loop-results.md](benchmarking/verification-loop-results.md).
 
 **End-to-end, on a repo the environment had never seen** (2026-07-16, real subagents, zero
 benchmark calls): a clean-context author's check was admitted 1/1 — it used `getattr` + `assert`,
@@ -123,8 +171,9 @@ No oracle was consulted. The suite provably could not tell right from wrong ther
 
 ## What this does not do, stated plainly
 
-- **The vacuity gate proves a check DISCRIMINATES, not that it is CORRECT.** A wrong-but-
-  discriminating check passes both nets. `requirement_ref` makes that a seconds-long human check;
+- **The vacuity gate proves a check DISCRIMINATES, not that it is CORRECT.** That holds for a
+  new-behaviour check; for a regression guard it proves only that the guard passes on the
+  baseline. A wrong-but-discriminating check passes both nets. `requirement_ref` makes that a seconds-long human check;
   it does not make it impossible.
 - **Pure refactors have no "red before".** The gate degrades to differential + necessity probe
   there. That is by design, not a surprise to discover mid-task.
@@ -147,6 +196,7 @@ checks → the harness admits them only if they demonstrably discriminate → fr
 refuses "done" until every hunk survives a necessity probe. Adjacent and cited above:
 PBT-Bench, SpecBench, [CapCode](https://arxiv.org/abs/2606.07379), The Verification Horizon.
 
-The metric worth publishing, and not yet measured: **`silent_defect_rate`** — the share of defects
-a held-out oracle catches that the visible suite missed. It states plainly how often the
-environment would have said "done" when it was not.
+The metric worth publishing: **`silent_defect_rate`** — the share of required behaviours a
+held-out oracle finds broken at the moment the agent reports done. It states plainly how often the
+environment would have said "done" when it was not. First measured on the medi-ny campaign: 0.0
+against 0.25 (Stable manifest), and it stands on that campaign alone.

@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "run_id": "2026-09-27-router-reachability",
+  "status": "promoted",
+  "created_at": "2026-09-27",
+  "topics": [
+    "router-reachability"
+  ],
+  "defect": "issue-modules-unreachable-by-router (Knowledge/data/issues.json)",
+  "stable_manifest_sha256": "E6D2C7222B46458E00C144A823716C3EE49092B86EB8AE452BE7E852C2926DF6",
+  "stable_paths_writable": false,
+  "direct_commit_or_push_allowed": false,
+  "source_registries": [],
+  "required_artifacts": [
+    "run-manifest.json",
+    "claims.json",
+    "rejected-claims.json",
+    "source-registry.patch.json",
+    "proposed-changes.md",
+    "eval-plan.json",
+    "report.md",
+    "report.pdf",
+    "promotion/manifest.json"
+  ],
+  "tool_versions": {
+    "harness": "Claude Code (Claude Agent SDK), workflow subagent",
+    "model": "claude-opus-5-5",
+    "platform": "win32 (Windows 11 Pro 10.0.26200)",
+    "shell": "PowerShell 5.1 / Python 3.11.9"
+  },
+  "coverage": {
+    "modules_made_reachable": 6,
+    "positive_probes": 22,
+    "controls": 11,
+    "suite_cases": 12,
+    "adaptive_mode_cases": 18,
+    "security_slot_cases": 6,
+    "reserved_security_slot_tasks": 10,
+    "frontend_no_security_tasks": 7,
+    "pre_slot_differential_comparisons": 764,
+    "promotion_eval_cases": 20
+  },
+  "owner_decisions": [
+    {
+      "date": "2026-09-28",
+      "decision": "security-boundaries keeps a reserved slot in both routers whenever the task carries a security signal",
+      "applied_to": [
+        "awbp/adaptive_router.py",
+        "tools/route.ps1"
+      ],
+      "test": "awbp/tests/test_owner_security_slot.py",
+      "evidence": [
+        "evidence/security-slot-reproduction.json",
+        "evidence/pre-slot-reference/",
+        "evidence/payload-routing-evals.json"
+      ]
+    }
+  ],
+  "agents": {
+    "total": 1,
+    "errors": 0,
+    "empty_results": 0,
+    "security_warnings": []
+  },
+  "provider_calls": 0,
+  "stable_changes_applied": false,
+  "commit_or_push_performed": false,
+  "promotion": {
+    "release": "0.6.9",
+    "promoted_at": "2026-09-28T10:43:04.9729771+02:00",
+    "approved_by": "Sebastian",
+    "record": "Runtime/releases/0.6.9/promotion-record.json",
+    "note": "Promoted with the reserved security slot (awbp/adaptive_router.py, tools/route.ps1). After promotion the lead unified both routers' security vocabulary and made single-word anchors plural-tolerant (awbp/tests/test_owner_router_signals.py); EV-CATALOG-DELTA is a pre-promotion check and now fails by construction because live equals payload."
+  }
+}

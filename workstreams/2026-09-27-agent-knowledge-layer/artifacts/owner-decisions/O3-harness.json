@@ -1,0 +1,140 @@
+{
+  "owner": "O3 harness core",
+  "round": "org-readiness 2026-09-28 (PLAN.md in ../org-readiness/)",
+  "method": "Each item: a new awbp/tests/test_org_harness_*.py run in a scratch Earned Green tree (frozen Runtime/Core/Router/Models plus the awbp tree snapshotted before this round, so other owners' concurrent edits never moved under it) with my eleven files at their ORIGINAL version (red_before), at their final version (after), and with one targeted revert of the fix (bite). Then every suite in the real checkout. All runs: python -B, HOME/USERPROFILE, TEMP/TMP and AWBP_ANCHOR_DIR in private temp folders.",
+  "items": [
+    {
+      "n": 1,
+      "title": "necessity probe: a hunk in test material is a check addition, not uncovered code",
+      "files": ["awbp/harness_checks.py (TEST_FILE, TEST_DIR_NAMES, detected_test_dirs, is_test_path, hunks_for: check_addition, measure_change)",
+                "awbp/necessity_probe.py (probe: check_additions, check_addition_hunks, check_addition_note, verdict, summary, remedy, deleted_files, change_fingerprint; hunk counting moved to harness_checks and re-exported)",
+                "awbp/tests/test_org_harness_probe_test_hunks.py (new, 13 checks)"],
+      "rule": "A hunk counts as a check addition when its file name follows a test-file convention (harness_checks.TEST_FILE, shared with oracle_plan and host_rules), a folder on its path is tests/test/spec/__tests__ (project_detect's four, now harness_checks.TEST_DIR_NAMES), or it lies in the test folder awbp init detected (.agentic/project.json test_dir). Such hunks are listed, never probed, never substantive. Product-code hunks are judged exactly as before (same substantive rule, same revert, same verdicts). A tests-only change is NOTHING TO PROBE with a reason naming the test hunks. Deliberately narrower than oracle_plan's discovery folders (no e2e/testing/acceptance): a wider list would let product code in such a folder escape the probe; every check addition is named in the report, so an escape is never silent.",
+      "red_before": "2 passed, 11 failed. Case A reproduces the audit exactly: pricing.py#1.1 necessary, tests/test_base.py#1.1 UNCOVERED, so NOT EARNED for a change with its own covering repo test.",
+      "after": "13 passed, 0 failed (scratch tree and real checkout)",
+      "bite": "harness_checks.hunks_for: '\"substantive\": substantive and not check_addition' -> '\"substantive\": substantive' gives 6 passed, 7 failed (the audit's NOT EARNED returns)."
+    },
+    {
+      "n": 2,
+      "title": "gate: change, necessity and requirement proof (contract C3) consistent with Core",
+      "files": ["awbp/pre_submit_gate.py (_change, _necessity, _requirement_proof, _awbp_hint, UNPROVEN, result keys change | change_unmeasured, necessity, requirement_proof)",
+                "awbp/harness_checks.py (measure_change, change_fingerprint, baseline_dir_of, deleted_files)",
+                "awbp/tests/test_org_harness_gate_change.py (new, 20 checks)"],
+      "contract_C3": {
+        "change": "present when the task has a complete baseline snapshot: {empty, substantive_hunks, hunks, check_addition_hunks, files, deleted_files}, counted by harness_checks.measure_change exactly as the probe counts (suite-owned files excluded, deleted files make a change non-empty). Absent otherwise, with change_unmeasured (a sentence saying why, e.g. lite mode has no snapshot): an absent change keeps today's finish rule, per PLAN C3.",
+        "necessity": "{verdict: EARNED | NOT EARNED | NOTHING TO PROBE | missing | stale, applicable, report, summary, hunks_substantive, necessary, uncovered_hunks, check_addition_hunks, reason|problem|truncated}. stale = the report's change_fingerprint differs from the current change (reports from older probes: a changed file newer than the report). applicable false (no warning) when no snapshot exists.",
+        "warnings": "change-empty ('NOTHING WAS CHANGED ... does not finish it'), change-not-substantive, necessity (NOT EARNED naming each uncovered hunk and its lines; missing and stale with the runnable probe command; EARNED FOR THE PROBED HUNKS ONLY), gate-tooling (harness_checks.py not beside the gate).",
+        "consumers": "awbp.py _gate_passed reads verdict/completion_allowed (unchanged) and O1 reads change.empty; awbp.py cmd_probe reads necessity-report.json keys that are all kept (nothing_to_probe, problem, hunks_*, necessary, uncovered, inconclusive_structural, truncated, earned)."
+      },
+      "core_decision": {
+        "rules_quoted": [
+          "Core/knowledge-modules/objective-integrity.md: \"Completion is blocked when an applicable requirement is pending, an ambiguity changes observable behavior, or claimed evidence cannot be reproduced. `not_applicable` requires a reason. Green tests cover only the requirements they actually exercise.\"",
+          "Core/runtime.md rule 3: \"Never claim completion while an applicable requirement lacks proof.\"",
+          "The ledger the gate reads states it too (objective_compiler completion_rule): \"Every applicable requirement must be verified with reproducible evidence; every material ambiguity must be resolved or completion is blocked.\"",
+          "Pending 0.7.0 candidate (owner decision #16, not yet promoted, cited as context only): \"a task is never complete while its own ledger lacks evidence.\""
+        ],
+        "decision": "Yes: a requirement nothing proves must FAIL the gate. The agent-recorded model already did (a pending row fails). The harness-generated (lean) model demanded no rows, so a requirement no check exercised passed with its ledger row still 'pending' while the gate's own coverage manifest listed it unverified: that contradicted Core. Now, under harness-generated evidence, each ledger requirement is proven by (a) a certifying check in the frozen suite that covers it (requirement_ref or covers; the coverage manifest's verified list; the gate re-runs that check), or (b) an evidence.json requirements row the agent-recorded rules accept: verified with evidence the gate re-runs, or not_applicable with a reason. Otherwise the failure, keyed by the requirement id, names all three ways out with the exact JSON shapes. reviewed-unverified never proves (Stable: a model's review never moves a dimension into verified). The coverage manifest itself stays a report; only this Core rule blocks.",
+        "not_changed": "NOT EARNED, missing and stale necessity stay warnings as instructed (Core rules on requirements, not on hunks). The probe's policy text no longer claims 'critical: an uncovered substantive hunk fails the gate', which nothing implemented.",
+        "for_the_owner": "This is the one deliberate verdict change of the round: on the 42-state corpus 12 states go PASS -> FAIL, every one only because a lean requirement has no proof. Texts outside my files now understate it: Knowledge card tool-pre-submit-gate ('the coverage section is reported but does not block'), the pack appendix in prepare_context.py (O1: 'Do NOT transcribe evidence rows' should add 'prove each requirement: a check with requirement_ref, or a verified / not_applicable row'), START-HERE. Spec-first lean packs: spec acceptance tests carry no requirement mapping, so they also need requirement_ref checks or rows. If a running comparison depends on the old gate, it should finish on its frozen copy."
+      },
+      "red_before": "0 passed, 19 failed (G1: verdict PASS, failures and warnings empty on an untouched workspace; no change/necessity keys; lean requirement with no proof passed).",
+      "after": "20 passed, 0 failed in the real checkout (G8 needs harness_checks.py in every pack: O1 made that change after my request via main).",
+      "bite": [
+        "change-empty warning disabled: 18 passed, 1 failed (G1)",
+        "_requirement_proof short-circuited: 12 passed, 7 failed (G6)",
+        "stale detection disabled: 18 passed, 1 failed (G3)",
+        "O1's copy list as before this round (no harness_checks.py in lite packs): G8 fails, recorded python3 evidence re-runs as written and exits 9009 on Windows (the gate names it in a gate-tooling warning)"
+      ]
+    },
+    {
+      "n": 3,
+      "title": "single sources and public names",
+      "files": ["awbp/coverage_manifest.py (PROVENANCE_RANK the one ladder, VALID_PROVENANCE = set(PROVENANCE_RANK))",
+                "awbp/oracle_plan.py (RANK imported from coverage_manifest; TEST_FILE from harness_checks; own_source and contained public, _own kept as an alias because tests/test_oracle_plan_ownership.py and test_test_discovery.py call it)",
+                "awbp/host_rules.py (own EXCLUDED_PARTS, _own, _contained removed; uses oracle_plan.own_source and contained)",
+                "awbp/harness_checks.py (portable_command(command, everywhere=False), run, is_secret_file, workspace_files, EXCLUDED_DIRS, SKIP_SUFFIXES public)",
+                "awbp/pre_submit_gate.py (no own python3 rewrite: _portable_command delegates to harness_checks.portable_command)",
+                "awbp/project_detect.py (portable_command(command, everywhere=True); TEST_DIR_NAMES from harness_checks)",
+                "awbp/necessity_probe.py (changed_files/hunks_for/is_substantive/suite_owned_paths are harness_checks'; BEHAVIOURAL_KINDS public)",
+                "awbp/check_adversary.py, awbp/check_authoring.py (public names only)",
+                "awbp/tests/test_org_harness_single_sources.py (new, 33 checks)"],
+      "aliases": "None for harness_checks. The pack copies that use harness_checks (pre_submit_gate, verification_loop) use only public names, checked by a test that every harness_checks.<name> they reference exists; a pack always gets gate and harness_checks from the same awbp, so an old name is never needed. No awbp module references a harness_checks private name (tested over awbp/*.py).",
+      "project_detect_exactness": "portable_command(everywhere=True) equals the old list comprehension [sys.executable if part == 'python3' else part] on linux (python3 on PATH and not), darwin and win32, for 8 commands; verify_test_command still runs the baseline under the running interpreter on Linux. The default rule (check runner, gate) is unchanged: leading token only, only where python3 does not run.",
+      "host_rules_behaviour_change": "discovery now also skips .agentic (the harness's own baseline snapshot), fixture folders, nested repositories and third_party/externals/target/..., exactly as oracle_plan: tested.",
+      "red_before": "2 passed, 24 failed",
+      "after": "33 passed, 0 failed",
+      "bite": ["oracle_plan with its own RANK dict: 1 failed", "pre_submit_gate reverted: 3 failed", "host_rules reverted: 3 failed", "probe selection with a hard-coded suffix set: 1 failed"]
+    },
+    {
+      "n": 4,
+      "title": "pre_submit_gate.validate split along its comment headers",
+      "files": ["awbp/pre_submit_gate.py"],
+      "shape": "validate went from 424 lines / 144 branches to 77 lines / 7 branches that call 16 block functions in the original order and concatenate (_ledger_structure, _task_hash, _requirement_evidence(+_requirement_row), _ambiguities, _verification_runs, _protected_files, _completion_claim, _verification_loop, _continuity, _spec_first, _scope_approval, _independent_verifier, _execution_strategy, _instrument_hygiene, _calibration, _coverage); largest is _verification_loop, 88 lines.",
+      "preserved_quirk": "A failure id beginning 'check-suite' from an EARLIER block (only reachable with agent-recorded evidence plus a loop and a requirement id like 'check-suite-x') still skips the suite re-run: _verification_loop receives earlier failures read-only. Kept for byte identity (corpus state s41); a candidate follow-up fix.",
+      "red_before": "not applicable (pure refactor); proof is the differential below",
+      "after": "42 of 42 states byte-identical",
+      "bite": "Two mutants of the split gate run through the same corpus: requirement-evidence and ambiguity blocks swapped -> s27 DIFF; the earlier-failure quirk made block-local -> s41 DIFF."
+    },
+    {
+      "n": 5,
+      "title": "messages say what to do, runnably",
+      "files": ["awbp/harness_checks.py (symbol-sweep reason + CONSUMER_REMEDY with the exact consumer_inspections entry)",
+                "awbp/oracle_plan.py (diff_derived_how: commit_miner and oracle_cli derive as full commands via eg_paths.join_command, this interpreter, -B, absolute paths, <fix>~1 not <fix>^ because ^ is cmd.exe's escape, plus the absolute path of Setup/oracle-guide.md)",
+                "awbp/host_rules.py (no-host-files line gives the runnable oracle_plan command and the MCP name eg_oracle_plan)",
+                "awbp/coverage_manifest.py (ManifestError(ValueError): dimension or check without id, duplicate ids, provenance outside the ladder with the allowed list strongest first, covers not a list; null covers = none; messages under 400 characters, caller ids cut to 60)",
+                "awbp/necessity_probe.py and awbp/pre_submit_gate.py (runnable awbp commands via eg_paths.cli_command, falling back to a named placeholder where the checkout cannot be found)",
+                "awbp/tests/test_org_harness_messages.py (new, 18 checks)"],
+      "eg_host_rules": "The MCP text lives in awbp/mcp_capabilities.py (O2) and already says 'run eg_oracle_plan'; nothing to change in my files beyond host_rules' own CLI line.",
+      "red_before": "3 passed, 15 failed",
+      "after": "18 passed, 0 failed",
+      "bite": ["sweep remedy removed: 2 failed", "derive row back to the bare module name: 4 failed", "coverage_manifest reverted: 8 failed"]
+    },
+    {
+      "n": 6,
+      "title": "the rest of what the audits list in my files",
+      "files": ["awbp/pre_submit_gate.py (find_ledger_schema: HERE/schemas or HERE only, never an ancestor; O1 now copies the schema to .agentic/schemas/)",
+                "awbp/check_authoring.py (dead to_suite removed)", "awbp/host_rules.py (dead js_fields removed)",
+                "awbp/check_adversary.py (dead WITNESS_TIMEOUT removed; brief's witness example uses python3, which portable_command maps, not a bare python)",
+                "awbp/project_detect.py ('(+N more arguments)', not 'paths')",
+                "awbp/necessity_probe.py (policy text true to what the gate does)",
+                "awbp/tests/test_org_harness_cleanup.py (new, 10 checks)"],
+      "not_done_and_why": [
+        "project_detect._EXCLUDED_DIRS and api_catalog.EXCLUDED keep their own lists: they select node test files and FastAPI route modules (api_catalog deliberately skips tests/ and migrations/), not 'the repository's own source', so the shared ownership rule does not fit them.",
+        "The probe's test-file rule does not read a repository's declared patterns (jest testMatch): that reader is oracle_plan's, which the task pack cannot import; such a file is judged as code, exactly as before.",
+        "Knowledge cards: 70 claims hash whole code files, so every edit here drifts them (knowledge check 206 problems, 151 drift). Cards are off-limits to this round; all 34 quotes the cards take from my eleven files are still present verbatim (checked)."
+      ],
+      "red_before": "1 passed, 8 failed (before the tenth check was added)",
+      "after": "10 passed, 0 failed",
+      "bite": "find_ledger_schema walking ancestors again: 2 failed"
+    }
+  ],
+  "gate_split_differential": {
+    "tool": "scratchpad gate_corpus.py: builds each state as a real task pack with prepare_context (lite, standard, critical), runs gate A, gate B, then gate A again on the same workspace (the anchor key is the workspace path), and compares exit code, stdout and stderr byte for byte",
+    "states": 42,
+    "state_kinds": "pass (standard, lite, checkpoints, strategy records, covered+reviewed coverage, consumer inspected, no-reexecute); every failure kind: symbol sweep, repo test broken, suite tampered with and without re-digest, suite missing, admitted check re-freeze, ambiguity unresolved/resolved, protected file, task hash mismatch, task path missing, calibration bad and malformed, dead predicate, critical scope approval and verifier, verifier findings not ingested, lite pending rows, lite row defects (not_applicable without reason, verified without evidence, path escape, path missing, failing evidence command, missing kinds, runs without exit_code, nonzero, hash mismatch, command not found, no command), ledger schema invalid and empty, checkpoints missing, spec without freeze, lean suite with nothing executable, duplicate requirement ids, differential regression; warnings: anchor missing, task file unresolvable; v3 (agent-recorded) and v4 (harness-generated) evidence; the check-suite-prefix quirk",
+    "split_only": {"identical": 42, "deterministic": 42, "mutants_detected": "2 of 2"},
+    "final_gate_vs_original": {"identical": 0, "explained": 42, "classes": {"core requirement proof + new keys + new warnings": 34, "new keys + new warnings": 4, "new keys only": 4}, "verdict_changes": "12 PASS -> FAIL, each only from the Core requirement rule; no FAIL -> PASS", "note": "run with every pack carrying harness_checks.py (O1's change); without it lite states s26/s27 re-ran python3 evidence as written (exit 9009) and were the only unexplained differences, which is how the gap was found"}
+  },
+  "suites": {
+    "runner": "python -B awbp/tests/run_all.py --jobs 6 (O6, contract C4), 71 rows, real checkout, 2026-09-28 ~14:30",
+    "passed": 68,
+    "failed": [
+      {"row": "test_fix_check_exit_codes.py", "result": "5 passed, 4 failed", "owner": "O1 (awbp.py cmd_check exit-code mapping in progress: exit 3/4/7 and 2 no longer pass through as the test expects)", "mine": false},
+      {"row": "tracked files", "result": "69 of 111 required files untracked by git", "owner": "the owner's git step (PLAN deferred item)", "mine": false},
+      {"row": "awbp knowledge check", "result": "205 cards, 206 problems (151 drift, 53 broken, 2 coverage)", "owner": "cards are off-limits this round; my edits add whole-file hash drift, no missing quotes", "mine": false}
+    ],
+    "mine": {"test_org_harness_probe_test_hunks.py": "13/13", "test_org_harness_gate_change.py": "20/20", "test_org_harness_single_sources.py": "33/33", "test_org_harness_messages.py": "18/18", "test_org_harness_cleanup.py": "10/10"},
+    "suites_touching_my_modules_all_pass": ["test_oracle_plan_ownership.py", "test_test_discovery.py", "test_fix_host_rules_test_files.py", "test_fix_probe_verdicts.py", "test_fix_probe_truncation.py", "test_fix_snapshot_consumers.py", "test_fix_snapshot_secrets.py", "test_fix_pack_imports.py", "test_fix_refreeze_gate.py", "test_owner_external_anchor.py", "test_owner_repo_tests_baseline.py", "test_independence_and_calibration.py", "test_fact_ledger_and_host_rules.py", "test_api_catalog.py", "test_demo.py", "test_mcp_parity.py", "test_org_mcp_registry.py", "test_org_cli_pack.py"],
+    "evals": {"Evals/run-evals.ps1 routing": "12 of 12 passed", "Evals/run-evals.ps1 -Mode validate": "12 of 12 passed", "output": "written to my scratch folder, not Evals/reports"}
+  },
+  "cross_owner": [
+    "O1: harness_checks.py must be in every task pack (the gate takes portable_command and measure_change from it). Requested via main during the round; O1's PACK_MODULES now ships every module to every pack, and G8 passes.",
+    "O1: awbp probe could print the report's new summary and remedy (they name the uncovered hunks with lines and the runnable author/admit commands) instead of its own NOT EARNED line; the report also names check additions.",
+    "O2: eg_coverage_manifest already returns ValueError text; ManifestError is a ValueError, so no change needed."
+  ],
+  "open_questions": [
+    "Owner: confirm the Core requirement rule for harness-generated evidence (12 corpus states PASS -> FAIL). The alternative, a warning, contradicts objective-integrity as written.",
+    "Whether NOT EARNED should fail in critical mode (the probe's old policy text said so; nothing enforced it; this round keeps it a warning everywhere).",
+    "Fix the preserved 'check-suite' id quirk in _verification_loop (make integrity_broken block-local) as its own test-first change."
+  ]
+}

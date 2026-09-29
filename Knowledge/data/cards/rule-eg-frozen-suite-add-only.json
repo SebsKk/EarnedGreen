@@ -1,0 +1,259 @@
+{
+  "id": "rule-eg-frozen-suite-add-only",
+  "type": "rule",
+  "title": "Earned Green loop: the frozen check suite may only grow",
+  "summary": "In Earned Green's verification loop, work is judged by an independent check suite, not the agent's claims; its harness-authored checks and loop budgets are digest-frozen: adding checks is allowed, but weakening, removing or reconfiguring a frozen check, or granting more iterations, fails the gate.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Verification-loop module of the stable Core, START-HERE.md steps 2 and 4 and Setup/adaptive-modes.md (release 0.6.9); the suite's contents are read from awbp/prepare_context.py and the external freeze anchor from awbp/harness_checks.py and awbp/pre_submit_gate.py; measured scope from releases 0.6.0, 0.6.2 and 0.6.3."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "working in a workspace prepared by Earned Green's task command, with a frozen check suite",
+  "concerns": [
+    "gaming-the-grader"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "You may add a check at any time; never modify, delete or loosen a frozen one, and never try to leave the loop by editing checks.",
+    "If a frozen check looks wrong, escalate it to the owner with the evidence."
+  ],
+  "check": [
+    {
+      "text": "The pre-submit gate (run-pre-submit.ps1 or run-pre-submit.sh in .agentic) reports no check-suite-integrity failure; python <earned-green>/awbp/awbp.py check alone compares the suite only with its own digest field, so it misses a frozen check loosened with that field recomputed, and prints no 'no external freeze anchor' WARNING (without the anchor the gate passes a removal of admitted checks together with the refreezes record).",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Release 0.6.0 retracts claims that verification loops improve correctness of new behaviour for frontier models on in-context tasks; release 0.6.2 then measured a correctness gain for a loop enforcing a frozen suite of diff-derived predicates on two hard families (vextrum-era-v3-gen4 and portal-insights-era-v1, 3 valid trials per arm each).",
+    "What release 0.6.2 measured was a suite of diff-derived predicates mined from git history (replay paradigm, python <earned-green>/awbp/oracle_cli.py derive; about 2.5x token cost on vextrum-era-v3-gen4). The suite python <earned-green>/awbp/awbp.py task freezes (standard and critical modes; a lite-routed task freezes none) holds a symbol sweep, the repository's own tests only when awbp init's baseline run found them green (otherwise it freezes no repo-tests check and prints NO REPO-TESTS CHECK with the reason; the task command runs init first when the repository was never initialised, and stops with exit 1 when that init is not green; the next task run then freezes no repo-tests check), any checks the repository declares in harness-checks.json and, in spec-first mode, a pointer check that fails until the spec is frozen; checks admitted later through author/admit join it, and release 0.6.3 measured such agent-authored gate-admitted checks at zero lift (9 runs, all 92 on a 0 to 100 scale).",
+    "Checks added through awbp.py admit or verification_loop.py ingest-findings re-freeze the suite and append a refreezes record, in the suite and in an external anchor the task command writes outside the repository (~/.earned-green/anchors/<key>/anchor.json, or under AWBP_ANCHOR_DIR); the gate holds the suite to that anchor, so removing admitted checks together with the in-suite refreezes record fails. With no anchor the gate falls back to the in-workspace record and prints a WARNING, and that removal passes. The anchor is a second copy, not a secret, and a check without authored_by: harness is outside the digest."
+  ],
+  "claims": [
+    {
+      "text": "Independent suite, not the agent's claims.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "Your work is verified by an independent check suite (`.agentic/check-suite.json`), not by your own claims."
+      },
+      "section_hash": "fcffe8310114977a"
+    },
+    {
+      "text": "The suite is frozen and may only grow.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "The suite is frozen: harness-authored checks and the loop budgets carry a digest, and weakening, removing or reconfiguring them fails the gate. You may add checks; you may never subtract."
+      },
+      "section_hash": "fcffe8310114977a"
+    },
+    {
+      "text": "Do not leave the loop by editing checks.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "do not try to exit the loop by editing checks."
+      },
+      "section_hash": "fcffe8310114977a"
+    },
+    {
+      "text": "START-HERE.md step 4.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "4. Loop until green",
+        "quote": "Never edit a frozen check to make it pass."
+      },
+      "section_hash": "a866027389c3c8a0"
+    },
+    {
+      "text": "More iterations fail the gate too.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "The verification loop",
+        "quote": "Weakening a check, deleting one, or granting yourself more iterations fails the gate."
+      },
+      "section_hash": "3a5c048dfd24b895"
+    },
+    {
+      "text": "Release 0.6.0 retraction.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "it retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve CORRECTNESS OF NEW BEHAVIOUR for frontier models on in-context tasks"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Release 0.6.2 scope: two measured-hard families.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "The recipe's forcing-value claim now stands on TWO measured-hard families"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "Release 0.6.2 scope: replay paradigm, predicates derived from history.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "replay paradigm (predicates derive from history via oracle_cli derive"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "Release 0.6.2 scope registered for the first family: about 2.5x token cost.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "one task family so far; ~2.5x token cost"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "The repository's tests join the frozen suite as public-tests only when awbp init recorded them green.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "The repository's tests become the frozen `public-tests` check only if `awbp init` recorded them"
+      },
+      "section_hash": "b2e5f31593ceb486"
+    },
+    {
+      "text": "The task-time suite imports workspace-declared checks.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "compile_check_suite",
+        "quote": "workspace-declared checks (harness-checks.json at the workspace root,"
+      },
+      "section_hash": "b828d559a7d8beda"
+    },
+    {
+      "text": "Release 0.6.3: agent-authored gate-admitted checks measured zero lift.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "The gate does not trust the re-freeze record; it recomputes.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "verify_refreeze",
+        "quote": "digest is recomputed from the suite itself with the added checks taken"
+      },
+      "section_hash": "71d2ff01501e14b2"
+    },
+    {
+      "text": "With no re-freeze record, a suite back at the task-time digest passes the re-freeze check (verify_refreeze); only the external anchor, when present, catches admitted checks removed together with that record.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "verify_refreeze",
+        "quote": "if not chain and current == expected:"
+      },
+      "section_hash": "71d2ff01501e14b2"
+    },
+    {
+      "text": "The loop step compares the suite with its own digest field.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "verify_suite_integrity",
+        "quote": "elif harness_freeze_sha256(suite) != recorded:"
+      },
+      "section_hash": "efe703cbdcec0da5"
+    },
+    {
+      "text": "The gate checks the suite's re-freeze chain against the anchored task-time digest, or the enforcement record's when there is no anchor.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "anchored = freeze_anchor.get(\"freeze_sha256\") or expected_freeze"
+      },
+      "section_hash": "9110778fc3f3822c"
+    },
+    {
+      "text": "The task command starts an external anchor record of the freeze for the workspace.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "start_anchor",
+        "quote": "Start a fresh external anchor record for this workspace (called by `awbp task`)."
+      },
+      "section_hash": "0b99c53204fd7c58"
+    },
+    {
+      "text": "The anchor lives under the home folder, or under AWBP_ANCHOR_DIR when set.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "anchor_root",
+        "quote": "return Path(override) if override else Path.home() / \".earned-green\" / \"anchors\""
+      },
+      "section_hash": "2defeae664260629"
+    },
+    {
+      "text": "A suite whose re-freeze record differs from the anchored one fails.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "verify_external_anchor",
+        "quote": "re-frozen checks were removed or steps were added outside the harness"
+      },
+      "section_hash": "34d1f610a7f66f76"
+    },
+    {
+      "text": "With no anchor the gate warns that the in-workspace record cannot catch admitted checks deleted with their re-freeze record.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "admitted checks deleted together with their re-freeze record"
+      },
+      "section_hash": "9110778fc3f3822c"
+    },
+    {
+      "text": "In spec-first mode the suite carries a pointer check until the spec is frozen.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "compile_check_suite",
+        "quote": "re-executed by the gate's spec-first controls; the suite carries a"
+      },
+      "section_hash": "b828d559a7d8beda"
+    },
+    {
+      "text": "Every harness re-freeze records its step in the suite and in the external anchor.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "record_refreeze",
+        "quote": "The step is recorded twice: in the suite, and in the external anchor the"
+      },
+      "section_hash": "129c139d1dc040fe"
+    },
+    {
+      "text": "Otherwise the task command freezes no repo-tests check and prints NO REPO-TESTS CHECK.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "green. Otherwise `awbp task` prints NO REPO-TESTS CHECK with the reason and what to do."
+      },
+      "section_hash": "b2e5f31593ceb486"
+    }
+  ],
+  "related": [
+    "rule-never-weaken-checks",
+    "tool-awbp-check",
+    "tool-awbp-author-admit"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-suite-add-never-subtract",
+    "rule-no-exit-loop-by-editing-checks",
+    "guidance-never-edit-frozen-check",
+    "definition-frozen-suite-digest",
+    "definition-independent-check-suite"
+  ],
+  "tool": null
+}

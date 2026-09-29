@@ -28,30 +28,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
-VALID_PROVENANCE = {"diff-derived", "relation", "authored", "repo-tests",
-                    # oracle-bootstrap sources (tiered-loop package): each names
-                    # WHERE a green came from when there was no answer key
-                    "spec", "council", "acceptance", "finding",
-                    # re-derived from the SYSTEM'S OWN DATA (a number in a document
-                    # recomputed from the database it claims to describe). The agent
-                    # cannot author this one into being true.
-                    "data",
-                    # extracted MECHANICALLY from the host codebase (design tokens,
-                    # sizing tables, the idioms sibling surfaces already use). The
-                    # answer was in the repo; the agent only had to look.
-                    "host",
-                    # a strong model READ this dimension and did not object. That
-                    # is not verification: judges report 0.72-0.94 pass where true
-                    # accuracy is 0.20, and ensembling them does not fix it. This
-                    # provenance exists so such dimensions can never be counted as
-                    # earned green — see NON_CERTIFYING_PROVENANCE below.
-                    "reviewed-unverified"}
-
-# Provenances that unblock PROCESS but never certify CORRECTNESS. A dimension
-# covered only by these stays in the manifest's named-unverified column.
-NON_CERTIFYING_PROVENANCE = {"reviewed-unverified"}
-
 # ── How far a check's source sits FROM THE AGENT ──────────────────────────────
+# THE ladder. oracle_plan imports it (as RANK) and VALID_PROVENANCE below is its
+# key set, so a provenance exists in exactly one place, with exactly one rank.
 # The ordering is measured, not assumed. Across this programme:
 #   diff-derived predicates + a forcing loop  -> positive on two hard families
 #                                                (88.7 vs 33.3, 71.3 vs 43.0)
@@ -65,17 +44,53 @@ NON_CERTIFYING_PROVENANCE = {"reviewed-unverified"}
 # is "distance from the agent", and it is what `independence` below counts.
 PROVENANCE_RANK = {
     "diff-derived": 4,          # real commits: what a human actually changed
-    "data": 4,                  # recomputed from the system's own data
+    # re-derived from the SYSTEM'S OWN DATA (a number in a document recomputed
+    # from the database it claims to describe). The agent cannot author this one
+    # into being true.
+    "data": 4,
     "repo-tests": 4,            # the repo's suite, written before this task existed
-    "host": 3,                  # extracted mechanically from the host codebase
+    # extracted MECHANICALLY from the host codebase (design tokens, sizing tables,
+    # the idioms sibling surfaces already use). The answer was in the repo; the
+    # agent only had to look.
+    "host": 3,
     "relation": 3,              # structural relations captured at birth
+    # acceptance, finding, spec and council are the oracle-bootstrap sources
+    # (tiered-loop package): each names WHERE a green came from when there was
+    # no answer key.
     "acceptance": 3,            # frozen on a human's explicit acceptance
     "finding": 3,               # a defect that was actually observed
     "spec": 2,                  # the agent's rendering of prose — saturates
     "council": 1,               # another model's opinion
     "authored": 1,              # the agent's own idea of what should hold
-    "reviewed-unverified": 0,   # a model read it; that is not a check
+    # a strong model READ this dimension and did not object. That is not
+    # verification: judges report 0.72-0.94 pass where true accuracy is 0.20, and
+    # ensembling them does not fix it. This provenance exists so such dimensions
+    # can never be counted as earned green; see NON_CERTIFYING_PROVENANCE below.
+    "reviewed-unverified": 0,
 }
+
+VALID_PROVENANCE = set(PROVENANCE_RANK)
+
+# Provenances that unblock PROCESS but never certify CORRECTNESS. A dimension
+# covered only by these stays in the manifest's named-unverified column.
+NON_CERTIFYING_PROVENANCE = {"reviewed-unverified"}
+
+
+class ManifestError(ValueError):
+    """Input the manifest refuses to absorb. The message says what to fix, names only
+    the caller's own ids, and is short enough to hand back to a caller as it is."""
+
+
+def allowed_provenance() -> str:
+    """The valid provenances, strongest first, as one line for an error message."""
+    return ", ".join(sorted(PROVENANCE_RANK, key=lambda name: (-PROVENANCE_RANK[name], name)))
+
+
+def _short(value: Any) -> str:
+    """A caller's value for a message: repr, cut to a readable length."""
+    text = repr(value)
+    return text if len(text) <= 60 else text[:57] + "..."
+
 
 # A check is INDEPENDENT when its content could not have been invented by the
 # agent doing the work. Note where the line falls: `spec` is BELOW it. A spec is
@@ -118,25 +133,44 @@ def independence(checks: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def build(dimensions: list[dict[str, Any]], checks: list[dict[str, Any]]) -> dict[str, Any]:
-    """dimensions: [{id, statement?}]; checks: [{id, covers: [dimension ids], provenance}]."""
+    """dimensions: [{id, statement?}]; checks: [{id, covers: [dimension ids], provenance}].
+
+    Raises ManifestError (a ValueError) on input it refuses to absorb, saying what
+    to fix: a dimension or check without an id, a duplicate dimension id, a
+    provenance outside the ladder (the message lists the allowed ones), or a
+    `covers` that is not a list of dimension ids."""
+    for number, row in enumerate(dimensions, 1):
+        if not isinstance(row, dict) or not row.get("id"):
+            raise ManifestError(f"dimension #{number} has no id: give every dimension an `id` and a "
+                                f"`statement` (the behaviour in plain words), e.g. "
+                                f'{{"id": "d1", "statement": "totals include tax"}}')
     declared_ids = [row["id"] for row in dimensions]
-    duplicates = sorted({d for d in declared_ids if declared_ids.count(d) > 1})
+    duplicates = sorted({str(d) for d in declared_ids if declared_ids.count(d) > 1})
     if duplicates:
         # two dimensions sharing an id silently become one, and one of them
         # would then be "covered" by the other's check — a bookkeeping bug that
         # manufactures coverage, so it fails loudly
-        raise ValueError(f"duplicate dimension ids: {duplicates}")
+        raise ManifestError(f"duplicate dimension ids: {duplicates}. Give each dimension its own id: "
+                            "two dimensions sharing one become one, and one is then 'covered' by "
+                            "the other's check")
     known = set(declared_ids)
     coverage: dict[str, list[dict[str, str]]] = {dim: [] for dim in known}
     dangling: list[dict[str, Any]] = []
-    for check in checks:
-        if not check.get("id"):
-            raise ValueError(f"check without an id: {check!r:.120}")
+    for number, check in enumerate(checks, 1):
+        if not isinstance(check, dict) or not check.get("id"):
+            raise ManifestError(f"check #{number} has no id: give every check an `id`, the dimension ids "
+                                f"it `covers` (a list) and its `provenance` (one of: {allowed_provenance()})")
         provenance = check.get("provenance")
         if provenance not in VALID_PROVENANCE:
-            raise ValueError(f"check {check.get('id')!r} has provenance {provenance!r}; "
-                             f"expected one of {sorted(VALID_PROVENANCE)}")
-        for dim in check.get("covers", []):
+            raise ManifestError(f"check {_short(check.get('id'))} has provenance {_short(provenance)}; "
+                                f"use one of: {allowed_provenance()} (strongest first)")
+        covers = check.get("covers")
+        if covers is None:
+            covers = []
+        if not isinstance(covers, list):
+            raise ManifestError(f"check {_short(check.get('id'))} has covers {_short(covers)}; `covers` must "
+                                f"be a list of dimension ids, e.g. [\"d1\"]")
+        for dim in covers:
             if dim not in known:
                 # A check claiming an unknown dimension is a bookkeeping bug —
                 # surfaced, never silently absorbed into a fake dimension.
@@ -188,6 +222,10 @@ def render(manifest: dict[str, Any]) -> str:
     none. So the first line is the gap.
     """
     unverified = manifest["unverified"]
+    # Set by the pre-submit gate: requirements it accepted on an evidence row, not
+    # a check. They stay unverified here (green counts admitted checks only), and
+    # each says how the gate accepted it, or a PASS beside them reads as a contradiction.
+    proven_by_gate = manifest.get("proven_by_gate") or {}
     lines: list[str] = []
 
     if unverified:
@@ -197,6 +235,9 @@ def render(manifest: dict[str, Any]) -> str:
             lines.append(f"  {row['id']}{statement}")
             if row.get("reviewed_by"):
                 lines.append(f"      reviewed (NOT verified) by: {', '.join(row['reviewed_by'])}")
+            if row["id"] in proven_by_gate:
+                lines.append(f"      the gate accepts it on {proven_by_gate[row['id']]}; that is a proof for "
+                             f"the gate, not an admitted check")
         lines.append("  ^ green below says NOTHING about these. Look here first.")
         if not any(row.get("statement") for row in unverified):
             # This is the line a human reads first, and an id is not a behaviour.
@@ -228,6 +269,9 @@ def render(manifest: dict[str, Any]) -> str:
         lines.append(f"  {row['id']}  ({len(row['checks'])} check(s); {', '.join(sources)})")
     if not manifest["verified"]:
         lines.append("  (nothing: no dimension is backed by an admitted check)")
+    if proven_by_gate:
+        lines.append("  Earned green counts only checks admitted into the frozen suite. A requirement the gate "
+                     "accepts on an evidence row can pass the gate without appearing here.")
 
     if manifest["dangling_claims"]:
         lines.append("")

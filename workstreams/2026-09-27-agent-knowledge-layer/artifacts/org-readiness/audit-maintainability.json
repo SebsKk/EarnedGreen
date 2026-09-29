@@ -1,0 +1,220 @@
+{
+  "findings": [
+    {
+      "rank": 1,
+      "severity": "critical",
+      "area": "packaging / hand-off baseline",
+      "file": ".git/index (read as data, no git command); awbp/mcp_server.py",
+      "lines": "index written 2026-09-26 18:38, 2929 entries; mcp_server.py:74-76 imports knowledge, mcp_capabilities, safe_paths",
+      "what": "What an organisation would clone is not what is tested. The git index has no entry for awbp/knowledge.py, mcp_capabilities.py, mcp_worker.py, safe_paths.py, safe_git.py, mcp_exclusions.json, MCP-PROTOCOL-NOTES.md, anything under Knowledge/, or 32 of the 41 awbp/tests files. Only 9 test files are indexed. The working-tree mcp_server.py imports three of those untracked modules. Meanwhile node_modules/ (181 index entries, the playwright devDependency) is tracked, and .gitignore ignores neither node_modules/ nor .pytest_cache/.",
+      "smallest_fix": "The owner commits the working tree as one reviewed change (git is the owner's step). Add node_modules/ and .pytest_cache/ to .gitignore and untrack node_modules. Then add one check to the test runner (finding 2): every module that awbp/*.py imports, and every awbp/tests/test_*.py file, must be tracked."
+    },
+    {
+      "rank": 2,
+      "severity": "critical",
+      "area": "tests / runner",
+      "file": "awbp/tests/*.py; tools/release-gate.ps1; .pytest_cache/v/cache/lastfailed",
+      "lines": "release-gate.ps1:7 (the only aggregate runner: Evals PS scripts and doctor, no awbp/tests, no knowledge check); check()/PASS/FAIL harness copied in 39 test files; lastfailed lists 41 ids from a 2026-09-21 pytest run",
+      "what": "There is no single command that runs the Python suite, and nothing in the repository runs it at all: not release-gate.ps1, run-evals.ps1 or promote-candidate.ps1. Each of the 41 files is its own script, with a home-grown check() and PASS/FAIL list copied 39 times, and the docstrings disagree on the working directory ('python tests/x.py' vs 'python -B awbp/tests/x.py'). pytest does collect them, but it gives misleading results: the check()-style test_* functions never assert, so they pass vacuously, and functions that take tmp/repo parameters error as missing fixtures. On a scratch copy all 41 files passed (2,314 checks, 327 s summed at 4-way parallelism; test_mcp_capabilities.py alone took 170 s).",
+      "smallest_fix": "Add awbp/tests/run_all.py. It discovers test_*.py, runs each with 'python -B' in parallel with AWBP_ANCHOR_DIR and HOME pointed at a temp folder, prints a table and exits non-zero on any failure. Also add a conftest.py (collect_ignore_glob=['test_*.py']) or a pytest.ini so pytest cannot report false greens. Move check()/PASS/FAIL/main into tests/_harness.py. Call run_all.py and 'awbp knowledge check' from release-gate.ps1."
+    },
+    {
+      "rank": 3,
+      "severity": "high",
+      "area": "knowledge layer / code coupling",
+      "file": "awbp/knowledge.py",
+      "lines": "164 (non-.md/.json source: the section is the WHOLE normalised file), 579-605 check, 625-641 ack, 1003 check reads installed skills in HOME, 528-537 skill rendered with the absolute checkout path",
+      "what": "70 card claims hash an entire code file, including harness_checks.py (13), pre_submit_gate.py (8), oracle_plan.py (6), awbp.py (4) and prepare_context.py (4). Any edit anywhere in those files fails 'knowledge check', and every MCP answer then reports the layer as out of date until someone re-acks each card by hand. That is the live state now: 205 cards, 163 problems (116 stale hashes across 57 cards, 43 missing quotes), 19 of the stale claims caused by today's code edits. The CLI check also compares ~/.claude/skills/earned-green and ~/.agents/skills/earned-green against a render that embeds this checkout's absolute path, so the result depends on the machine. ack returns exit 0 even when the quote is gone (see 8). No test or gate runs the check.",
+      "smallest_fix": "For .py/.ps1 sources, require a locator naming a def or class and hash only that node (ast for Python, a function block for PowerShell). Make the installed-skill comparison opt-in (--installed-skills). Run 'knowledge check' in the single runner, so drift fails at change time and not in users' MCP answers."
+    },
+    {
+      "rank": 4,
+      "severity": "high",
+      "area": "duplicated source of truth: routing",
+      "file": "tools/route.ps1; awbp/adaptive_router.py; Router/catalog/modules.json; Router/catalog/adaptive-modules.json; awbp/execution_strategy.py",
+      "lines": "route.ps1:61-74 matcher, 81-107 task-type/model-profile rules, 89-96 riskMap; adaptive_router.py:45-58 contains(), 185-199 phrases, 192 security list; execution_strategy.py:154-169 _CONSEQUENCE/_MECHANICAL; tests/test_owner_router_signals.py:34-43 regex scrape of both sources; AGENTS.md step 4 vs START-HERE step 2",
+      "what": "There are two routers, with two catalogs in different schemas, two matching algorithms (different plural and hyphen rules) and three task-risk vocabularies. The security list is kept equal only by a test that regex-scrapes both source files, and it crashes rather than fails if either list is reformatted. execution_strategy's consequence words are not kept equal by anything. The adaptive catalog still has no risk-discovery entry. Release 0.6.9 existed to fix exactly this drift (modules one router could never select). AGENTS.md sends agents to the classic router, while START-HERE and 'awbp task' use the adaptive one, so the same task routes differently depending on the entry point.",
+      "smallest_fix": "Single source feasible: move the risk vocabularies (security, payments, data-loss, mechanical) into one JSON under Router/catalog/, read it from route.ps1 (it already uses ConvertFrom-Json), adaptive_router.py and execution_strategy.py, and pin the matching with a shared list of phrases both routers must classify the same way. Add a test that every Core/knowledge-modules/*.md is in both catalogs or listed as excluded. Longer term, make -Adaptive the default and retire the classic path."
+    },
+    {
+      "rank": 5,
+      "severity": "high",
+      "area": "duplicated source of truth: oracle provenance ladder",
+      "file": "awbp/oracle_plan.py; awbp/coverage_manifest.py",
+      "lines": "oracle_plan.py:40-42 RANK; coverage_manifest.py:31-48 VALID_PROVENANCE, 66-78 PROVENANCE_RANK, 86 INDEPENDENCE_FLOOR; prose copies mcp_server.py:336 and 379-380",
+      "what": "The measured ladder is the product's central concept (diff-derived/data/repo-tests=4 ... reviewed-unverified=0). It is defined twice as rank tables, with a third copy of its keys, and no test ties them together (test_mcp_parity only checks the MCP enum against oracle_plan.RANK). A one-sided edit would make oracle_plan's STRONG/WEAK verdict and the coverage manifest's independence score disagree without any failing test.",
+      "smallest_fix": "Single source: keep PROVENANCE_RANK in coverage_manifest.py, which is the leaf module already copied into task packs. oracle_plan does 'from coverage_manifest import PROVENANCE_RANK as RANK', and VALID_PROVENANCE = set(PROVENANCE_RANK). Build the MCP description strings from it."
+    },
+    {
+      "rank": 6,
+      "severity": "high",
+      "area": "frozen copies vs live code within one task",
+      "file": "awbp/prepare_context.py; awbp/awbp.py; awbp/necessity_probe.py",
+      "lines": "prepare_context.py:311-350 copies 10 modules into .agentic; awbp.py:1203 check runs .agentic/verification_loop.py; awbp.py:1226 probe runs live awbp/necessity_probe.py, which imports live harness_checks (necessity_probe.py:42, 119, 216); awbp.py:197-210 LEGACY_TASK_STATE repeats the copy list; prepare_context.py:315-318 records that it broke before",
+      "what": "'awbp check' and the gate run the harness_checks copy frozen at task time. 'awbp probe' in the same task runs the current awbp/harness_checks. A fix to harness_checks therefore reaches probe immediately and check only after a new task, and nothing records which awbp release wrote the pack. The list of copied modules is maintained by hand in two places, and each copied module's lazy imports must also be copied by hand.",
+      "smallest_fix": "Define one PACK_MODULES tuple in prepare_context, used for copying and imported by awbp.py. Stamp the manifest release and each copied module's sha256 into enforcement.json, and have check/probe warn on skew. Add a test that computes each copied module's import closure and asserts it is contained in PACK_MODULES."
+    },
+    {
+      "rank": 7,
+      "severity": "high",
+      "area": "oversized functions",
+      "file": "awbp/pre_submit_gate.py; awbp/prepare_context.py; awbp/awbp.py; others",
+      "lines": "pre_submit_gate.py:242-665 validate (424 lines, 144 branches); prepare_context.py:209-449 prepare (241/47); awbp.py:899-1118 cmd_task (220/53); spec_synthesis.py:169-312 validate_spec (144/87); knowledge.py:772-912 find_guidance (141/74); demo.py:168-303 main (136); claims_ledger.py:55-187 validate (133/44); knowledge.py:235-351 validate_card (117/77); execution_strategy.py:172-287 propose (116); adaptive_router.py:183-282 analyze (100/34)",
+      "what": "The ten largest functions are also the ones changed most often. The gate's validate mixes ledger schema, task hash, evidence v3/v4, suite integrity and re-run, checkpoints, spec-first, human approval, verifier, strategy record, calibration, instrument hygiene and coverage manifest. prepare mixes routing escalation, evidence schemas, protected files, module and tool copying, snapshot, suite, anchor, inline PowerShell and bash generation, enforcement, model advice and prompt text. cmd_task mixes argument checks, claim/lock/archive, facts store, preparation, oracle plan, strategy and output.",
+      "smallest_fix": "Split along the comment headers that already exist. validate becomes one function per capability block, each returning failures, and the top level only concatenates them. prepare splits into write_evidence, copy_tooling, write_scripts and build_prompt. This is a mechanical move with no behaviour change, so the existing suite pins it."
+    },
+    {
+      "rank": 8,
+      "severity": "medium",
+      "area": "duplicated copies + local-shadows-stable lookup",
+      "file": "awbp/adaptive_router.py; awbp/prepare_context.py; awbp/vault_hygiene.py; awbp/claims_ledger.py; awbp/modules/*.md; awbp/schemas/; awbp/findings-index.json; awbp/pre_submit_gate.py",
+      "lines": "adaptive_router.py:36-38 policy_path; prepare_context.py:219-221; vault_hygiene.py:61; claims_ledger.py:76-78; prepare_context.py:350 (only risk-discovery.md is read); pre_submit_gate.py:94-99 find_ledger_schema; Research/candidate-packages/2026-09-28-stable-0-7-0/promotion/manifest.json:41-53",
+      "what": "A file named awbp/<name> silently overrides the promoted Runtime/Router/Research file. awbp/findings-index.json is a byte-identical copy that wins over Research/knowledge-base/findings-index.json, and an awbp/modes.json or awbp/router-catalog.json would override Runtime/adaptive-modes.json or the adaptive catalog. awbp/modules/{objective-integrity,reliability-contract,verification-loop}.md are unread duplicates of Core/ (identical today), but the pending 0.7.0 promotion rewrites the Core copies of objective-integrity and verification-loop and not the awbp ones. The gate looks for its ledger schema by walking up from .agentic into any ancestor 'schemas/' folder, because the pack never copies it.",
+      "smallest_fix": "Delete the three unread awbp/modules copies and read risk-discovery.md from Core/knowledge-modules. Copy the ledger schema into the pack and load it from HERE only. Remove the local-first lookup (it dates from the old candidate-package layout) or put it behind an explicit AWBP_POLICY_DIR variable. Keep one findings-index.json."
+    },
+    {
+      "rank": 9,
+      "severity": "medium",
+      "area": "policy JSON the code does not read",
+      "file": "Runtime/adaptive-modes.json; awbp/adaptive_router.py; Router/catalog/modules.json; awbp/knowledge.py",
+      "lines": "adaptive-modes.json:74-78 conditional_capabilities, 79 selection_policy, 44-48 trivial_boundary; adaptive_router.py:235-261 literals (reqs<=4, changed_paths>2), 415-418 hard-coded conditions, 2 and 425 'candidate-not-authoritative'; knowledge.py:73 CANDIDATE_ONLY_SOURCES",
+      "what": "The JSON describes rules that the code re-implements, and the two already disagree. The JSON puts durable-checkpoints on 'multi-session' alone, while the code also requires mode >= standard. The lite boundary exists both in the JSON (read only by prepare_context's escalation) and as literals in analyze(). The classic catalog's per-module 'risk' and 'title' fields are never read by route.ps1. The router still labels itself a candidate, and knowledge.py forces cards that cite it to candidate status, while the manifest promotes it as adaptive_entry_point.",
+      "smallest_fix": "In route(), read the conditional capabilities and the lite boundary from modes.json. Delete the unread fields or mark them documentation-only. Fix the status strings to match the manifest."
+    },
+    {
+      "rank": 10,
+      "severity": "medium",
+      "area": "CLI conventions (exit codes, --json)",
+      "file": "awbp/awbp.py; awbp/knowledge.py; tools/doctor.ps1",
+      "lines": "awbp.py:937/952/957/967 exit 3 = 'refused: LIVE task', awbp.py:1211-1213 exit 3 = 'suite integrity failure' (passed through from verification_loop.py:164); awbp.py:144 Context.require exit 2 = missing prerequisite, awbp.py:1209 exit 2 = STOPPED budget; awbp.py:1400 status exit 1 when not initialised; knowledge.py:1014-1017 ack always exits 0; doctor.ps1:112 exit 2; demo.py:175 has --json but awbp.py:1569 cannot pass it",
+      "what": "The same exit code means different things in different subcommands, so a wrapper or CI cannot tell a refusal from tampering, or a usage error from 'escalate to a human'. No awbp subcommand has machine-readable output; agents parse coloured prose. 'knowledge ack' reports success when the quoted text no longer exists.",
+      "smallest_fix": "Add one documented exit-code table in awbp.py (0 ok, 1 red, 2 usage/missing prerequisite, 3 refused, 4 integrity, 5 stopped) and map verification_loop codes in cmd_check. Add --json to status/check/probe that prints the report JSON they already write. Make ack return 1 on a missing quote or card."
+    },
+    {
+      "rank": 11,
+      "severity": "medium",
+      "area": "MCP tool registry spread / validators / doc drift",
+      "file": "awbp/mcp_server.py; awbp/mcp_worker.py; awbp/mcp_capabilities.py; README.md",
+      "lines": "mcp_server.py:255-389 TOOLS (knowledge + 5 v1 specs), 193-241 OUTPUT_SCHEMAS, 396 KNOWLEDGE_COVERS, 405 HANDLERS={name: True}, 466-501 _args, 590-594 KNOWLEDGE_TOOLS, 674-683 SHRINK_STEPS; mcp_worker.py:170-189 HANDLERS; mcp_capabilities.py:121-357 SPECS, 365-414 check_value, 540-569 ECHOES_TARGET_CONTENT; pre_submit_gate.py:112-141 _schema_errors; docstring mcp_server.py:9-15 and README.md:169-170 omit eg_get_cards",
+      "what": "Metadata for 34 tools lives in about 8 parallel structures, and three different things are called HANDLERS. There are three hand-written JSON-schema validators, and they are not equivalent: _args checks only the top level and no minLength, the 5 v1 worker tools have no schema check at all (no additionalProperties:false), and check_value is strict. The parity test covers code but not docs: the README and the server docstring list 7 knowledge tools and omit eg_get_cards, which INSTRUCTIONS (mcp_server.py:136-137) tells agents to call.",
+      "smallest_fix": "Move the 5 v1 specs into mcp_capabilities.SPECS with strict schemas. Validate every tool, knowledge tools included, with check_value. Delete mcp_server.HANDLERS. Extend test_mcp_parity to assert that every TOOLS name appears in README.md."
+    },
+    {
+      "rank": 12,
+      "severity": "medium",
+      "area": "tests that check less than their names say",
+      "file": "awbp/tests/test_mcp_parity.py; test_mcp_server.py; test_api_catalog.py",
+      "lines": "test_mcp_parity.py:231-233; test_mcp_server.py:94-95, 198-210; test_api_catalog.py:122-130",
+      "what": "(a) 'risk enum matches resolve_capability_profile.RISK' compares a literal defined inside the test and never reads mcp_capabilities._RISK (mcp_capabilities.py:79), so that copy can drift. (b) 'every advertised tool is listed' compares tools/list with HANDLERS built from the same TOOLS, so it cannot fail. (c) 'every tool is read only' passes 'repo' to only 2 of 34 tools; the others error on the missing argument and never touch the repository. (d) The live check requires the sibling private repo ../VextrumBackend to have exactly 152 endpoints, and records a PASS when that repo is absent.",
+      "smallest_fix": "(a) Compare caps._RISK. (b) Assert set(TOOLS) == set(mcp_worker.HANDLERS) | set(KNOWLEDGE_TOOLS). (c) Build each call's arguments from its schema's required fields. (d) Put the VextrumBackend check behind an environment variable and report SKIP, never PASS."
+    },
+    {
+      "rank": 13,
+      "severity": "medium",
+      "area": "tests/evals tied to the owner's machine or live state",
+      "file": "Evals/test-windows-platform.ps1; tools/release-gate.ps1; tools/doctor.ps1; awbp/harness_checks.py; awbp/tests/*",
+      "lines": "test-windows-platform.ps1:11 (fails unless the checkout path contains 'OneDrive'; reproduced on a copy: exit 1); release-gate.ps1:15-26 (full mode needs Evals/local/agenticbench-status.json and WSL); doctor.ps1:25-33, 61 (HOME pointers; migrated sources must be exactly 47); harness_checks.py:172-175 (anchors go to ~/.earned-green unless AWBP_ANCHOR_DIR is set, and 10 test files each set it themselves); test_owner_router_signals.py:47 and test_owner_security_slot.py call 'powershell'; test_mcp_v2.py:169-176 asserts against live Knowledge data; the Evals scripts default to writing into Evals/reports (531 files)",
+      "what": "The release gate's windows-platform check cannot pass on this machine's layout. Several suites cannot run on Linux/WSL, although WSL/Codex support is claimed (awbp.ps1:6-8). A new test that forgets AWBP_ANCHOR_DIR writes into the real home folder. Running the evals dirties the repository. Tests that read the live card corpus flake while other agents edit it.",
+      "smallest_fix": "Record OneDrive as information, like wsl-availability, not as pass/fail. Have the single runner set AWBP_ANCHOR_DIR and HOME to temp folders once. Default eval OutputPath to %TEMP%. Skip PowerShell-dependent checks with a stated reason when neither powershell nor pwsh exists."
+    },
+    {
+      "rank": 14,
+      "severity": "medium",
+      "area": "enumerations duplicated outside the parity test",
+      "file": "awbp/awbp.py; awbp/prepare_context.py; tools/*.ps1; awbp/knowledge.py",
+      "lines": "strategies: execution_strategy.py:46 vs awbp.py:190 and 1514; modes: adaptive_router.py:13 vs prepare_context.py:36, awbp.py:1538, route.ps1:12; risk: resolve_capability_profile.py:21 vs awbp.py:871 and 1533, execution_strategy.py:471, model-route.ps1:5, adaptive-modes.json:10; executor profiles: awbp.py:1529 (3 of the 8 in Models/profiles.json); providers: model-route.ps1:3, agentic.ps1:7, prepare_context.py:488-489 vs Models/providers.json; subcommands: knowledge.py:83 vs awbp.py:1494-1586",
+      "what": "Only the copies inside mcp_capabilities are parity-tested. Adding a strategy, mode, risk level, profile or subcommand needs 3 to 6 hand edits, and a missed edit leaves argparse or ValidateSet silently rejecting a value.",
+      "smallest_fix": "Use choices=sorted(execution_strategy.STRATEGIES), sorted(MODE_RANK) and list(RISK), and read executor profiles from Models/profiles.json, as mcp_capabilities._catalog_ids already does. Derive knowledge.AWBP_SUBCOMMANDS from awbp.build_parser()."
+    },
+    {
+      "rank": 15,
+      "severity": "medium",
+      "area": "onboarding, packaging, Python version",
+      "file": "README.md; START-HERE.md; Setup/quickstart.md; Setup/README.md; package.json",
+      "lines": "README.md:129-133 'python -m awbp init' in your own repo (fails: 'No module named awbp', reproduced); START-HERE.md:19 'implementation/awbp.py' layout; Setup/quickstart.md:9-11 tools/agentic.ps1 flow; Setup/README.md:11 says earned-green.md covers 0.5.0; package.json:2-7 name 'agenticworkbestpractices' 1.0.0, main index.js (missing), failing npm test; route.ps1:34 is the only place a version is stated (3.11+)",
+      "what": "There are four onboarding paths that disagree. The README's own-repository commands cannot work, because nothing installs the package and 'python -m awbp' resolves only from the checkout root. There is no pyproject or requirements file and no declared minimum Python: the code needs 3.9 or later (str.removesuffix, dict |), is only ever run on 3.11 (all .pyc files are cp311), and nothing tests any other version.",
+      "smallest_fix": "Change the README to 'python <clone>/awbp/awbp.py init' (as START-HERE does), or add a minimal pyproject.toml with requires-python and a console script. State the Python version in README. Remove package.json or rename and fix it. Point Setup/quickstart.md at START-HERE."
+    },
+    {
+      "rank": 16,
+      "severity": "medium",
+      "area": "interpreter discovery and python3 rewriting reimplemented",
+      "file": "awbp/awbp.ps1; tools/route.ps1; tools/vault-hygiene.ps1; tools/spec-synthesis.ps1; tools/doctor.ps1; awbp/prepare_context.py; awbp/harness_checks.py; awbp/pre_submit_gate.py; awbp/project_detect.py",
+      "lines": "awbp.ps1:22-28 (python, python3, py without -3); route.ps1:28-37 (python, then 'py -3'); vault-hygiene.ps1:12-17; spec-synthesis.ps1:9-14; doctor.ps1:85; prepare_context.py:351-359 (generated run-pre-submit.ps1); Evals/validate-outcome-harness.ps1:10; Evals/tools/grade-run.ps1:25; harness_checks.py:493-503 == pre_submit_gate.py:38-56 (copy-paste); project_detect.py:242 (rewrites every 'python3' token, on every platform)",
+      "what": "Python is located in 8 different ways, so the same host can pick different interpreters depending on the entry point (awbp.ps1 can launch a bare 'py' that is not Python 3). The python3-to-sys.executable rule exists in two identical copies and one variant that behaves differently.",
+      "smallest_fix": "Add one dot-sourced tools/_python.ps1 Get-Python. Make harness_checks._portable_command the only implementation: pre_submit_gate imports it (harness_checks is already copied into the pack), and project_detect calls it."
+    },
+    {
+      "rank": 17,
+      "severity": "medium",
+      "area": "model resolution implemented twice",
+      "file": "tools/model-route.ps1; awbp/resolve_capability_profile.py",
+      "lines": "model-route.ps1:1-40 (schema_version 1, no automation_allowed); resolve_capability_profile.py:33-77 (schema 2, automation_allowed false per owner decision #41); agentic.ps1:30,45 uses the PowerShell one",
+      "what": "The same algorithm exists in two languages, and they now return different policy output. The PowerShell path omits the 'advice only, automation off' fields that the Python path and the pack enforce.",
+      "smallest_fix": "Make model-route.ps1 shell out to resolve_capability_profile.py, the way route.ps1 -Adaptive shells out to prepare_or_route.py."
+    },
+    {
+      "rank": 18,
+      "severity": "medium",
+      "area": "excluded-directory lists and ownership helpers",
+      "file": "awbp/necessity_probe.py; awbp/harness_checks.py; awbp/oracle_plan.py; awbp/host_rules.py; awbp/project_detect.py; awbp/api_catalog.py",
+      "lines": "necessity_probe.py:61 == harness_checks.py:60; necessity_probe.py:122 suffix skip; awbp.py:1255-1257 prose copy; oracle_plan.py:51, host_rules.py:47, project_detect.py:26, api_catalog.py:50 (all different); oracle_plan.py:97 and 307 vs host_rules.py:212-229 _own/_contained",
+      "what": "The probe and the baseline snapshot must select exactly the same files, but each keeps its own copy of the exclusion set (plus the prose copy that awbp prints). Six different 'vendored or tool folder' lists decide what counts as the repository's own code in different tools.",
+      "smallest_fix": "Have necessity_probe use a public harness_checks.EXCLUDED_DIRS and SKIP_SUFFIXES. Put a shared ownership helper, used by oracle_plan and host_rules, in one module."
+    },
+    {
+      "rank": 19,
+      "severity": "low",
+      "area": "private functions used as cross-module API",
+      "file": "awbp/harness_checks.py; awbp/mcp_capabilities.py",
+      "lines": "harness_checks._portable_command/_run/_is_secret_file/_workspace_files used at check_authoring.py:252, check_adversary.py:220, 232, 308, necessity_probe.py:119, 216; mcp_worker.py:65, 69 use mcp_capabilities._repo/_inside; mcp_capabilities.py:431 duplicates safe_paths._home (safe_paths.py:122), so tests/test_mcp_v2.py:719 patches one and not the other",
+      "what": "Underscore names that are really API get renamed or changed as if they were private. The duplicated _home means the home-folder redaction in mcp_capabilities is not what the test patches.",
+      "smallest_fix": "Drop the underscore on those four harness_checks functions. Make mcp_capabilities call safe_paths._home, or make _home public."
+    },
+    {
+      "rank": 20,
+      "severity": "low",
+      "area": "versioning / release manifest as changelog",
+      "file": "Runtime/stable/manifest.json; README.md; package.json",
+      "lines": "manifest.json 36.6 KB with release_0_6_1..0_6_9_delta essays; knowledge.py:390-392 requires every delta key to be cited or excluded; README.md:221 hand-typed 'Release 0.6.9'; package.json:3 '1.0.0'; no awbp --version",
+      "what": "Every agent reads the manifest at bootstrap (AGENTS.md step 1), and it grows by several KB of prose each release. 237 knowledge claims quote it. The release number is copied by hand into prose.",
+      "smallest_fix": "Move each delta into the existing Runtime/releases/<v>/ folder and keep only the release number and pointers in the manifest. Add 'awbp --version' that reads the manifest."
+    },
+    {
+      "rank": 21,
+      "severity": "low",
+      "area": "stale comments and docs",
+      "file": "awbp/mcp_worker.py; awbp/adaptive_router.py; awbp/mcp_server.py; awbp/knowledge.py; tools/route.ps1; several modules",
+      "lines": "mcp_worker.py:12 (says the parent sets PYTHONDONTWRITEBYTECODE; mcp_server.py:785-788 passes no env); adaptive_router.py:14-17 (says analyzers use LEGACY_MODE_RANK; none do); mcp_server.py:403-405 (describes HANDLERS wrongly); knowledge.py:18-23 (usage omits hash and install-skill); route.ps1:19-24 ('classic remains the default', but awbp uses adaptive); 'AgenticWorkBestPractices root not found' at adaptive_router.py:30, prepare_context.py:43, resolve_capability_profile.py:17, plus claims_ledger, vault_hygiene, fixture_admission",
+      "what": "Comments that contradict the code, and an old project name in error messages.",
+      "smallest_fix": "Edit those lines. Replace the six copied repo_root() functions with one helper that raises 'Earned Green root not found'."
+    },
+    {
+      "rank": 22,
+      "severity": "low",
+      "area": "dead code",
+      "file": "awbp/*.py",
+      "lines": "adaptive_router.py:17 LEGACY_MODE_RANK; check_adversary.py:53 WITNESS_TIMEOUT; check_authoring.py:352 to_suite; fixture_admission.py:88 local_fixture_dir and 534 admission_status; host_rules.py:113 js_fields; mcp_capabilities.py:636 untrusted_body; notes_bank.py:99 save_bank and 152 record_measurement; safe_git.py:67 _cleanup_sandbox; prepare_context.py:47, 59-62 CANDIDATE/'implementation/' branch; mcp_server.py:85 PROTOCOL_VERSION (tests only)",
+      "what": "Nothing in the promoted tree references these; only frozen Research copies do. They look like live behaviour to a maintainer.",
+      "smallest_fix": "Delete them, or list the deliberate library API in __all__ with a one-line reason."
+    },
+    {
+      "rank": 23,
+      "severity": "low",
+      "area": "unreviewable minified PowerShell",
+      "file": "tools/release-gate.ps1; Evals/*.ps1; Evals/tools/*.ps1; Setup/bootstrap/setup.ps1",
+      "lines": "release-gate.ps1:4-8 (lines up to 798 chars); Evals/test-benchmark-safety.ps1 (29 lines over 300 chars, max 954); Evals/tools/grade-run.ps1 (max 1060); 23 scripts in total",
+      "what": "The release gate and the eval harness are written as one-line chains, so a review diff shows a whole script changing for a one-token edit.",
+      "smallest_fix": "Reformat to one statement per line the next time each is touched, starting with release-gate.ps1."
+    },
+    {
+      "rank": 24,
+      "severity": "low",
+      "area": "test organisation",
+      "file": "awbp/tests/test_fix_*.py; test_owner_*.py",
+      "lines": "test_fix_batch2_followups.py (771 lines, 13 unrelated fixes); test_fix_fix_commit_words.py; 32 test_fix_*/test_owner_* files",
+      "what": "Files are named after the defect batch or owner decision that produced them, not after the behaviour or module they cover, so a maintainer cannot find the tests for a module.",
+      "smallest_fix": "When a file is next touched, split or rename it by module under test (test_<module>_<behaviour>.py). Keep the decision id in the docstring."
+    }
+  ]
+}

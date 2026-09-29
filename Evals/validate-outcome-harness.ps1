@@ -7,7 +7,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$python = (Get-Command python -ErrorAction Stop).Source
+. (Join-Path $root "tools/_python.ps1")
+$python = Get-EGPython   # the shared resolver in tools/_python.ps1: version-checked, so a Store alias is skipped
 $catalog = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $root "Evals/fixtures/catalog.json") | ConvertFrom-Json
 $fixtures = @($catalog.fixtures)
 if ($FixtureId) {
@@ -19,8 +20,8 @@ $results = @()
 function Invoke-PythonPhase([string[]]$Arguments, [string]$WorkingDirectory, [int]$TimeoutSeconds) {
     $quoted = @($Arguments | ForEach-Object { '"' + ([string]$_).Replace('"', '\"') + '"' })
     $startInfo = New-Object System.Diagnostics.ProcessStartInfo
-    $startInfo.FileName = $python
-    $startInfo.Arguments = $quoted -join " "
+    $startInfo.FileName = $python.Path
+    $startInfo.Arguments = (@($python.Arguments) + $quoted) -join " "
     $startInfo.WorkingDirectory = $WorkingDirectory
     $startInfo.UseShellExecute = $false
     $startInfo.CreateNoWindow = $true

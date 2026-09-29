@@ -1,0 +1,159 @@
+{
+  "id": "procedure-write-capture",
+  "type": "procedure",
+  "title": "Write the capture script that oracle_cli needs",
+  "summary": "The only code you write for oracle_cli is a capture: a program that runs your code over 10 to 30 documented example inputs and prints one JSON object mapping each input id to the ordered list of what the code decided (content, records, calls), never layout, coordinates or timing.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Setup/oracle-guide.md, promoted with oracle_cli in release 0.6.0; the guide says its capture guidance was measured the hard way, twice (the evidence files are not in Stable). Release 0.6.2 records the same failure one layer down: on vextrum-dataflow-era-v1 a recording stub pinned the reference's column aliases and schema, and every arm scored flat."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "deriving mechanical checks for a repository with oracle_cli derive or guards",
+  "concerns": [
+    "no-ground-truth",
+    "misjudging-checks",
+    "nondeterministic-output"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Take 10 to 30 inputs from the repository's own documented examples and sample data; invented inputs outside the documented domain produce predicates that reject correct implementations.",
+    "For each input record what the code decided: output content, emitted records, calls your test double saw, rows written. Leave out coordinates, layout, timestamps and anything the test double itself invents.",
+    "Print exactly one JSON object {\"input-id\": [\"piece\", ...]} to stdout and exit 0; a non-zero exit, non-JSON output or an empty object stops oracle_cli, and an input that errors can print a non-list value. For a CLI tool the capture is often about five lines: run it on fixed inputs and json.dumps the collected stdout lines.",
+    "Name the interpreter as {python} in --capture, written \"{python}\" with double quotes, which reach oracle_cli as the text {python} in Windows PowerShell, cmd.exe and bash. Unquoted, Windows PowerShell reads it as a script block: it passes -encodedCommand arguments in its place, so the capture cannot start, and it refuses the whole line when the line also holds a -c. Put --output before --capture (it takes the rest of the line), and give the capture's absolute path unless it is committed at every ref: oracle_cli runs it with the checked-out tree (a temporary worktree for derive) as the working directory.",
+    "Run it twice on the unchanged tree; differing output is nondeterminism to fix or to expect as a finding."
+  ],
+  "check": [
+    {
+      "text": "Every observable is something the code decided, taken from documented inputs.",
+      "kind": "judgement"
+    },
+    {
+      "text": "Two runs on the unchanged tree print identical JSON.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "A capture that pins what a test double invents (column aliases, schemas, formatting) measures the double, not the code."
+  ],
+  "claims": [
+    {
+      "text": "What a capture is.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "A capture is any program that runs YOUR code over YOUR inputs and prints one"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Capture decisions, not layout.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "* Capture what the code **decided** (content, records, calls) — never layout,"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "10 to 30 inputs covering the behaviour's surface, not 3 clever ones.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "* 10–30 inputs covering the behaviour's surface beats 3 clever ones."
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Take inputs from the repository's documented examples and sample data.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "* Take inputs from your repo's own documented examples and sample data."
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "A recording stub pinned the reference's schema.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "oracle_cli derive checks each ref out in a throwaway git worktree.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "Worktree",
+        "quote": "A throwaway checkout of one ref of the USER'S repo. History is read-only;"
+      },
+      "section_hash": "629833cc4476be53"
+    },
+    {
+      "text": "Write {python} in double quotes.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "a portable interpreter reference, written `\"{python}\"` with double quotes:"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "A bare {python} in PowerShell is replaced by -encodedCommand, so the capture cannot start.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "a program named `-encodedCommand` and the capture cannot start. When the line"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "With a -c on the line, PowerShell refuses to run it.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "`-c \"...\"` capture), it refuses to run the line (ParameterBindingException)."
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "The double-quoted form reaches oracle_cli as the text {python} in Windows PowerShell, cmd.exe and bash.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "double-quoted `\"{python}\"` reaches oracle_cli as the text `{python}`."
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Give the capture's absolute path unless it is committed at every ref.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "capture's absolute path unless the capture file is committed at every ref."
+      },
+      "section_hash": "0cbec176a043e3d6"
+    }
+  ],
+  "related": [
+    "procedure-oracle-cli-pins",
+    "tool-oracle-cli-derive",
+    "tool-oracle-cli-guards"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "procedure-write-capture",
+    "procedure-cli-capture-python-placeholder",
+    "definition-capture-shape",
+    "guidance-capture-decisions-not-layout",
+    "guidance-capture-inputs-from-documented-examples",
+    "guidance-capture-10-to-30-inputs"
+  ],
+  "tool": null
+}

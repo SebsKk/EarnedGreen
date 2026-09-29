@@ -1,0 +1,132 @@
+{
+  "group": "F1-task-pack",
+  "defects": [
+    {
+      "issue_id": "issue-awbp-refreeze-breaks-gate",
+      "test_file": "awbp/tests/test_fix_refreeze_gate.py",
+      "red_output": [
+        "  FAIL  after awbp admit: gate accepts the harness re-freeze - ['suite freeze digest does not match the enforcement record']",
+        "  FAIL  after ingest-findings: gate accepts the harness re-freeze - ['suite freeze digest does not match the enforcement record']",
+        "  FAIL  after admit then ingest: gate accepts the chained re-freezes - ['suite freeze digest does not match the enforcement record']",
+        "  FAIL  removed an admitted check and re-digested: gate refuses",
+        "6 passed, 4 failed"
+      ],
+      "bites_when_reintroduced": true,
+      "fix": "check_authoring.merge and verification_loop.ingest_findings now re-freeze through harness_checks.record_refreeze, which appends {from,to,by,added} to suite['refreezes']. pre_submit_gate calls harness_checks.verify_refreeze instead of a plain digest compare: the record is not trusted, the gate recomputes the digest from the suite with the added checks removed step by step and it must land exactly on enforcement.json's check_suite_freeze_sha256. Admit/ingest pass; a hand-edited suite (budget raised, original or admitted check rewritten, admitted check removed with the record kept) fails with the original message plus a reason. Also closes a pre-existing hole: removing every admitted check restored the original digest and the old gate accepted it. Limit: deleting the admitted checks AND the refreezes record is indistinguishable from a never-admitted suite, because awbp admit (awbp.py, not owned) does not write enforcement.json.",
+      "files_changed": [
+        "awbp/harness_checks.py",
+        "awbp/check_authoring.py",
+        "awbp/verification_loop.py",
+        "awbp/pre_submit_gate.py"
+      ],
+      "green_output": "10 passed, 0 failed"
+    },
+    {
+      "issue_id": "issue-awbp-lite-task-no-suite",
+      "test_file": "awbp/tests/test_fix_lite_task_no_suite.py",
+      "red_output": [
+        "  FAIL  prepare says plainly that there is NO check suite - {",
+        "  FAIL  prepare names the way to get one (AWBP_FORCE_MODE) - {",
+        "  FAIL  AWBP_FORCE_MODE=standard reaches awbp task: mode is standard - mode=lite exit=0 ",
+        "  FAIL  ... and the forced task has a frozen check suite",
+        "  FAIL  ... and a baseline snapshot",
+        "  FAIL  an unknown AWBP_FORCE_MODE is refused - exit 0",
+        "2 passed, 6 failed"
+      ],
+      "bites_when_reintroduced": true,
+      "fix": "prepare() returns check_suite: true|false and, when no suite was written, a no_check_suite notice; prepare_context main prints it to stderr (stdout stays pure JSON): 'NO CHECK SUITE and NO BASELINE SNAPSHOT: mode lite has no verification loop ... To get a suite, re-run with AWBP_FORCE_MODE=standard'. The existing --force-mode override is now reachable through awbp task via the AWBP_FORCE_MODE environment variable (read in main only, validated; an unknown value exits 2). PARTIAL: awbp.py still prints 'Prepared. Next: awbp author' after the notice and has no --force-mode flag; that needs awbp.py (not owned).",
+      "files_changed": [
+        "awbp/prepare_context.py"
+      ],
+      "green_output": "8 passed, 0 failed"
+    },
+    {
+      "issue_id": "issue-awbp-derived-check-fails-in-pack",
+      "test_file": "awbp/tests/test_fix_pack_imports.py",
+      "red_output": [
+        "  FAIL  gate with calibration.json: no 'No module named' failure - [\"calibration.json present but unusable: No module named 'calibration_gate'\"]",
+        "  FAIL  gate with calibration.json: calibration was actually evaluated - {'unavailable': \"ModuleNotFoundError: No module named 'calibration_gate'\"}",
+        "  FAIL  instrument_hygiene is available in the pack - {'unavailable': \"ModuleNotFoundError: No module named 'instrument_hygiene'\"}",
+        "  FAIL  a dead predicate in the pack fails the gate - []",
+        "  FAIL  derived check in the pack: verdict PASS - [{'reason': \"oracle modules unavailable here; a derived check cannot run and fails closed rather than passing vacuously (No module named 'diff_oracle')\"}]",
+        "0 passed, 5 failed"
+      ],
+      "bites_when_reintroduced": true,
+      "fix": "prepare_context now copies calibration_gate.py, instrument_hygiene.py, facts_store.py and diff_oracle.py (all stdlib-only) into .agentic beside the gate, so the copies' lazy imports resolve. In a pack: calibration.json is evaluated (not 'No module named'), a dead predicate fails the gate via instrument_hygiene, and a derived diff-layer check runs green through .agentic/verification_loop.py. Not changed: layer 'relation' still fails closed because relation_oracle exists nowhere in awbp/.",
+      "files_changed": [
+        "awbp/prepare_context.py"
+      ],
+      "green_output": "5 passed, 0 failed"
+    },
+    {
+      "issue_id": "issue-awbp-snapshot-copies-secrets",
+      "test_file": "awbp/tests/test_fix_snapshot_secrets.py",
+      "red_output": [
+        "  FAIL  not copied: .env",
+        "  FAIL  not in inventory: .env",
+        "  FAIL  not copied: .env.local",
+        "  FAIL  not in inventory: .env.local",
+        "  FAIL  not copied: build/out.bin",
+        "  FAIL  not in inventory: build/out.bin",
+        "  FAIL  not copied: .venv/lib/site.py",
+        "  FAIL  not in inventory: .venv/lib/site.py",
+        "  FAIL  not copied: app.log",
+        "  FAIL  not in inventory: app.log",
+        "  FAIL  ignored bytes do not count toward the cap - 2136",
+        "  FAIL  the record says how files were chosen - None",
+        "  FAIL  size-cap remedy no longer calls everything 'tracked source' - re-run with  awbp task --max-baseline-bytes 2349  (this workspace is 0.0 MB of tracked source)",
+        "  FAIL  no git: .env not copied",
+        "  FAIL  no git: nested .env.production not copied",
+        "7 passed, 15 failed"
+      ],
+      "bites_when_reintroduced": true,
+      "fix": "harness_checks._workspace_files (used by snapshot_baseline and the symbol sweep) now drops .env/.env.* files (templates like .env.example kept) always, and in a git work tree drops files git check-ignore reports as ignored (untracked non-ignored files kept). If git is absent, the workspace is not a work tree, or the workspace itself sits in an ignored folder of an outer repo, no git filter is applied. The record gains 'selection' saying which rule applied; the size-cap remedy and the recorded fact no longer say 'tracked source'. Not changed (not owned): awbp.py still prints 'MB of tracked source'; necessity_probe.py and check_adversary.py make their own copytree of the workspace that can still include .env; awbp/mcp_exclusions.json wording.",
+      "files_changed": [
+        "awbp/harness_checks.py"
+      ],
+      "green_output": "22 passed, 0 failed"
+    }
+  ],
+  "all_suites": {
+    "test_api_catalog": "6 passed, 2 failed (baseline, pins live endpoint count)",
+    "test_demo": "27 passed, 0 failed",
+    "test_fact_ledger_and_host_rules": "32 passed, 0 failed",
+    "test_facts_store": "19 passed, 0 failed",
+    "test_fix_check_exit_codes": "9 passed, 0 failed",
+    "test_fix_commit_miner_scanned": "6 passed, 0 failed",
+    "test_fix_diff_oracle_cli": "9 passed, 0 failed",
+    "test_fix_fix_commit_words": "12 passed, 0 failed",
+    "test_fix_host_rules_test_files": "8 passed, 0 failed",
+    "test_fix_init_ready_unrun": "16 passed, 0 failed",
+    "test_fix_lite_task_no_suite": "8 passed, 0 failed",
+    "test_fix_oracle_plan_data_marker": "11 passed, 0 failed",
+    "test_fix_pack_imports": "5 passed, 0 failed",
+    "test_fix_probe_truncation": "6 passed, 0 failed",
+    "test_fix_probe_verdicts": "11 passed, 0 failed",
+    "test_fix_refreeze_gate": "10 passed, 0 failed",
+    "test_fix_report_only_tools": "16 passed, 0 failed",
+    "test_fix_route_forcemode": "7 passed, 0 failed",
+    "test_fix_setup_globalpointers": "9 passed, 0 failed",
+    "test_fix_snapshot_secrets": "22 passed, 0 failed",
+    "test_independence_and_calibration": "15 passed, 0 failed (unittest: Ran 15, OK)",
+    "test_knowledge": "88 passed, 0 failed",
+    "test_mcp_capabilities": "275 passed, 0 failed",
+    "test_mcp_parity": "116 passed, 0 failed",
+    "test_mcp_security": "44 passed, 0 failed",
+    "test_mcp_server": "128 passed, 0 failed",
+    "test_mcp_v2": "715 passed, 0 failed",
+    "test_oracle_plan_ownership": "14 passed, 0 failed",
+    "test_strategy_proposal": "22 passed, 0 failed",
+    "test_test_discovery": "40 passed, 0 failed"
+  },
+  "not_fixed": [
+    {
+      "issue_id": "issue-awbp-lite-task-no-suite",
+      "reason": "Partially fixed. awbp.py (not owned) still prints 'Prepared. Next: awbp author' after the no-suite notice, has no --force-mode flag (AWBP_FORCE_MODE env works through it), and awbp check/probe still say 'Run awbp task' for a lite task."
+    },
+    {
+      "issue_id": "issue-awbp-refreeze-breaks-gate",
+      "reason": "Fixed for the gate. Not fixed: README.md still says nothing is written outside .agentic while admit materializes checks into <repo>/checks/ (README and awbp.py not owned)."
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "id": "tool-facts-store",
+  "type": "tool",
+  "title": "Read what earlier sessions recorded about a repository",
+  "summary": "awbp facts prints the repository's facts store: repo facts earlier tool runs recorded (today only the snapshot-cap fact is written automatically), human preferences and open gaps, with a rediscovery count showing how often a session re-learned something already recorded.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "facts_store.py, owner-approved 2026-07-22 as a separate tool-consumed store, built because prose notes measured zero; it does not replace notes_bank, which stays promoted as process memory only. CAPABILITIES.md files it under wired, unmeasured: new, not named in the Stable manifest, measuring itself through the rediscovery counter, with no outcome measurement. awbp.py task applies a recorded snapshot-cap fact automatically."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "resuming work in a repository where earlier awbp sessions ran",
+  "concerns": [
+    "context-loss"
+  ],
+  "phases": [
+    "orient",
+    "handoff"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/awbp.py facts from the repository root, or python -B <earned-green>/awbp/awbp.py --workspace <repo> facts from any folder (--workspace goes before facts; written after it, the command stops with a usage error, exit 2). It only reports; over MCP it is eg_facts with {repo}, and python -B <earned-green>/awbp/facts_store.py --store <facts.jsonl> --report reports any store file.",
+    "Close a gap that has been built with python -B <earned-green>/awbp/awbp.py facts --close <key> from the repository root (from any other folder, put --workspace <repo> before facts); this rewrites the store, and a key the store does not hold prints NOT FOUND and exits 1."
+  ],
+  "check": [
+    {
+      "text": "Open gaps and repo facts listed by the report were read before planning.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Only harness_checks writes a fact automatically today (snapshot_baseline, when a repository is too big for the snapshot cap); project_detect writes none. A fact nothing consumes is reported as advisory.",
+    "Report mode is read-only; --close and the library's record and touch rewrite the JSONL file, .agentic/facts.jsonl, which stays in place when the next task archives the previous one.",
+    "awbp.py facts reads .agentic/facts.jsonl in the current folder (or in the folder named by --workspace, given before facts) and prints an empty store when there is none, while eg_facts answers NO FACTS STORE."
+  ],
+  "claims": [
+    {
+      "text": "Facts consumed by tools; a separate store that does not replace notes_bank.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "It does not replace `notes_bank`, which stays promoted as PROCESS memory only"
+      },
+      "section_hash": "00bd490352a09c3b"
+    },
+    {
+      "text": "Its one automatic writer is the snapshot cap.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "writer: the snapshot cap (`harness_checks.snapshot_baseline`); consumer: `awbp task` auto-applies; `awbp facts`"
+      },
+      "section_hash": "00bd490352a09c3b"
+    },
+    {
+      "text": "Written and read by tools: a recorded fact changes the next task with no model in the loop.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_apply_recorded_facts",
+        "quote": "mechanically, with no model comprehension in the loop."
+      },
+      "section_hash": "b6fda8ed8e7fea66"
+    },
+    {
+      "text": "awbp facts reads the store of the workspace, by default the current folder.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_facts",
+        "quote": "store = facts_store.store_for(context.workspace)"
+      },
+      "section_hash": "d628ae62a6f99746"
+    },
+    {
+      "text": "--workspace is an option of awbp itself, so it goes before the subcommand.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "build_parser",
+        "quote": "parser.add_argument(\"--workspace\", type=Path, default=Path.cwd(),"
+      },
+      "section_hash": "db1f79de45564e13"
+    },
+    {
+      "text": "eg_facts says when there is no store.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_facts",
+        "quote": "NO FACTS STORE: this repository has no .agentic/facts.jsonl yet, so no session has"
+      },
+      "section_hash": "d439275061349755"
+    }
+  ],
+  "related": [
+    "tool-awbp-status",
+    "deadend-notes-transfer-style-only",
+    "rule-keep-state-resumable"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-awbp-facts",
+    "tool-facts-store-cli",
+    "definition-facts-store-rediscovery"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/awbp.py facts",
+    "mcp_tool": "eg_facts",
+    "read_only": true,
+    "platform": "any"
+  }
+}

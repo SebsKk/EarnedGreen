@@ -1,0 +1,850 @@
+{
+ "agent": "W4",
+ "date": "2026-09-28",
+ "owns": [
+  "README.md",
+  "BENCHMARKS.md",
+  "CAPABILITIES.md",
+  "START-HERE.md",
+  "Setup/earned-green.md",
+  "Setup/adaptive-modes.md",
+  "Setup/README.md",
+  "Setup/evidence-and-external-corroboration.md",
+  "Setup/benchmarking/verification-loop-results.md"
+ ],
+ "ruling": "Owner rulings (A) stable manifest release 0.6.9 wins, unsupported claims removed or labelled, never invented; (B) adversary optional, highly recommended for complex or high-risk tasks; (C) START-HERE step 3 removed (self-authored admitted checks measured zero lift).",
+ "inputs": "audit-doc-sweep.json issues, changes[].problems and new_problems; coordinator item 13 (unqualified 77-to-100 claims).",
+ "quote_separator": " [...] ",
+ "code_changed": false,
+ "changes": [
+  {
+   "file": "README.md",
+   "issue_id": "issue-readme-release-stale",
+   "before": "Release **0.6.8**. Positive on two measured-hard task families. Every null,\nsaturated run and retraction is in [`BENCHMARKS.md`](BENCHMARKS.md).",
+   "after": "Release **0.6.9**. It fixes routing: six Core modules that one of the two\nrouters could never select are now reachable, and a task with a security signal\nalways loads the security module. Positive on two measured-hard task families.\nEvery null, saturated run and retraction is in [`BENCHMARKS.md`](BENCHMARKS.md).",
+   "source": "Runtime/stable/manifest.json > release; release_0_6_9_delta",
+   "source_quote": "\"release\": \"0.6.9\" [...] six Core modules existed but one of the two routers could never select them [...] now always select security-boundaries when the task carries a security signal"
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue_id": "issue-replication-history",
+   "before": "(release history stopped at the 0.6.8 row)",
+   "after": "| 0.6.9 | router reachability fix: six Core modules one router could never select are now reachable; reserved security slot; no module text changes |",
+   "source": "Runtime/stable/manifest.json > release_0_6_9_delta",
+   "source_quote": "ROUTER REACHABILITY FIX; NO MODULE TEXT CHANGES [...] six Core modules existed but one of the two routers could never select them [...] RESERVED SECURITY SLOT"
+  },
+  {
+   "file": "Setup/earned-green.md",
+   "issue_id": "issue-guide-scope-and-staleness",
+   "before": "*Release 0.5.0; Stable 0.6.8 keeps these mechanics unchanged and authoritative. See also",
+   "after": "*Release 0.5.0. The current Stable release still names these mechanics authoritative (see [`Runtime/stable/manifest.json`](../Runtime/stable/manifest.json), notes). The definition of earned below is stated as the current code applies it. See also",
+   "source": "Runtime/stable/manifest.json > notes (version-free; 'unchanged' dropped because the definition below was restated to the code, see D-earned-definition-vs-optional-adversary)",
+   "source_quote": "0.5.0 earned-green mechanics and 0.4.0 loop architecture unchanged and still authoritative."
+  },
+  {
+   "file": "Setup/adaptive-modes.md",
+   "issue_id": "issue-guide-scope-and-staleness",
+   "before": "> **Status (Stable 0.6.8).** The architecture below",
+   "after": "> **Status (the current Stable release; see [`Runtime/stable/manifest.json`](../Runtime/stable/manifest.json)).** The architecture below",
+   "source": "Runtime/stable/manifest.json > release, notes (version-free so it cannot go stale at the next promotion)",
+   "source_quote": "0.5.0 earned-green mechanics and 0.4.0 loop architecture unchanged and still authoritative."
+  },
+  {
+   "file": "Setup/earned-green.md",
+   "issue_id": "D-earned-definition-vs-optional-adversary",
+   "before": "A green result is **earned** only if the first two hold: the vacuity gate and the necessity probe.\nAnything else is **claimed** green, and the harness refuses to certify it. The third, adversarial\nreview, is optional but highly recommended for complex or high-risk tasks.",
+   "after": "A green result is **earned** when `awbp probe` prints EARNED. That needs every substantive hunk of the change to be necessary for at least one frozen behavioural check (acceptance, differential or property), and at least one hunk to be shown necessary. An empty diff is never earned. Anything else is **claimed** green, and the probe does not certify it.\n\nEARNED is worth what the frozen suite is worth. At `awbp task` the test command `awbp init` detected becomes an acceptance check only if init recorded it passing that day, so the repo's own tests are regression checks the baseline already passes. Checks declared in `harness-checks.json` are frozen as declared. A check you add later with `awbp admit` must first pass the vacuity gate. Adding checks is optional: self-authored admitted checks measured zero correctness lift (release 0.6.3). Adversarial review is optional but highly recommended for complex or high-risk tasks.",
+   "source": "awbp/awbp.py cmd_probe (908-954 at time of edit; EARNED line 940, NOTHING TO PROBE 925); awbp/necessity_probe.py:48 (_BEHAVIOURAL_KINDS), :268-279 (empty diff refused), :295 (earned); awbp/prepare_context.py:92-98 (public-tests only when init's baseline run was green), :106-138 (harness-checks.json imported verbatim, no vacuity gate); awbp/check_authoring.py:312 (awbp admit is the route through check_admission.admit); awbp/harness_checks.py:95-96 (the other post-task addition route, verification_loop ingest-findings, adds finding checks without the vacuity gate; finding is not a behavioural kind); manifest release_0_6_3_delta; owner ruling B",
+   "source_quote": "\"earned\": bool(necessary) and not uncovered [...] _BEHAVIOURAL_KINDS = {\"acceptance\", \"differential\", \"property\"} [...] if (project.get(\"test\") or {}).get(\"command\") and run.get(\"green\") is True: [...] result = check_admission.admit(compiled, workspace) [...] agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+  },
+  {
+   "file": "Setup/earned-green.md",
+   "issue_id": "D-earned-definition-vs-optional-adversary",
+   "before": "Every proposed check runs against the **pre-change baseline snapshot** the harness already takes:",
+   "after": "Every check proposed through `awbp admit` runs against the **pre-change baseline snapshot** the\nharness already takes:",
+   "source": "awbp/awbp.py cmd_admit -> awbp/check_authoring.py:312 -> awbp/check_admission.py:102-118",
+   "source_quote": "result = check_admission.admit(compiled, workspace)"
+  },
+  {
+   "file": "START-HERE.md",
+   "issue_id": "D-earned-definition-vs-optional-adversary",
+   "before": "This routes the task, **snapshots the pre-change code**, compiles a check suite from the repo's\nown tests, and freezes it with a digest.",
+   "after": "This routes the task, **snapshots the pre-change code**, compiles a check suite and freezes it\nwith a digest. The test command `awbp init` detected goes into that suite only if init saw it\npass today, so the repo's own tests are regression checks the pre-change code already passes.",
+   "source": "awbp/prepare_context.py:88-98; awbp/oracle_plan.py:16-17, 501-523",
+   "source_quote": "A command that cannot run today (missing runner) or is already red must not become an acceptance check. [...] repo-tests counts only against the baseline `awbp init` recorded, and only for the tests that were green in it"
+  },
+  {
+   "file": "START-HERE.md",
+   "issue_id": "D-earned-definition-vs-optional-adversary",
+   "before": "This reverts each hunk of your change and demands that some check goes red.\n\n- **EARNED** → every piece of what you wrote is necessary for something the harness can verify.\n- **NOT EARNED** → ... Delete it, or add a check that pins it. ...",
+   "after": "This reverts each hunk of your change, one at a time, and reruns the frozen behavioural checks (acceptance, differential, property).\n- **EARNED** → every substantive hunk is necessary for at least one of those checks: reverting it turns a check red.\n- **NOT EARNED** → (unchanged)\n- **NOTHING TO PROBE** → your change is empty. That is not a pass.\nAny other verdict (EARNED FOR THE PROBED HUNKS ONLY, CANNOT PROBE, INCONCLUSIVE) is not EARNED. Report it as printed.\nEARNED is worth what the frozen suite is worth. A check you add with `awbp admit` is frozen in only if the vacuity gate shows it discriminates on the pre-change code (`Setup/earned-green.md`). Adding checks that way is optional: self-authored admitted checks measured zero correctness lift.",
+   "source": "awbp/awbp.py cmd_probe:921-953 (verdict strings); awbp/necessity_probe.py:48, 268-279, 295; manifest release_0_6_3_delta; owner ruling C",
+   "source_quote": "EARNED - every substantive hunk is necessary for at least one check. [...] NOTHING TO PROBE - the workspace matches the baseline. [...] agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+  },
+  {
+   "file": "Setup/README.md",
+   "issue_id": "D-earned-definition-vs-optional-adversary",
+   "before": "covers release 0.5.0: why a green suite is not evidence until the checks have proved they discriminate, and the gates that decide it (vacuity gate and necessity probe, plus adversarial review with a divergence witness, which is optional but highly recommended for complex or high-risk tasks).",
+   "after": "covers release 0.5.0 as the current code runs it: why a green suite is not evidence on its own, when `awbp probe` calls a green earned (every substantive hunk of the change is necessary for at least one frozen behavioural check), the vacuity gate a check added with the optional `awbp admit` must pass, and adversarial review with a divergence witness, which is optional but highly recommended for complex or high-risk tasks.",
+   "source": "awbp/necessity_probe.py:48, 295; awbp/check_authoring.py:312; owner ruling B",
+   "source_quote": "\"earned\": bool(necessary) and not uncovered [...] result = check_admission.admit(compiled, workspace)"
+  },
+  {
+   "file": "Setup/earned-green.md",
+   "issue_id": "issue-authored-checks-still-instructed",
+   "before": "Two commands, from the repository you are in. Nothing is installed; nothing is written into the\nrepo except `.agentic/`; no step makes a network call.\n... author  # write the check brief for a clean-context subagent\n... admit <reply-file>  # only discriminating checks are frozen in",
+   "after": "Run these from the repository you are in. Nothing is installed; nothing is written into the repo\nexcept `.agentic/`, and, only if you use `awbp admit`, the admitted checks under `checks/`. No\nstep makes a network call.\n... author  # optional: write the check brief for a clean-context subagent\n... admit <reply-file>  # optional: only discriminating checks are frozen in\n\n`author` and `admit` are optional. Self-authored checks admitted through the vacuity gate measured\nzero correctness lift: nine runs, all scored 92 (release 0.6.3; [BENCHMARKS.md](../BENCHMARKS.md),\nNull 1).",
+   "source": "Runtime/stable/manifest.json > release_0_6_3_delta; BENCHMARKS.md > Null 1; awbp/check_authoring.py:199-224 (materialize writes admitted files under checks/ in the workspace); owner ruling C. 'Two commands' corrected: the block lists seven.",
+   "source_quote": "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92) [...] All nine runs scored **exactly 92**."
+  },
+  {
+   "file": "README.md",
+   "issue_id": "issue-authored-checks-still-instructed",
+   "before": "repository except `.agentic/` and the checks you accept with `awbp admit`, which\nare written under `checks/`.",
+   "after": "repository except `.agentic/`. Only if you admit checks with the optional\n`awbp admit` are those checks also written, under `checks/`.",
+   "source": "awbp/check_authoring.py:199-224 (_validate_path confines to checks/, materialize writes there); owner ruling C",
+   "source_quote": "confine it to `checks/` so a proposal can never write over the implementation"
+  },
+  {
+   "file": "START-HERE.md",
+   "issue_id": "issue-authored-checks-still-instructed",
+   "before": "Everything the environment created lives in `.agentic/`, except the checks you accept with `awbp admit`, which are written under `checks/`;\ndeleting `.agentic/` resets the task (admitted checks under `checks/` stay) and touches nothing else of the user's.",
+   "after": "Everything the environment created lives in `.agentic/`.\nOnly if you admitted checks with `awbp admit` are there also files under `checks/`.\nDeleting `.agentic/` resets the task and touches nothing else of the user's; admitted checks\nunder `checks/` stay.",
+   "source": "awbp/check_authoring.py:199-224; owner ruling C",
+   "source_quote": "confine it to `checks/` so a proposal can never write over the implementation"
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue_id": "issue-medi-ny-baseline-strength",
+   "before": "| — | legacy document-parser rework, Python ingest service | repair | 4 | 4 × 3 | ...",
+   "after": "| — | legacy document-parser rework, Python ingest service | repair | 4 | 3 × 3 | ...",
+   "source": "Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/loop-campaign-medi-ny-v4-lean.json (campaign 20260716-143155-adaptive-mode-ablation, fixture medi-ny-parser-rework-v1, approval.scope, trials) and Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/silent-defect-rate-loop-campaign-medi-ny-v4-lean.json (the 0.0 vs 0.25 record: arms vanilla, vanilla-loop, standard-loop, 3 trials each, 9 runs). Setup/adaptive-modes.md already shows these three arms.",
+   "source_quote": "\"scope\": \"at most 21 provider calls: 3 arms x 3 trial(s); 2 loop arm(s) reserve 3 iteration calls per trial and may use fewer\""
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue_id": "issue-regime-labels-for-positive-families",
+   "before": "| 3 | analytics feature on an existing surface, JS web app | extend | 4 | 2 × 3 | **71.3 vs 43.0** |",
+   "after": "| 3 | analytics era rework on an existing API surface, Python service | wide rework | 4 | 2 × 3 | **71.3 vs 43.0** |",
+   "source": "Runtime/stable/manifest.json > release_0_6_2_delta (regime label); Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/portal-family3-predictions.json > family_disjointness (description: 'JS web app' contradicted by the record, which names a FastAPI/JSON surface and a 26-commit era)",
+   "source_quote": "This claim REFINES, not replaces, the 0.6.0 three-regime map: regime-3 wide reworks are now conquerable when a valid relational instrument exists and a loop enforces it. [...] FAMILY-3 REPLICATION CONFIRMED (2026-07-20, 13 pre-registered calls on portal-insights-era-v1 [...] The recipe's forcing-value claim now stands on TWO measured-hard families [...] API/analytics-aggregation domain, FastAPI/JSON surface, ~10k-line module, 26-commit era (+1341 lines on the file), three endpoints born mid-era"
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue_id": "issue-regime-labels-for-positive-families",
+   "before": "### Family 3 — analytics feature on an existing surface (JS)",
+   "after": "### Family 3 — analytics era rework on an existing API surface (Python)",
+   "source": "same as the row above",
+   "source_quote": "API/analytics-aggregation domain, FastAPI/JSON surface"
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue_id": "issue-era-instrument-description",
+   "before": "derived from the repository's own history: each repair replayed, the observed\nbefore/after difference frozen as a predicate, each predicate required to go red\non the code its repair replaced.",
+   "after": "derived from the repository's own history. Relational means partial credit that\nstill separates: the kinds of change the reference gained must be a subset of the\nsolution's, and each kind's count must move the same way as the reference's.\nBefore any run the instrument was admitted: 17 on the code before the change, 100\non the reference, 100 on a valid alternative.",
+   "source": "Runtime/stable/manifest.json > release_0_6_2_delta; release_0_6_1_delta",
+   "source_quote": "vextrum-era-v3-gen4, admitted PASS, before=17/after=100/alt=100 [...] a frozen suite of 30 gen-4 diff-derived relational predicates [...] kinds-superset (kinds the reference GAINED must be a subset of the solution's) and per-kind count-direction (became-nonzero/became-zero/increased/decreased vs before) [...] partial credit that still separates"
+  },
+  {
+   "file": "BENCHMARKS.md",
+   "issue_id": "issue-instrument-defect-count",
+   "before": "- An oracle detector that offered a *deliberately broken fixture repo's* passing\n  tests as \"the repository's own suite\" — rank 4, and non-existent.\n- Overlapping globs that summed their matches, so an evidence line reported 51\n  test suites where 27 exist.",
+   "after": "(both bullets removed from the 'The 2026-07-21 session alone' list)",
+   "source": "Runtime/stable/manifest.json > release_0_6_5_delta (dates both to the 0.6.5 detector corrections, counted as that release's five defects, not to 2026-07-21, which release_0_6_4_delta counts as thirteen)",
+   "source_quote": "deliberately-broken copies of other repos whose PASSING tests would be the most misleading rank-4 oracle this tool could offer [...] overlapping test globs summed their matches, so the evidence line reported 51 suites where 27 exist [...] COUNT FOR THE RECORD: five defects found in instruments during this release"
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue_id": "issue-n1-labelled-measured-positive",
+   "before": "## A. Measured positive ... | **`host_rules`** — extract house conventions mechanically | yes, 1 family, 1 axis | the only measurable difference between two arms | discovery only, in advice text | **YES** — ... |",
+   "after": "## A2. One trial per arm: exploratory, not a verdict\n| **`host_rules`** — extract house conventions mechanically | 1 task, 1 axis, 1 trial per arm (manifest 0.6.4, 0.6.5) | the only mechanically measurable difference between two arms; promoted in 0.6.5 without a verdict | discovery only, in advice text | **YES** — ... |",
+   "source": "Runtime/stable/manifest.json > release_0_6_4_delta, release_0_6_5_delta; Setup/adaptive-modes.md > Benchmark protocol",
+   "source_quote": "one task and one trial per arm on a real client deliverable [...] host_rules.py, provenance `host`, rank 3 [...] On the source campaign this was the ONLY mechanically-measurable difference between two arms producing the same document [...] Single-trial results are exploratory and may never be reported as verdicts."
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue_id": "issue-n1-labelled-measured-positive",
+   "before": "| **`fact_ledger`** — every number carries the query that produced it | validated by construction (100% oracle independence) | not A/B | ...",
+   "after": "| **`fact_ledger`** — every number carries the query that produced it | no A/B | promoted in 0.6.5; built after a client document carried four numbers no query had produced | ...",
+   "source": "Runtime/stable/manifest.json > release_0_6_5_delta (gives no independence figure; the 100% claim is removed)",
+   "source_quote": "fact_ledger.py, provenance `data`, rank 4 [...] An unledgered number was typed in by whoever wrote the document, which on the source campaign happened four times."
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue_id": "issue-notes-bank-status",
+   "before": "(in B. Measured at zero) | **`facts_store`** — facts consumed by tools (rehabilitated notes_bank; owner-approved 2026-07-22) | longitudinal metric built into the write path (rediscovery counter) | new | ...",
+   "after": "(moved to C. Wired, unmeasured) | **`facts_store`** — facts consumed by tools; a separate store, owner-approved 2026-07-22, built because prose notes measured zero. It does not replace `notes_bank`, which stays promoted as PROCESS memory only | longitudinal metric built into the write path (rediscovery counter); not named in the Stable manifest | new | ...",
+   "source": "Runtime/stable/manifest.json > notes (notes bank status; no facts_store entry); awbp/facts_store.py:1-9",
+   "source_quote": "notes bank with earned persistence (PROCESS memory only - measured: style transfers, predicate strength does not; its retirement rule fired live) [...] This module is the owner-approved rehabilitation, and it dodges that failure by construction"
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue_id": "issue-notes-bank-status",
+   "before": "**5. Retire or re-home the dead weight.** `notes_bank` is promoted as PROCESS\nmemory only (manifest 0.6.0); its only caller is the MCP tool `eg_notes_bank`.",
+   "after": "**5. Retire or re-home the dead weight.** `notes_bank` is not dead weight and is\nnot retired: it stays promoted as PROCESS memory only (manifest 0.6.0), and its\nonly caller is the MCP tool `eg_notes_bank`.",
+   "source": "Runtime/stable/manifest.json > notes",
+   "source_quote": "notes bank with earned persistence (PROCESS memory only - measured: style transfers, predicate strength does not; its retirement rule fired live)"
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue_id": "issue-capabilities-audit-stale",
+   "before": "**4. ...** Done for checks that carry a\n`must_fire_on` example: `pre_submit_gate` runs the selftest and fails on a\npredicate that cannot go red. A check with no example is reported, not failed.",
+   "after": "**4. ...** Done for checks that carry both a\n`must_fire_on` (or `red_on`) example and a `pattern`: `pre_submit_gate` selftests\nthem and fails on a predicate that cannot go red. A check missing either is\nskipped without a message. Only when no frozen check carries both does the gate\nreport it, as `no-examples` in its `instrument_hygiene` field, and it does not\nfail.",
+   "source": "awbp/pre_submit_gate.py:533-558 (selection and no-examples), :645 (reported field)",
+   "source_quote": "example = check.get(\"must_fire_on\") or check.get(\"red_on\") [...] if not pattern:\n                    continue [...] hygiene = {\"status\": \"no-examples\" [...] \"instrument_hygiene\": hygiene,"
+  },
+  {
+   "file": "CAPABILITIES.md",
+   "issue_id": "issue-capabilities-audit-stale",
+   "before": "inside the gate: `pre_submit_gate` runs its selftest on frozen checks that carry a `must_fire_on` example and fails on a dead one",
+   "after": "inside the gate: `pre_submit_gate` selftests frozen checks that carry both a `must_fire_on` (or `red_on`) example and a `pattern`, and fails on a dead one",
+   "source": "awbp/pre_submit_gate.py:533-553",
+   "source_quote": "example = check.get(\"must_fire_on\") or check.get(\"red_on\") [...] pattern = check.get(\"pattern\")"
+  },
+  {
+   "file": "Setup/evidence-and-external-corroboration.md",
+   "issue_id": "issue-codescalebench-triad",
+   "before": "the candidate `oracle_bootstrap.calibrate` (not promoted; release 0.6.3) runs\n  our own triad retroactively over the\n  **proposal** predicates (spec/council/finding) and names which were decoration\n  all along.",
+   "after": "the candidate `oracle_bootstrap.calibrate` (not promoted; release 0.6.3) runs\n  a null / golden / adversarial triad retroactively over the\n  **proposal** predicates (spec/council/finding): null, red on the pre-work\n  baseline; golden, green on the accepted implementation; adversarial, red on a\n  hollow implementation when one is supplied. It names which were decoration\n  all along. This is not our vacuity gate, adversary or necessity probe.",
+   "source": "Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/implementation/oracle_bootstrap.py:375-417",
+   "source_quote": "null        RED on the pre-work baseline (it demands something) [...] golden      GREEN on the accepted implementation (the demand is real) [...] adversarial RED on a hollow implementation, when one is supplied"
+  },
+  {
+   "file": "Setup/benchmarking/verification-loop-results.md",
+   "issue_id": "D-check-kinds-count",
+   "before": "(no note; 'What is not true' still lists end-to-end verification as unmechanised)",
+   "after": "> **Note (2026-09-28).** This is a dated report and is not rewritten. Since it was written, end-to-end checks have been built: the `e2e` check kind in `awbp/harness_checks.py` (`_check_e2e`) starts the app, waits for its `ready_url`, runs the command that drives it and always tears it down. It is not tied to a browser toolchain. See [../adaptive-modes.md](../adaptive-modes.md). Items 2 and 3 of \"What is true now\" are the 2026-07-16 reading; the status block below records that release 0.6.0 retracted their correctness-lift framing.",
+   "source": "awbp/harness_checks.py:771-795 (_check_e2e), :958-959 (dispatch); Runtime/stable/manifest.json > notes (for the 77-to-100 pointer, coordinator item 13)",
+   "source_quote": "DELIBERATELY NOT COUPLED TO PLAYWRIGHT. The harness's job is boot -> ready -> run -> teardown [...] it retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve CORRECTNESS OF NEW BEHAVIOUR"
+  },
+  {
+   "file": "Setup/adaptive-modes.md",
+   "issue_id": "coordinator-item-13-unqualified-77-to-100",
+   "before": "It is also, empirically, the highest-leverage component in the system. Guidance attached to failures is what took the bare agent from 77 to 100.",
+   "after": "On the release 0.4.0 benchmark it was the highest-leverage component measured: the guided loop took the bare agent from 77 to 100 on one task family. Release 0.6.0 retracted that as a correctness lift, because the null returned on two further families. The design point does not depend on it: context is paid for only when a check is red.",
+   "source": "Runtime/stable/manifest.json > notes; Setup/earned-green.md:24-25 (already carries the retraction)",
+   "source_quote": "it retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve CORRECTNESS OF NEW BEHAVIOUR for frontier models on in-context tasks (measured null on two independent task families"
+  }
+ ],
+ "not_changed": [
+  {
+   "issue_id": "issue-medi-ny-baseline-strength",
+   "why": "Setup/adaptive-modes.md already shows the record's three arms (Unscaffolded control = vanilla, Loop only = vanilla-loop, Lean scaffold + loop = standard-loop), three trials each, matching Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/loop-campaign-medi-ny-v4-lean.json; only BENCHMARKS.md needed the fix. Arm naming (README 'agent, no harness', BENCHMARKS 'bare baseline') was already settled by W3a."
+  },
+  {
+   "issue_id": "issue-family-numbering / issue-replication-history (family-2 row: oracle rank 4, regime 'rework')",
+   "why": "Both kept; each is stated by a run record or code. Regime: Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/dataflow-replication-predictions.json P-R1 'a four-module underspecified orchestration rework'. Rank 4: the same record's instrument is 'loop + 90 frozen gen-4 pins' whose 'pins derive from the era's own history' (diff-derived), and awbp/coverage_manifest.py:67 ranks \"diff-derived\": 4."
+  },
+  {
+   "issue_id": "D-earned-definition-vs-optional-adversary (W3a#36 problem)",
+   "why": "The START-HERE line 'Optional, and highly recommended for complex or high-risk tasks' stands on owner ruling B, not on manifest 0.6.6 item 8; no doc text change needed, only the citation, which this log gives."
+  },
+  {
+   "issue_id": "coordinator-item-13-unqualified-77-to-100 (scan of my files)",
+   "why": "Setup/earned-green.md:10-12 is followed by its retraction at :24-25. Setup/adaptive-modes.md:21 ('100 is the ceiling ... The bare agent never does, on any trial') reports a result on the one family under the status note, not a lift claim; :110 is already qualified. Setup/benchmarking/verification-loop-results.md:118-119 is a dated report: not rewritten, covered by its 2026-07-19 status block and the new 2026-09-28 note. Setup/evidence-and-external-corroboration.md section 3 is already scoped. README, BENCHMARKS, CAPABILITIES, START-HERE and Setup/README carry no 77-to-100 claim."
+  },
+  {
+   "issue_id": "D-check-kinds-count (remaining half)",
+   "why": "Core/knowledge-modules/verification-loop.md still lists five check kinds. Core is a Stable module and outside my files."
+  },
+  {
+   "issue_id": "issue-capabilities-audit-stale (remaining: awbp/awbp.py module docstring omits subcommands)",
+   "why": "Code, outside my files, and awbp/awbp.py is being edited by another agent right now."
+  },
+  {
+   "issue_id": "issue-verdict-vocabulary",
+   "why": "Core/runtime.md, Core/knowledge-modules/*.md and Setup/quickstart.md are not my files; needs an owner/Stable decision on the token."
+  },
+  {
+   "issue_id": "issue-workstream-design-references",
+   "why": "Core/policies/workstream-logging.md is not my file."
+  },
+  {
+   "issue_id": "issue-necessity-earned-versus-leak (remaining: guides point to the leak caveat rather than state it)",
+   "why": "The manifest does not mention the leak (ruling A: nothing invented); the pointer to benchmarking/verification-loop-results.md, which states it, stays."
+  },
+  {
+   "issue_id": "issue-authored-checks-still-instructed (START-HERE step 0 '<dir>/implementation/awbp.py' fallback)",
+   "why": "Kept as W3a kept it: labelled as a candidate-package layout, harmless at the repo root per the audit, and not part of owner ruling C."
+  },
+  {
+   "issue_id": "new_problems: logs number owner decisions differently",
+   "why": "Log-level only, no document text involved. This log uses the owner rulings exactly as lettered in its brief: (A) manifest wins, (B) adversary optional, highly recommended for complex or high-risk tasks, (C) START-HERE step 3 removed."
+  },
+  {
+   "issue_id": "observation-prepare-context-unittest-fallback (code, not fixed)",
+   "why": "awbp/prepare_context.py:97-105 falls back to 'python3 -m unittest discover -s tests' whenever no GREEN detected command exists and tests/ is a directory, although its own comment (line 86-87) says to fall back only when detection has not run. So after a red or --no-verify init, a repo with tests/ still gets a public-tests acceptance check (possibly always-green on a pytest repo, which cannot make a hunk necessary, so no false EARNED, but it is an unearned check). The docs were worded around 'the test command awbp init detected', which lines 92-98 gate exactly. Code is outside my files and the file is being edited by another agent; route to its owner."
+  }
+ ],
+ "deferred": [
+  {
+   "issue_id": "D-strategy-default",
+   "where": "README.md 'There is no winner, so there is no default'; CAPABILITIES.md execution_strategy row and step 2",
+   "why": "Waits on other work (brief: do not touch)."
+  },
+  {
+   "issue_id": "D-council-never-run",
+   "where": "CAPABILITIES.md support council row; Setup/evidence-and-external-corroboration.md section 5; BENCHMARKS.md execution-strategy benchmark",
+   "why": "Waits on other work (brief: do not touch)."
+  },
+  {
+   "issue_id": "issue-capabilities-audit-stale (execution_strategy rows and n=1 wording)",
+   "where": "CAPABILITIES.md section C execution_strategy row, step 3; README.md Status 'unmeasured at n=1'",
+   "why": "Waits on other work (brief: do not touch)."
+  },
+  {
+   "issue_id": "issue-strategy-benchmark-not-in-manifest",
+   "where": "BENCHMARKS.md execution-strategy section",
+   "why": "Tied to the strategy/council topics; not touched."
+  },
+  {
+   "issue_id": "issue-envelope-number-attribution",
+   "where": "BENCHMARKS.md parser-rework table ('harness 0.00'); README.md 'same agent, same model, this harness | 0%'; CAPABILITIES.md pre_submit_gate row; Setup/evidence-and-external-corroboration.md section 1 'the loop's 0.0'",
+   "why": "Waits on other work (brief: do not touch). For whoever takes it: the run record Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/silent-defect-rate-loop-campaign-medi-ny-v4-lean.json has three arms, not two: vanilla 0.25 (0.25/0.25/0.25), standard-loop 0.0 (0/0/0), vanilla-loop 0.0417 (0.125/0/0). The 0.00 is the standard-loop arm (lean scaffold + loop)."
+  }
+ ],
+ "knowledge_check": {
+  "command": "python -B awbp/awbp.py knowledge check (run from the repo root; read-only)",
+  "before_my_edits": "205 cards, 9 problems (all from other agents' concurrent code edits)",
+  "after_my_edits": "205 cards, 95 problems",
+  "attributed_to_my_edits": "86 new problems, every one citing a file I edited: 85 claim problems on 48 cards (22 quote or heading gone, needing a claim rewrite; 63 section changed, needing a re-read and 'awbp knowledge ack'), plus 1 new uncovered unit: BENCHMARKS.md > Family 3 — analytics era rework on an existing API surface (Python). Not fixed: Knowledge/ is outside my files."
+ },
+ "cards_staled": [
+  {
+   "card": "deadend-agent-authored-checks",
+   "files": [
+    "BENCHMARKS.md",
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    2,
+    3,
+    9
+   ]
+  },
+  {
+   "card": "deadend-loop-77-to-100-retracted",
+   "files": [
+    "Setup/adaptive-modes.md"
+   ],
+   "quote_or_heading_gone": [
+    1,
+    6
+   ],
+   "section_changed_needs_ack": []
+  },
+  {
+   "card": "deadend-mode-ladder-zero-lift",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    3
+   ]
+  },
+  {
+   "card": "deadend-notes-transfer-style-only",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    3,
+    6
+   ]
+  },
+  {
+   "card": "deadend-scaffolding-no-correctness-lift",
+   "files": [
+    "BENCHMARKS.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    3
+   ]
+  },
+  {
+   "card": "deadend-spec-derived-checks-saturate",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    3
+   ]
+  },
+  {
+   "card": "definition-awbp-no-model-calls",
+   "files": [
+    "START-HERE.md",
+    "Setup/earned-green.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    0,
+    1
+   ]
+  },
+  {
+   "card": "definition-earned-green",
+   "files": [
+    "CAPABILITIES.md",
+    "START-HERE.md",
+    "Setup/earned-green.md"
+   ],
+   "quote_or_heading_gone": [
+    0,
+    1
+   ],
+   "section_changed_needs_ack": [
+    2,
+    4,
+    5
+   ]
+  },
+  {
+   "card": "definition-necessity-probe",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    3
+   ]
+  },
+  {
+   "card": "definition-vacuity-gate",
+   "files": [
+    "Setup/earned-green.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    0,
+    1,
+    2
+   ]
+  },
+  {
+   "card": "finding-external-calibration-gates",
+   "files": [
+    "Setup/evidence-and-external-corroboration.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    3
+   ]
+  },
+  {
+   "card": "finding-forcing-loop-hard-families",
+   "files": [
+    "BENCHMARKS.md",
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [
+    5
+   ],
+   "section_changed_needs_ack": [
+    4,
+    6,
+    9
+   ]
+  },
+  {
+   "card": "finding-host-conventions-extracted",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [
+    4
+   ],
+   "section_changed_needs_ack": []
+  },
+  {
+   "card": "finding-loop-floor-at-bare-canary",
+   "files": [
+    "BENCHMARKS.md"
+   ],
+   "quote_or_heading_gone": [
+    1,
+    2
+   ],
+   "section_changed_needs_ack": []
+  },
+  {
+   "card": "finding-silent-defect-rate-medi-ny",
+   "files": [
+    "BENCHMARKS.md",
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [
+    5
+   ],
+   "section_changed_needs_ack": [
+    3,
+    7,
+    10
+   ]
+  },
+  {
+   "card": "finding-strategy-comparison-n1-no-winner",
+   "files": [
+    "CAPABILITIES.md",
+    "README.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    6,
+    7
+   ]
+  },
+  {
+   "card": "lesson-attack-the-suite-with-a-witness",
+   "files": [
+    "START-HERE.md",
+    "Setup/earned-green.md"
+   ],
+   "quote_or_heading_gone": [
+    6
+   ],
+   "section_changed_needs_ack": [
+    7
+   ]
+  },
+  {
+   "card": "lesson-change-reporting-not-behaviour",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [
+    7
+   ],
+   "section_changed_needs_ack": []
+  },
+  {
+   "card": "lesson-check-author-without-your-reasoning",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    3,
+    4
+   ]
+  },
+  {
+   "card": "lesson-check-must-be-seen-red",
+   "files": [
+    "CAPABILITIES.md",
+    "Setup/earned-green.md"
+   ],
+   "quote_or_heading_gone": [
+    6
+   ],
+   "section_changed_needs_ack": [
+    4,
+    7
+   ]
+  },
+  {
+   "card": "lesson-evidence-write-once",
+   "files": [
+    "BENCHMARKS.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    1
+   ]
+  },
+  {
+   "card": "lesson-fixture-leak-inflates-score",
+   "files": [
+    "Setup/benchmarking/verification-loop-results.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    3
+   ]
+  },
+  {
+   "card": "lesson-instrument-wrong-more-than-work",
+   "files": [
+    "BENCHMARKS.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    3,
+    4,
+    9,
+    10,
+    12
+   ]
+  },
+  {
+   "card": "lesson-read-the-evidence-not-the-verdict",
+   "files": [
+    "BENCHMARKS.md"
+   ],
+   "quote_or_heading_gone": [
+    2
+   ],
+   "section_changed_needs_ack": []
+  },
+  {
+   "card": "lesson-single-trial-not-verdict",
+   "files": [
+    "BENCHMARKS.md",
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    3,
+    4,
+    5,
+    7
+   ]
+  },
+  {
+   "card": "lesson-state-a-numbers-scope",
+   "files": [
+    "BENCHMARKS.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    1
+   ]
+  },
+  {
+   "card": "lesson-unmeasured-mechanism-ships-disabled",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    5
+   ]
+  },
+  {
+   "card": "lesson-verify-refactor-by-differential",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    4
+   ]
+  },
+  {
+   "card": "procedure-awbp-harness-workflow",
+   "files": [
+    "README.md",
+    "START-HERE.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    0,
+    2
+   ]
+  },
+  {
+   "card": "procedure-oracle-cli-pins",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    3
+   ]
+  },
+  {
+   "card": "rule-capability-must-self-activate",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    3
+   ]
+  },
+  {
+   "card": "rule-check-author-without-your-reasoning",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    3
+   ]
+  },
+  {
+   "card": "rule-eg-frozen-suite-add-only",
+   "files": [
+    "START-HERE.md"
+   ],
+   "quote_or_heading_gone": [
+    9
+   ],
+   "section_changed_needs_ack": []
+  },
+  {
+   "card": "rule-eg-loop-exit-codes",
+   "files": [
+    "START-HERE.md"
+   ],
+   "quote_or_heading_gone": [
+    3
+   ],
+   "section_changed_needs_ack": []
+  },
+  {
+   "card": "tool-awbp-adversary",
+   "files": [
+    "START-HERE.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    2
+   ]
+  },
+  {
+   "card": "tool-awbp-author-admit",
+   "files": [
+    "Setup/earned-green.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    0
+   ]
+  },
+  {
+   "card": "tool-awbp-probe",
+   "files": [
+    "START-HERE.md"
+   ],
+   "quote_or_heading_gone": [
+    0
+   ],
+   "section_changed_needs_ack": [
+    1
+   ]
+  },
+  {
+   "card": "tool-awbp-status",
+   "files": [
+    "START-HERE.md"
+   ],
+   "quote_or_heading_gone": [
+    1
+   ],
+   "section_changed_needs_ack": [
+    0
+   ]
+  },
+  {
+   "card": "tool-awbp-task",
+   "files": [
+    "START-HERE.md"
+   ],
+   "quote_or_heading_gone": [
+    0
+   ],
+   "section_changed_needs_ack": []
+  },
+  {
+   "card": "tool-calibration-gate",
+   "files": [
+    "BENCHMARKS.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    4
+   ]
+  },
+  {
+   "card": "tool-commit-miner",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    1
+   ]
+  },
+  {
+   "card": "tool-fact-ledger",
+   "files": [
+    "BENCHMARKS.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    3
+   ]
+  },
+  {
+   "card": "tool-facts-store",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [
+    0,
+    1
+   ],
+   "section_changed_needs_ack": []
+  },
+  {
+   "card": "tool-host-rules",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [
+    4
+   ],
+   "section_changed_needs_ack": []
+  },
+  {
+   "card": "tool-notes-bank",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [
+    3
+   ],
+   "section_changed_needs_ack": []
+  },
+  {
+   "card": "tool-oracle-cli-guards",
+   "files": [
+    "BENCHMARKS.md",
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    4,
+    5,
+    7
+   ]
+  },
+  {
+   "card": "tool-pre-submit-gate",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    3,
+    4
+   ]
+  },
+  {
+   "card": "tool-spec-synthesis",
+   "files": [
+    "CAPABILITIES.md"
+   ],
+   "quote_or_heading_gone": [],
+   "section_changed_needs_ack": [
+    0
+   ]
+  }
+ ]
+}

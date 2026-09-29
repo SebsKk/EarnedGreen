@@ -1,0 +1,83 @@
+{
+  "id": "rule-defer-ambiguous-values",
+  "type": "rule",
+  "title": "Flag a genuinely ambiguous value for review instead of guessing",
+  "summary": "When a source value is genuinely ambiguous (for example a dual rating such as 2,500 ekW with 2,250 standby), pin the behaviour as defer or flag for review, never a guess: in one real build guessing gave results that depended on the tier and were unstable.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Seed example in the stable Core risk-discovery module, from one product postmortem (22 defects in one build); a prompt for thinking about this task's surfaces, not a checklist item."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "extracted or ingested values can be read more than one way (dual figures, conflicting units, unclear qualifiers)",
+  "concerns": [
+    "data-semantics",
+    "spec-ambiguity"
+  ],
+  "phases": [
+    "plan",
+    "implement"
+  ],
+  "do": [
+    "Decide in advance which values count as genuinely ambiguous and route them to a flagged, reviewable state.",
+    "Test that an ambiguous input is flagged, not resolved to one reading."
+  ],
+  "check": [
+    {
+      "text": "A test feeds a genuinely ambiguous value and asserts it is flagged for review.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Applies to genuinely ambiguous values; a value a documented rule resolves should be resolved by that rule.",
+    "One real case from one postmortem; the risk-discovery list is a seed for thinking, not a rubric."
+  ],
+  "claims": [
+    {
+      "text": "Ambiguity defer: the pinned behaviour is defer or flag.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "**ambiguity-defer** — when a value is genuinely ambiguous (e.g. dual ratings"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Never guess.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "\"2,500 ekW (2,250 standby)\"), the pinned behavior is DEFER/flag for review,"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Guessing made results unstable.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "never guess; guessing produced tier-dependent, unstable results."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The seed list is not a checklist.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "must never be treated as a rubric or a coverage checklist."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    }
+  ],
+  "related": [
+    "rule-behaviour-changing-ambiguity-blocks-completion",
+    "rule-settle-domain-invariants-up-front"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "definition-ambiguity-defer"
+  ],
+  "tool": null
+}

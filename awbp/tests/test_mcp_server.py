@@ -25,7 +25,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+# v2 confines repository-taking tools to allowed roots, read when the server
+# module loads. The sample repositories below live in the system temp folder.
+import os                      # noqa: E402
+os.environ["AWBP_MCP_ROOTS"] = tempfile.gettempdir()
+# Every tool is listed wherever this suite runs from (outside the checkout the nine
+# Earned-Green-only tools are hidden by default; test_org_mcp_tool_listing.py checks that).
+os.environ["AWBP_MCP_ALL_TOOLS"] = "1"
+
+import mcp_capabilities        # noqa: E402
 import mcp_server              # noqa: E402
+import mcp_worker              # noqa: E402
 
 PASS, FAIL = [], []
 
@@ -85,9 +95,13 @@ def test_notifications_get_no_response() -> None:
 
 def test_tools_list_is_complete_and_well_formed() -> None:
     tools = call("tools/list")["result"]["tools"]
-    names = {tool["name"] for tool in tools}
-    check("every advertised tool is listed",
-          names == set(mcp_server.HANDLERS), str(names))
+    names = [tool["name"] for tool in tools]
+    # Compared with the handlers that really run a call (the worker's table and the
+    # in-process knowledge table), not with a list derived from the same TOOLS.
+    handled = set(mcp_worker.HANDLERS) | set(mcp_server.KNOWLEDGE_TOOLS)
+    check("every listed tool has a handler, and every handler is listed",
+          set(names) == handled, str(set(names) ^ handled))
+    check("no tool is listed twice", len(names) == len(set(names)))
     for tool in tools:
         check(f"{tool['name']}: has a description over 40 chars",
               len(tool.get("description", "")) > 40)
@@ -111,7 +125,7 @@ def test_unknown_method_is_reported() -> None:
 
 # ── tools ─────────────────────────────────────────────────────────────────────
 def test_oracle_plan(repo: Path) -> None:
-    body = text_of(call("tools/call", {"name": "oracle_plan",
+    body = text_of(call("tools/call", {"name": "eg_oracle_plan",
                                        "arguments": {"repo": str(repo)}}))
     check("oracle_plan reports a verdict", "ORACLE PLAN:" in body)
     check("oracle_plan finds the repo's own suite", "repo-tests" in body)
@@ -120,23 +134,26 @@ def test_oracle_plan(repo: Path) -> None:
 
 
 def test_bad_path_is_a_tool_error_not_a_crash() -> None:
-    response = call("tools/call", {"name": "oracle_plan",
+    response = call("tools/call", {"name": "eg_oracle_plan",
                                    "arguments": {"repo": "/definitely/not/here"}})
     check("a bad path is reported as a tool error", response["result"].get("isError") is True)
     check("a bad path says what was wrong",
           "not a directory" in text_of(response), text_of(response)[:60])
-    response = call("tools/call", {"name": "oracle_plan", "arguments": {}})
+    response = call("tools/call", {"name": "eg_oracle_plan", "arguments": {}})
     check("a missing repo argument is reported", response["result"].get("isError") is True)
 
 
 def test_host_rules(repo: Path) -> None:
-    listing = text_of(call("tools/call", {"name": "host_rules",
+    listing = text_of(call("tools/call", {"name": "eg_host_rules",
                                           "arguments": {"repo": str(repo)}}))
     check("host_rules discovers or explains", "HOST FILES" in listing or "No host files" in listing)
 
-    body = text_of(call("tools/call", {"name": "host_rules",
+    body = text_of(call("tools/call", {"name": "eg_host_rules",
                                        "arguments": {"repo": str(repo),
                                                      "file": "src/theme.css"}}))
+    # The first line frames repository text as untrusted data (red-team round 2, F1).
+    if body.startswith("UNTRUSTED CONTENT from the target repository"):
+        body = body.split("\n", 1)[1]
     payload = json.loads(body)
     check("host_rules extracts css variables",
           payload["values"]["variables"]["--ink"] == "#101820", str(payload)[:80])
@@ -144,12 +161,12 @@ def test_host_rules(repo: Path) -> None:
 
 
 def test_check_calibration() -> None:
-    working = text_of(call("tools/call", {"name": "check_calibration",
+    working = text_of(call("tools/call", {"name": "eg_check_calibration",
                                           "arguments": {"good_score": 0.9,
                                                         "hollow_score": 0.1}}))
     check("a separating instrument may grade", '"may_grade": true' in working.lower())
 
-    blind = text_of(call("tools/call", {"name": "check_calibration",
+    blind = text_of(call("tools/call", {"name": "eg_check_calibration",
                                         "arguments": {"good_score": 0.9,
                                                       "hollow_score": 0.9}}))
     check("an instrument that passes a fake may NOT grade",
@@ -161,10 +178,10 @@ def test_coverage_manifest() -> None:
     # `covers`. An agent calling over a socket cannot read the source, and the
     # first version of this tool answered such a call with a beautifully formatted
     # report saying nothing was covered. A confident wrong answer, not an error.
-    body = text_of(call("tools/call", {"name": "coverage_manifest", "arguments": {
+    body = text_of(call("tools/call", {"name": "eg_coverage_manifest", "arguments": {
         "dimensions": [{"id": "d1", "title": "rows survive a retry"},
                        {"id": "d2", "title": "order is preserved"}],
-        "checks": [{"id": "c1", "dimension": "d1", "provenance": "authored", "passed": True}],
+        "checks": [{"id": "c1", "dimension": "d1", "provenance": "authored"}],
     }}))
     check("the report opens with what is NOT covered", "NOT MECHANICALLY COVERED" in body, body[:80])
     check("the uncovered dimension is named, not just its id",
@@ -173,31 +190,84 @@ def test_coverage_manifest() -> None:
           "rows survive a retry" not in body.split("ORACLE INDEPENDENCE")[0], body[:160])
 
     # And the correct field names must of course still work.
-    proper = text_of(call("tools/call", {"name": "coverage_manifest", "arguments": {
+    proper = text_of(call("tools/call", {"name": "eg_coverage_manifest", "arguments": {
         "dimensions": [{"id": "d1", "statement": "rows survive a retry"}],
         "checks": [{"id": "c1", "covers": ["d1"], "provenance": "diff-derived"}],
     }}))
     check("a diff-derived check reaches full independence",
           "ORACLE INDEPENDENCE: 100%" in proper, proper[:140])
 
+    # A field the tool does not know is refused by name, never silently ignored.
+    stray = call("tools/call", {"name": "eg_coverage_manifest", "arguments": {
+        "dimensions": [{"id": "d1", "statement": "s"}],
+        "checks": [{"id": "c1", "covers": ["d1"], "provenance": "authored", "passed": True}],
+    }})
+    check("an unknown field in a check is refused by name",
+          stray["result"].get("isError") is True and "checks[0].passed" in text_of(stray), text_of(stray)[:160])
+
 
 def test_demo() -> None:
-    body = text_of(call("tools/call", {"name": "demo", "arguments": {}}))
+    body = text_of(call("tools/call", {"name": "eg_demo", "arguments": {}}))
     check("demo reports arm 1 as done", "VERDICT: done." in body)
     check("demo reports the uncovered behaviours", "NOT MECHANICALLY COVERED" in body)
 
 
+def value_for(name: str, schema: dict, repo: Path):
+    """A valid value for one argument, built from its schema: every repository or path
+    argument names the sample repository, so every tool that takes one reads it."""
+    kind = schema.get("type")
+    kind = kind[0] if isinstance(kind, list) else kind
+    if name in ("repo", "fixture") or (kind == "array" and name == "run_dirs"):
+        return [str(repo)] if kind == "array" else str(repo)
+    if "enum" in schema:
+        return schema["enum"][0]
+    if kind == "string":
+        return {"task": "fix the total in src", "plan": "change the total, then run the tests",
+                "query": "tests", "pattern": "a", "must_fire_on": "a", "id": "d1"}.get(name, "x")
+    if kind == "integer":
+        return max(schema.get("minimum", 1), 1) if schema.get("maximum", 2) >= 1 else schema.get("minimum", 0)
+    if kind == "number":
+        return 0.5
+    if kind == "boolean":
+        return False
+    if kind == "array":
+        return [value_for(name.rstrip("s"), schema.get("items", {}), repo) for _ in range(max(1, schema.get("minItems", 1)))]
+    if kind == "object":
+        props = schema.get("properties") or {}
+        return {key: value_for(key, props[key], repo) for key in schema.get("required", [])}
+    return None
+
+
+def arguments_for(tool: dict, repo: Path) -> dict:
+    schema = tool["inputSchema"]
+    props = schema.get("properties") or {}
+    wanted = list(schema.get("required", [])) + (["repo"] if "repo" in props else [])
+    return {key: value_for(key, props[key], repo) for key in dict.fromkeys(wanted)}
+
+
+VALIDATION_WORDS = ("is required", "unknown argument", "unknown field", "must be ", "needs at least",
+                    "takes at most", "must not be empty", "is longer than", "not in the expected format")
+
+
 def test_every_tool_is_read_only(repo: Path) -> None:
-    """The claim in the module docstring, asserted rather than promised."""
+    """The claim in the module docstring, asserted rather than promised: EVERY tool is
+    called with arguments built from its own schema (every repository argument naming
+    the sample repository), so each one really runs against it, then the repository
+    is compared byte for byte."""
     before = fingerprint(repo)
-    for name in mcp_server.HANDLERS:
-        arguments = {"repo": str(repo)} if name in ("oracle_plan", "host_rules") else {}
-        if name == "check_calibration":
-            arguments = {"good_score": 0.8, "hollow_score": 0.2}
-        if name == "coverage_manifest":
-            arguments = {"dimensions": [{"id": "d1", "title": "t"}], "checks": []}
-        call("tools/call", {"name": name, "arguments": arguments})
+    refused = []
+    for tool in mcp_server.TOOLS:
+        arguments = arguments_for(tool, repo)
+        response = call("tools/call", {"name": tool["name"], "arguments": arguments})
+        text = text_of(response) if "result" in response else json.dumps(response)
+        if response.get("result", {}).get("isError") and any(w in text for w in VALIDATION_WORDS):
+            refused.append(f"{tool['name']}: {text[:100]}")
     after = fingerprint(repo)
+    check("every tool accepted the arguments built from its schema (so each really ran)", not refused,
+          "; ".join(refused[:4]))
+    check("every repository-taking tool was pointed at the sample repository",
+          all(arguments_for(t, repo).get("repo") == str(repo) for t in mcp_server.TOOLS
+              if "repo" in t["inputSchema"].get("properties", {})))
     check("no tool modified the repository", before == after,
           str(set(before) ^ set(after)) or "contents changed")
 
@@ -209,7 +279,7 @@ def test_serve_round_trip(repo: Path) -> None:
         json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
         json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),
         json.dumps({"jsonrpc": "2.0", "id": 3, "method": "tools/call",
-                    "params": {"name": "oracle_plan", "arguments": {"repo": str(repo)}}}),
+                    "params": {"name": "eg_oracle_plan", "arguments": {"repo": str(repo)}}}),
         "",
         "{ not json",
     ]

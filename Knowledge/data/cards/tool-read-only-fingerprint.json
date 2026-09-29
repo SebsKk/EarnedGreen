@@ -1,0 +1,82 @@
+{
+  "id": "tool-read-only-fingerprint",
+  "type": "tool",
+  "title": "Prove a run only read a store with before/after Fingerprint counters",
+  "summary": "To show a run only read a database or store, capture named counters before and after it with instrument_hygiene's Fingerprint: the before file is written once, counters fed by a live pipeline are compared within a tolerance, and any other counter that moved is reported as drift to inspect.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "awbp/instrument_hygiene.py Fingerprint, added in release 0.6.4 after incidents on one day: a background job overwrote a before file eight minutes after the comparison had used it, and a live feed ingested a genuine record mid-run that a strict equality check called a write by the agent. Not measured."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a run, agent or tool is supposed to only read a database, table or store and you need evidence it wrote nothing",
+  "concerns": [
+    "evidence-provenance",
+    "observability"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Before the run, from <earned-green>/awbp: from instrument_hygiene import Fingerprint; before = Fingerprint.capture({name: count_function, ...}, live=[names of counters a running pipeline feeds]); before.write(path), which refuses to overwrite an existing file.",
+    "After the run, capture the same probes and call Fingerprint.read(path).compare(after, live_tolerance=0.01): read_only is true only when no counter drifted, and live counters that moved within the tolerance are listed separately.",
+    "Inspect the rows behind any drift or tolerated live movement before calling it a write or not a write."
+  ],
+  "check": [
+    {
+      "text": "The before fingerprint was written before the run and never rewritten, and compare reported read_only true or each moved counter was explained by inspecting what changed.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "It sees only the counters you probe: a write that leaves every probed count unchanged (an update in place) is not detected.",
+    "Library only: no command-line mode (the demo covers the predicate selftest) and not exposed over MCP; it runs your probe functions, and write() creates the before file.",
+    "compare skips a counter missing from the after capture instead of reporting it, and a live counter whose before value is 0 is never tolerated (any movement is drift); capture exactly the same probe names."
+  ],
+  "claims": [
+    {
+      "text": "Release 0.6.4: Fingerprint gives before/after read-only evidence, tolerant of live counters and write-once.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_4_delta",
+        "quote": "`Fingerprint` gives before/after read-only evidence with two lessons built in, that a continuously-ingesting counter needs a tolerance and an inspection rather than an equality test, and that evidence is WRITE-ONCE"
+      },
+      "section_hash": "cc98851016b67a59"
+    },
+    {
+      "text": "The before file is written once.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "Fingerprint.write",
+        "quote": "A fingerprint is written once; move or delete"
+      },
+      "section_hash": "299c5473d357aa73"
+    },
+    {
+      "text": "A moved counter is a question, not a verdict.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "Fingerprint.compare",
+        "quote": "a counter that moved is a question, not a verdict: look at WHAT changed"
+      },
+      "section_hash": "f9621dde2066dddc"
+    }
+  ],
+  "related": [
+    "lesson-evidence-write-once",
+    "lesson-running-a-suite-is-not-a-read",
+    "tool-instrument-hygiene"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-instrument-hygiene"
+  ],
+  "tool": {
+    "cli": "library: from instrument_hygiene import Fingerprint (capture, write, read, compare)",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "any"
+  }
+}

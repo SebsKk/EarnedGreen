@@ -1,0 +1,228 @@
+{
+  "slice": "A5-tools",
+  "auditor": "independent re-auditor",
+  "method": "Read A5-tools.json, audit-full/A5-tools.json, defect-status.json, authoring-brief.md and design.md section 3. python -B awbp/knowledge.py check --no-coverage: 202 cards, 6 problems, none on an A5 card. Separately re-resolved every claim of the 19 cards with knowledge.located_section/section_hash: every quote present at its locator, every section_hash matches. Read the code behind each changed statement: fixture_admission.py run()/check_negative_controls/check_grader_isolation/default_record_path; tools/handoff-check.ps1; host_rules.discover and TEST_FILE; pre_submit_gate.py hygiene, freeze and spec blocks; harness_checks.verify_refreeze; instrument_hygiene selftest/evaluate/Fingerprint.compare; mcp_server.py TOOL_TIMEOUT and docstring; mcp_capabilities PATTERN_TIMEOUT; Models/profiles.json and resolve_capability_profile.py; tools/objective-check.ps1 exit logic; oracle_plan FIX_SUBJECT, _data_reached, detect/plan; oracle_cli argparse; process_metrics main; promote-candidate.ps1 and rollback-release.ps1; tools/route.ps1 ValidateSet; vault_hygiene main and tools/vault-hygiene.ps1; spec_synthesis CLI. Ran python -B awbp/awbp.py mcp --tools (8 knowledge + 26 capability tools) and resolve_capability_profile.py with a valid and an invalid profile. Bytecode side effects tested only on copies of awbp/*.py in a private scratch folder (host_rules discovery, awbp.py mcp --tools, python -m awbp mcp --tools).",
+  "cards": [
+    {
+      "id": "tool-fixture-admission",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Cosmetic: 'hostile candidates' and 'checks grader isolation' are the same check (check_grader_isolation runs the import-bomb, first-call-bomb and wrong-types battery); negative controls must also pass the public test and score inside their band, not only be rejected by the hidden grader. Not misleading."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-handoff-check",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Minor: 'not stale while in progress' is narrower than the script, which applies the age test to in_progress, blocked and awaiting_review.",
+        "Minor: do step names tools/handoff-check.ps1 relative (works only from the Earned Green root); the cli field has <earned-green>/."
+      ],
+      "fix": "Summary: 'not stale while in progress, blocked or awaiting review (default 168 hours)'."
+    },
+    {
+      "id": "tool-host-rules",
+      "resolved": true,
+      "regression": [
+        "Claim 3's text now says '(one trial per arm)', but its quote (BENCHMARKS.md 'What is measured, what is wired, what is neither') does not say that; the trial count sits in a different BENCHMARKS.md section ('One task, one trial per arm.'). The hedge itself is correct and is in the evidence detail.",
+        "Side effect of the 2026-09-27 code fix, not stated: host_rules.py now does 'from oracle_plan import TEST_FILE', so a run without -B writes awbp/__pycache__/oracle_plan.cpython-*.pyc into the Earned Green clone (reproduced on a scratch copy). The card's do commands omit -B and call the tool read-only. The target repository is untouched."
+      ],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Original problems resolved: detail now says per-repo reference extractor, one trial per arm, inconclusive, and that host_rules.py has no measurement of its own; the fixed test-file defect is described as current behaviour and verified in discover() (TEST_FILE.match(hit.name) skip; theme-toggle.spec.js is skipped on a scratch repo).",
+        "The two minor regressions listed."
+      ],
+      "fix": "Claim 3 text: drop '(one trial per arm)' or add a claim quoting 'One task, one trial per arm.' from its BENCHMARKS.md section. Do steps: write python -B <earned-green>/awbp/host_rules.py ... (or have host_rules.py set sys.dont_write_bytecode before importing oracle_plan)."
+    },
+    {
+      "id": "tool-instrument-hygiene",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Minor precision (detail and limit 3): 'a check without an example is reported, not failed' follows the gate's code comment, but pre_submit_gate.py skips an unexampled check silently ('if not example: continue') and reports a no-examples note only when NO frozen check carries an example; a check with an example but no pattern is also skipped."
+      ],
+      "fix": "Limit 3: '... a check without an example (or without a pattern) is skipped, and a note appears only when no frozen check carries an example.'"
+    },
+    {
+      "id": "tool-mcp-server",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": false, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Original problems resolved: 'added eight knowledge tools (the mcp_server.py docstring and README.md list seven; both omit eg_get_cards)' matches mcp --tools and the docstring; 'a cap of at most 60 seconds' matches timeout = min(TOOL_TIMEOUT, tool timeout).",
+        "Not flagged before, stale since the 2026-09-27 bytecode fix (defect-status issue-report-only-tools-write, bytecode part): limit 3 says 'Without -B, importing the server writes __pycache__ into <earned-green>/awbp'. awbp.py line 35 now sets sys.dont_write_bytecode before any local import; python awbp/awbp.py mcp --tools without -B wrote no __pycache__ on a scratch copy. Only the module form (python -m awbp mcp) still writes __main__ and awbp .pyc files."
+      ],
+      "fix": "Limit 3: 'python <earned-green>/awbp/awbp.py mcp writes no __pycache__ even without -B; the module form (python -m awbp mcp) still writes awbp/__pycache__ without -B and works only when the Earned Green root is the working directory or on PYTHONPATH.'"
+    },
+    {
+      "id": "tool-model-route",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-notes-bank",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-objective-check",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Cosmetic: with -Json the open requirements appear under 'incomplete', not as printed OPEN lines; evidence detail's '1 when incomplete' holds only without -AllowIncomplete. The new check is correct against lines 75-77 (errors exit 2 first, so exit 1 means open requirements only)."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-oracle-cli-derive",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-oracle-cli-guards",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-oracle-plan",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Verified: FIX_SUBJECT is word-bounded with the stated inflections (fixture, debug, prefix do not match); data is available only when _data_reached finds a ledger JSON (name contains ledger or fact, provenance data, a fact with ok true) or a SQLite file checked by header; markers alone give available=false with 'store hinted, NOT shown reachable'. repo-tests-when-red is still open and still stated."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-oracle-plan-test-discovery",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-pre-submit-gate",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Verified: verify_refreeze returns no problem when enforcement.json is absent (so the run-from-awbp limit holds), recomputes the chain otherwise; the residual 'delete both' limit matches defect-status; a dead example-bearing pattern check fails via instrument-hygiene; spec.json beside the gate requires spec-freeze.json. All three attributions of the medi-ny number are now stated."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-process-metrics",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-promote-and-rollback",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-read-only-fingerprint",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-route-context-pack",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-vault-hygiene",
+      "resolved": true,
+      "regression": [],
+      "quotes_verified": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-spec-synthesis",
+      "resolved": false,
+      "regression": [],
+      "quotes_verified": true,
+      "unchanged": true,
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": false, "runnable": true,
+      "problems": [
+        "Left unchanged after the recorded disagreement. The summary ('optionally freezing it') and do step 3 ('add --freeze <record> to freeze') present the freeze as optional, and do step 3 names only the path the gate reads. In a task pack the freeze is not optional: once spec.json sits in .agentic (compile's default output), pre_submit_gate runs validate_spec and fails with 'no spec-freeze record' when .agentic/spec-freeze.json is absent."
+      ],
+      "fix": "Do step 3: '... In a task pack written by awbp.py task, a spec.json in .agentic makes the pre-submit gate fail until the spec validates and is frozen at .agentic/spec-freeze.json.'"
+    }
+  ],
+  "disagreement_rulings": [
+    {
+      "id": "tool-spec-synthesis",
+      "ruling": "Auditor upheld in part. The card names the path, but still reads as if freezing were optional; the gate makes it mandatory once spec.json is in .agentic, and says so. One added clause fixes it (see the card's fix).",
+      "quote": "no spec-freeze record: the frozen ledger was never recorded (run spec_synthesis validate --freeze)"
+    },
+    {
+      "id": "tool-fixture-admission",
+      "ruling": "Author upheld. In BENCHMARKS.md the suggested sentence breaks after 'That is `fixture_admission` +', so it cannot be a one-line quote. The substitute quote sits in the same section, names fixture_admission and carries the narrowing, which the detail now states.",
+      "quote": "repo. And their gate is the same layer as our **internal** `fixture_admission`"
+    }
+  ],
+  "summary": {
+    "n": 19,
+    "n_note": "18 changed cards plus tool-spec-synthesis (unchanged, flagged in a disagreement)",
+    "all_ok": 17,
+    "resolved": 18,
+    "resolved_note": "all 18 changed cards resolved their original problems; tool-spec-synthesis not resolved",
+    "regressions": 1,
+    "regressions_note": "tool-host-rules: two minor items (claim 3 text adds a hedge its quote lacks; the code fix now writes oracle_plan .pyc into the Earned Green clone when run without -B, which the card does not state)",
+    "remaining_material": [
+      "tool-mcp-server limit 3 still states the fixed bytecode behaviour for the awbp.py form",
+      "tool-spec-synthesis still presents the freeze as optional inside a task pack"
+    ]
+  }
+}

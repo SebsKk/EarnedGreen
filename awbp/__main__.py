@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+
+sys.dont_write_bytecode = True   # only this file's own cache can be written without -B
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent

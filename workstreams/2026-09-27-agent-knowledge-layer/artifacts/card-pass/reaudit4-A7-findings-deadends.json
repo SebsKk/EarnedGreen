@@ -1,0 +1,169 @@
+{
+  "slice": "A7-findings-deadends",
+  "cards": [
+    {
+      "id": "finding-forcing-loop-hard-families",
+      "ok": false,
+      "problems": [
+        "do[0]'s derive command omits --valid-ref, although the fixer's log says it now matches Setup/oracle-guide.md > Layer 1. The guide's command carries '--valid-ref <valid>' and says 'Give a valid-ref whenever history has one'; without it derive only writes a warning into pins.json. The measured family-1 instrument was admitted on a valid alternative (alt=100, stated in this card's own evidence), and --relational filters on the same variants (oracle_cli.py cmd_derive passes variants to derive_relational; release_0_6_1_delta: 'valid-variant filter unchanged').",
+        "Everything else verified: all 14 quotes are verbatim at their locators and the hashes match. The family 1 heading 'Family 1 — edition PDF renderer rework (JS)' names fixture vextrum-era-v3-gen4. The family 3 heading and the Results row say 'analytics era rework on an existing API surface, Python service | wide rework'. 88.7/33.3 and 71.3/43.0, per trial 100/83/83 vs 50/33/17 and 71/86/57 vs 29/71/29, 3 valid trials per arm, before=17/after=100/alt=100, canary 57 settled by the owner, ~2.5x cost, and +55.4/+28.3 all match manifest release_0_6_2_delta, BENCHMARKS.md, CAPABILITIES.md A and the run records decisive-campaign-observed.json and portal-family3-observed.json."
+      ],
+      "fix": "do[0]: python -B <earned-green>/awbp/oracle_cli.py derive --repo <repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <valid> --relational --output pins.json --capture \"{python}\" capture.py, adding that <valid> is another commit whose behaviour is also correct, and that with none the pins carry a no-valid-ref warning."
+    },
+    {
+      "id": "finding-loop-floor-at-bare-canary",
+      "ok": false,
+      "problems": [
+        "evidence 'a canary score is recorded for one family only' and limits[0] 'Canary score recorded for one family only (portal-insights-era-v1)' are false. The cited release_0_6_2_delta itself records family 2's fresh bare-vanilla canary at 100, and BENCHMARKS.md Results row 2 says 'a bare canary scored 100 on the valid one'. The family-1 run record decisive-campaign-observed.json also gives 'bare-vanilla-canary': score 33 for vextrum-era-v3-gen4, and the receipts page section 4, which claims[3] quotes, cites that file as evidence.",
+        "So evidence 'vextrum-era-v3-gen4: ... no canary score given' and the label reason 'the regularity has one numeric instance' misstate the record. On family 1 the loop's worst trial (83) sat 50 points above the canary (33), not at it, and one configured trial (17) fell below it. 'Floor equals the canary' holds numerically only on family 3 (57 = 57). 'No loop trial below the canary while an unforced trial falls below it' holds on both families.",
+        "The re-pointed claims[1] and [2] are verbatim under 'Family 3 — analytics era rework on an existing API surface (Python)' and their hashes match. The numbers 71/86/57, 29/71/29 and canary 57 match portal-family3-observed.json."
+      ],
+      "fix": "evidence: replace 'but a canary score is recorded for one family only' with 'the manifest and BENCHMARKS.md give a canary score for one loop-tested family (57, portal-insights-era-v1); family 2's canary scored 100 and stopped that campaign before any loop ran'; replace 'no canary score given' with 'no canary score in the manifest or BENCHMARKS.md; its run record (decisive-campaign-observed.json, cited by the receipts page) gives a bare canary of 33, so the loop's worst trial (83) sat above it rather than at it, and one configured trial (17) fell below it'; label reason: 'the floor matched the canary on one family and sat above it on the other'. limits[0]: 'The floor equals the canary on one family only (portal-insights-era-v1); on vextrum-era-v3-gen4 the run record's canary was 33 and the loop's worst trial 83. A regularity, not a law.'"
+    },
+    {
+      "id": "deadend-loop-77-to-100-retracted",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "deadend-notes-transfer-style-only",
+      "ok": false,
+      "problems": [
+        "evidence 'The sources do not record the sample size of the transfer measurement' and limits[0] say the same. That is true of the manifest, BENCHMARKS.md and CAPABILITIES.md. It is not true of the evidence file the manifest notes point to ('Every claim above has ... an evidence file beside it in the candidate package'). Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/notes-transfer-test-observed.json records the campaign as 'approved exactly 2 calls; spent 1': one author call, whose nine authored checks were then probed at zero further calls. So the measured null rests on one author call, and the card hides that.",
+        "Rest verified: the facts_store wording is verbatim in CAPABILITIES.md C and true (a separate store, does not replace notes_bank). The acked claims [3] and [6] still hold. do[1] (handoff) is unaffected by the handoff-check change."
+      ],
+      "fix": "evidence: 'The manifest, BENCHMARKS.md and CAPABILITIES.md give no sample size; the candidate package's run record (notes-transfer-test-observed.json) shows one author call (1 of 2 approved), its nine checks probed at zero further calls.' limits[0]: 'One author call, per the candidate package's run record; the Stable documents give no sample size.'"
+    },
+    {
+      "id": "deadend-scaffolding-no-correctness-lift",
+      "ok": false,
+      "problems": [
+        "limits[0] 'regression protection and reporting mechanisms were measured separately' overclaims for the reporting mechanisms. release_0_6_3_delta promotes them 'WITHOUT a correctness-lift claim'. BENCHMARKS.md's status table says uncovered-first reporting is a 'reporting change; no correctness claim made'. CAPABILITIES.md C gives coverage_manifest and calibration_gate 'no A/B'. Only regression protection has a measurement: medi-ny silent_defect_rate 0.0 vs 0.25, and envelope pins green 11/11 (manifest notes).",
+        "Rest verified: claims[3] (0.6.0 release-history row) and the new ETL runner Results row are verbatim, and the ETL row matches 'every arm 100 ... including a loop carrying perfect predicates'."
+      ],
+      "fix": "limits[0]: 'The null concerns correctness of new behaviour on in-context tasks; regression protection was measured separately (medi-ny silent_defect_rate, release 0.6.0), and the reporting and refusal mechanisms were promoted without a measurement or a correctness claim (release 0.6.3).'"
+    },
+    {
+      "id": "deadend-single-reference-oracle-wide-rework",
+      "ok": false,
+      "problems": [
+        "do[0]'s derive command omits --valid-ref, although the fixer's log cites Setup/oracle-guide.md > Layer 1, whose command carries '--valid-ref <valid>' and which says 'Give a valid-ref whenever history has one'. Relational derivation filters on the same valid variants (oracle_cli.py cmd_derive; release_0_6_1_delta 'valid-variant filter unchanged'), so the command as written produces unfiltered relational pins. The rest of do[0] is correct: ~1 not ^, \"{python}\", and --capture is REMAINDER so --relational must precede it.",
+        "Rest verified: the claims from the manifest notes and release_0_6_1_delta (4-commit era, 5 pre-registered predictions, one recovered dimension) are verbatim and true."
+      ],
+      "fix": "do[0]: python -B <earned-green>/awbp/oracle_cli.py derive --repo <repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <valid> --relational --output pins.json --capture \"{python}\" capture.py, keeping the note that --relational must precede --capture, and adding that <valid> is another commit whose behaviour is also correct."
+    },
+    {
+      "id": "deadend-strategy-proposal-picked-losing-arm",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "finding-council-beat-reviewer-not-solo",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "finding-diff-derived-predicates-narrow",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "finding-external-calibration-gates",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "finding-host-conventions-extracted",
+      "ok": false,
+      "problems": [
+        "evidence 'the conforming arms ran the whole environment' and limits[1] 'The conforming arms had the full environment, not host rules alone' are stale since BENCHMARKS.md corrected arm C. BENCHMARKS.md > Client-facing document, three arms labels only arm B 'environment'. Arm C is 'reviewed, cheap executor + strong reviewer' (model 'mid-tier executor'), matching manifest release_0_6_4_delta ('the reviewed arm') and awbp/execution_strategy.py's docstring (a cheaper model with forced independent review). No current source says arm C ran the environment.",
+        "Rest verified: the re-pointed claims[4] and [6] are verbatim under CAPABILITIES.md 'A2. One trial per arm: exploratory, not a verdict'. claims[5] ('one task, one axis, one trial per arm') is verbatim. The host_rules.py flags (--discover, --file, --out, test-file skip, usable) match the code."
+      ],
+      "fix": "evidence: '... not the only difference: arm B was the environment arm (frontier model, craft checker) and arm C the reviewed arm (a mid-tier executor with a strong reviewer).' limits[1]: 'The conforming arms differed from the baseline in more than host rules: B ran the environment, C a cheaper executor with a strong reviewer.'"
+    },
+    {
+      "id": "finding-regression-guards-envelope",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "finding-silent-defect-rate-medi-ny",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "finding-strategy-comparison-n1-no-winner",
+      "ok": false,
+      "problems": [
+        "limits[1] credits BENCHMARKS.md with finding the cheap-executor-plus-reviewer arm 'worst of four'. BENCHMARKS.md says only that the arm 'won nothing' and held the single worst artifact. Its table makes the arm worst on real bindings (6.0) and invented endpoints (6.3) but not on style violations: 71, better than cheap solo (84) and the council arm (74). 'the WORST arm of the campaign' is awbp/execution_strategy.py's wording (STRATEGIES reviewed 'measured'), not BENCHMARKS.md's.",
+        "Rest verified: claims[5] and [7] are re-quoted verbatim. The numbers are exact: $5.79 vs $11.07 (52%), 17.9 vs 21.9 min, n=1 per arm. The CAPABILITIES.md C wording on two measurements and the unmeasured declaration mechanism is true."
+      ],
+      "fix": "limits[1]: 'A later 3-trials-per-arm design benchmark (BENCHMARKS.md, not in the stable manifest) found the cheap-executor-plus-reviewer arm won no axis, with the fewest real bindings (6.0) and the most invented endpoints (6.3 per run); awbp/execution_strategy.py records it as the campaign's worst arm (finding-honesty-depth-between-models, deadend-model-review-not-certifying).'"
+    },
+    {
+      "id": "deadend-agent-authored-checks",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "deadend-mode-ladder-zero-lift",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "deadend-model-review-not-certifying",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "deadend-spec-derived-checks-saturate",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "finding-valid-variant-kills-format-pinning",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "finding-from-scratch-has-no-measured-oracle",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "deadend-agent-transcribed-evidence",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "finding-forcing-recipe-ingredients",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "finding-honesty-depth-between-models",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    }
+  ],
+  "summary": {
+    "n": 23,
+    "all_ok": false
+  }
+}

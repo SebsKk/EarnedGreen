@@ -1,0 +1,132 @@
+{
+  "id": "tool-execution-strategy",
+  "type": "tool",
+  "title": "Declare who does the work and who checks it, with a reason",
+  "summary": "awbp task shows a proposal (solo or reviewed; council and full never proposed) as advice and applies nothing: the strategy stays undeclared until you declare one with a reason of at least eight words, so the choice can later be correlated with outcomes; it does not make the choice better.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Release 0.6.4, on one task with one trial per arm: the cheap-executor-plus-reviewer arm gave the best-formatted document at 52% of the cost and dropped three of four checkable figures, so there is no default. BENCHMARKS.md's execution-strategy benchmark (4 arms, 3 trials each, not in the stable manifest) then found the automatic proposal picked the reviewer arm, which won nothing. CAPABILITIES.md C: two measurements of the strategies; the declaration mechanism itself is unmeasured. Since the 2026-09-28 owner decision the proposal is advice only and an undeclared strategy stays undeclared. Strategies name capability profiles, never model names."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "deciding whether a task runs on one model or with a reviewer or council",
+  "concerns": [
+    "model-choice",
+    "cost-control"
+  ],
+  "phases": [
+    "plan"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/execution_strategy.py --list shows each strategy with its recorded measurements (read-only); over MCP eg_execution_strategy with mode list, propose or declare (its declare only validates and records nothing for a task).",
+    "Declare before the work starts: python -B <earned-green>/awbp/awbp.py task --strategy reviewed --reason \"<eight or more words about this task>\" (no task text needed; the same flags can go with the task text when it starts). A shorter reason exits 2. Until you declare, the task's strategy is undeclared, with no model roles, and python -B <earned-green>/awbp/awbp.py support exits 2.",
+    "For reviewed, council or full, python -B <earned-green>/awbp/awbp.py support writes reviewer and council briefs into .agentic for subagents; treat reviewer findings as evidence to resolve."
+  ],
+  "check": [
+    {
+      "text": "The declared reason refers to this task's risk, oracle strength or length, not a generic preference.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Treat the proposal, read from the task text and the oracle plan, as low confidence: in the one controlled comparison it chose the arm that won nothing.",
+    "The declaration is provenance authored; recording it adds no quality by itself.",
+    "Strategies name capability profiles, never model names, so they cannot rot with the catalogue. execution_strategy.py --declare S --reason R --out DIR writes execution-strategy.json into DIR; with --list, or without --declare, it only prints and --out is ignored; a reason under eight words is refused in one line with exit 2."
+  ],
+  "claims": [
+    {
+      "text": "Declared, not defaulted.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_4_delta",
+        "quote": "the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures, so there is no winner"
+      },
+      "section_hash": "cc98851016b67a59"
+    },
+    {
+      "text": "Profiles, not model names.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_4_delta",
+        "quote": "Strategies name capability PROFILES, never model names, so they cannot rot when the catalogue changes."
+      },
+      "section_hash": "cc98851016b67a59"
+    },
+    {
+      "text": "The proposal picked the losing arm.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "falsified outright: the proposal picked the reviewer arm, which won nothing and"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "The proposal is advice; nothing is applied until a strategy is declared.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "advice, and nothing is applied. Declare a strategy before the work starts:"
+      },
+      "section_hash": "b2e5f31593ceb486"
+    },
+    {
+      "text": "A reason shorter than eight words exits 2.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "The reason must be at least eight words about this task. A shorter one exits 2."
+      },
+      "section_hash": "b2e5f31593ceb486"
+    },
+    {
+      "text": "An undeclared record resolves no model roles.",
+      "source": {
+        "path": "awbp/execution_strategy.py",
+        "locator": "undeclared",
+        "quote": "Nothing here is applied: no model roles are resolved, `strategy` is the word"
+      },
+      "section_hash": "8ff75bc40f8b637b"
+    },
+    {
+      "text": "What is unmeasured is the declaration mechanism.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "unmeasured there is the declaration mechanism: no declared strategy has been correlated with an"
+      },
+      "section_hash": "00bd490352a09c3b"
+    },
+    {
+      "text": "With --list, or without --declare, execution_strategy.py only prints the strategies, so --out writes only after a declaration.",
+      "source": {
+        "path": "awbp/execution_strategy.py",
+        "locator": "main",
+        "quote": "if args.list or not args.declare:"
+      },
+      "section_hash": "8e28d84211ec3c0d"
+    }
+  ],
+  "related": [
+    "finding-honesty-depth-between-models",
+    "procedure-model-decision-order",
+    "lesson-single-trial-not-verdict",
+    "rule-no-default-execution-strategy",
+    "deadend-strategy-proposal-picked-losing-arm"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-execution-strategy",
+    "mechanism-execution-strategy-declared",
+    "mechanism-strategies-name-profiles-not-models",
+    "tool-awbp-support",
+    "definition-execution-strategies"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/execution_strategy.py --list | --declare S --reason R [--risk L] [--out DIR]",
+    "mcp_tool": "eg_execution_strategy",
+    "read_only": false,
+    "platform": "any"
+  }
+}

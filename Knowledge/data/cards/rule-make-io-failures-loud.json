@@ -1,0 +1,115 @@
+{
+  "id": "rule-make-io-failures-loud",
+  "type": "rule",
+  "title": "Make I/O failures loud: zero rows, error payloads, missing outputs",
+  "summary": "For each external fetch or write, work out what failure looks like and make it fail loudly; in one real build an error payload returned with HTTP 200 loaded zero rows silently, so add zero-row guards, error sentinels and output-exists checks.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Risk-discovery module of the stable Core (release 0.6.9): seed examples from one real product postmortem with 22 defects in one build. prepare_context copies the risk-discovery module into the task pack for underspecified tasks, and since release 0.6.9 the classic router also selects it on phrases such as 'failure modes', 'silent failure' or 'pre-mortem' (the adaptive catalogue has no entry for it); its recorded cases include an API error payload at HTTP 200 with zero rows loaded and reversed upload arguments that never saved a snapshot."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "code fetches from or writes to an API, file, database, bucket or queue",
+  "concerns": [
+    "observability",
+    "data-semantics"
+  ],
+  "phases": [
+    "plan",
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "For each I/O call, write down what a failed call returns (status, payload, empty result) and check the code tells it apart from success.",
+    "Treat an empty or zero-row result as a failure unless empty is a valid, expected answer.",
+    "After a write, check the output exists; check payloads for error sentinels even when the status code says success."
+  ],
+  "check": [
+    {
+      "text": "A test feeds an error payload or an empty response and the code fails loudly.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One seed example from a single postmortem; derive this task's own I/O risks rather than treating seeds as a checklist."
+  ],
+  "claims": [
+    {
+      "text": "Silent failure seed.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "success. Real cases: an API returned an `{\"error\": ...}` payload at HTTP 200"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The question per surface.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "failure LOOK like on each I/O surface, and does the code fail loudly?"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Acceptance-test shapes.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "Acceptance-test shapes: zero-rows guard, error sentinel, output-exists check."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Seeds are not a rubric.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "must never be treated as a rubric or a coverage checklist."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The silent-failure risk.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "- **silent-failure** — an external fetch/write whose failure looks like"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Before release 0.6.9 the classic router catalogue had no risk-discovery entry.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_9_delta",
+        "quote": "Router/catalog/modules.json (the classic tools/route.ps1 path) had no entry for objective-integrity, reliability-contract, verification-loop or risk-discovery"
+      },
+      "section_hash": "c70365cc526327f1"
+    },
+    {
+      "text": "Release 0.6.9 adds phrase-triggered classic entries, risk-discovery's among them.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_9_delta",
+        "quote": "'risk register', 'failure modes', 'pre-mortem' and 'known-answer tests'"
+      },
+      "section_hash": "c70365cc526327f1"
+    }
+  ],
+  "related": [
+    "rule-retry-only-transient-failures",
+    "lesson-silent-under-counting",
+    "lesson-check-must-be-seen-red",
+    "lesson-empty-result-is-not-a-pass"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-check-failure-appearance-per-io",
+    "definition-silent-failure",
+    "procedure-silent-failure-acceptance-shapes"
+  ],
+  "tool": null
+}

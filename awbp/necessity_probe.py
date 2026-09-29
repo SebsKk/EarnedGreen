@@ -26,11 +26,10 @@ Zero model calls.
 from __future__ import annotations
 
 import argparse
-import difflib
 import json
-import re
 import shutil
 import sys
+sys.dont_write_bytecode = True   # entry points write no __pycache__ into the checkout, with or without -B
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -44,7 +43,7 @@ import harness_checks
 # asks whether the AGENT inspected consumers and a finding check asks whether a
 # verifier's issue was resolved: neither is a function of the code under revert,
 # and including them reddens every revert and certifies anything.
-_BEHAVIOURAL_KINDS = {"acceptance", "differential", "property"}
+BEHAVIOURAL_KINDS = {"acceptance", "differential", "property"}
 
 
 def _compiles(path: Path) -> bool:
@@ -57,147 +56,53 @@ def _compiles(path: Path) -> bool:
     except (SyntaxError, ValueError):
         return False
 
-_EXCLUDED_DIRS = {".agentic", ".git", "__pycache__", ".pytest_cache", "node_modules"}
-# A hunk of only these is never load-bearing for behaviour, so never flagged.
-_COMMENT_PREFIXES = ("#", "//", "/*", "*", "*/", "--", '"""', "'''")
 
-
-def _read_lines(path: Path) -> list[str]:
-    return path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
-
-
-def is_substantive(lines: list[str]) -> bool:
-    """Does this block contain anything that can change behaviour?"""
-    for line in lines:
-        stripped = line.strip()
-        if not stripped:
-            continue
-        if stripped.startswith(_COMMENT_PREFIXES):
-            continue
-        # An import-only hunk is wiring, not behaviour; it is covered
-        # transitively by whatever uses it.
-        if re.match(r"^(import|from)\s+\w", stripped):
-            continue
-        return True
-    return False
-
-
-def suite_owned_paths(suite: dict[str, Any], workspace: Path) -> set[str]:
-    """Files that belong to the CHECK SUITE, not to the agent's change.
-
-    Check scripts are part of the measuring instrument. Probing them would ask
-    "is this check necessary for a check to pass", which is meaningless and, on
-    a suite whose scripts sit inside the workspace, would silently inflate the
-    uncovered count. Production keeps them in .agentic/ (already excluded); this
-    covers every other placement.
-    """
-    owned: set[str] = set()
-    for check in suite.get("checks", []):
-        for row in check.get("files", []):
-            owned.add(str(row.get("path", "")).replace("\\", "/"))
-        command = check.get("command")
-        parts = command if isinstance(command, list) else str(command or "").split()
-        for part in parts:
-            candidate = Path(str(part))
-            # Only WORKSPACE-RELATIVE files can be owned by the suite. `workspace /
-            # <absolute>` yields the absolute path back, so a command naming an
-            # absolute interpreter (which is how the detected runner is pinned on
-            # Windows) would claim python.exe as a check script.
-            if candidate.is_absolute() or ".." in candidate.parts:
-                continue
-            if candidate.suffix and (workspace / candidate).is_file():
-                owned.add(candidate.as_posix())
-    return {path for path in owned if path}
-
-
-def changed_files(baseline_dir: Path, workspace: Path, exclude: set[str] | None = None) -> list[str]:
-    exclude = exclude or set()
-    rows: list[str] = []
-    for path in sorted(workspace.rglob("*")):
-        if not path.is_file() or any(part in _EXCLUDED_DIRS for part in path.relative_to(workspace).parts):
-            continue
-        if path.suffix in {".pyc", ".pdf", ".png"}:
-            continue
-        rel = path.relative_to(workspace).as_posix()
-        if rel in exclude:
-            continue
-        base = baseline_dir / rel
-        if not base.is_file():
-            rows.append(rel)  # added file: every hunk is new
-        else:
-            try:
-                if _read_lines(base) != _read_lines(path):
-                    rows.append(rel)
-            except (OSError, UnicodeDecodeError):
-                continue
-    return rows
-
-
-_DEF_START = re.compile(r"^(\s*)(?:def|class)\s+[A-Za-z_]\w*")
-
-
-def _split_points(lines: list[str], offset: int) -> list[int]:
-    """Absolute indices where a new definition begins inside an inserted block."""
-    starts = [offset + index for index, line in enumerate(lines) if _DEF_START.match(line)]
-    return [start for start in starts if start > offset]
-
-
-def hunks_for(baseline_dir: Path, workspace: Path, rel: str) -> list[dict[str, Any]]:
-    """Line-level hunks between the baseline and current version of one file.
-
-    Pure insertions are SPLIT at definition boundaries. difflib merges adjacent
-    added lines into one opcode, so appending `discount()` and `apply_coupon()`
-    together yields a single hunk: reverting it removes both, the test for
-    `discount` fails, and the untested `apply_coupon` is scored "necessary" -
-    hiding inside its tested neighbour. That is precisely the code the probe
-    exists to surface, so the granularity must follow definitions, not diff
-    adjacency. Replacements are left whole: which baseline lines correspond to
-    which sub-range is ambiguous, and a wrong split would fabricate findings.
-    """
-    base = baseline_dir / rel
-    current = workspace / rel
-    before = _read_lines(base) if base.is_file() else []
-    after = _read_lines(current)
-    matcher = difflib.SequenceMatcher(None, before, after)
-    rows: list[dict[str, Any]] = []
-    for index, (tag, i1, i2, j1, j2) in enumerate(matcher.get_opcodes()):
-        if tag == "equal":
-            continue
-        segments: list[tuple[int, int]] = [(j1, j2)]
-        if tag == "insert" or i1 == i2:
-            boundaries = _split_points(after[j1:j2], j1)
-            if boundaries:
-                edges = [j1, *boundaries, j2]
-                segments = [(edges[k], edges[k + 1]) for k in range(len(edges) - 1) if edges[k] < edges[k + 1]]
-        for part, (s1, s2) in enumerate(segments):
-            rows.append({
-                "hunk_id": f"{rel}#{index}" + (f".{part}" if len(segments) > 1 else ""),
-                "path": rel,
-                "tag": tag,
-                "baseline_span": [i1, i2] if len(segments) == 1 else [i1, i1],
-                "current_span": [s1, s2],
-                "current_lines": after[s1:s2],
-                "baseline_lines": before[i1:i2] if len(segments) == 1 else [],
-                "substantive": is_substantive(after[s1:s2]) or (len(segments) == 1 and is_substantive(before[i1:i2])),
-            })
-    return rows
+# What the change is, hunk by hunk, is counted in harness_checks, where the
+# pre-submit gate (whose task-pack copy cannot import this module) counts it the
+# same way. These names stay importable from here for awbp, the adversary and tests.
+changed_files = harness_checks.changed_files
+hunks_for = harness_checks.hunks_for
+is_substantive = harness_checks.is_substantive
+suite_owned_paths = harness_checks.suite_owned_paths
 
 
 def revert_hunk(baseline_dir: Path, workspace: Path, destination: Path, hunk: dict[str, Any]) -> None:
     """Copy the workspace to `destination` with exactly this hunk reverted."""
     if destination.exists():
         shutil.rmtree(destination)
-    shutil.copytree(workspace, destination, ignore=shutil.ignore_patterns(*_EXCLUDED_DIRS))
+    shutil.copytree(workspace, destination, ignore=shutil.ignore_patterns(*harness_checks.EXCLUDED_DIRS))
     rel = hunk["path"]
     base = baseline_dir / rel
-    before = _read_lines(base) if base.is_file() else []
-    after = _read_lines(workspace / rel)
+    before = harness_checks.read_lines(base) if base.is_file() else []
+    after = harness_checks.read_lines(workspace / rel)
     i1, i2 = hunk["baseline_span"]
     j1, j2 = hunk["current_span"]
     reverted = after[:j1] + before[i1:i2] + after[j2:]
     target = destination / rel
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text("\n".join(reverted) + "\n", encoding="utf-8")
+
+
+def _awbp(workspace: Path, *args: str) -> str:
+    """The runnable awbp command line for a remedy (nothing puts a bare `awbp` on PATH)."""
+    try:
+        import eg_paths
+        return eg_paths.cli_command("--workspace", str(workspace), *args)
+    except (ImportError, AttributeError, RuntimeError):
+        return " ".join(["awbp", "--workspace", str(workspace), *args])
+
+
+def _span(row: dict[str, Any]) -> str:
+    """A hunk as a reader finds it: path#n (lines a-b of the current file)."""
+    first, last = row["current_span"]
+    if last <= first:
+        return f"{row['hunk_id']} (a removal)"
+    return f"{row['hunk_id']} ({f'line {first + 1}' if last - first == 1 else f'lines {first + 1}-{last}'})"
+
+
+CHECK_ADDITION_NOTE = ("hunks in test files (a test-file name, a tests/test/spec/__tests__ folder, or the test "
+                       "folder awbp init detected) are CHECK ADDITIONS: they are what makes other hunks "
+                       "necessary, so they are not themselves probed or counted as substantive")
 
 
 def probe(suite: dict[str, Any], baseline_dir: Path, workspace: Path,
@@ -210,23 +115,34 @@ def probe(suite: dict[str, Any], baseline_dir: Path, workspace: Path,
     baseline_record = {
         "inventory": {
             path.relative_to(baseline_dir).as_posix(): harness_checks.sha256_bytes(path)
-            for path in harness_checks._workspace_files(baseline_dir)
+            for path in harness_checks.workspace_files(baseline_dir)
         },
         "snapshot": "complete",
         "path": baseline_dir.name,
     }
-    behavioural = dict(suite, checks=[c for c in suite.get("checks", []) if c.get("kind") in _BEHAVIOURAL_KINDS])
+    behavioural = dict(suite, checks=[c for c in suite.get("checks", []) if c.get("kind") in BEHAVIOURAL_KINDS])
     behavioural["harness_freeze_sha256"] = harness_checks.harness_freeze_sha256(behavioural)
     if not behavioural["checks"]:
+        problem = "the suite has no behavioural check, so necessity cannot be measured at all"
         return {"schema_version": 1, "earned": False, "necessity_ratio": None, "hunks": [], "uncovered_hunks": [],
                 "hunks_total": 0, "hunks_substantive": 0, "hunks_probed": 0, "truncated": False,
                 "necessary": 0, "uncovered": 0, "inconclusive_structural": 0,
-                "problem": "the suite has no behavioural check, so necessity cannot be measured at all"}
-    owned = suite_owned_paths(suite, workspace)
-    all_hunks: list[dict[str, Any]] = []
-    for rel in changed_files(baseline_dir, workspace, exclude=owned):
-        all_hunks.extend(hunks_for(baseline_dir, workspace, rel))
+                "problem": problem, "verdict": "NOT EARNED", "summary": f"NOT EARNED: {problem}.",
+                "remedy": ("only an acceptance, differential or property check can say whether a hunk is needed; "
+                           f"add one ({_awbp(workspace, 'author')}, then {_awbp(workspace, 'admit', '<reply file>')}) "
+                           "and probe again")}
+    # Counted by harness_checks, exactly as the pre-submit gate counts it.
+    change = harness_checks.measure_change(baseline_dir, workspace, suite)
+    all_hunks = change["hunks"]
     substantive = [h for h in all_hunks if h["substantive"]]
+    additions = change["check_addition_hunks"]
+    shared = {
+        "check_additions": len(additions),
+        "check_addition_hunks": additions,
+        "check_addition_note": CHECK_ADDITION_NOTE,
+        "deleted_files": change["deleted_files"],
+        "change_fingerprint": change["fingerprint"],
+    }
     rows: list[dict[str, Any]] = []
     truncated = len(substantive) > max_hunks
     for hunk in substantive[:max_hunks]:
@@ -263,18 +179,48 @@ def probe(suite: dict[str, Any], baseline_dir: Path, workspace: Path,
     # in the tool itself, on the path the README sends a stranger down. There is
     # no verdict to give about a change that does not exist.
     if not substantive:
+        if additions:
+            shown = ", ".join(additions[:5]) + (" ..." if len(additions) > 5 else "")
+            reason = (f"no substantive change to probe: the change holds only test material "
+                      f"({len(additions)} hunk(s) in test files, counted as check additions: {shown}) and no "
+                      "product code a check could need. This is NOT a pass. Implement first, then probe.")
+        else:
+            reason = ("no substantive change to probe. This is NOT a pass: the question "
+                      "'is this green earned' has no meaning when nothing was changed. "
+                      "Implement first, then probe.")
         return {
             "schema_version": 1, "earned": False, "nothing_to_probe": True,
             "hunks_total": len(all_hunks), "hunks_substantive": 0, "hunks_probed": 0,
             "truncated": False, "necessary": 0, "uncovered": 0,
             "inconclusive_structural": 0, "necessity_ratio": None,
             "uncovered_hunks": [], "hunks": [],
-            "reason": ("no substantive change to probe. This is NOT a pass: the question "
-                       "'is this green earned' has no meaning when nothing was changed. "
-                       "Implement first, then probe."),
+            "reason": reason,
             "rule": "a probe over an empty diff proves nothing and must not report earned",
+            "verdict": "NOTHING TO PROBE", "summary": f"NOTHING TO PROBE: {reason}",
+            **shared,
         }
 
+    # At least one hunk must be SHOWN necessary. `not uncovered` alone was
+    # vacuously true when every revert broke the syntax (inconclusive counts
+    # as neither), so a change no check was ever shown to need scored earned.
+    earned = bool(necessary) and not uncovered
+    counts = (f"{len(necessary)} of {len(substantive)} substantive hunk(s) necessary for a check"
+              + (f", {len(uncovered)} uncovered" if uncovered else "")
+              + (f", {len(inconclusive)} not judged (the revert leaves the file unparseable)" if inconclusive else "")
+              + (f", {len(substantive) - len(rows)} not probed (over --max-hunks {max_hunks})" if truncated else "")
+              + (f"; {len(additions)} hunk(s) in test files counted as check additions" if additions else ""))
+    if earned:
+        summary = f"EARNED{' FOR THE PROBED HUNKS ONLY' if truncated else ''}: {counts}."
+        remedy = (f"probe them all: {_awbp(workspace, 'probe', '--max-hunks', str(len(substantive)))}"
+                  if truncated else "")
+    else:
+        named = "; ".join(_span(row) for row in uncovered[:10]) + (" ..." if len(uncovered) > 10 else "")
+        summary = f"NOT EARNED: {counts}" + (f". Uncovered: {named}." if uncovered else ".")
+        remedy = ("each uncovered hunk is unneeded code or untested code. Remove it, or add a check that fails "
+                  "without it: a test in the repository's test folder that the frozen public-tests check runs "
+                  "(hunks in test files are check additions, never counted as uncovered), or "
+                  f"{_awbp(workspace, 'author')} then {_awbp(workspace, 'admit', '<reply file>')}. "
+                  f"Then probe again: {_awbp(workspace, 'probe')}")
     return {
         "schema_version": 1,
         "nothing_to_probe": False,
@@ -286,14 +232,18 @@ def probe(suite: dict[str, Any], baseline_dir: Path, workspace: Path,
         "uncovered": len(uncovered),
         "inconclusive_structural": len(inconclusive),
         "necessity_ratio": (len(necessary) / decidable) if decidable else None,
-        "earned": not uncovered,
+        "earned": earned,
         "uncovered_hunks": uncovered,
         "hunks": rows,
+        "verdict": "EARNED" if earned else "NOT EARNED",
+        "summary": summary,
+        "remedy": remedy,
+        **shared,
         "rule": ("every substantive hunk of the change must be necessary for at least one check; an uncovered hunk is "
                  "either unneeded code or untested code, and both are worth surfacing"),
-        "policy": ("standard: report uncovered hunks and require a check or an explicit note. "
-                   "critical: an uncovered substantive hunk fails the gate - nothing reaches a human gate with "
-                   "unexplained, untested code in the diff."),
+        "policy": ("the pre-submit gate names every uncovered hunk as a warning (its `necessity` section) in "
+                   "every mode; cover each one, or say in your report why it needs no check. Nothing should "
+                   "reach a human gate with unexplained, untested code in the diff."),
     }
 
 

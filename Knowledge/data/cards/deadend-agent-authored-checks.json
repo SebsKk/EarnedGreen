@@ -1,0 +1,156 @@
+{
+  "id": "deadend-agent-authored-checks",
+  "type": "dead-end",
+  "title": "Agent-written checks, even admission-gated, bought zero lift",
+  "summary": "Having the agent write its own checks in a clean context, admitting only those that fail on the pre-change code, bought nothing on a citation-rendering task: all nine runs across bare, well-configured and full-loop arms (3 trials each) scored exactly 92 and missed the same dimension.",
+  "status": "current",
+  "evidence": {
+    "strength": "measured-null",
+    "detail": "Release 0.6.3: agent-authored, gate-admitted checks measured zero lift (9 runs, all 92, scores 0 to 100). BENCHMARKS.md: citation rendering in a JS report builder, 3 arms x 3 trials, silent_defect_rate 0.125 in every arm. Diagnosed cause (BENCHMARKS.md, CAPABILITIES.md): the loop machinery worked on the dimensions it covered, but on the hardest dimension the clean-context author grounded its check in a weaker observable (layout geometry) than the held-out oracle (emitted text), so the suite went green on iteration one and no iteration budget could force the fix; self-authored checks have a ceiling set by the author, not by the loop. External, secondhand (Setup/earned-green.md): PBT-Bench measured agent-derived properties missing 17 to 58% of seeded bugs."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "the same agent (or model) that does the work would also write the checks that grade it",
+  "concerns": [
+    "self-grading",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "Prefer checks from sources the agent did not author: fix commits in history, the repository's existing tests, real data queries, conventions extracted from the codebase.",
+    "For each requirement, name the observable that proves it (emitted text, stored row, HTTP response) and confirm the check reads that observable, not a proxy such as layout geometry; more loop iterations cannot find a defect the checks cannot see.",
+    "Before relying on a loop, confirm each check goes red on an implementation that breaks the requirement the way a user would see it.",
+    "Report the verdict of an authored-only suite as low-independence."
+  ],
+  "check": [
+    {
+      "text": "The report states which checks came from an independent source and which were authored for this task.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "Each check's observable matches its requirement's observable, recorded per check.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Measured and diagnosed on one task (citation rendering in a JS report builder, 3 arms x 3 trials); matching observables to requirements is a judgement, not a measured remedy.",
+    "Admission still removes vacuous checks; it does not make the remaining ones strong.",
+    "External (secondhand): PBT-Bench found agent-derived properties missing 17 to 58% of seeded bugs."
+  ],
+  "claims": [
+    {
+      "text": "Zero lift, 9 runs.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "All nine runs identical.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 1 — self-authored checks buy nothing",
+        "quote": "All nine runs scored **exactly 92**. All nine failed **exactly"
+      },
+      "section_hash": "cdd75ed0b569e703"
+    },
+    {
+      "text": "Task and arms.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Results",
+        "quote": "citation rendering in a report builder, JS | extend | 4 | 3 × 3"
+      },
+      "section_hash": "bc53de87a64515b3"
+    },
+    {
+      "text": "Silent-defect rate identical in every arm.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "B. Measured at zero",
+        "quote": "**ZERO.** All nine scored 92, all failed the same dimension, `silent_defect_rate` 0.125 in every arm"
+      },
+      "section_hash": "1bbdd85274a84ba3"
+    },
+    {
+      "text": "Against a well-configured arm.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "1. A model grading its own work is not verification",
+        "quote": "**Ours.** Self-authored checks, even after passing a discrimination gate, bought"
+      },
+      "section_hash": "759697bf3dad8e82"
+    },
+    {
+      "text": "External (secondhand): PBT-Bench found agent-derived properties missing 17 to 58% of seeded bugs.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "What this does not do, stated plainly",
+        "quote": "measures agent-derived properties missing 17–58% of seeded bugs. The contribution here is not a"
+      },
+      "section_hash": "233a532146617c02"
+    },
+    {
+      "text": "More loop iterations cannot find a defect the suite cannot see.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 1 — self-authored checks buy nothing",
+        "quote": "have forced the fix: **more loops cannot find a defect the suite cannot see.**"
+      },
+      "section_hash": "cdd75ed0b569e703"
+    },
+    {
+      "text": "On the hardest dimension the clean-context author checked a weaker observable than the oracle's.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 1 — self-authored checks buy nothing",
+        "quote": "hardest dimension, the clean-context author wrote a check grounded in a *weaker"
+      },
+      "section_hash": "cdd75ed0b569e703"
+    },
+    {
+      "text": "Self-authored checks have a measured ceiling set by the author, not by the loop.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 1 — self-authored checks buy nothing",
+        "quote": "Self-authored checks have a measured ceiling, and it is set by the author's"
+      },
+      "section_hash": "cdd75ed0b569e703"
+    },
+    {
+      "text": "Diagnosed cause: a clean-context author writes weaker observables than the held-out oracle.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "B. Measured at zero",
+        "quote": "The cause is diagnosed: a clean-context author writes weaker observables than the held-out oracle."
+      },
+      "section_hash": "1bbdd85274a84ba3"
+    }
+  ],
+  "related": [
+    "lesson-check-must-be-seen-red",
+    "deadend-model-review-not-certifying",
+    "finding-diff-derived-predicates-narrow",
+    "lesson-check-author-without-your-reasoning",
+    "tool-awbp-author-admit",
+    "tool-oracle-cli-derive"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "deadend-agent-authored-checks-zero-lift-0-6-3",
+    "deadend-self-authored-checks-all-92",
+    "deadend-self-authored-checks-zero-lift",
+    "finding-self-authored-checks-zero-lift",
+    "extev-pbt-bench-miss-rate",
+    "lesson-more-loops-cannot-find-unseen-defect",
+    "finding-clean-author-weaker-observables",
+    "deadend-self-authored-checks-ceiling",
+    "guidance-loop-worth-quality-of-checks"
+  ],
+  "tool": null
+}

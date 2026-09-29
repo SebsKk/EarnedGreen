@@ -31,6 +31,7 @@ import json
 import shutil
 import subprocess
 import sys
+sys.dont_write_bytecode = True   # entry points write no __pycache__ into the checkout, with or without -B
 import tempfile
 from pathlib import Path
 

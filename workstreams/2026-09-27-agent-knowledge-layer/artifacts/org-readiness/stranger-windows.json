@@ -1,0 +1,129 @@
+{
+  "completed": true,
+  "steps": [
+    {
+      "doc_step": "0. Find the tool",
+      "command": "python --version",
+      "exit": 0,
+      "what_happened": "Confirmed Python 3.11.9 available as 'python' on Windows, as required.",
+      "friction": "none"
+    },
+    {
+      "doc_step": "1. Initialise the repository",
+      "command": "python -B <earned-green>/awbp/awbp.py init",
+      "exit": 0,
+      "what_happened": "Detected stack (unittest, tests/), ran baseline tests (3 green), printed Ready.",
+      "friction": "none"
+    },
+    {
+      "doc_step": "2. Start the task",
+      "command": "python -B <earned-green>/awbp/awbp.py task \"Add a total_value(prices) method to Stock...\"",
+      "exit": 0,
+      "what_happened": "Routed to 'standard' mode, froze repo tests as public-tests check, printed ORACLE PLAN and an unrequested prompt to record where user-visible state lives in production.",
+      "friction": "confusing: state_lives_in prompt has no clear path for a library with no production state"
+    },
+    {
+      "doc_step": "2b. Record state_lives_in",
+      "command": "python -B <earned-green>/awbp/awbp.py task --state-lives-in \"not applicable...\"",
+      "exit": 2,
+      "what_happened": "Rejected: --state-lives-in requires the full task text (would start a second task), unlike --strategy which can amend the live task standalone. Worked around by hand-writing .agentic/state.json with the {\"state_lives_in\": \"...\"} shape the message showed.",
+      "friction": "blocker-ish (worked around by guessing): doc's 'answer this now' implies an immediate action but the only flag that answers it cannot be used once the task is already started"
+    },
+    {
+      "doc_step": "2c. Declare strategy",
+      "command": "python -B <earned-green>/awbp/awbp.py task --strategy solo --reason \"small pure-function addition to one class, low risk, no reviewer available here\"",
+      "exit": 0,
+      "what_happened": "Declared 'solo' against the tool's own 'reviewed' proposal.",
+      "friction": "none"
+    },
+    {
+      "doc_step": "3. Implement",
+      "command": "(edit inventory/stock.py, add tests/test_total_value.py)",
+      "exit": 0,
+      "what_happened": "Added Stock.total_value(prices) and a new test file, per the instruction not to touch the protected pre-existing tests/test_stock.py.",
+      "friction": "none"
+    },
+    {
+      "doc_step": "4. Loop until green",
+      "command": "python -B <earned-green>/awbp/awbp.py check",
+      "exit": 1,
+      "what_happened": "RED: symbol-sweep flagged tests/test_stock.py as an uninspected consumer of the touched class. Recorded a consumer_inspections note in .agentic/evidence.json as instructed, then re-ran check -> GREEN (exit 0).",
+      "friction": "minor: not obvious in advance that touching a class triggers a mandatory manual note about an unrelated, unmodified file"
+    },
+    {
+      "doc_step": "5. Prove the green was earned",
+      "command": "python -B <earned-green>/awbp/awbp.py probe",
+      "exit": 0,
+      "what_happened": "EARNED: 1 of 1 substantive hunk necessary; 5 test hunks counted as check additions.",
+      "friction": "none"
+    },
+    {
+      "doc_step": "6. Run the pre-submit gate (1st try)",
+      "command": "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1",
+      "exit": 1,
+      "what_happened": "FAIL: requirement REQ-TASK-2EB2A465AF had no proof. Message named the exact JSON to add.",
+      "friction": "none, the failure message was actionable"
+    },
+    {
+      "doc_step": "6b. Add requirement evidence and re-run gate",
+      "command": "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1",
+      "exit": 0,
+      "what_happened": "Added a 'requirements' row to .agentic/evidence.json with a re-runnable unittest command; gate then PASSed, completion_allowed true.",
+      "friction": "confusing: the same PASS output's coverage_manifest still lists the requirement as 'unverified' and renders 'EARNED GREEN on: (nothing)', which reads as contradicting the PASS/completion_allowed:true two fields above it"
+    },
+    {
+      "doc_step": "7. Finish the task",
+      "command": "python -B <earned-green>/awbp/awbp.py task --finish",
+      "exit": 0,
+      "what_happened": "Printed last probe (EARNED) and gate (PASS) verdicts, marked task finished.",
+      "friction": "none"
+    },
+    {
+      "doc_step": "MCP server (README)",
+      "command": "custom Python script: spawn 'python -B awbp/awbp.py mcp' over stdio, JSON-RPC initialize + tools/list + tools/call eg_status + tools/call eg_check_plan",
+      "exit": 0,
+      "what_happened": "Server answered initialize (protocol 2025-11-25), listed 25 tools (outside-checkout set, matches README), eg_status and eg_check_plan both returned useful JSON (eg_check_plan gave a card menu).",
+      "friction": "confusing: README shows only 'claude mcp add' registration, not a runnable raw stdio example; had to read MCP-PROTOCOL-NOTES.md and call tools/list myself to discover eg_check_plan's argument name ('plan') before it could be called"
+    },
+    {
+      "doc_step": "Install skill",
+      "command": "python -B <earned-green>/awbp/awbp.py knowledge install-skill",
+      "exit": 0,
+      "what_happened": "Wrote SKILL.md into the isolated HOME's .claude/skills/earned-green/ and .agents/skills/earned-green/, confirmed the real user home was untouched by this command.",
+      "friction": "none"
+    }
+  ],
+  "friction": [
+    {
+      "severity": "confusing",
+      "where": "step 2, awbp task output",
+      "what": "The 'where does state live' prompt says 'answer this now' but the only documented mechanism (--state-lives-in) is a task-start-only flag that errors out (exit 2) if the task is already live, unlike --strategy which explicitly supports amending a live task.",
+      "suggestion": "Either let --state-lives-in amend a live task like --strategy does, or say explicitly in the prompt that the fallback is hand-writing .agentic/state.json with the shown JSON shape."
+    },
+    {
+      "severity": "minor",
+      "where": "step 4, symbol-sweep check",
+      "what": "Editing Stock forced a manual, worded note about tests/test_stock.py even though that file needed no change and was never going to be touched; a newcomer might not realize this is expected friction rather than a bug.",
+      "suggestion": "Mention this consumer-inspection requirement earlier, e.g. in step 3, so it isn't a surprise at check time."
+    },
+    {
+      "severity": "confusing",
+      "where": "step 6, pre-submit gate PASS output",
+      "what": "A PASSing gate (completion_allowed: true) still emits coverage_manifest text saying 'NOT MECHANICALLY COVERED' and 'EARNED GREEN on: (nothing: no dimension is backed by an admitted check)' for the same requirement that requirement_proof.by_evidence_row just marked proven.",
+      "suggestion": "Reconcile the two sections' language, or explain in START-HERE.md that an evidence-row proof intentionally never counts toward 'EARNED GREEN' / independence scoring, only toward gate PASS."
+    },
+    {
+      "severity": "confusing",
+      "where": "README, MCP section",
+      "what": "The README only documents host registration ('claude mcp add ...'); there is no minimal runnable snippet for manually driving the stdio JSON-RPC protocol (initialize handshake, tools/list, tools/call), which the task required. Had to consult awbp/MCP-PROTOCOL-NOTES.md and call tools/list to discover eg_check_plan's argument schema before it could be invoked.",
+      "suggestion": "Add a short 'raw stdio' example (a few lines of Python or a curl-like harness) alongside the host-registration snippet, for anyone testing the server directly."
+    },
+    {
+      "severity": "minor",
+      "where": "step 2, ORACLE PLAN / strategy proposal",
+      "what": "The tool proposes 'reviewed' strategy with 'confidence low' and simultaneously says its own execution-strategy benchmark showed the same heuristic 'picked the arm that won nothing' -- a newcomer has to read closely to realize the proposal is explicitly self-discrediting, not just cautious.",
+      "suggestion": "None strictly needed; this is intentional honesty per the project's own stated philosophy, but it reads as odd on first encounter."
+    }
+  ],
+  "time_estimate_minutes": 55
+}

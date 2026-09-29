@@ -1,0 +1,615 @@
+{
+ "auditor": "independent",
+ "cards": [
+  {
+   "id": "definition-eg-check-kinds",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "limits[1] is incomplete: pre_submit_gate.py counts only acceptance, differential, property and finding as executable, so a suite of only e2e or only derived (oracle_cli) checks also triggers the fallback, not just symbol-sweep-only suites; and the fallback applies in lean-evidence mode only (non-lean always requires recorded verification runs).",
+    "finding bullet says 'the owner waives it'; Setup/adaptive-modes.md says 'a human', Core says 'owner waiver' (acceptable, noted only)."
+   ],
+   "fix": "limits[1]: 'In lean mode the pre-submit gate treats a suite with no acceptance, differential, property or finding check (for example only symbol-sweep, e2e or derived checks) as nothing executable and then requires a recorded verification command.'",
+   "duplicate_of": ""
+  },
+  {
+   "id": "definition-eg-modes",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "The lite boundary (at most 4 requirements, 2 files) is given without its hedge; the source JSON marks it 'a heuristic, not a research-backed threshold' (minor, the JSON is candidate).",
+    "The adaptive_router command duplicates tool-route-context-pack do[1] (acceptable cross-reference)."
+   ],
+   "fix": "Add to the lite bullet: '(a heuristic boundary, not a measured threshold)'.",
+   "duplicate_of": ""
+  },
+  {
+   "id": "definition-earned-green",
+   "faithful": false,
+   "self_contained": true,
+   "labels_ok": false,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "Summary misstates the vacuity gate as 'each fails on the pre-change code': Setup/earned-green.md requires green-before-green-after checks to PASS on the baseline (definition-vacuity-gate says so correctly), so the two new cards contradict each other.",
+    "Summary overstates adversarial review as 'no divergent attack passes them': the source says the adversary 'bounds the suite, it does not certify it' and checks-held means only that this one attack failed; the card reads as a universal guarantee.",
+    "scope earned-green-internal, but applies_when is reading awbp output, which happens in any repository awbp is pointed at; the matching tool cards (tool-awbp-probe, tool-awbp-adversary, tool-awbp-author-admit) and definition-awbp-no-model-calls / definition-eg-check-kinds are portable, so default (portable) retrieval hides this card from exactly the agent reading the verdict"
+   ],
+   "fix": "Summary: '...the vacuity gate (each check shows its expected baseline result: new-behaviour checks fail there by an assertion, preservation checks pass), the necessity probe (reverting any probed hunk turns some check red) and adversarial review (the attack run against them was held); any other green is claimed, not certified.' Set scope portable.",
+   "duplicate_of": ""
+  },
+  {
+   "id": "definition-vacuity-gate",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": false,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "scope earned-green-internal, but applies_when is reading awbp output, which happens in any repository awbp is pointed at; the matching tool cards (tool-awbp-probe, tool-awbp-adversary, tool-awbp-author-admit) and definition-awbp-no-model-calls / definition-eg-check-kinds are portable, so default (portable) retrieval hides this card from exactly the agent reading the verdict",
+    "Heavy overlap with tool-awbp-author-admit: its do[1] already states red-before rejection and ImportError suspicion, and both limits are copied almost verbatim ('discriminates, not correct'; 'pure refactor relies on differential checks and the necessity probe'). New content is only the green-before-green-after rule and the import-inside-the-test advice."
+   ],
+   "fix": "Set scope portable, drop the two limits that duplicate tool-awbp-author-admit, and keep the card to the baseline-expectation table and import-inside-the-test advice.",
+   "duplicate_of": ""
+  },
+  {
+   "id": "definition-necessity-probe",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": false,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "scope earned-green-internal, but applies_when is reading awbp output, which happens in any repository awbp is pointed at; the matching tool cards (tool-awbp-probe, tool-awbp-adversary, tool-awbp-author-admit) and definition-awbp-no-model-calls / definition-eg-check-kinds are portable, so default (portable) retrieval hides this card from exactly the agent reading the verdict",
+    "Near-duplicate of tool-awbp-probe: both do bullets (run probe after green; delete the hunk or add a pinning check, rerun) and both limits (needed-not-right; first 40 hunks, hunks_probed/truncated) restate that card. The only new content is why hunk revert was chosen over mutation testing."
+   ],
+   "fix": "Merge: add the hunk-revert-versus-mutation rationale (language-agnostic, dependency-free, deterministic, names the unreached lines) to tool-awbp-probe and account definition-hunk-revert-vs-mutation there; otherwise strip this card to that rationale only.",
+   "duplicate_of": "tool-awbp-probe"
+  },
+  {
+   "id": "definition-adversary-verdicts",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": false,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "scope earned-green-internal, but applies_when is reading awbp output, which happens in any repository awbp is pointed at; the matching tool cards (tool-awbp-probe, tool-awbp-adversary, tool-awbp-author-admit) and definition-awbp-no-model-calls / definition-eg-check-kinds are portable, so default (portable) retrieval hides this card from exactly the agent reading the verdict",
+    "Partial overlap with tool-awbp-adversary: the suite-defeated and checks-held do bullets, the 'bounds, never certifies' limit and 'an unrun attack is never a defeat' are already on that card; new content is the four verdict names and what no-divergence and inconclusive mean."
+   ],
+   "fix": "Set scope portable; keep the verdict vocabulary and drop do bullets already on tool-awbp-adversary.",
+   "duplicate_of": ""
+  },
+  {
+   "id": "definition-awbp-no-model-calls",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "limits[0] restates procedure-locate-awbp limits[0] almost word for word (acceptable, noted).",
+    "'never calls ... the network' rests on START-HERE's 'No step here makes a network call'; true of awbp's own steps only, which the limit states."
+   ],
+   "fix": "",
+   "duplicate_of": ""
+  },
+  {
+   "id": "definition-capability-activation",
+   "faithful": false,
+   "self_contained": true,
+   "labels_ok": false,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "evidence.detail credits oracle_cli derive AND commit_miner as 'measured positive ... (release 0.6.2)'. Release 0.6.2 measured a verification loop over a frozen suite of diff-derived predicates; the manifest never names commit_miner in that result (only CAPABILITIES.md says it 'chose the commits'). Error pattern 3: results credited to tools that were not what was measured.",
+    "Type/strength mismatch: the inventory item is guidance (design section 3 maps guidance to rule), yet it is carded as a definition with strength operational-lesson, a pairing the consistency table reserves for lessons."
+   ],
+   "fix": "Retype as rule (strength stable-rule, source CAPABILITIES.md) or lesson; in detail say 'the win measured in release 0.6.2 was a loop over frozen oracle_cli-derived predicates; CAPABILITIES.md counts oracle_cli and commit_miner as its two positive mechanisms'.",
+   "duplicate_of": ""
+  },
+  {
+   "id": "definition-profile-adversarial-review",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "do says the resolver 'resolves it to a current selector', but Models/providers.json is expired today: running resolve_capability_profile.py for every profile on both providers returns catalog_expired true and automation_allowed false (it still prints the stale selector, with next_action 'create a model-catalog research candidate'); the card never tells the agent to read those two fields"
+   ],
+   "fix": "Reword the do bullet: '... prints a selector from the provider catalogue; if catalog_expired is true or automation_allowed is false, do not act on it automatically (recommend a catalogue refresh)'.",
+   "duplicate_of": ""
+  },
+  {
+   "id": "definition-profile-architecture-high-risk",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "do says the resolver 'resolves it to a current selector', but Models/providers.json is expired today: running resolve_capability_profile.py for every profile on both providers returns catalog_expired true and automation_allowed false (it still prints the stale selector, with next_action 'create a model-catalog research candidate'); the card never tells the agent to read those two fields"
+   ],
+   "fix": "Reword the do bullet: '... prints a selector from the provider catalogue; if catalog_expired is true or automation_allowed is false, do not act on it automatically (recommend a catalogue refresh)'.",
+   "duplicate_of": ""
+  },
+  {
+   "id": "definition-profile-balanced-daily",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "do says the resolver 'resolves it to a current selector', but Models/providers.json is expired today: running resolve_capability_profile.py for every profile on both providers returns catalog_expired true and automation_allowed false (it still prints the stale selector, with next_action 'create a model-catalog research candidate'); the card never tells the agent to read those two fields"
+   ],
+   "fix": "Reword the do bullet: '... prints a selector from the provider catalogue; if catalog_expired is true or automation_allowed is false, do not act on it automatically (recommend a catalogue refresh)'.",
+   "duplicate_of": ""
+  },
+  {
+   "id": "definition-profile-creative-design",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": false,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "do says the resolver 'resolves it to a current selector', but Models/providers.json is expired today: running resolve_capability_profile.py for every profile on both providers returns catalog_expired true and automation_allowed false (it still prints the stale selector, with next_action 'create a model-catalog research candidate'); the card never tells the agent to read those two fields",
+    "Tagged user-facing-quality (accessibility, i18n, empty/error states): an agent with that concern does not need Earned Green's internal model profile; model-choice alone (or with cost-control) fits."
+   ],
+   "fix": "Reword the do bullet: '... prints a selector from the provider catalogue; if catalog_expired is true or automation_allowed is false, do not act on it automatically (recommend a catalogue refresh)'. Replace the user-facing-quality tag.",
+   "duplicate_of": ""
+  },
+  {
+   "id": "definition-profile-deep-implementation",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "do says the resolver 'resolves it to a current selector', but Models/providers.json is expired today: running resolve_capability_profile.py for every profile on both providers returns catalog_expired true and automation_allowed false (it still prints the stale selector, with next_action 'create a model-catalog research candidate'); the card never tells the agent to read those two fields",
+    "long-running-work tag is a weak fit for a model profile (minor)."
+   ],
+   "fix": "Reword the do bullet: '... prints a selector from the provider catalogue; if catalog_expired is true or automation_allowed is false, do not act on it automatically (recommend a catalogue refresh)'.",
+   "duplicate_of": ""
+  },
+  {
+   "id": "definition-profile-fast-low-risk",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "do says the resolver 'resolves it to a current selector', but Models/providers.json is expired today: running resolve_capability_profile.py for every profile on both providers returns catalog_expired true and automation_allowed false (it still prints the stale selector, with next_action 'create a model-catalog research candidate'); the card never tells the agent to read those two fields"
+   ],
+   "fix": "Reword the do bullet: '... prints a selector from the provider catalogue; if catalog_expired is true or automation_allowed is false, do not act on it automatically (recommend a catalogue refresh)'.",
+   "duplicate_of": ""
+  },
+  {
+   "id": "definition-profile-research-synthesizer",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "do says the resolver 'resolves it to a current selector', but Models/providers.json is expired today: running resolve_capability_profile.py for every profile on both providers returns catalog_expired true and automation_allowed false (it still prints the stale selector, with next_action 'create a model-catalog research candidate'); the card never tells the agent to read those two fields"
+   ],
+   "fix": "Reword the do bullet: '... prints a selector from the provider catalogue; if catalog_expired is true or automation_allowed is false, do not act on it automatically (recommend a catalogue refresh)'.",
+   "duplicate_of": ""
+  },
+  {
+   "id": "definition-profile-research-worker",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "do says the resolver 'resolves it to a current selector', but Models/providers.json is expired today: running resolve_capability_profile.py for every profile on both providers returns catalog_expired true and automation_allowed false (it still prints the stale selector, with next_action 'create a model-catalog research candidate'); the card never tells the agent to read those two fields"
+   ],
+   "fix": "Reword the do bullet: '... prints a selector from the provider catalogue; if catalog_expired is true or automation_allowed is false, do not act on it automatically (recommend a catalogue refresh)'.",
+   "duplicate_of": ""
+  },
+  {
+   "id": "rule-fresh-deploy-from-zero",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "The source frames every risk-discovery item as a seed 'never ... a rubric or a coverage checklist' (the card's own detail repeats this), yet the card carries a mechanical check requiring a full cold-start run whenever a change touches 'configuration'; for a small config change that is heavy (borderline over-strict)."
+   ],
+   "fix": "Narrow applies_when to changes that alter what a new environment must set up (schema, migrations, seeds, entrypoints, required config) and make the check kind judgement.",
+   "duplicate_of": ""
+  },
+  {
+   "id": "rule-defer-ambiguous-values",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [],
+   "fix": "",
+   "duplicate_of": ""
+  },
+  {
+   "id": "rule-single-writer-for-result-artifacts",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "The line-count check is the author's detection method, not in the source (reasonable; noted). Partial topical overlap with lesson-evidence-write-once (background job overwriting evidence), which is already in related."
+   ],
+   "fix": "",
+   "duplicate_of": ""
+  },
+  {
+   "id": "rule-take-fixture-shape-from-producer",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": false,
+   "problems": [
+    "Check 'Every fixture traces to a sample captured from its producer' is stricter than the source ('take the SHAPE from the producer'): it forbids hand-made edge-case values (malformed, empty, Unicode) that rule-test-inputs-beyond-discovery asks for."
+   ],
+   "fix": "Check: 'Every fixture's shape (fields, types, nesting) matches a sample captured from its real producer; hand-made edge values inside that shape are fine.'",
+   "duplicate_of": ""
+  },
+  {
+   "id": "rule-canary-call-before-paid-comparison",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "Partial overlap with lesson-easy-tasks-cannot-show-lift, whose do[0] ('spend one call on the plainest baseline first') and gray-zone limit cover the same move and the same two examples; the distinct content here (separate approval, canary is not a trial) justifies a separate card.",
+    "do[0] adds 'nothing leaked' to what validating the canary record means (author gloss, minor)."
+   ],
+   "fix": "",
+   "duplicate_of": ""
+  },
+  {
+   "id": "rule-keep-checks-hidden-from-compared-arms",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "The mechanical check ('No arm's workspace or prompt contains the grading checks') contradicts the card's own limit that a loop arm is handed failing checks by design (Setup/adaptive-modes.md: loop arm gets 'failing checks handed back, with guidance')."
+   ],
+   "fix": "Check: 'No arm that is not meant to see them has the grading checks or expected outputs in its workspace or prompt.'",
+   "duplicate_of": ""
+  },
+  {
+   "id": "rule-empty-check-suite-is-not-evidence",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "limits[0] names only symbol-sweep; pre_submit_gate.py also treats e2e-only and derived-only suites as nothing executable, and the fallback exists only for lean evidence.",
+    "One claim cites awbp/pre_submit_gate.py with an empty locator; design section 3 lists Stable, Core, bootstraps, root/Setup guides and Models as claim sources (other batches also cite awbp code, so this is a curator decision).",
+    "Partial overlap with tool-pre-submit-gate and rule-reexecution-not-reported-green (distinct enough)."
+   ],
+   "fix": "limits[0]: 'In Earned Green's lean mode, a suite with no acceptance, differential, property or finding check counts as nothing executable.'",
+   "duplicate_of": ""
+  },
+  {
+   "id": "rule-model-switching-recommendation-only",
+   "faithful": false,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "Summary asserts 'Earned Green holds its router to this'. Release 0.6.4 says prepare_context now writes concrete model selectors into every pack with automation enabled unless the catalogue is expired, and the existing card lesson-unmeasured-mechanism-ships-disabled says the cost router is wired into every context pack while unmeasured. Whether that is still 'recommendation-only' is a source tension batch D neither resolved nor filed as an issue.",
+    "do[0] restates procedure-model-decision-order do[0] (recommendation scoped to one session/task/subagent, never changes the default)."
+   ],
+   "fix": "Summary: '...; this is Earned Green's stated policy (Models/README.md), while release 0.6.4 wires an unmeasured cost router that writes model selectors into every pack.' File an issue on the tension; drop do[0] or point to procedure-model-decision-order.",
+   "duplicate_of": ""
+  },
+  {
+   "id": "rule-eg-model-mapping-changes-gated",
+   "faithful": true,
+   "self_contained": true,
+   "labels_ok": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "practical": true,
+   "problems": [
+    "Partial overlap with rule-research-promotion (candidates gain authority only through approved promotion); this card's distinct content is the three preconditions for mapping changes."
+   ],
+   "fix": "",
+   "duplicate_of": ""
+  }
+ ],
+ "accounting_sample": [
+  {
+   "item": "definition-candidate-package-contents",
+   "card": "rule-candidate-package-contents",
+   "stated": true,
+   "note": "All eight parts, including the Markdown report and PDF with clickable links (do[1])."
+  },
+  {
+   "item": "definition-domain-invariants",
+   "card": "rule-settle-domain-invariants-up-front",
+   "stated": true,
+   "note": "Summary states it."
+  },
+  {
+   "item": "definition-envelope-pins",
+   "card": "tool-oracle-cli-guards",
+   "stated": true,
+   "note": "Summary (envelope later changes must not silently alter), limits[0] (never demand more) and claim 'Envelope pins did not reject correct work'."
+  },
+  {
+   "item": "definition-fact-ledger",
+   "card": "tool-fact-ledger",
+   "stated": true,
+   "note": "Query-per-number and 'no controlled comparison' stated; 'named in advice text only' is not."
+  },
+  {
+   "item": "definition-finding-check",
+   "card": "rule-findings-close-by-proof-not-prose",
+   "stated": true,
+   "note": "Summary names an independent reviewer's finding."
+  },
+  {
+   "item": "definition-frozen-suite-digest",
+   "card": "rule-eg-frozen-suite-add-only",
+   "stated": true,
+   "note": "Summary states digest-frozen, weakening/removing/reconfiguring fails the gate."
+  },
+  {
+   "item": "definition-importerror-check-is-vacuous",
+   "card": "lesson-check-must-be-seen-red",
+   "stated": true,
+   "note": "do[0]: must fail by assertion, not an import error; the empty-stub reason is not given."
+  },
+  {
+   "item": "definition-ledger-row-fields",
+   "card": "rule-requirement-ledger",
+   "stated": true,
+   "note": "do[0] lists statement, source, evidence types, status, evidence references."
+  },
+  {
+   "item": "definition-oracle-plan-weak",
+   "card": "tool-oracle-plan",
+   "stated": true,
+   "note": "Summary: says WEAK when only the task description is available."
+  },
+  {
+   "item": "definition-silent-defect-rate",
+   "card": "procedure-measure-silent-defect-rate",
+   "stated": true,
+   "note": "Stated in spirit, but the card defines it over required behaviours broken at done (as measured on medi-ny) while the item (Setup/earned-green.md) defines it over held-out-oracle defects the visible suite missed; a definitional difference between sources worth an issue."
+  },
+  {
+   "item": "definition-silent-failure",
+   "card": "rule-make-io-failures-loud",
+   "stated": true,
+   "note": "Summary."
+  },
+  {
+   "item": "definition-suspicious-tests-mirror-production",
+   "card": "rule-independent-evaluation-fixtures",
+   "stated": true,
+   "note": "Summary and do[1]."
+  },
+  {
+   "item": "definition-verdicts",
+   "card": "rule-verdicts-need-evidence",
+   "stated": true,
+   "note": "Summary."
+  },
+  {
+   "item": "definition-verifier-validity",
+   "card": "rule-validate-the-validator-first",
+   "stated": true,
+   "note": "Summary."
+  },
+  {
+   "item": "guidance-calibration-refusal-only-stops-false",
+   "card": "tool-calibration-gate",
+   "stated": true,
+   "note": "limits[1] and summary."
+  },
+  {
+   "item": "guidance-clean-context-avoids-shared-assumptions",
+   "card": "tool-awbp-author-admit",
+   "stated": false,
+   "note": "The card only says to use a clean-context subagent 'one that has not read your reasoning'; the item's content, WHY (an author who read your reasoning inherits your idea of done and agrees with you), is not stated anywhere on the card."
+  },
+  {
+   "item": "guidance-declare-production-state-location",
+   "card": "lesson-ask-where-state-lives",
+   "stated": true,
+   "note": "Summary and do."
+  },
+  {
+   "item": "guidance-do-not-invent-model-id",
+   "card": "procedure-model-decision-order",
+   "stated": true,
+   "note": "Summary and do[2]."
+  },
+  {
+   "item": "guidance-fix-commits-are-free-oracles",
+   "card": "finding-diff-derived-predicates-narrow",
+   "stated": true,
+   "note": "Stated (fix-commit predicates, zero model calls, where hand-written ones missed); the oracle-guide pointer is absent."
+  },
+  {
+   "item": "guidance-fixture-admission-gate",
+   "card": "tool-fixture-admission",
+   "stated": true,
+   "note": "Summary (reference, hostile and adversary overlays, PASS only) and check (before any paid call); 'known-bad control must fail' is implicit in the hostile overlays."
+  },
+  {
+   "item": "guidance-read-agent-prompt-appendix",
+   "card": "tool-awbp-task",
+   "stated": true,
+   "note": "do[1]."
+  },
+  {
+   "item": "guidance-read-which-check-caught-attack",
+   "card": "tool-awbp-adversary",
+   "stated": true,
+   "note": "do[2] and check."
+  },
+  {
+   "item": "guidance-single-trial-not-verdict",
+   "card": "lesson-single-trial-not-verdict",
+   "stated": true,
+   "note": "Summary (73 vs 89, a 16-point swing)."
+  },
+  {
+   "item": "guidance-stop-if-tool-missing",
+   "card": "procedure-locate-awbp",
+   "stated": true,
+   "note": "do[0]."
+  },
+  {
+   "item": "guidance-unmeasured-mechanism-ships-off",
+   "card": "lesson-unmeasured-mechanism-ships-disabled",
+   "stated": true,
+   "note": "Summary (council kept off)."
+  }
+ ],
+ "exclusions_wrong": [
+  {
+   "item": "guidance-no-default-strategy",
+   "reason_given": "stale: README.md says there is no default strategy, but awbp task now proposes one",
+   "why_wrong": "Not stale by the authority order the brief sets: release_0_6_4_delta (authoritative) still says the strategy is 'NOT default-off and NOT default-on: DECLARED' and 'a default would be a guess dressed as a policy'; README.md line 101 and CAPABILITIES.md ('declared at awbp task, no default') say the same. The code (awbp.py: chosen = args.strategy or proposal) does fall back to the proposal, so this is a source conflict (correctly filed as D-strategy-default), and the item should be accounted to tool-execution-strategy / finding-strategy-comparison-n1-no-winner with the issue, not excluded as stale."
+  },
+  {
+   "item": "guidance-protected-files-unknown-to-bare-arms",
+   "reason_given": "not guidance: an open limitation of the release 0.4.0 benchmark protocol; no source turns it into a rule",
+   "why_wrong": "It is still current (Setup/adaptive-modes.md 'What we still do not know') and records a real, costly failure: three trials invalidated because an arm was judged on a rule it was never given. That is a portable evaluation-validity lesson (give every compared arm the constraints it is judged on), the counterpart of rule-keep-checks-hidden-from-compared-arms; it belongs in that card's limits or a lesson card rather than an exclusion."
+  },
+  {
+   "item": "guidance-council-agreement-not-evidence",
+   "reason_given": "candidate-only: describes how the support council's invariants enter a suite; the council ships disabled",
+   "why_wrong": "Questionable rather than wrong: the provisional-invariant mechanism is candidate, but the principle 'agreement between strong models is not evidence' is stated in a stable Setup guide and matches the promoted 0.6.3 reviewed-unverified provenance; no card states multi-model agreement (deadend-model-review-not-certifying covers one reviewer's approval). Could be carded as a limit there."
+  }
+ ],
+ "summary": {
+  "cards_audited": 25,
+  "faithful_false": 3,
+  "faithful_false_ids": [
+   "definition-earned-green",
+   "definition-capability-activation",
+   "rule-model-switching-recommendation-only"
+  ],
+  "labels_ok_false": 5,
+  "labels_ok_false_ids": [
+   "definition-earned-green",
+   "definition-vacuity-gate",
+   "definition-necessity-probe",
+   "definition-adversary-verdicts",
+   "definition-capability-activation"
+  ],
+  "practical_false": 1,
+  "practical_false_ids": [
+   "rule-take-fixture-shape-from-producer"
+  ],
+  "tags_ok_false": 1,
+  "tags_ok_false_ids": [
+   "definition-profile-creative-design"
+  ],
+  "self_contained_false": 0,
+  "one_idea_false": 0,
+  "covers_honest_false": 0,
+  "duplicates": {
+   "definition-necessity-probe": "tool-awbp-probe"
+  },
+  "partial_overlaps": {
+   "definition-vacuity-gate": "tool-awbp-author-admit (limits copied), lesson-check-must-be-seen-red",
+   "definition-adversary-verdicts": "tool-awbp-adversary",
+   "definition-awbp-no-model-calls": "procedure-locate-awbp (limit)",
+   "rule-canary-call-before-paid-comparison": "lesson-easy-tasks-cannot-show-lift",
+   "rule-model-switching-recommendation-only": "procedure-model-decision-order (do[0])",
+   "rule-eg-model-mapping-changes-gated": "rule-research-promotion",
+   "rule-empty-check-suite-is-not-evidence": "tool-pre-submit-gate, rule-reexecution-not-reported-green"
+  },
+  "all_profiles_note": "All 8 profile cards match Models/profiles.json field for field; shared problem: the catalogue is expired today and the do bullet promises a 'current selector'.",
+  "accounting_sample": "25 of 75 items accounted to existing cards (seeded random sample): 24 stated, 1 not (guidance-clean-context-avoids-shared-assumptions); 2 stated only in part (definition-fact-ledger, definition-silent-defect-rate with a definitional difference between sources).",
+  "exclusions_checked": 31,
+  "exclusions_wrong": 2,
+  "exclusions_questionable": 1,
+  "exclusions_note": "The 19 Runtime/adaptive-modes.json items follow design section 3 (candidate, not carded by default); the Research-only capture_adversary, oracle_bootstrap, tiered-loop and council items are correctly candidate-only; definition-mcp-five-read-tools is genuinely stale (README now lists 12 eg_ tools).",
+  "check_run": "python awbp/knowledge.py check --no-coverage reports no problems on any batch-D card (4 problems elsewhere: concerns.json lead, tool-api-catalog and tool-mcp-server section hashes).",
+  "most_consequential": [
+   "definition-earned-green summary contradicts definition-vacuity-gate and overstates adversarial review as a universal guarantee.",
+   "Four awbp-output definitions are scoped earned-green-internal, so default portable retrieval hides them from the agents that read awbp verdicts in their own repos.",
+   "rule-model-switching-recommendation-only asserts Earned Green's router complies while release 0.6.4 wires model selectors into every pack; tension not filed as an issue.",
+   "definition-necessity-probe near-duplicates tool-awbp-probe."
+  ]
+ }
+}

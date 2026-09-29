@@ -1,0 +1,118 @@
+{
+  "id": "lesson-easy-tasks-cannot-show-lift",
+  "type": "lesson",
+  "title": "A task the unaided agent already passes cannot show a method's value",
+  "summary": "Run a cheap bare canary before comparing methods: in Earned Green, hermes-etl scored 100 in every arm and vextrum-dataflow-era-v1 reached 100 with a bare canary once its instrument was valid, so both could only be reported as saturated or untestable, never as a null.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.2. hermes-etl: every arm 100 (scores 0 to 100). vextrum-dataflow-era-v1: the first 13 owner-approved calls were unmeasured (every arm flat at 43, an instrument defect); the campaign ran 27 pre-registered calls in all across three instrument generations, and it ended when the valid instrument let a fresh bare-vanilla canary score 100, and the registered saturation brake stopped the campaign. Verdict UNTESTABLE-AS-HARD: difficulty, not instrument validity and not loop capability, is the scarce ingredient. An exploratory signal (loop 3/3 convention-complete vs configured 1/3) is on record as suggestive only. portal-insights-era-v1's difficulty canary scored 57, a gray zone the owner resolved by an explicit, recorded decision. On the client-document task (one trial per arm) the pre-registered prediction that the environment would win the claims axis by at least 15 points failed because every arm passed it, as its difficulty canary had warned."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "you are about to compare two methods, prompts or harnesses and must pick a task to compare them on",
+  "concerns": [
+    "evaluation-validity",
+    "cost-control"
+  ],
+  "phases": [
+    "plan",
+    "research"
+  ],
+  "do": [
+    "Spend one call on the plainest baseline first; if it reaches the ceiling, pick a harder task or stop.",
+    "Pre-register a saturation rule and a gray-zone rule (who decides when the canary is borderline) before the main runs.",
+    "Report a saturated comparison as untestable, not as evidence that the methods are equal."
+  ],
+  "check": [
+    {
+      "text": "A bare canary score below the ceiling is recorded before the main comparison.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Difficulty is necessary but not sufficient: the instrument must also be valid (lesson-instrument-pins-reference-quirks).",
+    "Canary thresholds are judgement calls; one gray-zone canary (57 of 100) needed an owner ruling.",
+    "On a client-document task (one trial per arm) the pre-registered 15-point claims-axis win failed because every arm passed, as the canary had warned."
+  ],
+  "claims": [
+    {
+      "text": "Easy tasks saturate.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "hard task (easy ones saturate: hermes-etl all-100)"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "vextrum-dataflow-era-v1 stopped by the saturation brake.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "Difficulty is the scarce ingredient.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "difficulty - not instrument validity and not loop capability - is the scarce ingredient"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "Gray-zone canary resolved by the owner.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded."
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "The exploratory signal is not a verdict.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "is on record as suggestive, not a verdict"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "Claims axis tied on the client-document task; prediction P-2 (a 15-point win) failed.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "*The claims axis tied.* Pre-registered prediction P-2 said the environment"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "Easy families added nothing.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "4. The loop's value is real, and it is bounded by difficulty",
+        "quote": "easy families every arm saturated and the environment added nothing"
+      },
+      "section_hash": "e3715783adb29b93"
+    }
+  ],
+  "related": [
+    "finding-forcing-loop-hard-families",
+    "lesson-single-trial-not-verdict",
+    "lesson-instrument-pins-reference-quirks"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "deadend-easy-tasks-saturate-hermes-etl",
+    "deadend-family2-untestable-as-hard",
+    "finding-difficulty-is-the-scarce-ingredient",
+    "mechanism-difficulty-canary-gate",
+    "deadend-easy-families-saturate",
+    "deadend-claims-axis-tied-p2-falsified"
+  ],
+  "tool": null
+}

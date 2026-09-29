@@ -36,6 +36,7 @@ import argparse
 import json
 import shutil
 import sys
+sys.dont_write_bytecode = True   # entry points write no __pycache__ into the checkout, with or without -B
 from pathlib import Path
 from typing import Any, Callable
 
@@ -49,7 +50,6 @@ import necessity_probe
 Responder = Callable[[str], str]
 
 WITNESS_ROOT = "witness/"
-WITNESS_TIMEOUT = 120
 
 
 class AdversaryError(RuntimeError):
@@ -111,7 +111,9 @@ def build_brief(task: str, suite: dict[str, Any], check_sources: dict[str, str],
         json.dumps({
             "files": {"src/module.py": "<full file content of your attacking implementation>"},
             "witness": {"witness/probe.py": "<program that prints observed behaviour>"},
-            "witness_command": ["python", "witness/probe.py"],
+            # python3: the harness runs it under its own interpreter where python3
+            # does not run (portable_command); a bare `python` is often absent on POSIX.
+            "witness_command": ["python3", "witness/probe.py"],
             "violated_requirement": "REQ-...",
             "explanation": "which requirement your implementation breaks, and what the checks failed to pin",
         }, indent=2),
@@ -212,8 +214,11 @@ def _copy(source: Path, destination: Path) -> Path:
     """
     if destination.exists():
         shutil.rmtree(destination)
+    tool_dirs = shutil.ignore_patterns(*harness_checks.EXCLUDED_DIRS)
+    # .env files never land in the scratch copy (it lives under .agentic); review
+    # places them for the runs only and removes them.
     shutil.copytree(source, destination,
-                    ignore=shutil.ignore_patterns(*harness_checks._EXCLUDED_DIRS))
+                    ignore=lambda d, names: set(tool_dirs(d, names)) | {n for n in names if harness_checks.is_secret_file(n)})
     return destination
 
 
@@ -225,7 +230,7 @@ def _run_witness(command: list[str], workspace: Path) -> tuple[int | None, str]:
     to do with the implementation under test. Making the project importable is
     the harness's job; the adversary's job is only to observe behaviour.
     """
-    code, out, err = harness_checks._run(command, workspace, extra_env={"PYTHONPATH": str(workspace)})
+    code, out, err = harness_checks.run(command, workspace, extra_env={"PYTHONPATH": str(workspace)})
     return code, (out or "") + (err or "")
 
 
@@ -239,7 +244,7 @@ def attackable(suite: dict[str, Any]) -> dict[str, Any]:
     into "checks held". Same lesson the necessity probe already learned.
     """
     checks = [check for check in suite.get("checks", [])
-              if check.get("kind") in necessity_probe._BEHAVIOURAL_KINDS]
+              if check.get("kind") in necessity_probe.BEHAVIOURAL_KINDS]
     return dict(suite, checks=checks)
 
 
@@ -265,8 +270,18 @@ def _install_checks(suite: dict[str, Any], source: Path, destination: Path) -> N
 def review(attack: dict[str, Any], suite: dict[str, Any], baseline_dir: Path,
            candidate_dir: Path, scratch: Path) -> dict[str, Any]:
     """Run the attack. The adversary wins only on demonstrated divergence."""
+    placed: list[Path] = []
+    try:
+        return _review(attack, suite, baseline_dir, candidate_dir, scratch, placed)
+    finally:
+        harness_checks.remove_placed(placed)
+
+
+def _review(attack: dict[str, Any], suite: dict[str, Any], baseline_dir: Path,
+            candidate_dir: Path, scratch: Path, placed: list[Path]) -> dict[str, Any]:
     suite = attackable(suite)
     attack_ws = _copy(baseline_dir, scratch / "adversary")
+    placed += harness_checks.place_secrets(candidate_dir, attack_ws)
     _install_checks(suite, candidate_dir, attack_ws)
     _materialize(attack["files"], attack_ws)
     _materialize(attack["witness"], attack_ws)
@@ -289,8 +304,9 @@ def review(attack: dict[str, Any], suite: dict[str, Any], baseline_dir: Path,
     # The suite is green on an implementation the adversary says is wrong. That
     # is still only a claim until the witness makes the difference observable.
     candidate_ws = _copy(candidate_dir, scratch / "candidate")
+    placed += harness_checks.place_secrets(candidate_dir, candidate_ws)
     _materialize(attack["witness"], candidate_ws)
-    command = harness_checks._portable_command(attack["witness_command"])
+    command = harness_checks.portable_command(attack["witness_command"])
 
     candidate_code, candidate_out = _run_witness(command, candidate_ws)
     repeat_code, repeat_out = _run_witness(command, candidate_ws)

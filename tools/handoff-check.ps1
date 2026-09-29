@@ -1,5 +1,8 @@
 [CmdletBinding()]
-param([Parameter(Mandatory=$true)][string]$HandoffPath, [int]$MaxAgeHours=168)
+param([Parameter(Mandatory=$true)][string]$HandoffPath, [int]$MaxAgeHours=168,
+    # Report an old in-progress handoff as a warning (exit 0), not an error (exit 2). preflight passes it: the
+    # record's age is its author's business and must not fail other people's clones.
+    [switch]$StaleIsWarning)
 $ErrorActionPreference="Stop"
 $h=Get-Content -Raw -Encoding UTF8 -LiteralPath $HandoffPath|ConvertFrom-Json
 $missing=@()
@@ -11,7 +14,9 @@ if($missing.Count){$errors+="missing fields: $($missing -join ', ')"}
 if(-not $h.next_action -or $h.next_action.Length -lt 5){$errors+="next_action is not actionable"}
 if($duplicateDecisions.Count){$errors+="duplicate decision IDs: $($duplicateDecisions -join ', ')"}
 if($age -gt $MaxAgeHours -and $h.status -in @('in_progress','blocked','awaiting_review')){$errors+="handoff is stale ($([math]::Round($age,1)) hours)"}
+$stale=($age -gt $MaxAgeHours -and $h.status -in @('in_progress','blocked','awaiting_review'));$warnings=@()
+if($StaleIsWarning -and $stale){$warnings=@($errors|Where-Object{$_ -like 'handoff is stale*'});$errors=@($errors|Where-Object{$_ -notlike 'handoff is stale*'})}
 if($h.status -eq 'complete' -and @($h.requirements|Where-Object{$_.status -notin @('verified','not_applicable','rejected')}).Count){$errors+="complete handoff contains incomplete requirements"}
-$result=[ordered]@{schema_version=1;valid=($errors.Count -eq 0);path=(Resolve-Path $HandoffPath).Path;age_hours=[math]::Round($age,2);errors=$errors;next_action=$h.next_action}
+$result=[ordered]@{schema_version=1;valid=($errors.Count -eq 0);path=(Resolve-Path $HandoffPath).Path;age_hours=[math]::Round($age,2);stale=$stale;errors=$errors;warnings=$warnings;next_action=$h.next_action}
 $result|ConvertTo-Json -Depth 6
 if($errors.Count){exit 2}

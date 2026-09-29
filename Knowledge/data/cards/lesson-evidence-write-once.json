@@ -1,0 +1,64 @@
+{
+  "id": "lesson-evidence-write-once",
+  "type": "lesson",
+  "title": "Before/after evidence must be write-once and tolerant of live counters",
+  "summary": "Store before/after evidence write-once: a background job overwrote a fingerprint file eight minutes after a comparison used it; and on a continuously ingesting table, compare counts with a tolerance and inspect changed rows, because ingestion moves the count whether or not the run wrote anything.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.4: instrument_hygiene's Fingerprint gives before/after read-only evidence with both lessons built in. BENCHMARKS.md lists the overwritten fingerprint among the 2026-07-21 instrument defects."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "you capture before/after evidence that a run changed (or did not change) a system",
+  "concerns": [
+    "broken-instrument",
+    "evidence-provenance"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Write evidence files once (a new file per capture, or refuse to overwrite) and record their hashes.",
+    "For live data, compare counts with a stated tolerance and inspect the rows that changed instead of testing equality."
+  ],
+  "check": [
+    {
+      "text": "Evidence files carry a timestamp and hash recorded before the comparison and are unchanged afterwards.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One incident plus a design rule; tolerance values are per system."
+  ],
+  "claims": [
+    {
+      "text": "Tolerance and write-once.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_4_delta",
+        "quote": "a continuously-ingesting counter needs a tolerance and an inspection rather than an equality test, and that evidence is WRITE-ONCE"
+      },
+      "section_hash": "cc98851016b67a59"
+    },
+    {
+      "text": "The overwritten fingerprint.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "A fingerprint file overwritten by a background job eight minutes **after** the"
+      },
+      "section_hash": "35442090ef817467"
+    }
+  ],
+  "related": [
+    "lesson-running-a-suite-is-not-a-read",
+    "tool-read-only-fingerprint"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-fingerprint-tolerance-and-write-once",
+    "lesson-fingerprint-overwritten-after-comparison"
+  ],
+  "tool": null
+}

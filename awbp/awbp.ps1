@@ -8,8 +8,8 @@
   places for them to disagree. This file only finds Python and forwards.
 
 .EXAMPLE
-  powershell -File <awbp>/awbp.ps1 init
-  powershell -File <awbp>/awbp.ps1 task "add pagination to the exposure export"
+  pwsh -File <awbp>/awbp.ps1 init              (or powershell -File ... on Windows)
+  pwsh -File <awbp>/awbp.ps1 task "add pagination to the exposure export"
 #>
 [CmdletBinding()]
 param(
@@ -19,13 +19,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-function Get-Python {
-    foreach ($name in @("python", "python3", "py")) {
-        $found = Get-Command $name -ErrorAction SilentlyContinue
-        if ($found) { return $found.Source }
-    }
-    throw "Python is required and was not found on PATH."
-}
+# The one Python resolver every launcher shares (python3, python, 'py -3'; 3.11+ checked).
+. (Join-Path (Split-Path -Parent $PSScriptRoot) "tools/_python.ps1")
+$python = Get-EGPython
 
-& (Get-Python) (Join-Path $PSScriptRoot "awbp.py") @Arguments
+& $python.Path @($python.Arguments) (Join-Path $PSScriptRoot "awbp.py") @Arguments
 exit $LASTEXITCODE

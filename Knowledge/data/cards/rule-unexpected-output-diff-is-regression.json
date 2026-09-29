@@ -1,0 +1,67 @@
+{
+  "id": "rule-unexpected-output-diff-is-regression",
+  "type": "rule",
+  "title": "Treat an unexpected output difference as a regression",
+  "summary": "In a differential check every output difference must be covered by the declared expected changes; an unexpected one is a silent regression: restore the behaviour or, if the task truly requires it, tell the owner, never widen the expectations yourself.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Differential check kind in the verification-loop module of the stable Core (release 0.6.8)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "comparing output before and after a change against declared expected changes (a differential run of the pre-change baseline and the change on the same inputs)",
+  "concerns": [
+    "regression-risk",
+    "gaming-the-grader"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Declare the expected output changes before comparing, then run the pre-change baseline and the changed code on the same inputs and diff the outputs.",
+    "Restore the behaviour behind every difference the declared changes do not cover.",
+    "If an uncovered difference is genuinely required by the task, say so to the owner instead of widening the declared expected changes yourself."
+  ],
+  "check": [
+    {
+      "text": "Every output difference outside the declared expected changes was restored or reported to the owner, and the declared changes were not widened by the worker.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The source states this for Earned Green's differential check, which runs the same command on the pre-change baseline and on the workspace.",
+    "Whether updating a snapshot or golden file for a required change counts as weakening a test is an open question for the owner (issue A-weakening-undefined)."
+  ],
+  "claims": [
+    {
+      "text": "Differential check.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "every output difference must be covered by the declared expected changes."
+      },
+      "section_hash": "fcffe8310114977a"
+    },
+    {
+      "text": "Unexpected diff inside the differential check.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "An unexpected diff is a silent regression: restore the behavior or, if the change is genuinely required by the task, say so to the owner — never widen the expectations yourself."
+      },
+      "section_hash": "fcffe8310114977a"
+    }
+  ],
+  "related": [
+    "rule-never-weaken-checks",
+    "finding-regression-guards-envelope",
+    "tool-oracle-cli-guards"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-unexpected-diff-restore-or-tell-owner",
+    "definition-differential-check"
+  ],
+  "tool": null
+}

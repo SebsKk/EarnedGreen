@@ -25,6 +25,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import facts_store          # noqa: E402
+import os
+
+# awbp task writes a freeze anchor outside the workspace; tests keep it in a private temp folder,
+# never the real home (AWBP_ANCHOR_DIR is inherited by every subprocess).
+os.environ.setdefault("AWBP_ANCHOR_DIR", tempfile.mkdtemp(prefix="awbp-test-anchors-"))
 
 PASS, FAIL = [], []
 T0, T1, T2 = "2026-07-22T10:00:00+00:00", "2026-07-22T11:00:00+00:00", "2026-07-23T09:00:00+00:00"

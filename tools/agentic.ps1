@@ -4,7 +4,7 @@ param(
     [string]$TargetRepo = (Get-Location).Path,
     [string]$Task,
     [string]$Objective,
-    [ValidateSet("anthropic-claude-code", "openai-codex")][string]$Provider,
+    [string]$Provider,   # validated by awbp/resolve_capability_profile.py against Models/providers.json
     [string]$Profile,
     [string]$ExplicitSelector,
     [string]$Candidate,
@@ -40,7 +40,7 @@ switch ($Command) {
     "preflight" { & $script -Mode $Mode -TargetRepo $TargetRepo -Json:$Json }
     "init" { & $script -TargetRepo $TargetRepo -Global:$Global }
     "doctor" { & $script -TargetRepo $TargetRepo -Json:$Json }
-    "objective-check" { & $script -ObjectivePath $(if ($Objective) { $Objective } else { "Objectives/active/OBJ-20260712-agentic-work-best-practices.json" }) -Json:$Json }
+    "objective-check" { if ($Objective) { & $script -ObjectivePath $Objective -Json:$Json } else { & $script -Json:$Json } }
     "route" { if (-not $Task) { throw "-Task is required for route" }; & $script -Task $Task -Repo $TargetRepo }
     "model-recommend" { if (-not $Provider -or -not $Profile) { throw "-Provider and -Profile are required for model-recommend" }; & $script -Provider $Provider -Profile $Profile -ExplicitSelector $ExplicitSelector }
     "eval" { & $script }

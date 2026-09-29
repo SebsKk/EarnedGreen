@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "id": "B3b",
+  "date": "2026-09-28",
+  "decision": "Extend the 0.7.0 Stable candidate: clarifications (g) check kinds, (h) one verdict token, (i) design references per owner decision #17 (blanket ruling A); delta item (8) recording the owner decisions that landed in code; headline reworded to 'no new Stable mechanism'; new blocking evals; full re-verification and dry run",
+  "status": "candidate extended and evaluated; awaiting owner -Approve",
+  "candidate_id": "2026-09-28-stable-0-7-0",
+  "candidate_path": "Research/candidate-packages/2026-09-28-stable-0-7-0",
+  "release": "0.7.0",
+  "git_used": false,
+  "promote_candidate_approve_run": false,
+  "live_files_edited": false,
+  "files_edited_outside_package": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/owner-decisions/B3b-candidate-extension.json (this file)"],
+  "additions": {
+    "(g) check kinds": {
+      "payload_file": "Core/knowledge-modules/verification-loop.md",
+      "change": "two bullets after **finding**: e2e (start, ready_url, command, always torn down; the command must run without a model) and derived (mechanically derived predicates, such as the self-describing pins oracle_cli writes, sha-pinned through the check's files list, with zero authoring calls)",
+      "wording_made_exact": [
+        "'the command runs without a model' -> 'must run without a model': _check_e2e's docstring states a requirement the harness cannot enforce",
+        "'the self-describing pins oracle_cli writes' -> 'such as the self-describing pins ...': _check_derived also takes pins plus a corpus",
+        "'sha-pinned' -> 'sha-pinned through the check's files list': _verify_check_files, run before every kind in run_suite"
+      ],
+      "code_read": ["awbp/harness_checks.py run_suite (lines ~940-965), _check_e2e, _check_derived, _verify_check_files", "awbp/oracle_cli.py docstring and cmd_derive/cmd_guards"],
+      "eval": "EV-CHECK-KINDS"
+    },
+    "(h) one verdict token": {
+      "payload_files": ["Core/runtime.md (rule 10: NOT APPLICABLE -> NOT_APPLICABLE, as a separate anchored edit after B3's RULE10_NEW, which is unchanged)", "Core/knowledge-modules/verification-evidence.md (one sentence after the verdict line)"],
+      "sentence": "In a ledger file the same verdict is the status value `not_applicable`, and it requires a reason: `tools/objective-check.ps1` rejects an objective requirement with that status and empty `notes`, and the pre-submit gate (`awbp/pre_submit_gate.py`) rejects a requirement's evidence row with that status and an empty `reason`.",
+      "code_read": ["tools/objective-check.ps1 line 42 (reason field: notes)", "awbp/pre_submit_gate.py line 305 (evidence row field: reason)"],
+      "not_changed": "objective-integrity.md keeps `not_applicable` (the ledger value)",
+      "eval": "EV-VERDICT-TOKEN"
+    },
+    "(i) design references (#17)": {
+      "payload_file": "Core/policies/workstream-logging.md",
+      "change": "artifacts line drops 'design references' and says they are linked from the log where they inform a decision, not copied into it; the later sentence keeps 'they belong with the tool or component that consumes them' and adds that the log links to them where they inform a decision",
+      "note": "the live file is LF throughout (every other target is CRLF); build_payload.py now records each file's own line endings and the payload keeps LF",
+      "eval": "EV-DESIGN-REFERENCES"
+    },
+    "(8) owner decisions that landed in code": {
+      "payload_file": "Runtime/stable/manifest.json (release_0_7_0_delta)",
+      "sub_items": {
+        "8.1 router signals": "awbp/tests/test_owner_router_signals.py; README entry RELEASE 0.6.9 PROMOTED",
+        "8.2 repo tests only against a baseline": "awbp/tests/test_owner_repo_tests_baseline.py; W2a-repo-tests-baseline.json",
+        "8.3 second freeze anchor": "awbp/tests/test_owner_external_anchor.py; W2b-external-anchor.json",
+        "8.4 #42 strategy proposal is advice": "test_owner_strategy_archive.py, test_fix_batch2_followups.py; B1, F5 items 10-11",
+        "8.5 one task per working copy": "test_owner_strategy_archive.py, test_fix_batch2_followups.py, test_fix_claim_pid_reuse.py; B1, F5 items 8, 9, 12, 14",
+        "8.6 #41 model selection is advice": "test_owner_model_advice.py, test_fix_batch2_followups.py; B2, F5 items 6, 13",
+        "8.7 init, next steps, probe verdict": "test_fix_batch2_followups.py; F5 items 1-3"
+      },
+      "no_claim": "each item states no correctness claim; red-before runs are as the logs record them and were not re-run here",
+      "headline": "OWNER DECISIONS OF 2026-09-28 AND NINE CLARIFICATIONS; NO NEW STABLE MECHANISM AND NO NEW CORRECTNESS MEASUREMENT; code changes listed in (8), not carried by the payload",
+      "eval": "EV-DELTA-FACTS (extended)"
+    }
+  },
+  "release_evals_changes": {
+    "EV-PAYLOAD-FILES": "file count from build_payload.TARGETS (13); each file's own line endings (12 CRLF, 1 LF); promotion manifest lists exactly the payload files",
+    "EV-DELTA-FACTS": "item (8): every test named exists and passes on the payload copy, every log named exists with a red-before run, README entry and F5 items cited exist, code facts stated; (g)-(i) old text and code facts; VERIFIED and AFTER PROMOTION numbers equal the battery and the finished run (finalize_delta_numbers)",
+    "new_blocking": ["EV-CHECK-KINDS", "EV-VERDICT-TOKEN", "EV-DESIGN-REFERENCES"],
+    "seen_failing_first": "promotion/new_case_mutations.py: 25 of 25 as expected (4 controls PASS; 12 wrong payloads and 9 wrong deltas FAIL for the named reason); evidence/new-case-mutations.json. The VERIFIED-numbers check also failed on the first run, whose delta still held B3's numbers (2,188 checks, 47 cards, 31 quotes)"
+  },
+  "payload": {
+    "files": 13,
+    "changed_since_B3": ["Runtime/stable/manifest.json", "Core/runtime.md", "Core/knowledge-modules/verification-loop.md"],
+    "new": ["Core/knowledge-modules/verification-evidence.md", "Core/policies/workstream-logging.md"],
+    "hashes": "Research/candidate-packages/2026-09-28-stable-0-7-0/promotion/manifest.json (built by build_manifest.py)",
+    "Runtime/stable/manifest.json after_sha256": "E66B6D89ACEC9EB757ABC4EABBDBD3E9D0C80E42635BB03F4062B3EE06F6A8FA",
+    "stable_manifest_before_sha256": "6B800D39E15A25988CD7BDB223B5452287D7B7D826DE1771568D8DE062EFFFF3"
+  },
+  "verification": {
+    "method": "two scratch copies of the whole repository without .git (second copied from the first), payload applied to one with apply_payload.py; run_verify.py on both (sandboxed home, TEMP, AWBP_ANCHOR_DIR); release_evals.py with B3_SCRATCH; v1 at 13:20:34 (numbers discovery), v2 at 2026-09-28T13:29:12+02:00 (final)",
+    "blocking": {"base_B3": "16 passed, 0 failed", "now": "19 passed, 0 failed"},
+    "awbp_suites": {"base_copy": "41/41 green, 2,358 checks, 0 failed", "payload_copy": "41/41 green, 2,358 checks, 0 failed", "identical_per_suite": true},
+    "evals_both_copies": "run-evals 12/12, run-model-routing 10/10, test-runtime-controls 5/5, test-security-hooks 25/25, check-platform-portability 41/41",
+    "doctor": "same status on both except knowledge-layer; stable-manifest PASS release=0.7.0 on payload; global-claude/global-codex FAIL on both (sandboxed home)",
+    "routing": "344/344 adaptive decisions identical (86 tasks x 4)",
+    "mcp": "34 eg_ tools; 5 v1 names -> -32602",
+    "knowledge_check": {"base_problems_from_concurrent_work": 164, "new_on_payload": 111, "cards_to_resync": 51, "claims_to_reack": 77, "claims_quote_gone": 33, "quote_gone_in_AGENTS_or_bootstraps": 25, "uncovered": ["FAIL uncovered: Runtime/stable/manifest.json > release_0_7_0_delta"], "list": "Research/candidate-packages/2026-09-28-stable-0-7-0/evidence/knowledge-stale-cards.json"}
+  },
+  "dry_run": {
+    "command": "tools\\promote-candidate.ps1 -Candidate 2026-09-28-stable-0-7-0 (no -Approve)",
+    "exit_code": 3,
+    "result": "preview clean: 13 files validated, before hashes equal live, payload hashes match, eval gate 19/0; release gate runs only at -Approve",
+    "output": "Research/candidate-packages/2026-09-28-stable-0-7-0/evidence/promote-dry-run.txt"
+  },
+  "package_files_updated": ["promotion/build_payload.py", "promotion/release_0_7_0_delta.txt", "promotion/release_evals.py", "promotion/new_case_mutations.py (new)", "promotion/payload/ (13 files)", "promotion/manifest.json", "evidence/ (promotion-evals.json, new-case-mutations.json, knowledge-stale-cards.json, routing-identity.json, mcp-names.json, battery/, promote-dry-run.txt)", "report.md", "report.pdf (regenerated with .automation/md_to_pdf.py and headless Chrome; pages rasterised and checked)", "run-manifest.json", "claims.json (stable-070-10 to 13)", "rejected-claims.json (rej-08 marked superseded; rej-09, rej-10)", "eval-plan.json", "proposed-changes.md"],
+  "not_done": [
+    "no -Approve (owner step)",
+    "red-before runs of the item (8) tests were not re-run; the delta cites the logs for them",
+    "Setup/quickstart.md still writes NOT APPLICABLE (documentation outside Stable, another worker's files); listed as a follow-up"
+  ],
+  "follow_ups_for_lead": [
+    "independent review of the extension before the owner decides",
+    "after promotion: re-read/ack the 51 cards, rewrite 33 claims, cover release_0_7_0_delta, python -B awbp/knowledge.py build",
+    "after promotion: Setup/quickstart.md NOT APPLICABLE -> NOT_APPLICABLE",
+    "if the live Core targets or the stable manifest change before -Approve, rebuild (build_payload.py, build_manifest.py) and re-verify"
+  ]
+}

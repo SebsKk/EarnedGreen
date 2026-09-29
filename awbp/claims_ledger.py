@@ -25,7 +25,13 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True   # run as a script, it writes no __pycache__ into the checkout
+from eg_paths import find_root  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
+DEFAULT_MAP = "Research/claims/claims-rules-map.json"
+FINDINGS_INDEX = "Research/knowledge-base/findings-index.json"
 VALID_SUPPORT = {"supported", "partial", "unsupported"}
 VALID_CONFIDENCE = {"high", "medium", "low"}
 REQUIRED_CLAIM_FIELDS = ("id", "kind", "statement", "source_url", "confidence", "recheck_at", "origin")
@@ -33,10 +39,8 @@ REQUIRED_RULE_FIELDS = ("id", "artifact", "rule", "justified_by", "support")
 
 
 def repo_root() -> Path:
-    for parent in (HERE, *HERE.parents):
-        if (parent / "Runtime/stable/manifest.json").exists():
-            return parent
-    raise RuntimeError("AgenticWorkBestPractices root not found")
+    """The Earned Green checkout (eg_paths.find_root). Kept by name: mcp_capabilities calls it."""
+    return find_root(HERE)
 
 
 def load_json(path: Path) -> Any:
@@ -70,33 +74,30 @@ def validate(map_path: Path, today: date | None = None) -> dict[str, Any]:
     if not rules:
         errors.append("map has no rules")
 
-    # Findings index and candidate claim ledger for cross-checks. Promoted
-    # layout (awbp/): the local copy wins when present, otherwise the
-    # stable knowledge-base index is authoritative.
-    index_path = HERE / "findings-index.json"
-    if not index_path.exists():
-        index_path = repo / "Research/knowledge-base/findings-index.json"
+    # Findings index and candidate claim ledger for cross-checks. The promoted
+    # knowledge-base index is the only one read (a copy under awbp/ no longer wins).
+    index_path = repo / FINDINGS_INDEX
     finding_ids: set[str] = set()
     if index_path.exists():
         finding_ids = {row["id"] for row in load_json(index_path).get("findings", [])}
     else:
         errors.append(f"findings index not found: {index_path}")
-    # The candidate-claim ledger travels with the research package. The map may
-    # pin it explicitly (candidate_claims_ledger, repo-relative); otherwise the
-    # candidate-local sibling is used. A missing ledger is a WARN outside a
-    # candidate package: the promoted validator must stay runnable from Stable.
+    # The candidate-claim ledger travels with the research package; the map pins
+    # it (candidate_claims_ledger, repo-relative). A map that pins none gets a
+    # WARN and no cross-check: there is no implicit sibling claims.json any more
+    # (that was the old candidate-package layout, where this file sat in one).
     declared_ledger = data.get("candidate_claims_ledger")
-    candidate_claims_path = (repo / declared_ledger) if declared_ledger else (HERE.parent / "claims.json")
+    candidate_claims_path = (repo / declared_ledger) if declared_ledger else None
     candidate_claim_ids: set[str] = set()
     candidate_expiry: dict[str, str] = {}
-    if candidate_claims_path.exists():
+    if candidate_claims_path is not None and candidate_claims_path.exists():
         for row in load_json(candidate_claims_path):
             candidate_claim_ids.add(row["id"])
             candidate_expiry[row["id"]] = row.get("expires_at", "")
     elif declared_ledger:
         errors.append(f"declared candidate claim ledger not found: {candidate_claims_path}")
     else:
-        warnings.append(f"candidate claim ledger not found (kind=candidate-claim cross-check skipped): {candidate_claims_path}")
+        warnings.append("the map declares no candidate_claims_ledger (kind=candidate-claim cross-check skipped)")
 
     claim_ids: set[str] = set()
     expired_claims: list[str] = []
@@ -193,10 +194,7 @@ def main() -> None:
     except (AttributeError, ValueError):
         pass
     parser = argparse.ArgumentParser()
-    default_map = HERE / "claims-rules-map.json"
-    if not default_map.exists():
-        default_map = repo_root() / "Research/claims/claims-rules-map.json"
-    parser.add_argument("--map", type=Path, default=default_map)
+    parser.add_argument("--map", type=Path, default=repo_root() / DEFAULT_MAP)
     parser.add_argument("--as-of", help="override today's date (YYYY-MM-DD) for expiry checks")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()

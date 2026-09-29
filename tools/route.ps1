@@ -8,7 +8,8 @@ param(
     [switch]$NoWrite,
     [switch]$Adaptive,
     [string]$TaskFile,
-    [ValidateSet('vanilla','mode-1-lean','mode-2-routed','mode-3-assured','full')][string]$ForceMode
+    # Must match awbp/adaptive_router.py MODE_RANK (prepare_or_route.py --force-mode choices).
+    [ValidateSet('lite','standard','critical')][string]$ForceMode
 )
 
 $ErrorActionPreference = "Stop"
@@ -16,29 +17,22 @@ $sourceRoot = Split-Path -Parent $PSScriptRoot
 
 # ---------------------------------------------------------------------------
 # Adaptive path (additive, promoted from candidate 2026-07-14-adaptive-agent-
-# modes-v2). The classic keyword router below is untouched and remains the
-# default; -Adaptive shells to awbp/prepare_or_route.py and returns
+# modes-v2). The classic keyword router below remains this script's default
+# (awbp task uses the adaptive one); -Adaptive shells to awbp/prepare_or_route.py and returns
 # its JSON. The mode ladder is a COST ladder plus governance controls (human
 # gate on critical consequence, durable checkpoints, spec-freeze); it is NOT a
 # correctness-lift claim - see Setup/adaptive-modes.md.
 # ---------------------------------------------------------------------------
 if ($Adaptive) {
     if (-not $Task -and -not $TaskFile) { throw "-Adaptive requires -Task or -TaskFile." }
-    $python = Get-Command python -ErrorAction SilentlyContinue
-    $prefix = @()
-    if ($python) {
-        $pythonExe = $python.Source
-    } else {
-        $py = Get-Command py -ErrorAction SilentlyContinue
-        if (-not $py) { throw "The adaptive path needs a Python 3 interpreter ('python' or the Windows 'py' launcher) on PATH; none was found. Install Python 3.11+ or use the classic path (omit -Adaptive)." }
-        $pythonExe = $py.Source
-        $prefix = @('-3')
-    }
+    . (Join-Path $PSScriptRoot '_python.ps1')
+    try { $python = Get-EGPython } catch { throw "The adaptive path needs Python: $($_.Exception.Message) Or use the classic path (omit -Adaptive)." }
     $repoPath = (Resolve-Path -LiteralPath $Repo).Path
     $pyArgs = @((Join-Path $sourceRoot 'awbp/prepare_or_route.py'), '--workspace', $repoPath)
     if ($TaskFile) { $pyArgs += @('--task-file', $TaskFile) } else { $pyArgs += @('--task', $Task) }
     foreach ($path in $ChangedPath) { $pyArgs += @('--changed-path', $path) }
-    if ($ForceMode) { $pyArgs += @('--force-mode', $ForceMode) }
+    # ValidateSet ignores case (-ForceMode Lite passes it); prepare_or_route.py's --force-mode choices are lower case.
+    if ($ForceMode) { $pyArgs += @('--force-mode', $ForceMode.ToLowerInvariant()) }
     if ($NoWrite) {
         $pyArgs += '--route-only'
     } else {
@@ -47,7 +41,7 @@ if ($Adaptive) {
         if (-not ($output -eq (Join-Path $repoPath '.agentic') -or $output.StartsWith($repoPath + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase))) { throw 'Adaptive context output must remain inside the target repository.' }
         $pyArgs += @('--output-dir', $output)
     }
-    & $pythonExe @prefix @pyArgs
+    & $python.Path @($python.Arguments) @pyArgs
     exit $LASTEXITCODE
 }
 
@@ -56,6 +50,19 @@ if ($ForceMode) { throw "-ForceMode is only valid with -Adaptive." }
 if (-not $CatalogPath) { $CatalogPath = Join-Path $sourceRoot "Router/catalog/modules.json" }
 $catalog = Get-Content -Raw -Encoding UTF8 -LiteralPath $CatalogPath | ConvertFrom-Json
 $text = $Task.ToLowerInvariant()
+
+# The task-risk phrase lists are read from awbp/risk-signals.json (contract C2 of the 2026-09-28 org-readiness
+# round), the one file both routers and the execution strategy read; this router uses the vocabularies named
+# below. A missing file or vocabulary stops routing with an error instead of routing every task as riskless.
+$signalsPath = Join-Path $sourceRoot "awbp/risk-signals.json"
+if (-not (Test-Path -LiteralPath $signalsPath)) { throw "Routing vocabularies not found: $signalsPath (awbp/risk-signals.json)." }
+$vocabularies = (Get-Content -Raw -Encoding UTF8 -LiteralPath $signalsPath | ConvertFrom-Json).vocabularies
+function Get-Vocabulary([string]$Name) {
+    $property = if ($vocabularies) { $vocabularies.PSObject.Properties[$Name] } else { $null }
+    $phrases = if ($property) { @($property.Value | ForEach-Object { [string]$_ } | Where-Object { $_ }) } else { @() }
+    if ($phrases.Count -eq 0) { throw "Routing vocabulary '$Name' is missing or empty in $signalsPath." }
+    return ,$phrases
+}
 
 function Test-Term([string]$value, [string]$term) {
     $lower = $term.ToLowerInvariant()
@@ -77,26 +84,27 @@ function Test-Any([string]$value, [string[]]$needles) {
     return $false
 }
 
-$taskType = if (Test-Any $text @("bug", "fix", "error", "regression")) { "bugfix" }
-    elseif (Test-Any $text @("refactor", "rename", "restructure")) { "refactor" }
-    elseif (Test-Any $text @("research", "investigate", "compare")) { "research" }
-    elseif (Test-Any $text @("review", "audit")) { "review" }
-    elseif (Test-Any $text @("migrate", "migration")) { "migration" }
+$taskType = if (Test-Any $text (Get-Vocabulary "classic.task-type.bugfix")) { "bugfix" }
+    elseif (Test-Any $text (Get-Vocabulary "classic.task-type.refactor")) { "refactor" }
+    elseif (Test-Any $text (Get-Vocabulary "classic.task-type.research")) { "research" }
+    elseif (Test-Any $text (Get-Vocabulary "classic.task-type.review")) { "review" }
+    elseif (Test-Any $text (Get-Vocabulary "classic.task-type.migration")) { "migration" }
     else { "feature-or-change" }
 
 $riskFactors = New-Object System.Collections.Generic.List[string]
 $riskMap = [ordered]@{
-    "security" = @("auth", "authentication", "authorization", "login", "password", "permission", "secret", "credential", "api token", "access token", "auth token", "prompt injection")
-    "payments" = @("payment", "stripe", "billing", "webhook")
-    "production" = @("production", "deploy", "release", "outward-facing")
-    "data-loss" = @("delete data", "drop table", "destructive", "migration", "backfill")
-    "external-side-effects" = @("send", "publish", "network")
+    # 'security' is one vocabulary shared with awbp/adaptive_router.py; the others are this router's own.
+    "security" = Get-Vocabulary "security"
+    "payments" = Get-Vocabulary "classic.payments"
+    "production" = Get-Vocabulary "classic.production"
+    "data-loss" = Get-Vocabulary "classic.data-loss"
+    "external-side-effects" = Get-Vocabulary "classic.external-side-effects"
 }
 foreach ($entry in $riskMap.GetEnumerator()) { if (Test-Any $text $entry.Value) { $riskFactors.Add($entry.Key) } }
 $risk = if ($riskFactors -contains "security" -or $riskFactors -contains "payments" -or $riskFactors -contains "data-loss") { "high" }
     elseif ($riskFactors.Count -gt 0) { "medium" } else { "low" }
 
-$mechanicalLowRisk = $risk -eq "low" -and (Test-Any $text @("mechanical", "private local", "deterministic checks", "format", "typo"))
+$mechanicalLowRisk = $risk -eq "low" -and (Test-Any $text (Get-Vocabulary "classic.mechanical-low-risk"))
 $modelProfile = if ($mechanicalLowRisk) { "fast-low-risk" }
     elseif ($taskType -eq "research") { "research-synthesizer" }
     elseif ($taskType -eq "review" -and $risk -eq "high") { "adversarial-review" }
@@ -129,22 +137,51 @@ foreach ($module in $catalog.modules) {
     }
 }
 
-$sorted = @($scored | Sort-Object @{Expression={-$_.score}}, @{Expression={-$_.module.priority}}, @{Expression={$_.module.id}})
+$rankOrder = @(@{Expression={-$_.score}}, @{Expression={-$_.module.priority}}, @{Expression={$_.module.id}})
+$sorted = @($scored | Sort-Object $rankOrder)
 $maxModules = $catalog.context_budget.max_modules
 $hardLimit = $catalog.context_budget.hard_limit_characters
+function Get-ModuleSize($module) {
+    $modulePath = Join-Path $sourceRoot $module.path
+    if (Test-Path -LiteralPath $modulePath) { return (Get-Item -LiteralPath $modulePath).Length }
+    return 0
+}
 $selected = @()
 $totalCharacters = 0
 foreach ($item in $sorted) {
     if ($selected.Count -ge $maxModules) { break }
     $isAlways = [bool]$item.module.always
-    $moduleSize = 0
-    $modulePath = Join-Path $sourceRoot $item.module.path
-    if (Test-Path -LiteralPath $modulePath) { $moduleSize = (Get-Item -LiteralPath $modulePath).Length }
+    $moduleSize = Get-ModuleSize $item.module
     if (-not $isAlways -and $hardLimit -and (($totalCharacters + $moduleSize) -gt $hardLimit)) { break }
     $totalCharacters += $moduleSize
     $selected += $item
 }
 $selected = @($selected)
+
+# Reserved security slot (owner decision 2026-09-28; same rule as awbp/adaptive_router.py).
+# The security signal is this router's own: security-boundaries scored above zero, i.e. one of
+# its catalog keywords or path patterns, or the security/payments/data-loss risk-factor recall
+# above. With a signal, security-boundaries is always selected: while the module budget or the
+# character hard limit is full, the lowest-ranked non-always module is displaced. With no signal,
+# nothing below runs and the selection is unchanged.
+$securityItem = @($scored | Where-Object { $_.module.id -eq "security-boundaries" }) | Select-Object -First 1
+if ($securityItem -and -not @($selected | Where-Object { $_.module.id -eq "security-boundaries" }).Count) {
+    $securitySize = Get-ModuleSize $securityItem.module
+    $displaced = @()
+    while (($selected.Count -ge $maxModules) -or ($hardLimit -and (($totalCharacters + $securitySize) -gt $hardLimit))) {
+        $displaceable = @($selected | Where-Object { -not $_.module.always })
+        if ($displaceable.Count -eq 0) { break }
+        $victim = $displaceable[-1]   # $selected keeps the rank order, so the last one ranks lowest
+        $selected = @($selected | Where-Object { $_.module.id -ne $victim.module.id })
+        $totalCharacters -= (Get-ModuleSize $victim.module)
+        $displaced += $victim.module.id
+    }
+    $note = "reserved security slot (security signal)"
+    if ($displaced.Count -gt 0) { $note += "; displaced " + ($displaced -join ", ") }
+    $securityItem.reasons = @($securityItem.reasons) + @($note)
+    $totalCharacters += $securitySize
+    $selected = @(@($selected) + @($securityItem) | Sort-Object $rankOrder)
+}
 $rejected = @($catalog.modules | Where-Object { $_.id -notin @($selected.module.id) } | ForEach-Object { $_.id })
 
 # Confidence derives from match strength, not module count.
@@ -181,7 +218,9 @@ $pack = [ordered]@{
 
 $json = $pack | ConvertTo-Json -Depth 10
 if (-not $NoWrite) {
-    if (-not $OutputPath) { $OutputPath = Join-Path $sourceRoot "Runtime/session/context-pack.json" }
+    # Default: the target repository's own .agentic/ folder, as the adaptive path does, never the shared
+    # Earned Green checkout (a pack holds the task text and local paths).
+    if (-not $OutputPath) { $OutputPath = Join-Path (Resolve-Path -LiteralPath $Repo).Path ".agentic/context-pack.json" }
     $parent = Split-Path -Parent $OutputPath
     if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
     Set-Content -LiteralPath $OutputPath -Value $json -Encoding UTF8

@@ -1,0 +1,84 @@
+{
+  "id": "lesson-yardstick-can-be-wrong",
+  "type": "lesson",
+  "title": "When a tool and its yardstick disagree, check the yardstick too",
+  "summary": "A reference count used to check a tool can itself be wrong: while verifying Earned Green's test discovery, three times in one day the yardstick was the broken thing and the tool was right, and trusting the yardstick would have introduced the defect it was meant to catch.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.7: on Earned Green itself a naive git grep said 9 test files where 11 exist and was wrong twice (it missed a file in tests/ and wrongly excluded test_fixture_admission.py by filename). Release 0.6.6: guessing versions gave 49 and then 651 against an 89-file count that turned out to be a bad yardstick; the real answer was 651. The rebuilt discovery was cross-checked against git on four structurally different repositories, with an exact match against an independent count on the largest (668 test files in a 4,925-commit JS monorepo); the counts of 11 (this repository), 4 (a React app) and 156 (an Airflow repository) were cross-checked, not independently matched."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "you check a tool's output against a reference count, expected list or golden file",
+  "concerns": [
+    "broken-instrument",
+    "evaluation-validity"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "When a tool's count disagrees with a reference, list the items each side included and reconcile them one by one before changing the tool.",
+    "Derive the reference by a mechanism the tool does not use (for example a hand-reconciled list, or the files the project's own test runner lists), and record how the reference was produced; Earned Green's test discovery itself asks git ls-files first, so a git-based count is not independent of it."
+  ],
+  "check": [
+    {
+      "text": "Every discrepancy between tool and reference is resolved item by item, and the side that was wrong is recorded.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Incidents in one tool's development; no rate is claimed."
+  ],
+  "claims": [
+    {
+      "text": "The yardstick was broken three times.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_7_delta",
+        "quote": "Three times today the yardstick was the broken thing and the tool was right; trusting the yardstick would have introduced the defect it was meant to catch."
+      },
+      "section_hash": "614de561d15cc19e"
+    },
+    {
+      "text": "A naive git grep was wrong twice.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_7_delta",
+        "quote": "this repo (11, where a naive git grep said 9 and was WRONG twice - it missed a file living in tests/ and wrongly excluded test_fixture_admission.py by filename)"
+      },
+      "section_hash": "614de561d15cc19e"
+    },
+    {
+      "text": "An 89-file yardstick was bad.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_6_delta",
+        "quote": "before the real answer turned out to be 651 and the 89 turned out to be a bad yardstick of mine"
+      },
+      "section_hash": "8e2ba383d13ff7f3"
+    },
+    {
+      "text": "Exact match on the largest repository.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_7_delta",
+        "quote": "a 4,925-commit JS monorepo with playwright (668, exact match against an independent count, zero difference in either direction)"
+      },
+      "section_hash": "614de561d15cc19e"
+    }
+  ],
+  "related": [
+    "lesson-instrument-wrong-more-than-work",
+    "lesson-silent-under-counting",
+    "tool-oracle-plan-test-discovery"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-yardstick-was-broken-three-times",
+    "lesson-bad-yardstick-of-mine",
+    "finding-test-discovery-verified-four-repos"
+  ],
+  "tool": null
+}

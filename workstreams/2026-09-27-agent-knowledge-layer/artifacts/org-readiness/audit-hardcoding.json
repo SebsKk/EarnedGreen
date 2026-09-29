@@ -1,0 +1,309 @@
+{
+  "audited": "C:/Users/kaczm/Desktop/GithubRepos/EarnedGreen (read-only; copy used for runs)",
+  "audited_at": "2026-09-28",
+  "findings": [
+    {
+      "severity": "high",
+      "verdict": "DEFECT",
+      "file": "Evals/test-windows-platform.ps1",
+      "line": 11,
+      "what": "Case 'onedrive-detection' passes only when the clone path contains 'OneDrive' ($root -match 'OneDrive').",
+      "why_it_breaks": "Any clone outside OneDrive fails the case, so the windows-platform suite and tools/release-gate.ps1 (which runs it) fail. The owner's own current clone (Desktop/GithubRepos) fails it too: Evals/reports/2026-09-28-104232-windows-platform.json shows onedrive-detection passed=false. setup.ps1 runs the release gate unless -SkipSelfTest, so setup reports core_ready=false.",
+      "suggested_fix": "Record OneDrive placement as an informational field (passed=$true; under_onedrive=...) the same way long-path and WSL availability are recorded."
+    },
+    {
+      "severity": "high",
+      "verdict": "DEFECT",
+      "file": "Setup/bootstrap/setup.ps1",
+      "line": 5,
+      "what": "Setup hard-codes the WSL distro 'Ubuntu' (lines 6-10), requires wsl, and counts a missing Codex CLI inside WSL as FAIL; line 7 builds the WSL path by hand as /mnt/<drive>/<rest>.",
+      "why_it_breaks": "An engineer with no WSL, a different distro name (Ubuntu-24.04, Debian), Claude only, macOS or Linux gets FAIL and exit 1, so core_ready stays false and preflight keeps saying setup_required. The hand-built /mnt path breaks on UNC paths and on a custom automount root in wsl.conf. The script is Windows PowerShell only.",
+      "suggested_fix": "Add a -Distro parameter defaulting to the WSL default distro. Make Codex, WSL and login separate optional capabilities (WARN/INFO) that don't gate core_ready. Convert paths with 'wsl wslpath -a'. Split out a cross-platform core setup that needs only Python."
+    },
+    {
+      "severity": "high",
+      "verdict": "DEFECT",
+      "file": ".gitattributes (missing); e.g. Evals/isolation/wsl-sandbox.sh",
+      "line": 2,
+      "what": "There is no .gitattributes, so line endings follow each clone's core.autocrlf. Every .sh file in the working tree (Setup/bootstrap/*.sh, Evals/isolation/*.sh) is CRLF.",
+      "why_it_breaks": "Verified in WSL: 'bash wsl-sandbox.sh' fails with 'set: pipefail\\r: invalid option name' (exit 2); the same file with CRs stripped exits 64 as intended. This already breaks the owner's gate: Evals/reports/2026-09-28-104232-wsl-isolation.json passed=false with the same error. setup.ps1 -InstallCodex runs install-codex-wsl.sh directly and would fail the same way.",
+      "suggested_fix": "Commit a .gitattributes with '*.sh text eol=lf' (and possibly '*.py text eol=lf', '*.ps1 text eol=crlf'), then renormalize. Or strip CR before invoking bash."
+    },
+    {
+      "severity": "high",
+      "verdict": "DEFECT",
+      "file": ".claude/settings.json (also Claude/templates/settings.json, Codex/templates/config.toml:17)",
+      "line": 19,
+      "what": "Both PreToolUse hooks run 'powershell -NoProfile -ExecutionPolicy Bypass -File ...'. The Codex template also uses 'powershell' with a cwd-relative .codex/hooks path.",
+      "why_it_breaks": "macOS, Linux and WSL have no 'powershell' binary (at most pwsh). The hook exits 127, which Claude Code treats as a non-blocking error, so secret and Stable-surface protection and the destructive-command guard turn off silently. Confirmed that 'powershell' is absent in WSL Ubuntu here.",
+      "suggested_fix": "Port the two hooks to Python (stdlib) invoked via a portable launcher, or pick pwsh/powershell at runtime. Make a missing interpreter block (exit 2) instead of failing open."
+    },
+    {
+      "severity": "high",
+      "verdict": "DEFECT",
+      "file": "tools/preflight.ps1",
+      "line": 18,
+      "what": "The bootstrap every agent is told to run (AGENTS.md step 4-6; Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md step 3) is PowerShell only. preflight.ps1 (lines 18, 89), release-gate.ps1 (lines 4, 8) and promote-candidate.ps1 (line 100) also call the literal 'powershell' executable.",
+      "why_it_breaks": "Codex under WSL and macOS/Linux engineers without pwsh cannot run preflight or route.ps1 at all. With pwsh installed, preflight still fails every sub-check because 'powershell' doesn't exist. The cross-platform Python path (awbp task/prepare_or_route) exists but the bootstrap docs don't point to it.",
+      "suggested_fix": "Call the current host ([Diagnostics.Process]::GetCurrentProcess().Path, or pwsh when present) instead of 'powershell'. Give the bootstrap docs a Python equivalent (awbp preflight/route) and name it for non-Windows hosts."
+    },
+    {
+      "severity": "high",
+      "verdict": "DEFECT",
+      "file": "workstreams/current.json + tools/handoff-check.ps1",
+      "line": 13,
+      "what": "The owner's personal handoff record is tracked in the repo (status=in_progress, updated_at=2026-09-26T20:24+02:00). handoff-check fails it once it is older than 168 h, and preflight treats that failure as FAIL.",
+      "why_it_breaks": "From about 2026-10-03 20:24 preflight fails on every clone and machine ('Resolve the failed preflight check before substantive work') until the owner edits his own handoff. It is a silent expiring date. Before then, preflight's next_action shows every engineer the owner's personal next step (seen: '0.6.8 is done. Next (workstreams/2026-09-27-agent-knowledge-layer)...').",
+      "suggested_fix": "Run the handoff check only when the target repo is the Earned Green checkout itself, or report staleness as WARN. Don't surface the owner's next_action as an engineer's next action."
+    },
+    {
+      "severity": "medium",
+      "verdict": "DEFECT",
+      "file": "awbp/tests/test_api_catalog.py",
+      "line": 124,
+      "what": "The test reads a sibling repo at parents[3]/'VextrumBackend' and pins its live endpoint counts (exactly 152, and 75 under /v0/workspaces).",
+      "why_it_breaks": "Verified: on this machine it FAILS ('catalogues at exactly 152 - 372'). On any other machine or clone path the repo is absent and the test passes vacuously. Either way it's wrong: red wherever the private repo has moved on, green elsewhere without testing anything. Already logged in Knowledge/data/issues.json.",
+      "suggested_fix": "Replace it with a checked-in fixture (or a pinned commit/tarball of the mount shapes). Report a missing live repo as SKIP, not as a pass."
+    },
+    {
+      "severity": "medium",
+      "verdict": "DEFECT",
+      "file": "tools/doctor.ps1",
+      "line": 25,
+      "what": "Doctor requires both ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md and FAILs when either is missing.",
+      "why_it_breaks": "A Claude-only or Codex-only engineer always gets doctor FAIL, then preflight FAIL. Verified on the copy with a fresh HOME: doctor exit 2 with global-claude and global-codex FAIL.",
+      "suggested_fix": "Check pointers only for platforms that are installed (claude/codex on PATH, or ~/.claude or ~/.codex exists). Report the others as INFO."
+    },
+    {
+      "severity": "medium",
+      "verdict": "DEFECT",
+      "file": "tools/preflight.ps1",
+      "line": 58,
+      "what": "Without Evals/local/setup-status.json, preflight always says: run 'powershell -ExecutionPolicy Bypass -File setup.ps1 -InstallCodex -GlobalPointers' (lines 58 and 105).",
+      "why_it_breaks": "Every fresh clone, including macOS, Linux and Claude-only machines, is told to install Codex into WSL Ubuntu. Verified: setup_required=True with that next action on the copy.",
+      "suggested_fix": "Pick the advice by platform and by which agents are installed. Recommend only the core (Python) setup by default."
+    },
+    {
+      "severity": "medium",
+      "verdict": "DEFECT",
+      "file": "tools/init.ps1",
+      "line": 30,
+      "what": "The managed pointer block uses Windows-style paths: '..\\<source>\\Runtime\\stable\\manifest.json' for siblings (line 30) or '$sourceRoot\\Runtime\\...' (line 32). It is joined with CRLF (line 46).",
+      "why_it_breaks": "A target repo's CLAUDE.md/AGENTS.md gets committed and read on macOS/Linux/WSL, where these backslash paths don't resolve. With pwsh on macOS the global pointer becomes '/Users/x/EarnedGreen\\Runtime\\...'. The relative form also assumes every teammate clones Earned Green as a sibling under the same folder name. The CRLF block causes mixed line endings in LF repos.",
+      "suggested_fix": "Always write forward slashes (valid on Windows too). Use LF, or match the file's existing line ending. Consider a name-independent reference, such as 'the Earned Green checkout (see EARNED_GREEN env var)'."
+    },
+    {
+      "severity": "medium",
+      "verdict": "DEFECT",
+      "file": "awbp/safe_paths.py",
+      "line": 170,
+      "what": "The POSIX 'operating-system directories' list contains /var and /usr (plus /etc, /bin ...). Any MCP root inside them is refused.",
+      "why_it_breaks": "On macOS, $TMPDIR (/var/folders -> /private/var) resolves inside /private/var. Linux /var/www projects and Docker WORKDIR /usr/src/app are refused too. Verified in WSL: server started in a project under /var/tmp says 'no allowed roots are configured... start the server from the project folder', which is exactly what was done; the same call under /tmp works. test_mcp_server/test_mcp_security set AWBP_MCP_ROOTS=tempfile.gettempdir(), so on macOS they would be refused.",
+      "suggested_fix": "Narrow the list to true system trees (/etc, /bin, /sbin, /boot, /dev, /proc, /sys, /usr/bin, /usr/lib, /System, /Library). Allow /var/folders, /var/www, /usr/src, /usr/local/src. When a cwd is rejected, say why."
+    },
+    {
+      "severity": "medium",
+      "verdict": "DEFECT",
+      "file": "awbp/tests/test_owner_router_signals.py (also test_fix_route_forcemode.py:45, test_fix_setup_globalpointers.py:83, test_fix_report_only_tools.py:57, test_owner_security_slot.py:166)",
+      "line": 47,
+      "what": "Five Python tests shell out to 'powershell' with no platform guard.",
+      "why_it_breaks": "Verified in WSL: every one crashes with FileNotFoundError: 'powershell' (exit 1) instead of skipping, so the suite can never be green on macOS/Linux/WSL.",
+      "suggested_fix": "Resolve through mcp_capabilities.powershell_executable() (pwsh fallback). Print SKIP when none exists, as the MCP server already does."
+    },
+    {
+      "severity": "medium",
+      "verdict": "DEFECT",
+      "file": "tools/route.ps1 (also tools/vault-hygiene.ps1:12, tools/spec-synthesis.ps1:9)",
+      "line": 28,
+      "what": "The Python launchers look only for 'python' and then the Windows 'py' launcher. awbp/awbp.ps1:23 tries 'python' first.",
+      "why_it_breaks": "On macOS/Linux with pwsh there is usually only python3, so route.ps1 -Adaptive, vault-hygiene and spec-synthesis throw 'needs a Python 3 interpreter'. On Windows, 'python' can be the Microsoft Store stub.",
+      "suggested_fix": "Share one resolver that tries python3, python and py -3, and checks the version (sys.version_info >= 3.11)."
+    },
+    {
+      "severity": "medium",
+      "verdict": "DEFECT",
+      "file": "README.md",
+      "line": 129,
+      "what": "'Use it on your own repository' says to run 'python -m awbp init|task|check' from your repo. The MCP example uses \"command\": \"python\".",
+      "why_it_breaks": "Verified: from a target repo, 'python -B -m awbp status' fails with 'No module named awbp', because nothing is installed and the workspace defaults to cwd. On macOS/Linux, 'python' often doesn't exist.",
+      "suggested_fix": "Document 'python3 <earned-green>/awbp/awbp.py --workspace . init' (or PYTHONPATH=<earned-green>), or add a pyproject console script. Show python3 for POSIX in the MCP example."
+    },
+    {
+      "severity": "medium",
+      "verdict": "DEFECT",
+      "file": "Runtime/session/context-pack.json (written by tools/route.ps1:215)",
+      "line": 5,
+      "what": "The classic route writes its Context Pack by default into the shared checkout at Runtime/session/context-pack.json. The file currently holds the owner's path 'C:\\Users\\kaczm\\.codex\\.chatgpt-projects\\g-p-...' and a private client task text.",
+      "why_it_breaks": "The file isn't gitignored, so each engineer's task text and absolute paths land in the shared repo. Concurrent sessions for different repos overwrite one file, and a fresh clone ships someone else's pack.",
+      "suggested_fix": "Default the output to <target>/.agentic/context-pack.json, as the adaptive path does. Gitignore Runtime/session/ and delete the committed file."
+    },
+    {
+      "severity": "medium",
+      "verdict": "DEFECT",
+      "file": "Evals/test-wsl-isolation.ps1 (also Evals/adapters/providers/invoke-codex-wsl.ps1:7,10)",
+      "line": 4,
+      "what": "Both hard-code 'wsl -d Ubuntu' and build /mnt/<drive> paths by hand. The isolation probe checks only 'test ! -e /mnt/c'.",
+      "why_it_breaks": "They fail on machines without a distro named exactly Ubuntu, and they run inside the infrastructure release gate. The probe calls a sandbox 'Windows mount hidden' even when /mnt/d etc. are still visible.",
+      "suggested_fix": "Add a -Distro parameter shared with setup, convert with wslpath, and assert that no /mnt/<letter> drvfs mount is visible (check /proc/mounts for drvfs/9p)."
+    },
+    {
+      "severity": "low",
+      "verdict": "DEFECT",
+      "file": "Setup/bootstrap/doctor-agenticbench.ps1",
+      "line": 41,
+      "what": "The 'windows-drive-not-mounted' proof checks only 'mountpoint -q /mnt/c'.",
+      "why_it_breaks": "On machines with other fixed drives, the isolation proof passes while /mnt/d... are mounted, so the claim misleads.",
+      "suggested_fix": "Check that /proc/mounts has no drvfs/9p mounts at all."
+    },
+    {
+      "severity": "low",
+      "verdict": "DEFECT",
+      "file": "awbp/safe_git.py",
+      "line": 29,
+      "what": "The module docstring contains an invalid escape sequence (the backslash-backtick after \\\\?\\).",
+      "why_it_breaks": "Python 3.12+ (the Ubuntu 24.04 default) prints 'SyntaxWarning: invalid escape sequence' on stderr on every awbp task run (seen in the WSL run), noise an agent may read as an error. Future Python versions plan to make it a SyntaxError. Windows 3.11 is silent, so the owner doesn't see it.",
+      "suggested_fix": "Make the docstring raw (r\"\"\"...) or double the backslash."
+    },
+    {
+      "severity": "low",
+      "verdict": "DEFECT",
+      "file": "awbp/tests/test_fix_batch2_followups.py",
+      "line": 783,
+      "what": "'Future' timestamps are hard-coded as 2030-01-01T00:00:00Z.",
+      "why_it_breaks": "After 2030-01-01 these times are in the past, and the [12] future-time cases stop testing what they claim or fail.",
+      "suggested_fix": "Compute them as now + timedelta(days=3650)."
+    },
+    {
+      "severity": "low",
+      "verdict": "DEFECT",
+      "file": "tools/agentic.ps1 (also tools/objective-check.ps1:3)",
+      "line": 43,
+      "what": "The default ObjectivePath is the cwd-relative 'Objectives/active/OBJ-20260712-...json'.",
+      "why_it_breaks": "'agentic.ps1 objective-check' fails when run from a target repo rather than the Earned Green root.",
+      "suggested_fix": "Resolve it against Split-Path -Parent $PSScriptRoot, or read the path from the manifest's 'objective' as the MCP handler does."
+    },
+    {
+      "severity": "low",
+      "verdict": "DEFECT",
+      "file": "awbp/adaptive_router.py (also claims_ledger.py:39, fixture_admission.py:73, prepare_context.py:43, resolve_capability_profile.py:17, vault_hygiene.py:54)",
+      "line": 30,
+      "what": "The error text still names the old repo: 'AgenticWorkBestPractices root not found'.",
+      "why_it_breaks": "It misleads users of a clone named EarnedGreen (or anything else) about what is missing.",
+      "suggested_fix": "Say 'Earned Green checkout (Runtime/stable/manifest.json) not found above <path>'."
+    },
+    {
+      "severity": "low",
+      "verdict": "UNCLEAR",
+      "file": ".claude/skills/claude-sync/sync_claude.py",
+      "line": 359,
+      "what": "This is the owner's personal cross-machine sync tool shipped as a project-scoped skill. It has a literal model id 'claude-opus-4-8' (lines 359, 436), a Polish 'Pulpit' Desktop folder (266, 271) and a OneDrive default output.",
+      "why_it_breaks": "Every engineer who opens Earned Green in Claude Code gets a skill that packs all of ~/.claude (conversations, memory) into their synced cloud folder. The model literal will go stale. Whether this is intended for the whole org is a policy question.",
+      "suggested_fix": "Move it to the owner's user-level skills, or document it as optional. Read the model from the session JSONL or leave it unset."
+    },
+    {
+      "severity": "low",
+      "verdict": "UNCLEAR",
+      "file": "awbp/knowledge.py",
+      "line": 529,
+      "what": "install-skill defaults to ~/.claude/skills/earned-green and ~/.agents/skills/earned-green, and writes the clone's absolute path into the installed SKILL.md (line 537).",
+      "why_it_breaks": "Moving the clone makes the skill's fallback paths stale, though 'knowledge check --installed-skills' does detect it. Whether Codex reads ~/.agents/skills (rather than ~/.codex/skills) depends on the Codex version.",
+      "suggested_fix": "Resolve the Codex skill directory from the installed Codex version or CODEX_HOME, and make a moved checkout an explicit doctor finding."
+    },
+    {
+      "severity": "low",
+      "verdict": "UNCLEAR",
+      "file": "Setup/bootstrap/install-codex-wsl.sh",
+      "line": 5,
+      "what": "It assumes npm exists in the WSL distro in order to install 'n' and then Node.",
+      "why_it_breaks": "It fails on a fresh Ubuntu with no Node/npm.",
+      "suggested_fix": "Check for npm first and print the apt/nvm instruction, or bootstrap Node without npm."
+    },
+    {
+      "severity": "low",
+      "verdict": "ACCEPTABLE",
+      "file": "Models/providers.json",
+      "line": 4,
+      "what": "The model catalogue expires 2026-10-03T18:50+02:00 (5 days).",
+      "why_it_breaks": "It doesn't break silently: prepare_context writes tier names with a 'look the version up' note after expiry, and doctor WARNs. Claude slots use family aliases read from the catalogue, not versions written in code. Advice does degrade on every clone until someone refreshes the catalogue.",
+      "suggested_fix": "None needed; optionally have the MCP eg_status surface the expiry."
+    },
+    {
+      "severity": "low",
+      "verdict": "ACCEPTABLE",
+      "file": "awbp/harness_checks.py",
+      "line": 175,
+      "what": "External anchors default to ~/.earned-green/anchors, keyed by a hash of the resolved workspace path.",
+      "why_it_breaks": "A documented default with the AWBP_ANCHOR_DIR override. Moving a workspace mid-task changes the key, which is by design.",
+      "suggested_fix": "None."
+    },
+    {
+      "severity": "low",
+      "verdict": "ACCEPTABLE",
+      "file": "awbp/harness_checks.py (also pre_submit_gate.py:49, project_detect.py:242, mcp_capabilities.py:1082)",
+      "line": 493,
+      "what": "Commands written as 'python3' are mapped to sys.executable on Windows. PowerShell capabilities fall back to pwsh and answer NOT AVAILABLE elsewhere.",
+      "why_it_breaks": "This is the correct portable pattern; runs on Windows and WSL confirmed it.",
+      "suggested_fix": "Reuse it in the tests and .ps1 launchers flagged above."
+    },
+    {
+      "severity": "low",
+      "verdict": "ACCEPTABLE",
+      "file": "Setup/benchmark.ps1, Setup/bootstrap/*agenticbench*, Evals/tools/*agenticbench*",
+      "line": 9,
+      "what": "The owner's benchmark lab: distro 'AgenticBench' (parameter), temporary 'Debian' source distro, user /home/agenticbench, /opt/agenticbench.",
+      "why_it_breaks": "Parameterised or env-overridable, lab-only and documented. Not needed for daily use.",
+      "suggested_fix": "None beyond the CRLF fix."
+    },
+    {
+      "severity": "low",
+      "verdict": "ACCEPTABLE",
+      "file": "Setup/benchmarking/build-pdfs.py (also .automation/md_to_pdf.py:311)",
+      "line": 43,
+      "what": "Hard-coded C:/Windows/Fonts and Chrome/Edge install paths.",
+      "why_it_breaks": "Each has a Linux DejaVu or PATH-lookup fallback and a Helvetica fallback.",
+      "suggested_fix": "None."
+    },
+    {
+      "severity": "low",
+      "verdict": "ACCEPTABLE",
+      "file": "Evals/reports/*.json, Objectives/active/*.json, Runtime/releases/*/rollback",
+      "line": null,
+      "what": "Historical evidence files contain C:\\Users\\kaczm paths.",
+      "why_it_breaks": "They are records, not inputs.",
+      "suggested_fix": "None; optionally redact home paths when writing reports."
+    },
+    {
+      "severity": "low",
+      "verdict": "ACCEPTABLE",
+      "file": "awbp/tests/test_owner_model_advice.py",
+      "line": 59,
+      "what": "Model ids read on 2026-09-26 are pinned.",
+      "why_it_breaks": "They are compared only while catalogue generated_at equals that date; otherwise expectations come from the catalogue.",
+      "suggested_fix": "None."
+    }
+  ],
+  "portability_runs": [
+    {"where": "Windows 11, copy (no .git) at scratchpad/audit-hc-b7c8f494/p\u00f6rtability t\u00e9st \u0142/Earned Green \u017c, Python 3.11.9, HOME/USERPROFILE/AWBP_ANCHOR_DIR temp", "command": "python -B awbp/awbp.py --help", "ok": true, "note": "exit 0"},
+    {"where": "Windows copy; throwaway git repo 'tiny repo \u00f1' beside it", "command": "awbp --workspace <repo> init", "ok": true, "note": "unittest detected, baseline GREEN; non-ASCII path printed correctly"},
+    {"where": "Windows copy", "command": "awbp --workspace <repo> task \"Change value() in mod.py so it returns 2.\"", "ok": true, "note": "exit 0; suite frozen; strategy UNDECLARED advice"},
+    {"where": "Windows copy", "command": "awbp --workspace <repo> check", "ok": true, "note": "verdict green"},
+    {"where": "Windows copy", "command": "python -B awbp/awbp.py knowledge check", "ok": false, "note": "exit 1, 161 problems (stale cards). NOT a portability break: the original checkout gives 163, a superset (2 more from concurrent edits after the copy)"},
+    {"where": "Windows copy, cwd = throwaway repo", "command": "python -B awbp/awbp.py mcp  (initialize + notifications/initialized + tools/list)", "ok": true, "note": "34 tools listed"},
+    {"where": "Windows, throwaway repo cwd", "command": "python -B -m awbp status  (README usage)", "ok": false, "note": "No module named awbp"},
+    {"where": "Windows original (read-only) vs copy", "command": "python -B awbp/tests/test_api_catalog.py", "ok": false, "note": "original: 2 FAIL (VextrumBackend catalogues 372, test pins 152); copy: vacuous pass (repo absent)"},
+    {"where": "Windows copy, fresh HOME", "command": "powershell -File tools/preflight.ps1 -Mode core -TargetRepo <repo> -NoWrite -Json", "ok": false, "note": "exit 2: doctor FAIL (global-claude + global-codex missing), setup_required=True, next action = setup.ps1 -InstallCodex -GlobalPointers; current-workstream shows owner's next_action"},
+    {"where": "WSL Ubuntu (Python 3.12.3, no pwsh, no 'python') on the copy via /mnt/c, HOME/anchors in /tmp", "command": "python3 -B awbp/awbp.py --help", "ok": true, "note": "exit 0"},
+    {"where": "WSL, throwaway repo 'tiny repo wsl \u00f1' on /mnt/c", "command": "awbp init / task / check", "ok": true, "note": "all exit 0, verdict green. awbp task prints 'SyntaxWarning: invalid escape sequence' from safe_git.py on stderr"},
+    {"where": "WSL copy", "command": "python3 -B awbp/awbp.py knowledge check", "ok": false, "note": "same 161 problems as Windows copy (content staleness, not portability)"},
+    {"where": "WSL copy, cwd = throwaway repo", "command": "python3 -B awbp/awbp.py mcp  (initialize + tools/list)", "ok": true, "note": "34 tools listed"},
+    {"where": "WSL copy", "command": "bash Evals/isolation/wsl-sandbox.sh  (no args)", "ok": false, "note": "CRLF: 'set: pipefail\\r: invalid option name', exit 2; CR-stripped control exits 64 (usage) as intended"},
+    {"where": "WSL copy", "command": "MCP server started in a project under /var/tmp, tools/call eg_detect_project", "ok": false, "note": "refused: 'no allowed roots are configured'; same call from a project under /tmp succeeds (macOS TMPDIR lives under /private/var)"},
+    {"where": "WSL copy", "command": "python3 -B awbp/tests/{test_owner_router_signals,test_fix_route_forcemode,test_fix_setup_globalpointers,test_fix_report_only_tools,test_owner_security_slot}.py", "ok": false, "note": "all 5 exit 1 with FileNotFoundError: 'powershell'"},
+    {"where": "WSL copy", "command": "compile every awbp/tools/Setup .py under Python 3.12", "ok": true, "note": "one SyntaxWarning only: awbp/safe_git.py docstring"},
+    {"where": "Windows + WSL, original and copy", "command": "python -B awbp/tests/test_mcp_server.py", "ok": false, "note": "fails identically everywhere (tools/call before initialize is rejected by the v2 server): a stale test, not a portability issue"}
+  ],
+  "notes": [
+    "Nothing in the repository was modified. One read-only 'git ls-files' / 'git -C ... ls-files workstreams' was run against the original checkout early in the audit; no other git command touched it. All git init/commit ran only in throwaway repos inside the scratch folder.",
+    "No macOS host was available; the macOS /var claim rests on the deterministic resolution /var -> /private/var plus the WSL /var/tmp reproduction."
+  ]
+}

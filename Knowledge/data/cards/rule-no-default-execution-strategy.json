@@ -1,0 +1,102 @@
+{
+  "id": "rule-no-default-execution-strategy",
+  "type": "rule",
+  "title": "No execution strategy has won, so none is a default",
+  "summary": "No execution strategy (who does the work and who checks it) has won a comparison, so treat none as a default: declare one per task with a reason about that task, and record it so the choice can later be correlated with the outcome.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "README.md and release 0.6.4 (strategy DECLARED, neither default-on nor default-off). The basis is one task with one trial per arm: the cheap executor plus strong reviewer arm gave the best-formatted document at 52% of the uniform-expensive arm's cost and dropped three of four checkable figures. BENCHMARKS.md's execution-strategy benchmark (four arms, three trials each, not in the stable manifest) also found no overall winner: each solo arm won its own axis and the automatic proposal picked the arm that won nothing."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "choosing who does the work and who checks it (one agent, a cheap executor plus a strong reviewer, or a council)",
+  "concerns": [
+    "model-choice",
+    "cost-control"
+  ],
+  "phases": [
+    "plan"
+  ],
+  "do": [
+    "State the chosen strategy with a reason that names this task's risk, oracle strength or size; a generic reason such as 'seemed fine' is not one.",
+    "If a tool proposed the strategy, report it as a low-confidence proposal, not a proven default."
+  ],
+  "check": [
+    {
+      "text": "A strategy and a reason naming this task were recorded before work started.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Owner decision #42 (2026-09-28) settled the old conflict with the tool's proposal: Earned Green's awbp task shows its proposal as advice, with a caveat and a floor (irreversible or outward-facing work, or high or critical risk, is never below reviewed), applies nothing, and records the strategy as undeclared until the agent runs awbp task --strategy <solo|reviewed|council|full> --reason \"...\".",
+    "The declaration is provenance authored: it adds no quality by itself, and no outcome has been correlated with it yet."
+  ],
+  "claims": [
+    {
+      "text": "No winner, so no default.",
+      "source": {
+        "path": "README.md",
+        "locator": "The four questions it asks before work starts",
+        "quote": "There is no winner, so there is no default."
+      },
+      "section_hash": "e2dd8b4abb68c7e0"
+    },
+    {
+      "text": "awbp task records the strategy as undeclared until the agent declares one.",
+      "source": {
+        "path": "README.md",
+        "locator": "The four questions it asks before work starts",
+        "quote": "records the strategy as undeclared until the agent declares one:"
+      },
+      "section_hash": "e2dd8b4abb68c7e0"
+    },
+    {
+      "text": "In the code the proposal is advice and nothing is applied until the agent declares.",
+      "source": {
+        "path": "awbp/execution_strategy.py",
+        "locator": "CAVEAT",
+        "quote": "It is advice: nothing is applied until you declare."
+      },
+      "section_hash": "c150b1064ce2aa0d"
+    },
+    {
+      "text": "Declared, not default-on or default-off.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_4_delta",
+        "quote": "NOT default-off and NOT default-on: DECLARED, with a reason of at least eight words that must refer to this task ('seemed fine' is refused)"
+      },
+      "section_hash": "cc98851016b67a59"
+    },
+    {
+      "text": "A default would be a guess.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_4_delta",
+        "quote": "there is no winner and a default would be a guess dressed as a policy"
+      },
+      "section_hash": "cc98851016b67a59"
+    },
+    {
+      "text": "No outcome correlation yet.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_4_delta",
+        "quote": "the strategy declaration has no outcome correlation yet because nothing has been correlated"
+      },
+      "section_hash": "cc98851016b67a59"
+    }
+  ],
+  "related": [
+    "tool-execution-strategy",
+    "finding-strategy-comparison-n1-no-winner",
+    "deadend-strategy-proposal-picked-losing-arm",
+    "finding-honesty-depth-between-models"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "guidance-no-default-strategy"
+  ],
+  "tool": null
+}

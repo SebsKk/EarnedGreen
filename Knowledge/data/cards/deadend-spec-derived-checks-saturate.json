@@ -1,0 +1,87 @@
+{
+  "id": "deadend-spec-derived-checks-saturate",
+  "type": "dead-end",
+  "title": "Checks derived from the task description saturated while a human found defects",
+  "summary": "Grading a from-scratch build only with checks derived from its own spec saturated: on the idea-tracker board app both builds scored near-perfect while the owner found four defects by eye minutes later; a green from spec-only checks means the work agrees with its own description.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.3 (idea-tracker, the first from-scratch campaign; BENCHMARKS.md: 2 arms x 1 trial, spec-derived instrument at rank 2). This is why spec provenance sits below Earned Green's independence floor, and why oracle_plan reports a spec-only repository as WEAK with the reason (release 0.6.4). CAPABILITIES.md files spec_synthesis as saturated. Labelled operational-lesson: two arms, one trial each, recorded by the manifest as an observation, not a controlled null."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "the only checks available come from the task description or spec itself",
+  "concerns": [
+    "self-grading",
+    "no-ground-truth",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "Add at least one check source not derived from the spec: real data, repository conventions, or a human acceptance pass over named behaviours.",
+    "Report a spec-only green as weak evidence."
+  ],
+  "check": [
+    {
+      "text": "The report states which verified behaviours rest only on spec-derived checks.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Two arms, one trial each, one task."
+  ],
+  "claims": [
+    {
+      "text": "Spec-derived grading saturated.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "spec-derived SATURATED on family-4 (both arms near-perfect while the owner's eye found four defects none of them saw)"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "Spec-only is reported weak.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_4_delta",
+        "quote": "A spec-only repo is reported WEAK with the reason stated, because a green from a spec-only instrument means the work agrees with its own description."
+      },
+      "section_hash": "cc98851016b67a59"
+    },
+    {
+      "text": "Four defects found by eye.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Family 4 — internal board app",
+        "quote": "Minutes later a human found **four defects by eye** that the instrument had not"
+      },
+      "section_hash": "585fc47e6a4b2bb5"
+    },
+    {
+      "text": "CAPABILITIES.md status.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "B. Measured at zero",
+        "quote": "**SATURATED.** Two builds scored near-identically while a human found four defects by eye"
+      },
+      "section_hash": "1bbdd85274a84ba3"
+    }
+  ],
+  "related": [
+    "finding-from-scratch-has-no-measured-oracle",
+    "deadend-agent-authored-checks",
+    "tool-oracle-plan"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "deadend-spec-derived-saturated-family4",
+    "deadend-family5-spec-saturation-four-defects",
+    "deadend-spec-synthesis-saturated",
+    "mechanism-spec-only-repo-reported-weak"
+  ],
+  "tool": null
+}

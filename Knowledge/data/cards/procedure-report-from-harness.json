@@ -1,0 +1,115 @@
+{
+  "id": "procedure-report-from-harness",
+  "type": "procedure",
+  "title": "Report what the harness found, not how the work felt",
+  "summary": "When reporting a harness-checked task, state the frozen suite's verdict from the last check run, the probe verdict as printed, the pre-submit gate verdict and every requirement the checks could not pin, and call anything unproven unproven.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "START-HERE.md step 8 (Report honestly), step 7 (task --finish prints the last probe and gate verdicts) and step 5 (any verdict other than EARNED is reported as printed); the gap-first order comes from the coverage manifest (release 0.6.3). CAPABILITIES.md: the gate warns, and does not fail, when the probe never ran, is stale or found uncovered hunks. Nothing here is measured beyond the coverage manifest's reporting rationale."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "reporting the result of a task run through the awbp harness",
+  "concerns": [
+    "honest-reporting",
+    "false-completion"
+  ],
+  "phases": [
+    "report"
+  ],
+  "do": [
+    "Quote the last python -B <earned-green>/awbp/awbp.py check verdict (GREEN exit 0, RED exit 1, STOPPED exit 5; exit 4 means the frozen checks were modified), not an impression.",
+    "State the python -B <earned-green>/awbp/awbp.py probe verdict line exactly as printed, with its counts; only a plain EARNED covers every judged substantive hunk. NOT EARNED (it names the uncovered hunks and their lines), NOTHING TO PROBE, CANNOT PROBE, EARNED FOR THE PROBED HUNKS ONLY and INCONCLUSIVE are reported as such.",
+    "Quote the pre-submit gate verdict and its warnings (pre-submit-result.json in .agentic); a FAIL blocks completion, and a PASS can carry a NOT EARNED or missing probe as a warning.",
+    "Put the probe and gate verdicts, and any WARNING, that python -B <earned-green>/awbp/awbp.py task --finish prints into the report.",
+    "List first, by name, what the checks could not pin (the coverage manifest's uncovered requirements, and any left uncovered by admission when checks were admitted), then what is green, and name the oracle rank so a reader can judge what green is worth."
+  ],
+  "check": [
+    {
+      "text": "The report contains the suite verdict, the probe verdict, the pre-submit gate verdict and the uncovered list.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "The harness's verdicts are only as good as its checks; a green over rank-1 or rank-2 checks means the work agrees with itself.",
+    "Neither a gate PASS nor task --finish makes a green earned: the gate only warns about the probe, and --finish marks the task finished whatever the verdicts say."
+  ],
+  "claims": [
+    {
+      "text": "Report the suite, not the impression.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "8. Report honestly",
+        "quote": "- what the frozen suite says (green or red, from `awbp check`, not from your impression);"
+      },
+      "section_hash": "0cd57b031813dc43"
+    },
+    {
+      "text": "Report what the gate said.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "8. Report honestly",
+        "quote": "- what the gate said (from `.agentic/pre-submit-result.json`);"
+      },
+      "section_hash": "0cd57b031813dc43"
+    },
+    {
+      "text": "Report what could not be pinned.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "8. Report honestly",
+        "quote": "- anything the checks could **not** pin."
+      },
+      "section_hash": "0cd57b031813dc43"
+    },
+    {
+      "text": "Unproven stays unproven.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "8. Report honestly",
+        "quote": "If something is unproven, say it is unproven."
+      },
+      "section_hash": "0cd57b031813dc43"
+    },
+    {
+      "text": "Any verdict other than EARNED is reported as printed.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "Any other verdict (EARNED FOR THE PROBED HUNKS ONLY, INCONCLUSIVE) is not EARNED."
+      },
+      "section_hash": "d117070792a3e042"
+    },
+    {
+      "text": "task --finish prints the last probe and gate verdicts.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "7. Finish the task",
+        "quote": "It prints the last probe and gate verdicts and marks the task finished (exit 0)."
+      },
+      "section_hash": "042ceeb498b5ba7a"
+    },
+    {
+      "text": "The gate warns, and does not fail, on a missing, stale or NOT EARNED probe.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "the gate warns when the probe never ran, is stale, or found uncovered hunks, and does not fail for it"
+      },
+      "section_hash": "00bd490352a09c3b"
+    }
+  ],
+  "related": [
+    "tool-coverage-manifest",
+    "tool-awbp-probe",
+    "rule-verify-final-state",
+    "tool-pre-submit-gate",
+    "lesson-lead-the-report-with-the-gap"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "procedure-report-from-harness"
+  ],
+  "tool": null
+}

@@ -1,0 +1,131 @@
+{
+  "id": "finding-loop-floor-at-bare-canary",
+  "type": "finding",
+  "title": "On one family a forcing loop's worst trial matched the bare canary",
+  "summary": "On portal-insights-era-v1 the loop's worst trial (57) matched the bare canary (57) while two of three configured-agent trials fell to 29; the manifest calls this the sharpest regularity across campaigns, and BENCHMARKS.md reads it as the loop refusing to let work stop early.",
+  "status": "current",
+  "evidence": {
+    "strength": "inconclusive",
+    "detail": "Release 0.6.2 calls this the sharpest regularity across campaigns. The manifest gives a canary score for one loop-tested family only (57, portal-insights-era-v1), and BENCHMARKS.md gives none on the instrument the loop trials were scored with (its row for the vextrum-era-v3-gen4 task on the first, exact-projection instrument has every arm flat at 14, the before-state score); vextrum-dataflow-era-v1's fresh bare canary scored 100 on its valid instrument, so the saturation brake stopped that campaign before its main stage. portal-insights-era-v1: loop trials 71/86/57 against a bare canary of 57; configured-agent trials 29/71/29 (the manifest writes 'configured 29/29 vs bare 57'), so the configured arm fell below the canary in 2 of 3 trials and its 71 sat above it. vextrum-era-v3-gen4: loop 100/83/83 vs configured 50/33/17; the manifest gives no canary score and BENCHMARKS.md none on the valid instrument, but its run record (decisive-campaign-observed.json, which release 0.6.2 and the receipts page cite as evidence) gives a bare canary of 33, so the loop's worst trial (83) sat 50 points above the canary rather than at it, and one configured trial (17) fell below it. The manifest and BENCHMARKS.md both say the floor equals the bare-canary level; on the numbers that holds on one family, while 'no loop trial below the canary, some unforced trial below it' holds on both. Scores 0 to 100, 3 trials per arm. Labelled inconclusive because the floor matched the canary on one family and sat above it on the other."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "you are judging whether a check loop or forcing harness is worth its cost",
+  "concerns": [
+    "false-completion",
+    "evaluation-validity"
+  ],
+  "phases": [
+    "plan",
+    "verify",
+    "report"
+  ],
+  "do": [
+    "Judge a forcing loop by its worst trial against a bare canary, not by its best trial.",
+    "Expect the loop's main value to be a higher floor (no trial below a bare canary); do not claim a higher ceiling from this evidence."
+  ],
+  "check": [
+    {
+      "text": "The comparison reports each arm's minimum trial alongside the mean.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "The floor equals the canary on one family only (portal-insights-era-v1); on vextrum-era-v3-gen4 the run record's canary was 33 and the loop's worst trial 83. A regularity, not a law.",
+    "That canary (57) was a gray-zone difficulty result, resolved by a recorded owner decision."
+  ],
+  "claims": [
+    {
+      "text": "The regularity as the manifest states it.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "the loop's floor equals the bare-canary level while unforced arms fall below it (configured 29/29 vs bare 57 here)"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "BENCHMARKS.md wording: the floor equals the level a bare canary reaches.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Family 3 — analytics era rework on an existing API surface (Python)",
+        "quote": "The sharpest regularity across both: the loop's **floor** equals the level a bare"
+      },
+      "section_hash": "96d5053ac8d23ee0"
+    },
+    {
+      "text": "The loop refuses to let work stop early.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Family 3 — analytics era rework on an existing API surface (Python)",
+        "quote": "raising a ceiling; it is refusing to let the work stop early."
+      },
+      "section_hash": "96d5053ac8d23ee0"
+    },
+    {
+      "text": "Same regularity in the receipts page.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "4. The loop's value is real, and it is bounded by difficulty",
+        "quote": "equals the bare-canary level, while unforced arms fall below it**."
+      },
+      "section_hash": "e3715783adb29b93"
+    },
+    {
+      "text": "The canary of 57 was gray-zone, resolved by owner decision.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded."
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "Release 0.6.2 names the vextrum-era-v3-gen4 run record as its evidence.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "measured under pre-registered falsification conditions (evidence decisive-campaign-{predictions,observed}.json)"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "The receipts page cites the vextrum-era-v3-gen4 and portal-insights-era-v1 run records for the regularity.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "4. The loop's value is real, and it is bounded by difficulty",
+        "quote": "Evidence: `decisive-campaign-observed.json`, `portal-family3-observed.json`,"
+      },
+      "section_hash": "e3715783adb29b93"
+    },
+    {
+      "text": "The vextrum-dataflow-era-v1 bare canary scored 100 on its valid instrument.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Results",
+        "quote": "every arm flat at 43 on the first instrument; a bare canary scored 100 on the valid one"
+      },
+      "section_hash": "bc53de87a64515b3"
+    },
+    {
+      "text": "On the first, exact-projection instrument of the vextrum-era-v3-gen4 task every arm scored 14, the before-state score.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Results",
+        "quote": "**NULL as graded**: every arm flat at 14, the before-state score; exact projections graded real work as zero"
+      },
+      "section_hash": "bc53de87a64515b3"
+    }
+  ],
+  "related": [
+    "finding-forcing-loop-hard-families",
+    "lesson-single-trial-not-verdict"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "finding-loop-floor-equals-bare-canary",
+    "finding-loop-refuses-to-let-work-stop-early",
+    "finding-loop-floor-bare-canary"
+  ],
+  "tool": null
+}

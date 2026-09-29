@@ -1,0 +1,108 @@
+{
+  "id": "definition-vacuity-gate",
+  "type": "definition",
+  "title": "Vacuity gate: each proposed check must show its expected baseline result",
+  "summary": "Earned Green's vacuity gate runs each proposed check on the pre-change snapshot: a red-before-green-after check must fail there by an assertion, a green-before-green-after check must pass there, and a failure by import or collection error is suspicious-red and not admitted on its own.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by the manifest notes), implemented by awbp admit. Admission filters vacuous checks; admitted agent-authored checks still measured zero correctness lift (release 0.6.3: 9 runs, all 92 on a 0 to 100 scale)."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "writing checks for, or reading the admission report of, Earned Green's admit step",
+  "concerns": [
+    "misjudging-checks"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Import the code under test inside the test body and assert on behaviour, so that on the pre-change code the failure is an assertion rather than an ImportError.",
+    "Mark each check red-before-green-after (new behaviour: must fail on the baseline) or green-before-green-after (behaviour to preserve: must pass on the baseline).",
+    "Run python <earned-green>/awbp/awbp.py admit <reply-file>; rejected and suspicious-red checks are listed in admission-report.json in the .agentic folder."
+  ],
+  "check": [],
+  "limits": [
+    "Admission proves a new-behaviour check discriminates, not that it is correct; for a regression guard it proves only that the guard passes on the baseline. A wrong but discriminating check passes both nets.",
+    "Pure refactors have no red-before state; there the gate degrades to differential checks and the necessity probe."
+  ],
+  "claims": [
+    {
+      "text": "A red-before-green-after check that passes on the baseline is vacuous.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "| `red-before-green-after` | **FAIL** | vacuous → rejected |"
+      },
+      "section_hash": "ab2d7706de6770cd"
+    },
+    {
+      "text": "A green-before-green-after check that fails on the baseline is rejected.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "| `green-before-green-after` | **PASS** | asserts something already broken → rejected |"
+      },
+      "section_hash": "ab2d7706de6770cd"
+    },
+    {
+      "text": "Error-red is suspicious-red; authors import inside the test.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "`suspicious-red`: not admitted on its own. Authors are briefed to import *inside* the test and"
+      },
+      "section_hash": "ab2d7706de6770cd"
+    },
+    {
+      "text": "Admitted agent-authored checks measured zero lift.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "The gate proves discrimination, not correctness.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "What this does not do, stated plainly",
+        "quote": "**The vacuity gate proves a check DISCRIMINATES, not that it is CORRECT.**"
+      },
+      "section_hash": "233a532146617c02"
+    },
+    {
+      "text": "For a regression guard the gate proves only that it passes on the baseline.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "What this does not do, stated plainly",
+        "quote": "new-behaviour check; for a regression guard it proves only that the guard passes on the"
+      },
+      "section_hash": "233a532146617c02"
+    },
+    {
+      "text": "Pure refactors degrade the gate to differential checks plus the necessity probe.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "What this does not do, stated plainly",
+        "quote": "**Pure refactors have no \"red before\".** The gate degrades to differential + necessity probe"
+      },
+      "section_hash": "233a532146617c02"
+    }
+  ],
+  "related": [
+    "lesson-check-must-be-seen-red",
+    "tool-awbp-author-admit",
+    "definition-earned-green"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "definition-vacuity-gate-green-before",
+    "definition-suspicious-red",
+    "guidance-import-inside-test-assert-behaviour"
+  ],
+  "tool": null
+}

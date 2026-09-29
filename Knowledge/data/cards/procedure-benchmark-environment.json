@@ -1,0 +1,84 @@
+{
+  "id": "procedure-benchmark-environment",
+  "type": "procedure",
+  "title": "Run unattended benchmarks only in an isolated WSL distribution",
+  "summary": "Provider-backed benchmark runs use a separate, empty WSL distribution created with Setup/benchmark.ps1, with login as a one-time human OAuth step, and tools/preflight.ps1 -Mode benchmark verifies an unexpired provider snapshot, live logins and isolation immediately before each run.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Setup/README.md and Claude/BOOTSTRAP.md step 5. doctor-agenticbench.ps1 checks the dedicated user, private home, no sudo, disabled Windows interop, unmounted C: and both CLIs' logins. Evals/tools/refresh-local-provider-settings.ps1 writes the provider snapshot with a seven-day expiry, and benchmark.ps1 rewrites it only with -Create, -RefreshProviderCatalog or when it is missing; preflight's provider-record check fails on an expired snapshot or one without Codex and Claude entries, such as the codex-wsl record setup.ps1 writes when WSL is usable (that check's logic run on three temporary snapshots on 2026-09-28: fresh PASS, expired FAIL, setup's record FAIL). Run on scratch copies on 2026-09-28: preflight -Mode benchmark -NoWrite exited 2 (provider-record FAIL on setup's record, no AgenticBench distribution) and rewrote agenticbench-status.json but not preflight-status.json. Setup/benchmark.ps1 -Create and the logins were not run (they create a WSL distribution and need a human login); -RefreshProviderCatalog, started from another folder, stopped at the missing AgenticBench distribution. Not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "preparing an unattended, provider-backed Earned Green benchmark run",
+  "concerns": [
+    "security-boundary",
+    "cost-control"
+  ],
+  "phases": [
+    "configure",
+    "research"
+  ],
+  "do": [
+    "Once: powershell -ExecutionPolicy Bypass -File <earned-green>/Setup/benchmark.ps1 -Create -LoginCodex -LoginClaude -RefreshProviderCatalog (login is interactive).",
+    "At least weekly, and after any setup.ps1 run that found a usable WSL distribution: powershell -ExecutionPolicy Bypass -File <earned-green>/Setup/benchmark.ps1 -RefreshProviderCatalog (the provider snapshot expires after seven days, and setup writes one that benchmark preflight rejects).",
+    "Before each run: powershell -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode benchmark; do not start when it fails."
+  ],
+  "check": [
+    {
+      "text": "Benchmark preflight passed immediately before the run.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "No credentials, account ids or raw authentication output are written to the repository; doctor checks login state as two authentication booleans.",
+    "Setup/benchmark.ps1 writes Evals/local/provider-settings.json (with -Create or -RefreshProviderCatalog, or when it is missing) and, unless -SkipDoctor, Evals/local/agenticbench-status.json. Preflight writes Evals/local/preflight-status.json unless -NoWrite; in benchmark mode it also runs the doctor, which writes Evals/local/agenticbench-status.json even with -NoWrite."
+  ],
+  "claims": [
+    {
+      "text": "A separate, empty WSL distribution.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Subscription benchmark environment",
+        "quote": "Use a separate, empty WSL distribution for unattended benchmark runs:"
+      },
+      "section_hash": "4c92260c90ba442b"
+    },
+    {
+      "text": "Benchmark preflight.",
+      "source": {
+        "path": "Claude/BOOTSTRAP.md",
+        "locator": "Claude Stable Bootstrap",
+        "quote": "5. Use `tools/preflight.ps1 -Mode benchmark` immediately before provider-backed benchmark runs."
+      },
+      "section_hash": "d8404e52240ecf97"
+    },
+    {
+      "text": "The provider snapshot expires after seven days.",
+      "source": {
+        "path": "Setup/benchmarking/benchmarking-handbook.md",
+        "locator": "Canary rule",
+        "quote": "`Evals/local/provider-settings.json` is ignored, contains no credentials and expires after seven days."
+      },
+      "section_hash": "d351b8d16151a0a5"
+    },
+    {
+      "text": "Benchmark preflight fails closed on an expired provider snapshot.",
+      "source": {
+        "path": "Setup/benchmarking/benchmarking-handbook.md",
+        "locator": "Subscription setup",
+        "quote": "The preflight fails closed on expired provider snapshots, either missing login, provider CLI failure or isolation drift."
+      },
+      "section_hash": "a813d6d03beb8b19"
+    }
+  ],
+  "related": [
+    "tool-eg-preflight",
+    "procedure-preregister-comparisons"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "procedure-isolated-benchmark-wsl"
+  ],
+  "tool": null
+}

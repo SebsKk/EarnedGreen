@@ -14,7 +14,7 @@ Run the zero-provider vault hygiene scan:
 powershell -ExecutionPolicy Bypass -File tools/vault-hygiene.ps1 --output-dir "research-outputs/hygiene"
 ```
 
-(Equivalent direct call: `python awbp/vault_hygiene.py`.)
+(Equivalent direct call: `python -B awbp/vault_hygiene.py --output-dir research-outputs/hygiene`; without `--output-dir` or `--write-report` it only prints the summary and writes nothing.)
 
 The scan covers the repo's knowledge surfaces - `Core/`, the Router catalogs
 (classic `Router/catalog/modules.json` and adaptive `Router/catalog/adaptive-modules.json`),
@@ -38,11 +38,25 @@ Then run the claims-rules validator so claim expiry flags dependent rules:
 python awbp/claims_ledger.py --map Research/claims/claims-rules-map.json
 ```
 
+Then the card step: plan the next knowledge-card round (`Knowledge/AUTHORING.md`, "The maintenance
+round"). It writes the work list and the per-slice fixer and re-auditor briefs into its own folder and
+changes no card:
+
+```
+python -B awbp/awbp.py knowledge round --since <last week's card-round folder, or none the first time> --out research-outputs/hygiene/card-round-<YYYY-MM-DD>
+```
+
+Report its summary line (cards with work, slices, broken, drift, coverage, behaviour review, hints) and,
+from the `ROUND.md` it writes, the lead-only lines and the issues whose sources changed. Fixing the
+cards is a separate round the owner starts with those briefs.
+
 Hard rules for this command:
 
 - **NEVER delete, edit or "fix" anything the scan flags.** The output is a dated JSON +
   Markdown report; remediation is a separate, human-reviewed change (optionally a new
   candidate package proposing the fixes). Review-before-commit always.
+- The card step writes only its `--out` folder: never edit a card, `issues.json` or anything under
+  `Knowledge/`, and never run `knowledge build`, `knowledge fmt` or `knowledge install-skill` here.
 - Do not commit or push. Do not touch Stable (`Core/`, `Router/`, `tools/`,
   `Runtime/stable/`), global pointers or sibling repositories.
 - Summarize the headline numbers (broken refs / stale / contradiction candidates /

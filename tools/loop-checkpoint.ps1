@@ -40,8 +40,12 @@ elseif ([int]$state.no_progress -ge [int]$manifest.budgets.max_no_progress) { $s
 elseif ($elapsed -ge [double]$manifest.budgets.max_seconds) { $stop="time-budget" }
 elseif ([double]$manifest.budgets.max_cost -gt 0 -and [double]$state.cost -ge [double]$manifest.budgets.max_cost) { $stop="cost-budget" }
 if ($stop -and $state.status -ne "complete") { $state.status="stopped"; $state.stop_reason=$stop }
-$state.updated_at=$now.ToString('o')
-$parent=Split-Path -Parent $statePath; if(-not(Test-Path $parent)){New-Item -ItemType Directory -Force -Path $parent|Out-Null}
-$state | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 -LiteralPath $statePath
+# -Action status is read-only: it reports the state (including a stop condition
+# that has tripped since the last write) but never creates or rewrites the file.
+if ($Action -ne "status") {
+    $state.updated_at=$now.ToString('o')
+    $parent=Split-Path -Parent $statePath; if(-not(Test-Path $parent)){New-Item -ItemType Directory -Force -Path $parent|Out-Null}
+    $state | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 -LiteralPath $statePath
+}
 $state | ConvertTo-Json -Depth 8
 if ($state.status -eq "stopped") { exit 4 }

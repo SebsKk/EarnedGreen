@@ -1,0 +1,132 @@
+{
+  "id": "tool-fact-ledger",
+  "type": "tool",
+  "title": "Tie every reported number to the query that produced it",
+  "summary": "fact_ledger registers each fact as the return value of a named query with its source and data layer, then audits a document backwards, flagging every number no query produced; a derivation returning None, zero, an empty string, [] or {} is reported as a failure, never as the value zero.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Release 0.6.5 (provenance data, rank 4), generalised from a 2026-07-21 client deliverable where four numbers had been typed in without a query and the worst error reported one store's small count as the size of the whole estate. BENCHMARKS.md lists a figure that understated a real archive by twenty-seven years because a date filter nobody wrote down discarded 947 rows; its only source is the fact_ledger.py docstring, which does not say whether that query belonged to the instrument or to the work. BENCHMARKS.md: promoted in 0.6.5, no A/B; CAPABILITIES.md: not A/B tested."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "a document, dashboard or report states counts, totals or other numbers drawn from data",
+  "concerns": [
+    "evidence-provenance",
+    "data-semantics",
+    "honest-reporting"
+  ],
+  "phases": [
+    "implement",
+    "report"
+  ],
+  "do": [
+    "Import FactLedger from <earned-green>/awbp/fact_ledger.py and register each fact with the query that derives it: register(name, derive, source=..., layer=...); a fact without a source string is refused.",
+    "Name the layer (for example collection versus intelligence store) on every fact when more than one store is involved: derive_all raises ValueError and derives nothing when two or more different layers are named and any fact names none, and it cannot tell that unlabelled facts come from different stores.",
+    "Run derive_all() and investigate every failed fact: it fails None, zero (0, 0.0, False), the empty string, [] and {}, and any derivation that raises; an empty tuple, set or other container is reported ok, so return a list or a count.",
+    "Run audit(document_text) and resolve every unledgered number before publishing; python <earned-green>/awbp/fact_ledger.py --demo shows the output (it exits 1 on purpose: its document carries an unledgered 1990)."
+  ],
+  "check": [
+    {
+      "text": "audit(document_text) on the final document reports clean (no unledgered numbers).",
+      "kind": "mechanical"
+    },
+    {
+      "text": "Each reported number is stated with the layer and scope of the fact that produced it.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The queries are per repository; the ledger supplies the bookkeeping and the audit, not the queries, and cannot catch a wrong filter inside a query (record filters in its assumptions). The audit matches numbers by value only, so a number from the wrong fact or layer passes, and it skips the whole numbers 0 to 10 and 100, ISO dates, three-part version strings (1.2.3) and clock times (a two-part version such as 3.11 is flagged); check those by hand.",
+    "It runs your derivation functions (which may query databases or APIs) and writes only when write(path) is called; not exposed over MCP.",
+    "Promoted in release 0.6.5 from one client deliverable; no controlled comparison and no recorded validation (BENCHMARKS.md: no A/B)."
+  ],
+  "claims": [
+    {
+      "text": "One query per fact.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_5_delta",
+        "quote": "Every asserted fact is the RETURN VALUE OF A QUERY registered beside it; a fact with no source string is refused at registration"
+      },
+      "section_hash": "9a800edff58d7304"
+    },
+    {
+      "text": "Empty is a failure, not zero.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_5_delta",
+        "quote": "a derivation returning empty/zero/None is reported FAILED, never as the value zero (a store the run could not reach answers exactly like a store that is genuinely empty)"
+      },
+      "section_hash": "9a800edff58d7304"
+    },
+    {
+      "text": "One store reported as the estate.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_5_delta",
+        "quote": "the worst error of that day was reading one store, finding a small number, and reporting it as the size of the estate"
+      },
+      "section_hash": "9a800edff58d7304"
+    },
+    {
+      "text": "A date filter nobody wrote down discarded 947 rows; the fact_ledger docstring is the only source.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "filter nobody wrote down discarded 947 rows. Its only source is the"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "Promoted in 0.6.5; no A/B.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "What is measured, what is wired, what is neither",
+        "quote": "| data-provenance fact ledger | promoted in 0.6.5; no A/B |"
+      },
+      "section_hash": "039c16f0f8e4e228"
+    },
+    {
+      "text": "The empty-result rule in code: None, zero, the empty string, [] and {} fail.",
+      "source": {
+        "path": "awbp/fact_ledger.py",
+        "locator": "FactLedger.derive_all",
+        "quote": "if value is None or value == 0 or value == \"\" or value == [] or value == {}:"
+      },
+      "section_hash": "08abe452066a3b8e"
+    },
+    {
+      "text": "The audit skips only these whole numbers.",
+      "source": {
+        "path": "awbp/fact_ledger.py",
+        "locator": "_UNINTERESTING",
+        "quote": "_UNINTERESTING = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100}"
+      },
+      "section_hash": "5d2092cadce4ae78"
+    }
+  ],
+  "related": [
+    "finding-host-conventions-extracted",
+    "tool-api-catalog",
+    "lesson-numbers-need-their-query",
+    "lesson-state-a-numbers-scope"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "mechanism-fact-ledger-query-per-fact",
+    "mechanism-fact-ledger-backwards-audit",
+    "lesson-unledgered-numbers-typed-in",
+    "mechanism-empty-derivation-reported-failed",
+    "lesson-one-store-reported-as-estate",
+    "finding-fact-ledger-validated-one-deliverable",
+    "definition-fact-ledger",
+    "tool-fact-ledger"
+  ],
+  "tool": {
+    "cli": "python <earned-green>/awbp/fact_ledger.py --demo (library: FactLedger.register, derive_all, audit)",
+    "mcp_tool": null,
+    "read_only": true,
+    "platform": "any"
+  }
+}

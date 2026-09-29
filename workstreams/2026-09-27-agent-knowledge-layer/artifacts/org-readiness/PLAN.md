@@ -1,0 +1,108 @@
+# Org-readiness fix round (O1-O6), 2026-09-28
+
+Owner bar: verified in every detail, nothing hard-coded, maintainable, agent-accessible, ready for the
+whole organisation. Inputs: three read-only audits (scratchpad `audit-hardcoding.json` 31 findings,
+`audit-agent-access.json` 16 findings + 26 coverage gaps, `audit-maintainability.json` 24 findings),
+copied here as `audit-*.json`.
+
+## Rules for every owner
+
+- Edit only the files you own (below), plus new test files `awbp/tests/test_org_<area>_*.py`.
+- Never edit Stable: `Runtime/`, `Core/`, `Router/`, `Models/`, `Research/sources/`, `AGENTS.md`, `CLAUDE.md`,
+  `Claude/BOOTSTRAP.md`, `Codex/BOOTSTRAP.md`; never `Knowledge/data/cards/`. No git. `python -B`.
+- Test-first: each fix has a check seen failing on the current code, then passing, then proven to bite by
+  reverting in a scratch process. Full suites at the end. Log to `owner-decisions/O<n>-*.json`.
+- Routing decisions must not change (the 0.7.0 candidate verifies 344 decisions identical).
+- A behaviour change that other code or scripts consume (exit codes, JSON fields, file locations) lists its
+  consumers (grep) and keeps each working.
+
+## Ownership
+
+| owner | files |
+|---|---|
+| O1 CLI and pack | awbp/awbp.py, awbp/prepare_context.py, awbp/verification_loop.py, awbp/__main__.py |
+| O2 MCP, skill, knowledge | awbp/mcp_server.py, awbp/mcp_capabilities.py, awbp/mcp_worker.py, awbp/mcp_exclusions.json, awbp/safe_paths.py, awbp/knowledge.py, Knowledge/data/skill.template.md, awbp/tests/test_mcp_*.py, awbp/tests/test_knowledge.py |
+| O3 harness core | awbp/harness_checks.py, awbp/necessity_probe.py, awbp/pre_submit_gate.py, awbp/coverage_manifest.py, awbp/oracle_plan.py, awbp/host_rules.py, awbp/project_detect.py, awbp/api_catalog.py, awbp/check_admission.py, awbp/check_authoring.py, awbp/check_adversary.py |
+| O4 routing and strategy | awbp/adaptive_router.py, awbp/execution_strategy.py, awbp/resolve_capability_profile.py, awbp/claims_ledger.py, awbp/vault_hygiene.py, awbp/fixture_admission.py, awbp/modules/, new awbp/eg_paths.py, new awbp/risk-signals.json |
+| O5 PowerShell, platform, setup | every *.ps1 (tools/, Evals/, Setup/, awbp/awbp.ps1, Claude/hooks/, Codex/hooks/), *.sh, .claude/settings.json, Claude/templates/, Codex/templates/, .gitignore, .gitattributes, new tools/_python.ps1, new Claude/hooks launcher |
+| O6 test infrastructure | new awbp/tests/run_all.py, new awbp/tests/conftest.py (or pytest.ini), awbp/tests/test_api_catalog.py, the five powershell-calling tests, awbp/tests/test_fix_batch2_followups.py timestamps, awbp/safe_git.py |
+
+## Contracts between owners (fixed here so owners work in parallel)
+
+- C1 (O4 creates first, O1 and O2 import): `awbp/eg_paths.py` with `find_root(start=None) -> Path` (walks up to
+  the folder holding `Runtime/stable/manifest.json`; else raises RuntimeError "Earned Green checkout
+  (Runtime/stable/manifest.json) not found above <path>") and `cli_command() -> str` (the runnable command:
+  the running interpreter, `-B`, and the absolute path of `awbp/awbp.py`, quoted for the platform).
+- C2 (O4 creates first, O5 reads in route.ps1): `awbp/risk-signals.json` `{"schema_version": 1, "vocabularies":
+  {"<name>": [phrases]}, "consumers": {"<name>": ["route.ps1", "adaptive_router.py", ...]}}`, built from the
+  lists in route.ps1, adaptive_router.py and execution_strategy.py without changing any routing decision.
+- C3 (O3 writes, O1 reads): `.agentic/pre-submit-result.json` gains `"change": {"empty": bool,
+  "substantive_hunks": int}` and `"necessity": {"verdict": "EARNED|NOT EARNED|NOTHING TO PROBE|missing|stale", ...}`.
+  A gate PASS finishes a task only when `change.empty` is false; an absent field keeps today's behaviour.
+- C4 (O6 creates, O5 calls from tools/release-gate.ps1): `python -B awbp/tests/run_all.py [--jobs N] [--json PATH]`,
+  exit 0 only when every suite passes; sandboxes HOME, TEMP and AWBP_ANCHOR_DIR itself.
+- C5 (O5 creates): `tools/_python.ps1` exposing `Get-EGPython` (python3, python, py -3; version >= 3.11 checked).
+
+## O7 docs (after O1-O6 land; the docs describe the final behaviour)
+
+Owns README.md, START-HERE.md, CAPABILITIES.md, BENCHMARKS.md, Setup/*.md, package.json. Inputs: the O1-O6
+logs, `owner-decisions/audit-W5.json` (problems and the START-HERE walkthrough), and the three audits.
+- START-HERE end to end for a new agent in a foreign repository: runnable commands (no bare `awbp`), the lite
+  route (what to do when `awbp task` routes lite: `--force-mode standard` or proceed with the gate only), the
+  pre-submit gate as a numbered step, `awbp task --finish`, adding a repo test (now credited by the probe), one
+  task per working copy and the worktree rule, `--json` and the exit-code table.
+- README: replace `python -m awbp` with the runnable form; Python version (what is tested); PowerShell 7 on
+  macOS/Linux for the bootstrap and hooks; MCP registration for Claude Code and Codex; `install-skill`; the
+  eg_ tool list matching the server; one onboarding path (Setup/quickstart.md and Setup/README.md point at it).
+- audit-W5 precision items: unparseable reverts are unjudgeable only for .py files; the vanilla-loop 0.125
+  trial was invalidated by the protected-files check (say so wherever the number appears); CAPABILITIES'
+  "only wins come from a mechanism nothing calls" vs its section A rows 2-3; CAPABILITIES line 52 "admits only
+  discriminating ones" (regression guards too); earned-green.md H1 (no card cites it).
+- package.json: name, description and scripts true to the repository (no missing main, no failing test script).
+- awbp/MCP-PROTOCOL-NOTES.md:31 says every cacheable result is public; server/discover and tools/list are now
+  private-cached (O2). README's MCP tool list: the 34 eg_ names in O2-mcp.json item 4; AWBP_MCP_ALL_TOOLS=1
+  lists all 34 outside the checkout (25 by default); eg_status `cli` and roots.
+
+## Lead follow-ups (collected from the owners' logs)
+
+- 0.7.0 candidate `promotion/release_evals.py` ~235-236 regex-scrapes the security list from adaptive_router.py:
+  read `awbp/risk-signals.json` instead (O4 moved the vocabulary), then re-run the candidate's verification.
+- DONE `awbp/findings-index.json`: unread (policy_path returns only the promoted path; vault_hygiene checks the
+  stable path; test_org_routing_roots proves it with decoys) and byte-identical to
+  Research/knowledge-base/findings-index.json: moved to scratchpad/removed-dead-copies; routing, security-slot,
+  router-signal and vault suites green.
+- DONE test_fix_check_exit_codes.py moved to the one exit-code table (loop 3 -> 4 integrity, 2 -> 5 stopped,
+  unknown -> 1 red labelled NOT an integrity failure with the loop's code named); 9/0.
+- DONE project_detect.py wrote bytecode when run directly (O1 report): test_fix_no_bytecode now DISCOVERS every
+  awbp module with a __main__ block instead of a hand list (red on project_detect only), flag added; 39/0.
+- DONE owner kept the stricter gate: the gate's proof advice and the lean pack text now agree
+  (test_org_gate_proof_advice.py, 3 red before, 6/0 after). Run for real (scratchpad gate-proof-exp): an agent
+  check with requirement_ref alone proves the requirement, a verified evidence row proves it, and an appended
+  check carrying "authored_by": "harness" fails the gate for integrity, so the advice now warns against it.
+- DONE the repo-root `Microsoft/` PowerShell ModuleAnalysisCache: O5's baseline run (fresh USERPROFILE, repo cwd);
+  fixed with a guard case; folder removed; a full run_all afterwards left the repo root unchanged.
+- DONE eg_validate_spec echoes /tmp paths on WSL: the S-round shows the server's temp folder as `<temp>`.
+- DONE test_org_routing_eg_paths failed only inside the release gate: when no one line runs in every shell,
+  eg_paths prints the calling shell's form (P2 design) and the gate launches Python from PowerShell; the test
+  now pins AWBP_SHELL for its plain-form checks (14/0 from PowerShell and bash; cli2 shells 47/0).
+- OWNER STEP doctor's only FAIL on this machine: Codex is installed and ~/.codex/AGENTS.md (the global pointer)
+  is missing: `tools/init.ps1 -Global` or `setup.ps1 -GlobalPointers` (the owner's machine config).
+- DONE issues.json D-strategy-default and D-model-switching-vs-pack-selectors retired (settled by #42/#41);
+  round 4b wrote the cards the new-cards slice asked for (requirement proofs, protected test files, maintaining
+  Earned Green).
+- DONE card re-sync (rounds 4 to 4f), knowledge build, skill reinstall; both stranger runs completed and their
+  friction was fixed (README log, 2026-09-28 STRANGER RUNS DONE).
+- DONE 0.7.0 re-verification on the final code (B3d-candidate-final.json: 19/19, 98/98 suites, dry run clean);
+  OPEN the owner's approval, then promotion and the post-promotion card re-sync (53 cards, 35 quotes gone).
+- OPEN for the owner: an `awbp evidence add` helper (Linux stranger: consumer_inspections and requirement rows
+  are hand-written JSON copied from the error text). Since 2026-09-28 check and the gate name every mistake in
+  the file with the right shape (evidence-json), so this is convenience, not safety.
+
+## Deferred to the owner (Stable or product decisions)
+
+- Release deltas out of the manifest into Runtime/releases/<v>/ (manifest 36.6 KB read at every bootstrap).
+- Runtime/adaptive-modes.json policy fields the code re-implements (durable-checkpoints: JSON says
+  multi-session alone, code also needs mode >= standard): which wins.
+- A pip-installable `awbp` command (pyproject) versus the runnable-path messages this round adds.
+- The tracked files: commit the untracked working tree (the knowledge layer, MCP v2, 32 test files, releases
+  0.6.8/0.6.9); untrack node_modules; decide whether sealed evaluation sets belong in the organisation's repo.

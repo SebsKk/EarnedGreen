@@ -1,0 +1,142 @@
+{
+  "id": "definition-earned-green",
+  "type": "definition",
+  "title": "Earned green versus claimed green",
+  "summary": "In Earned Green a green is earned when awbp probe prints EARNED: at least one substantive hunk is necessary for a frozen behavioural check and none is uncovered; anything else is claimed green. EARNED is worth what the frozen suite is worth.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Setup/earned-green.md, The mechanism (release 0.5.0 mechanics, which the manifest notes keep authoritative, restated on 2026-09-28 as the current code applies it): earned is the probe's EARNED verdict. The vacuity gate judges only checks added through awbp admit, and adding checks is optional: admitted agent-authored checks measured zero lift (release 0.6.3). START-HERE.md step 5 and Setup/earned-green.md call adversarial review optional but highly recommended for complex or high-risk tasks. CAPABILITIES.md lists the necessity probe and the adversary as wired and unmeasured."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "reading an awbp probe or adversary verdict, or explaining what Earned Green means by an earned green",
+  "concerns": [
+    "false-completion",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "verify",
+    "report"
+  ],
+  "do": [
+    "Necessity probe: after GREEN, python -B <earned-green>/awbp/awbp.py probe reverts each substantive hunk and reruns the frozen behavioural checks (acceptance, differential, property); only a plain EARNED is earned. NOT EARNED, NOTHING TO PROBE, CANNOT PROBE, EARNED FOR THE PROBED HUNKS ONLY and INCONCLUSIVE are claimed green.",
+    "Vacuity gate, only for checks added with python -B <earned-green>/awbp/awbp.py admit <reply-file>: a new-behaviour check is frozen only if it fails on the pre-change snapshot through an assertion, a regression guard only if it passes there. Adding checks is optional.",
+    "Adversarial review, optional but highly recommended for complex or high-risk tasks: python -B <earned-green>/awbp/awbp.py adversary writes the brief, and python -B <earned-green>/awbp/awbp.py adversary <reply-file> judges the attack with a divergence witness.",
+    "Call a green earned only on a plain EARNED, quote the probe line with its counts, and say whether any check went through admit and whether the adversary ran and which verdict it returned."
+  ],
+  "check": [
+    {
+      "text": "The report quotes the probe verdict as printed and says whether any check was admitted and whether the adversary ran.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "EARNED is worth what the frozen suite is worth. The repository's tests become the frozen public-tests check only when awbp init recorded them green; otherwise the probe answers CANNOT PROBE until a behavioural check is added.",
+    "A hunk in a .py file whose revert leaves the file unparseable cannot be judged, and EARNED then says how many could not be judged; hunks in test files count as check additions, never as code to cover.",
+    "Earned means the checks reach every judged hunk, not that they are correct or cover every requirement: the adversary bounds the suite and does not certify it, and the pre-submit gate separately demands a proof for each requirement."
+  ],
+  "claims": [
+    {
+      "text": "Earned is the probe's EARNED verdict.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The mechanism",
+        "quote": "A green result is **earned** when `awbp probe` prints EARNED."
+      },
+      "section_hash": "3bf185ee45ee593e"
+    },
+    {
+      "text": "Anything else is claimed green.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The mechanism",
+        "quote": "Anything else is **claimed** green, and the probe does not certify it."
+      },
+      "section_hash": "3bf185ee45ee593e"
+    },
+    {
+      "text": "EARNED is worth what the frozen suite is worth.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The mechanism",
+        "quote": "EARNED is worth what the frozen suite is worth."
+      },
+      "section_hash": "3bf185ee45ee593e"
+    },
+    {
+      "text": "A check added later with admit must first pass the vacuity gate.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The mechanism",
+        "quote": "check you add later with `awbp admit` must first pass the vacuity gate."
+      },
+      "section_hash": "3bf185ee45ee593e"
+    },
+    {
+      "text": "Adversarial review is optional but highly recommended for complex or high-risk tasks.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The mechanism",
+        "quote": "is optional but highly recommended for complex or high-risk tasks."
+      },
+      "section_hash": "3bf185ee45ee593e"
+    },
+    {
+      "text": "Each expectation has a required baseline result: red-before fails, green-before passes.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "| `green-before-green-after` | **PASS** | asserts something already broken → rejected |"
+      },
+      "section_hash": "ab2d7706de6770cd"
+    },
+    {
+      "text": "The adversary bounds the suite; checks-held means this attack failed.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "What this does not do, stated plainly",
+        "quote": "**The adversary bounds the suite, it does not certify it.** `checks-held` means *this attack*"
+      },
+      "section_hash": "233a532146617c02"
+    },
+    {
+      "text": "START-HERE.md makes the adversary step optional and highly recommended for complex or high-risk tasks.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "Optional, and highly recommended for complex or high-risk tasks:"
+      },
+      "section_hash": "d117070792a3e042"
+    },
+    {
+      "text": "The necessity probe is wired but unmeasured.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "**`necessity_probe`** — revert each hunk, demand a check notices"
+      },
+      "section_hash": "00bd490352a09c3b"
+    },
+    {
+      "text": "Admitted agent-authored checks measured zero lift.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+      },
+      "section_hash": "e11735545eceef41"
+    }
+  ],
+  "related": [
+    "definition-vacuity-gate",
+    "definition-necessity-probe",
+    "tool-awbp-probe",
+    "tool-awbp-adversary"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "definition-earned-vs-claimed-green"
+  ],
+  "tool": null
+}

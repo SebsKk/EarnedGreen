@@ -1,0 +1,75 @@
+{
+  "auditor": "independent final re-auditor, part 2, read-only",
+  "date": "2026-09-28",
+  "method": "knowledge check run from a throwaway folder (HOME, USERPROFILE, LOCALAPPDATA, APPDATA, TEMP and AWBP_ANCHOR_DIR in a private scratch folder): 208 cards, 114 problems, all 'generated file out of date'; no broken, drift or whole-file WARN line names any of the 17 cards, so every quote is verbatim at its locator and every section_hash matches. Six cards were audited in full here: the code was read (awbp.py, verification_loop.py, harness_checks.py, prepare_context.py, pre_submit_gate.py incl. _requirement_proof, adaptive_router.py, oracle_plan.py, necessity_probe.py, mcp_capabilities.py) and every behaviour was run on throwaway git repositories with python -B: init Ready exit 0; task standard; strategy reason of 2 words exit 2, 8+ words exit 0; second live task exit 3 with git worktree add; check GREEN with __pycache__ and a stray .pyc deleted; probe EARNED with test-file hunks as check additions; --max-hunks 1 gives EARNED FOR THE PROBED HUNKS ONLY exit 0 and prints the --max-hunks 2 command; gate FAIL exit 1 printing the JSON for the unproven requirement, PASS exit 0 with a verified test row; the .sh gate from Git Bash (python3 is the Store alias, exit 49) ran the real gate and exited 1; task --finish printed both verdicts, exit 0; next task archived loop-state.json and the rest, kept project.json; lite task: check and probe exit 2 naming task --finish then --force-mode standard, baseline.json present; advisory task: Next list read/answer/finish, no gate, --finish says not applicable; RED twice gives STOPPED exit 5 (no progress), budget of 5 spent then every non-green run exits 5 and green exits 0; budget edited in the suite exit 4; unparseable suite crashes, exit 1 printing RED; loop step replaced by exit 7 prints UNEXPECTED EXIT, exit 1; editing an existing tests/ file failed the gate with protected file changed while check was GREEN and the requirement proven, restored byte for byte PASS; verification_loop.py ingest-findings refroze, appended to the external anchor, gate accepted it (FAIL only on the unresolved finding, PASS once resolved); a repo with a fix commit put the derive command in the Next list before implement, commit_miner only in ORACLE PLAN advice; test_org_gate_weak_proof.py 8 passed. The other eleven cards were delegated to two parallel auditors whose reports had not arrived when this file was written: they are listed with ok null and are NOT yet audited.",
+  "cards": [
+    {
+      "id": "definition-eg-modes",
+      "ok": false,
+      "problems": [
+        "evidence says 'awbp task escalates lite to standard past 4 requirements or 2 changed files (prepare_context._route_within_scope)' and claims[7] text says 'awbp task escalates a lite route to standard past the lite boundary's requirement or changed-file count'. awbp task never passes changed paths: awbp._run_prepare builds prepare_context.py arguments from --task-file, --workspace, --max-baseline-bytes and --force-mode only, and prepare_context.main takes changed paths only from --changed-path. Reproduced: with a.md, b.md and c.md modified in the working copy, awbp task \"Fix the typo in the docs\" routed lite (mode-decision.json changed_path_count 0, no check-suite.json). The file count applies only where changed paths are given (adaptive_router.py --changed-path, prepare_or_route.py --changed-path, route.ps1 -ChangedPath, eg_route_task changed_paths), and there the router's own breadth already makes more than 2 files non-lite, so in _route_within_scope only the compiled requirement count can escalate.",
+        "evidence's run sentence ''Fix the typo in the docs' routed lite with one changed .md file and standard with three' is true only through the router with --changed-path (reproduced: 0 or 1 path lite, 3 paths standard, breadth wide); read after the awbp task sentence it implies awbp task, which routed it lite with three modified .md files.",
+        "advisory, not blocking: do[3] 'a doc or mechanical edit beyond the lite boundary (more than 4 requirements or more than 2 changed files) routes to standard' holds for the router when it is given changed paths; a reader of an awbp task's mode should be told awbp task gives it none."
+      ],
+      "fix": "evidence: replace 'and awbp task escalates lite to standard past 4 requirements or 2 changed files (prepare_context._route_within_scope); this card follows the code. Run on 2026-09-28: 'Fix the typo in the docs' routed lite with one changed .md file and standard with three;' with 'and prepare_context._route_within_scope escalates a lite route to standard past 4 compiled requirements or 2 changed paths, but awbp task passes no changed paths, so in awbp only the requirement count applies; this card follows the code. Run on 2026-09-28: adaptive_router.py routed 'Fix the typo in the docs' lite with one --changed-path .md and standard with three, while awbp task, with three .md files modified in the working copy, routed it lite;'. claims[7] text: 'prepare_context escalates a lite route to standard past the lite boundary's requirement or changed-path count (awbp task passes no changed paths).' do[3]: append ' (changed files count only when the router is given them, as adaptive_router.py --changed-path or route.ps1 -ChangedPath do; awbp task gives none)'."
+    },
+    {
+      "id": "lesson-capability-must-run-unprompted",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Reproduced: a repository with a 'fix ...' commit got ORACLE PLAN STRONG (diff-derived first) and Next step 2 'before you implement, build the oracle from diff-derived, as the ORACLE PLAN says' with the oracle_cli derive command; nothing ran it; commit_miner appears only in the ORACLE PLAN advice line; eg_commit_miner is a listed (not eg_only) MCP tool that runs only when called; task --finish warns and still finishes (finish_task). CAPABILITIES.md sections support the audit framing as the card states it."
+    },
+    {
+      "id": "procedure-awbp-harness-workflow",
+      "ok": true,
+      "problems": [
+        "advisory, not blocking: do[3] says the failure 'prints the exact JSON'; on a lite task (which do[1] sends on 'with the gate alone') the gate printed 'status is pending, not verified', 'no verification command recorded' and 'completion_claim.status must be ready' with no JSON, and a check naming the requirement is impossible there (no suite).",
+        "advisory, not blocking: a check appended to check-suite.json with requirement_ref counts as proof but the gate now adds a requirement-proof-weak warning (pre_submit_gate._requirement_proof; test_org_gate_weak_proof.py 8 passed); the card does not say so."
+      ],
+      "fix": "optional: do[3] append ' A lite task instead records in evidence.json each requirement row verified or not applicable, at least one verification_runs entry and completion_claim status ready (START-HERE.md step 6). A check you append yourself, or a verified row with no test or migration command, still counts but the gate warns requirement-proof-weak; awbp author then awbp admit, or a test command that fails without the change, removes the warning.'",
+      "notes": "Every step, exit code and limit reproduced (see method). The evidence note that START-HERE.md step 6 still says the .sh script exits 49 under Git Bash is correct and honest: the launcher skipped the Store python3 and gated (exit 1)."
+    },
+    {
+      "id": "rule-eg-loop-exit-codes",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Superseded by tool-awbp-check; its text is still current: mapping 2 to 5 and 3 to 4 (LOOP_EXIT_TO_AWBP), no-progress and budget STOPPED exit 5, budget edit exit 4, unparseable suite crash exit 1 printing RED, loop exit 7 UNEXPECTED EXIT exit 1, lite check exit 2 naming task --finish then --force-mode standard, 0.6.2 numbers (3 valid trials per arm on both families) match release_0_6_2_delta."
+    },
+    {
+      "id": "rule-protect-existing-test-files",
+      "ok": true,
+      "problems": [
+        "advisory, not blocking: evidence says baseline.json is written 'in every mode, lite included'; an ADVISORY lite task stops after routing and writes no baseline.json (its pack: agent_prompt_appendix.txt, execution-strategy.json, mode-decision.json, oracle-plan.json, project.json, task.lock, task.md). It has no gate and changes no file, so nothing the card tells the reader to do is wrong."
+      ],
+      "fix": "optional: evidence 'in every mode, lite included' -> 'in every mode, lite included (an advisory task, which has no gate, writes none)'.",
+      "notes": "Reproduced: adding a case to tests/test_calc.py failed the gate with 'protected-files: protected file changed: tests/test_calc.py' while awbp check was GREEN and the requirement proven by a verified test row; restoring the bytes made the same gate PASS; a new tests/test_multiply.py was found by the public-tests check and counted as check additions. _write_protected_inputs walks only <workspace>/tests, skipping __pycache__, .pyc and .pyo."
+    },
+    {
+      "id": "tool-awbp-check",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Reproduced: GREEN 0 (bytecode purged), RED 1 with loop-feedback.json, STOPPED 5 on no progress and after the 5-iteration budget (every later non-green run 5, green 0; feedback carries iteration and max_iterations), budget edit exit 4, missing suite exit 2 ('Missing: check-suite.json' plus the lite hint), unparseable suite and uncaught error exit 1 printing RED, UNEXPECTED EXIT 7 exit 1, ingest-findings re-freeze accepted by the gate and appended to the external anchor, loop-state.json archived by the next task, task.lock touched by the step. Default budgets 5 and 2 in prepare_context.py; kinds match run_suite; tamper messages, RELATION_CORPUS_UNSHIPPED and diff_oracle-only import match harness_checks.py; eg_verify_suite runs no check."
+    },
+    {"id": "deadend-scaffolding-no-correctness-lift", "ok": null, "problems": ["NOT YET AUDITED: delegated auditor's report had not arrived"], "fix": ""},
+    {"id": "finding-host-conventions-extracted", "ok": null, "problems": ["NOT YET AUDITED: delegated auditor's report had not arrived"], "fix": ""},
+    {"id": "procedure-model-decision-order", "ok": null, "problems": ["NOT YET AUDITED: delegated auditor's report had not arrived"], "fix": ""},
+    {"id": "procedure-requirement-ledger", "ok": null, "problems": ["NOT YET AUDITED: delegated auditor's report had not arrived"], "fix": ""},
+    {"id": "tool-facts-store", "ok": null, "problems": ["NOT YET AUDITED: delegated auditor's report had not arrived"], "fix": ""},
+    {"id": "tool-oracle-cli-derive", "ok": null, "problems": ["NOT YET AUDITED: delegated auditor's report had not arrived"], "fix": ""},
+    {"id": "procedure-earned-green-startup", "ok": null, "problems": ["NOT YET AUDITED: delegated auditor's report had not arrived"], "fix": ""},
+    {"id": "rule-run-preflight-yourself", "ok": null, "problems": ["NOT YET AUDITED: delegated auditor's report had not arrived"], "fix": ""},
+    {"id": "tool-eg-preflight", "ok": null, "problems": ["NOT YET AUDITED: delegated auditor's report had not arrived"], "fix": ""},
+    {"id": "tool-bootstrap-init", "ok": null, "problems": ["NOT YET AUDITED: delegated auditor's report had not arrived"], "fix": ""},
+    {"id": "tool-route-context-pack", "ok": null, "problems": ["NOT YET AUDITED: delegated auditor's report had not arrived"], "fix": ""}
+  ],
+  "summary": {
+    "n": 17,
+    "audited": 6,
+    "not_yet_audited": 11,
+    "failed": ["definition-eg-modes"],
+    "all_ok": false
+  }
+}

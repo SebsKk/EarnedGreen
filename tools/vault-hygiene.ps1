@@ -4,18 +4,22 @@ param(
 )
 # Thin launcher for the report-only vault hygiene scan. All arguments pass
 # straight through to awbp/vault_hygiene.py (see --help there).
-# The scan NEVER modifies repository content; it writes a dated JSON+MD report.
+# The scan NEVER modifies repository content. A bare run prints the summary and
+# writes nothing; pass --output-dir DIR or --write-report to also write the dated
+# JSON+MD report files.
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$python = Get-Command python -ErrorAction SilentlyContinue
-$prefix = @()
-if ($python) {
-    $pythonExe = $python.Source
+$resolver = Join-Path $PSScriptRoot '_python.ps1'
+if (Test-Path -LiteralPath $resolver) {
+    . $resolver
+    $python = Get-EGPython
+    $pythonExe = $python.Path
+    $prefix = @($python.Arguments)
 } else {
-    $py = Get-Command py -ErrorAction SilentlyContinue
-    if (-not $py) { throw "vault-hygiene needs a Python 3 interpreter ('python' or the Windows 'py' launcher) on PATH; none was found." }
-    $pythonExe = $py.Source
-    $prefix = @('-3')
+    # Only a copy of this launcher outside an Earned Green checkout (a test sandbox) lacks tools/_python.ps1.
+    $found = Get-Command python -ErrorAction SilentlyContinue
+    $pythonExe = if ($found) { $found.Source } else { (Get-Command py -ErrorAction Stop).Source }
+    $prefix = if ($found) { @() } else { @('-3') }
 }
 & $pythonExe @prefix (Join-Path $root 'awbp/vault_hygiene.py') @RemainingArgs
 exit $LASTEXITCODE

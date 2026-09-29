@@ -1,0 +1,58 @@
+{
+  "created": [
+    {
+      "id": "lesson-admit-fixture-before-paid-runs",
+      "gap": "1. Validate a new benchmark or evaluation fixture before any paid run (admission gate: known-bad control fails, reference passes, grader survives a hostile battery); the canary half is already on rule-canary-call-before-paid-comparison, referenced in do, not duplicated",
+      "sources": [
+        "Setup/adaptive-modes.md > Benchmark protocol",
+        "Setup/benchmarking/benchmarking-handbook.md > Fixture admission (pre-spend)",
+        "Setup/benchmarking/benchmarking-handbook.md > Fixture standard",
+        "Runtime/stable/manifest.json > release_0_6_2_delta",
+        "awbp/fixture_admission.py (behaviour verified in code, not cited as a claim)"
+      ]
+    },
+    {
+      "id": "rule-preflight-environment-before-paid-runs",
+      "gap": "2. Check the environment before provider-backed or paid runs (interpreter and CLI names, environment variables, live logins, isolation)",
+      "sources": [
+        "Claude/BOOTSTRAP.md > Claude Stable Bootstrap (step 5)",
+        "Setup/README.md > Subscription benchmark environment",
+        "Runtime/stable/manifest.json > release_0_6_3_delta",
+        "Setup/benchmarking/benchmarking-handbook.md > Canary rule",
+        "tools/preflight.ps1, Setup/bootstrap/doctor-agenticbench.ps1, awbp/fixture_admission.py header (verified in code)"
+      ]
+    },
+    {
+      "id": "lesson-capability-must-run-unprompted",
+      "gap": "3. A capability that only activates when a human types its name is not part of the system (portable framing for scheduled jobs, automatic enrichment, default behaviours); the existing rule-capability-must-self-activate is earned-green-internal",
+      "sources": [
+        "CAPABILITIES.md > Capability audit",
+        "CAPABILITIES.md > The finding this audit exists to state"
+      ]
+    },
+    {
+      "id": "lesson-verify-refactor-by-differential",
+      "gap": "4. A pure refactor has no failing-before test: verify by differential on the same inputs and check every changed hunk (previously only a limits line on tool-awbp-author-admit and lesson-check-must-be-seen-red)",
+      "sources": [
+        "Setup/earned-green.md > What this does not do, stated plainly",
+        "Setup/earned-green.md > 2. Necessity probe — zero model calls",
+        "Core/knowledge-modules/verification-loop.md > Verification Loop",
+        "CAPABILITIES.md > C. Wired, unmeasured",
+        "awbp/necessity_probe.py and awbp/awbp.py probe verdicts (verified in code, per defect-status.json fixes)"
+      ]
+    }
+  ],
+  "not_created": [
+    {
+      "gap": "1 (canary half). One-call canary on the cheapest arm first",
+      "reason": "A current portable card already states it (one call on the cheapest arm, separate approval from the validated canary record, canary is not a trial).",
+      "existing_card": "rule-canary-call-before-paid-comparison"
+    },
+    {
+      "gap": "5. Never infer production data shape only from local fixtures (scrapers, parsers, ETL, integrations against unseen real data)",
+      "reason": "Current portable cards already state it: rule-take-fixture-shape-from-producer says to capture a real sample from the producing system, build fixtures from it and run the path once against the real producer; rule-migration-production-scale carries the Core quote itself (and covers rule-no-prod-data-shape-from-fixtures); rule-measure-input-distribution-first covers sampling the real format distribution. A new card would duplicate them.",
+      "existing_card": "rule-take-fixture-shape-from-producer"
+    }
+  ],
+  "check_lines_for_my_cards": []
+}

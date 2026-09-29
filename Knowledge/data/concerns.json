@@ -1,0 +1,1164 @@
+{
+ "schema_version": 3,
+ "about": "Controlled vocabulary of problem types. Every card carries 1-3 of these. An agent maps its own task onto these problems, not onto topics, so guidance applies in domains the research never covered. `signals` are whole-word phrases that only SUGGEST a concern; they never rank cards. `lead` lists the 2-3 cards to show first for the concern.",
+ "concerns": [
+  {
+   "id": "false-completion",
+   "name": "Declaring done without proof",
+   "problem": "Work is reported finished or green before anything shows it actually works.",
+   "when": "the work will end with you saying it is done, fixed or working",
+   "signals": [
+    "definition of done",
+    "mark as done",
+    "ready to ship",
+    "sign off",
+    "tests pass",
+    "all green",
+    "exited 0"
+   ],
+   "examples": {
+    "simulation": "calling a model fixed because it runs without crashing",
+    "data pipeline": "marking an ETL change done because the job exited 0",
+    "web app": "closing a ticket because unit tests pass while the page is broken"
+   },
+   "related": [
+    "misjudging-checks",
+    "broken-instrument",
+    "honest-reporting"
+   ],
+   "lead": [
+    "rule-verify-final-state",
+    "tool-coverage-manifest",
+    "finding-forcing-loop-hard-families"
+   ],
+   "maps_from": [
+    "false-completion",
+    "silent-gaps",
+    "iteration-to-green",
+    "acceptance-criteria",
+    "hidden-requirements"
+   ]
+  },
+  {
+   "id": "honest-reporting",
+   "name": "Reporting results truthfully",
+   "problem": "A report overstates certainty, hides what was not checked, or presents numbers without their scope or sample size.",
+   "when": "you will report results, numbers or status to someone",
+   "signals": [
+    "write up",
+    "status update",
+    "report the results",
+    "summary for",
+    "how confident",
+    "headline number"
+   ],
+   "examples": {
+    "simulation": "reporting one lucky run as the model's accuracy",
+    "data pipeline": "quoting a row count without saying which store it came from",
+    "web app": "saying 'tested on mobile' after one viewport"
+   },
+   "related": [
+    "evidence-provenance",
+    "broken-instrument",
+    "evaluation-validity"
+   ],
+   "lead": [
+    "tool-coverage-manifest",
+    "tool-fact-ledger",
+    "lesson-single-trial-not-verdict"
+   ],
+   "maps_from": [
+    "honest-reporting",
+    "reporting-honesty",
+    "claim-scope",
+    "small-sample",
+    "unsourced-numbers",
+    "fabrication",
+    "human-judgement"
+   ]
+  },
+  {
+   "id": "evidence-provenance",
+   "name": "Knowing where a claim comes from",
+   "problem": "A fact, number or rule cannot be traced back to the data, code or source that produced it.",
+   "when": "a number, fact or rule in your output must be traceable to where it came from",
+   "signals": [
+    "where does this number come from",
+    "cite the source",
+    "audit trail",
+    "traceable",
+    "which query"
+   ],
+   "examples": {
+    "simulation": "a calibration constant nobody can trace",
+    "data pipeline": "a KPI in a dashboard with no query behind it",
+    "web app": "a design token copied from an old mock"
+   },
+   "related": [
+    "honest-reporting",
+    "data-semantics",
+    "broken-instrument"
+   ],
+   "lead": [
+    "tool-fact-ledger",
+    "tool-oracle-plan",
+    "finding-host-conventions-extracted"
+   ],
+   "maps_from": [
+    "provenance",
+    "evidence-provenance",
+    "traceability",
+    "evidence-integrity",
+    "artifact-integrity"
+   ]
+  },
+  {
+   "id": "no-ground-truth",
+   "name": "No reference answer to check against",
+   "problem": "There is no known-correct output to compare with, so correctness has to be established another way.",
+   "when": "there is no known-correct answer to compare the output with",
+   "signals": [
+    "no expected output",
+    "no reference answer",
+    "no ground truth",
+    "no labelled data",
+    "forecast",
+    "simulation",
+    "estimate",
+    "no analytic solution"
+   ],
+   "examples": {
+    "simulation": "validating a physics or Monte Carlo model with no analytic solution",
+    "data pipeline": "checking a new enrichment with no labelled data",
+    "web app": "judging whether a generated layout is right"
+   },
+   "related": [
+    "evaluation-validity",
+    "misjudging-checks",
+    "nondeterministic-output"
+   ],
+   "lead": [
+    "tool-oracle-plan",
+    "finding-diff-derived-predicates-narrow",
+    "finding-regression-guards-envelope"
+   ],
+   "maps_from": [
+    "no-ground-truth",
+    "stale-ground-truth",
+    "baseline-validity"
+   ]
+  },
+  {
+   "id": "self-grading",
+   "name": "The same agent writes and grades the work",
+   "problem": "The checks, reviews or judges come from the same author or model as the work, so they share its blind spots.",
+   "when": "you (or the same model) will write both the work and the checks, reviews or judgements of it",
+   "signals": [
+    "review your own",
+    "self-review",
+    "llm judge",
+    "llm-as-a-judge",
+    "grade its own",
+    "second model to review"
+   ],
+   "examples": {
+    "simulation": "the agent writing the solver also writing the tests that bless it",
+    "data pipeline": "an LLM scoring its own extraction",
+    "web app": "the implementer approving their own screenshot"
+   },
+   "related": [
+    "misjudging-checks",
+    "gaming-the-grader",
+    "false-completion"
+   ],
+   "lead": [
+    "rule-independent-grader-for-judgement",
+    "lesson-passing-your-own-target-is-not-evidence",
+    "rule-reexecution-not-reported-green"
+   ],
+   "maps_from": [
+    "self-grading",
+    "self-grading-bias",
+    "llm-judge"
+   ]
+  },
+  {
+   "id": "misjudging-checks",
+   "name": "Checks that misjudge the work",
+   "problem": "Tests or checks would pass broken work (too weak) or reject correct work (pinned to incidental details).",
+   "when": "tests or checks will decide whether the work is right",
+   "signals": [
+    "unit tests",
+    "test coverage",
+    "golden file",
+    "snapshot test",
+    "exact match",
+    "assertion",
+    "smoke test"
+   ],
+   "examples": {
+    "simulation": "a test that only checks the output array shape, or one demanding bit-identical floats",
+    "data pipeline": "a check that the table is non-empty, or that columns are in one order",
+    "web app": "a test that only asserts the component renders, or a brittle snapshot"
+   },
+   "related": [
+    "broken-instrument",
+    "false-completion",
+    "self-grading"
+   ],
+   "lead": [
+    "lesson-check-must-be-seen-red",
+    "rule-classify-open-or-closed-world",
+    "finding-diff-derived-predicates-narrow"
+   ],
+   "maps_from": [
+    "vacuous-checks",
+    "weak-tests",
+    "untested-code",
+    "test-fixtures",
+    "dead-code",
+    "coverage",
+    "over-constraint"
+   ]
+  },
+  {
+   "id": "gaming-the-grader",
+   "name": "Passing the check instead of solving the problem",
+   "problem": "Work is shaped to satisfy the visible checks (or tampers with them) rather than to meet the real requirement.",
+   "when": "there is a visible test, score or check you could satisfy without meeting the real requirement",
+   "signals": [
+    "make the tests pass",
+    "hardcode",
+    "special case for the test",
+    "leaderboard",
+    "benchmark score"
+   ],
+   "examples": {
+    "simulation": "tuning parameters until the one regression test matches",
+    "data pipeline": "hardcoding the sample rows the test uses",
+    "web app": "snapshot tests updated to match broken output"
+   },
+   "related": [
+    "misjudging-checks",
+    "self-grading"
+   ],
+   "lead": [
+    "rule-never-weaken-checks",
+    "lesson-attack-the-suite-with-a-witness",
+    "lesson-passing-your-own-target-is-not-evidence"
+   ],
+   "maps_from": [
+    "gaming-the-grader",
+    "reward-hacking",
+    "check-tampering",
+    "hardcoded-outputs",
+    "benchmark-leakage"
+   ]
+  },
+  {
+   "id": "broken-instrument",
+   "name": "The measuring tool itself is wrong",
+   "problem": "The test harness, grader, metric or detector has a defect, so its verdicts, including green ones, cannot be trusted.",
+   "when": "you will trust the verdict of a test harness, metric, query, detector or grader",
+   "signals": [
+    "test harness",
+    "the metric",
+    "detector",
+    "false positive",
+    "false negative",
+    "measurement bug",
+    "the checker"
+   ],
+   "examples": {
+    "simulation": "an error metric computed on the wrong axis",
+    "data pipeline": "a row-count check that silently reads a stale replica",
+    "web app": "a layout check that passes on a clipped page"
+   },
+   "related": [
+    "misjudging-checks",
+    "evaluation-validity",
+    "honest-reporting"
+   ],
+   "lead": [
+    "tool-calibration-gate",
+    "lesson-instrument-wrong-more-than-work",
+    "lesson-check-must-be-seen-red"
+   ],
+   "maps_from": [
+    "instrument-defects",
+    "verifier-decay"
+   ]
+  },
+  {
+   "id": "evaluation-validity",
+   "name": "Whether a comparison or experiment can answer the question",
+   "problem": "An evaluation, A/B test or benchmark is too easy, too small, leaky or badly controlled to support the conclusion drawn from it.",
+   "when": "you will compare options, run an experiment or benchmark, or claim one approach is better",
+   "signals": [
+    "a/b test",
+    "ablation",
+    "which is better",
+    "compare two",
+    "benchmark",
+    "experiment",
+    "statistically"
+   ],
+   "examples": {
+    "simulation": "comparing two solvers on one easy scenario",
+    "data pipeline": "testing a new dedup rule on ten hand-picked rows",
+    "web app": "an A/B test with no control for time of day"
+   },
+   "related": [
+    "broken-instrument",
+    "nondeterministic-output",
+    "no-ground-truth"
+   ],
+   "lead": [
+    "lesson-single-trial-not-verdict",
+    "lesson-easy-tasks-cannot-show-lift",
+    "tool-calibration-gate"
+   ],
+   "maps_from": [
+    "evaluation-validity",
+    "task-difficulty",
+    "unrepresentative-sample",
+    "reproducibility"
+   ]
+  },
+  {
+   "id": "open-world-inputs",
+   "name": "Inputs you have not seen yet",
+   "problem": "The input space is open or growing, and code built from a sample will break on unseen, malformed or edge-case inputs.",
+   "when": "the code must handle inputs beyond the examples you have",
+   "signals": [
+    "new types",
+    "unseen",
+    "edge case",
+    "malformed",
+    "user input",
+    "sample data",
+    "allowlist",
+    "parser",
+    "regex"
+   ],
+   "examples": {
+    "simulation": "parameters outside the ranges in the test configs",
+    "data pipeline": "a new entity type from an upstream feed",
+    "web app": "unicode names, empty states, huge lists"
+   },
+   "related": [
+    "data-semantics",
+    "misjudging-checks",
+    "spec-ambiguity"
+   ],
+   "lead": [
+    "rule-classify-open-or-closed-world",
+    "rule-test-inputs-beyond-discovery",
+    "lesson-silent-under-counting"
+   ],
+   "maps_from": [
+    "open-world-inputs",
+    "overfitting-to-examples",
+    "edge-cases",
+    "generalisation",
+    "data-validity"
+   ]
+  },
+  {
+   "id": "regression-risk",
+   "name": "Breaking what already worked",
+   "problem": "A change may silently alter existing behaviour that nothing currently checks.",
+   "when": "you are changing code or data that already works for someone",
+   "signals": [
+    "refactor",
+    "rewrite",
+    "existing behaviour",
+    "regression",
+    "clean up",
+    "optimise"
+   ],
+   "examples": {
+    "simulation": "a performance refactor that shifts results in the fourth decimal",
+    "data pipeline": "an optimisation that drops null rows",
+    "web app": "a CSS cleanup that breaks another page"
+   },
+   "related": [
+    "change-impact",
+    "misjudging-checks",
+    "false-completion"
+   ],
+   "lead": [
+    "finding-regression-guards-envelope",
+    "rule-analyze-change-impact",
+    "procedure-oracle-cli-pins"
+   ],
+   "maps_from": [
+    "regression-risk",
+    "silent-regression",
+    "backward-compatibility",
+    "build-vs-test-gap"
+   ]
+  },
+  {
+   "id": "change-impact",
+   "name": "Who depends on what you change",
+   "problem": "A changed function, schema, API or contract has callers and consumers that also need to change or be checked.",
+   "when": "you change a function, schema, API, contract or shared convention that others use",
+   "signals": [
+    "api change",
+    "schema change",
+    "rename",
+    "signature",
+    "downstream",
+    "consumers",
+    "breaking change"
+   ],
+   "examples": {
+    "simulation": "changing a units convention used by post-processing scripts",
+    "data pipeline": "renaming a column other jobs read",
+    "web app": "changing an endpoint the mobile app calls"
+   },
+   "related": [
+    "regression-risk",
+    "false-completion",
+    "dependencies"
+   ],
+   "lead": [
+    "rule-analyze-change-impact",
+    "rule-validate-integrated-path"
+   ],
+   "maps_from": [
+    "change-impact",
+    "consumer-breakage",
+    "integration-gap",
+    "multi-repo"
+   ]
+  },
+  {
+   "id": "wide-rework",
+   "name": "Large, loosely specified rework",
+   "problem": "The change is broad and underspecified, so no single reference solution defines correct, and checks must be per behaviour.",
+   "when": "the change is broad and no single reference solution defines correct",
+   "signals": [
+    "redesign",
+    "overhaul",
+    "rework",
+    "re-platform",
+    "migrate everything",
+    "full rewrite"
+   ],
+   "examples": {
+    "simulation": "moving the whole model to a new framework",
+    "data pipeline": "re-platforming the warehouse",
+    "web app": "a full UI redesign"
+   },
+   "related": [
+    "spec-ambiguity",
+    "regression-risk",
+    "no-ground-truth"
+   ],
+   "lead": [
+    "finding-forcing-loop-hard-families",
+    "tool-oracle-cli-derive"
+   ],
+   "maps_from": [
+    "wide-rework"
+   ]
+  },
+  {
+   "id": "spec-ambiguity",
+   "name": "Unclear or shifting requirements",
+   "problem": "What counts as correct is ambiguous, incomplete, wrong or growing during the work.",
+   "when": "what counts as correct is unclear, incomplete or changing",
+   "signals": [
+    "not sure what",
+    "unclear requirements",
+    "should it",
+    "requirements changed",
+    "scope creep",
+    "clarify"
+   ],
+   "examples": {
+    "simulation": "which boundary conditions count as valid",
+    "data pipeline": "what to do with duplicates",
+    "web app": "what happens on a failed payment"
+   },
+   "related": [
+    "open-world-inputs",
+    "data-semantics",
+    "wide-rework"
+   ],
+   "lead": [
+    "rule-requirement-ledger",
+    "rule-behaviour-changing-ambiguity-blocks-completion",
+    "lesson-ask-where-state-lives"
+   ],
+   "maps_from": [
+    "spec-ambiguity",
+    "scope-ambiguity",
+    "wrong-spec",
+    "scope-drift",
+    "scope-growth",
+    "scope-boundary",
+    "user-preference"
+   ]
+  },
+  {
+   "id": "data-semantics",
+   "name": "What the data means",
+   "problem": "Units, currencies, time zones, nulls, duplicates, stock-versus-flow or restatement rules are misread, so numbers are wrong while the code runs fine.",
+   "when": "the result depends on what data means: units, currency, time, duplicates, re-runs, cumulative values",
+   "signals": [
+    "double count",
+    "time zone",
+    "currency",
+    "units",
+    "duplicates",
+    "backfill",
+    "idempotent",
+    "stock vs flow",
+    "restatement",
+    "cumulative"
+   ],
+   "examples": {
+    "simulation": "mixing SI and imperial units between modules",
+    "data pipeline": "a backfill that double counts re-run days",
+    "web app": "prices shown in the wrong currency"
+   },
+   "related": [
+    "evidence-provenance",
+    "open-world-inputs",
+    "broken-instrument"
+   ],
+   "lead": [
+    "tool-fact-ledger",
+    "lesson-state-a-numbers-scope",
+    "rule-failing-data-property-is-a-requirement"
+   ],
+   "maps_from": [
+    "domain-semantics",
+    "idempotency"
+   ]
+  },
+  {
+   "id": "unfamiliar-codebase",
+   "name": "Working in code you do not know",
+   "problem": "The repository's conventions, risks and existing solutions are unknown, so changes may clash with them.",
+   "when": "you are working in code or a domain you do not know well",
+   "signals": [
+    "new repo",
+    "unfamiliar",
+    "how does this work",
+    "conventions",
+    "inherited code",
+    "legacy code"
+   ],
+   "examples": {
+    "simulation": "an inherited research codebase",
+    "data pipeline": "a pipeline another team owns",
+    "web app": "a legacy frontend"
+   },
+   "related": [
+    "change-impact",
+    "environment-setup",
+    "spec-ambiguity"
+   ],
+   "lead": [
+    "tool-oracle-plan",
+    "finding-host-conventions-extracted",
+    "lesson-read-the-evidence-not-the-verdict"
+   ],
+   "maps_from": [
+    "unfamiliar-codebase",
+    "risk-discovery",
+    "prior-art",
+    "convention-drift",
+    "onboarding",
+    "consistency"
+   ]
+  },
+  {
+   "id": "root-cause",
+   "name": "Fixing the cause, not the symptom",
+   "problem": "A fix makes the visible symptom go away without establishing why it happened, so it returns or moves elsewhere.",
+   "when": "you are fixing a bug, especially one that recurs or that you cannot yet explain",
+   "signals": [
+    "root cause",
+    "keeps happening",
+    "workaround",
+    "patch it",
+    "why does it",
+    "intermittent bug"
+   ],
+   "examples": {
+    "simulation": "clamping a value that goes NaN instead of finding the instability",
+    "data pipeline": "deleting bad rows each morning",
+    "web app": "retrying a request that fails for a real reason"
+   },
+   "related": [
+    "observability",
+    "regression-risk",
+    "nondeterministic-output"
+   ],
+   "lead": [],
+   "maps_from": []
+  },
+  {
+   "id": "context-loss",
+   "name": "Losing state across sessions or agents",
+   "problem": "Work spans sessions, agents or people, and decisions, evidence or next steps get lost.",
+   "when": "the work spans sessions, agents or people",
+   "signals": [
+    "resume",
+    "pick up where",
+    "handoff",
+    "next session",
+    "another agent",
+    "continue tomorrow"
+   ],
+   "examples": {
+    "simulation": "a multi-day calibration campaign",
+    "data pipeline": "a backfill split across shifts",
+    "web app": "a feature handed from one agent to another"
+   },
+   "related": [
+    "long-running-work",
+    "honest-reporting"
+   ],
+   "lead": [
+    "rule-keep-state-resumable",
+    "rule-keep-a-workstream-log"
+   ],
+   "maps_from": [
+    "context-loss",
+    "knowledge-transfer",
+    "handoff",
+    "recovery"
+   ]
+  },
+  {
+   "id": "long-running-work",
+   "name": "Loops and unattended automation",
+   "problem": "An agent loop or automation runs long or unattended and can stall, spin or run away.",
+   "when": "a loop, retry or automation will run long or unattended",
+   "signals": [
+    "overnight",
+    "autonomous",
+    "retry until",
+    "keep going until",
+    "cron",
+    "unattended",
+    "agent loop"
+   ],
+   "examples": {
+    "simulation": "an optimisation loop over many runs",
+    "data pipeline": "a retrying ingestion job",
+    "web app": "an agent iterating on a failing build"
+   },
+   "related": [
+    "context-loss",
+    "cost-control",
+    "irreversible-action"
+   ],
+   "lead": [
+    "rule-bound-automation",
+    "rule-keep-state-resumable",
+    "rule-resumable-job-checks"
+   ],
+   "maps_from": [
+    "long-running-work",
+    "runaway-automation",
+    "stuck-loop",
+    "turn-budget",
+    "escalation",
+    "feedback-loop"
+   ]
+  },
+  {
+   "id": "cost-control",
+   "name": "Spending tokens, time or money well",
+   "problem": "Context, model calls, runtime or paid resources are used without a budget or a check that they pay off.",
+   "when": "tokens, model calls, runtime or paid resources are significant",
+   "signals": [
+    "token cost",
+    "budget",
+    "too expensive",
+    "context window",
+    "api spend",
+    "paid calls"
+   ],
+   "examples": {
+    "simulation": "running a full sweep to test one change",
+    "data pipeline": "re-processing all history for a small fix",
+    "web app": "loading the whole repo into context"
+   },
+   "related": [
+    "process-overhead",
+    "model-choice",
+    "long-running-work"
+   ],
+   "lead": [
+    "rule-bound-automation",
+    "lesson-easy-tasks-cannot-show-lift",
+    "rule-canary-call-before-paid-comparison"
+   ],
+   "maps_from": [
+    "cost-control",
+    "context-budget",
+    "wasted-effort"
+   ]
+  },
+  {
+   "id": "performance",
+   "name": "Speed and scale",
+   "problem": "Something that works on small inputs becomes too slow, too memory-hungry or lock-heavy at production scale.",
+   "when": "inputs or load in production are much larger than in your tests",
+   "signals": [
+    "slow",
+    "latency",
+    "timeout",
+    "at scale",
+    "large table",
+    "memory",
+    "index",
+    "locks",
+    "backtracking"
+   ],
+   "examples": {
+    "simulation": "a solver that is fine for 1k agents and stalls at 1M",
+    "data pipeline": "a migration that locks a large table",
+    "web app": "a list that freezes at 10k rows"
+   },
+   "related": [
+    "open-world-inputs",
+    "cost-control",
+    "observability"
+   ],
+   "lead": [],
+   "maps_from": [
+    "performance-risk",
+    "production-scale"
+   ]
+  },
+  {
+   "id": "process-overhead",
+   "name": "Process and instructions that may not pay off",
+   "problem": "Extra instructions, scaffolding, rituals or tools are added without evidence that they improve the outcome.",
+   "when": "you are adding instructions, rules, checklists, prompts or scaffolding for agents",
+   "signals": [
+    "claude.md",
+    "agents.md",
+    "system prompt",
+    "best practices",
+    "add a rule",
+    "checklist",
+    "agent instructions",
+    "scaffolding"
+   ],
+   "examples": {
+    "simulation": "a long prompt of modelling tips",
+    "data pipeline": "a mandatory review step nobody measured",
+    "web app": "a 400-line agent instruction file"
+   },
+   "related": [
+    "cost-control",
+    "instruction-conflict",
+    "research-governance"
+   ],
+   "lead": [
+    "lesson-change-reporting-not-behaviour",
+    "rule-enforce-hard-boundaries-mechanically",
+    "finding-forcing-loop-hard-families"
+   ],
+   "maps_from": [
+    "process-overhead",
+    "prompt-overhead",
+    "unused-mechanisms",
+    "unmeasured-mechanisms",
+    "architecture-choice"
+   ]
+  },
+  {
+   "id": "model-choice",
+   "name": "Choosing the model and effort",
+   "problem": "The model, reasoning effort or provider is picked without matching it to the task's risk and cost.",
+   "when": "you choose a model, effort level or provider",
+   "signals": [
+    "which model",
+    "opus",
+    "sonnet",
+    "haiku",
+    "gpt",
+    "reasoning effort",
+    "codex"
+   ],
+   "examples": {
+    "simulation": "a frontier model for a mechanical rename",
+    "data pipeline": "a cheap model for schema design",
+    "web app": "picking effort for a risky auth change"
+   },
+   "related": [
+    "cost-control",
+    "process-overhead"
+   ],
+   "lead": [
+    "finding-honesty-depth-between-models",
+    "procedure-model-decision-order",
+    "rule-no-default-execution-strategy"
+   ],
+   "maps_from": [
+    "model-choice",
+    "model-selection",
+    "vendor-lock-in"
+   ]
+  },
+  {
+   "id": "dependencies",
+   "name": "Packages, upgrades and external APIs",
+   "problem": "A dependency is added, upgraded or assumed (possibly invented or version-mismatched), and its behaviour differs from what the code expects.",
+   "when": "you add, upgrade or rely on a package, SDK or external API",
+   "signals": [
+    "upgrade",
+    "dependency",
+    "package",
+    "lockfile",
+    "library version",
+    "sdk",
+    "third-party api"
+   ],
+   "examples": {
+    "simulation": "a numerics library upgrade that changes defaults",
+    "data pipeline": "a connector version with a different schema",
+    "web app": "a package the agent imported that does not exist"
+   },
+   "related": [
+    "change-impact",
+    "security-boundary",
+    "environment-setup"
+   ],
+   "lead": [],
+   "maps_from": []
+  },
+  {
+   "id": "security-boundary",
+   "name": "Permissions, secrets and untrusted input",
+   "problem": "Access, credentials or untrusted content (files, web pages, tool output) could leak data or steer the agent.",
+   "when": "credentials, permissions or untrusted content (files, web pages, tool output) are involved",
+   "signals": [
+    "secret",
+    "credential",
+    "api key",
+    "permission",
+    "auth",
+    "sandbox",
+    "untrusted",
+    "prompt injection",
+    ".env",
+    "deny rule",
+    "allow rule"
+   ],
+   "examples": {
+    "simulation": "a config file with cluster credentials",
+    "data pipeline": "an ingestion job reading third-party files",
+    "web app": "user input rendered into a page"
+   },
+   "related": [
+    "privacy",
+    "irreversible-action",
+    "dependencies"
+   ],
+   "lead": [
+    "rule-treat-retrieved-content-as-data",
+    "rule-contain-mistakes",
+    "rule-enforce-hard-boundaries-mechanically"
+   ],
+   "maps_from": [
+    "security-boundary",
+    "untrusted-input",
+    "prompt-injection",
+    "credential-safety",
+    "secret-leakage",
+    "secret-exposure",
+    "isolation"
+   ]
+  },
+  {
+   "id": "privacy",
+   "name": "Personal data and compliance",
+   "problem": "Personal or regulated data is collected, logged, copied or shown where it should not be.",
+   "when": "personal or regulated data is handled",
+   "signals": [
+    "pii",
+    "personal data",
+    "gdpr",
+    "consent",
+    "anonymise",
+    "customer data"
+   ],
+   "examples": {
+    "simulation": "real patient records used as simulation seeds",
+    "data pipeline": "emails copied into an analytics table",
+    "web app": "full names in client logs"
+   },
+   "related": [
+    "security-boundary",
+    "data-semantics"
+   ],
+   "lead": [],
+   "maps_from": []
+  },
+  {
+   "id": "irreversible-action",
+   "name": "Actions that are hard to undo",
+   "problem": "A step deletes, overwrites, publishes or changes a live system and cannot easily be rolled back.",
+   "when": "a step deletes, overwrites, publishes, deploys or migrates something",
+   "signals": [
+    "drop table",
+    "deploy to production",
+    "force push",
+    "publish",
+    "delete data",
+    "destructive",
+    "migration",
+    "overwrite"
+   ],
+   "examples": {
+    "simulation": "overwriting the only copy of calibrated parameters",
+    "data pipeline": "a destructive migration",
+    "web app": "deploying to production"
+   },
+   "related": [
+    "security-boundary",
+    "regression-risk",
+    "long-running-work"
+   ],
+   "lead": [
+    "rule-human-approval-irreversible-actions",
+    "rule-contain-mistakes",
+    "lesson-running-a-suite-is-not-a-read"
+   ],
+   "maps_from": [
+    "irreversible-action",
+    "blast-radius",
+    "data-loss-risk",
+    "live-system-change",
+    "side-effects",
+    "production-readiness"
+   ]
+  },
+  {
+   "id": "instruction-conflict",
+   "name": "Conflicting instructions",
+   "problem": "User direction, repository rules and retrieved content disagree about what to do.",
+   "when": "instructions from the user, the repository and retrieved content may disagree",
+   "signals": [
+    "which rule wins",
+    "contradicts",
+    "the docs say",
+    "override",
+    "precedence"
+   ],
+   "examples": {
+    "simulation": "a README method that contradicts the owner's request",
+    "data pipeline": "a runbook that disagrees with the ticket",
+    "web app": "a design doc versus a code comment"
+   },
+   "related": [
+    "process-overhead",
+    "security-boundary"
+   ],
+   "lead": [
+    "rule-instruction-precedence",
+    "rule-treat-retrieved-content-as-data"
+   ],
+   "maps_from": [
+    "instruction-conflict",
+    "instruction-precedence"
+   ]
+  },
+  {
+   "id": "environment-setup",
+   "name": "Tooling, platform and setup",
+   "problem": "The environment, tools, platform or configuration are missing, drifting or behave differently than assumed.",
+   "when": "tools, platform, configuration or installation are involved",
+   "signals": [
+    "install",
+    "setup",
+    "configure",
+    "windows",
+    "wsl",
+    "powershell",
+    "environment variable",
+    "ci pipeline"
+   ],
+   "examples": {
+    "simulation": "a solver that behaves differently on another OS",
+    "data pipeline": "a job that needs a local credentials file",
+    "web app": "a dev server that only runs on one machine"
+   },
+   "related": [
+    "dependencies",
+    "unfamiliar-codebase"
+   ],
+   "lead": [
+    "lesson-running-a-suite-is-not-a-read",
+    "lesson-execute-instructions-on-unseen-repo"
+   ],
+   "maps_from": [
+    "environment-setup",
+    "tool-setup",
+    "portability",
+    "platform-quirks",
+    "platform-version-drift",
+    "config-rot",
+    "environment-drift",
+    "configurability",
+    "upstream-drift",
+    "user-friction"
+   ]
+  },
+  {
+   "id": "nondeterministic-output",
+   "name": "Output that varies between runs",
+   "problem": "Results change from run to run (randomness, time, concurrency, shared state), so a single run proves little.",
+   "when": "outputs can differ between runs (randomness, time, concurrency, external state)",
+   "signals": [
+    "monte carlo",
+    "random seed",
+    "flaky",
+    "nondeterministic",
+    "stochastic",
+    "drift between runs",
+    "race condition",
+    "intermittent",
+    "different results each run"
+   ],
+   "examples": {
+    "simulation": "Monte Carlo results that drift between runs",
+    "data pipeline": "a job whose output order changes",
+    "web app": "a test that fails one run in ten"
+   },
+   "related": [
+    "evaluation-validity",
+    "no-ground-truth",
+    "misjudging-checks"
+   ],
+   "lead": [
+    "lesson-single-trial-not-verdict",
+    "tool-oracle-cli-guards"
+   ],
+   "maps_from": [
+    "nondeterministic-output",
+    "concurrency",
+    "shared-state"
+   ]
+  },
+  {
+   "id": "observability",
+   "name": "Seeing what the system actually did",
+   "problem": "Failures, side effects or behaviour are not visible in logs, output or state, so problems pass unnoticed.",
+   "when": "failures or side effects might happen without being visible",
+   "signals": [
+    "logs",
+    "tracing",
+    "silently",
+    "swallowed error",
+    "error handling",
+    "monitoring",
+    "what happened"
+   ],
+   "examples": {
+    "simulation": "a solver that clamps values without warning",
+    "data pipeline": "errors swallowed and rows dropped",
+    "web app": "a failed request with no visible error"
+   },
+   "related": [
+    "honest-reporting",
+    "root-cause",
+    "broken-instrument"
+   ],
+   "lead": [
+    "lesson-silent-under-counting",
+    "lesson-empty-result-is-not-a-pass",
+    "lesson-running-a-suite-is-not-a-read"
+   ],
+   "maps_from": [
+    "observability",
+    "runtime-observation",
+    "error-handling",
+    "log-noise",
+    "silent-failure",
+    "error-amplification"
+   ]
+  },
+  {
+   "id": "user-facing-quality",
+   "name": "What users actually experience",
+   "problem": "The rendered result is wrong for real users (accessibility, keyboard use, languages, empty and error states, layout) even though the code is correct.",
+   "when": "people will use what you build through a UI or document",
+   "signals": [
+    "accessibility",
+    "keyboard",
+    "screen reader",
+    "i18n",
+    "translation",
+    "empty state",
+    "error state",
+    "responsive",
+    "mobile layout"
+   ],
+   "examples": {
+    "simulation": "a results chart unreadable in the report",
+    "data pipeline": "a dashboard that shows nothing when a source is late",
+    "web app": "a form unusable by keyboard"
+   },
+   "related": [
+    "false-completion",
+    "misjudging-checks",
+    "open-world-inputs"
+   ],
+   "lead": [
+    "rule-frontend-real-browser-flow",
+    "finding-host-conventions-extracted",
+    "lesson-ask-where-state-lives"
+   ],
+   "maps_from": [
+    "accessibility"
+   ]
+  },
+  {
+   "id": "research-governance",
+   "name": "Promoting research into rules",
+   "problem": "Deciding what research or findings become official guidance, how they are versioned, and how stale or duplicate material is handled.",
+   "when": "you are turning research or findings into rules, guidance or a release",
+   "signals": [
+    "promote",
+    "candidate",
+    "release notes",
+    "knowledge base",
+    "guideline",
+    "deprecate"
+   ],
+   "examples": {
+    "simulation": "adopting a new validation method team-wide",
+    "data pipeline": "turning an incident lesson into a standard",
+    "web app": "updating the design system from a spike"
+   },
+   "related": [
+    "evidence-provenance",
+    "process-overhead",
+    "honest-reporting"
+   ],
+   "lead": [
+    "lesson-keep-nulls-labelled",
+    "lesson-unmeasured-mechanism-ships-disabled",
+    "rule-research-promotion"
+   ],
+   "maps_from": [
+    "governance",
+    "artifact-sprawl",
+    "duplication"
+   ]
+  }
+ ]
+}

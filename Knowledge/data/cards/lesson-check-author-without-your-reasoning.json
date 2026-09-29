@@ -1,0 +1,138 @@
+{
+  "id": "lesson-check-author-without-your-reasoning",
+  "type": "lesson",
+  "title": "Have checks written by an author who has not read your reasoning",
+  "summary": "When an agent writes acceptance checks for your work, give it only the brief, not your reasoning: an author that has read your reasoning inherits your idea of what done means. This is an instruction, not a measured result; Earned Green's clean-context checks measured zero lift and are opt-in.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "The instruction and its reason live in Earned Green's opt-in author command (awbp/awbp.py) and awbp/check_authoring.py, not in a promoted Core or manifest rule; START-HERE.md has no authoring step between the task command and implementing against the suite the task froze; its step 5 offers the author command only as an optional way to freeze an extra check. Independence of the author has not been measured on its own. The only measurement, release 0.6.3 (one citation-rendering task, 3 arms x 3 trials), found clean-context authored, gate-admitted checks at zero lift (9 runs, all 92 on a 0 to 100 scale): the author checked a weaker observable than the held-out oracle."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "choosing who writes the acceptance checks for work you are doing",
+  "concerns": [
+    "self-grading",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "Give the check author the requirements and the pre-change state, not your plan or reasoning; in Earned Green, python <earned-green>/awbp/awbp.py author (after init and task) writes that brief for a fresh subagent.",
+    "Do not count a clean-context author's checks as independent evidence on their own; keep the repository's own tests and any checks derived from history or data alongside them."
+  ],
+  "check": [
+    {
+      "text": "The check author's context held the brief and the pre-change state only, not the implementer's reasoning or plan.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Independence was not measured on its own; in the release 0.6.3 measurement (one task) the clean-context author checked a weaker observable than the held-out oracle, and its admitted checks bought no lift (9 runs, all 92 on a 0 to 100 scale).",
+    "Earned Green's release 0.6.3 provenance rank puts authored checks at 1, below its independence floor, and repository tests or history- and data-derived checks at 4; a clean context does not lift an authored check over that floor."
+  ],
+  "claims": [
+    {
+      "text": "The check-authoring brief tells its author that it will not implement the task.",
+      "source": {
+        "path": "awbp/check_authoring.py",
+        "locator": "build_brief",
+        "quote": "You are authoring the check suite for a task you will not implement."
+      },
+      "section_hash": "7b2b699b60d3cbb4"
+    },
+    {
+      "text": "An author that has read your reasoning inherits your assumptions about what done means.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_author",
+        "quote": "that has read your reasoning inherits your assumptions about what 'done' means."
+      },
+      "section_hash": "1caaff14292695c9"
+    },
+    {
+      "text": "Admitted agent-authored checks measured zero lift.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "The diagnosed cause: weaker observables.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "B. Measured at zero",
+        "quote": "The cause is diagnosed: a clean-context author writes weaker observables than the held-out oracle."
+      },
+      "section_hash": "1bbdd85274a84ba3"
+    },
+    {
+      "text": "Authoring and admitting checks is opt-in.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "B. Measured at zero",
+        "quote": "`awbp author` / `admit`, opt-in"
+      },
+      "section_hash": "1bbdd85274a84ba3"
+    },
+    {
+      "text": "START-HERE.md has no authoring step: after the task command the agent implements against checks already frozen.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "Now write the code. The checks are already frozen, so you cannot tune them to fit what you built."
+      },
+      "section_hash": "86f3bdcc70c6e70c"
+    },
+    {
+      "text": "The provenance rank puts authored checks below repository tests and derived checks.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "diff-derived/data/repo-tests=4, host/relation/acceptance/finding=3, spec=2, authored/council=1, model-review=0"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "The independence floor sits above spec-derived checks.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "with the independence floor set ABOVE spec"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "The author command tells the caller to use a clean-context subagent.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_author",
+        "quote": "Have a subagent with a CLEAN CONTEXT answer it. Clean context is the point: an author"
+      },
+      "section_hash": "1caaff14292695c9"
+    },
+    {
+      "text": "START-HERE.md step 5 calls authoring checks optional, citing their measured zero lift.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "Authoring checks is optional: self-authored admitted checks measured"
+      },
+      "section_hash": "d117070792a3e042"
+    }
+  ],
+  "related": [
+    "tool-awbp-author-admit",
+    "deadend-agent-authored-checks",
+    "rule-independent-grader-for-judgement"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "guidance-clean-context-avoids-shared-assumptions"
+  ],
+  "tool": null
+}

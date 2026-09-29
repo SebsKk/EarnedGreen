@@ -1,0 +1,69 @@
+{
+  "id": "definition-profile-balanced-daily",
+  "type": "definition",
+  "title": "Capability profile balanced-daily",
+  "summary": "balanced-daily is Earned Green's capability profile for normal implementation, investigation and documentation: it needs tool use and coding, prefers a balanced model, runs at medium effort and serves tasks up to medium risk.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Models/profiles.json. Profiles name capabilities, never model ids; the expiring provider catalogue maps them to selectors. No profile has been measured against outcomes. Owner decision #41 (2026-09-28): the selectors written into every context pack and printed by resolve_capability_profile.py are advice; automation_allowed is false by default because automatic switching is unmeasured (Models/README.md), Claude slots name a family alias, and a provider version is named only while the catalogue is unexpired (CAPABILITIES.md)."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "choosing or resolving a capability profile for an Earned Green task or subagent",
+  "concerns": [
+    "model-choice",
+    "cost-control"
+  ],
+  "phases": [
+    "plan",
+    "configure"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/resolve_capability_profile.py --provider <anthropic-claude-code|openai-codex> --profile balanced-daily --risk <risk> prints a suggested selector from the provider catalogue as advice: automation_allowed is false there, so nothing switches a model on its own; recommend a catalogue refresh when catalog_expired is true; a risk above medium is refused (exit 1) as below the task risk floor.",
+    "An explicit user choice of model or effort still comes first."
+  ],
+  "check": [],
+  "limits": [
+    "Resolution reads the expiring catalogue in Models/providers.json. automation_allowed is false by default, because automatic model switching is unmeasured; an expired catalogue adds its own reason to automation_blocked_by and never makes the tool guess a model."
+  ],
+  "claims": [
+    {
+      "text": "The balanced-daily profile: purpose, capabilities, traits, effort and maximum risk.",
+      "source": {
+        "path": "Models/profiles.json",
+        "locator": "profiles/1",
+        "quote": "\"description\": \"Normal implementation, investigation and documentation.\""
+      },
+      "section_hash": "4e2471c87155e488"
+    },
+    {
+      "text": "Profiles, never model ids.",
+      "source": {
+        "path": "Models/README.md",
+        "locator": "Model Capability Router",
+        "quote": "Stable policy selects a capability profile, never a volatile model ID."
+      },
+      "section_hash": "81c6ede34483d78e"
+    },
+    {
+      "text": "resolve_capability_profile.py allows automation only when a caller opts in; its command line never does.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "blocked = [] if allow_automation else [UNMEASURED_SWITCHING]"
+      },
+      "section_hash": "df7bc79a14f414bd"
+    }
+  ],
+  "related": [
+    "procedure-model-decision-order",
+    "tool-model-route",
+    "rule-model-switching-recommendation-only"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "profile-balanced-daily"
+  ],
+  "tool": null
+}

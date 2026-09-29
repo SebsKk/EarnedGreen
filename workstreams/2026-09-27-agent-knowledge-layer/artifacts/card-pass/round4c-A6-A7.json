@@ -1,0 +1,45 @@
+{
+  "fixed": [
+    {
+      "id": "finding-loop-floor-at-bare-canary",
+      "what_changed": "evidence.detail: the manifest and BENCHMARKS.md give a canary for one loop-tested family (57, portal-insights-era-v1); vextrum-dataflow-era-v1's fresh canary scored 100 on its valid instrument and the brake stopped that campaign before its main stage (the re-auditor's 'before any loop ran' was not used: loops ran on that family's earlier, invalid instruments); vextrum-era-v3-gen4's run record gives a bare canary of 33, so the loop's worst trial (83) sat 50 points above it and one configured trial (17) fell below it; 'floor equals canary' holds numerically on one family, 'no loop trial below the canary, some unforced trial below it' on both; label reason now 'the floor matched the canary on one family and sat above it on the other'. limits[0] rewritten to match. Added 3 claims: manifest release_0_6_2_delta naming decisive-campaign-{predictions,observed}.json as evidence, the receipts page section 4 evidence line, BENCHMARKS.md Results row 2 (bare canary 100 on the valid instrument).",
+      "source_checked": "Runtime/stable/manifest.json release_0_6_2_delta; BENCHMARKS.md Results and 'Family 3 — analytics era rework on an existing API surface (Python)'; Setup/evidence-and-external-corroboration.md section 4; Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/decisive-campaign-observed.json (bare-vanilla-canary 33, configured 50/33/17, loop 100/83/83), portal-family3-observed.json (canary 57), dataflow3-verdict-observed.json (canary 100, main stage not run)"
+    },
+    {
+      "id": "finding-host-conventions-extracted",
+      "what_changed": "evidence.detail: 'the conforming arms ran the whole environment' replaced by 'arm B was the environment arm (frontier model, held the craft checker) and arm C the reviewed arm (a mid-tier executor with a strong reviewer)'. limits[1]: 'The conforming arms differed from the baseline in more than host rules: B ran the environment, C a cheaper executor with a strong reviewer.' Added a claim quoting the BENCHMARKS.md arm header row.",
+      "source_checked": "BENCHMARKS.md 'Client-facing document, three arms' (arm header row, model row, B held the craft checker); manifest release_0_6_4_delta ('the reviewed arm'); awbp/execution_strategy.py STRATEGIES['reviewed'] (cheaper executor, stronger reviewer)"
+    },
+    {
+      "id": "finding-forcing-loop-hard-families",
+      "what_changed": "do[0]: derive command now carries --valid-ref <valid> before --relational, with <valid> explained (another commit whose behaviour is also correct), why to give one (without it nothing filters incidental choices and pins.json carries a warning) and that --capture goes last. Added a claim quoting Setup/oracle-guide.md Layer 1 ('valid-ref whenever history has one').",
+      "source_checked": "awbp/oracle_cli.py main() argparse (--valid-ref optional, append; --capture REMAINDER) and cmd_derive (variants passed to derive and derive_relational; warning when no --valid-ref); awbp/diff_oracle.py derive_relational (variant filter); Setup/oracle-guide.md Layer 1 command and text"
+    },
+    {
+      "id": "deadend-single-reference-oracle-wide-rework",
+      "what_changed": "do[0]: derive command now carries --valid-ref <valid> before --relational; kept the note that --relational precedes --capture; added that <valid> is another correct commit, relational predicates are filtered on it too, and without one the pins file carries a warning. Added the same oracle-guide Layer 1 claim.",
+      "source_checked": "awbp/oracle_cli.py main() and cmd_derive; awbp/diff_oracle.py derive_relational; Setup/oracle-guide.md Layer 1"
+    },
+    {
+      "id": "deadend-scaffolding-no-correctness-lift",
+      "what_changed": "limits[0]: regression protection measured separately (release 0.6.0: silent_defect_rate 0.0 vs 0.25 on medi-ny, envelope pins green on 11/11 real implementations); the release 0.6.3 reporting and refusal mechanisms promoted without a correctness-lift claim, CAPABILITIES.md lists coverage_manifest and calibration_gate with no A/B. Did not write 'without a measurement' as the re-auditor proposed, because BENCHMARKS.md's status table calls refusal to grade without calibration 'measured by construction'. Added 2 claims (manifest notes regression-protection numbers; release_0_6_3_delta 'promoted WITHOUT a correctness-lift claim').",
+      "source_checked": "Runtime/stable/manifest.json notes and release_0_6_3_delta; BENCHMARKS.md 'What is measured, what is wired, what is neither'; CAPABILITIES.md C rows for calibration_gate and coverage_manifest"
+    },
+    {
+      "id": "deadend-notes-transfer-style-only",
+      "what_changed": "evidence.detail: the Stable documents give no sample size; the manifest says every 0.6.0 claim has an evidence file in the candidate package, and that run record shows one author call (1 of 2 approved), its nine authored checks probed at zero further calls; the null rests on that one call. limits[0]: 'One author call, per the candidate package's run record; the Stable documents give no sample size.' Added a claim quoting the manifest notes pointer to the candidate package evidence files (Research/ cannot be a claim source).",
+      "source_checked": "Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/evidence/notes-transfer-test-observed.json (campaign 'approved exactly 2 calls; spent 1', salvage probe of 9 checks at zero calls, 'in 1 trial'); Runtime/stable/manifest.json notes; BENCHMARKS.md Null 3; CAPABILITIES.md B and C"
+    },
+    {
+      "id": "finding-strategy-comparison-n1-no-winner",
+      "what_changed": "limits[1]: 'worst of four' replaced by BENCHMARKS.md's wording: the cheap-executor-plus-reviewer arm won nothing, with the fewest real bindings (6.0 mean), the most invented endpoints (6.3 mean) and the campaign's single worst artifact; the 'worst arm of the campaign' wording is attributed to awbp/execution_strategy.py. Added 2 claims from BENCHMARKS.md 'The execution-strategy benchmark (first half)' (won nothing; the cheap + reviewer table row).",
+      "source_checked": "BENCHMARKS.md 'The execution-strategy benchmark (first half)' table and text (style violations 71 is not the worst: cheap solo 84); awbp/execution_strategy.py STRATEGIES['reviewed']['measured']"
+    },
+    {
+      "id": "lesson-check-must-be-seen-red",
+      "what_changed": "do[1]: 'checks without an example are reported, not failed' replaced by 'a check missing either is skipped without a message, and only when no frozen check carries both does the gate report no-examples (in its instrument_hygiene field), which does not fail'. evidence.detail: 'START-HERE.md no longer has the agent write its own checks' replaced by 'START-HERE.md makes writing its own checks optional (step 5: awbp author, then awbp admit)'.",
+      "source_checked": "awbp/pre_submit_gate.py _instrument_hygiene (docstring and code: continue on missing example or pattern; status no-examples only when no rules; no failure appended); CAPABILITIES.md 'What has to change, in order'; START-HERE.md '5. Prove the green was earned'"
+    }
+  ],
+  "disagreed": []
+}

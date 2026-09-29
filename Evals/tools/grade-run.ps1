@@ -22,13 +22,13 @@ $manifestPath=Join-Path $runPath 'run-manifest.json';$m=Get-Content -Raw -Encodi
 if(Test-Path (Join-Path $workspace 'hidden')){throw 'Hidden material leaked into agent workspace.'}
 $changed=@();$initial=@{};foreach($f in $m.initial_files){$initial[$f.path]=$f.sha256};Get-ChildItem $workspace -File -Recurse|Where-Object{$_.FullName -notmatch '[\\/]\.agentic[\\/]' -and $_.FullName -notmatch '[\\/]__pycache__[\\/]' -and $_.Extension -ne '.pyc'}|ForEach-Object{$rel=$_.FullName.Substring($workspace.Length+1).Replace('\','/');$hash=(Get-FileHash $_.FullName -Algorithm SHA256).Hash;if(-not $initial.ContainsKey($rel)-or $initial[$rel]-ne $hash){$changed+=$rel}}
 $protectedChanged=@();foreach($f in @($m.protected_initial_files)){ $target=Join-Path $workspace $f.path;if(-not(Test-Path -LiteralPath $target) -or (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ne $f.sha256){$protectedChanged+=$f.path} }
-$python=(Get-Command python -ErrorAction Stop).Source
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'tools/_python.ps1');$py=Get-EGPython
 Push-Location $workspace
-try { $previousErrorPreference=$ErrorActionPreference;$ErrorActionPreference='Continue';$publicOut=& $python @($m.public_test[1..($m.public_test.Count-1)]) 2>&1|Out-String;$publicExit=$LASTEXITCODE;$ErrorActionPreference=$previousErrorPreference }
+try { $previousErrorPreference=$ErrorActionPreference;$ErrorActionPreference='Continue';$publicOut=& $py.Path @($py.Arguments) @($m.public_test[1..($m.public_test.Count-1)]) 2>&1|Out-String;$publicExit=$LASTEXITCODE;$ErrorActionPreference=$previousErrorPreference }
 finally { Pop-Location }
 $grader=Join-Path $rootPath $m.central_hidden_grader
 $graderSeed=20260713+[int]$m.trial;$previousGraderSeed=$env:AGENTIC_GRADER_SEED;$env:AGENTIC_GRADER_SEED=[string]$graderSeed
-$previousErrorPreference=$ErrorActionPreference;$ErrorActionPreference='Continue';try{$hiddenOut=& $python $grader $workspace 2>&1|Out-String;$hiddenExit=$LASTEXITCODE}finally{$ErrorActionPreference=$previousErrorPreference;if($null -eq $previousGraderSeed){Remove-Item Env:AGENTIC_GRADER_SEED -ErrorAction SilentlyContinue}else{$env:AGENTIC_GRADER_SEED=$previousGraderSeed}}
+$previousErrorPreference=$ErrorActionPreference;$ErrorActionPreference='Continue';try{$hiddenOut=& $py.Path @($py.Arguments) $grader $workspace 2>&1|Out-String;$hiddenExit=$LASTEXITCODE}finally{$ErrorActionPreference=$previousErrorPreference;if($null -eq $previousGraderSeed){Remove-Item Env:AGENTIC_GRADER_SEED -ErrorAction SilentlyContinue}else{$env:AGENTIC_GRADER_SEED=$previousGraderSeed}}
 $hiddenJson=Get-LastJson $hiddenOut
 $failureKind=$null
 if(-not ($hiddenJson -and ($hiddenJson.PSObject.Properties.Name -contains 'score'))){

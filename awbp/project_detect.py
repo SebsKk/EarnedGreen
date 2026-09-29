@@ -19,12 +19,20 @@ import json
 import re
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+sys.dont_write_bytecode = True   # an entry point (awbp init runs it): no __pycache__ in the checkout, -B or not
+if str(Path(__file__).resolve().parent) not in sys.path:     # flat imports, as every awbp module
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+# The test folder names and the python3 rule are shared with the necessity probe,
+# the pre-submit gate and the check runner: one definition each, in harness_checks.
+from harness_checks import TEST_DIR_NAMES as _TEST_DIR_NAMES, portable_command  # noqa: E402
+
 _EXCLUDED_DIRS = {".git", ".agentic", "node_modules", "__pycache__", ".venv", "venv",
                   "dist", "build", ".next", "target", "bin", "obj"}
-_TEST_DIR_NAMES = ("tests", "test", "spec", "__tests__")
 
 
 def _read(path: Path) -> str:
@@ -199,6 +207,26 @@ _MISSING_RUNNER = re.compile(
     r"cannot find the path|executable file not found", re.I)
 
 
+def _invoked_module(command: list[str]) -> str:
+    """The module a `python -m <module>` command runs, or '' when it runs none."""
+    for index, part in enumerate(command[:-1]):
+        if part == "-m":
+            return command[index + 1]
+    return ""
+
+
+def _names_the_runner(missing: str, command: list[str]) -> bool:
+    """Is a 'No module named X' about the RUNNER, rather than the code under test?
+
+    `python -m pytest` without pytest says "No module named pytest": the runner is
+    missing. A test file importing a module that is not there says the same words
+    with a different name, and that is a red suite, not a missing runner. Calling
+    it "the unittest runner is not installed" (unittest is the standard library)
+    was the message that sat directly above a false "Ready".
+    """
+    return bool(missing) and missing.split(".")[0] == _invoked_module(command).split(".")[0]
+
+
 def verify_test_command(root: Path, command: list[str], timeout: int = 300) -> dict[str, Any]:
     """Run the detected command once so a broken baseline is known NOW.
 
@@ -210,10 +238,17 @@ def verify_test_command(root: Path, command: list[str], timeout: int = 300) -> d
     pytest uninstalled exits 1 exactly like a failing test, and reporting that as
     "your tests are red" is precisely the misleading diagnostic this environment
     exists to prevent. The two are separated here.
+
+    `per_test` records which tests passed and which failed, where the runner's
+    own output names them (see parse_per_test). It is parsed from the FULL
+    output, never from the 1500-character tail that is stored for reading.
     """
     if not command:
-        return {"ran": False, "reason": "no command detected"}
-    resolved = [sys.executable if part == "python3" else part for part in command]
+        return {"ran": False, "reason": "no command detected",
+                "per_test": _unavailable("the suite did not run")}
+    # Every `python3` becomes the interpreter awbp runs on, on every platform: the
+    # baseline run must not depend on which python3 happens to be first on PATH.
+    resolved = portable_command(command, everywhere=True)
     # RUNNING SOMEBODY'S SUITE IS NOT A READ. On a real repository the baseline run
     # triggered a code-generation step that rewrote four tracked files, and the
     # only reason anyone noticed was a `git status` run for an unrelated purpose
@@ -224,24 +259,328 @@ def verify_test_command(root: Path, command: list[str], timeout: int = 300) -> d
         completed = subprocess.run(resolved, cwd=root, text=True, capture_output=True,
                                    encoding="utf-8", errors="replace", timeout=timeout)
     except FileNotFoundError as exc:
-        return {"ran": False, "runner_missing": True, "reason": f"runner not installed: {exc}"}
+        return {"ran": False, "runner_missing": True, "reason": f"runner not installed: {exc}",
+                "per_test": _unavailable("the suite did not run (runner not installed)")}
     except subprocess.TimeoutExpired:
-        return {"ran": False, "reason": f"timed out after {timeout}s"}
+        return {"ran": False, "reason": f"timed out after {timeout}s",
+                "per_test": _unavailable(f"the suite did not finish (timed out after {timeout}s)")}
     touched = sorted(set(_tracked_state(root)) - set(before))
     output = (completed.stdout + "\n" + completed.stderr).strip()
-    match = _MISSING_RUNNER.search(output)
+    # A "No module named X" counts only when X is the runner itself; an import
+    # failing inside the suite is a red run and is reported as one.
+    match = next((found for found in _MISSING_RUNNER.finditer(output)
+                  if not found.group("mod") or _names_the_runner(found.group("mod").strip("'\""), command)),
+                 None)
     if match and completed.returncode != 0:
         missing = match.groupdict().get("mod") or command[0]
         return {"ran": False, "runner_missing": True, "missing": missing.strip("'\""),
                 "reason": f"the test runner is not installed ({missing.strip(chr(39))})",
-                "output_tail": output[-1500:]}
+                "output_tail": output[-1500:],
+                "per_test": _unavailable("the suite did not run (runner not installed)")}
     return {
         "ran": True,
         "exit_code": completed.returncode,
         "green": completed.returncode == 0,
         "output_tail": output[-1500:],
         "working_tree_touched": touched,
+        "per_test": parse_per_test(command, completed.stdout + "\n" + completed.stderr,
+                                   completed.returncode),
     }
+
+
+# ── per-test baseline results ──────────────────────────────────────────────────
+#
+# Owner decision 2026-09-28: repo tests count as an oracle ONLY against a
+# baseline. A suite that is red before the agent starts cannot say whether the
+# agent's work is right, but the tests inside it that were GREEN still can. So the
+# baseline run records, per test, which passed and which failed, wherever the
+# runner's own output names them. Where it does not, that is written down as
+# "per-test results unavailable" and never guessed: a guessed pass list would put
+# a red test back into the oracle.
+#
+# The flags added below only make the runner NAME its tests (pytest -rA lists
+# every outcome, unittest -v and go test -v print one line per test). None of them
+# changes which tests run or whether they pass. The stored `test.command` is left
+# exactly as detected; the command actually run is recorded as `command_run`.
+
+PER_TEST_UNAVAILABLE = "per-test results unavailable"
+PER_TEST_MAX_IDS = 10_000          # per list; `truncated` says when a list was cut
+PER_TEST_MAX_ID_CHARS = 300
+
+
+def _unavailable(why: str) -> dict[str, Any]:
+    return {"available": False, "reason": f"{PER_TEST_UNAVAILABLE}: {why}"}
+
+
+def runner_of(command: list[str]) -> str:
+    """Which runner a command invokes, read from the command itself."""
+    command = list(command or [])
+    if not command:
+        return ""
+    module = _invoked_module(command)
+    exe = Path(command[0]).name.lower()
+    for suffix in (".exe", ".cmd", ".bat"):
+        if exe.endswith(suffix):
+            exe = exe[: -len(suffix)]
+    if module == "pytest" or exe in {"pytest", "py.test"}:
+        return "pytest"
+    if module == "unittest":
+        return "unittest"
+    if exe == "node" and "--test" in command:
+        return "node--test"
+    if exe in {"npm", "yarn", "pnpm", "npx", "bun"}:
+        return "npm"
+    if exe in {"go", "cargo", "dotnet"}:
+        return exe
+    return ""
+
+
+def baseline_command(command: list[str]) -> list[str]:
+    """The detected command, plus only the flags that make its runner name each test."""
+    command = list(command or [])
+    runner = runner_of(command)
+    if runner == "pytest" and not any(re.fullmatch(r"-r\w+", part) for part in command):
+        return command + ["-rA"]
+    if runner == "unittest" and not {"-v", "--verbose"} & set(command):
+        return command + ["-v"]
+    if runner == "go" and len(command) > 1 and command[1] == "test" and "-v" not in command:
+        return command[:2] + ["-v"] + command[2:]
+    return command
+
+
+_PYTEST_HEADER = re.compile(r"^=+ short test summary info =+\s*$", re.M)
+_PYTEST_LINE = re.compile(r"^(PASSED|FAILED|ERROR|XPASS)\s+(.+?)\s*$")
+
+
+def _parse_pytest(output: str) -> tuple[list[str], list[str], str]:
+    """The `short test summary info` block only. Captured output printed above it
+    can contain anything, including a line that reads `PASSED ...`."""
+    headers = list(_PYTEST_HEADER.finditer(output))
+    if not headers:
+        return [], [], "pytest -rA summary"
+    passing, failing = [], []
+    for line in output[headers[-1].end():].splitlines():
+        match = _PYTEST_LINE.match(line)
+        if not match:
+            continue
+        outcome, rest = match.groups()
+        test_id = rest.split(" - ", 1)[0].strip()
+        (passing if outcome in {"PASSED", "XPASS"} else failing).append(test_id)
+    return passing, failing, "pytest -rA summary"
+
+
+_UT_BLOCK = re.compile(r"^(?:FAIL|ERROR|UNEXPECTED SUCCESS): (\w+) \(([\w.]+)\)", re.M)
+_UT_VERBOSE = re.compile(
+    r"^(\w+) \(([\w.]+)\)(?:\n[^\n]*?)? \.\.\. "
+    r"(ok|FAIL|ERROR|skipped|expected failure|unexpected success)\b", re.M)
+
+
+def _ut_id(name: str, where: str) -> str:
+    # Python 3.11+ prints `test_a (pkg.mod.Class.test_a)`, earlier versions
+    # `test_a (pkg.mod.Class)`. Both become `pkg.mod.Class.test_a`.
+    return where if where.endswith("." + name) else f"{where}.{name}"
+
+
+def _parse_unittest(output: str) -> tuple[list[str], list[str], str]:
+    passing, failing = [], []
+    for name, where, status in _UT_VERBOSE.findall(output):
+        if status == "ok":
+            passing.append(_ut_id(name, where))
+        elif status in {"FAIL", "ERROR", "unexpected success"}:
+            failing.append(_ut_id(name, where))
+    # The FAIL:/ERROR: blocks are printed with or without -v, and they name a
+    # failing subtest whose verbose line carries no status of its own.
+    failing += [_ut_id(name, where) for name, where in _UT_BLOCK.findall(output)]
+    return passing, failing, "unittest -v"
+
+
+_TAP_SUBTEST = re.compile(r"^(\s*)# Subtest: (.+?)\s*$")
+_TAP_RESULT = re.compile(r"^(\s*)(not ok|ok)\b(?:\s+\d+)?(?:\s+-)?(?:\s+(.*?))?\s*$")
+_TAP_DIRECTIVE = re.compile(r"\s+#\s*(SKIP|TODO)\b.*$", re.I)
+
+
+def _parse_tap(output: str) -> tuple[list[str], list[str], str]:
+    """TAP, as node --test prints it when piped. Nested tests are named by their
+    chain (`suite > inner`); YAML diagnostic blocks are skipped, since an error
+    message can contain a line that reads like a result."""
+    passing, failing = [], []
+    parents: dict[int, str] = {}
+    in_yaml = False
+    for line in output.splitlines():
+        stripped = line.strip()
+        if in_yaml:
+            in_yaml = stripped != "..."
+            continue
+        if stripped == "---":
+            in_yaml = True
+            continue
+        subtest = _TAP_SUBTEST.match(line)
+        if subtest:
+            depth = len(subtest.group(1))
+            parents = {d: n for d, n in parents.items() if d < depth}
+            parents[depth] = subtest.group(2)
+            continue
+        result = _TAP_RESULT.match(line)
+        if not result:
+            continue
+        depth, status, description = len(result.group(1)), result.group(2), result.group(3) or ""
+        chain = [parents[d] for d in sorted(parents) if d < depth]
+        parents = {d: n for d, n in parents.items() if d < depth}
+        if _TAP_DIRECTIVE.search(description):
+            continue
+        name = description.replace("\\#", "#").strip()
+        if not name:
+            continue
+        (passing if status == "ok" else failing).append(" > ".join(chain + [name]))
+    return passing, failing, "TAP"
+
+
+_DURATION = r"(?:\s+\(\d+(?:\.\d+)?\s*m?s\))"
+_MARK_PASS = re.compile(r"^\s*(?:✔|✓|√)\s+(.+?)" + _DURATION + r"?\s*$")
+_MARK_FAIL = re.compile(r"^\s*(?:✖|✕|×)\s+(.+?)" + _DURATION + r"?\s*$")
+_SPEC_TIMED = re.compile(r"^\s*(✔|✖)\s+(.+?)" + _DURATION + r"\s*$")
+_JEST_FILE = re.compile(r"^(PASS|FAIL)\s+(\S+?)(?:\s+\(\d+(?:\.\d+)?\s*m?s\))?\s*$")
+
+
+def _parse_node_spec(output: str) -> tuple[list[str], list[str], str]:
+    """node's spec reporter: `✔ name (0.8ms)` / `✖ name (0.9ms)`. Only timed
+    lines are results; `✖ failing tests:` is a heading."""
+    passing, failing = [], []
+    for line in output.splitlines():
+        match = _SPEC_TIMED.match(line)
+        if match:
+            (passing if match.group(1) == "✔" else failing).append(match.group(2).strip())
+    return passing, failing, "node spec reporter"
+
+
+def _parse_node(output: str) -> tuple[list[str], list[str], str]:
+    tap = _parse_tap(output)
+    return tap if tap[0] or tap[1] else _parse_node_spec(output)
+
+
+def _parse_js(output: str) -> tuple[list[str], list[str], str]:
+    """npm test: whatever runner the script calls. TAP first; otherwise the
+    check marks jest, vitest, mocha and node's spec reporter print, plus jest's
+    per-file PASS/FAIL lines."""
+    tap = _parse_tap(output)
+    if tap[0] or tap[1]:
+        return tap
+    passing, failing = [], []
+    for line in output.splitlines():
+        jest_file = _JEST_FILE.match(line)
+        if jest_file:
+            status, path = jest_file.groups()
+            (passing if status == "PASS" else failing).append(path)
+            continue
+        for pattern, bucket in ((_MARK_PASS, passing), (_MARK_FAIL, failing)):
+            match = pattern.match(line)
+            if match and not match.group(1).rstrip().endswith(":"):
+                bucket.append(match.group(1).strip())
+                break
+    return passing, failing, "test-runner marks (jest/vitest/mocha/node spec)"
+
+
+_GO_TEST = re.compile(r"^\s*--- (PASS|FAIL|SKIP): (\S+)")
+_GO_PACKAGE = re.compile(r"^(ok|FAIL)\s+(\S+)(?:\s.*)?$")
+
+
+def _parse_go(output: str) -> tuple[list[str], list[str], str]:
+    """go test -v: `--- FAIL: TestX` per test, then `ok|FAIL <package>`. A
+    package that FAILS with no failing test named (a build failure, a panic in
+    TestMain) is itself named as failing."""
+    passing, failing = [], []
+    pending: list[tuple[str, str]] = []
+    for line in output.splitlines():
+        test = _GO_TEST.match(line)
+        if test:
+            pending.append(test.groups())
+            continue
+        package = _GO_PACKAGE.match(line)
+        if not package:
+            continue
+        status, name = package.groups()
+        for outcome, test_name in pending:
+            if outcome != "SKIP":
+                (passing if outcome == "PASS" else failing).append(f"{name}.{test_name}")
+        if status == "FAIL" and not any(outcome == "FAIL" for outcome, _ in pending):
+            failing.append(name)
+        elif status == "ok" and not pending:
+            passing.append(name)
+        pending = []
+    for outcome, test_name in pending:
+        if outcome != "SKIP":
+            (passing if outcome == "PASS" else failing).append(test_name)
+    return passing, failing, "go test -v"
+
+
+_CARGO = re.compile(r"^test (.+?) \.\.\. (ok|FAILED|ignored)\s*$")
+
+
+def _parse_cargo(output: str) -> tuple[list[str], list[str], str]:
+    passing, failing = [], []
+    for line in output.splitlines():
+        match = _CARGO.match(line)
+        if match and match.group(2) != "ignored":
+            (passing if match.group(2) == "ok" else failing).append(match.group(1))
+    return passing, failing, "cargo test"
+
+
+_PER_TEST_PARSERS = {"pytest": _parse_pytest, "unittest": _parse_unittest, "node--test": _parse_node,
+                     "npm": _parse_js, "go": _parse_go, "cargo": _parse_cargo}
+
+
+def _unique(ids: list[str]) -> list[str]:
+    seen: dict[str, None] = {}
+    for test_id in ids:
+        test_id = test_id.strip()[:PER_TEST_MAX_ID_CHARS]
+        if test_id:
+            seen.setdefault(test_id, None)
+    return list(seen)
+
+
+def parse_per_test(command: list[str], output: str, returncode: int | None) -> dict[str, Any]:
+    """Which tests passed and which failed, from the runner's own output.
+
+    Returns {"available": True, "format", "passing", "failing", "counts",
+    "truncated"} or {"available": False, "reason": "per-test results
+    unavailable: ..."}. Two outputs are refused rather than trusted: a RED run
+    that names no failing test (the parse missed what made it red, so its pass
+    list cannot be believed), and a run that names no test at all.
+    """
+    runner = runner_of(command)
+    parser = _PER_TEST_PARSERS.get(runner)
+    if parser is None:
+        shown = runner or (Path(command[0]).name if command else "none")
+        return _unavailable(f"no per-test parser for this runner ({shown})")
+    passing, failing, source = parser(output or "")
+    failing = _unique(failing)
+    red = set(failing)
+    # A test named both ways (a subtest failed, a parent line said ok) is red.
+    passing = [test_id for test_id in _unique(passing) if test_id not in red]
+    if returncode not in (0, None) and not failing:
+        return _unavailable(f"the run was red (exit {returncode}) but its output named no failing test")
+    if not passing and not failing:
+        return _unavailable("the runner's output named no individual test")
+    truncated = len(passing) > PER_TEST_MAX_IDS or len(failing) > PER_TEST_MAX_IDS
+    return {"available": True, "format": source,
+            "passing": passing[:PER_TEST_MAX_IDS], "failing": failing[:PER_TEST_MAX_IDS],
+            "counts": {"passing": len(passing), "failing": len(failing)},
+            "truncated": truncated}
+
+
+def per_test_line(per: dict[str, Any]) -> str:
+    """One plain line: how many tests were green and red at baseline, and which were red."""
+    if not per.get("available"):
+        return str(per.get("reason") or PER_TEST_UNAVAILABLE)
+    counts = per.get("counts") or {}
+    green = counts.get("passing", len(per.get("passing") or []))
+    failing = per.get("failing") or []
+    red = counts.get("failing", len(failing))
+    line = f"{green} green, {red} red at baseline"
+    if failing:
+        shown = ", ".join(failing[:3])
+        line += f" (red: {shown}{f' and {red - 3} more' if red > 3 else ''})"
+    return line
 
 
 def _tracked_state(root: Path) -> list[str]:
@@ -263,7 +602,11 @@ def init(root: Path, verify: bool = True) -> dict[str, Any]:
     root = Path(root).resolve()
     project = detect(root)
     if verify and project["test"]["command"]:
-        run = verify_test_command(root, project["test"]["command"])
+        command_run = baseline_command(project["test"]["command"])
+        run = verify_test_command(root, command_run)
+        run.setdefault("per_test", _unavailable("the baseline run recorded no per-test results"))
+        run["command_run"] = command_run
+        run["recorded_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         project["test"]["baseline_run"] = run
         if run.get("runner_missing"):
             project["test"]["problem"] = (
@@ -276,6 +619,10 @@ def init(root: Path, verify: bool = True) -> dict[str, Any]:
         elif run.get("green") is False:
             project["test"]["problem"] = ("the repository's own tests are RED before any agent work; they cannot be used "
                                           "as an acceptance check until they pass")
+        elif run.get("green") is not True:
+            project["test"]["problem"] = (
+                f"the repository's tests did not run to a verdict ({run.get('reason') or 'no result'}), so nothing "
+                f"shows they pass today; they cannot be used as an acceptance check until a run comes back green")
     agentic = root / ".agentic"
     agentic.mkdir(exist_ok=True)
     (agentic / "project.json").write_text(json.dumps(project, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -309,13 +656,18 @@ def main() -> None:
     # 561 paths, and printing it in full buried the verdict under a screenful.
     shown = " ".join(command[:4])
     if len(command) > 4:
-        shown += f" ... (+{len(command) - 4} more paths)"
+        shown += f" ... (+{len(command) - 4} more arguments)"
     print(f'\ntest command   {shown or "NONE FOUND"}')
     print(f'runner         {test.get("runner") or "-"}')
     print(f'evidence       {test.get("evidence") or "-"}')
     run = test.get("baseline_run") or {}
-    if run:
+    if run and run.get("ran") is False:
+        # Not "RED (exit None)": nothing ran, so there is no colour to report.
+        print(f'baseline run   NOT RUN ({run.get("reason") or "no result"})')
+    elif run:
         print(f'baseline run   {"GREEN" if run.get("green") else "RED"} (exit {run.get("exit_code")})')
+    if run and run.get("ran") is not False:
+        print(f"per test       {per_test_line(run.get('per_test') or {})}")
     touched = run.get("working_tree_touched") or []
     if touched:
         print(f'\nHEADS UP       running your suite MODIFIED {len(touched)} file(s) '
@@ -334,7 +686,12 @@ def main() -> None:
     # whenever a test command had been FOUND, so a repository whose suite is red
     # before any agent touches it was greeted with "Ready." That is the same shape
     # as reporting a green nobody earned, made by the first command a stranger runs.
-    usable = bool(test.get("command")) and (run.get("green") is not False)
+    # And ONLY a run that came back green counts. `green is not False` let through
+    # every run that never produced a verdict (runner missing, timed out), because
+    # there `green` is absent rather than False, and awbp init printed "Ready".
+    # --no-verify records no baseline run at all; awbp says so in its own words.
+    verified = "baseline_run" in test
+    usable = bool(test.get("command")) and (run.get("green") is True or not verified)
     raise SystemExit(0 if usable else 1)
 
 

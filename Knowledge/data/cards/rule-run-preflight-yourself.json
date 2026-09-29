@@ -1,0 +1,185 @@
+{
+  "id": "rule-run-preflight-yourself",
+  "type": "rule",
+  "title": "Earned Green: run preflight yourself; reinstall only on setup_required",
+  "summary": "Before substantive work with Earned Green, run tools/preflight.ps1 -Mode core yourself instead of asking the user to repeat setup, and run the full setup.ps1 only when preflight reports setup_required; a reboot or new session needs no reinstall or login.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Steps 3 and 5 of Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md (release 0.6.9); the setup command preflight recommends and what setup does are read from tools/preflight.ps1, Setup/bootstrap/setup.ps1, Setup/README.md and CONTRIBUTING.md; the Core/runtime.md Startup section lists different steps (see limit). Core preflight run on scratch copies on 2026-09-28: with no setup record it exited 0 with local-setup WARN and next_action 'From the repository root run: powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1' plus the optional -InstallCodex note; -GlobalPointers joined it once the test home had a .claude folder."
+  },
+  "tier": "supporting",
+  "scope": "earned-green-internal",
+  "applies_when": "starting a session that uses Earned Green's tooling",
+  "concerns": [
+    "environment-setup"
+  ],
+  "phases": [
+    "orient",
+    "configure"
+  ],
+  "do": [
+    "Run powershell -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <current-repo> at the start of substantive work (on macOS, Linux and WSL, pwsh -File in place of powershell -ExecutionPolicy Bypass -File); it runs doctor.ps1 and objective-check.ps1 and writes preflight-status.json under Evals/local in the Earned Green clone (add -NoWrite to avoid that write).",
+    "When the persistent checks pass, continue without asking the user to redo setup or log in again.",
+    "When preflight reports setup_required, report it with its next_action: from the Earned Green root, <PowerShell> -NoProfile -ExecutionPolicy Bypass -File setup.ps1 (without -ExecutionPolicy off Windows), plus -GlobalPointers only when Claude Code or Codex is installed; on Windows with WSL but no Codex it offers -InstallCodex as optional. Setup writes setup-status.json under Evals/local, where core_ready (exit 0) is true when none of four rows fails: git, Python 3.11 or newer, the pointers (tools/init.ps1 exits 0; the checkout's own block, or with -GlobalPointers the global ones instead) and, unless -SkipSelfTest, the infrastructure release gate with every check passed except wsl-isolation and knowledge-check (its report goes to the temp folder); both are setup's own WARN rows. WSL, Codex in WSL, its login and the WSL isolation proof are optional: a failed proof is setup's own wsl-isolation WARN row and never decides core_ready, though the release gate run on its own still fails on it.",
+    "Ask the user before running setup with -GlobalPointers or -InstallCodex: the first rewrites a managed Earned Green block in CLAUDE.md in the home .claude folder and AGENTS.md in the home .codex folder, the second installs the Codex CLI in the WSL user's home, both outside the repository (Core rule 9 keeps human approval for outward-facing actions; the bootstraps themselves do not mention consent)."
+  ],
+  "check": [
+    {
+      "text": "Preflight ran in this session before the first substantive edit.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Core/runtime.md Startup lists the repository's doctor, objective check and task router instead of preflight, while the bootstraps put preflight first; this card covers only the bootstraps' preflight step, and the divergence is recorded for the owner.",
+    "On macOS and Linux preflight and setup need PowerShell 7 (pwsh); they were tested only under Windows PowerShell 5.1, and no pwsh run is recorded."
+  ],
+  "claims": [
+    {
+      "text": "Run it yourself.",
+      "source": {
+        "path": "Claude/BOOTSTRAP.md",
+        "locator": "Claude Stable Bootstrap",
+        "quote": "Run it yourself; do not ask the user to repeat setup when the persistent checks pass."
+      },
+      "section_hash": "d8404e52240ecf97"
+    },
+    {
+      "text": "Setup only when required.",
+      "source": {
+        "path": "Claude/BOOTSTRAP.md",
+        "locator": "Claude Stable Bootstrap",
+        "quote": "Run the full `setup.ps1` only when preflight reports `setup_required`; normal reboot or a new session does not require reinstall or login."
+      },
+      "section_hash": "d8404e52240ecf97"
+    },
+    {
+      "text": "Codex bootstrap says the same.",
+      "source": {
+        "path": "Codex/BOOTSTRAP.md",
+        "locator": "Codex Stable Bootstrap",
+        "quote": "Run it yourself; do not ask the user to repeat setup when the persistent checks pass."
+      },
+      "section_hash": "4ea2fa746f1d29ff"
+    },
+    {
+      "text": "Runtime Startup section.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "Run the repository's `doctor`, objective check and task router when available."
+      },
+      "section_hash": "7d83227c8cbfa3b6"
+    },
+    {
+      "text": "Human approval for outward-facing actions.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "Human approval remains required for irreversible or outward-facing actions."
+      },
+      "section_hash": "da41d2e66492f9ad"
+    },
+    {
+      "text": "-GlobalPointers only for an installed agent.",
+      "source": {
+        "path": "tools/preflight.ps1",
+        "locator": "Get-SetupCommand",
+        "quote": "if ((Test-AgentInstalled \"claude\" \".claude\") -or (Test-AgentInstalled \"codex\" \".codex\")) { $command += \" -GlobalPointers\" }"
+      },
+      "section_hash": "672d4db6cb0ba2aa"
+    },
+    {
+      "text": "The recommended setup command on Windows.",
+      "source": {
+        "path": "tools/preflight.ps1",
+        "locator": "Get-SetupCommand",
+        "quote": "\"$hostName -NoProfile -ExecutionPolicy Bypass -File setup.ps1\""
+      },
+      "section_hash": "672d4db6cb0ba2aa"
+    },
+    {
+      "text": "Codex in WSL is an optional extra.",
+      "source": {
+        "path": "tools/preflight.ps1",
+        "locator": "Get-SetupOptionalAdvice",
+        "quote": "(optional: add -InstallCodex to install the Codex CLI inside WSL)"
+      },
+      "section_hash": "1d848a778874ea5c"
+    },
+    {
+      "text": "WSL and Codex never decide core readiness.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "WSL, Codex in WSL and its login are optional: setup reports them as PASS, WARN or INFO and never lets them decide whether the core setup (git, PowerShell, Python 3.11 or newer, pointers, the infrastructure gate) is ready."
+      },
+      "section_hash": "10f693a2e064f253"
+    },
+    {
+      "text": "core_ready is four rows; the infrastructure gate counts every check except wsl-isolation and knowledge-check.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "- `infrastructure-gate`: `tools/release-gate.ps1 -Mode infrastructure` passed every check except `wsl-isolation` and `knowledge-check`. `-SkipSelfTest` leaves the gate out."
+      },
+      "section_hash": "10f693a2e064f253"
+    },
+    {
+      "text": "The release gate run on its own still fails on the isolation proof.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "The release gate itself is unchanged: run on its own, and as `-Mode full` for promotion, it still fails when the proof fails."
+      },
+      "section_hash": "10f693a2e064f253"
+    },
+    {
+      "text": "-GlobalPointers writes the global files.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
+        "quote": "`setup.ps1 -GlobalPointers`, in the global files)"
+      },
+      "section_hash": "567acf9dc66d393c"
+    },
+    {
+      "text": "The release gate writes its report to the temp folder.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "names a file: its own report and each suite's report go to a folder under the temp directory, named"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "pwsh on macOS and Linux.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "On macOS and Linux use `pwsh` in place of `powershell`;"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "On macOS and Linux the PowerShell steps need pwsh, and no run there is recorded.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
+        "quote": "need PowerShell 7 (`pwsh` in place of `powershell`); no run there is recorded yet."
+      },
+      "section_hash": "567acf9dc66d393c"
+    }
+  ],
+  "related": [
+    "tool-eg-preflight",
+    "procedure-earned-green-startup",
+    "rule-human-approval-irreversible-actions"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-run-preflight-yourself",
+    "rule-setup-only-when-required"
+  ],
+  "tool": null
+}

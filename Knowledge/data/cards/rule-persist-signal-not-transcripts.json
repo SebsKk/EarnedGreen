@@ -1,0 +1,65 @@
+{
+  "id": "rule-persist-signal-not-transcripts",
+  "type": "rule",
+  "title": "Checkpoint on state changes; keep reasoning and transcripts out of the record",
+  "summary": "Checkpoint at meaningful state changes rather than logging every tool call, do not store private chain-of-thought, and treat raw transcripts as diagnostic artifacts, not the project's memory.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core runtime rule 8 and the session-handoff module of the stable Core (release 0.6.8)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "deciding what to write into logs, notes or handoffs during long work",
+  "concerns": [
+    "context-loss",
+    "long-running-work"
+  ],
+  "phases": [
+    "implement",
+    "handoff"
+  ],
+  "do": [
+    "Write a checkpoint when something changes state (a decision, a result, a blocker), not after every command.",
+    "Record conclusions and evidence, not the reasoning trail that led to them.",
+    "Keep raw transcripts, if kept at all, as diagnostics outside the primary project record."
+  ],
+  "check": [
+    {
+      "text": "The project record holds conclusions and evidence written at state changes, with no transcript dumps or reasoning traces.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "Core rule 8.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "Do not log hidden reasoning or every low-value action."
+      },
+      "section_hash": "da41d2e66492f9ad"
+    },
+    {
+      "text": "Session handoff.",
+      "source": {
+        "path": "Core/knowledge-modules/session-handoff.md",
+        "locator": "Session Handoff",
+        "quote": "Do not store private chain-of-thought. Raw transcripts are diagnostic artifacts, not primary project memory. Use event-driven checkpoints at meaningful state changes rather than logging every tool call into the repository."
+      },
+      "section_hash": "8b63f639813d30d1"
+    }
+  ],
+  "related": [
+    "rule-keep-state-resumable"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-no-hidden-reasoning-or-low-value-logs",
+    "rule-no-private-chain-of-thought",
+    "rule-transcripts-are-diagnostic-only",
+    "rule-event-driven-checkpoints"
+  ],
+  "tool": null
+}

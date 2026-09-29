@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "run_id": "2026-09-27-router-reachability",
+  "status": "executed",
+  "results": "evidence/promotion-evals.json",
+  "provider_spend_required": false,
+  "rationale": "Catalog-only payload for both routers, plus the owner-decided reserved security slot in the router code (applied in place on 2026-09-28, gated here). Zero-provider checks are sufficient: the routers are deterministic keyword and phrase matchers, so every probe is exact and repeatable.",
+  "cases": [
+    { "id": "EV-REPRO", "blocking": true, "method": "router_evals.py reproduce: live catalogs, tools/route.ps1 -NoWrite and -Adaptive -NoWrite on the positive probes.", "pass_criteria": "No target module is selected by the router that lacked it; risk-discovery is in no live catalog." },
+    { "id": "EV-ADAPTIVE-HARNESS", "blocking": true, "method": "Compare in-process adaptive_router.route (catalog patched to a given file) with route.ps1 -Adaptive -NoWrite on the live catalog.", "pass_criteria": "Identical mode and selected modules on every task." },
+    { "id": "EV-CATALOG-DELTA", "blocking": true, "method": "Parse live and payload catalogs; remove the added entries; compare.", "pass_criteria": "Everything else equal; added module paths exist." },
+    { "id": "EV-NO-ORPHAN-MODULE", "blocking": true, "method": "List Core/*.md (except runtime.md) absent from both payload catalogs.", "pass_criteria": "Only instruction-precedence.md, which is reached by explicit reference." },
+    { "id": "EV-REACH-<module>", "blocking": true, "method": "At least 3 positive probes per module on the router that lacked it, payload catalog.", "pass_criteria": "Every probe selects the module." },
+    { "id": "EV-CONTROLS", "blocking": true, "method": "At least 4 unrelated tasks, including near-miss wording, on both payload routers.", "pass_criteria": "None of the six modules is selected where it is newly routed." },
+    { "id": "EV-SUITE", "blocking": true, "method": "Evals/cases.json with run-evals.ps1 criteria (required present, forbidden absent) through route.ps1 -CatalogPath <payload>.", "pass_criteria": "12/12 on payload, baseline 12/12 on live." },
+    { "id": "EV-SUITE-NO-DISPLACEMENT", "blocking": true, "method": "Per suite case, compare live and payload selections.", "pass_criteria": "No module is dropped." },
+    { "id": "EV-ADAPTIVE-NO-REGRESSION", "blocking": true, "method": "18 cases of the 2026-07-14 candidate tests/mode-cases.json, live vs payload adaptive catalog.", "pass_criteria": "No module dropped; no module expectation that held on live breaks." },
+    { "id": "EV-SECURITY-KEEPS-SLOT", "blocking": true, "method": "Security tasks that also mention a newly routed topic, both payload routers.", "pass_criteria": "security-boundaries selected on every task." },
+    { "id": "EV-SECURITY-SLOT-REPRO", "blocking": true, "method": "Owner decision 2026-09-28. router_evals.py reproduce-security-slot, run on the pre-change router code (hashes recorded and equal to evidence/pre-slot-reference): frontend-heavy tasks with one security phrase and budget-pressure tasks, payload and live catalogs, adaptive in its policy mode and forced lite, standard and critical, classic through route.ps1 -CatalogPath.", "pass_criteria": "The pre-change code loses security-boundaries in adaptive policy mode on every mixed task and on the classic router on at least one budget-pressure task, with the payload catalogs." },
+    { "id": "EV-SECURITY-RESERVED-SLOT", "blocking": true, "method": "At least 6 frontend-heavy tasks with one security phrase plus the budget-pressure tasks, payload catalogs, both routers, adaptive in every mode setting.", "pass_criteria": "security-boundaries selected on every task, router and mode." },
+    { "id": "EV-FRONTEND-NO-SECURITY", "blocking": true, "method": "At least 4 frontend tasks with no security signal, including near misses (author, design token), payload catalogs, both routers, adaptive in every mode setting.", "pass_criteria": "security-boundaries never selected; frontend-runtime still selected in the adaptive policy mode and the classic router." },
+    { "id": "EV-SLOT-ONLY-DIFFERENCE", "blocking": true, "method": "Every task of this evaluation and the 18 mode cases routed by the current code and by evidence/pre-slot-reference, live and payload catalogs, adaptive in every mode setting and classic.", "pass_criteria": "Every difference is security-boundaries added with its reserved-slot reason and at most one non-always module displaced; no other difference." },
+    { "id": "EV-MANIFEST-DELTA", "blocking": true, "method": "Compare payload and live Runtime/stable/manifest.json keys.", "pass_criteria": "Only release, promoted_at, promoted_by and the new release_0_6_9_delta differ." },
+    { "id": "EV-KNOWLEDGE-REBUILD", "blocking": false, "method": "After promotion: python awbp/knowledge.py build, then check.", "pass_criteria": "Knowledge index records release 0.6.9 and check passes." }
+  ]
+}

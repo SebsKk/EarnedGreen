@@ -1,0 +1,114 @@
+{
+  "id": "rule-capability-must-self-activate",
+  "type": "rule",
+  "title": "A mechanism counts as shipped only if something activates it",
+  "summary": "Count a mechanism as part of the environment only if something runs it without a human typing its name; one that runs only by name is a script shipped alongside. Earned Green's audit found that the half of its measured win that builds the oracle, oracle_cli derive, is the half nothing calls.",
+  "status": "superseded",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "CAPABILITIES.md capability audit (a root guide); the activation rule is the audit's framing, not a promoted Core or manifest rule and not a measured result. The win measured in release 0.6.2 was a verification loop over a frozen suite of oracle_cli-derived predicates on vextrum-era-v3-gen4 (later also portal-insights-era-v1). The audit says the forcing half (awbp check and the pre-submit gate) runs by itself on every standard or critical task, while oracle_cli derive, which builds the predicates, never runs automatically; commit_miner is not credited with the two wins."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "adding, auditing or reporting on a mechanism in Earned Green",
+  "concerns": [
+    "process-overhead",
+    "research-governance"
+  ],
+  "phases": [
+    "research",
+    "configure"
+  ],
+  "do": [
+    "For each mechanism, record what triggers it without anyone typing its name (task start, the gate, every check), or mark it opt-in.",
+    "Treat a measured-positive mechanism that nothing calls as unwired work, not as a shipped capability."
+  ],
+  "check": [],
+  "limits": [
+    "Whether wiring a mechanism changes outcomes has not been measured.",
+    "commit_miner can now be called over MCP as eg_commit_miner, but only by name; neither it nor oracle_cli derive runs automatically."
+  ],
+  "claims": [
+    {
+      "text": "The activation column is the one that matters.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "Capability audit",
+        "quote": "The last column is the one that matters. A capability that only activates when a"
+      },
+      "section_hash": "a86caafef6ba3548"
+    },
+    {
+      "text": "Activation only by name makes it a shipped script.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "Capability audit",
+        "quote": "human types its name is not part of the environment; it is a script that ships"
+      },
+      "section_hash": "a86caafef6ba3548"
+    },
+    {
+      "text": "The half of the measured win that builds the oracle is the half nothing calls.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "The finding this audit exists to state",
+        "quote": "**The half of the measured win that builds the oracle is the half nothing calls.**"
+      },
+      "section_hash": "ead5d138cc5d1d18"
+    },
+    {
+      "text": "commit_miner is not credited with the two wins; release 0.6.2 names oracle_cli derive.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "not credited with the two wins: release_0_6_2_delta names `oracle_cli derive`"
+      },
+      "section_hash": "00bd490352a09c3b"
+    },
+    {
+      "text": "What release 0.6.2 measured: a loop over frozen diff-derived predicates.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "commit_miner is exposed over MCP by name.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "\"name\": \"eg_commit_miner\", \"title\": \"Commits worth replaying\""
+      },
+      "section_hash": "a920776a6a5892c3"
+    },
+    {
+      "text": "oracle_cli derive, measured positive, never runs automatically.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "A. Measured positive",
+        "quote": "| **`oracle_cli derive`** — turn a real prior repair into predicates | yes, 2 families | **+55.4** and **+28.3** points | **NEVER automatically** | no. Wire it instead. |"
+      },
+      "section_hash": "df0cf71a0fc1a848"
+    },
+    {
+      "text": "The forcing half of the win runs by itself: awbp check and the gate re-run the frozen suite.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "The finding this audit exists to state",
+        "quote": "`awbp check` and the pre-submit gate re-run the frozen suite on every standard or"
+      },
+      "section_hash": "ead5d138cc5d1d18"
+    }
+  ],
+  "related": [
+    "lesson-unmeasured-mechanism-ships-disabled",
+    "lesson-keep-nulls-labelled"
+  ],
+  "superseded_by": "lesson-capability-must-run-unprompted",
+  "covers": [
+    "guidance-capability-must-self-activate"
+  ],
+  "tool": null
+}

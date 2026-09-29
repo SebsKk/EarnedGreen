@@ -1,0 +1,106 @@
+{
+  "owner": "R2 setup hygiene: the stray Microsoft/ ModuleAnalysisCache, setup's knowledge-check, -InstallCodex reporting, the benchmark provider-snapshot message",
+  "date": "2026-09-28",
+  "rules_followed": "Edited only tools/_python.ps1, tools/release-gate.ps1, tools/preflight.ps1, Setup/bootstrap/setup.ps1, Setup/README.md, awbp/tests/run_all.py (item 1 only) and the new awbp/tests/test_org_platform_r2_hygiene.py and test_org_platform_r2_setup.py. setup.ps1 (root) and Evals/*.ps1 needed no change. No Stable, no Knowledge/, no git, python -B. Every run happened on scratch copies of the checkout (%TEMP%/r2h/<copy>; the session scratchpad path is too deep: 115 characters plus the checkout's 177-character longest path passes 260) with HOME/USERPROFILE, LOCALAPPDATA/APPDATA, TEMP/TMP and AWBP_ANCHOR_DIR in temp folders. Originals kept in %TEMP%/r2h/originals. The checkout's Microsoft/ folder was not touched (still the 18:43:56 file, 12772 bytes) and the checkout's top level is unchanged.",
+  "items": [
+    {
+      "n": 1,
+      "title": "Stray Microsoft/Windows/PowerShell/ModuleAnalysisCache at the checkout root",
+      "mechanism_measured": [
+        "Windows PowerShell 5.1 resolves [Environment]::GetFolderPath('LocalApplicationData') from USERPROFILE (%USERPROFILE%\\AppData\\Local) and returns '' when that folder does not exist. LOCALAPPDATA is not read: set to a temp folder, empty or removed, the result is the same (probe with 8 environments). So the lead's premise 'PowerShell started with LOCALAPPDATA missing' is not the trigger; USERPROFILE pointing at a folder without AppData\\Local is, which is exactly what every sandbox in this round does (PLAN rules, run_all.py, test_org_preflight_target.py, knowledge.py's audit recipe).",
+        "Its private AnalysisCacheData.cacheStoreLocation is then the relative 'Microsoft\\Windows\\PowerShell\\ModuleAnalysisCache', already fixed at the script's first line, and the cache is saved on a timer about 10 s after the first module auto-load (10.3 s measured), relative to the process working directory. A process that ends sooner writes nothing (setup.ps1 -SkipSelfTest, 6.9 s, never did).",
+        "The writer is the top-level process started with the empty profile. Its children are already covered: Get-EGPowerShell sets PSModuleAnalysisCachePath, which they read at start. Proof: a wrapper that redirects ONLY the top-level process's cache field and runs tools/preflight.ps1 in-process leaves nothing (the cache lands in the redirected file); the same wrapper without the redirect writes Microsoft/ at 13.7 s."
+      ],
+      "bisection": {
+        "environment": "fresh copy per command, cwd the copy's root, USERPROFILE/HOME an empty temp folder, LOCALAPPDATA/APPDATA/TEMP/AWBP_ANCHOR_DIR other temp folders, PSModuleAnalysisCachePath unset; Microsoft/ removed from the copy before each command and looked for after (%TEMP%/r2h/drive.py, which also samples the process tree)",
+        "wrote_Microsoft": {
+          "setup.ps1 (with the self-test)": "13.4 s",
+          "tools/release-gate.ps1": "13.5 s",
+          "tools/preflight.ps1 -Mode core": "15.8 s",
+          "tools/preflight.ps1 -Mode benchmark": "14.9 s",
+          "Evals/run-evals.ps1": "13.8 s",
+          "Evals/run-model-routing.ps1": "13.6 s",
+          "Evals/test-benchmark-safety.ps1": "13.9 s",
+          "Evals/test-run-lifecycle.ps1": "13.7 s",
+          "Evals/test-runtime-controls.ps1": "13.6 s",
+          "Evals/validate-outcome-harness.ps1": "13.4 s",
+          "python -B awbp/tests/run_all.py (all 94 rows)": "yes (198 s into the run)",
+          "run_all.py --only test_org_preflight_target.py": "14.9 s",
+          "run_all.py with every suite except test_org_preflight_target.py": "no"
+        },
+        "did_not_write": "setup.ps1 -SkipSelfTest (6.9 s), Evals/test-security-hooks.ps1 (O5 already moves its process working directory to scratch), test-real-world-battery (8.6 s), test-windows-platform, test-wsl-isolation, _admission-mirror, and every Evals/tools/*.ps1 run without arguments (all under 2 s)"
+      },
+      "proven_culprit": "Inside run_all: run_all.py -> awbp/tests/test_org_preflight_target.py -> powershell -File tools/preflight.ps1 with cwd the checkout, USERPROFILE <sandbox>/home (no AppData\\Local) and LOCALAPPDATA <sandbox>/local (not read): the top-level preflight process writes Microsoft/ into the checkout ~15 s in (the only suite that does). Outside run_all the same chain is any agent running setup.ps1, release-gate, preflight or a long Evals script from the checkout with a sandboxed USERPROFILE (the card agent's setup.ps1 sighting). The checkout's 18:43:56 file is 12772 bytes, the same size every reproduction wrote, and test_org_preflight_target.py was saved at 18:46:14; which run wrote that exact file is not provable from here.",
+      "fix": {
+        "awbp/tests/run_all.py sandbox_env (source for every suite)": "the sandbox home gets AppData/Local and AppData/Roaming, LOCALAPPDATA/APPDATA point at them (so Windows PowerShell resolves LocalApplicationData inside the sandbox), and PSModuleAnalysisCachePath points into the sandbox (inherited by a suite that moves USERPROFILE to an empty folder of its own, as test_org_preflight_target.py does); a name set here replaces any other spelling of it (Windows names are case-insensitive).",
+        "tools/_python.ps1 Protect-EGModuleAnalysisCache (source for the top-level process, whoever starts it)": "runs when the file is dot-sourced (every entry script that writes it loads it first) and from Get-EGPowerShell: with no resolvable AppData\\Local it sets PSModuleAnalysisCachePath for children, and when this Windows PowerShell's own cache location is relative it moves it to the same temp file (AnalysisCacheData.cacheStoreLocation, by reflection, try/catch). PowerShell 7 names the field differently and .NET refuses the write there, so under pwsh only children are covered (no pwsh on this machine; not measured).",
+        "guard: awbp/tests/run_all.py": "records the checkout's top-level names at start; a new one at the end adds a FAIL row 'checkout top level' naming each entry (JSON new_entries) and exit 1; a clean run adds no row (test_org_tests_runner pins the row set). Also in --portability-copy mode.",
+        "guard: tools/release-gate.ps1": "records the top-level names at start; a check 'checkout-unchanged' (after the full-mode block, before the report is written so an -OutputPath inside the checkout is not counted) fails the gate and names each new entry."
+      },
+      "each_fix_alone_on_the_proven_chain": "run_all --only test_org_preflight_target.py on copies: fixed run_all.py with the original _python.ps1: no Microsoft/ (70.7 s); original run_all.py with the fixed _python.ps1: no Microsoft/ (122.6 s); both original: Microsoft/ at 14.9 s.",
+      "after_the_fix": "Same environment, fixed copies: every command above that wrote Microsoft/ now leaves the top level unchanged (setup.ps1 full 631 s, full run_all 96 rows, preflight core and benchmark, run-evals, run-model-routing, test-benchmark-safety, test-run-lifecycle, test-runtime-controls, validate-outcome-harness, security-hooks, setup -SkipSelfTest); the gate inside setup reported checkout-unchanged PASS."
+    },
+    {
+      "n": 2,
+      "title": "setup.ps1: knowledge-check reported, never deciding core_ready",
+      "files": {
+        "Setup/bootstrap/setup.ps1": "infrastructure-gate counts every gate check except wsl-isolation and knowledge-check; a knowledge-check row PASS or WARN with the gate's summary; its failure named in next_action with the runnable command (<python> -B awbp/awbp.py knowledge check); not in optional_failed and not in benchmark_ready (knowledge data is not a machine capability). Header rewritten: what decides core_ready, the knowledge rule, what optional_failed lists.",
+        "Setup/README.md": "Clone-to-ready: the gate bullet excludes `knowledge-check`; a paragraph says setup answers 'is this machine ready', reports the row and never lets it decide core_ready, and the release gate keeps it blocking; a paragraph on optional_failed. The card-quoted sentences on optional WSL and the isolation proof are kept verbatim.",
+        "tools/release-gate.ps1": "knowledge-check unchanged and still blocking (-Mode infrastructure run alone and -Mode full)."
+      },
+      "end_to_end": "Full setup.ps1 on a fixed copy: infrastructure-gate '14/16 core checks passed; failed: secret-hygiene, awbp-tests; ... knowledge-check not counted', knowledge-check WARN '208 cards, 11 problems'. secret-hygiene fails in every copy (it runs git ls-files and the copies have no .git; it failed identically in the unfixed baseline); awbp-tests fails only on the consumer below."
+    },
+    {
+      "n": 3,
+      "title": "setup.ps1: optional_failed lists every requested optional capability that failed; next_action says what and what to do",
+      "cases": "codex-install: -InstallCodex with no usable WSL (the reported defect), the path conversion failing, the resolver missing, or Codex still missing after the installer ran (its exit code is now read). codex-login: -LoginCodex with no WSL, with no Codex CLI (was INFO), or the login still not done. command:wsl: -Distro naming a distribution that is not usable, or no wsl at all. wsl-isolation as before. Each is a WARN row; next_action is 'Core setup is ready. Optional capabilities that failed (see their WARN rows): <id>: <what failed>: <what to do>; ...' and 'Environment is ready' only when nothing failed. With a core FAIL, next_action names the failed rows. Nothing requested and no WSL: unchanged (optional_failed [], 'Environment is ready for full-gate fixture work.')."
+    },
+    {
+      "n": 4,
+      "title": "preflight -Mode benchmark: provider snapshot errors",
+      "files": {"tools/preflight.ps1": "provider-record names the file, the field and the command: missing file; not valid JSON; no expires_at (and, when providers holds codex-wsl, that it is setup.ps1's Codex-in-WSL record, which setup rewrites whenever WSL is usable); expires_at not a date (the value quoted); expired (the date); codex or claude missing (which, and what was found). The command: Setup/benchmark.ps1 -RefreshProviderCatalog (it runs Evals/tools/refresh-local-provider-settings.ps1; first time -Create -LoginCodex -LoginClaude). A valid snapshot gives the same PASS message as before."},
+      "real_run": "On a fixed copy after setup.ps1: 'Evals/local/provider-settings.json has no expires_at field. It holds the Codex-in-WSL record setup.ps1 writes to this file whenever WSL is usable (providers: codex-wsl), not the benchmark provider snapshot. To write the benchmark snapshot, run ... Setup/benchmark.ps1 -RefreshProviderCatalog ...' (was 'Cannot convert null to type \"System.DateTimeOffset\".')."
+    }
+  ],
+  "test": {
+    "files": ["awbp/tests/test_org_platform_r2_hygiene.py", "awbp/tests/test_org_platform_r2_setup.py"],
+    "red_before": "hygiene 5 passed, 10 failed (every targeted check red; the control that reproduces the bug and the regression guards green); setup 15 passed, 34 failed (same pattern). Logs: %TEMP%/r2h/logs/hygiene-red.txt, setup-red.txt",
+    "green_after": "hygiene 15/0, setup 49/0",
+    "bite_by_revert": {
+      "method": "%TEMP%/r2h/bite.py: in a scratch copy, undo ONE part, run the matching suite, restore; both suites green again after the last restore (15/0, 49/0). Results in %TEMP%/r2h/logs/bite-results.json.",
+      "run_all.py sandbox_env reverted": "4 failed",
+      "run_all.py checkout guard removed": "2 failed",
+      "release-gate.ps1 checkout-unchanged check removed": "2 failed",
+      "_python.ps1 original": "2 failed",
+      "_python.ps1 without the dot-source call": "1 failed (a script that loads the resolver but never calls Get-EGPowerShell)",
+      "_python.ps1 without moving the process's own cache (children only, the old guard)": "2 failed",
+      "setup.ps1 original": "26 failed",
+      "setup.ps1 knowledge-check counted again": "4 failed",
+      "setup.ps1 -InstallCodex without WSL not in optional_failed": "4 failed",
+      "preflight.ps1 original": "6 failed",
+      "Setup/README.md original": "2 failed"
+    }
+  },
+  "suites_on_a_fixed_copy": {
+    "run_all --only platform": "9 rows: 7 PASS, 1 SKIP (test_org_platform_eol: Git Bash ignores CR, allowed), 1 FAIL: test_org_platform_r_small_fixes.py 42/1 (the consumer below; with its one-line update 43/0). 346 checks passed.",
+    "Evals/run-evals.ps1": "12/12",
+    "Evals/test-security-hooks.ps1": "120/120",
+    "Evals/test-runtime-controls.ps1": "5/5",
+    "full run_all": "96 rows: 90 PASS, 4 SKIP, 2 FAIL (test_org_platform_r_small_fixes 1 failed, the consumer below; awbp knowledge check, card drift from these edits); no checkout top level row, i.e. nothing new at the top level.",
+    "release gate (inside full setup)": "every check passed except secret-hygiene (no .git in the copy), awbp-tests (the consumer below) and knowledge-check; checkout-unchanged PASS."
+  },
+  "consumers": {
+    "test_org_platform_r_small_fixes.py (not editable here)": "pins the infrastructure-gate count as every gate id except wsl-isolation ('16/16'); item 2 makes it 15/15. One-line update, verified 43/0 in a scratch copy: line 214 `core = [i for i in ids if i != \"wsl-isolation\"]` -> `core = [i for i in ids if i not in (\"wsl-isolation\", \"knowledge-check\")]`.",
+    "setup-status.json": "tools/preflight.ps1 reads core_ready and root (semantics unchanged except the knowledge rule); test_org_platform_wslpath 18/0 and test_fix_setup_globalpointers pass.",
+    "release-gate report": "setup.ps1 counts the new checkout-unchanged check as a core check; promote-candidate.ps1 refuses promotion on any failed check (naming it); test_org_platform_tools (one statement per line) and test_org_platform_reports pass; the R suite's id parser stops before the full-mode block, so the new check is not in its list.",
+    "run_all rows": "release-gate.ps1 reads ok/rows (a checkout row makes awbp-tests fail and is named); test_org_tests_runner keeps its exact row set (no row on a clean run); run_command's signature is unchanged (the 0.7.0 candidate's run_verify.py uses it)."
+  },
+  "handoff": [
+    "Lead: remove the checkout's Microsoft/ (not deleted here, as asked).",
+    "Lead: apply the one-line update to awbp/tests/test_org_platform_r_small_fixes.py above (the platform row and the gate's awbp-tests stay red until then).",
+    "Card agent: knowledge check shows 9 problems from Setup/README.md Clone-to-ready, 2 broken: procedure-clone-to-ready-setup claims[4] and rule-run-preflight-yourself claims[9] quote the old gate bullet ('passed every check except `wsl-isolation`'), now '... except `wsl-isolation` and `knowledge-check`'. procedure-clone-to-ready-setup also says a drifting card makes core_ready false: no longer true. 7 drift: procedure-clone-to-ready-setup claims[0,1,2,3,5], rule-run-preflight-yourself claims[8,10].",
+    "Sandbox recipe (PLAN rules, awbp/knowledge.py audit instructions, the 0.7.0 candidate's run_verify.py/release_evals.py, test_org_preflight_target.py): pointing LOCALAPPDATA at a temp folder does nothing for Windows PowerShell 5.1; give the fake USERPROFILE an AppData\\Local (and point LOCALAPPDATA there) or set PSModuleAnalysisCachePath, and never use the checkout as a PowerShell child's working directory. The entry scripts now protect themselves, but a bare inline powershell -Command that lives >10 s is not covered.",
+    "Open (not fixed, setup.ps1 behaviour): setup.ps1 overwrites Evals/local/provider-settings.json with its Codex-in-WSL record whenever WSL is usable, so a valid benchmark snapshot is lost on every setup run; preflight now says so, but the two writers share one file. A decision for the owner: a separate file for setup's record, or setup leaving a benchmark snapshot alone.",
+    "Owner: the two new suites are untracked; the full gate's tracked-files row needs them committed."
+  ]
+}

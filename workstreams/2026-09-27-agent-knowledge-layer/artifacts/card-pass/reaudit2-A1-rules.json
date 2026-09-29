@@ -1,0 +1,100 @@
+{
+  "slice": "A1-rules",
+  "auditor": "independent re-auditor, round 2",
+  "method": "Scope from round2-A1-rules.json (6 ids: 5 changed, 1 created) plus the kept targets lesson-capability-must-run-unprompted and tool-awbp-check. knowledge.validate_card run in memory (dont_write_bytecode) on all 8: no problems, every quote found at its locator, every section_hash current; knowledge.check (with and without coverage) reports nothing on these ids. Statements checked against Setup/benchmarking/benchmarking-handbook.md > Canary rule, Evals/tools/run-benchmark-stage.ps1 and fixture-admission.ps1 (Test-CanaryRecordSatisfied), awbp/harness_checks.py (harness_freeze_sha256, verify_refreeze, record_refreeze, verify_suite_integrity), awbp/pre_submit_gate.py (lines 362-395), awbp/check_authoring.py merge, awbp/verification_loop.py, awbp/prepare_context.py compile_check_suite, awbp/awbp.py (cmd_task, lite_hint, cmd_author, cmd_admit, cmd_check, --force-mode), manifest release_0_6_2_delta and release_0_6_3_delta, BENCHMARKS.md Null 1 and CAPABILITIES.md. Related-link and covers cross-references computed over all cards.",
+  "cards": [
+    {
+      "id": "rule-canary-call-before-paid-comparison",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [],
+      "note": "Round-1 regression fixed. limits[1] matches the handbook ('until the canary run-record exists with `outcome_valid=true` and at least two distinct grader check dimensions') and the ps1 refusal text; the 'grader that collapses to one dimension blocks further spend' clause restates the handbook's last sentence. The refusal applies to plan entries marked canary=true, which the handbook says every zero-history fixture is. do[0] and check[1] generalise the criterion for portable use while limits[1] attributes the exact rule to Earned Green.",
+      "fix": ""
+    },
+    {
+      "id": "rule-eg-frozen-suite-add-only",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Minor, new (not a regression): the digest the gate anchors to is check_suite_freeze_sha256 in .agentic/enforcement.json, which the gate does not protect. pre_submit_gate only reads it 'if enforcement_path.is_file()', and verify_refreeze returns no problem when expected is empty, so with enforcement.json deleted or its digest edited a changed original check plus a recomputed harness_freeze_sha256 passes. limits[2] ('it must land on the one recorded at task time, so changing an original check or budget still fails') holds only while that record is intact.",
+        "Minor: limits[1] 'the repository's own tests when they run green at task time' is slightly narrow. The green test is the baseline_run recorded by awbp init (task reruns detection only when project.json is missing), and when no green detected command exists but a tests/ folder does, compile_check_suite adds 'python3 -m unittest discover -s tests' without any green run."
+      ],
+      "note": "Round-1 regression fixed and verified in code: removing every admitted check together with the refreezes record passes (chain empty and field back at expected); editing an admitted check and its record together passes; removal or rewrite with the record left as written fails (added not a subset of harness ids, or digest_without(later) differs from 'to'). check[0] now names the gate's check-suite-integrity result and correctly says awbp.py check (verify_suite_integrity) compares only with the suite's own field. Spec-first pointer check (spec-frozen) now listed. related no longer lists the superseded exit-codes card.",
+      "fix": "Optional: append to limits[2] 'The task-time digest is read from .agentic/enforcement.json, which the gate does not protect; without that file only the suite's self-consistency is checked.' In limits[1] write 'the repository's own tests when awbp init found them green (or, with no detected command, a unittest run over a tests/ folder)'."
+    },
+    {
+      "id": "rule-eg-loop-exit-codes",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "note": "Now status superseded, superseded_by tool-awbp-check (resolves the near-duplicate finding). do[4] correction verified: verification_loop.step returns exit 3 only for verify_suite_integrity findings, and load() of an unparseable suite raises an uncaught JSONDecodeError, exit 1, printed RED by cmd_check. Duplicated suite-contents limit removed. --force-mode standard hint verified in awbp.py lite_hint and the task parser. Kept as history, not served.",
+      "fix": ""
+    },
+    {
+      "id": "rule-capability-must-self-activate",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [],
+      "note": "Label finding resolved by supersession to lesson-capability-must-run-unprompted (operational-lesson). Its stable-rule label no longer reaches agents because find_guidance serves only status current. Currency re-verified: nothing outside mcp_capabilities.py and oracle_plan.py advice text calls commit_miner or oracle_cli derive.",
+      "fix": ""
+    },
+    {
+      "id": "rule-check-author-without-your-reasoning",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [],
+      "note": "Label finding resolved by supersession to lesson-check-author-without-your-reasoning; covers emptied and moved to the lesson.",
+      "fix": ""
+    },
+    {
+      "id": "lesson-check-author-without-your-reasoning",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Minor: evidence.detail's 'one citation-rendering task, 3 arms x 3 trials' is correct (BENCHMARKS.md table row 4 and Null 1: 'Three arms ... three trials each') but no claim quotes BENCHMARKS.md; the manifest 0.6.3 claim gives only '9 runs, all 92'."
+      ],
+      "note": "New lesson verified. The summary labels the idea an instruction, not a measured result, and states the zero lift. The provenance limit matches the manifest: 'diff-derived/data/repo-tests=4 ... spec=2, authored/council=1', with 'the independence floor set ABOVE spec', so authored checks sit below the floor. do[0] runnable: cmd_author needs project.json and task.md and writes .agentic/author-brief.md with the clean-context message quoted in claims[6]; awbp task runs init itself when needed. do[1] is a practical consequence of the rank. Type lesson with operational-lesson is allowed by the consistency table.",
+      "fix": "Optional: add a claim quoting BENCHMARKS.md > 'Null 1 — self-authored checks buy nothing' for the three arms and three trials."
+    }
+  ],
+  "superseded_checks": [
+    {
+      "old": "rule-capability-must-self-activate",
+      "new": "lesson-capability-must-run-unprompted",
+      "ok": true,
+      "note": "The old card is status superseded, superseded_by the new id, and the new id exists as current. The lesson carries the activation framing (same two CAPABILITIES.md quotes), the finding that the two measured-positive mechanisms are called by nothing (with the 0.6.2 families named in the detail), 'wiring not measured', and the trigger-or-opt-in action, widened for portable use. Only one old detail is gone: commit_miner is callable over MCP as eg_commit_miner, but only by name. The lesson's 'nothing ran either mechanism automatically' is still true, so no substantive coverage is lost. Housekeeping: the lesson's related list still names the superseded rule; drop it."
+    },
+    {
+      "old": "rule-check-author-without-your-reasoning",
+      "new": "lesson-check-author-without-your-reasoning",
+      "ok": true,
+      "note": "The old card is status superseded, superseded_by the new id, and the new id exists as current. All four old claims, the do, the check and the limit are carried over, plus the provenance-rank limit, the author-command claim and a second do. Covers moved (guidance-clean-context-avoids-shared-assumptions is now on the lesson only). Housekeeping: deadend-agent-authored-checks (current) still names the superseded rule in related; repoint it to the lesson."
+    },
+    {
+      "old": "rule-eg-loop-exit-codes",
+      "new": "tool-awbp-check",
+      "ok": true,
+      "note": "The old card is status superseded, superseded_by the new id, and the new id exists as current. tool-awbp-check states the exit 0/1/2/3 actions, the probe then gate order, checkpoint and escalate, UNEXPECTED EXIT, uncaught exception giving exit 1 (limits[1]), the lite-task --force-mode standard hint and the no-change-after-exit-2 judgement check. The 0.6.0 retraction and 0.6.2 scope are in its evidence.detail, and the manifest claims stay on rule-eg-frozen-suite-add-only. All four old covers ids are on tool-awbp-check. Housekeeping: procedure-awbp-harness-workflow (current) still names rule-eg-loop-exit-codes in related, and issues.json A-loop-module-lacks-retraction-scope still names it as a card that carries the scope; repoint both to tool-awbp-check."
+    }
+  ],
+  "disagreement_rulings": [],
+  "summary": {
+    "n": 6,
+    "all_ok": 6,
+    "regressions": 0,
+    "resolved": {"true": 6, "false": 0},
+    "claims_verified": "validate_card clean for all 6 scope cards and both kept targets; all quotes at locators, all section_hash current",
+    "minor_open": [
+      "rule-eg-frozen-suite-add-only: unstated condition that the task-time digest lives in unprotected .agentic/enforcement.json; 'tests green at task time' slightly narrow",
+      "lesson-check-author-without-your-reasoning: 3x3 design not backed by a claim",
+      "stale related links from current cards to superseded ids: deadend-agent-authored-checks, procedure-awbp-harness-workflow, lesson-capability-must-run-unprompted (outside this slice's ownership)"
+    ],
+    "disagreements": "round2-A1-rules.json records none; nothing to rule on"
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "id": "rule-protect-existing-test-files",
+  "type": "rule",
+  "title": "In a harness task, never change a test file that existed when the task started",
+  "summary": "awbp task pins every file under the repository's tests/ folder, and the pre-submit gate fails if one changes or disappears, even with every check green. Put new tests in a new file, keep old names importable when a refactor would break an existing test, and leave changes to old tests to the user.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "START-HERE.md step 3 and What you must not do. awbp task writes baseline.json in .agentic with a sha256 of the task file and of every file under the tests/ folder at the repository root, bytecode excepted, in every mode, lite included (prepare_context._write_protected_inputs); an advisory (read-only) task, which has no gate, writes none (prepare_context.prepare stops after the routing; run on 2026-09-28, its pack had no baseline.json while a lite pack had one); the pre-submit gate fails with protected file changed when one differs or is missing (pre_submit_gate._protected_files). Run on a throwaway git repository on 2026-09-28: adding a test case to the existing tests file failed the gate although awbp check was GREEN and the ledger requirement was proven; restoring the file byte for byte made the same gate pass. Not measured."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "you are working in a task started with awbp task and want to extend, fix, rename, move or delete a test under the repository's tests/ folder, or a refactor you are making would break one",
+  "concerns": [
+    "gaming-the-grader",
+    "regression-risk",
+    "change-impact"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Treat every file that was under the repository's tests/ folder when the task started (python -B <earned-green>/awbp/awbp.py task) as read-only for the whole task, even to add a case, fix a typo or reformat; baseline.json in .agentic lists each one with its sha256, together with the task file.",
+    "Cover new behaviour with a test in a new file the repository's test command finds (for Python's unittest, tests/test_<name>.py). When init recorded the repository's tests green, the frozen public-tests check runs it and the probe counts its hunks as check additions, so the product code it needs becomes necessary; otherwise no frozen check runs it: freeze one with python -B <earned-green>/awbp/awbp.py author, then python -B <earned-green>/awbp/awbp.py admit <reply-file>.",
+    "When a rename, move or signature change would break an existing test, keep the old name working (an alias or a thin wrapper) so the old tests still pass, or stop and ask the user; never edit the old test to follow your change.",
+    "When an existing test looks wrong, do not fix it inside the task: report it with the evidence and leave the decision to the user.",
+    "Run the pre-submit gate before claiming done; a failure reading protected file changed names the file to restore exactly as it was, after which the edit belongs in a new file."
+  ],
+  "check": [
+    {
+      "text": "The pre-submit gate's failures list holds no protected-files entry, and every file baseline.json in .agentic lists still has the recorded sha256.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Only the tests/ folder at the repository root and the task file are pinned; test files elsewhere (a test, spec or __tests__ folder, a name_test.go beside the code) are not, although the probe still counts their hunks as check additions.",
+    "The pin is taken again at every awbp task, so no harness task can change an existing test and pass the gate; changing one is the user's decision, made outside the gate.",
+    "The gate compares bytes: a line-ending or encoding change made by an editor or by git fails it as surely as an edit."
+  ],
+  "claims": [
+    {
+      "text": "The files under tests/ when the task started are protected.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "The files that were in the repository's `tests/` folder when the task started are protected: the"
+      },
+      "section_hash": "86f3bdcc70c6e70c"
+    },
+    {
+      "text": "The gate fails if one changes; put a new test in a new file.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "gate fails if one of them changes. Put a new test in a new file (step 5)."
+      },
+      "section_hash": "86f3bdcc70c6e70c"
+    },
+    {
+      "text": "Do not change a test file that existed when the task started.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "What you must not do",
+        "quote": "Do not change a test file that existed when the task started. Add a new one."
+      },
+      "section_hash": "89f5b258629199ff"
+    },
+    {
+      "text": "baseline.json pins the task file and the repository's tests.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "_write_protected_inputs",
+        "quote": "baseline.json: the task file and the repository's tests, which the gate requires unchanged."
+      },
+      "section_hash": "c89b37e89ac10955"
+    },
+    {
+      "text": "Only the tests folder at the workspace root is walked.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "_write_protected_inputs",
+        "quote": "sorted(path for path in (workspace / \"tests\").rglob(\"*\")"
+      },
+      "section_hash": "c89b37e89ac10955"
+    },
+    {
+      "text": "A missing or changed protected file fails the gate.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_protected_files",
+        "quote": "if not target.exists() or sha256(target) != protected[\"sha256\"]:"
+      },
+      "section_hash": "f20a8de33ea861af"
+    },
+    {
+      "text": "The failure reads protected file changed, with the path.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_protected_files",
+        "quote": "\"reason\": f\"protected file changed: {protected['path']}\""
+      },
+      "section_hash": "f20a8de33ea861af"
+    },
+    {
+      "text": "The protected-file digest is over raw bytes.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "sha256",
+        "quote": "Digest raw bytes (used for protected-file baselines)."
+      },
+      "section_hash": "0b03dc2f29b1a92f"
+    },
+    {
+      "text": "A new test in a new file is found by the test command, and its hunks are check additions.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "files as check additions, never as uncovered code, and the product hunk your new test needs"
+      },
+      "section_hash": "d117070792a3e042"
+    },
+    {
+      "text": "The probe treats tests, test, spec and __tests__ folders as test material.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "TEST_DIR_NAMES",
+        "quote": "TEST_DIR_NAMES = (\"tests\", \"test\", \"spec\", \"__tests__\")"
+      },
+      "section_hash": "65fdc56894bd4003"
+    },
+    {
+      "text": "The public-tests check runs the repository's tests only when init recorded them green.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "**Cover new behaviour with a repository test.** When `init` recorded the repository's tests green,"
+      },
+      "section_hash": "d117070792a3e042"
+    },
+    {
+      "text": "An advisory task stops after the routing, so it writes no baseline.json.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "prepare",
+        "quote": "function, in the order it runs; an advisory task stops after the routing."
+      },
+      "section_hash": "11db2c97dc5d7919"
+    }
+  ],
+  "related": [
+    "rule-eg-frozen-suite-add-only",
+    "rule-never-weaken-checks",
+    "lesson-verify-refactor-by-differential",
+    "tool-pre-submit-gate",
+    "tool-awbp-probe",
+    "procedure-awbp-harness-workflow"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": null
+}

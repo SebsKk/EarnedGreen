@@ -1,0 +1,134 @@
+{
+  "owner": "O4 routing and strategy",
+  "date": "2026-09-28",
+  "rules_followed": "Edited only awbp/adaptive_router.py, execution_strategy.py, resolve_capability_profile.py, claims_ledger.py, vault_hygiene.py, fixture_admission.py, awbp/modules/, new awbp/eg_paths.py, new awbp/risk-signals.json, new awbp/tests/test_org_routing_*.py. No Stable, no Knowledge/data/cards, no git. Every run used python -B with HOME/USERPROFILE, TEMP/TMP and AWBP_ANCHOR_DIR pointed at private temp folders. Red-before runs were on the code as it stood before each edit; bite checks put the original code (saved before any edit) or a mutation back into a throwaway checkout copy and ran the new test there.",
+  "items": [
+    {
+      "n": "C1",
+      "what": "awbp/eg_paths.py: find_root(start=None) walks up to the folder holding Runtime/stable/manifest.json, else RuntimeError 'Earned Green checkout (Runtime/stable/manifest.json) not found above <path>'; cli_command(*args) = this interpreter, -B, absolute awbp/awbp.py (+ args), quoted with subprocess.list2cmdline on Windows and shlex.join elsewhere; join_command(argv) the same quoting; risk_vocabularies(*names, path=None) loads and validates awbp/risk-signals.json. Standard library only, imports no awbp module. Already imported by awbp.py, prepare_context, mcp_server, knowledge, oracle_plan, necessity_probe, host_rules (other owners).",
+      "files": ["awbp/eg_paths.py", "awbp/tests/test_org_routing_eg_paths.py"],
+      "red_before": "0 passed, 1 failed: No module named 'eg_paths'",
+      "after": "14 passed, 0 failed (includes the command line round-tripping through CommandLineToArgvW, spaces in every token, and a real run showing -B honoured)",
+      "bite": "old error text and no -B written back into a copy of eg_paths.py: 5 failed"
+    },
+    {
+      "n": "C2",
+      "what": "awbp/risk-signals.json {schema_version 1, note, matching, vocabularies, consumers}: 24 vocabularies. 'security' is one vocabulary (identical in tools/route.ps1 and adaptive_router, order too), consumers route.ps1 + adaptive_router. Lists that differ are kept separate so no decision changes: classic.payments / classic.production / classic.data-loss / classic.external-side-effects / classic.mechanical-low-risk / classic.task-type.{bugfix,refactor,research,review,migration} (route.ps1), adaptive.* (the 11 other analyze() signals), strategy.consequence / strategy.mechanical (execution_strategy). 'matching' documents the three different matchers. Built mechanically from the original sources (ast for the Python dict/tuples, regex for route.ps1), not retyped. adaptive_router.SIGNAL_VOCABULARIES and execution_strategy.RISK_VOCABULARIES name what each reads; both load at import and refuse to import (RuntimeError naming the file) when it is missing, not JSON, another schema_version, has an empty/padded/upper-case/repeated phrase, a vocabulary with no consumers entry, or lacks a needed name. _JUDGEMENT (craft words, not risk) stays in execution_strategy.",
+      "files": ["awbp/risk-signals.json", "awbp/adaptive_router.py", "awbp/execution_strategy.py", "awbp/eg_paths.py", "awbp/tests/test_org_routing_signals.py"],
+      "red_before": "5 passed, 13 failed (routers ignored a phrase added to the file, imported fine with the file missing or malformed, held literal tables, consumers map unverified)",
+      "after": "18 passed, 0 failed; the test also checks route.ps1: while it holds literals they must equal the classic vocabularies, once it reads risk-signals.json it must name every vocabulary listed for it",
+      "bite": "original adaptive_router.py + execution_strategy.py in a checkout copy: 13 failed"
+    },
+    {
+      "n": 1,
+      "what": "The five copied repo_root() walks (adaptive_router, resolve_capability_profile, claims_ledger, vault_hygiene, fixture_admission) replaced by eg_paths.find_root; 'AgenticWorkBestPractices root not found' is gone from all of them. Local-first lookup REMOVED (no AWBP_POLICY_DIR): adaptive_router.policy_path now always returns the promoted file (kept as a function because tests/test_owner_security_slot.py and Research/.../router_evals.py patch it by that name and signature); vault_hygiene.policy_path deleted (reads Router/, Research/ constants); claims_ledger reads Research/knowledge-base/findings-index.json and defaults --map to Research/claims/claims-rules-map.json; claims_ledger no longer reads an implicit <checkout>/claims.json when a map pins no candidate_claims_ledger (WARN, cross-check skipped). Names kept for consumers: claims_ledger.repo_root() (mcp_capabilities.py calls it), resolve_capability_profile.REPO (prepare_context.py:547 and two tests read it). Each module run as a script sets sys.dont_write_bytecode before importing eg_paths, so tools/vault-hygiene.ps1 (no -B) writes no __pycache__. vault_hygiene's stale-claim label 'implementation/claims-rules-map.json' now names Research/claims/claims-rules-map.json.",
+      "files": ["awbp/adaptive_router.py", "awbp/resolve_capability_profile.py", "awbp/claims_ledger.py", "awbp/vault_hygiene.py", "awbp/fixture_admission.py", "awbp/tests/test_org_routing_roots.py"],
+      "relied_on_local_first": {
+        "readers_with_a_local_first_lookup": ["awbp/adaptive_router.py policy_path: modes.json, router-catalog.json, findings-index.json", "awbp/vault_hygiene.py policy_path: router-catalog.json, claims-rules-map.json, findings-index.json", "awbp/claims_ledger.py: findings-index.json, claims-rules-map.json (--map default), <checkout>/claims.json", "awbp/prepare_context.py:219-221 modes.json (O1, not mine)", "awbp/pre_submit_gate.py find_ledger_schema walks up to any schemas/ (O3, not mine)"],
+        "local_files_that_were_winning": ["awbp/findings-index.json (byte-identical to Research/knowledge-base/findings-index.json, SHA-256 7370C212...; now read by nothing in awbp; not in O4's file list, so left for the lead to delete)"],
+        "absent_so_never_winning": ["awbp/modes.json", "awbp/router-catalog.json", "awbp/claims-rules-map.json", "<checkout>/claims.json"]
+      },
+      "red_before": "7 passed, 15 failed (adaptive_router already moved during C2; the four others: copied walk, old name, decoy awbp/claims-rules-map.json / findings-index.json / router-catalog.json read instead of the promoted files, old error outside a checkout)",
+      "after": "29 passed, 0 failed (decoys planted under awbp/ in a throwaway checkout are ignored; outside any checkout every module raises the new error; the six modules run as scripts without -B write no bytecode; a map with no candidate ledger reads no sibling claims.json)",
+      "bite": "the six original modules in a checkout copy: 21 failed; the script-run bytecode guard removed: 6 failed (eg_paths.cpython-311.pyc written)",
+      "output_identity": "claims_ledger.validate on the live map: identical before/after. vault_hygiene.run_scan: identical except the corrected stale-claim label (and one new unmentioned tool, tools/_python.ps1, created meanwhile by O5)."
+    },
+    {
+      "n": 2,
+      "what": "awbp/modules/ emptied and removed. objective-integrity.md, reliability-contract.md, verification-loop.md had no reader (grep over awbp/, tools/, Evals/, Setup/). risk-discovery.md was read by prepare_context.py until O1 repointed it (prepare_context.py:65 RISK_DISCOVERY = Core/knowledge-modules/risk-discovery.md, line 375) during this round; after that it too had no reader and was moved. All four were byte-identical to Core/knowledge-modules. Each file was moved into the private scratch folder first, then every suite was run.",
+      "files": ["awbp/modules/ (deleted)", "awbp/tests/test_org_routing_modules.py"],
+      "red_before": "5 passed, 3 failed (three copies without a reader)",
+      "after": "2 passed, 0 failed (no copy under awbp/modules/ without a reader; no code reads a copy that is not there)",
+      "bite": "four copies put back: 5 failed; a reader of a gone copy (HERE / \"modules\" / \"risk-discovery.md\") added: 1 failed"
+    },
+    {
+      "n": 3,
+      "what": "execution_strategy.CAVEAT is now a fact about the benchmark, true whatever this task's proposal is: 'a heuristic whose rules are unmeasured. On Earned Green's execution-strategy benchmark (family J, 3 trials per arm) the proposal picked `reviewed`, which won nothing. It is advice: nothing is applied until you declare.' (keeps 'heuristic', 'unmeasured', 'won nothing' that test_owner_strategy_archive.py and the 0.7.0 release_evals check read). propose()['council_note'] now says `council` (strong executor) has never been run and `full` (cheap executor under both layers) ran once in the execution-strategy benchmark (family J, 3 trials), beat `reviewed` but not frontier solo, at 3.5x solo cost; 17.2x kept. The comments that said full was 'never yet run' / 'has NEVER been run' corrected. Public STRATEGY_NAMES = ('solo','reviewed','council','full') in rank order; undeclared() builds '<solo|reviewed|council|full>' from it; the CLI uses STRATEGY_NAMES and resolve_capability_profile.RISK_LEVELS instead of a retyped risk list; the usage lines name <earned-green>/awbp/execution_strategy.py with -B.",
+      "files": ["awbp/execution_strategy.py", "awbp/tests/test_org_routing_strategy.py"],
+      "red_before": "8 passed, 7 failed (caveat 'the arm it proposed', council note 'support stack has never been run', 'never yet run' comment, no STRATEGY_NAMES, retyped risk list)",
+      "after": "17 passed, 0 failed",
+      "bite": "original execution_strategy / adaptive_router / resolve_capability_profile / fixture_admission in a checkout copy: 12 failed"
+    },
+    {
+      "n": 4,
+      "what": "Public enumerations for argparse choices / ValidateSet: adaptive_router.MODES = ('lite','standard','critical') (MODE_RANK stays), resolve_capability_profile.RISK_LEVELS = ('low','medium','high','critical') (RISK stays), execution_strategy.STRATEGY_NAMES. Dead LEGACY_MODE_RANK and its comment ('Analyzers ... map them through this table', which none did) deleted. adaptive_router docstring no longer says 'Candidate'; it says why the output label stays (see not_fixed).",
+      "files": ["awbp/adaptive_router.py", "awbp/resolve_capability_profile.py", "awbp/execution_strategy.py", "awbp/tests/test_org_routing_strategy.py"],
+      "red_before": "shown by bite: the enumerations and LEGACY_MODE_RANK were changed in the same edits as C2 and item 1, before this test existed",
+      "after": "covered by test_org_routing_strategy.py (17 passed)",
+      "bite": "original modules: MODES / RISK_LEVELS / STRATEGY_NAMES / LEGACY checks fail (part of the 12 above)"
+    },
+    {
+      "n": "5a",
+      "what": "Maintainability #17 (model resolution twice, tools/model-route.ps1 vs this module). The fix is model-route.ps1 shelling out here (O5's file). To make that safe, resolve_capability_profile now answers every provider case in Evals/model-routing-cases.json the way model-route.ps1 does: additive field recommendation_only (= automation blocked), errors that carry model-route.ps1's wording ('... select a profile with an adequate risk floor', \"explicit selector 'haiku' does not satisfy capability profile 'architecture-high-risk'\", 'is not present in the current provider catalog', separate unknown profile / unknown provider), and the CLI prints a one-line reason on stderr with exit 1 instead of a traceback. Decisions unchanged: 40 resolved decisions identical apart from the added field, 24 refusals still refused.",
+      "files": ["awbp/resolve_capability_profile.py", "awbp/tests/test_org_routing_model_route.py"],
+      "red_before": "test written right after the edit; red shown by bite on the original resolver",
+      "after": "5 passed, 0 failed",
+      "bite": "original resolve_capability_profile.py: 4 failed"
+    },
+    {
+      "n": "5b",
+      "what": "Maintainability #22 dead code in fixture_admission: local_fixture_dir and CANDIDATE_FIXTURE_DIRS (the old candidate package's implementation/ layout, no caller) deleted; admission_status and load_admission_record kept and declared in __all__ with the reason (the only reader of the record main() writes; the Research campaign tooling carries its own copy). CANDIDATE = HERE.parent removed; default_record_path is find_root()/evidence/... (same path as before).",
+      "files": ["awbp/fixture_admission.py", "awbp/tests/test_org_routing_strategy.py"],
+      "red_before": "shown by bite (original fixture_admission fails both checks)",
+      "after": "passing in test_org_routing_strategy.py",
+      "bite": "part of the 12 failed above"
+    }
+  ],
+  "routing_identity": {
+    "corpus_tasks": 548,
+    "corpus": "the 0.6.9 reachability probes (router_evals.py POSITIVE, CONTROLS, SECURITY_KEEP, SECURITY_MIXED, SECURITY_BUDGET_PRESSURE, FRONTEND_NO_SECURITY: 56), the 18 mode cases, Evals/cases.json (12), Evals/model-routing-cases.json tasks (7), the 5 Evals/adaptive-fixtures task.md files, 18 task strings from the strategy and router tests, and 499 synthetic tasks exercising every phrase of every moved vocabulary (plain, plural, embedded near-miss, upper-case and double-spaced forms, every external_action x non_executing pair, every pair of migration phrases); 548 unique",
+    "decisions": 5480,
+    "route_calls": "3288: adaptive_router.route(task, paths, mode) for mode in policy/lite/standard/critical with no changed paths, plus policy mode with ['docs/guide.md'] and with three .py paths; compared as the FULL JSON output, key order included",
+    "propose_calls": "2192: execution_strategy.propose with 4 argument sets (oracle verdict, risk, sources); full JSON output",
+    "after_C2": "5480 of 5480 identical, full output",
+    "after_all_items": "3288 route outputs identical in full; 2192 propose outputs identical in every field except the two texts item 3 rewrites (caveat, council_note)",
+    "harness_bites": "dropping the first phrase of each moved vocabulary changes between 12 and 168 outputs, for every one of the 14 vocabularies the Python routers read",
+    "classic_router": "tools/route.ps1 is O5's; its literal lists equal the classic.* vocabularies and 'security' today (checked by test_org_routing_signals.py); Evals/run-evals.ps1 12/12 and Evals/run-model-routing.ps1 10/10 after all my edits",
+    "harness_location": "private scratch (routing_identity.py, corpus.json, before.json, after_*.json); not kept in the repository"
+  },
+  "deleted": [
+    {"path": "awbp/modules/objective-integrity.md", "why": "no reader; identical to Core/knowledge-modules/objective-integrity.md"},
+    {"path": "awbp/modules/reliability-contract.md", "why": "no reader; identical to Core/knowledge-modules/reliability-contract.md"},
+    {"path": "awbp/modules/verification-loop.md", "why": "no reader; identical to Core/knowledge-modules/verification-loop.md"},
+    {"path": "awbp/modules/risk-discovery.md", "why": "no reader after O1 repointed prepare_context.py to Core/knowledge-modules/risk-discovery.md; identical to it"},
+    {"path": "awbp/modules/", "why": "empty"},
+    {"path": "fixture_admission.local_fixture_dir, fixture_admission.CANDIDATE_FIXTURE_DIRS", "why": "dead code (old implementation/ layout)"},
+    {"path": "adaptive_router.LEGACY_MODE_RANK, adaptive_router.repo_root, vault_hygiene.policy_path, the repo_root copies", "why": "dead or replaced by eg_paths"}
+  ],
+  "suites": {
+    "run": "python -B awbp/tests/run_all.py --jobs 6 (O6's runner; sandboxes HOME, TEMP, AWBP_ANCHOR_DIR per suite), final run started 2026-09-28T12:10:45Z, after every edit; plus Evals/run-evals.ps1 and Evals/run-model-routing.ps1 with -OutputPath in private temp",
+    "totals": "62 rows: 51 PASS, 4 FAIL, 2 CRASH, 5 NO-SUMMARY; suite checks 2698 passed, 12 failed",
+    "mine_all_pass": {"test_org_routing_eg_paths.py": "14/0", "test_org_routing_signals.py": "18/0", "test_org_routing_roots.py": "29/0", "test_org_routing_modules.py": "2/0", "test_org_routing_strategy.py": "17/0", "test_org_routing_model_route.py": "5/0"},
+    "suites_that_read_my_modules_pass": ["test_strategy_proposal 22/0", "test_owner_strategy_archive 104/0", "test_fix_batch2_followups 162/0", "test_owner_model_advice 189/0", "test_owner_security_slot 54/0", "test_fix_route_forcemode 7/0", "test_mcp_parity 135/0", "test_mcp_capabilities 275/0", "test_fix_no_bytecode 15/0"],
+    "Evals/run-evals.ps1": "12 of 12 passed",
+    "Evals/run-model-routing.ps1": "10 of 10 passed",
+    "broken_by_my_changes_in_other_owners_tests": [
+      {"suite": "awbp/tests/test_owner_router_signals.py (O6: one of the five powershell-calling tests)", "status": "CRASH", "cause": "adaptive_security_words() regex-scrapes '\"security\": [...]' out of adaptive_router.py; the list now lives in awbp/risk-signals.json (C2, as the audit's finding 4 asked; it also named this scrape as the thing that crashes when a list moves). O5's switch of route.ps1 to the JSON will break classic_security_words() the same way.", "fix": "read json.load(awbp/risk-signals.json)['vocabularies']['security'] for the adaptive side, and for the classic side while route.ps1 still has literals; test_org_routing_signals.py already checks route.ps1 parity either way, so the vocabulary-equality check can simply be dropped. The contains() and routing checks in that file are unaffected."},
+      {"suite": "awbp/tests/test_fix_report_only_tools.py (O6)", "status": "FAIL 6", "cause": "build_skeleton() (line 75) copies awbp/vault_hygiene.py alone into a fake checkout; it now imports eg_paths, so the copy stops with ModuleNotFoundError", "fix": "also copy awbp/eg_paths.py into repo/awbp in build_skeleton()"},
+      {"suite": "Research/candidate-packages/2026-09-28-stable-0-7-0/promotion/release_evals.py:234-236 (lead / candidate)", "status": "not run by me; will crash", "cause": "check '8.1 one security vocabulary' regex-scrapes the security list out of awbp/adaptive_router.py and tools/route.ps1 (.group(1) on None)", "fix": "read awbp/risk-signals.json; '8.1 plural rule' and '8.4 undeclared' ('UNDECLARED = \"undeclared\"', 'won nothing') and '8.6' ('blocked = [] if allow_automation else [UNMEASURED_SWITCHING]') still hold. routing_identity() there calls route(t, forced_mode=m), unchanged."}
+    ],
+    "failing_outside_my_area": [
+      "test_fix_check_exit_codes.py 4 failed (awbp check exit-code pass-through: awbp.py / verification_loop.py, O1)",
+      "test_api_catalog.py 2 failed (live ../VextrumBackend count 372 vs 152, O6)",
+      "tracked files: 61 of 103 required files untracked (git is the owner's step; includes the new awbp/eg_paths.py and my test files)",
+      "awbp knowledge check: 203 problems (53 broken, 148 drift). From my files: finding-council-beat-reviewer-not-solo claims[9] (execution_strategy.py), tool-route-context-pack claims[7],[8] (adaptive_router.py), tool-vault-hygiene claims[0],[1] (vault_hygiene.py): whole-file hash drift only, every quoted line is still present verbatim; needs re-read and ack (cards are not mine to touch)",
+      "NO-SUMMARY: test_org_cli_runnable/json/finish/pointers.py (O1) and test_org_mcp_safe_paths.py (O2) print no 'N passed, M failed' line",
+      "Two earlier transient failures were my environment, not code: test_fix_snapshot_secrets / test_fix_snapshot_consumers failed git init under my deep scratch TEMP path (Windows path length) and pass with a short private TEMP; test_mcp_capabilities had 1 failure in one run while O2 was editing, 275/0 on rerun"
+    ]
+  },
+  "for_other_owners": {
+    "O1": "prepare_context.py:219-221 still reads awbp/modes.json before Runtime/adaptive-modes.json (the same local-first pattern removed here); awbp/findings-index.json is now read by nothing. Enumerations to adopt: adaptive_router.MODES (prepare_context FORCEABLE_MODES, awbp.py), resolve_capability_profile.RISK_LEVELS, execution_strategy.STRATEGY_NAMES.",
+    "O2": "mcp_capabilities RISK_LEVELS / STRATEGY_NAMES / ROUTE_MODES can derive from resolve_capability_profile.RISK_LEVELS, execution_strategy.STRATEGY_NAMES, adaptive_router.MODES; mcp_capabilities.py:856 may call eg_paths.find_root() instead of claims_ledger.repo_root() (kept working). eg_resolve_model error texts changed wording (see 5a).",
+    "O5": "route.ps1: read awbp/risk-signals.json vocabularies 'security' and classic.* (names and consumers are in the file; test_org_routing_signals.py then requires route.ps1 to name each). ValidateSet for -ForceMode = adaptive_router.MODES. model-route.ps1 can now shell out to awbp/resolve_capability_profile.py (Evals/model-routing-cases.json provider cases answered identically; the output adds schema 2 fields such as automation_allowed). tools/vault-hygiene.ps1 needs no change.",
+    "O6": "see broken_by_my_changes_in_other_owners_tests"
+  },
+  "not_fixed": [
+    {"finding": "maintainability #9: route() re-implements conditional capabilities and the lite boundary that Runtime/adaptive-modes.json also states", "why": "PLAN defers 'which wins' to the owner; reading them from the JSON would change durable-checkpoints behaviour"},
+    {"finding": "maintainability #9 / 0.7.0 follow-up: route() output status 'candidate-not-authoritative'", "why": "Runtime/adaptive-modes.json and Router/catalog/adaptive-modules.json are still status 'candidate' in 0.6.9; the label should change when 0.7.0 promotes them. Reading the status field instead would trip the 0.7.0 candidate's EV-ADAPTIVE-STATUS check ('router code reads status'). Docstring now says this."},
+    {"finding": "maintainability #7: analyze() 100 lines and propose() 116 lines", "why": "targeted edits only this round; the 5480-decision identity harness is what a later mechanical split should be pinned with"},
+    {"finding": "maintainability #4: a shared phrase list both routers must classify the same way; every Core module in both catalogs or excluded", "why": "the matchers differ on purpose (plural and hyphen rules, recorded under 'matching'), and the catalogs are Stable (Router/)"},
+    {"finding": "vault_hygiene CANDIDATE = HERE.parent (old candidate layout): package_broken_references counts every broken reference in the checkout, scan_markdown_files also globs <checkout>/implementation/*.md, check_staleness looks for <checkout>/claims.json", "why": "not listed by the audits and it changes the report's numbers; open question for the owner"},
+    {"finding": "fixture_admission default output <checkout>/evidence/fixture-admission-<id>.json", "why": "a file location others may rely on; behaviour kept, docstring says where it writes; open question whether the default should move next to the fixture"},
+    {"finding": "execution_strategy.undeclared() note says 'awbp task --strategy ...' (bare awbp)", "why": "the note is written into .agentic/execution-strategy.json; putting eg_paths.cli_command()'s absolute path into a pack record is O1's call (awbp.py prints the runnable command)"}
+  ]
+}

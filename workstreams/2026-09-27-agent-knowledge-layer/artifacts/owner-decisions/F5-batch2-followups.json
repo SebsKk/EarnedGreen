@@ -1,0 +1,36 @@
+{
+ "group": "F5-batch2-followups",
+ "date": "2026-09-28",
+ "note": "F5 stopped early (the permission classifier gave no verdict nine times) after coding items 1-13 and verifying 1-7; the lead completed the verification of 8-13, added item 14, and wrote this log. Scratch evidence: scratchpad/f5-batch2-followups (F5), scratchpad/vf5-race and scratchpad/verify-f5 (lead).",
+ "test_file": "awbp/tests/test_fix_batch2_followups.py",
+ "items": [
+  {"n": 1, "files": ["awbp/prepare_context.py", "awbp/awbp.py"], "what": "no invented unittest acceptance check after a red, runner-missing or --no-verify init; the fallback runs only when detection never ran; the pack and awbp task say why and what to do (fix the suite, re-run awbp init)"},
+  {"n": 2, "files": ["awbp/awbp.py"], "what": "after awbp task the next steps are implement, awbp check, awbp probe; author/admit are named as optional with the measured zero lift"},
+  {"n": 3, "files": ["awbp/awbp.py"], "what": "EARNED states how many substantive hunks are necessary and how many could not be judged (revert breaks the file); NOTHING TO PROBE says it fires when no hunk is substantive"},
+  {"n": 4, "files": ["awbp/awbp.py"], "what": "module docstring lists every subcommand (demo, support, facts, knowledge, mcp added)"},
+  {"n": 5, "files": ["awbp/pre_submit_gate.py"], "what": "the execution_strategy block reports the record's own provenance (undeclared stays undeclared); the stale 'reported, not failed' comment made exact to the selftest code"},
+  {"n": 6, "files": ["awbp/execution_strategy.py", "awbp/resolve_capability_profile.py"], "what": "#41: automation_allowed false by default with the plain reason; no stale model version"},
+  {"n": 7, "files": ["awbp/prepare_context.py"], "what": "the lite notice says awbp task --finish first, then re-run with --force-mode standard"},
+  {"n": 8, "files": ["awbp/awbp.py"], "what": "HIGH race: .agentic/task.claim taken with O_EXCL before the previous task is inspected or moved, held until the new task.lock exists; a stale claim is broken through an atomic tombstone rename; release only by the holder, with retry for Windows readers"},
+  {"n": 9, "files": ["awbp/awbp.py"], "what": "a pre-submit gate PASS finishes a task only when it is newer than the task's last awbp activity"},
+  {"n": 10, "files": ["awbp/execution_strategy.py"], "what": "records written by an older awbp (an applied proposal, no declared field) read as undeclared"},
+  {"n": 11, "files": ["awbp/awbp.py", "awbp/execution_strategy.py"], "what": "a late awbp task --strategy uses the task's recorded risk and mode and the irreversible floor"},
+  {"n": 12, "files": ["awbp/awbp.py", "awbp/prepare_context.py"], "what": "status shows live/finished/abandoned correctly; corrupt-lock labels, future timestamps, never a negative age; the expired flag set even when no slot resolved"},
+  {"n": 13, "files": ["awbp/execution_strategy.py", "awbp/resolve_capability_profile.py", "awbp/mcp_capabilities.py"], "what": "#41 extended: a declared strategy's record, the resolve_capability_profile CLI, eg_resolve_model and eg_execution_strategy all report automation_allowed false with the reason; eg_resolve_model's description updated"},
+  {"n": 14, "by": "lead", "files": ["awbp/awbp.py", "awbp/tests/test_fix_claim_pid_reuse.py"], "what": "a claim older than CLAIM_STALE_AFTER (10 min) is stale even when its process id is running (Windows reuses ids; a claim lives seconds), so a crashed run cannot block a working copy forever; the refusal says to delete .agentic/task.claim when no awbp task is running", "red_before": "3 passed, 5 failed", "after": "8 passed, 0 failed"}
+ ],
+ "evidence": {
+  "red_before_items_1_7": "original code: 31 passed, 65 failed (scratchpad/f5-batch2-followups/red-before.txt)",
+  "bite_items_1_7": "reverting each fix in a scratch process failed only that item's checks (bite-results.json)",
+  "red_before_items_8_13": "code after items 1-7 (stage2/): 124 passed, 38 failed; every item 8-13 red (red-before-8-13.txt: [8] 15, [9] 1, [10] 5, [11] 3, [12] 12, [13] 2)",
+  "after_all": "test_fix_batch2_followups 162 passed, 0 failed (re-run by the lead on the final code); test_owner_strategy_archive 104/0; test_fix_claim_pid_reuse 8/0",
+  "bite_items_8_13": "not run per item after F5's last edits; the red-before above shows each item's checks fail on the pre-fix code, and the independent race scenarios below exercise item 8 end to end",
+  "race_rerun_by_lead": "the batch-2 verifier's own scripts pointed at the fixed code (scratchpad/vf5-race): 0 of 20 fresh-race trials, 0 of 20 finished-previous-task trials, 0 of 10 slowed-move trials with problems (before: 13/20 split archives, 2/20 crashes); widened-window scenario: the late run is refused (exit 3), no file of the winner lost, the previous task in one archive folder, awbp check GREEN",
+  "battery_by_lead": "full scratch copy of the repository (scratchpad/verify-f5, sandboxed home, AWBP_ANCHOR_DIR): 40 awbp suites green, 2,350 checks, 0 failed (test_api_catalog skips its live-repository check from a copy); Evals run-evals 12/12, run-model-routing 10/10, test-runtime-controls 5/5, test-security-hooks 25/25, check-platform-portability 41/41; doctor FAILs only global-claude and global-codex (the sandboxed home has no global pointers, as in B3's baseline); knowledge check out of date (card re-sync pending)"
+ },
+ "tests_changed": [],
+ "open": [
+  "Knowledge cards: re-sync after the doc pass and the 0.7.0 decision",
+  "Setup/quickstart.md still says NOT APPLICABLE, as live Core rule 10 does; align both only if 0.7.0 (one verdict token) is promoted"
+ ]
+}

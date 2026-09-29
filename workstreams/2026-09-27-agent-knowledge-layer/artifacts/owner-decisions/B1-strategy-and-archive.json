@@ -1,0 +1,69 @@
+{
+  "group": "B1-strategy-and-archive",
+  "decisions": [
+    "#42 strategy proposal (owner: recommended option a): show the proposal with its caveat; the agent declares; nothing is applied silently",
+    "archive and concurrency (owner: ok): a finished task is archived by the next awbp task; a live task is never touched and the new task points at a git worktree"
+  ],
+  "date": "2026-09-28",
+  "files_changed": {
+    "awbp/execution_strategy.py": [
+      "docstring and the proposal comment block: the proposal is advice, never applied (owner decision #42)",
+      "propose(): new fields caveat (CAVEAT: a heuristic whose rules are unmeasured; in the execution-strategy benchmark the arm it proposed, reviewed, won nothing) and floor {rule: FLOOR_RULE, minimum: 'reviewed', applies, because}; the floor logic itself is unchanged",
+      "new: CAVEAT, FLOOR_RULE, UNDECLARED, undeclared(proposal, risk) (strategy 'undeclared', declared False, provenance 'undeclared', reason None, models.roles {} and council [], automation_allowed False), is_declared(record)",
+      "declare(): the record now carries declared: True (otherwise unchanged)"
+    ],
+    "awbp/awbp.py": [
+      "new task lifecycle section after Context: TASK_LOCK, ARCHIVE_DIR, PERSISTENT (project.json, facts.jsonl), GATE_RESULT, IDLE_ENV (AWBP_TASK_IDLE_HOURS), DEFAULT_IDLE_HOURS 4, LIVE_RULE, DECLARE_COMMAND, LEGACY_TASK_STATE/PATTERNS; functions idle_hours, read_lock, touch_task, previous_task, archive_previous, claim_lock (exclusive create), refuse_live, finish_task, plus private helpers",
+      "cmd_task: --finish -> finish_task; --strategy with no task text -> declare_current (declares for the task already here, touches only execution-strategy.json); a declaration is validated before anything moves; a live previous task -> refuse_live, exit 3, nothing written; otherwise init if needed, archive the previous task, claim task.lock, write task.md, prepare; a failed preparation marks the lock finished so the re-run is not refused; with no --strategy the record is execution_strategy.undeclared(...) (never the proposal); execution-strategy.json gains task_id; a declaration below the floor is recorded as below_floor and said out loud",
+      "new _say_strategy, _below_floor, declare_current, _status_task",
+      "touch_task at the start of cmd_author, cmd_admit, cmd_check, cmd_probe, cmd_adversary, cmd_status, cmd_support",
+      "cmd_support: refuses an undeclared strategy (exit 2) instead of calling it solo; the empty-roles message names the declared strategy instead of saying 'solo'",
+      "cmd_status: prints the task (id, live/finished/abandoned, times) and the strategy (declared, or undeclared with the proposal as advice)",
+      "lite_hint: re-run advice is now 'awbp task --finish  then  awbp task \"<text>\" --force-mode standard'",
+      "parser: task description states the one-task rule and LIVE; new --finish and --archive-anyway (help: only after the user confirms the live task is theirs); --strategy help rewritten; module docstring lists the new forms"
+    ],
+    "awbp/tests/test_owner_strategy_archive.py": [
+      "new regression test, 104 checks, standard library; in-process runs stub prepare_context, plus one end-to-end run with the real prepare_context and the real in-pack pre-submit gate; AWBP_ANCHOR_DIR in a temp folder; every fixture removed"
+    ]
+  },
+  "definitions_recorded": {
+    "task.lock": "written by awbp task: schema_version, task_id (<UTC time>-<6 hex>), short_id, started_at, last_activity, finished_at, live_rule, present_at_start (the .agentic entries that existed before the task, never archived with it)",
+    "LIVE": "not finished and last awbp activity within AWBP_TASK_IDLE_HOURS (default 4)",
+    "FINISHED": "awbp task --finish ran, or .agentic/pre-submit-result.json holds a PASS (completion_allowed not false) written after the task started",
+    "ABANDONED": "no awbp activity for longer than the idle limit; archived like a finished task",
+    "activity": "author, admit, check, probe, adversary, status, support and the in-place strategy declaration refresh last_activity; a finished task is never revived; no command creates a lock except awbp task",
+    "what is archived": "with a lock: every .agentic entry except project.json, facts.jsonl, archive/ and what was present when the task started; the lock itself goes last. Without a lock (state from an older awbp): only names awbp is known to write per task, and such a task counts as live while its newest file is younger than the idle limit. Anything else is left in place and named",
+    "archive folder": ".agentic/archive/<YYYYMMDDTHHMMSSZ at archive time>-<short task id>/ with archive-record.json (task id, why, moved, failed, kept, left_in_place); a move failure stops the new task and says what could not be moved"
+  },
+  "readers_of_execution_strategy_json": {
+    "awbp.py cmd_support": "fixed: undeclared is refused, never briefed as solo or as the proposal",
+    "awbp.py cmd_status": "new reader, shows undeclared honestly",
+    "awbp/pre_submit_gate.py (not mine)": "reads record['strategy'] verbatim, so it reports 'undeclared' with models {} (verified end to end in the new test); residual below about its provenance label",
+    "awbp/support_briefs.py (not mine)": "only reached for declared records now",
+    "awbp/tests/test_owner_repo_tests_baseline.py (not mine)": "reads record['proposal']['signals']; the proposal is still in the record, suite green",
+    "awbp/mcp_capabilities.py (not mine)": "does not read the file; eg_execution_strategy propose output gains the additive caveat and floor fields"
+  },
+  "tests": {
+    "seen_failing_first": "test_owner_strategy_archive.py on the unchanged code: 19 passed, 60 failed",
+    "after_change": "104 passed, 0 failed",
+    "bite_by_reverting_each_mechanism_in_process": {
+      "apply the proposal silently (old behaviour)": "10 failed",
+      "support treats undeclared as declared": "4 failed",
+      "no previous-task detection": "20 failed",
+      "live treated as abandoned": "9 failed",
+      "no activity refresh": "6 failed",
+      "gate PASS ignored": "1 failed",
+      "--finish does nothing": "3 failed",
+      "lock ignores present_at_start": "2 failed",
+      "note": "reverted by monkeypatching in a scratch process, so the shared awbp.py was never left broken while other agents ran suites; the full old code was also seen failing (first line)"
+    },
+    "all_suites": "every awbp/tests suite green (test_owner_strategy_archive 104/0 included) except test_api_catalog 6 passed 2 failed, the known live-repository baseline",
+    "evals": "Evals/run-evals.ps1 12/12"
+  },
+  "open_for_other_owners": [
+    "awbp/pre_submit_gate.py lines ~500-506 hard-code provenance 'authored' in its execution_strategy block; for an undeclared record it should pass record.get('provenance') (the strategy value itself is already honest: 'undeclared')",
+    "awbp/prepare_context.py lite notice still says re-run with AWBP_FORCE_MODE=standard; that re-run is now refused while the lite task is live, so it should say 'awbp task --finish' first (awbp.py's own lite hint already does)",
+    "Knowledge cards and docs that describe the old behaviour need a pass: tool-execution-strategy, rule-no-default-execution-strategy, deadend-strategy-proposal-picked-losing-arm, tool-awbp-task, procedure-awbp-harness-workflow, definition-eg-modes, lesson-ask-where-state-lives and other cards that tell the reader to re-run awbp task with --force-mode; CAPABILITIES.md/README where they say awbp task proposes and applies a strategy. awbp.py and execution_strategy.py changed, so cards citing them may show stale in knowledge check",
+    "#41 (B2's decision) touched prepare_context.resolve_models; execution_strategy.resolve() in my file still defaults automation_allowed True for a declared strategy's roles. Not in my brief, so left unchanged; say if it should follow #41"
+  ]
+}

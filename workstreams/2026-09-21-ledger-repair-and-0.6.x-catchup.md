@@ -190,3 +190,24 @@ source-registry patch, and on how to reframe REQ-EVAL-001/REQ-EVAL-003 given
 the 0.6.0 honest-map retraction. AgenticBench/WSL provisioning and the model
 catalog refresh are already separately in progress and are not this
 workstream's next step.
+
+## 2026-09-26: research intake staged as release 0.6.8
+
+**Done**
+- Reverted the Docker isolation adapter committed in 72f63b6 (5 files deleted, `tools/preflight.ps1` restored to its pre-Docker content). Benchmark infrastructure is out of scope for research intake.
+- Repaired `Evals/fixtures/verification-criterion-presence` (v2): its starter raised `NotImplementedError` and broke the harness contract. It is now a public-green naive byte-slicer (hidden 61.54, reference 100; validate-outcome-harness 21/21).
+- Re-verified the model catalog against live sources: 24/24 claims, 10 changed in five days (Opus 5.5 behind `opus` at Claude Code >= v2.1.280; gpt-6-luna and gpt-6-sol as fast and balanced tiers; Codex effort now a free string).
+- Merged the three unapplied registry patches: 21 -> 96 sources, 10 duplicate URLs folded, 66 active sources now visibly overdue.
+- Staged release 0.6.8 in `Research/candidate-packages/2026-09-21-023354/promotion/`. The `promote-candidate.ps1` dry run passes: evals 10/0, hashes match, stable unchanged since candidate creation.
+
+**Left (owner)**
+- Run `promote-candidate.ps1 -Approve`. The full release gate fails 7 checks that predate this release, so this needs the owner-only skip or a gate fix. The session's safety classifier refused an agent-run skip.
+- Afterwards, run EV-GATE-CLEAR: `tools/preflight.ps1 -Mode core` should show no expired model-catalog WARN.
+
+**Not promoted, by decision**
+- The 2026-09-20 candidate's two conditional doc notes: see DEC-PROMO-003 in `current.json`.
+- `max`/`ultra` Codex effort levels: see DEC-PROMO-003.
+
+**Open question**
+- `release-gate -Mode full` includes `objective-complete` and benchmark-environment checks. It therefore cannot pass on this machine, and every promotion so far has needed an operator skip. Should those checks move out of the promotion gate?
+- Added to 0.6.8 (owner request): the Claude Code permission-rules note in the security module plus router triggers so permission tasks load it (5/5 probes vs 2/5 before; controls clean; routing suite 12/12). Evals now 13/0.

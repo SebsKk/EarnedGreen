@@ -1,0 +1,142 @@
+{
+  "id": "deadend-single-reference-oracle-wide-rework",
+  "type": "dead-end",
+  "title": "Exact single-reference grading fails wide reworks; relational checks help",
+  "summary": "For wide, underspecified reworks, grading against exact projections of one reference solution scored agents' genuine work zero; relational predicates (kinds gained, count direction) are the valid middle level, and text dimensions with nothing countable stay named as unverified.",
+  "status": "current",
+  "evidence": {
+    "strength": "measured-null",
+    "detail": "Release 0.6.0 notes: measured on a real 4-commit era, exact projections of one reference graded genuine work zero, and text dimensions have no generic abstraction between changed and verbatim; such dimensions are named unverified by the coverage manifest and routed to per-rule predicates or human acceptance. Release 0.6.1: gen-4 relational predicates (kinds-superset: kinds the reference gained must appear in the solution; per-kind count-direction versus before) passed an exploratory validation on the era material: all 5 pre-registered predictions held and one dimension the exact instrument had dropped as ungradeable became gradeable. They then served as the instrument in the release 0.6.2 result on vextrum-era-v3-gen4. oracle_cli derive always writes the exact, variant-filtered predicates; --relational adds the relational ones beside them (oracle_cli.cmd_derive; run on a throwaway repository on 2026-09-28: 6 exact and 6 relational predicates in one pins.json)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "you need checks for a broad change where many different implementations could be correct",
+  "concerns": [
+    "wide-rework",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "Add relational predicates to the derive: python -B <earned-green>/awbp/oracle_cli.py derive --repo <repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <valid> --relational --output pins.json --capture \"{python}\" <abs-path>/capture.py (--relational adds kinds-superset and per-kind count-direction checks; it must precede --capture, which takes the rest of the line; <valid> is another commit whose behaviour is also correct, and relational predicates are filtered on it too, so give one whenever history has one; without it the pins file carries a warning). pins.json still carries the exact, variant-filtered predicates too, the kind that graded genuine work zero on a wide rework; the measured suite was relational, so on a wide rework read a red exact predicate as possible over-constraint and judge by the relational ones (the entries with a relation field).",
+    "Split a wide change into per-behaviour derives where history allows.",
+    "Name dimensions with no countable observable as unverified in the report and route them to per-rule predicates or human acceptance."
+  ],
+  "check": [
+    {
+      "text": "On a wide rework no verdict rests on an exact predicate from a single reference alone; the relational predicates (entries with a relation field) decide.",
+      "kind": "judgement"
+    },
+    {
+      "text": "Dimensions without a mechanical check are listed by name as unverified.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Relational predicates narrow the gap; text-semantic dimensions without a countable observable still have no mechanical oracle.",
+    "The relational validation was exploratory, on one era's material."
+  ],
+  "claims": [
+    {
+      "text": "Wide underspecified reworks: exact projections graded genuine work zero.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "(3) WIDE UNDERSPECIFIED REWORKS - no single-reference mechanical oracle is valid (measured on a real 4-commit era: agents' genuine work graded zero by exact projections"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Such dimensions are named unverified.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "such dimensions are NAMED as unverified by the coverage manifest and routed to per-rule predicates or human acceptance - green never quietly claims them"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "The relational predicates.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_1_delta",
+        "quote": "kinds-superset (kinds the reference GAINED must be a subset of the solution's) and per-kind count-direction (became-nonzero/became-zero/increased/decreased vs before)"
+      },
+      "section_hash": "12c8960c1d31e2a6"
+    },
+    {
+      "text": "Exploratory validation.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_1_delta",
+        "quote": "Exploratory validation on the era material confirmed all 5 pre-registered predictions and mechanically RECOVERED one dimension the gen-3 exact instrument had to drop as ungradeable"
+      },
+      "section_hash": "12c8960c1d31e2a6"
+    },
+    {
+      "text": "Text dimensions remain unverified.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_1_delta",
+        "quote": "text-semantic dimensions without a countable observable remain NAMED unverified"
+      },
+      "section_hash": "12c8960c1d31e2a6"
+    },
+    {
+      "text": "Guide: single-reference predicates over-constrain wide reworks.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "WIDE rework, single-reference predicates over-constrain — split wide eras into"
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "Guide: give a valid-ref whenever history has one.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "valid-ref whenever history has one.** Measured: with one valid variant, 40 of"
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "derive always keeps the exact predicates; --relational only adds to them.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_derive",
+        "quote": "predicates = list(derived[\"admitted\"])"
+      },
+      "section_hash": "3e37879d1d4b1478"
+    },
+    {
+      "text": "The measured suite on vextrum-era-v3-gen4 was relational.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    }
+  ],
+  "related": [
+    "finding-forcing-recipe-ingredients",
+    "finding-diff-derived-predicates-narrow",
+    "lesson-lead-the-report-with-the-gap",
+    "tool-oracle-cli-derive",
+    "tool-coverage-manifest"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "deadend-single-reference-oracle-wide-reworks",
+    "lesson-text-semantic-dimensions-remain-unverified",
+    "finding-gen4-valid-mid-levels",
+    "finding-gen4-exploratory-recovered-dimension",
+    "mechanism-gen4-relational-predicates",
+    "deadend-derive-wide-rework",
+    "mechanism-coverage-manifest-names-unverified"
+  ],
+  "tool": null
+}

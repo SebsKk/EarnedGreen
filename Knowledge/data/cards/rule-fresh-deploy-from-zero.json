@@ -1,0 +1,63 @@
+{
+  "id": "rule-fresh-deploy-from-zero",
+  "type": "rule",
+  "title": "Test a cold start from nothing as an acceptance check",
+  "summary": "Treat a deploy from zero (empty database, fresh environment, first start) as an acceptance test: in one real build a fresh deploy failed because no entrypoint applied the schema.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Seed example in the stable Core risk-discovery module, from one product postmortem (22 defects in one build); a prompt for thinking about this task's surfaces, not a checklist item."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "the change alters what a new environment must set up: schema, migrations, seeds, entrypoints or required configuration",
+  "concerns": [
+    "environment-setup",
+    "false-completion"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Stand the system up from nothing (empty database, clean environment, first start) and run its acceptance checks there.",
+    "Check that some entrypoint applies every schema, migration and seed the system needs."
+  ],
+  "check": [
+    {
+      "text": "A run from an empty environment reached a working state and passed its acceptance checks.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "One real case from one postmortem; the risk-discovery list is a seed for thinking, not a rubric."
+  ],
+  "claims": [
+    {
+      "text": "Fresh deploy as an acceptance test.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "**fresh-deploy** — cold-start from zero as an acceptance test. Real case: a"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The real case.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "fresh deploy failed because NO entrypoint applied the schema."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    }
+  ],
+  "related": [
+    "rule-derive-risks-from-real-surfaces",
+    "rule-migration-compatibility-plan"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "definition-fresh-deploy"
+  ],
+  "tool": null
+}

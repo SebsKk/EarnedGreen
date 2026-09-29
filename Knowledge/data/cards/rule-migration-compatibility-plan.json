@@ -1,0 +1,85 @@
+{
+  "id": "rule-migration-compatibility-plan",
+  "type": "rule",
+  "title": "Plan a live schema migration: risk class, expand/migrate/contract, recovery",
+  "summary": "Before editing a database migration, classify its compatibility and data-loss risk, prefer expand/migrate/contract on live systems, define rollback or forward recovery, and test old and new application versions where rollout is staged.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Database-migration module of the stable Core (release 0.6.8)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "changing a database schema or its data on a system that is in use",
+  "concerns": [
+    "irreversible-action",
+    "change-impact"
+  ],
+  "phases": [
+    "plan",
+    "implement"
+  ],
+  "do": [
+    "Classify the migration: backward compatible or not, and whether it can lose data.",
+    "On a live system, add the new structure, migrate data and readers, and only then remove the old (expand, migrate, contract).",
+    "Write the rollback or forward-recovery step before running the migration.",
+    "Where old and new application versions run side by side during rollout, test both against the migrated schema."
+  ],
+  "check": [
+    {
+      "text": "The migration has a stated data-loss risk and a written rollback or forward-recovery path.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "Classify first.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Classify compatibility and data-loss risk before editing."
+      },
+      "section_hash": "c9213ec92a558292"
+    },
+    {
+      "text": "Expand, migrate, contract.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Prefer expand/migrate/contract for live systems."
+      },
+      "section_hash": "c9213ec92a558292"
+    },
+    {
+      "text": "Recovery.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Define rollback or forward-recovery behavior."
+      },
+      "section_hash": "c9213ec92a558292"
+    },
+    {
+      "text": "Old and new versions.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Test old and new application versions where staged rollout matters."
+      },
+      "section_hash": "c9213ec92a558292"
+    }
+  ],
+  "related": [
+    "rule-human-approval-irreversible-actions",
+    "rule-analyze-change-impact"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-classify-migration-risk-first",
+    "rule-prefer-expand-migrate-contract",
+    "rule-define-rollback-or-recovery",
+    "rule-test-old-and-new-app-versions"
+  ],
+  "tool": null
+}

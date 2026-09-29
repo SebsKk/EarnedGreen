@@ -1,0 +1,124 @@
+{
+  "id": "finding-host-conventions-extracted",
+  "type": "finding",
+  "title": "Rules extracted from the repo's own brand file fixed brand conformance once",
+  "summary": "On one client document built three ways, the arm that had the brand book in its repository but did not mine it used the wrong palette and omitted the tagline, while both arms given rules extracted mechanically from that file conformed (a per-repo extractor, later generalised); one trial per arm.",
+  "status": "current",
+  "evidence": {
+    "strength": "inconclusive",
+    "detail": "BENCHMARKS.md client-facing document campaign (3 arms x 1 trial) and release 0.6.5: host-rule extraction was the only mechanically measurable difference between two arms producing the same document, not the only difference: arm B was the environment arm (frontier model, held the craft checker) and arm C the reviewed arm (a mid-tier executor with a strong reviewer). What was measured was a per-repo reference implementation (release 0.6.4); awbp/host_rules.py was generalised in 0.6.5 and has no measurement of its own. BENCHMARKS.md lists host-rule extraction as promoted on one task, one axis, one trial per arm; CAPABILITIES.md files it under one trial per arm, exploratory and not a verdict (promoted in 0.6.5 without a verdict), and calls one axis on one task thin for a rank-3 claim; this card treats it as inconclusive at one trial per arm."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "the repository already contains the conventions (brand book, design tokens, style rules) that your output must follow",
+  "concerns": [
+    "unfamiliar-codebase",
+    "evidence-provenance",
+    "user-facing-quality"
+  ],
+  "phases": [
+    "orient",
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "List convention files with python <earned-green>/awbp/host_rules.py --repo <repo> --discover; it skips files named like tests (such as *.spec.js), but read the list and drop any other file that only exercises the values.",
+    "Extract rules from one file with python <earned-green>/awbp/host_rules.py --file <path> --out rules.json.",
+    "Check output against the extracted rules instead of transcribing them by hand, which goes stale when the file changes."
+  ],
+  "check": [
+    {
+      "text": "The rules used for checking were extracted from the current convention file and the extraction reported usable: true.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One task, one trial per arm, one axis; not a measured quality lift.",
+    "The conforming arms differed from the baseline in more than host rules: B ran the environment, C a cheaper executor with a strong reviewer."
+  ],
+  "claims": [
+    {
+      "text": "The baseline had the brand book and did not mine it.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "repository and did not mine it. Arms B and C were handed rules extracted"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "Brand conformance per arm.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "| brand conformance | wrong palette, tagline missing | **correct** | **correct** |"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "The only mechanically measurable difference.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_5_delta",
+        "quote": "On the source campaign this was the ONLY mechanically-measurable difference between two arms producing the same document."
+      },
+      "section_hash": "9a800edff58d7304"
+    },
+    {
+      "text": "What was measured was a per-repo reference implementation.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_4_delta",
+        "quote": "(the data-fact ledger and the host-rule extractor; reference implementations live in workstreams/delta-global-alt-data-package/instrument/)"
+      },
+      "section_hash": "cc98851016b67a59"
+    },
+    {
+      "text": "Thin for a rank-3 claim.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "A2. One trial per arm: exploratory, not a verdict",
+        "quote": "one axis on one task is thin for a rank-3 claim"
+      },
+      "section_hash": "ebc11c74102e1a2e"
+    },
+    {
+      "text": "BENCHMARKS.md status: promoted, one task, one axis, one trial per arm.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "What is measured, what is wired, what is neither",
+        "quote": "| mechanical extraction of host rules | promoted; one task, one axis, one trial per arm |"
+      },
+      "section_hash": "039c16f0f8e4e228"
+    },
+    {
+      "text": "CAPABILITIES.md: promoted in 0.6.5 without a verdict.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "A2. One trial per arm: exploratory, not a verdict",
+        "quote": "promoted in 0.6.5 without a verdict"
+      },
+      "section_hash": "ebc11c74102e1a2e"
+    },
+    {
+      "text": "The three arms: A baseline, B environment, C reviewed (cheap executor with a strong reviewer).",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "| | A: baseline | B: environment | C: reviewed, cheap executor + strong reviewer |"
+      },
+      "section_hash": "7c569746f34a97ee"
+    }
+  ],
+  "related": [
+    "lesson-passing-your-own-target-is-not-evidence",
+    "lesson-read-the-evidence-not-the-verdict"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "finding-host-rules-only-measurable-difference",
+    "finding-host-provenance-brand-conformance-family6",
+    "finding-host-rules-thin"
+  ],
+  "tool": null
+}

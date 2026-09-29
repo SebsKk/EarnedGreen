@@ -1,0 +1,93 @@
+{
+ "owner": "P3 test portability (follow-up round after the final re-audit)",
+ "date": "2026-09-28",
+ "inputs": "scratchpad final-reaudit.json new_defects N4 and finding M22; owner-decisions/O6-tests.json; org-readiness/PLAN.md",
+ "rules_followed": "Edited only awbp/tests/* (not test_org_cli2_*.py or test_org_platform_*.py) plus awbp/notes_bank.py and awbp/safe_git.py for item 3. No Stable, no Knowledge/data/cards, no git, python -B throughout. Every run had HOME/USERPROFILE, TEMP/TMP, LOCALAPPDATA/APPDATA and AWBP_ANCHOR_DIR in fresh temp folders (scratchpad p3/sbx.py); pytest was made importable, when wanted, by pointing PYTHONUSERBASE at the real user site (read only), because the sandboxed APPDATA hides pygments. Red-before runs used the original files; bite runs put the original or a mutation into a scratch copy of the checkout (never the real one) and ran the suite there (scratchpad p3/bite.py, log p3/bite-log*.txt). Temporary copies and sandboxes were removed at the end.",
+ "items": [
+  {
+   "n": 1,
+   "what": "N4a: test_owner_repo_tests_baseline.py FAILED 20 checks when pytest could not run. It now probes `<this interpreter> -B -m pytest --version` (what awbp init runs, via project_detect.portable_command) once; when that fails, the three pytest-backed scenarios (all green, some red, and 'pytest with no tests', split out of test_per_test_unavailable because it only proved anything with a working pytest) are not run and one line 'SKIP: pytest cannot run here (<python> -m pytest --version: exit N: <last line>), so the 3 pytest-backed scenarios ... were not run; every other check ran' is printed. The other 47 checks still run. run_all's existing rules then report SKIP (exit 0, no failures, a SKIP line).",
+   "files": ["awbp/tests/test_owner_repo_tests_baseline.py"],
+   "red_before": "54 passed, 20 failed with pytest broken (sandboxed APPDATA: no pygments) and with pytest hidden (PYTHONPATH shim raising ModuleNotFoundError)",
+   "after": "pytest broken: 47 passed, 0 failed + SKIP line, exit 0; pytest hidden: same; pytest working: 74 passed, 0 failed, no SKIP line. run_all row: SKIP with the reason (run4 and run7 below), PASS when pytest works (run3, run6).",
+   "bite": "the original file: 54/20 in both no-pytest modes; mutant that prints the SKIP but still runs the pytest scenarios: 54/20"
+  },
+  {
+   "n": 2,
+   "what": "N4b: three suites failed when the checkout path has a space or non-ASCII letters. test_org_cli_pointers.py: split() used shlex.split(posix=False), which keeps the quotes around a spaced path (exit 2, \"can't open file '...\\\"C:\\...\\awbp.py\\\"'\"); on Windows the printed line is now handed to CreateProcess as is (the exact inverse of the double-quote quoting; a leading PowerShell '& ' is dropped), on POSIX shlex.split. test_org_cli_runnable.py: the Next-list, --workspace and appendix markers were bare f-strings; forms()/has_command() now accept each token bare, double-quoted, list2cmdline- or shlex-quoted (the appendix check also lost its weak '\"<awbp.py>\"' anywhere alternative). test_org_mcp_safe_paths.py: wslpath output was decoded in the ANSI code page (mojibake, then 'No module named safe_paths' inside WSL); every WSL call now goes through _wsl(): 'wsl -e' (no Linux shell, so a $ or backtick in a path stays literal) and UTF-8 decoding.",
+   "files": ["awbp/tests/test_org_cli_pointers.py", "awbp/tests/test_org_cli_runnable.py", "awbp/tests/test_org_mcp_safe_paths.py"],
+   "red_before": "originals in the copy '...\\p3c\\pört ł\\Earned Green ż': cli_pointers 10/1, cli_runnable 63/1 (order [0, 2, -1, -1, 5, -1]), mcp_safe_paths 39/3 (run1 and bite log); all pass on an ASCII path",
+   "after": "in the same copy: 11/0, 64/0, 42/0",
+   "bite": "originals put back: fail as above; mutants: shlex posix=False again (10/1), bare markers only (60/4), wslpath read in the ANSI code page (39/3)",
+   "note": "P2 changed eg_paths quoting during this round (interpreter printed with forward slashes, backslash paths double-quoted). The helpers accept that form; the full runs after P2 landed (run5, run6, run7) pass these suites."
+  },
+  {
+   "n": 3,
+   "what": "Found by the whole-suite proof with TEMP/HOME under a spaced, non-ASCII folder ('p3 ż ...'): test_org_tests_tracked.py CRASHED (UnicodeEncodeError) writing the fake git.cmd in ASCII with the temp path inside. cmd.exe reads a batch file in the console code page, so the launcher now names the paths through environment variables (%FAKE_GIT_PYTHON%, %FAKE_GIT_SCRIPT%), which expand as Unicode; the POSIX launcher quotes with shlex.quote.",
+   "files": ["awbp/tests/test_org_tests_tracked.py"],
+   "red_before": "run2 (copy + spaced non-ASCII TEMP): CRASH, no summary; the original with TEMP 'p3 ż': UnicodeEncodeError",
+   "after": "19 passed, 0 failed with TEMP 'p3 ż' in the checkout and in the copy; PASS in run5/run7 (TEMP 'tmp ż')",
+   "bite": "original put back with TEMP 'p3 ż': crash"
+  },
+  {
+   "n": 4,
+   "what": "Repeatable portability check in run_all.py (opt-in, a full run takes about 5 minutes). --portability-copy [DIR]: copy the checkout without .git, node_modules, __pycache__, *.pyc and .pytest_cache to <DIR or the temp folder>/eg-port-*/pört ł/Earned Green ż, run the copy's run_all.py with the other options forwarded (--jobs, --timeout, --only, --json made absolute, --no-knowledge, --no-tracked, --hide-pytest) and TEMP/TMP/TMPDIR in a 'tmp ż' folder beside it, return its exit code, remove the copy (a copy that cannot be removed is printed). Refused with --tests-dir. --hide-pytest: a 'pytest' package raising ModuleNotFoundError goes first on PYTHONPATH for every suite, so `import pytest` and `python -m pytest` both fail as not installed. The first output line now names the checkout; the JSON gains root, temp and hide_pytest (additive; release-gate.ps1 reads ok, rows[].status and rows[].name, all unchanged). New suite test_org_tests_portability.py (21 checks, ~3 s): the copy's location and exclusions, a run from the copy (TEMP in 'tmp ż', --only/--json forwarded, JSON root is the copy), a failing suite makes it exit 1, the copy is removed after green and red runs, --tests-dir refused, --help lists both options, --hide-pytest turns a pytest-needing suite into SKIP. It uses a small fake checkout: the real one has paths up to 178 characters and is copied only by the opt-in command, never inside a suite's deep sandbox.",
+   "files": ["awbp/tests/run_all.py", "awbp/tests/test_org_tests_portability.py"],
+   "commands": ["python -B awbp/tests/run_all.py --portability-copy", "python -B awbp/tests/run_all.py --portability-copy --hide-pytest", "python -B awbp/tests/run_all.py --hide-pytest"],
+   "red_before": "the options did not exist",
+   "after": "21 passed, 0 failed; also 'python -B -m pytest' through conftest on the new and fixed suites: 5 passed",
+   "bite": "5 runner mutants each fail the suite: TEMP not moved (3 failed), .git and node_modules copied (2), copy never removed (2), --hide-pytest a no-op with pytest importable (3), the copy's exit code swallowed (1)"
+  },
+  {
+   "n": 5,
+   "what": "M22 dead code. grep over awbp/, tools/, Evals/, awbp/tests/, and the task-pack copy list (prepare_context.PACK_MODULES) finds no caller of notes_bank.save_bank, notes_bank.record_measurement or safe_git._cleanup_sandbox; the only record_measurement callers are the 2026-07-14 research candidate's own copy of notes_bank.py and its tests. Decision: none deleted. save_bank and record_measurement are the bank's write half (the earned-persistence rule: transferred=true -> measured, false -> retired; the bank's two retired notes carry its records), so notes_bank now has __all__ with a one-line reason. _cleanup_sandbox is not dead: @atexit.register ran it at every exit; the registration is now an explicit atexit.register(_cleanup_sandbox) with a comment, so a grep finds the use. New suite test_org_tests_library_api.py (12 checks) runs both APIs on temporary banks (never awbp/notes/bank.json) and proves the awbp-git-* folder exists while a process runs and is gone after it exits.",
+   "files": ["awbp/notes_bank.py", "awbp/safe_git.py", "awbp/tests/test_org_tests_library_api.py"],
+   "red_before": "no __all__; nothing in the repository exercised the two notes_bank functions or the exit cleanup",
+   "after": "12 passed, 0 failed; notes_bank and safe_git compile with -W error",
+   "bite": "4 mutants each fail the suite: cleanup not registered (the awbp-git-* folder stays), record_measurement dropped from __all__, a failed transfer not retiring the note (2 failed), save_bank writing without validating"
+  }
+ ],
+ "portability_proof": {
+  "setup": "Windows 11, Python 3.11.9, 8 jobs, sandboxed env as above; the copy excludes .git (and bytecode caches); cwd outside the copy",
+  "runs": [
+   {"id": "run1", "what": "copy '...\\Temp\\p3c\\pört ł\\Earned Green ż', originals, pytest working", "by_status": {"FAIL": 4, "SKIP": 2, "PASS": 69}, "not_passing": ["test_org_cli_runnable.py FAIL 63/1", "test_org_cli_pointers.py FAIL 10/1", "test_org_mcp_safe_paths.py FAIL 39/3", "awbp knowledge check FAIL (excluded)"]},
+   {"id": "run2", "what": "same copy, TEMP/HOME under 'p3 ż ...', three suites fixed", "by_status": {"FAIL": 1, "CRASH": 1, "SKIP": 2, "PASS": 71}, "not_passing": ["test_org_tests_tracked.py CRASH (item 3)", "awbp knowledge check FAIL (excluded)"]},
+   {"id": "run3", "what": "fresh copy with all fixes, pytest working", "by_status": {"FAIL": 2, "SKIP": 2, "PASS": 74}, "not_passing": ["test_org_cli2_shells.py FAIL 18/12 (P2's red-first suite, eg_paths not yet changed)", "awbp knowledge check FAIL (excluded)"]},
+   {"id": "run4", "what": "same copy, pytest NOT importable (no pygments)", "by_status": {"FAIL": 2, "SKIP": 4, "PASS": 72}, "not_passing": ["test_org_cli2_shells.py FAIL (P2, as run3)", "awbp knowledge check FAIL (excluded)"], "skips": ["test_org_tests_runner.py (pytest not installed)", "test_owner_repo_tests_baseline.py (pytest cannot run: No module named 'pygments')", "test_org_platform_eol.py (Git bash ignores CR)", "tracked files (not a git checkout)"]},
+   {"id": "run5", "what": "run_all.py --portability-copy from the checkout, pytest working, TEMP 'tmp ż'", "by_status": {"FAIL": 4, "SKIP": 2, "PASS": 75}, "not_passing": ["test_org_platform_hook_failclosed.py (another owner's new suite)", "test_org_harness_messages.py 17/1 and test_org_routing_eg_paths.py 13/1: snapshot taken while P2 was changing eg_paths and those two tests; both PASS in a fresh --portability-copy --only run afterwards", "awbp knowledge check FAIL (excluded)"]},
+   {"id": "run7", "what": "run_all.py --portability-copy --hide-pytest from the checkout (final snapshot)", "seconds": 278.2, "by_status": {"FAIL": 2, "SKIP": 4, "PASS": 77}, "not_passing": ["test_org_platform_reports.py FAIL 5/18 (another owner's new suite: Evals scripts writing into Evals/reports)", "awbp knowledge check FAIL (excluded)"], "skips": ["test_org_tests_runner.py", "test_owner_repo_tests_baseline.py", "test_org_platform_eol.py", "tracked files"], "copy_removed": true}
+  ],
+  "result": "Every suite this owner may edit is PASS or SKIP-with-reason under a checkout path with spaces and non-ASCII letters, under a TEMP/HOME with them, with pytest working, broken or hidden. The remaining red rows are another owner's in-progress suites (test_org_cli2_shells before P2 landed, test_org_platform_hook_failclosed, test_org_platform_reports) and the excluded knowledge check."
+ },
+ "run_all_final_checkout": {
+  "command": "python -B awbp/tests/run_all.py --json <scratch>  (sandboxed env, pytest importable via PYTHONUSERBASE)",
+  "seconds": 233.4,
+  "by_status": {"FAIL": 3, "SKIP": 1, "PASS": 78},
+  "suite_checks": "3516 passed, 12 failed",
+  "not_passing": [
+   "test_org_platform_wslpath.py FAIL 2/12: another owner's new suite (test_org_platform_*), in progress",
+   "tracked files FAIL: 80 of 122 required files untracked (the owner's commit; now includes this round's new suites)",
+   "awbp knowledge check FAIL: 205 cards, 251 problems (excluded; no card cites a file P3 edited except tool-notes-bank's cli string, no hash)"
+  ],
+  "skips": ["test_org_platform_eol.py (Git bash ignores CR)"],
+  "note": "test_org_cli2_shells.py and test_org_platform_hook_failclosed.py PASS here; every P3 file PASSES."
+ },
+ "files_touched": [
+  "awbp/tests/test_owner_repo_tests_baseline.py",
+  "awbp/tests/test_org_cli_pointers.py",
+  "awbp/tests/test_org_cli_runnable.py",
+  "awbp/tests/test_org_mcp_safe_paths.py",
+  "awbp/tests/test_org_tests_tracked.py",
+  "awbp/tests/run_all.py",
+  "awbp/tests/test_org_tests_portability.py (new)",
+  "awbp/tests/test_org_tests_library_api.py (new)",
+  "awbp/notes_bank.py",
+  "awbp/safe_git.py"
+ ],
+ "findings_for_others": [
+  {"for": "owner (commit)", "what": "Two new suites to track: awbp/tests/test_org_tests_portability.py and awbp/tests/test_org_tests_library_api.py (the tracked-files row lists them)."},
+  {"for": "O7 docs / release-gate owner", "what": "The portability check is now one command: python -B awbp/tests/run_all.py --portability-copy [--hide-pytest]. It is opt-in (about 5 minutes); the release gate does not call it."},
+  {"for": "environment", "what": "Windows MAX_PATH: the checkout's longest path is 178 characters (Research/candidate-packages/2026-07-14-...); --portability-copy puts it under <TEMP>/eg-port-*/pört ł/Earned Green ż (about 240 here). On a machine without LongPathsEnabled and with a long TEMP, pass a short DIR. git here has no core.longpaths, which is why the verifier's run from a deep TEMP crashed on git (not a test defect)."},
+  {"for": "platform owner", "what": "test_org_platform_reports.py (run7) and test_org_platform_wslpath.py (final checkout run) were red in their snapshots; test_org_platform_reports in the copy reported Evals scripts writing reports into the copy's Evals/reports."}
+ ]
+}

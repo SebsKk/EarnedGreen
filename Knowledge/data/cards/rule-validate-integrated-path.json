@@ -1,0 +1,65 @@
+{
+  "id": "rule-validate-integrated-path",
+  "type": "rule",
+  "title": "Validate the integrated path, not only the edited file",
+  "summary": "Verify a change with the narrow check on the edited unit and the widest affordable integration check through the path its callers actually use; a passing test of the edited file alone does not show the change works.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core runtime rule 5 and the change-impact policy of the stable Core (release 0.6.8)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "a change will be reported as working and it sits inside a larger flow (callers, services, jobs, UI)",
+  "concerns": [
+    "false-completion",
+    "regression-risk",
+    "change-impact"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Run the focused test for the edited unit.",
+    "Then run the widest integration check the budget allows: the integration or end-to-end suite, or the real entry point that exercises the changed path."
+  ],
+  "check": [
+    {
+      "text": "An integration-level check that exercises the changed path ran in addition to the unit test.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Widest affordable, not widest possible: when a full integration run is too costly, say which integration paths were not run."
+  ],
+  "claims": [
+    {
+      "text": "Core rule 5.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "Validate the integrated path, not only the edited file."
+      },
+      "section_hash": "da41d2e66492f9ad"
+    },
+    {
+      "text": "Narrow plus widest affordable.",
+      "source": {
+        "path": "Core/policies/change-impact.md",
+        "locator": "Change Impact Assurance",
+        "quote": "Verification must include the narrow check and the widest affordable integration check."
+      },
+      "section_hash": "d703b668c6cc24a0"
+    }
+  ],
+  "related": [
+    "rule-analyze-change-impact",
+    "rule-verify-final-state"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-validate-integrated-path",
+    "rule-narrow-and-widest-integration-check"
+  ],
+  "tool": null
+}

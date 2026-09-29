@@ -1,0 +1,82 @@
+{
+  "id": "rule-take-fixture-shape-from-producer",
+  "type": "rule",
+  "title": "Take fixture shapes from the real producer, not from your own code",
+  "summary": "When you write both an implementation and the fixtures that test it, the tests only certify your own consistency; take each fixture's shape from the real producer of that data and run the path for real.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Stable Core (release 0.6.8): the verification-evidence and database-migration modules state the principle; Setup/evidence-and-external-corroboration.md adds the take-the-shape-from-the-producer discipline from one Earned Green incident (a suite that certified the author's consistency, not the system's behaviour)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "you write the fixtures, stubs or sample data for code you also wrote",
+  "concerns": [
+    "self-grading",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Capture a real sample from the producing system (API response, file, query result) and build fixtures from it instead of from the shape your code expects.",
+    "Run the path once against the real producer, or a recording of it, before trusting fixture-based tests."
+  ],
+  "check": [
+    {
+      "text": "Every fixture's shape (fields, types, nesting) matches a sample captured from its real producer; hand-made edge values inside that shape are fine.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The Core rules state the principle; the specific discipline (take the shape from the producer, run it for real) comes from one recorded incident, and how often self-shaped fixtures hide defects is not measured."
+  ],
+  "claims": [
+    {
+      "text": "Tests from the implementation's own examples prove nothing general.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-evidence.md",
+        "locator": "Verification and Evidence",
+        "quote": "Tests written from the same examples as the implementation do not prove generalization."
+      },
+      "section_hash": "10913ff6f967f835"
+    },
+    {
+      "text": "Data shape does not come from local fixtures.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Never infer production data shape only from local fixtures."
+      },
+      "section_hash": "c9213ec92a558292"
+    },
+    {
+      "text": "Writing both implementation and fixture certified only self-consistency.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "2. Tests that agree with themselves prove nothing",
+        "quote": "**Ours.** Writing both the implementation and its fixture produced a suite that"
+      },
+      "section_hash": "f7fe576b8c62eff5"
+    },
+    {
+      "text": "The discipline: take the shape from the producer.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "2. Tests that agree with themselves prove nothing",
+        "quote": "came out of it is *take the shape from the producer and run it for real*."
+      },
+      "section_hash": "f7fe576b8c62eff5"
+    }
+  ],
+  "related": [
+    "rule-independent-evaluation-fixtures",
+    "lesson-test-double-invents-failures"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "guidance-take-shape-from-producer"
+  ],
+  "tool": null
+}

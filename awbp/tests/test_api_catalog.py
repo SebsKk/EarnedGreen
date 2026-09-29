@@ -13,19 +13,37 @@ are pinned here because both shipped, minutes apart, in the first generic draft:
 
 Every layout below is one of the real mount shapes in this estate.
 
-    python tests/test_api_catalog.py
+The large-service case runs on fixtures/api_catalog_mount_shapes.json: the mount shapes of
+the VextrumBackend service, derived once (2026-09-28) and anonymised (every name, folder,
+prefix and path segment is a token), with the endpoint counts the live extraction gave for
+them. It used to read the live sibling checkout and pin its count (152; the service has
+since grown to 372), so it failed where the service moved on and passed, testing nothing,
+where the checkout was absent.
+
+The live check is opt-in: set EG_API_CATALOG_LIVE_REPO to a FastAPI checkout (or to 1 for
+the sibling VextrumBackend checkout), and optionally EG_API_CATALOG_LIVE_COUNT to the exact
+endpoint count expected. A requested checkout that is absent prints a SKIP line: never a pass.
+
+    python -B awbp/tests/test_api_catalog.py
 """
 from __future__ import annotations
 
+import json
+import os
 import sys
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import api_catalog          # noqa: E402
 
-PASS, FAIL = [], []
+FIXTURE = Path(__file__).resolve().parent / "fixtures" / "api_catalog_mount_shapes.json"
+LIVE_ENV = "EG_API_CATALOG_LIVE_REPO"
+LIVE_COUNT_ENV = "EG_API_CATALOG_LIVE_COUNT"
+
+PASS, FAIL, SKIPS = [], [], []
 
 
 def check(name: str, condition: bool, detail: str = "") -> None:
@@ -119,18 +137,80 @@ def test_single_file_app(tmp: Path) -> None:
           str(sorted(paths_of(catalog))))
 
 
-def test_real_backend_exact_count() -> None:
-    """The number the bespoke extractor measured, now required of the generic one."""
-    backend = Path(__file__).resolve().parents[3] / "VextrumBackend"
-    if not backend.is_dir():
-        check("VextrumBackend present for the live check", True, "skipped: repo absent")
+def _render_kwarg(kwarg: str) -> str:
+    name, value = kwarg.split("=", 1)
+    if name == "prefix":
+        return f'prefix="{value}"'
+    return f"{name}=[Depends(d)]" if value == "call" else f"{name}=[]"
+
+
+def files_from_shapes(shapes: dict) -> dict[str, str]:
+    """Source files that reproduce the fixture's mount shapes: each mount call in its
+    recorded form (one line or several, keyword order, a call inside a keyword), each
+    module's own prefix and its route decorators."""
+    files = {}
+    for rel, mounts in shapes["mount_files"].items():
+        lines = ["from fastapi import Depends, FastAPI", "app = FastAPI()"]
+        for mount in mounts:
+            args = [mount["target"]] + [_render_kwarg(k) for k in mount["kwargs"]]
+            if mount["multiline"]:
+                lines.append("app.include_router(\n" + "".join(f"    {a},\n" for a in args) + ")")
+            else:
+                lines.append(f"app.include_router({', '.join(args)})")
+        files[rel] = "\n".join(lines) + "\n"
+    for rel, module in shapes["modules"].items():
+        own = module["own_prefix"]
+        lines = ["from fastapi import APIRouter",
+                 f'router = APIRouter(prefix="{own}")' if own else "router = APIRouter()"]
+        for i, route in enumerate(module["routes"]):
+            method, path = route.split(" ", 1)
+            lines.append(f'@router.{method.lower()}("{path}")\ndef handler_{i}(): ...')
+        files[rel] = "\n".join(lines) + "\n"
+    return files
+
+
+def test_backend_mount_shapes(tmp: Path) -> None:
+    """The real service's mount shapes, anonymised, with the counts the live run gave."""
+    shapes = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    expected = shapes["expected"]
+    catalog = api_catalog.extract(build(tmp / "backend-shapes", files_from_shapes(shapes)))
+    by_prefix = Counter(row["mounted_prefix"] for row in catalog["endpoints"])
+    check(f"mount-shape fixture: catalogues exactly {expected['count']} endpoints",
+          catalog["count"] == expected["count"], str(catalog["count"]))
+    check("mount-shape fixture: every mount file is read", catalog["mount_files"] == expected["mount_files"],
+          str(catalog["mount_files"]))
+    check("mount-shape fixture: endpoints per mounted prefix match the live run",
+          dict(sorted(by_prefix.items())) == expected["by_prefix"], str(dict(sorted(by_prefix.items()))))
+    shared = expected["shared_prefix"]
+    modules = {row["module"] for row in catalog["endpoints"] if row["mounted_prefix"] == shared["prefix"]}
+    check("mount-shape fixture: several modules mounted at one prefix are all catalogued",
+          len(modules) == shared["modules"], str(sorted(modules)))
+
+
+def test_live_repository() -> None:
+    """Opt-in: the extractor on a live checkout. Absent when requested is a SKIP."""
+    wanted = os.environ.get(LIVE_ENV, "").strip()
+    if not wanted:
+        print(f"  info  live check not requested (set {LIVE_ENV} to a FastAPI checkout, or 1 for the sibling "
+              "VextrumBackend checkout)")
         return
-    catalog = api_catalog.extract(backend)
-    check("VextrumBackend catalogues at exactly 152", catalog["count"] == 152,
-          str(catalog["count"]))
-    check("workspace-scoped endpoints dominate",
-          sum(1 for r in catalog["endpoints"]
-              if r["mounted_prefix"] == "/v0/workspaces") == 75)
+    repo = Path(__file__).resolve().parents[3] / "VextrumBackend" if wanted == "1" else Path(wanted)
+    if not repo.is_dir():
+        SKIPS.append(f"the live check did not run: {LIVE_ENV} names {repo}, which is not a folder here")
+        return
+    catalog = api_catalog.extract(repo)
+    mounts = sum(path.read_text(encoding="utf-8-sig", errors="replace").count(".include_router(")
+                 for path in repo.rglob("*.py")
+                 if path.stem in ("main", "app")
+                 and not any(part in api_catalog.EXCLUDED for part in path.relative_to(repo).parts))
+    # Both historic regressions collapsed a whole mount table to a handful of rows
+    # (152 endpoints catalogued as 1; six hundred as 6).
+    check(f"live {repo.name}: at least one endpoint per include_router mount ({catalog['count']} endpoints, "
+          f"{mounts} mounts)", mounts > 0 and catalog["count"] >= mounts)
+    want = os.environ.get(LIVE_COUNT_ENV, "").strip()
+    if want:
+        check(f"live {repo.name}: exactly {want} endpoints ({LIVE_COUNT_ENV})", str(catalog["count"]) == want,
+              str(catalog["count"]))
 
 
 def main() -> int:
@@ -144,12 +224,15 @@ def main() -> int:
         test_router_object_alias_shape(tmp)
         test_mount_call_is_parsed_whole(tmp)
         test_single_file_app(tmp)
-    test_real_backend_exact_count()
+        test_backend_mount_shapes(tmp)
+    test_live_repository()
 
     for line in PASS:
         print(f"  ok    {line}")
     for line in FAIL:
         print(f"  FAIL  {line}")
+    for reason in SKIPS:
+        print(f"SKIP: {reason}")
     print(f"\n{len(PASS)} passed, {len(FAIL)} failed")
     return 1 if FAIL else 0
 

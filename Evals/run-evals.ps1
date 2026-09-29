@@ -6,6 +6,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools/_python.ps1'); $psExe = Get-EGPowerShell   # the running PowerShell, not the literal 'powershell' (absent on macOS/Linux)
 $root = Split-Path -Parent $PSScriptRoot
 $cases = (Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $root $CasesPath) | ConvertFrom-Json).cases
 $results = @()
@@ -16,7 +17,7 @@ foreach ($case in $cases) {
         $results += [pscustomobject]@{ id=$case.id; passed=[bool]$passed; missing=@() }
         continue
     }
-    $routeText = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools/route.ps1") -Task $case.task -Repo $root -NoWrite
+    $routeText = & $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root "tools/route.ps1") -Task $case.task -Repo $root -NoWrite
     $route = $routeText | ConvertFrom-Json
     $selected = @($route.selected_modules.id)
     $missing = @($case.required_modules | Where-Object { $_ -notin $selected })
@@ -41,7 +42,7 @@ $report = [ordered]@{
     failed=$failed
     results=$results
 }
-if (-not $OutputPath) { $OutputPath = Join-Path $root ("Evals/reports/{0}-routing.json" -f (Get-Date).ToString("yyyy-MM-dd-HHmmss")) }
+if (-not $OutputPath) { $OutputPath = Get-EGReportPath 'routing' }   # the temp folder; pass -OutputPath to keep it as evidence
 $report | ConvertTo-Json -Depth 10 | Set-Content -Encoding UTF8 -LiteralPath $OutputPath
 $report | ConvertTo-Json -Depth 10
 if ($failed -gt 0) { exit 1 }

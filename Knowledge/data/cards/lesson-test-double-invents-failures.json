@@ -1,0 +1,64 @@
+{
+  "id": "lesson-test-double-invents-failures",
+  "type": "lesson",
+  "title": "A stand-in returning live references or unresolved defaults invents failures",
+  "summary": "In test harnesses, a stand-in that returns live references or lets framework-injected defaults arrive unresolved can invent failures (a route reading its own pre-update snapshot, a filter silently disabled); check what a false failure points at before dismissing it.",
+  "status": "candidate",
+  "evidence": {
+    "strength": "candidate",
+    "detail": "Release 0.6.3 harness-authoring rules, a candidate document, not code: a live row let a route read its own pre-update snapshot, reporting 'Moved exploring -> exploring'; an unresolved FastAPI Query(False) silently disabled a filter; the first false failure pointed at genuine fragility, since hardened."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "you write stubs, fakes or harness code that calls application handlers outside their framework",
+  "concerns": [
+    "misjudging-checks",
+    "broken-instrument"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Have stubs return copies, not live references, and resolve framework-injected defaults explicitly when calling handlers outside the framework.",
+    "Before dismissing a failure as a harness artefact, find what it points at."
+  ],
+  "check": [
+    {
+      "text": "Each dismissed failure has a recorded cause.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Candidate guidance from two incidents; no tool enforces it."
+  ],
+  "claims": [
+    {
+      "text": "Stand-ins invent failures.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "a stand-in that returns live references or lets framework-injected defaults arrive unresolved INVENTS failures (both happened: a live row let a route read its own pre-update snapshot, reporting 'Moved exploring -> exploring'; an unresolved FastAPI Query(False) silently disabled a filter)"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "Check a false failure before dismissing it.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "a false failure should be checked for what it points at before dismissal (the first one pointed at genuine fragility, since hardened)"
+      },
+      "section_hash": "e11735545eceef41"
+    }
+  ],
+  "related": [
+    "lesson-instrument-wrong-more-than-work"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-stand-in-invents-failures",
+    "lesson-check-false-failure-before-dismissal"
+  ],
+  "tool": null
+}

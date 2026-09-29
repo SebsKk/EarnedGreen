@@ -1,0 +1,54 @@
+{
+  "id": "rule-empty-check-suite-is-not-evidence",
+  "type": "rule",
+  "title": "A check suite with nothing executable is not completion evidence",
+  "summary": "Do not accept completion on a check suite that contains nothing executable: require at least one runnable check or a recorded, re-runnable verification command, as Earned Green's pre-submit gate does instead of ever accepting nothing.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Setup/adaptive-modes.md (release 0.4.0 loop architecture, kept authoritative by the manifest notes); which check kinds Earned Green's gate counts as executable is on definition-eg-check-kinds. A design rule of the gate, not a measured result."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "accepting work whose check suite may hold only inspections, sweeps or nothing at all",
+  "concerns": [
+    "false-completion",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Before accepting a green, count the checks that actually execute something (a command, a differential run, a data property, a finding's proving command).",
+    "If none do, require a recorded verification command and re-run it; an inspection list alone is not execution."
+  ],
+  "check": [
+    {
+      "text": "At least one executable check or recorded verification command ran at acceptance time.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "The gate never accepts nothing.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Evidence is generated, not transcribed",
+        "quote": "If a suite contains nothing executable, the gate falls back to demanding recorded verification commands — it never accepts nothing."
+      },
+      "section_hash": "fab490014ad8f3e6"
+    }
+  ],
+  "related": [
+    "lesson-empty-result-is-not-a-pass",
+    "tool-pre-submit-gate",
+    "rule-reexecution-not-reported-green",
+    "definition-eg-check-kinds"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "guidance-gate-never-accepts-nothing"
+  ],
+  "tool": null
+}

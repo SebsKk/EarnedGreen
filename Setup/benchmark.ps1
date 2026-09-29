@@ -10,6 +10,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools/_python.ps1'); $psExe = Get-EGPowerShell   # the running PowerShell, not the literal 'powershell' (absent on macOS/Linux)
 $root = Split-Path -Parent $PSScriptRoot
 $bootstrap = Join-Path $root 'Setup/bootstrap'
 
@@ -17,11 +18,8 @@ function Get-DistroNames {
     return @((& wsl --list --quiet 2>$null) | ForEach-Object { (([string]$_) -replace "`0", '').Trim() } | Where-Object { $_ })
 }
 
-function Convert-ToWslPath([string]$Path) {
-    $full = [IO.Path]::GetFullPath($Path)
-    if ($full -notmatch '^([A-Za-z]):\\(.*)$') { throw "Unsupported Windows path: $full" }
-    return "/mnt/$($Matches[1].ToLowerInvariant())/$($Matches[2].Replace('\','/'))"
-}
+# The distro's own wslpath (UTF-8, custom automount roots, UNC paths): one helper in tools/_python.ps1.
+function Convert-ToWslPath([string]$Path) { return ConvertTo-EGWslPath -Path $Path -WslTarget @('-d', $DistroName) }
 
 $names = Get-DistroNames
 if ($DistroName -notin $names) {
@@ -67,7 +65,7 @@ if ($DistroName -notin $names) {
     Remove-Item -LiteralPath $resolvedArchive -Force
 }
 
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $bootstrap 'sync-agenticbench-runtime.ps1') -DistroName $DistroName -Root $root | Out-Null
+& $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $bootstrap 'sync-agenticbench-runtime.ps1') -DistroName $DistroName -Root $root | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'AgenticBench runtime sync failed.' }
 
 if ($UpdateTools -and -not $Create) {
@@ -92,11 +90,11 @@ if ($LoginClaude) {
 
 $providerSettings = Join-Path $root 'Evals/local/provider-settings.json'
 if ($Create -or $RefreshProviderCatalog -or -not (Test-Path -LiteralPath $providerSettings)) {
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'Evals/tools/refresh-local-provider-settings.ps1') -Root $root | Out-Null
+    & $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'Evals/tools/refresh-local-provider-settings.ps1') -Root $root | Out-Null
     if ($LASTEXITCODE -ne 0) { throw 'Local provider snapshot refresh failed.' }
 }
 
 if (-not $SkipDoctor) {
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $bootstrap 'doctor-agenticbench.ps1') -DistroName $DistroName -Root $root
+    & $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $bootstrap 'doctor-agenticbench.ps1') -DistroName $DistroName -Root $root
     exit $LASTEXITCODE
 }

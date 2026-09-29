@@ -1,0 +1,53 @@
+{
+  "id": "rule-retry-only-transient-failures",
+  "type": "rule",
+  "title": "Retry only explicitly transient failures; propagate the rest",
+  "summary": "Retry or fall back only for failures known to be transient, and let unexpected failures propagate so they are seen, instead of catching everything and carrying on.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Reliability-contract module of the stable Core (release 0.6.8)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "adding retries, fallbacks or error handling around calls that can fail",
+  "concerns": [
+    "observability",
+    "root-cause"
+  ],
+  "phases": [
+    "implement"
+  ],
+  "do": [
+    "Name the specific error types or codes that are transient and retry or fall back only on those.",
+    "Re-raise or surface every other failure instead of swallowing it or substituting a default."
+  ],
+  "check": [
+    {
+      "text": "No catch-all handler turns an unexpected failure into success or a default value.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "Transient only; propagate the rest.",
+      "source": {
+        "path": "Core/knowledge-modules/reliability-contract.md",
+        "locator": "Reliability Contract",
+        "quote": "Retry or fallback only for explicitly transient failures, and propagate unexpected failures."
+      },
+      "section_hash": "599d68d458249d75"
+    }
+  ],
+  "related": [
+    "rule-make-io-failures-loud",
+    "rule-map-failure-behaviour-separately"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-retry-only-transient-failures",
+    "rule-propagate-unexpected-failures"
+  ],
+  "tool": null
+}

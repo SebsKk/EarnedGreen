@@ -37,7 +37,7 @@ powershell -ExecutionPolicy Bypass -File tools/release-gate.ps1 -Mode infrastruc
 
 This validates JSON and PowerShell, both routers, promotion/rollback, loops, handoffs, fixture discrimination, run lifecycle, benchmark concurrency/model-snapshot safety, security hooks, Windows/OneDrive and doctor. The post-incident infrastructure gate passed 13/13 checks.
 
-The full gate uses `tools/release-gate.ps1 -Mode full`. It remains red until all objective requirements have evidence and twelve private fixtures are executable. Do not weaken it to make the repo appear complete.
+The full gate uses `tools/release-gate.ps1 -Mode full`. It remains red until all objective requirements have evidence and twelve private fixtures are executable. Do not weaken it to make the repo appear complete. It is the programme's completion gate, not a release gate: promotions run `-Mode promotion`, which records these programme checks instead of blocking on them (a release that depends on one names it in its `release_gate_requires`).
 
 ## Benchmark ladder
 

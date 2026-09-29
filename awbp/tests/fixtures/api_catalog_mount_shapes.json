@@ -1,0 +1,203 @@
+{
+ "schema_version": 1,
+ "derived": "2026-09-28, once, from the VextrumBackend working tree by a scratch script; every name, directory, prefix and path segment is a token, and only the mount shapes the extractor reads are kept",
+ "live_at_derivation": {
+  "endpoints": 372,
+  "mount_files": 4,
+  "mounts": 57,
+  "mount_shape_classes": 7
+ },
+ "not_pinned": [
+  {
+   "shape": "include_router(router, ...) where router = APIRouter() is defined in the mount file itself",
+   "mounts": 2,
+   "why": "api_catalog.extract() resolves no module for it and catalogues none of its endpoints; reported as a finding, not pinned"
+  }
+ ],
+ "reproduced_as_is": "modules are resolved by file stem, so a mount also catalogues a same-named module of another app (live: 4 mounts resolve to more than one file; here m2 and m4). A deliberate change to that rule must update 'expected'.",
+ "mount_files": {
+  "app/main.py": [
+   {
+    "target": "m1.router",
+    "multiline": false,
+    "kwargs": [
+     "prefix=/s1/s2",
+     "tags=list"
+    ]
+   },
+   {
+    "target": "m2.router",
+    "multiline": false,
+    "kwargs": [
+     "prefix=/s1/s7",
+     "tags=list"
+    ]
+   },
+   {
+    "target": "m3.router",
+    "multiline": true,
+    "kwargs": [
+     "prefix=/s1/s7",
+     "tags=list",
+     "dependencies=call"
+    ]
+   },
+   {
+    "target": "m6.router",
+    "multiline": false,
+    "kwargs": [
+     "prefix=/s1/s7",
+     "tags=list"
+    ]
+   },
+   {
+    "target": "m7.router",
+    "multiline": false,
+    "kwargs": [
+     "prefix=/s1/s7",
+     "tags=list"
+    ]
+   },
+   {
+    "target": "m8.router",
+    "multiline": false,
+    "kwargs": [
+     "prefix=/s1/s7",
+     "tags=list"
+    ]
+   }
+  ],
+  "app/apps/c1/app.py": [
+   {
+    "target": "m4.router",
+    "multiline": false,
+    "kwargs": [
+     "prefix=/s1/s2"
+    ]
+   },
+   {
+    "target": "m5.router",
+    "multiline": false,
+    "kwargs": [
+     "prefix=/s1/s20"
+    ]
+   },
+   {
+    "target": "m2.router",
+    "multiline": false,
+    "kwargs": [
+     "prefix=/s1/s8"
+    ]
+   }
+  ]
+ },
+ "modules": {
+  "app/apps/c1/d2/m2.py": {
+   "own_prefix": "",
+   "routes": [
+    "GET "
+   ]
+  },
+  "app/apps/c1/d2/m4.py": {
+   "own_prefix": "",
+   "routes": [
+    "POST /s4",
+    "GET /s6",
+    "POST /s14/s15",
+    "POST /s14/s16",
+    "POST /s14/s17",
+    "GET /s18/{p3}",
+    "POST /s18/s19"
+   ]
+  },
+  "app/apps/c1/d2/m5.py": {
+   "own_prefix": "",
+   "routes": [
+    "GET ",
+    "PATCH ",
+    "GET /s21",
+    "PUT /s21",
+    "DELETE /s21",
+    "GET /s22",
+    "POST /s22/s23",
+    "GET /s22/s18",
+    "DELETE /s22/s18/{p4}",
+    "PATCH /s22/{p5}",
+    "GET /s22/{p5}/s24",
+    "PUT /s22/{p5}/s24",
+    "GET /s25",
+    "GET /s26",
+    "POST /s26/s27"
+   ]
+  },
+  "app/apps/c1/m4.py": {
+   "own_prefix": "",
+   "routes": []
+  },
+  "app/d1/m1.py": {
+   "own_prefix": "",
+   "routes": [
+    "POST /s3",
+    "POST /s4",
+    "POST /s5",
+    "GET /s6"
+   ]
+  },
+  "app/d1/m2.py": {
+   "own_prefix": "",
+   "routes": [
+    "GET /{p1}/s8"
+   ]
+  },
+  "app/d1/m3.py": {
+   "own_prefix": "",
+   "routes": [
+    "GET /{p1}/s9/s10/s11",
+    "GET /{p1}/s9/s12/{p2}/s13"
+   ]
+  },
+  "app/d1/m6.py": {
+   "own_prefix": "",
+   "routes": [
+    "GET /{p1}/s28",
+    "GET /",
+    "POST /",
+    "GET /{p1}",
+    "POST /{p1}/s29"
+   ]
+  },
+  "app/d1/m7.py": {
+   "own_prefix": "",
+   "routes": [
+    "GET /{p1}/s30",
+    "POST /{p1}/s30",
+    "DELETE /{p1}/s30/{p6}"
+   ]
+  },
+  "app/d1/m8.py": {
+   "own_prefix": "",
+   "routes": [
+    "GET /{p1}/s31",
+    "GET /{p1}/s31/{p7}"
+   ]
+  },
+  "app/m4.py": {
+   "own_prefix": "",
+   "routes": []
+  }
+ },
+ "expected": {
+  "count": 40,
+  "mount_files": 2,
+  "by_prefix": {
+   "/s1/s2": 9,
+   "/s1/s20": 15,
+   "/s1/s7": 14,
+   "/s1/s8": 2
+  },
+  "shared_prefix": {
+   "prefix": "/s1/s7",
+   "modules": 6
+  }
+ }
+}

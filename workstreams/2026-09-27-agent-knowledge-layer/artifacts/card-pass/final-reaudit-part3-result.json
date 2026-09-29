@@ -1,0 +1,134 @@
+{
+ "cards": [
+  {
+   "id": "deadend-single-reference-oracle-wide-rework",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "definition-profile-architecture-high-risk",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "finding-loop-floor-at-bare-canary",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "lesson-check-must-be-seen-red",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "procedure-benchmark-environment",
+   "ok": true,
+   "problems": [
+    "advisory, not blocking: do[0] to do[2] name Setup/benchmark.ps1 and tools/preflight.ps1 as paths relative to the Earned Green checkout, so they run as written only from its root (the card is earned-green-internal and Setup/README.md writes them the same way); every other card in this set writes <earned-green>/ in front."
+   ],
+   "fix": "optional: write <earned-green>/Setup/benchmark.ps1 and <earned-green>/tools/preflight.ps1, or say 'from the Earned Green checkout root'."
+  },
+  {
+   "id": "procedure-loop-manifest",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "procedure-oracle-cli-pins",
+   "ok": false,
+   "problems": [
+    "limits[2] says 'Only the relation layer's corpus form (a relation check that names a corpus instead of self-describing pins) fails closed under awbp.py check'. The diff layer's corpus form fails closed too: harness_checks._check_derived runs it through diff_oracle.capture, which needs diff_oracle_driver.mjs beside the module, and no awbp release ships that file (it exists only under Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/implementation). Reproduced on a throwaway repository with four derived rows in harness-checks.json: the two rows with oracle_cli guards pins (layer diff and layer relation) passed awbp check, the relation corpus row failed with the RELATION_CORPUS_UNSHIPPED message, and the diff corpus row failed 'derived-check execution error (fails closed): RuntimeError: diff_oracle.py's capture driver diff_oracle_driver.mjs is not present next to it'.",
+    "advisory, not blocking: do[2] says to declare the check 'in harness-checks.json' without saying where; prepare_context.compile_check_suite reads it from the repository root (workspace / harness-checks.json).",
+    "Checked and holding: the freeze pinned the pins file and tools/capture.py (role capture) for both self-describing rows; editing and deleting the capture each failed awbp check as tampering naming tools/capture.py; evaluate exited 0 green and 1 red; derive left no worktree behind in the temp folder."
+   ],
+   "fix": "limits[2], last sentence: 'Both corpus forms (a derived check that names a corpus instead of self-describing pins) fail closed under awbp.py check: the relation layer's needs relation_oracle and the diff layer's needs diff_oracle_driver.mjs, and no awbp release ships either.' A claim can quote awbp/diff_oracle.py > DRIVER_MISSING ('is not present next to it'). Optionally write 'harness-checks.json at the repository root' in do[2]."
+  },
+  {
+   "id": "procedure-write-capture",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "rule-load-only-routed-context",
+   "ok": false,
+   "problems": [
+    "do[0] '(pwsh -File in place of powershell on macOS, Linux and WSL)': substituting as written turns the command into 'pwsh -File -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 ...', which does not run (-File takes '-ExecutionPolicy' as the script name; the same shape under Windows PowerShell failed 'Processing -File '-ExecutionPolicy' failed'). The brief's form is powershell -ExecutionPolicy Bypass -File on Windows and pwsh -File elsewhere. The Windows command itself ran as written on a throwaway folder: it wrote .agentic/context-pack.json there, and -NoWrite only printed."
+   ],
+   "fix": "do[0]: '(pwsh -File in place of powershell -ExecutionPolicy Bypass -File on macOS, Linux and WSL)'."
+  },
+  {
+   "id": "rule-prove-every-ledger-requirement",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "tool-agentic-dispatcher",
+   "ok": false,
+   "problems": [
+    "do[0] writes two of its runs in shorthand, 'before agentic.ps1 init -TargetRepo <repo>, then agentic.ps1 route -TargetRepo <repo> -Task \"<task>\"', which do not run as written; each .ps1 run should read powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 ... Everything else held: the 12 commands, -TargetRepo on preflight, init, doctor and route defaulting to the current folder, init.ps1 -WhatIf naming AGENTS.md and CLAUDE.md only, agentic.ps1 init -WhatIf refused ('A parameter cannot be found that matches parameter name WhatIf'), and doctor and route run through the dispatcher on a throwaway repository."
+   ],
+   "fix": "do[0]: '... before powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo>, then powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task \"<task>\". ...'"
+  },
+  {
+   "id": "tool-awbp-status",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "tool-commit-miner",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "tool-execution-strategy",
+   "ok": true,
+   "problems": [
+    "advisory, not blocking: limits[2] 'execution_strategy.py --out DIR writes execution-strategy.json into DIR' holds only with --declare (with --list, or without --declare, --out is ignored), and the tool block says read_only true although --declare --out writes a file."
+   ],
+   "fix": "optional: 'execution_strategy.py --declare S --reason R --out DIR writes execution-strategy.json into DIR'."
+  },
+  {
+   "id": "tool-instrument-hygiene",
+   "ok": false,
+   "problems": [
+    "evidence.detail says 'a no-examples note appears only when no frozen check carries an example' and limits[2] says 'a note appears only when no frozen check carries an example'. The gate (pre_submit_gate._instrument_hygiene) reports no-examples whenever no frozen check carries BOTH a pattern and a must_fire_on or red_on example, so it also appears when checks carry examples without a pattern. Reproduced with the gate copy in a task pack: a suite whose only extra check had must_fire_on and no pattern gave instrument_hygiene {status: no-examples}; a pattern with a dead example failed the gate (instrument-hygiene); a pattern with a red_on example that fires reported OK. The note itself says 'no frozen check carries both a pattern and a must_fire_on example', and lesson-check-must-be-seen-red and CAPABILITIES.md step 4 say 'both'.",
+    "advisory, not blocking: claims[2] text 'Every task pack copies instrument_hygiene.py beside the gate (one module list for every pack)' and the evidence sentence 'every task pack carries the same module list': an advisory (read-only) task's pack stops after routing (prepare_context.prepare returns before _copy_pack_modules), so it has no gate and no module copies. True for every pack that has a gate."
+   ],
+   "fix": "In evidence.detail and limits[2]: 'only when no frozen check carries both a pattern and an example'. Optionally narrow claims[2] text and the evidence sentence to 'every task pack with a gate (all but an advisory one)'."
+  },
+  {
+   "id": "tool-oracle-cli-guards",
+   "ok": true,
+   "problems": [],
+   "fix": ""
+  },
+  {
+   "id": "tool-vault-hygiene",
+   "ok": true,
+   "problems": [
+    "advisory, not blocking: limits[0] 'into the Earned Green repository unless DIR points elsewhere': --write-report writes into research-outputs/hygiene in the checkout, but --output-dir DIR writes into DIR as given, and a relative DIR resolves against the current folder (reproduced on a copy of the checkout: --output-dir outrep run from a throwaway folder wrote there). A bare run and a run of tools/vault-hygiene.ps1 with --gate-package wrote nothing and exited 0."
+   ],
+   "fix": "optional: '--write-report writes into research-outputs/hygiene in the Earned Green checkout; --output-dir DIR writes into DIR (a relative DIR resolves against the current folder).'"
+  }
+ ],
+ "summary": {
+  "n": 17,
+  "all_ok": false,
+  "failed": [
+   "procedure-oracle-cli-pins",
+   "rule-load-only-routed-context",
+   "tool-agentic-dispatcher",
+   "tool-instrument-hygiene"
+  ],
+  "method": "Every claim re-validated with knowledge.validate_card_parts (0 broken, 0 drift, 0 whole-file warnings) and each quote re-read at its locator; card text checked against the code; commands run on throwaway repositories under a private scratch folder with AWBP_ANCHOR_DIR, HOME, USERPROFILE, LOCALAPPDATA, APPDATA and TEMP there; checkout writers run on a copy. Reproduced: awbp status/init/task/check/probe/admit/support/--finish/archive, strategy declare (short reason exit 2, undeclared support exit 2, second task exit 3), all eight pre-submit proof scenarios and the lite flow of rule-prove-every-ledger-requirement, oracle_cli derive --relational with and without --valid-ref, guards findings, evaluate, unquoted {python} passing -encodedCommand, commit_miner on git and non-git folders, loop-checkpoint exit codes, route.ps1, agentic.ps1, init.ps1 -WhatIf, resolve_capability_profile at every risk, instrument_hygiene demo and library, vault_hygiene, benchmark preflight -NoWrite on a copy, and the provider-record check on three snapshots. Not run: Setup/benchmark.ps1 (creates a WSL distribution and needs a human login)."
+ }
+}

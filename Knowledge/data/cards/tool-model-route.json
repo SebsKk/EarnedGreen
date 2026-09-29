@@ -1,0 +1,96 @@
+{
+  "id": "tool-model-route",
+  "type": "tool",
+  "title": "Resolve a capability profile with Earned Green's model catalogue",
+  "summary": "Inside Earned Green, resolve_capability_profile.py (or tools/model-route.ps1, which prints its JSON) maps a capability profile and risk level to a recommended model selector from the expiring provider catalogue (advice only); tools/model-refresh-plan.ps1 reports when that catalogue needs refreshing.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Release 0.6.4 wired profile resolution into the task pack; the cost router is wired and unmeasured (n=1). Since 2026-09-28 (owner decision) a resolved selector is advice: automation_allowed is false unless a caller opts in, because Models/README.md keeps automatic switching recommendation-only until A/B evals show it helps, and an expired catalogue blocks it even then. tools/model-route.ps1 is a thin launcher that prints the Python resolver's schema-2 JSON unchanged; its -Risk defaults to low, where the Python resolver requires --risk."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "resolving which model an Earned Green profile maps to today",
+  "concerns": [
+    "model-choice"
+  ],
+  "phases": [
+    "configure"
+  ],
+  "do": [
+    "python <earned-green>/awbp/resolve_capability_profile.py --provider <anthropic-claude-code|openai-codex> --profile <profile> --risk <low|medium|high|critical>; profile ids are listed in Models/profiles.json (for example balanced-daily or deep-implementation), and any other name is refused as unknown. The answer is advice: recommendation_only true and automation_allowed false, with the reason in automation_blocked_by; Claude selectors are family aliases such as sonnet.",
+    "Windows equivalents: powershell -ExecutionPolicy Bypass -File <earned-green>/tools/model-route.ps1 -Provider <p> -Profile <profile> [-Risk <r>] (a thin launcher that prints the Python resolver's JSON; -Risk defaults to low), and powershell -ExecutionPolicy Bypass -File <earned-green>/tools/model-refresh-plan.ps1 for catalogue expiry (pwsh -File on macOS, Linux and WSL). Over MCP: eg_resolve_model with {provider, profile, risk}, and eg_model_refresh_plan."
+  ],
+  "check": [
+    {
+      "text": "The resolved selector comes from an unexpired catalogue, or the expiry is recorded.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "All three only read Models/profiles.json and Models/providers.json; model-route.ps1 needs PowerShell and Python 3.11+, model-refresh-plan.ps1 PowerShell (tested under Windows PowerShell)."
+  ],
+  "claims": [
+    {
+      "text": "The broken link fixed in 0.6.4.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_4_delta",
+        "quote": "(3) MODEL RESOLUTION, the one broken link (prepare_context.py)."
+      },
+      "section_hash": "cc98851016b67a59"
+    },
+    {
+      "text": "Profiles, never volatile ids.",
+      "source": {
+        "path": "Models/README.md",
+        "locator": "Model Capability Router",
+        "quote": "Stable policy selects a capability profile, never a volatile model ID."
+      },
+      "section_hash": "81c6ede34483d78e"
+    },
+    {
+      "text": "Automatic switching stays recommendation-only until A/B evals show it helps.",
+      "source": {
+        "path": "Models/README.md",
+        "locator": "Decision order",
+        "quote": "Automatic switching remains recommendation-only until repository A/B evals show better outcome quality"
+      },
+      "section_hash": "9da90a552b167eb5"
+    },
+    {
+      "text": "The resolver blocks automation by default because switching is unmeasured.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "UNMEASURED_SWITCHING",
+        "quote": "automatic model switching is unmeasured, so it stays recommendation-only"
+      },
+      "section_hash": "b3f724dbb1146b83"
+    },
+    {
+      "text": "model-route.ps1 prints the Python resolver's JSON.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_tools.py",
+        "locator": "test_model_route",
+        "quote": "model-route.ps1 prints the resolver's JSON"
+      },
+      "section_hash": "c85a3008e537c36a"
+    }
+  ],
+  "related": [
+    "procedure-model-decision-order",
+    "tool-execution-strategy"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-resolve-capability-profile",
+    "tool-ps1-model-route",
+    "tool-ps1-model-refresh-plan"
+  ],
+  "tool": {
+    "cli": "python <earned-green>/awbp/resolve_capability_profile.py --provider P --profile PROFILE --risk R",
+    "mcp_tool": "eg_resolve_model",
+    "read_only": true,
+    "platform": "any"
+  }
+}

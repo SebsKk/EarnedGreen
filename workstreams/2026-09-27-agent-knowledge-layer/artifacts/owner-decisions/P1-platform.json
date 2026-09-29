@@ -1,0 +1,125 @@
+{
+ "owner": "P1 PowerShell, platform, setup (follow-up fix round after the final re-audit)",
+ "round": "org-readiness fix round 2026-09-28 (rules: ../org-readiness/PLAN.md). Input: scratchpad final-reaudit.json new_defects N1 and N2, findings H16 (PARTIAL: non-ASCII wslpath = N2) and M13. Previous owner log: O5-platform.json.",
+ "rules_kept": "Edited only .claude/settings.json, Claude/templates/settings.json, Claude/hooks/ (the two .cmd entry points), Codex/templates/config.toml, Evals/*.ps1 (+ one Evals/tools script, see M13 scope note), Evals/adapters/providers/invoke-codex-wsl.ps1, Setup/bootstrap/setup.ps1, tools/_python.ps1, tools/release-gate.ps1, three new awbp/tests/test_org_platform_*.py and one assertion in O5's awbp/tests/test_org_platform_hooks.py. No Stable, no Knowledge cards, no git command, python -B. Every run went through scratchpad p1/run.py: HOME/USERPROFILE, TEMP/TMP, LOCALAPPDATA/APPDATA, AWBP_ANCHOR_DIR and PSModuleAnalysisCachePath in a fresh folder under %TEMP%/p1s, working directory there, PowerShell children started from a non-console parent (CREATE_NO_WINDOW). The checkout was snapshotted (every file outside .git/node_modules, size and mtime) before the first run and diffed after each stage: no run added or changed anything in it (the only differences are the edits listed here and other owners' concurrent awbp/ and .claude/skills/claude-sync edits).",
+ "items": [
+  {
+   "id": "N1",
+   "title": "The Claude hook command itself fails closed in every hook shell",
+   "status": "done",
+   "cause": "`cd \"${CLAUDE_PROJECT_DIR}/Claude/hooks\"; . ./<hook>.cmd; exit $LASTEXITCODE`: with the folder or entry point missing, bash (Git Bash; bash --posix = macOS /bin/sh) exits 1 and Windows PowerShell 0 (exit $LASTEXITCODE of nothing); under PowerShell a missing or crashing run-hook.cmd exited 1; an empty entry point exited 0 in every shell. Only exit 2 blocks, so each let the call through. Also found: the Codex commands could exit 2 with an EMPTY stderr (run-hook.sh/.cmd crashing silently), which Codex does not treat as a block, and command_windows run by cmd.exe (Codex's fallback session shell) exited 1.",
+   "fix": [
+    "Claude command (live and template, identical): `{ \\trap '<report what is missing>; exit 2' EXIT; }; cd \"${CLAUDE_PROJECT_DIR}/Claude/hooks\"; . ./<hook>.cmd; exit $(( 2 - 2 * !($LASTEXITCODE - 99) ))`. One line valid in both languages. POSIX sh (sh, dash, bash, bash --posix, zsh) runs the brace group, which sets an EXIT trap; the entry point's first sh line clears it (`trap - EXIT`), so any other way out (folder missing, wrong CLAUDE_PROJECT_DIR, entry point missing or empty, bash --posix aborting on the failed '.') ends in the trap: exit 2 and 'Earned Green safety hook blocked this tool call: the folder <dir> is missing (wrong CLAUDE_PROJECT_DIR, or Claude/hooks was not copied)' / '<dir>/<hook>.cmd is missing' / '... did not start its launcher'. PowerShell parses the braces as a script block literal and never runs it; its last statement exits 0 only when the entry point ran and returned 99, its success token, and 2 otherwise (not found: PowerShell's own error names the folder or file). `\\trap` because PowerShell's parser rejects the keyword form inside the block; the trap text uses the exported $CLAUDE_PROJECT_DIR, not the placeholder, so an apostrophe in the path cannot break the quoting.",
+    "Claude/hooks/protect-files.cmd and block-dangerous-command.cmd: sh line `trap - EXIT; sh ./run-hook.sh <hook>.ps1; ...` (exit 0 only on 0, a non-2 status is reported as 'run-hook.sh exited N'); cmd lines: missing run-hook.cmd -> message + exit 2 (goto, so a ')' in the path cannot break a block), 0 -> exit /b 99, anything else -> message + exit 2. run-hook.sh/.cmd unchanged (still byte-identical with Codex/templates).",
+    "Codex/templates/config.toml: POSIX command reports every non-zero launcher exit on stderr ('... run-hook.sh exited N') before exit 2; command_windows maps anything but 0 to exit 2 with '... run-hook.cmd exited N' (was exit $LASTEXITCODE), and starts with `$null = ' & echo <reason> 1>&2 & exit 2 & ';` - a PowerShell string assignment that cmd.exe splits at '&', so under cmd it prints the reason and exits 2.",
+    "_note / _status in both settings files describe the fail-closed behaviour and the tests."
+   ],
+   "files": [
+    ".claude/settings.json",
+    "Claude/templates/settings.json",
+    "Claude/hooks/protect-files.cmd",
+    "Claude/hooks/block-dangerous-command.cmd",
+    "Codex/templates/config.toml",
+    "Evals/test-security-hooks.ps1",
+    "awbp/tests/test_org_platform_hook_failclosed.py (new)",
+    "awbp/tests/test_org_platform_hooks.py (one assertion)"
+   ],
+   "tests": "Evals/test-security-hooks.ps1 section 5: for both hooks, 8 broken layouts (hooks folder missing, CLAUDE_PROJECT_DIR wrong, entry point missing, entry point empty, run-hook.sh missing/crashing, run-hook.cmd missing/crashing) x every shell here (sh, bash, bash --posix, dash, the PowerShell hook shell) must exit 2 with a message naming the problem; Codex: launcher crash and silent exit 2 in POSIX and PowerShell must exit 2 with a reason, command_windows under cmd.exe must exit 2 with a reason. 120/120 (was 55; the 55 unchanged). awbp/tests/test_org_platform_hook_failclosed.py: the same matrix plus, per shell, allow (exit 0) / block with the hook's reason (exit 2) through the new command, or without PowerShell block + install message: Windows 98/0 (sh, bash, bash --posix, dash, powershell), WSL Ubuntu 55/0 (sh=dash, bash, bash --posix; no PowerShell) and 61/0 with a pwsh shim forwarding to powershell.exe (allow 0 / block 2 in all three). O5's test_org_platform_hooks: 55/0 Windows, 36/0 WSL.",
+   "red_before_green": "Current code before the fix: test_org_platform_hook_failclosed 32 failed (Windows), 30 failed (WSL); test-security-hooks 50 of 119 failed (bash/sh exit 1, PowerShell exit 0 for missing folder, wrong dir, missing entry point; exit 0 for an empty one; PowerShell exit 1 for missing/crashing run-hook.cmd; sh crash exit 2 but silent; Codex crash exit 2 silent / exit 1). Auditor repro in WSL with the new command: bash -c, bash --posix -c, sh -c with CLAUDE_PROJECT_DIR=/tmp/empty -> exit 2 'the folder /tmp/empty/Claude/hooks is missing ...'.",
+   "bite": "scratchpad p1/bite_n1.py (copies under 'pört ł/Earned Green ż'): fixed 97/0; old commands + new entry points 36 failed; new commands + old entry points 20 failed (the old shim never clears the trap, so even allowed calls block); old Codex template 10 failed.",
+   "docs_relied_on": [
+    "https://code.claude.com/docs/en/hooks: 'The command string is passed to a shell: sh -c on macOS and Linux, Git Bash on Windows, or PowerShell when Git Bash isn't installed.'; exit 2 'Blocks the tool call' for PreToolUse, 'Any other exit code doesn't block on its own'; placeholders are substituted and exported as CLAUDE_PROJECT_DIR; 'In shell form, wrap each placeholder in double quotes.'; 'A timed-out command ... hook doesn't block the tool call.' The PowerShell executable and flags are not documented: judged for Windows PowerShell 5.1 (tested) and pwsh 7 (static: same constructs).",
+    "Codex source, openai/codex main 2026-09-28 (the hook shell is not documented; learn.chatgpt.com/docs/hooks documents command_windows, the session cwd, the git-root advice and exit 2 + stderr): core/src/session/mod.rs build_hooks_config (l.5172-5202) runs hooks in the session shell via derive_exec_args(non-login); core/src/shell.rs derive_exec_args (l.22-49): bash/zsh/sh '-c', PowerShell '-NoProfile -Command', cmd '/c'; shell-command/src/shell_detect.rs default_user_shell_from_path (l.350-369): Windows pwsh, then powershell, else cmd.exe; POSIX the user's shell, else bash/zsh; hooks/src/engine/command_runner.rs build_command/default_shell_program (l.387-460): without a session shell COMSPEC /C \"<command>\" or $SHELL -lc; hooks/src/events/pre_tool_use.rs (l.261-275): exit 2 blocks only with a non-empty stderr ('PreToolUse hook exited with code 2 but did not write a blocking reason to stderr'), any other code or a spawn error is a failure and the call proceeds."
+   ],
+   "residual": "A hook that TIMES OUT still lets the call through in both harnesses (documented; cannot be fixed from the command). pwsh 7 as Claude's PowerShell hook shell and zsh as sh were judged statically (neither is installed here). If a user's PowerShell profile sets $PSNativeCommandUseErrorActionPreference with ErrorActionPreference Stop, native exits become errors; Claude Code's PowerShell flags are not documented, Codex passes -NoProfile."
+  },
+  {
+   "id": "N2 (and H16)",
+   "title": "wslpath and other wsl output read as UTF-8; setup's exit code agrees with core_ready",
+   "status": "done",
+   "cause": "PowerShell decodes a native program's output in [Console]::OutputEncoding. A process started from a non-console parent gets a fresh console in the OEM code page, so the UTF-8 that wslpath prints for 'pört ł/Earned Green ż' came back as mojibake and wsl-sandbox.sh was 'not found'. setup.ps1: the root setup.ps1 runs the bootstrap in-process and ends with `exit $LASTEXITCODE`; the bootstrap had no explicit exit 0, so the failed isolation child's exit code 1 leaked while core_ready was true. A missing isolation report made setup throw (no status at all), and a stale report from an earlier run could stand in for the current one.",
+   "fix": [
+    "tools/_python.ps1: Invoke-EGNative (runs a program via Process with stdout/stderr decoded as UTF-8, stdin closed, program resolved like '& name' so a .bat stand-in still wins, optional timeout, 0 = none) and ConvertTo-EGWslPath (wsl -e wslpath -a -u through it, -WslTarget for -d <distro>, throws with wslpath's message).",
+    "Evals/test-wsl-isolation.ps1: every wsl call (printenv, wslpath, the sandbox run) through Invoke-EGNative; ConvertTo-EGWslPath.",
+    "Evals/adapters/providers/invoke-codex-wsl.ps1: To-WslPath = ConvertTo-EGWslPath; HOME, version, login-status probes and the provider run through Invoke-EGNative (the run with no timeout; its argv is the same list). Only the preview path was executed (no paid call).",
+    "Setup/bootstrap/setup.ps1: Invoke-WslQuiet (Invoke-EGNative, falling back to the pipeline only when tools/_python.ps1 is missing, which setup already reports as FAIL) for printenv/version/login; -InstallCodex converts the root with ConvertTo-EGWslPath (failure -> WARN codex-install, nothing run). Isolation proof: the old report is removed first; no report -> WARN naming the exit code and last output line; passed=false -> WARN 'optional WSL isolation proof FAILED in <distro> (...): <reason>'; each failed optional capability is listed in the new field optional_failed and in next_action ('Core setup is ready. Optional capability failed: wsl-isolation ...'); benchmark_ready also requires optional_failed to be empty. Ends with `if ($fail) { exit 1 }; exit 0` on separate lines, so exit code = !core_ready."
+   ],
+   "files": [
+    "tools/_python.ps1",
+    "Evals/test-wsl-isolation.ps1",
+    "Evals/adapters/providers/invoke-codex-wsl.ps1",
+    "Setup/bootstrap/setup.ps1",
+    "awbp/tests/test_org_platform_wslpath.py (new)"
+   ],
+   "tests": "awbp/tests/test_org_platform_wslpath.py 18/0 on Windows (10/0 static in WSL, dynamic parts SKIP there): static - no wslpath or other captured wsl output through the pipeline in the three scripts, all use ConvertTo-EGWslPath; dynamic, children with CREATE_NO_WINDOW - ConvertTo-EGWslPath of '<tmp>/pört ł/Earned Green ż' equals wslpath's bytes decoded as UTF-8 and exists in WSL; test-wsl-isolation.ps1 from a copy under that path passes; setup.ps1 (root entry and bootstrap) in a stub sandbox with a failing isolation proof -> core_ready true, exit 0, WARN + optional_failed ['wsl-isolation'] + next_action; no report -> WARN naming it, exit 0; no git -> core_ready false, exit 1. Full copies of the repository, non-console parent: test-wsl-isolation.ps1 passed on '...\\pört ł\\Earned Green ż' and on '...\\ascii copy\\Earned Green' (Ubuntu, no reachable Windows mount); root setup.ps1 -SkipSelfTest on the non-ASCII copy with the real WSL: exit 0, core_ready true, wsl-isolation PASS, codex-wsl WARN with its message now readable (was 'ÔÇś/home/...'); invoke-codex-wsl.ps1 preview on a run folder under 'pört ł/run ż': exit 3 with both paths converted. O5/O6 suites touching setup: test_org_platform_tools 54/0, test_fix_setup_globalpointers 9/0.",
+   "red_before_green": "Before: test_org_platform_wslpath 12 failed, among them test-wsl-isolation on the non-ASCII copy (exit 1, 'bash: /mnt/c/Us...: No such file'), the root setup.ps1 exiting 1 with core_ready True, and setup throwing on a missing report.",
+   "bite": "scratchpad p1/bite_n2.py (trees under 'pört ł/Earned Green ż'): fixed 15/0; three scripts reverted 10 failed; Invoke-EGNative decoding in the console code page (one-line mutation) 3 failed (the conversion, the converted path in WSL, the isolation run); setup without the explicit exit 0: 1 failed (root entry exit 1)."
+  },
+  {
+   "id": "M13",
+   "title": "Evals and the release gate write nothing into the checkout unless asked",
+   "status": "done",
+   "cause": "Each Evals script defaulted -OutputPath to <checkout>/Evals/reports and the release gate ran them without one: one gate run added 11 files (10 suite reports + the gate report; reproduced on a copy, scratchpad p1 snap diff). Also found: test-benchmark-safety.ps1 and test-real-world-battery.ps1 regenerated any stale fixture validity record into <checkout>/Evals/reports; Evals/reports is tracked (446 files, 47 outcome-harness records, read from .git/index without git), and git gives every file the checkout time, so on every fresh clone all records are stale and the gate (which setup.ps1 runs) wrote 7 records into the repository.",
+   "fix": [
+    "tools/_python.ps1 Get-EGReportPath <name> -> <temp>/earned-green-reports/<yyyy-MM-dd-HHmmss>-<name>.json. Default -OutputPath of run-evals, run-model-routing, test-runtime-controls, test-run-lifecycle, test-benchmark-safety, test-security-hooks, test-windows-platform, test-wsl-isolation and Evals/tools/check-platform-portability now Get-EGReportPath; an explicit -OutputPath is honoured as before.",
+    "Kept on purpose: Evals/validate-outcome-harness.ps1 still defaults to Evals/reports - its report IS the fixture validity record that Evals/tools/fixture-admission.ps1 reads only from there and whose refusal text tells the user to run it; running it is asking for that record.",
+    "tools/release-gate.ps1: every suite that takes -OutputPath gets one in <temp>/earned-green-reports/release-gate-<ts>-<mode>-parts/ (new report field parts_folder); its own report defaults to Get-EGReportPath; promote-candidate.ps1 still passes -OutputPath Evals/reports/...-promotion-release-gate-full.json (asked for, unchanged). Still one statement per line.",
+    "New Evals/_admission-mirror.ps1 (dot-sourced library): New-EGAdmissionMirror copies Evals/fixtures, baselines, tools, adapters (write times kept) and named extra files into a scratch root, then copies each fresh validity record from the checkout or, for a stale/missing one, runs validate-outcome-harness.ps1 -Fixture <id> -OutputPath <mirror>. test-benchmark-safety.ps1 (complex screen) and test-real-world-battery.ps1 (screen creation and both stage approvals) run with -Root <mirror>; the battery's pinned-harness hashes are still compared with the checkout's files."
+   ],
+   "files": [
+    "tools/_python.ps1",
+    "tools/release-gate.ps1",
+    "Evals/run-evals.ps1",
+    "Evals/run-model-routing.ps1",
+    "Evals/test-runtime-controls.ps1",
+    "Evals/test-run-lifecycle.ps1",
+    "Evals/test-benchmark-safety.ps1",
+    "Evals/test-security-hooks.ps1",
+    "Evals/test-windows-platform.ps1",
+    "Evals/test-wsl-isolation.ps1",
+    "Evals/test-real-world-battery.ps1",
+    "Evals/tools/check-platform-portability.ps1",
+    "Evals/_admission-mirror.ps1 (new)",
+    "awbp/tests/test_org_platform_reports.py (new)"
+   ],
+   "scope_note": "Evals/tools/check-platform-portability.ps1 is under Evals/tools; I read the brief's Evals\\*.ps1 as covering it because M13 names every Evals script that writes Evals/reports and the final run list includes it. The change is the default path only (it dot-sources tools/_python.ps1 only when no -OutputPath is given).",
+   "consumers": "Explicit -OutputPath callers keep working (grep): Research/candidate-packages/2026-09-28-stable-0-7-0/promotion/run_verify.py (run-evals, run-model-routing, test-runtime-controls, test-security-hooks, check-platform-portability), awbp/tests/test_org_platform_tools.py (test-windows-platform), tools/promote-candidate.ps1 (release gate), tools/preflight.ps1 (doctor-agenticbench). Nothing in tools/, the promotion folders or awbp/tests reads a default report from Evals/reports; setup.ps1 reads the gate's stdout. Readers of validity records (fixture-admission, campaign builders, approve-benchmark-stage) are unchanged.",
+   "tests": "awbp/tests/test_org_platform_reports.py 23/0 (Windows, 97 s; 18/0 static in WSL): static - every Evals script taking -OutputPath defaults to Get-EGReportPath except validate-outcome-harness (asserted to keep its record location), the gate passes -WithReport to every suite that takes -OutputPath and has no Evals/reports default, the two self-tests never run the harness without -OutputPath and use the mirror; dynamic - run-model-routing and test-windows-platform without -OutputPath write one report under <temp>/earned-green-reports and nothing into Evals/reports, with -OutputPath exactly there; test-real-world-battery.ps1 -Root on a copy whose fixtures are touched newer than every record (a fresh clone) passes 9/9 and adds nothing to the copy's Evals/reports. test-benchmark-safety 13/13 and test-real-world-battery 9/9 on the checkout.",
+   "red_before_green": "Release gate (infrastructure) on an ASCII copy before M13: 11 files added to the copy's Evals/reports. test_org_platform_reports on that copy: 19 failed (both evals wrote into Evals/reports, the stale battery run wrote 6 records into Evals/reports).",
+   "bite": "scratchpad p1/bite_m13.py (full copies): fixed 23/0; run-model-routing + test-windows-platform defaults reverted 4 failed; battery self-test reverted 3 failed (6 records written into the copy); release gate reverted 2 failed."
+  }
+ ],
+ "final_runs": {
+  "environment": "Windows 11, Windows PowerShell 5.1 (no pwsh), Python 3.11.9, Git for Windows sh/bash/dash, WSL Ubuntu 24.04 (dash, bash 5.2, python3 3.12, no pwsh). Each run sandboxed as in rules_kept, PowerShell children from a non-console parent. Checkout snapshot before/after the whole set: 0 added, 0 removed; the only changed files were .claude/skills/claude-sync/* (another owner's concurrent edits, already changing before P1's first run).",
+  "Evals/run-evals.ps1": "12/12 (report in the sandbox temp folder)",
+  "Evals/run-model-routing.ps1": "10/10",
+  "Evals/test-runtime-controls.ps1": "5/5",
+  "Evals/test-security-hooks.ps1": "120/120, 0 skipped",
+  "Evals/test-wsl-isolation.ps1": "passed on a full copy under '...\\pört ł\\Earned Green ż' and on '...\\ascii copy\\Earned Green' (distro Ubuntu, reachable_windows_mounts [])",
+  "Evals/tools/check-platform-portability.ps1": "42/42 (41 before: Evals/_admission-mirror.ps1 is scanned too)",
+  "tools/doctor.ps1": "passed, failures 0, warnings 3 (source-memory, knowledge-layer cards, legacy-contract-size; none P1's)",
+  "tools/release-gate.ps1 -Mode infrastructure": "15/17, wrote nothing into the checkout (suite reports in parts_folder under the temp folder). P1-related rows all pass: json-parse 1476/0, powershell-parse 90/0, knowledge-routing 12/12, model-routing 10/10, runtime-controls 5/5, fixture-discrimination 21/21, run-lifecycle 3/3, real-world-battery-lifecycle 9/9, benchmark-safety 13/13, security-hooks 120/120, windows-platform 5/5, wsl-isolation passed, secret-hygiene 4140/4140, platform-portability 42/42, doctor 0 failures. Not ok, not P1's: awbp-tests 83/84 (test_org_routing_eg_paths.py FAIL during the gate while awbp/eg_paths.py was being edited concurrently; rerun alone and through run_all: 14/0) and knowledge-check '205 cards, 251 problems' (Knowledge cards).",
+  "python -B awbp/tests/run_all.py --only platform": "RESULT PASSED: test_org_platform_hook_failclosed 98/0, test_org_platform_hooks 55/0, test_org_platform_reports 23/0, test_org_platform_tools 54/0, test_org_platform_wslpath 18/0, test_org_platform_eol SKIP (Git's bash ignores CR; its run check runs in WSL: 12/0)",
+  "WSL (python3 -B, HOME/TMPDIR in /tmp)": "test_org_platform_hook_failclosed 55/0 (61/0 with a pwsh shim forwarding to powershell.exe), test_org_platform_hooks 36/0, test_org_platform_eol 12/0, test_org_platform_wslpath 10/0 (static), test_org_platform_reports 18/0 (static)",
+  "setup.ps1 (root) -SkipSelfTest on the non-ASCII copy, real WSL": "exit 0, core_ready true, wsl-isolation PASS, optional_failed []",
+  "bites re-run on the final state": "bite_n1 control 98/0, variants 36/20/11 failed; bite_n2 control 18/0, variants 13/3/1 failed; bite_m13 control 23/0, variants 4/3/2 failed"
+ },
+ "for_other_owners_or_lead": [
+  "Docs now wrong (O7/lead): CONTRIBUTING.md lines 75-82 say Evals scripts and the gate write under Evals/reports by default; now <temp>/earned-green-reports (gate: parts_folder), pass -OutputPath to keep evidence.",
+  "Knowledge cards (not mine): tool-release-gate summary and evidence detail ('dated under Evals/reports unless -OutputPath names one', 'Default report path Evals/reports/<timestamp>-release-gate-<mode>.json') are out of date; its one claim quotes promote-candidate.ps1 and still holds. No card quotes a file P1 changed (checked every claim's source path).",
+  "O2: awbp/mcp_exclusions.json reason for ps1:tools/release-gate.ps1 ('always writes a gate report under Evals/reports') is out of date; the gate now writes to the temp folder unless -OutputPath is given.",
+  "Setup/benchmark.ps1 (outside P1's files) still builds /mnt/<drive> paths by hand (line 24) and reads wsl --list through the pipeline; same class as N2.",
+  "Fresh clones: the tracked outcome-harness records are always stale there (checkout mtimes). The self-tests no longer mask that by writing records; a paid campaign still needs `validate-outcome-harness.ps1 -Fixture <id>` first, exactly as fixture-admission's refusal says.",
+  "Release gate summary for wsl-isolation reads 'True/' (its report has no cases/failed fields); cosmetic, unchanged."
+ ],
+ "owner_git_steps": [
+  "git add Evals/_admission-mirror.ps1 awbp/tests/test_org_platform_hook_failclosed.py awbp/tests/test_org_platform_wslpath.py awbp/tests/test_org_platform_reports.py   # new; run_all's tracked-files row (full mode) needs them tracked",
+  "O5's untracked files are still untracked (tools/_python.ps1, Claude/hooks/*.cmd, run-hook.*, Codex/templates/run-hook.*, test_org_platform_{hooks,eol,tools}.py): see O5-platform.json owner_git_steps"
+ ],
+ "disclosures": [
+  "awbp/tests/test_org_platform_hooks.py is O5's platform suite: its check 'Claude command ends with exit $LASTEXITCODE' encoded the defect, so it now checks the EXIT-trap prefix and the fail-closed exit (one assertion, commented).",
+  "No git command was run. The git index was parsed read-only in Python (O5's scratch parser) to count tracked Evals/reports files and list untracked files.",
+  "Codex sources were downloaded to scratchpad p1/docs for reading (raw.githubusercontent.com, github API tree listing)."
+ ],
+ "scratch_evidence": "scratchpad p1/: run.py, runps.py, snapshot.py, final_runs.py, final-runs.json, bite_n1.py/bite-n1.json, bite_n2.py/bite-n2.json, bite_m13.py/bite-m13.json, gen_n1.py (writes the N1 files), orig/ (pre-round copies of every file P1 could edit), docs/ (the Codex sources read), logs/"
+}

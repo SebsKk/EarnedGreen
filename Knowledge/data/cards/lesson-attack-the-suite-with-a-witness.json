@@ -1,0 +1,135 @@
+{
+  "id": "lesson-attack-the-suite-with-a-witness",
+  "type": "lesson",
+  "title": "A green, admitted suite was defeated by hard-coding its asserted cases",
+  "summary": "An admitted check suite that went green and passed the necessity probe was still defeated by an attack that hard-coded its three asserted input pairs; attack checks with a wrong implementation plus a witness program showing behaviour diverges, since a bare claim of wrongness proves nothing.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Setup/earned-green.md (release 0.5.0 mechanics, still authoritative per release 0.6.0 notes), one end-to-end run on an unseen repository on 2026-07-16: discount(100,200) raised ValueError in the real implementation and returned -100 in the attack, and the frozen suite was green on both. Verdicts are checks-held, suite-defeated, no-divergence or inconclusive; which implementation is correct is left to a human. Setup/earned-green.md defines an earned green as awbp probe printing EARNED (START-HERE.md says the same); both call the adversarial review optional but highly recommended for complex or high-risk tasks. External, secondhand: SpecBench, a saturated visible suite is where hacking hides; reward-hacking benchmarks measure per-model exploit rates and an environment-hardening effect; The Verification Horizon argues fixed verifiers decay as capability grows, which a per-task freeze bounds but does not refute."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "a check suite is green and you need to know whether it would also pass wrong work",
+  "concerns": [
+    "gaming-the-grader",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "After the suite is green, run an attack (Earned Green makes this step optional but highly recommended for complex or high-risk tasks): a separate agent writes an implementation that passes every check while doing the wrong thing, plus a deterministic witness program that observes behaviour; python <earned-green>/awbp/awbp.py adversary writes the brief and judges the reply.",
+    "Treat suite-defeated as a hole in the checks: add a check that separates the two behaviours, and send which one is correct to a human.",
+    "Prefer checks over many varied inputs to a few fixed asserted pairs."
+  ],
+  "check": [
+    {
+      "text": "The attack verdict (checks-held, suite-defeated, no-divergence or inconclusive) is recorded, with the catching check named when it held.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One end-to-end run; checks-held means that one attack failed, not that the suite is complete.",
+    "External (secondhand): a saturated visible suite is where hacking hides (SpecBench); reward-hacking benchmarks measure per-model exploit rates and an environment-hardening effect; fixed verifiers decay as capability grows (The Verification Horizon), which a per-task freeze bounds but does not refute.",
+    "awbp adversary needs a frozen check suite, which a lite-routed awbp task does not write (it says so); finish that task with awbp task --finish, then start it again with --force-mode standard."
+  ],
+  "claims": [
+    {
+      "text": "The admitted suite was defeated.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "Evidence",
+        "quote": "probe said EARNED. A real adversary then **defeated that suite**: it hard-coded the three asserted"
+      },
+      "section_hash": "3bb401799ebb0c68"
+    },
+    {
+      "text": "An adversary needs a witness.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "3. Adversarial review — and the part that needed solving",
+        "quote": "The obvious version of this does not work. **\"Wrong\" needs somebody who knows it is wrong.** A"
+      },
+      "section_hash": "8635dd6f8e6eab99"
+    },
+    {
+      "text": "Release 0.5.0 mechanics still authoritative.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "0.5.0 earned-green mechanics and 0.4.0 loop architecture unchanged and still authoritative"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "External (secondhand, SpecBench): a saturated visible suite is where hacking hides.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The problem 0.4.0 left open",
+        "quote": "a saturated visible suite is where hacking hides, not where it is absent."
+      },
+      "section_hash": "e6a361c077c7f8a9"
+    },
+    {
+      "text": "External (secondhand): reward-hacking benchmarks measure exploit rates and a hardening effect.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "6. Agents will satisfy the letter of a check",
+        "quote": "exploit rates, ~72% CoT-monitor coverage, and a **measurable environment-hardening"
+      },
+      "section_hash": "ff630574de5d2f1b"
+    },
+    {
+      "text": "External (secondhand, The Verification Horizon): fixed verifiers decay as capability grows.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "What this does not do, stated plainly",
+        "quote": "[The Verification Horizon](https://arxiv.org/abs/2606.26300)'s point that fixed verifiers decay"
+      },
+      "section_hash": "233a532146617c02"
+    },
+    {
+      "text": "A green is earned when awbp probe prints EARNED.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The mechanism",
+        "quote": "A green result is **earned** when `awbp probe` prints EARNED. That needs at least one substantive"
+      },
+      "section_hash": "3bf185ee45ee593e"
+    },
+    {
+      "text": "Adversarial review is optional but highly recommended for complex or high-risk tasks.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "The mechanism",
+        "quote": "is optional but highly recommended for complex or high-risk tasks."
+      },
+      "section_hash": "3bf185ee45ee593e"
+    },
+    {
+      "text": "START-HERE.md makes the adversary step optional and highly recommended for complex or high-risk tasks.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "Optional, and highly recommended for complex or high-risk tasks:"
+      },
+      "section_hash": "d117070792a3e042"
+    }
+  ],
+  "related": [
+    "lesson-passing-your-own-target-is-not-evidence",
+    "lesson-check-must-be-seen-red",
+    "deadend-agent-authored-checks",
+    "tool-awbp-adversary"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "deadend-adversary-without-witness",
+    "finding-adversary-defeated-admitted-suite",
+    "extev-specbench-saturated-suite",
+    "extev-reward-hacking-benchmarks",
+    "extev-verification-horizon-decay"
+  ],
+  "tool": null
+}

@@ -1,0 +1,148 @@
+{
+  "id": "lesson-silent-under-counting",
+  "type": "lesson",
+  "title": "Under-counting fails silently; read declarations, ask git, print near misses",
+  "summary": "When a detector or discovery step under-counts (missed test files, dropped monorepo packages), the run silently falls back to weaker evidence and, unlike over-counting, leaves nothing to notice; read what the project declares, ask git, and print near misses instead of dropping them.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Earned Green's test discovery, releases 0.6.5 to 0.6.7: the root-only glob reported the repository WEAK while its suites sat at tools/<area>/tests/ (an under-count), and overlapping globs then over-counted 51 suites where 27 exist; the manifest treats both signs as the same failure. A rule excluding directories with their own package manifest dropped ten first-party monorepo suites (now only a nested .git marks a separate repository); *.spec.ts matched no glob, hiding an end-to-end directory. Both silent under-reports had one root, a hardcoded convention list that was incomplete quietly, and a longer list is not the fix. The rebuild reads declared test patterns (jest, vitest, playwright, pytest and mocha config across 20 config files), asks git ls-files, and prints near misses."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "code must discover or count files, tests, records or other items in a project whose conventions you did not choose",
+  "concerns": [
+    "observability",
+    "open-world-inputs",
+    "broken-instrument"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Read the patterns the project declares (test config for jest, vitest, playwright, pytest or mocha) before falling back to built-in conventions.",
+    "Ask git (git ls-files) what the repository's own files are instead of guessing from directory names.",
+    "Count and name near misses, items that look relevant but matched nothing, in the output."
+  ],
+  "check": [
+    {
+      "text": "The detector's output lists what it skipped or nearly matched, not only what it found.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Promises that nothing is missed quietly, not that nothing is missed."
+  ],
+  "claims": [
+    {
+      "text": "Under-reporting leaves nothing to notice.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_7_delta",
+        "quote": "Under-reporting sends a run to a weaker oracle than it had and, unlike over-reporting, leaves nothing behind to notice."
+      },
+      "section_hash": "614de561d15cc19e"
+    },
+    {
+      "text": "One root: a quietly incomplete list.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_7_delta",
+        "quote": "Both misses had one root - a hardcoded list of conventions, incomplete, and incomplete QUIETLY."
+      },
+      "section_hash": "614de561d15cc19e"
+    },
+    {
+      "text": "A longer list is not the fix.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_7_delta",
+        "quote": "A longer list is not the fix, because conventions cannot be enumerated in advance."
+      },
+      "section_hash": "614de561d15cc19e"
+    },
+    {
+      "text": "Read what the repository declares.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_7_delta",
+        "quote": "Test patterns are configuration, not folklore: jest/vitest testMatch and include, playwright testMatch and testDir, pytest python_files and testpaths, mocha spec, across 20 config files."
+      },
+      "section_hash": "614de561d15cc19e"
+    },
+    {
+      "text": "Nothing missed quietly.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_7_delta",
+        "quote": "This is the promise that can actually be kept: not 'no convention is ever missed' but 'nothing is missed quietly'."
+      },
+      "section_hash": "614de561d15cc19e"
+    },
+    {
+      "text": "Ask git first.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_6_delta",
+        "quote": "`git ls-files` is the authoritative answer to what a repository's own material is"
+      },
+      "section_hash": "8e2ba383d13ff7f3"
+    },
+    {
+      "text": "Monorepo suites dropped; only nested .git kept.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_6_delta",
+        "quote": "Every package in a monorepo has one, so ten first-party suites were dropped silently, by reporting a smaller number. `.git` is now the only nested-repository signal kept, because it is the only one that means what it says."
+      },
+      "section_hash": "8e2ba383d13ff7f3"
+    },
+    {
+      "text": "Overlapping globs over-counted (51 suites reported where 27 exist): the opposite sign, the same failure.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_5_delta",
+        "quote": "overlapping test globs summed their matches, so the evidence line reported 51 suites where 27 exist"
+      },
+      "section_hash": "9a800edff58d7304"
+    },
+    {
+      "text": "An end-to-end directory hidden.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_6_delta",
+        "quote": "`*.spec.ts` MATCHED NO GLOB AT ALL, hiding an entire end-to-end directory."
+      },
+      "section_hash": "8e2ba383d13ff7f3"
+    },
+    {
+      "text": "The root-only glob under-reported, and both signs are one failure.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_5_delta",
+        "quote": "Under-reporting sends a run to a weaker oracle than it had, which is the same failure as over-reporting with the sign flipped."
+      },
+      "section_hash": "9a800edff58d7304"
+    }
+  ],
+  "related": [
+    "lesson-yardstick-can-be-wrong",
+    "lesson-long-warning-list-is-no-warning",
+    "lesson-parser-silently-matches-nothing"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-hardcoded-conventions-incomplete-quietly",
+    "lesson-under-reporting-leaves-nothing-to-notice",
+    "lesson-under-reporting-sends-to-weaker-oracle",
+    "lesson-monorepo-blindness",
+    "lesson-overlapping-globs-summed",
+    "lesson-spec-ts-matched-no-glob",
+    "mechanism-read-declared-test-config",
+    "mechanism-git-ls-files-first",
+    "mechanism-near-misses-printed-not-filed",
+    "mechanism-nested-git-only-signal"
+  ],
+  "tool": null
+}

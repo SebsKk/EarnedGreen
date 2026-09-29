@@ -1,0 +1,143 @@
+{
+  "completed": true,
+  "steps": [
+    {
+      "doc_step": "SETUP 1: make a clone",
+      "command": "rsync -a --exclude .git --exclude node_modules --exclude workstreams --exclude Research <src>/ ~/stranger-33804/EarnedGreen/; git init; git add -A; git commit -m clone",
+      "exit": 0,
+      "what_happened": "22M, 2505 files copied; commit succeeded",
+      "friction": "git add -A printed a CRLF-will-be-replaced-by-LF warning for nearly every tracked file (repo authored on Windows); noisy but harmless"
+    },
+    {
+      "doc_step": "SETUP 2: make your repository (myapp)",
+      "command": "scaffold inventory/stock.py + tests/test_stock.py, python3 -m unittest discover -s tests, git init && commit",
+      "exit": 0,
+      "what_happened": "3/3 tests passed, committed cleanly",
+      "friction": "none"
+    },
+    {
+      "doc_step": "README 'Use it on your own repository' step 1 / START-HERE step 1",
+      "command": "python3 -B <eg>/awbp/awbp.py init",
+      "exit": 0,
+      "what_happened": "Detected unittest, ran baseline tests, GREEN 3/3, printed 'Ready.' and the exact next command",
+      "friction": "none, this step was exactly as documented"
+    },
+    {
+      "doc_step": "START-HERE step 2: start the task",
+      "command": "python3 -B <eg>/awbp/awbp.py task \"Add a total_value(prices) method...\"",
+      "exit": 0,
+      "what_happened": "Mode=standard, ORACLE PLAN=STRONG (repo-tests), printed the numbered next-steps list and a 'state-lives-in' question",
+      "friction": "The 'where does user-visible state live' question is only mentioned in output, not previewed in README; I had already run task without --state-lives-in, and docs only say the flag 'writes it at task start' with no documented way to answer it after the fact. I guessed that hand-writing .agentic/state.json with the same shape was equivalent; this is unconfirmed by the docs."
+    },
+    {
+      "doc_step": "START-HERE step 2: declare strategy",
+      "command": "python3 -B <eg>/awbp/awbp.py task --strategy solo --reason \"Small well tested pure function addition...\"",
+      "exit": 0,
+      "what_happened": "Strategy 'solo' declared, overriding the tool's own advisory proposal of 'reviewed'",
+      "friction": "none"
+    },
+    {
+      "doc_step": "START-HERE step 3: implement",
+      "command": "edit inventory/stock.py to add total_value(prices); add new file tests/test_total_value.py (3 new tests)",
+      "exit": 0,
+      "what_happened": "6/6 tests pass locally before touching awbp again",
+      "friction": "none"
+    },
+    {
+      "doc_step": "START-HERE step 4: loop until green (1st run)",
+      "command": "python3 -B <eg>/awbp/awbp.py check",
+      "exit": 1,
+      "what_happened": "RED: symbol-sweep flagged tests/test_stock.py as a consumer of a touched symbol that was neither changed nor recorded as inspected",
+      "friction": "Had to hand-edit .agentic/evidence.json to append a consumer_inspections row by copying the shape from the error text; no CLI command to add this safely, so a typo would silently fail to satisfy it"
+    },
+    {
+      "doc_step": "START-HERE step 4: loop until green (2nd run)",
+      "command": "python3 -B <eg>/awbp/awbp.py check",
+      "exit": 0,
+      "what_happened": "GREEN, printed the exact next command (probe)",
+      "friction": "none"
+    },
+    {
+      "doc_step": "START-HERE step 5: prove the green was earned",
+      "command": "python3 -B <eg>/awbp/awbp.py probe",
+      "exit": 0,
+      "what_happened": "EARNED: 1/1 substantive hunk necessary, 5 test hunks counted as check additions",
+      "friction": "none"
+    },
+    {
+      "doc_step": "START-HERE step 6: pre-submit gate (1st run)",
+      "command": "bash .agentic/run-pre-submit.sh",
+      "exit": 1,
+      "what_happened": "FAIL: the single objective-ledger requirement REQ-TASK-2EB2A465AF had no proof; the failure message printed the exact JSON row to add",
+      "friction": "Again required hand-editing .agentic/evidence.json (a 'requirements' array with a verifiable command); no `awbp evidence add` helper exists, you just copy-paste JSON into a file by hand"
+    },
+    {
+      "doc_step": "START-HERE step 6: pre-submit gate (2nd run)",
+      "command": "bash .agentic/run-pre-submit.sh",
+      "exit": 0,
+      "what_happened": "PASS, completion_allowed: true, requirement_proof.by_evidence_row lists the requirement as proven",
+      "friction": "CONFUSING: in the very same PASS output, coverage_manifest.rendered still reads 'NOT MECHANICALLY COVERED' and 'EARNED GREEN on: (nothing: no dimension is backed by an admitted check)', because that text only counts admitted checks, not evidence-row proofs. On first read this looks like a contradiction of the PASS verdict; you have to know to trust requirement_proof over coverage_manifest.rendered for this case."
+    },
+    {
+      "doc_step": "START-HERE step 7: finish",
+      "command": "python3 -B <eg>/awbp/awbp.py task --finish",
+      "exit": 0,
+      "what_happened": "Task marked finished; printed 'Last probe EARNED' and 'Last gate PASS'",
+      "friction": "none"
+    },
+    {
+      "doc_step": "README 'Use it from Claude Code or Codex (MCP)'",
+      "command": "hand-rolled stdio JSON-RPC client -> initialize, notifications/initialized, tools/call eg_status, tools/call eg_check_plan",
+      "exit": 0,
+      "what_happened": "initialize returned protocol 2025-06-18 + instructions; eg_status returned cli path, roots limited to myapp, and reported check.passes=false with 3 'broken' problems, all because cards reference workstreams/current.json; eg_check_plan returned a card menu (no judgement, as documented)",
+      "friction": "No real MCP client (e.g. Claude Code) was available in this sandbox, so this required writing a small custom stdio driver to exercise 'initialize'/'tools/call' per MCP-PROTOCOL-NOTES.md; the README's one-line 'claude mcp add' assumes a host that isn't present here. Separately, eg_status/knowledge-check reporting itself as 'broken' (3 problems) is a direct side effect of the mandated clone setup excluding workstreams/ and Research/ - a stranger who does a normal `git clone` (keeping those folders) would not see this."
+    },
+    {
+      "doc_step": "task instruction: run the clone's own test runner",
+      "command": "python3 -B awbp/tests/run_all.py",
+      "exit": 1,
+      "what_happened": "TOTAL 96 rows: 76 PASS, 3 FAIL, 1 CRASH, 16 SKIP; suite checks 3677 passed, 11 failed; RESULT: FAILED. 16 skips are the documented PowerShell/pytest-dependent ones. 2 of the 3 fails (test_org_mcp_posix.py, test_mcp_capabilities.py) are PowerShell-related, matching README's claim that WSL-without-PowerShell has failures. The 3rd FAIL (awbp knowledge check, 3 problems) and the 1 CRASH (test_org_routing_roots.py, FileNotFoundError for Research/knowledge-base/findings-index.json) come directly from excluding workstreams/ and Research/ per the mandated clone setup.",
+      "friction": "README states 'under Python 3.12.3 in WSL Ubuntu... 63 suites pass, 8 skip, 2 fail' but this run shows different totals (96 rows, 76/3/1/16) - not an apples-to-apples comparison since our clone deliberately strips workstreams/ and Research/, but the doc gives no guidance on what a stripped clone should expect, so the mismatch reads as 'something's wrong' until you trace it back to the excluded folders"
+    }
+  ],
+  "friction": [
+    {
+      "severity": "confusing",
+      "where": "awbp task (state-lives-in question) / START-HERE step 2",
+      "what": "The user-visible-state question and its --state-lives-in flag are only surfaced in tool stdout, not in README's short usage snippet, and once the task is already started there is no documented command to answer it - only 'the file --state-lives-in writes at task start'",
+      "suggestion": "Either mention the state question in README's quick command list, or document an explicit way (a flag or command) to answer it after task start, not just by convention of hand-writing the JSON"
+    },
+    {
+      "severity": "confusing",
+      "where": "awbp check RED (symbol-sweep) and the pre-submit gate's requirement-proof FAIL",
+      "what": "Both failures require hand-editing .agentic/evidence.json JSON by copying a shape from the error text; there is no CLI to append a consumer_inspections row or a requirements row safely",
+      "suggestion": "A small `awbp evidence add-inspection` / `awbp evidence add-requirement` command would remove the risk of hand-authored JSON silently not matching the expected schema"
+    },
+    {
+      "severity": "confusing",
+      "where": "pre-submit gate PASS output, coverage_manifest.rendered field",
+      "what": "On a genuine PASS with completion_allowed:true, the same JSON's coverage_manifest.rendered text says 'NOT MECHANICALLY COVERED' and 'EARNED GREEN on: (nothing...)', which reads as a contradiction of the verdict at the top",
+      "suggestion": "Either drop the alarming 'EARNED GREEN on: (nothing)' phrasing when requirement_proof already shows the requirement verified by an evidence row, or add one sentence explaining the two are answering different questions (admitted-check coverage vs. proof-of-requirement)"
+    },
+    {
+      "severity": "confusing",
+      "where": "eg_status / awbp knowledge check / run_all.py, given the mandated 'clone without workstreams and Research' setup",
+      "what": "A clone that omits workstreams/ and Research/ (as this exercise's own setup required) makes the tool report itself as 'broken' (3 knowledge-check problems) and crashes one internal test suite (test_org_routing_roots.py) looking for Research/knowledge-base/findings-index.json",
+      "suggestion": "Not strictly a docs bug for the 'use on your own repository' workflow since a real `git clone` keeps these folders, but README/CONTRIBUTING could note that a stripped-down checkout will show these specific self-check failures so they aren't mistaken for a broken install"
+    },
+    {
+      "severity": "minor",
+      "where": "git init on the freshly copied clone",
+      "what": "git add -A printed a CRLF-will-be-replaced-by-LF warning for nearly every file",
+      "suggestion": "Ship a .gitattributes or note in CONTRIBUTING that the repo is CRLF-authored, so a first `git add -A` on Linux doesn't look alarming"
+    },
+    {
+      "severity": "minor",
+      "where": "README MCP section",
+      "what": "The one-line registration command assumes a host CLI (claude mcp add) is present; there's no documented way to exercise the server's stdio protocol directly for testing/verification outside a host",
+      "suggestion": "A short 'send this JSON-RPC over stdin to test without a host' snippet would help verification"
+    }
+  ],
+  "run_all_summary": "python3 -B awbp/tests/run_all.py on WSL Ubuntu, no PowerShell, no pytest: TOTAL 96 rows: 76 PASS, 3 FAIL, 1 CRASH, 16 SKIP; suite checks 3677 passed, 11 failed; RESULT: FAILED. 16 skips match README's own PowerShell/pytest caveat. Of the 3 fails, 2 (test_org_mcp_posix.py, test_mcp_capabilities.py) are PowerShell-absence related as README predicts; the 3rd (awbp knowledge check, 3 'broken' problems) and the 1 crash (test_org_routing_roots.py, FileNotFoundError on Research/knowledge-base/findings-index.json) are caused by this exercise's mandated exclusion of workstreams/ and Research/ from the clone, not by anything in the harness workflow itself.",
+  "time_estimate_minutes": 55
+}

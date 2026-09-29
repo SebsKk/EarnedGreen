@@ -1,0 +1,79 @@
+{
+  "id": "tool-claims-ledger",
+  "type": "tool",
+  "title": "Check which Earned Green rules have research backing",
+  "summary": "claims_ledger validates Earned Green's claims-to-rules traceability map: unknown claims, missing artifacts, expired rechecks and rules with no supporting claim.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Research infrastructure; CAPABILITIES.md lists it under infrastructure, reached through the MCP tool eg_claims_ledger on request and listed only inside this checkout; nothing runs it automatically. The default map is Research/claims/claims-rules-map.json in the Earned Green checkout, found from the script's own location. Not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "auditing which Earned Green rules are backed by research claims",
+  "concerns": [
+    "research-governance"
+  ],
+  "phases": [
+    "research"
+  ],
+  "do": [
+    "python <earned-green>/awbp/claims_ledger.py [--as-of YYYY-MM-DD]; reads only unless --output F is given; exit 1 on a structural problem, 0 otherwise (expired rechecks are warnings). Over MCP: eg_claims_ledger."
+  ],
+  "check": [],
+  "limits": [
+    "Traceability bookkeeping; it does not check that a claim is true.",
+    "An MCP server started outside the Earned Green checkout does not list eg_claims_ledger (AWBP_MCP_ALL_TOOLS=1 lists it), though it stays callable by name."
+  ],
+  "claims": [
+    {
+      "text": "CAPABILITIES.md files it as research infrastructure, reached through eg_claims_ledger on request.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "E. Infrastructure, not a correctness mechanism",
+        "quote": "| `claims_ledger` | `eg_claims_ledger`, on request (listed only inside this checkout) | research traceability |"
+      },
+      "section_hash": "878135a704e5f101"
+    },
+    {
+      "text": "The default map is the Research copy.",
+      "source": {
+        "path": "awbp/claims_ledger.py",
+        "locator": "DEFAULT_MAP",
+        "quote": "DEFAULT_MAP = \"Research/claims/claims-rules-map.json\""
+      },
+      "section_hash": "7161db6a06b72fa7"
+    },
+    {
+      "text": "It exits 1 unless the verdict is PASS.",
+      "source": {
+        "path": "awbp/claims_ledger.py",
+        "locator": "main",
+        "quote": "raise SystemExit(0 if result[\"verdict\"] == \"PASS\" else 1)"
+      },
+      "section_hash": "fb6b848be1c6635b"
+    },
+    {
+      "text": "Outside the checkout the server lists 25 tools and keeps the checkout-only ones callable by name.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "E. Infrastructure, not a correctness mechanism",
+        "quote": "started outside this checkout it lists 25 and keeps the 9 that read this checkout callable by name (`AWBP_MCP_ALL_TOOLS=1` lists all 34)"
+      },
+      "section_hash": "878135a704e5f101"
+    }
+  ],
+  "related": [
+    "rule-research-promotion"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-claims-ledger"
+  ],
+  "tool": {
+    "cli": "python <earned-green>/awbp/claims_ledger.py [--map F] [--as-of D]",
+    "mcp_tool": "eg_claims_ledger",
+    "read_only": true,
+    "platform": "any"
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "id": "finding-house-style-instruction-sufficient",
+  "type": "finding",
+  "title": "A plain house-style instruction was enough for style on one task",
+  "summary": "On one client-document task (3 arms, 1 trial each), a plain house-style instruction took style violations from 52 in the difficulty canary to 0 in every arm, with or without a loop; surface conventions may need only an instruction, while correctness did not respond to prose.",
+  "status": "current",
+  "evidence": {
+    "strength": "inconclusive",
+    "detail": "BENCHMARKS.md client-facing document campaign, one task, one trial per arm: 'Telling the model was sufficient for this surface convention', which BENCHMARKS.md separates from correctness, where prose instruction measured inert (release 0.6.0 notes, for correctness of new behaviour). One trial per arm, so inconclusive."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "you want an agent to follow surface conventions such as wording bans or formatting",
+  "concerns": [
+    "process-overhead",
+    "user-facing-quality"
+  ],
+  "phases": [
+    "plan",
+    "implement"
+  ],
+  "do": [
+    "For surface conventions, try a plain instruction and count violations before building a loop around them.",
+    "Keep counting violations with a script so a regression is visible."
+  ],
+  "check": [
+    {
+      "text": "Style violations are counted by a script before and after the instruction is added.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One task, one trial per arm; the canary is a single run.",
+    "The sufficiency reading rests on one document task: a later design task in BENCHMARKS.md recorded 14 to 84 style violations per arm, and whether those arms had a plain house-style instruction is not stated."
+  ],
+  "claims": [
+    {
+      "text": "Style result.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "down from 52 in the canary. Telling the model was sufficient for this surface"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "BENCHMARKS.md scopes it: surface conventions are a different axis from correctness.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "convention. That is a different axis from correctness, where prose instruction"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "Contrast: prose is inert for correctness.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "prose instruction measured inert"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Later design task: the frontier solo arm had 14 style violations.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "| frontier solo | **18.7** | 4.3 (2.3) | **14** | 1.0x |"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "Later design task: the cheap solo arm had 84 style violations.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "| cheap solo | 9.3 | **0.0 (0.0)** | 84 | 1.0x |"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    }
+  ],
+  "related": [
+    "deadend-prose-instruction-inert",
+    "finding-host-conventions-extracted"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "finding-house-style-instruction-sufficient-family6"
+  ],
+  "tool": null
+}

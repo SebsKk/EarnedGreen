@@ -1,0 +1,132 @@
+{
+  "id": "tool-coverage-manifest",
+  "type": "tool",
+  "title": "Open every report with what the checks did not cover",
+  "summary": "coverage_manifest turns your requirements and checks into a report whose first line names every requirement no certifying check covers, then the share of checks from sources the agent could not have invented (rank 3 or above; spec-derived excluded), and only then what is green.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "In the pre-submit gate since release 0.6.0, where the report itself only informs. Release 0.6.3 set the provenance ranks and the independence floor above spec, and made the report open with the gap after an idea-tracker build where a correctly rejected predicate left its dimension in the unverified column, nobody read it because the summary opened with green, and the owner found that defect by eye. Since a 2026-09-28 owner decision the gate takes the manifest's verified list as proof of each requirement and fails on a requirement nothing proves. CAPABILITIES.md: a reporting change with no correctness claim; no A/B test."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "writing a completion report, status update or test summary for work with several requirements",
+  "concerns": [
+    "honest-reporting",
+    "false-completion"
+  ],
+  "phases": [
+    "report",
+    "verify"
+  ],
+  "do": [
+    "List each requirement as {id, statement}: the statement is what the report prints, and bare ids tell the reader something is uncovered but not what. List each check as {id, covers: [requirement ids], provenance}.",
+    "Provenance: diff-derived, data, repo-tests (rank 4); host, relation, acceptance, finding (3); spec (2); authored, council (1); reviewed-unverified (0). Only rank 3 and above counts as independent, and reviewed-unverified never moves a requirement into the verified column.",
+    "Run python <earned-green>/awbp/coverage_manifest.py --dimensions dims.json --checks checks.json (files hold {dimensions:[...]} and {checks:[...]}; --output F also writes the manifest); exit 1 flags a check claiming an undeclared requirement, and a duplicate requirement id, an id-less check or an unknown provenance stops it with an error (duplicate check ids are not detected). MCP: eg_coverage_manifest.",
+    "Put the NOT MECHANICALLY COVERED block first in the report, by name, before any green result."
+  ],
+  "check": [
+    {
+      "text": "The report's first section names each uncovered requirement in plain words.",
+      "kind": "judgement"
+    },
+    {
+      "text": "Every requirement is backed by a named certifying check or listed as uncovered.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "A reporting change: it cannot make work more correct, only stop green from claiming what nothing checked.",
+    "It trusts the covers and provenance you declare; a mislabelled provenance or an over-broad covers list inflates coverage and independence.",
+    "In the pre-submit gate the manifest is built from the frozen suite, and a check covers a requirement only through covers or requirement_ref (the repo's own public-tests check names none). A requirement it leaves unverified fails the gate unless evidence.json proves it (verified with a command the gate re-runs, or not_applicable with a reason)."
+  ],
+  "claims": [
+    {
+      "text": "The report opens with the gap.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "THE REPORT OPENS WITH THE GAP (coverage_manifest.render): first line is 'NOT MECHANICALLY COVERED"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "Why: the unverified column was not read.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "the machinery worked perfectly and nobody read it, because the summary opened with green; the owner found that exact defect by eye minutes later."
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "The ranks.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "host/relation/acceptance/finding=3, spec=2, authored/council=1, model-review=0"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "The independence floor sits above spec.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "How to read this",
+        "quote": "The independence floor sits at 3, deliberately **above** `spec`."
+      },
+      "section_hash": "8e85a9645eaff4b0"
+    },
+    {
+      "text": "A model's review is never verification.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "a model's review never moves a dimension into the verified column"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "The manifest only reports; the gate blocks through the requirement-proof rule.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_coverage",
+        "quote": "itself only reports (a bookkeeping defect is its one failure); what blocks"
+      },
+      "section_hash": "1a8563416ad41879"
+    },
+    {
+      "text": "The gate fails while a requirement has no proof.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "gate fails while any of them has no proof, and the failure prints the exact JSON to add."
+      },
+      "section_hash": "1134de6784a7b99c"
+    }
+  ],
+  "related": [
+    "tool-pre-submit-gate",
+    "rule-verify-final-state",
+    "deadend-model-review-not-certifying",
+    "lesson-lead-the-report-with-the-gap"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-mcp-coverage-manifest",
+    "tool-coverage-manifest-cli",
+    "mechanism-report-opens-with-gap",
+    "mechanism-coverage-manifest-names-unverified",
+    "mechanism-provenance-rank-independence-floor",
+    "mechanism-model-review-non-certifying",
+    "lesson-bare-ids-withhold-what-is-uncovered",
+    "definition-provenance-rank-authored",
+    "definition-provenance-rank-diff-derived"
+  ],
+  "tool": {
+    "cli": "python <earned-green>/awbp/coverage_manifest.py --dimensions F --checks F",
+    "mcp_tool": "eg_coverage_manifest",
+    "read_only": true,
+    "platform": "any"
+  }
+}

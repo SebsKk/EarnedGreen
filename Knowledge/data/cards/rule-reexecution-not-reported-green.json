@@ -1,0 +1,73 @@
+{
+  "id": "rule-reexecution-not-reported-green",
+  "type": "rule",
+  "title": "Only a re-execution of the checks counts, not a reported green",
+  "summary": "When accepting work, re-run the checks at acceptance time; a green result that the worker, human or agent, reports or writes down is not evidence, only the re-execution is.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core runtime rule 6 and the verification-loop module of the stable Core (release 0.6.8); Setup/adaptive-modes.md, a guide written for release 0.4.0, says the same of the completion gate."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "accepting, merging or reporting on work whose checks someone else, or an earlier step, reported as passing",
+  "concerns": [
+    "self-grading",
+    "false-completion"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Re-run the check suite at acceptance time instead of trusting a pasted log or a status line.",
+    "Judge the requirements against the re-run result, not the reported one."
+  ],
+  "check": [
+    {
+      "text": "The acceptance verdict comes from a run executed at acceptance time.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Earned Green's completion gate does this re-run automatically; elsewhere whoever accepts the work must re-run the checks."
+  ],
+  "claims": [
+    {
+      "text": "Core rule 6: a reported green is not evidence.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "A claim or green status is not evidence by itself."
+      },
+      "section_hash": "da41d2e66492f9ad"
+    },
+    {
+      "text": "Only the re-execution is evidence.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "The gate re-runs this entire suite itself at completion. A green loop report you wrote is not evidence; only the re-execution is."
+      },
+      "section_hash": "fcffe8310114977a"
+    },
+    {
+      "text": "Same rule in the adaptive-modes guide.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "The verification loop",
+        "quote": "The completion gate re-runs the whole suite itself, so a green report the agent wrote proves nothing"
+      },
+      "section_hash": "3a5c048dfd24b895"
+    }
+  ],
+  "related": [
+    "rule-verify-final-state",
+    "rule-findings-close-by-proof-not-prose"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-gate-reexecution-is-evidence",
+    "guidance-only-re-execution-counts"
+  ],
+  "tool": null
+}

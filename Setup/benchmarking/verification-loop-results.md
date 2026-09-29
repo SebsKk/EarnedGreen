@@ -1,5 +1,13 @@
 # Verification loop — measurement report
 
+> **Note (2026-09-28).** This is a dated report and is not rewritten. Since it was written,
+> end-to-end checks have been built: the `e2e` check kind in `awbp/harness_checks.py`
+> (`_check_e2e`) starts the app, waits for its `ready_url`, runs the command that drives it and
+> always tears it down. It is not tied to a browser toolchain. See
+> [../adaptive-modes.md](../adaptive-modes.md). Items 2 and 3 of "What is true now" are the
+> 2026-07-16 reading; the status block below records that release 0.6.0 retracted their
+> correctness-lift framing.
+
 *Everything in this document was paid for. Twenty-eight provider calls across nine campaigns, 2026-07-14 to 2026-07-16, on `gpt-5.6-sol` at medium effort. It records what we asked, what we got, and what we threw away.*
 
 > **Status (2026-07-19, aligned with Stable 0.6.0).** The results below stand as measured, but their
@@ -11,7 +19,8 @@
 > wide underspecified reworks have no valid single-reference mechanical oracle. Two scope caveats on
 > the 100/100/100 itself: the medi-ny fixture leaked the fix's *shape* (arm-symmetric — the delta is
 > unbiased, absolute scores inflated; repaired in fixture v2), and the result was tuned and measured
-> on one task family.
+> on one task family. The prompt-scaffolding null below is about correctness: prose instruction is
+> inert for correctness and sufficient for surface conventions such as house style.
 >
 > **External evidence (candidate 2026-07-16-163434, verified sources):** our prompt-text scaffolding
 > null replicates independently — [Compact Constraint Encoding](https://arxiv.org/abs/2604.07192)

@@ -112,10 +112,9 @@ $report = [ordered]@{
     wsl_context_notes = $notes
 }
 if (-not $OutputPath) {
-    $reportsDir = Join-Path $rootPath 'Evals/reports'
-    if (Test-Path -LiteralPath $reportsDir) {
-        $OutputPath = Join-Path $reportsDir ("{0}-platform-portability.json" -f (Get-Date -Format 'yyyy-MM-dd-HHmmss'))
-    }
+    # The temp folder, never the scanned tree; pass -OutputPath to keep the report as evidence.
+    . (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'tools/_python.ps1')
+    $OutputPath = Get-EGReportPath 'platform-portability'
 }
 if ($OutputPath) { $report | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 -LiteralPath $OutputPath }
 $report | ConvertTo-Json -Depth 8

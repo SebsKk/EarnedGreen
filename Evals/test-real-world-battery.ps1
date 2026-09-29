@@ -2,6 +2,7 @@
 param([string]$Root)
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools/_python.ps1'); $psExe = Get-EGPowerShell   # the running PowerShell, not the literal 'powershell' (absent on macOS/Linux)
 if (-not $Root) { $Root = Split-Path -Parent $PSScriptRoot }
 $rootPath = (Resolve-Path -LiteralPath $Root).Path
 $temp = Join-Path ([IO.Path]::GetTempPath()) ('battery-lifecycle-' + [guid]::NewGuid().ToString('N'))
@@ -25,18 +26,17 @@ try {
         note = 'Synthetic local lifecycle input; never used for provider execution.'
     } | ConvertTo-Json -Depth 6 | Set-Content -Encoding UTF8 -LiteralPath $settingsPath
 
-    # Fixture admission setup: creation and stage approval both require a fresh
-    # outcome-harness validity record per battery fixture. Produce any missing
-    # record the honest way by running the harness for that fixture.
+    # Fixture admission setup: creation and stage approval both require a fresh outcome-harness validity record
+    # per battery fixture. Both run over a scratch mirror of the fixtures (Evals/_admission-mirror.ps1) that gets
+    # a copy of each fresh record the checkout holds, and any missing or stale one (every fresh clone) produced the
+    # honest way, by running the harness for that fixture, into the mirror: this self-test writes no record into
+    # the checkout. The pinned harness hashes are still compared with the checkout's own files below.
     . (Join-Path $rootPath 'Evals/tools/fixture-admission.ps1')
+    . (Join-Path $rootPath 'Evals/_admission-mirror.ps1')
     $batteryProtocol = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $rootPath 'Evals/baselines/real-world-battery-protocol.json') | ConvertFrom-Json
-    foreach ($fixtureId in @($batteryProtocol.fixtures.id)) {
-        if (-not (Get-FreshFixtureValidityRecord -RootPath $rootPath -FixtureId $fixtureId)) {
-            & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Evals/validate-outcome-harness.ps1') -Fixture $fixtureId | Out-Null
-        }
-    }
+    $mirror = (New-EGAdmissionMirror -RootPath $rootPath -Destination (Join-Path $temp 'admission-mirror') -FixtureIds @($batteryProtocol.fixtures.id) -ExtraFiles @([string]$batteryProtocol.local_evidence.report)).root
 
-    $raw = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Evals/tools/new-real-world-battery-screen.ps1') -Root $rootPath -ProviderSettings $settingsPath -OutputRoot $temp | Out-String
+    $raw = & $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Evals/tools/new-real-world-battery-screen.ps1') -Root $mirror -ProviderSettings $settingsPath -OutputRoot $temp | Out-String
     $created = $raw | ConvertFrom-Json
     $campaignPath = Join-Path $created.path 'campaign.json'
     $campaign = Get-Content -Raw -Encoding UTF8 -LiteralPath $campaignPath | ConvertFrom-Json
@@ -51,13 +51,13 @@ try {
 
     $oldPreference = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Evals/tools/approve-benchmark-stage.ps1') -Root $rootPath -Campaign $created.path -Stage battery-diversity -ApprovedBy lifecycle-negative-control 2>&1 | Out-Null
+    & $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Evals/tools/approve-benchmark-stage.ps1') -Root $mirror -Campaign $created.path -Stage battery-diversity -ApprovedBy lifecycle-negative-control 2>&1 | Out-Null
     $earlyExit = $LASTEXITCODE
     $ErrorActionPreference = $oldPreference
     $afterRejected = Get-Content -Raw -Encoding UTF8 -LiteralPath $campaignPath | ConvertFrom-Json
     Check 'later-stage-fails-closed' ($earlyExit -ne 0 -and @($afterRejected.stages | Where-Object approved_at).Count -eq 0 -and @($afterRejected.runs | Where-Object run_id).Count -eq 0) 'diversity approval rejected before sentinel and no provider state created'
 
-    $approvedRaw = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Evals/tools/approve-benchmark-stage.ps1') -Root $rootPath -Campaign $created.path -Stage battery-sentinel -ApprovedBy lifecycle-positive-control | Out-String
+    $approvedRaw = & $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Evals/tools/approve-benchmark-stage.ps1') -Root $mirror -Campaign $created.path -Stage battery-sentinel -ApprovedBy lifecycle-positive-control | Out-String
     $approvedExit = $LASTEXITCODE
     $approved = if ($approvedExit -eq 0) { $approvedRaw | ConvertFrom-Json } else { $null }
     $afterApproved = Get-Content -Raw -Encoding UTF8 -LiteralPath $campaignPath | ConvertFrom-Json

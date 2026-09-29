@@ -1,0 +1,104 @@
+{
+  "id": "rule-analyze-change-impact",
+  "type": "rule",
+  "title": "Map every consumer before changing a symbol, schema or contract",
+  "summary": "When a signature, public symbol, schema, API, event, config key, database contract or serialization format changes, record its definitions, call sites, consumers, generated artifacts, tests and compatibility obligations, and inspect every referencing file.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core runtime rule 5, the change-impact policy and the symbol-sweep check kind of the stable Core (release 0.6.8)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "changing anything that other code, jobs, clients or data depend on",
+  "concerns": [
+    "change-impact",
+    "regression-risk"
+  ],
+  "phases": [
+    "plan",
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Before editing, list definitions and declarations, direct and indirect call sites, implementers and consumers, imports, exports and generated artifacts.",
+    "List the tests and contract fixtures, compatibility, migration and rollback obligations, and the documentation and observability the change affects.",
+    "Search the repository for each touched public symbol and read every referencing file, or exclude it with recorded evidence.",
+    "Record an inspection only after actually reading the file, with a note of what was verified there; an empty note is not an inspection."
+  ],
+  "check": [
+    {
+      "text": "Every file referencing a changed public symbol was changed, inspected with a non-empty note, or excluded with evidence.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Completion is blocked while a touched public symbol has call sites in files never inspected."
+  ],
+  "claims": [
+    {
+      "text": "Core rule 5.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Stable Runtime Core",
+        "quote": "When changing a symbol, schema, contract or API, identify its definitions, call sites, consumers and compatibility obligations."
+      },
+      "section_hash": "da41d2e66492f9ad"
+    },
+    {
+      "text": "When the policy applies.",
+      "source": {
+        "path": "Core/policies/change-impact.md",
+        "locator": "Change Impact Assurance",
+        "quote": "Apply when a function signature, public symbol, data schema, API, event, configuration key, database contract or serialization format changes."
+      },
+      "section_hash": "d703b668c6cc24a0"
+    },
+    {
+      "text": "What to record.",
+      "source": {
+        "path": "Core/policies/change-impact.md",
+        "locator": "Change Impact Assurance",
+        "quote": "compatibility, migration and rollback obligations,"
+      },
+      "section_hash": "d703b668c6cc24a0"
+    },
+    {
+      "text": "Uninspected call sites block completion.",
+      "source": {
+        "path": "Core/policies/change-impact.md",
+        "locator": "Change Impact Assurance",
+        "quote": "If a touched public symbol has call sites in files never inspected, completion is blocked until they are reviewed or explicitly excluded with evidence."
+      },
+      "section_hash": "d703b668c6cc24a0"
+    },
+    {
+      "text": "Inspections count only after reading.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "after you actually read it. An empty note does not count."
+      },
+      "section_hash": "fcffe8310114977a"
+    }
+  ],
+  "related": [
+    "rule-validate-integrated-path",
+    "finding-regression-guards-envelope"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-identify-impact-of-contract-change",
+    "rule-change-impact-record-definitions",
+    "rule-change-impact-record-call-sites",
+    "rule-change-impact-record-consumers",
+    "rule-change-impact-record-imports-generated",
+    "rule-change-impact-record-tests-fixtures",
+    "rule-change-impact-record-compat-obligations",
+    "rule-change-impact-record-docs-observability",
+    "rule-uninspected-call-sites-block-completion",
+    "rule-consumer-inspection-after-reading-nonempty",
+    "definition-symbol-sweep-check"
+  ],
+  "tool": null
+}

@@ -19,8 +19,15 @@ that is written down with its reason can later be correlated with the outcome;
 a choice made silently cannot. This module does not make the choice better. It
 makes it checkable.
 
-    python execution_strategy.py --list
-    python execution_strategy.py --declare reviewed --reason "..." --out .agentic/
+WHY AN UNDECLARED STRATEGY STAYS UNDECLARED (owner decision #42, 2026-09-28).
+`propose()` is a heuristic whose rules are unmeasured, and in Earned Green's own
+execution-strategy benchmark the arm it proposed won nothing. So `awbp task`
+SHOWS the proposal and applies nothing: with no --strategy the record says
+"undeclared" (see `undeclared()`), resolves no model roles, and no reader may
+take it for solo or for the proposal. The agent declares its own choice.
+
+    python -B <earned-green>/awbp/execution_strategy.py --list
+    python -B <earned-green>/awbp/execution_strategy.py --declare reviewed --reason "..." --out .agentic/
 """
 from __future__ import annotations
 
@@ -28,7 +35,12 @@ import argparse
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
+
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True   # run as a script, it writes no __pycache__ into the checkout
+from eg_paths import risk_vocabularies  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
@@ -93,8 +105,8 @@ STRATEGIES = {
                     "~4.4x when centralised, at roughly 7x the tokens. Choose it for "
                     "blast radius, not for quality.",
     },
-    # The owner's original dg-d design, never yet run: EVERYTHING AT ONCE on a
-    # cheap base. The environment must be able to stack supporter and verifier
+    # The owner's original dg-d design, run once (family J, 3 trials; see
+    # `measured`): EVERYTHING AT ONCE on a cheap base. The environment must be able to stack supporter and verifier
     # simultaneously — they are orthogonal roles, not rungs of a ladder. `full`
     # differs from `council` in exactly one place (the executor tier), so in a
     # benchmark full-vs-reviewed isolates the support stack's contribution and
@@ -122,30 +134,37 @@ STRATEGIES = {
                     "invented). Expensive insurance with a real but partial payout.",
     },
 }
+# The strategy names in rank order, for argparse choices and messages
+# ("solo", "reviewed", "council", "full").
+STRATEGY_NAMES = tuple(sorted(STRATEGIES, key=lambda name: STRATEGIES[name]["rank"]))
 
 REQUIRED_REASON_WORDS = 8
 
 
 # ── proposing a strategy from the task and the repository ─────────────────────
 #
-# The owner's requirement, and the right one: the environment decides, the human
-# does not type it. What follows is a PROPOSAL with its reasoning shown, not a
-# verdict, and it says so in its own output — because the evidence behind it is
-# one task and one trial per arm, which is not enough to justify a silent policy.
+# The environment reads the task and PROPOSES; it never decides. What follows is
+# a proposal with its reasoning shown, not a verdict, and it says so in its own
+# output. It used to be applied whenever no --strategy was given; the one family
+# benchmarked found the arm it picked won nothing, so since owner decision #42
+# `awbp task` shows it with its caveat and records the strategy as undeclared
+# until the agent declares one.
 #
 # The signals are read from the task text and from what oracle_plan already found
 # out about the repository. Nothing here asks a model anything.
 
+# The consequence and mechanical word lists live in awbp/risk-signals.json
+# ("strategy.consequence", "strategy.mechanical"), beside the routers' lists; they
+# differ from those on purpose, and a missing or malformed file stops the import.
+#
 # MATCHED AS WHOLE WORDS, NEVER SUBSTRINGS. The first version of this list used
 # `in text` and read "product pack" as production work, because "prod" is inside
 # "product". That is the third time in one day that substring matching produced a
 # confident wrong answer in this repository, after `latest-brief.ts` and
 # `spec_synthesis.py` were read as test files.
-_CONSEQUENCE = ("production", "prod", "customer", "customers", "client", "clients",
-                "public", "publish", "deploy", "deployment", "migration", "migrate",
-                "billing", "payment", "payments", "invoice", "credential",
-                "credentials", "secret", "secrets", "auth", "security", "delete",
-                "drop", "irreversible", "send", "email")
+RISK_VOCABULARIES = ("strategy.consequence", "strategy.mechanical")
+_LISTS = risk_vocabularies(*RISK_VOCABULARIES)
+_CONSEQUENCE = tuple(_LISTS["strategy.consequence"])
 
 # Words that mark work with taste in it: many valid answers, no mechanical oracle
 # for which one is good. This is where an independent second opinion has the most
@@ -155,8 +174,7 @@ _JUDGEMENT = ("design", "brand", "copy", "wording", "tone", "layout", "typograph
               "readme", "naming", "architecture", "trade-off", "tradeoff", "strategy")
 
 # Words that mark narrow mechanical work, where the checks do the catching.
-_MECHANICAL = ("rename", "typo", "bump", "lint", "format", "refactor", "extract",
-               "inline", "test", "fix", "patch", "add a field", "add a column")
+_MECHANICAL = tuple(_LISTS["strategy.mechanical"])
 
 
 def propose(task: str, oracle_verdict: str = "", risk: str = "medium",
@@ -238,15 +256,19 @@ def propose(task: str, oracle_verdict: str = "", risk: str = "medium",
         signals.append("the signals do not agree; review is the cheaper mistake")
 
     # Consequence is a floor, never a ceiling.
-    if (consequence or risk in ("high", "critical")) and strategy == "solo":
+    floor_applies = bool(consequence or risk in ("high", "critical"))
+    if floor_applies and strategy == "solo":
         strategy = "reviewed"
         signals.append("raised to `reviewed`: consequence sets a floor regardless "
                        "of the other signals")
+    floor_because = consequence[:3] + ([f"risk {risk}"] if risk in ("high", "critical") else [])
 
-    # Council is never proposed automatically. It has NEVER been run, and the only
-    # external evidence on panels is 17.2x error amplification at roughly 7x the
-    # tokens. Proposing an unmeasured, expensive mechanism by default is exactly
-    # the pattern that produced this programme's three nulls.
+    # Council and full are never proposed automatically. `council` (a strong
+    # executor) has never been run; `full` ran once, in the execution-strategy
+    # benchmark, and did not beat frontier solo. The external evidence on panels is
+    # 17.2x error amplification at roughly 7x the tokens. Proposing an unmeasured or
+    # barely measured, expensive mechanism by default is exactly the pattern that
+    # produced this programme's three nulls.
     return {
         "schema_version": 1,
         "proposed": strategy,
@@ -258,13 +280,82 @@ def propose(task: str, oracle_verdict: str = "", risk: str = "medium",
                   "won ZERO of the measured axes. The proposal stays low-confidence "
                   "for a measured reason now. Override it freely; the record exists "
                   "so choices keep getting correlated with outcomes."),
-        "council_note": ("`council` and `full` are never proposed automatically: the "
-                         "support stack has never been run (dg-d was designed and never "
-                         "executed), and the external evidence on panels is 17.2x error "
-                         "amplification at ~7x the tokens. Ask explicitly with "
-                         "--strategy council or --strategy full."),
+        "council_note": ("`council` and `full` are never proposed automatically. `council` "
+                         "(a strong executor under a reviewer and a council) has never been "
+                         "run; `full` (a cheap executor under both) ran once, in the "
+                         "execution-strategy benchmark (family J, 3 trials), where it beat "
+                         "`reviewed` but not frontier solo, at 3.5x solo cost. The external "
+                         "evidence on panels is 17.2x error amplification at ~7x the tokens. "
+                         "Ask explicitly with --strategy council or --strategy full."),
+        # Shown wherever the proposal is shown (owner decision #42): it is advice,
+        # never applied, and this is why.
+        "caveat": CAVEAT,
+        # The one rule the proposal keeps whatever the other signals say. Kept
+        # visible, and stated even where it does not apply, so a reader can see
+        # that it was checked.
+        "floor": {"rule": FLOOR_RULE, "minimum": "reviewed", "applies": floor_applies,
+                  "because": floor_because},
         "reason": _reason_from(strategy, signals),
     }
+
+
+# A fact about the benchmark, true whatever this task's proposal is (it is printed
+# under "proposes solo" too).
+CAVEAT = ("a heuristic whose rules are unmeasured. On Earned Green's execution-strategy "
+          "benchmark (family J, 3 trials per arm) the proposal picked `reviewed`, which won "
+          "nothing. It is advice: nothing is applied until you declare.")
+
+FLOOR_RULE = ("irreversible or outward-facing work (or risk high/critical) is never below "
+              "reviewed")
+
+UNDECLARED = "undeclared"
+
+
+def undeclared(proposal: dict, risk: str = "medium") -> dict:
+    """The record written when no strategy was declared.
+
+    Nothing here is applied: no model roles are resolved, `strategy` is the word
+    "undeclared", and the proposal rides along as advice only. A reader that
+    wants a strategy must find it declared (`is_declared`), never infer one."""
+    return {
+        "schema_version": 1,
+        "strategy": UNDECLARED,
+        "declared": False,
+        "provenance": UNDECLARED,
+        "reason": None,
+        "risk": risk,
+        "origin": "not declared",
+        "models": {"strategy": UNDECLARED, "roles": {}, "council": [], "automation_allowed": False},
+        "proposal": proposal,
+        "note": ("No strategy was declared for this task. The proposal is a heuristic and was "
+                 "NOT applied: this task has no executor/reviewer/council decision on record, "
+                 "and must not be read as solo or as the proposal. Declare one with "
+                 f"awbp task --strategy <{'|'.join(STRATEGY_NAMES)}> --reason \"<why this task>\"."),
+    }
+
+
+def is_declared(record: dict | None) -> bool:
+    """True only for a record an agent declared: `declared` is True and the
+    strategy is a known one. Absence, "undeclared", any unknown value and a
+    record with no `declared` field are all False; none of them means solo.
+
+    The missing field matters: an awbp from before owner decision #42 wrote the
+    APPLIED PROPOSAL in exactly the shape of a declaration, only without
+    `declared` (origin "proposed by the environment"). Counting such a record as
+    declared let awbp status and awbp support treat the proposal as the agent's
+    choice, which is the back door #42 closes. See legacy_note()."""
+    return isinstance(record, dict) and record.get("declared") is True \
+        and record.get("strategy") in STRATEGIES
+
+
+def legacy_note(record: dict | None) -> str | None:
+    """A plain sentence for a strategy record written by an older awbp, else None."""
+    if not isinstance(record, dict) or "declared" in record or record.get("strategy") in (None, UNDECLARED):
+        return None
+    return (f"This record was written by an older awbp: it has no 'declared' field (strategy "
+            f"{record.get('strategy')!r}, origin {record.get('origin') or 'not recorded'!r}, provenance "
+            f"{record.get('provenance') or 'not recorded'!r}). That awbp applied its proposal in this same "
+            f"shape, so it is treated as undeclared. Declare the strategy again if it is yours.")
 
 
 def _reason_from(strategy: str, signals: list[str]) -> str:
@@ -291,7 +382,8 @@ def describe() -> str:
 
 
 def resolve(strategy: str, risk: str = "medium", provider: str = "anthropic-claude-code",
-            executor_profile: str | None = None) -> dict:
+            executor_profile: str | None = None, *, allow_automation: bool = False,
+            now: datetime | None = None) -> dict:
     """Turn a strategy's profiles into concrete model selectors.
 
     `executor_profile` overrides the preset's base tier, because the owner's
@@ -300,6 +392,17 @@ def resolve(strategy: str, risk: str = "medium", provider: str = "anthropic-clau
     "cheap everything" is `full` as shipped. Without this override the ladder
     quietly hard-wired one base per rung and "just run it on opus, no support"
     was impossible to declare at all.
+
+    ADVICE, NOT AUTOMATION (owner decision #41). This record is written into
+    .agentic/execution-strategy.json, which is part of the pack, so it follows the
+    pack: `automation_allowed` is False unless a caller passes
+    allow_automation=True, and even then an expired catalogue or an unresolved
+    profile keeps it False; `automation_blocked_by` says why, in the pack's words.
+
+    NEVER A MODEL VERSION. Each role carries the catalogue's SELECTOR: for Claude
+    the family alias (haiku, sonnet, opus, fable), which always means the newest
+    version; for OpenAI the tier selector (current-balanced, ...). No concrete
+    version is written, so a record can never name a stale one.
     """
     if strategy not in STRATEGIES:
         raise ValueError(f"unknown strategy {strategy!r}; expected one of {sorted(STRATEGIES)}")
@@ -309,22 +412,29 @@ def resolve(strategy: str, risk: str = "medium", provider: str = "anthropic-clau
     spec = dict(STRATEGIES[strategy])
     if executor_profile:
         spec["executor_profile"] = executor_profile
-    out: dict = {"strategy": strategy, "provider": provider, "roles": {}, "automation_allowed": True}
+    blocked: list[str] = [] if allow_automation else [rcp.UNMEASURED_SWITCHING]
+
+    def block(reason: str) -> None:
+        if reason not in blocked:
+            blocked.append(reason)
+
+    out: dict = {"strategy": strategy, "provider": provider, "roles": {}, "automation_allowed": False,
+                 "automation_blocked_by": blocked}
 
     def one(role: str, profile: str | None) -> None:
         if not profile:
             out["roles"][role] = None
             return
         try:
-            decision = rcp.resolve(provider, profile, risk)
+            decision = rcp.resolve(provider, profile, risk, now=now)
             out["roles"][role] = {"profile": profile, "selector": decision["selector"],
                                   "effort": decision["effort"]}
             if decision["catalog_expired"]:
-                out["automation_allowed"] = False
+                block(f"the model catalogue expired on {decision['catalog_expires_at']}; refresh it")
         except (ValueError, FileNotFoundError, KeyError) as error:
             out["roles"][role] = {"profile": profile, "selector": None,
                                   "unresolved": f"{type(error).__name__}: {error}"}
-            out["automation_allowed"] = False
+            block(f"{role.replace('_', ' ')} profile {profile!r} is unresolved: {error}")
 
     one("executor", spec["executor_profile"])
     one("reviewer", spec["reviewer_profile"])
@@ -332,6 +442,7 @@ def resolve(strategy: str, risk: str = "medium", provider: str = "anthropic-clau
     for index, profile in enumerate(spec["council_profiles"]):
         one(f"council_{index}", profile)
         out["council"].append(out["roles"].pop(f"council_{index}"))
+    out["automation_allowed"] = not blocked
     return out
 
 
@@ -351,6 +462,7 @@ def declare(strategy: str, reason: str, risk: str = "medium",
         "schema_version": 1,
         "provenance": "authored",
         "strategy": strategy,
+        "declared": True,
         "reason": reason.strip(),
         "risk": risk,
         "models": resolved,
@@ -366,11 +478,14 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
+    sys.path.insert(0, str(HERE))
+    from resolve_capability_profile import RISK_LEVELS
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--list", action="store_true")
-    parser.add_argument("--declare", choices=sorted(STRATEGIES))
+    parser.add_argument("--declare", choices=STRATEGY_NAMES)
     parser.add_argument("--reason", default="")
-    parser.add_argument("--risk", default="medium", choices=["low", "medium", "high", "critical"])
+    parser.add_argument("--risk", default="medium", choices=RISK_LEVELS)
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
 
@@ -378,7 +493,12 @@ def main() -> None:
         print(describe())
         raise SystemExit(0)
 
-    record = declare(args.declare, args.reason, args.risk)
+    try:
+        record = declare(args.declare, args.reason, args.risk)
+    except ValueError as error:
+        # A bad declaration is a usage error (exit 2, awbp's table), said in one line.
+        print(f"execution_strategy.py: {error}", file=sys.stderr)
+        raise SystemExit(2)
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)
         (args.out / "execution-strategy.json").write_text(
@@ -390,6 +510,8 @@ def main() -> None:
     if record["models"]["council"]:
         print(f"  council : {[c.get('selector') for c in record['models']['council']]}")
     print(f"  automation_allowed: {record['models']['automation_allowed']}")
+    for reason in record["models"].get("automation_blocked_by") or []:
+        print(f"    because {reason}")
 
 
 if __name__ == "__main__":

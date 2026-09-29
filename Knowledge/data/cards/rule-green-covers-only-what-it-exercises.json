@@ -1,0 +1,67 @@
+{
+  "id": "rule-green-covers-only-what-it-exercises",
+  "type": "rule",
+  "title": "A green suite proves only the requirements and paths it exercises",
+  "summary": "Passing tests cover only the requirements they actually exercise; a public suite that runs only the happy path is not completion evidence, so add focused boundary and failure-injection checks derived from the public contract.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Objective-integrity and reliability-contract modules of the stable Core (release 0.6.8)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "an existing or public test suite passes and you are about to treat that as proof",
+  "concerns": [
+    "false-completion",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "For each requirement, name the test that exercises it; treat requirements with no such test as unproven.",
+    "Where the suite covers only success paths, add checks for boundary values and injected failures, derived from the documented contract rather than from the implementation."
+  ],
+  "check": [
+    {
+      "text": "Each requirement claimed as met is linked to a check that exercises it.",
+      "kind": "judgement"
+    },
+    {
+      "text": "Where the suite covered only the happy path, boundary or failure-injection checks were added for the changed behaviour.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "Green covers only what it exercises.",
+      "source": {
+        "path": "Core/knowledge-modules/objective-integrity.md",
+        "locator": "Objective Integrity Gate",
+        "quote": "Green tests cover only the requirements they actually exercise."
+      },
+      "section_hash": "af28e04d0157c3c9"
+    },
+    {
+      "text": "Happy-path green is not completion evidence.",
+      "source": {
+        "path": "Core/knowledge-modules/reliability-contract.md",
+        "locator": "Reliability Contract",
+        "quote": "Public green is not completion evidence when it exercises only the happy path. Add focused boundary and failure-injection checks derived from the public contract."
+      },
+      "section_hash": "599d68d458249d75"
+    }
+  ],
+  "related": [
+    "rule-verify-final-state",
+    "tool-coverage-manifest"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-green-tests-cover-only-exercised",
+    "rule-happy-path-green-not-evidence",
+    "rule-add-boundary-failure-injection-checks"
+  ],
+  "tool": null
+}

@@ -1,0 +1,102 @@
+{
+  "id": "tool-instrument-hygiene",
+  "type": "tool",
+  "title": "Make every predicate prove it can fire before it grades",
+  "summary": "Before trusting a regex or rule-based checker, give each rule an example it must match and run instrument_hygiene's selftest: a rule that cannot fire on its own example is reported DEAD and evaluate refuses to grade, because a predicate that never goes red makes everything look checked.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Release 0.6.4, after a 2026-07-21 checker rule whose word boundaries had been written as literal backspace bytes matched nothing and reported PASS for its whole life. No A/B test (CAPABILITIES.md). pre_submit_gate.py runs selftest on frozen checks that carry a pattern and a must_fire_on or red_on example (a check without an example or without a pattern is skipped, and a no-examples note appears only when no frozen check carries both a pattern and an example) and fails on a dead one. Since 2026-09-27 awbp task copies instrument_hygiene.py into .agentic beside the gate (since 2026-09-28 every task pack with a gate, all but an advisory one, carries the same module list), so the task-pack gate runs this check too. Run in a task pack on 2026-09-28: a check with must_fire_on and no pattern gave the no-examples note, a pattern with a dead example failed the gate, and a pattern with a red_on example that fires reported OK."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a regex, keyword or rule-based checker is about to grade documents or outputs",
+  "concerns": [
+    "broken-instrument",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Import from <earned-green>/awbp: from instrument_hygiene import rule_from_pattern, selftest, evaluate; build each rule as rule_from_pattern(name, pattern, must_fire_on=<text it must match>, budget=<allowed hits>).",
+    "Run selftest(rules): fix any DEAD or NO-EXAMPLE rule before grading; evaluate(rules, text) returns graded false while any rule is dead.",
+    "python -B <earned-green>/awbp/instrument_hygiene.py --selftest-demo shows the behaviour (it contains a deliberately dead rule, so exit 1 is expected); over MCP eg_predicate_selftest runs selftest, and grading once every rule can fire, on rules you pass."
+  ],
+  "check": [
+    {
+      "text": "selftest reports every rule OK on its own example before any grading result is used.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Proves a rule fires on one example; it does not prove the rule fires on every case it should.",
+    "Library only apart from the demo and the MCP tool.",
+    "The pre-submit gate checks only frozen checks that carry a pattern and a must_fire_on or red_on example; a check without an example (or without a pattern) is skipped silently, and a note appears only when no frozen check carries both a pattern and an example."
+  ],
+  "claims": [
+    {
+      "text": "selftest and evaluate.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_4_delta",
+        "quote": "`selftest` requires every predicate to carry an example it MUST match, and `evaluate` refuses to grade at all while any rule is dead"
+      },
+      "section_hash": "cc98851016b67a59"
+    },
+    {
+      "text": "The dead predicate that earned it.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_4_delta",
+        "quote": "One predicate had its word boundaries written into the source as literal backspace bytes and could therefore never fire, reporting PASS for its whole life."
+      },
+      "section_hash": "cc98851016b67a59"
+    },
+    {
+      "text": "Every task pack with a gate copies instrument_hygiene.py beside it (one module list for every such pack).",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "PACK_MODULES",
+        "quote": "\"instrument_hygiene.py\","
+      },
+      "section_hash": "06835bd57876616c"
+    },
+    {
+      "text": "An advisory task stops after the routing, before the module copies, so its pack has no gate.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "prepare",
+        "quote": "function, in the order it runs; an advisory task stops after the routing."
+      },
+      "section_hash": "11db2c97dc5d7919"
+    },
+    {
+      "text": "The gate selftests only a check that carries both a pattern and an example.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_instrument_hygiene",
+        "quote": "What is selftested: only a frozen check that carries BOTH a regex `pattern`"
+      },
+      "section_hash": "9fe57758750ffa27"
+    }
+  ],
+  "related": [
+    "lesson-check-must-be-seen-red",
+    "tool-calibration-gate",
+    "tool-pre-submit-gate",
+    "tool-read-only-fingerprint",
+    "lesson-parser-silently-matches-nothing"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-instrument-hygiene",
+    "mechanism-instrument-hygiene-selftest"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/instrument_hygiene.py --selftest-demo (library: rule_from_pattern, selftest, evaluate)",
+    "mcp_tool": "eg_predicate_selftest",
+    "read_only": true,
+    "platform": "any"
+  }
+}

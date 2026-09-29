@@ -1,0 +1,78 @@
+{
+  "slice": "A6-lessons",
+  "method": "Round 2, read-only. Scope from round2-A6-lessons.json: 5 changed cards, 0 created, 1 superseded pair. awbp/knowledge.py validate_card imported with python -B on all 7 cards (5 changed + the superseded pair): 0 problems, every quote found at its locator and every section_hash current. Each locator section was then read in full (manifest release_0_6_3_delta/notes, BENCHMARKS.md 'Family 1 — the envelope measurement', 'Family 6 — client-facing document, three arms', 'How to read this', 'The meta-result', line 323 table, 'Reproducing any of this'; CAPABILITIES.md 'A. Measured positive'; Setup/benchmarking/benchmarking-handbook.md 'Failure handling', 'Secure hidden grading', 'Fixture standard', 'SWE-bench family'). Code read: awbp.py Context.project, cmd_task (lines 175-251), parser --force-mode/--state-lives-in; project_detect.init (writes .agentic/project.json) and main exit rule (usable = command and green is True or not verified); prepare_context loop_enabled/no_check_suite; calibration_gate.main (ran --good 0.9 --hollow 0.1 -> exit 0; --good 0.5 --hollow 0.45 -> exit 2; DEFAULT_BANDS good (0.70,1.00) hollow (0.00,0.40)); check_adversary._copy/_review/review; harness_checks._is_secret_file/place_secrets/remove_placed/_EXCLUDED_DIRS; necessity_probe.revert_hunk/probe (TemporaryDirectory per hunk). all_ok = no regression and no problem beyond ones marked Minor.",
+  "cards": [
+    {
+      "id": "lesson-ask-where-state-lives",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved: do[2] now states the auto-init. Verified: cmd_task 'if not context.project.exists(): ... if run_step(\"project_detect.py\", ...) != 0: return 1' runs before the state_lives_in write; Context.project is .agentic/project.json; project_detect.init writes it before main decides the exit; main exits 0 only when 'bool(test.get(\"command\")) and (run.get(\"green\") is True or not verified)'. Re-running proceeds because project.exists() is then true. Lite route, --force-mode lite|standard|critical and .env/git-ignored exclusions re-confirmed."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-change-reporting-not-behaviour",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "Resolved: limits[1] names the task ('BENCHMARKS.md's client-facing document family, three arms: brand conformance, one trial per arm'); 'measured positive on one family and one axis' is BENCHMARKS.md's own label (line 323: 'mechanical extraction of host rules | **measured positive**, one family, one axis'), and 'other cards label it inconclusive' matches finding-host-conventions-extracted (strength inconclusive). limits[2] 'that same client-document task' now resolves to limits[1]. New claim 'Arms B and C were handed rules extracted' found in the Family 6 section, which also says 'Cost is n=1 ... One task, one trial per arm'."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-fixture-leak-inflates-score",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "Resolved (round-1 regression): do[2] now reads 'if hidden material (the grader, hidden checks or reference solution) was readable by the agent, invalidate the experiment rather than caveat the score', matching 'Hidden leakage: invalidate the experiment.' (Failure handling) read with 'The benchmark repo, grader, reference solution and other arms are unreadable.' (Secure hidden grading; hidden checks are part of the fixture's hidden material per 'hidden unseen/negative/adversarial checks', Fixture standard). The medi-ny sample-builder leak (public input) correctly stays in the publish-with-caveat branch, consistent with BENCHMARKS.md 'Caveat, unrepaired and stated in full'. related now points to procedure-preregister-comparisons (current)."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "lesson-instrument-wrong-more-than-work",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": false, "practical": true, "runnable": true,
+      "problems": [
+        "Resolved: limits[0] now dates the release 0.6.3 five only by 'whose trail folder is dated 2026-07-21', which the manifest itself supports ('Full trail: ... Research/candidate-packages/2026-07-21-family4-instrument-lessons/'); evidence.detail now says 'five instrument defects in one day, three of which produced plausible numbers, without saying which three', matching release_0_6_3_delta. do[0] exit codes and bands confirmed by running calibration_gate.py (exit 0 separated, exit 2 refused; 'raise SystemExit(0 if verdict.may_grade else 2)').",
+        "Pre-existing, not a regression (missed in round 1): covers lists items whose content appears only in evidence.detail, not in summary/do/check/limits as authoring-brief rule 6 requires: finding-five-instrument-defects-release-0-6-5 and finding-running-tally-28-instrument-defects (the 0.6.5 five and the 28 tally), lesson-layout-predicates-green-on-visible-defect, lesson-instrument-defect-30-query-strings, and mechanism-calibration-gate-highest-value (do[0] names calibration_gate but not that BENCHMARKS.md calls it the highest-value mechanism). limits has one free slot (2 of 3)."
+      ],
+      "fix": "Add limits[2]: 'Later counts and cases: five more instrument defects during release 0.6.5 and a running tally of 28 by release 0.6.6, none in the graded work; two successive layout predicates green on a build with a visible clipping defect; a binding checker (instrument defect #30) that counted real endpoints with query strings as invented URLs, recalibrated before the verdict. BENCHMARKS.md names calibration_gate the repository's highest-value mechanism.' Or drop those five ids from covers."
+    },
+    {
+      "id": "lesson-run-artifacts-can-leak-credentials",
+      "resolved": true,
+      "regression": [],
+      "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": null,
+      "problems": [
+        "Resolved (round-1 regression): limits[1] now matches the code. check_adversary._copy ignores only harness_checks._EXCLUDED_DIRS ({.agentic,.git,__pycache__,.pytest_cache,node_modules}) and _is_secret_file names, no git-ignore filter; _review copies candidate_dir (the live workspace) to scratch/'candidate' and place_secrets adds .env files, which review()'s finally removes via remove_placed; the scratch folders are never deleted (awbp.py passes context.agentic / 'adversary-scratch'). necessity_probe.probe wraps each hunk in tempfile.TemporaryDirectory and revert_hunk copytrees the workspace with only _EXCLUDED_DIRS ignored, so .env is included and deleted with the temp folder. Snapshot statement matches _workspace_selection.",
+        "Minor: 'copies the whole workspace' omits that tool folders (.git, node_modules, __pycache__, .pytest_cache, .agentic) are skipped; the adversary copy is taken from the snapshot, so only the candidate copy holds git-ignored files, which the card states correctly."
+      ],
+      "fix": ""
+    }
+  ],
+  "superseded_checks": [
+    {
+      "old": "lesson-preregister-predictions",
+      "new": "procedure-preregister-comparisons",
+      "ok": false,
+      "note": "Mechanics correct: old status 'superseded', superseded_by 'procedure-preregister-comparisons', which exists and is current; validate_card 0 problems on both. The new card carries old do[0] (predictions, arms, trials per arm, margin before the first run), old do[1] and 'failures recorded next to the prediction' (new do[2] and check), and old limits[0]. Coverage lost: (1) old summary's 'every claim in Earned Green's release 0.6.0 notes has such a file beside its evidence' (manifest notes: 'Every claim above has a pre-registered predictions file and an evidence file beside it in the candidate package') is stated nowhere in the new card, and inventory id lesson-every-claim-has-preregistered-predictions is now covered only by the superseded card, which is never served. (2) The new evidence.detail widens BENCHMARKS.md's 'every campaign below links the file' to 'every Earned Green campaign links its predictions file', dropping the old card's hedge that the release 0.6.3 to 0.6.7 deltas cite no predictions files. (3) Two current cards still list the superseded id in related: lesson-keep-nulls-labelled and lesson-single-trial-not-verdict (render_card prints related ids, so they point readers at an unserved card). Fix: in procedure-preregister-comparisons add limits[1] 'Earned Green's release 0.6.0 notes say every claim in them has a pre-registered predictions file beside its evidence; the later reporting and refusal releases (0.6.3 to 0.6.7) cite none.' with a claim quoting manifest notes 'Every claim above has a pre-registered predictions file and an evidence file beside it in the candidate package' (section_hash 4d21894fa909489d), add lesson-every-claim-has-preregistered-predictions to covers, change evidence.detail to 'every campaign BENCHMARKS.md lists links its predictions file'; retarget the two related links to procedure-preregister-comparisons."
+    }
+  ],
+  "disagreement_rulings": [],
+  "disagreement_note": "round2-A6-lessons.json records \"disagreements\": [] and reaudit-A6-lessons.json recorded none, so there is nothing to rule on.",
+  "summary": {
+    "n": 5,
+    "all_ok": 4,
+    "regressions": 0,
+    "resolved": 5,
+    "not_ok": ["lesson-instrument-wrong-more-than-work"],
+    "superseded_ok": 0,
+    "superseded_not_ok": ["lesson-preregister-predictions -> procedure-preregister-comparisons"],
+    "mechanical": "validate_card: 0 problems on all 7 cards checked"
+  }
+}

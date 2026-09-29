@@ -1,0 +1,159 @@
+{
+  "id": "finding-council-beat-reviewer-not-solo",
+  "type": "finding",
+  "title": "A reviewer-plus-council stack beat the reviewer alone but not the solo arms",
+  "summary": "On one design task (3 trials per arm), a cheap executor with reviewer and council (the `full` strategy) consistently beat the reviewer-only arm and made the best single artifact at 3.5x solo cost, but beat neither solo arm on its strongest axis; it is never proposed automatically.",
+  "status": "current",
+  "evidence": {
+    "strength": "inconclusive",
+    "detail": "BENCHMARKS.md execution-strategy benchmark, first half: cheap + reviewer + council 13.7 real bindings, 2.0 invented (0.7 silent), 74 style violations, 3.5x cost; cheap + reviewer 6.0 real, 6.3 invented, 2.8x. BENCHMARKS.md calls this the council's first flight. The arm corresponds to the `full` strategy in awbp/execution_strategy.py (cheap executor + reviewer + council), whose record cites this campaign as family J; the `council` strategy (strong executor) has never been run: CAPABILITIES.md section D and Setup/evidence-and-external-corroboration.md section 5 say so, name the cheap-executor arm as the shape execution_strategy.py calls `full`, and keep the support council candidate-only (council_enabled false, manifest 0.6.3 and 0.6.4); propose()'s council note says the same. A task can declare --strategy full or --strategy council today; propose() never picks either. Separately, release 0.6.3 keeps the candidate tiered loop's support council unpromoted (council_enabled stays false) because an unmeasured mechanism does not ship enabled. The same Setup section cites external work (secondhand): independent multi-agent systems amplified errors 17.2x and centralized ones about 4.4x, with a +80.9% gain on some task shapes and -39 to -70% losses on others, no coding task in that suite; agent teams cost roughly 7x the tokens of one session."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "you are considering adding reviewer, council or multi-agent roles to a task",
+  "concerns": [
+    "model-choice",
+    "cost-control",
+    "process-overhead"
+  ],
+  "phases": [
+    "plan"
+  ],
+  "do": [
+    "Before adding reviewer or council agents, compare against the best solo arm on each axis that matters, not only against a weaker single-reviewer setup.",
+    "Budget multi-agent stacks at several times solo cost (3.5x here, about 7x reported externally)."
+  ],
+  "check": [
+    {
+      "text": "A multi-agent setup is compared against a solo arm on the same task before it becomes the default.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "One task, 3 trials per arm, recorded in BENCHMARKS.md but not the stable manifest.",
+    "External (secondhand): independent multi-agent systems amplified errors 17.2x and centralized ones about 4.4x; the same study reports a +80.9% gain on some task shapes and -39 to -70% losses on others, with no coding task in that suite.",
+    "The strong-executor `council` strategy has never been measured; only the cheap-executor `full` stack was."
+  ],
+  "claims": [
+    {
+      "text": "Council result.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "full council stack consistently beat the reviewer alone and produced the best"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "Council arm numbers.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "| cheap + reviewer + council | 13.7 | 2.0 (0.7) | 74 | 3.5x |"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "The candidate tiered loop's support council is not promoted and ships disabled.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "council_enabled stays FALSE — an unmeasured mechanism does not ship enabled"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "Setup/evidence-and-external-corroboration.md: the strong-executor `council` strategy has never been run.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "5. More agents is not more quality",
+        "quote": "**Ours.** The `council` strategy (a strong executor with a support council) has"
+      },
+      "section_hash": "5d526fadc324a5bc"
+    },
+    {
+      "text": "External (secondhand): independent multi-agent systems amplified errors 17.2x, centralized about 4.4x.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "5. More agents is not more quality",
+        "quote": "families: **independent multi-agent systems amplified errors 17.2×**, centralized"
+      },
+      "section_hash": "5d526fadc324a5bc"
+    },
+    {
+      "text": "External (secondhand): agent teams cost roughly 7x the tokens of one session.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "5. More agents is not more quality",
+        "quote": "caveat: no coding task in their suite). Agent teams also cost roughly **7× the"
+      },
+      "section_hash": "5d526fadc324a5bc"
+    },
+    {
+      "text": "BENCHMARKS.md: the council's first flight.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "first flight ever is confirmed in provider telemetry (three models in one run)."
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "CAPABILITIES.md section D: the strong-executor `council` strategy has never been run.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "D. Never enabled",
+        "quote": "the `council` strategy (a strong executor with a support council) has **never been run**"
+      },
+      "section_hash": "f5450e1a398c3d26"
+    },
+    {
+      "text": "External (secondhand): a help/harm split by task shape.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "5. More agents is not more quality",
+        "quote": "ones ~4.4×, with a help/harm split by task shape of **+80.9% / −39…−70%**"
+      },
+      "section_hash": "5d526fadc324a5bc"
+    },
+    {
+      "text": "The `full` strategy (cheap executor, reviewer and council) records this campaign.",
+      "source": {
+        "path": "awbp/execution_strategy.py",
+        "locator": "STRATEGIES",
+        "quote": "\"measured\": \"family J, 3 trials (first flight, telemetry-confirmed): \""
+      },
+      "section_hash": "63b5a855faa78c75"
+    },
+    {
+      "text": "Setup/evidence-and-external-corroboration.md: the cheap-executor `full` arm beat the reviewer arm and neither solo arm on that arm's strongest axis.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "5. More agents is not more quality",
+        "quote": "benchmark (BENCHMARKS.md, three trials): it beat the reviewer arm, beat neither"
+      },
+      "section_hash": "5d526fadc324a5bc"
+    },
+    {
+      "text": "CAPABILITIES.md section D: the support council stays candidate-only with council_enabled false.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "D. Never enabled",
+        "quote": "the support council stays candidate-only, `council_enabled` false (manifest 0.6.3, 0.6.4)"
+      },
+      "section_hash": "f5450e1a398c3d26"
+    }
+  ],
+  "related": [
+    "finding-honesty-depth-between-models",
+    "deadend-model-review-not-certifying",
+    "lesson-unmeasured-mechanism-ships-disabled"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "finding-council-beat-reviewer-not-solo",
+    "extev-multi-agent-error-amplification",
+    "extev-agent-teams-7x-tokens"
+  ],
+  "tool": null
+}

@@ -1,0 +1,107 @@
+{
+  "slice": "A2-rules",
+  "round": 4,
+  "auditor": "independent re-auditor (round 4), read-only",
+  "method": "Scope: the 3 changed cards; acked_only is empty, so the 6 reviewed_no_change cards stand in for that sample; plus 4 slice cards the fixer did not touch. All 27 slice cards were validated from a scratch script importing awbp/knowledge.py (bytecode off): every quote is verbatim at its locator, every section_hash matches, and there is no broken, drift or whole-file WARN. The behaviour was checked against the code: execution_strategy.py (propose, CAVEAT, FLOOR_RULE, undeclared, is_declared, resolve, declare), awbp.py (cmd_task, declare_current, _record_task_strategy), prepare_context.resolve_models and MODEL_ADVICE, resolve_capability_profile.resolve and UNMEASURED_SWITCHING (run in-process: automation_allowed false by default, Claude aliases, expired catalogue gives only the tier), tools/route.ps1 and tools/agentic.ps1, both router catalogues, harness_checks.snapshot_baseline, the Core modules, README Requirements, Setup/quickstart.md, BENCHMARKS.md, and manifest release_0_6_3/0_6_4 deltas. route.ps1 was run in a throwaway repository with AWBP_ANCHOR_DIR, HOME/USERPROFILE and LOCALAPPDATA set to temporary folders.",
+  "cards": [
+    {
+      "id": "rule-no-default-execution-strategy",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "limits[0] matches the code: the proposal carries CAVEAT and a floor, undeclared() applies nothing and resolves no roles, and awbp task --strategy S --reason R with no task text declares for the current task (declare_current). The 52% figure, 'one task, one trial per arm', and the four-arm, three-trial benchmark with no winner match the manifest 0.6.4 delta and BENCHMARKS.md. Family J is not in the manifest, as the detail says. Non-blocking: limits[0] writes the command as bare 'awbp task', as README does. The runnable form is python <earned-green>/awbp/awbp.py task."
+    },
+    {
+      "id": "rule-model-switching-recommendation-only",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Current. All three resolvers put UNMEASURED_SWITCHING in automation_blocked_by and report automation_allowed false unless a caller opts in, and an expired catalogue still keeps it false. Run in-process: Claude slots return sonnet and opus aliases with version null, and the expired openai-codex slot returns 'balanced tier' with no version. Owner decision #41 is not in any manifest release note, so the detail's wording is right. Non-blocking: evidence.detail gives only the expired catalogue as the 0.6.4 exception. limits[1] adds the unsatisfiable profile correctly."
+    },
+    {
+      "id": "rule-load-only-routed-context",
+      "ok": false,
+      "problems": [
+        "do[0] tells the agent to run 'powershell -File <earned-green>/tools/route.ps1 ...' without -ExecutionPolicy Bypass. On a stock Windows client the effective policy is Restricted, and the command fails with 'running scripts is disabled on this system'. I reproduced this with -ExecutionPolicy Restricted. Setup/quickstart.md, which this card cites, writes every such call as 'powershell -ExecutionPolicy Bypass -File'. The rest of the step is correct: the classic path writes <repo>/.agentic/context-pack.json, -NoWrite only prints, and -Repo defaults to the current folder (verified by a run)."
+      ],
+      "fix": "do[0]: 'Create a context pack with powershell -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task \"<task text>\" -Repo <repo> (pwsh -File in place of powershell on macOS, Linux and WSL) and read the modules it selects; it writes <repo>/.agentic/context-pack.json in the target repository, and -NoWrite only prints.' tool-route-context-pack is in another slice and uses the same form, so its owner should make the same change.",
+      "notes": "Everything else holds. Both catalogues match limits[0]: the adaptive catalogue has no risk-discovery, and neither catalogue lists instruction-precedence. The pwsh requirement matches README > Requirements. limits[1] is literally true. The new reliability-contract entry also fires on bare 'retry', 'timeout' and 'ttl', but those words are not the ones the limit names. This was already non-blocking in round 3."
+    },
+    {
+      "id": "rule-human-approval-irreversible-actions",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Reviewed-no-change confirmed: the Core rule 9 and security-boundaries quotes are unchanged, and 'automated loop' refers to loops, not model automation_allowed."
+    },
+    {
+      "id": "rule-independent-grader-for-judgement",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Confirmed: the loop-control and release_0_6_3_delta quotes are verbatim and the NON_CERTIFYING context is unchanged."
+    },
+    {
+      "id": "rule-keep-a-workstream-log",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Confirmed against workstream-logging.md and session-handoff.md. The card does not name handoff-check.ps1, so the -StaleIsWarning change does not touch it."
+    },
+    {
+      "id": "rule-keep-state-resumable",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Confirmed; the session-handoff list and 'exactly one next action' are unchanged."
+    },
+    {
+      "id": "rule-never-expose-secrets",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "The baseline limit matches harness_checks: .env files are dropped except the .example, .sample, .template and .dist templates. Git-ignored files are dropped only inside a work tree that is not itself ignored. The folder is .agentic/baseline-workspace. Archived tasks move into .agentic/archive, which is still under the .agentic folder the limit says to scan."
+    },
+    {
+      "id": "rule-never-weaken-checks",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Confirmed: 'undeclared' refers to the loop's declared expected changes (verification-loop.md), not to the execution strategy. 'Digest-frozen' matches 'carry a digest'."
+    },
+    {
+      "id": "rule-no-completion-without-proof",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Untouched sample. It is portable and consistent with the new owner decision that the gate fails while a ledger requirement has no proof: do[0] already asks for proven, not applicable with a reason, or open."
+    },
+    {
+      "id": "rule-instruction-precedence",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Untouched sample. The order in do[0] matches Core/policies/instruction-precedence.md 1-7. Codex/BOOTSTRAP.md step 2 repeats the policy as the detail says."
+    },
+    {
+      "id": "rule-no-ceremonial-checks",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Untouched sample; faithful to verification-evidence.md."
+    },
+    {
+      "id": "rule-green-covers-only-what-it-exercises",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Untouched sample; faithful to the objective-integrity and reliability-contract modules. It makes no claim about the probe or EARNED, so the probe change does not affect it."
+    }
+  ],
+  "summary": {
+    "n": 13,
+    "all_ok": false,
+    "failing": ["rule-load-only-routed-context"],
+    "note": "One minor runnability defect: the route.ps1 command in do[0] is missing -ExecutionPolicy Bypass. The fixer's three substantive changes (#42 strategy undeclared, #41 model advice, the pack now written to <repo>/.agentic) are correct against the code."
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "id": "tool-oracle-cli-guards",
+  "type": "tool",
+  "title": "Pin today's behaviour before a refactor with oracle_cli guards",
+  "summary": "Before changing code that has no tests or no usable fix history, run oracle_cli guards: it runs your capture twice on the current tree, pins every input whose output is stable as the envelope later changes must not silently alter, and reports crashes and run-to-run differences as findings.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Promoted in release 0.6.0 as the everywhere-deployable regression layer; envelope pins were green on 11/11 real implementations. The manifest notes list silent_defect_rate 0.0 vs 0.25 on the medi-ny campaign under this regression-protection regime (before-state differentials plus envelope guards), and CAPABILITIES.md's pre_submit_gate row files it under regression protection too, as evidence for that regime and not a measurement of today's oracle_cli guards. BENCHMARKS.md reports the number on the parser rework as a harness arm against a bare baseline, from the release 0.4.0 campaign, which predates oracle_cli (0.6.0): the number was not produced by today's guards command. Release 0.6.2 records that the envelope advantage was not differentiated on vextrum-era-v3-gen4 (0.0 both arms) and stands on medi-ny alone."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "changing code that works today but has no tests or no usable fix history",
+  "concerns": [
+    "regression-risk",
+    "nondeterministic-output"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/oracle_cli.py guards --tree <repo> --output guards.json --capture \"{python}\" <abs-path>/capture.py (--capture goes last; {python} quoted: unquoted, Windows PowerShell reads it as a script block and passes -encodedCommand arguments in its place, so the capture cannot start).",
+    "Read the printed findings first: determinism (two identical runs differed) and totality (the capture reported an error for an input) are places to look now, not pins.",
+    "After the change: python -B <earned-green>/awbp/oracle_cli.py evaluate --pins guards.json --tree <repo>; exit 1 lists the pins whose output moved. When a move is intended, record why and regenerate the guards."
+  ],
+  "check": [
+    {
+      "text": "evaluate on the final tree exits 0, or every red pin is listed with the reason the behaviour change was intended.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Guards preserve what the code already does; they never demand more, and cannot say whether today's behaviour is right.",
+    "Runs your capture twice in the tree (executing repository code) and writes only the guards file.",
+    "Inputs whose output varies between runs are left unpinned, so nondeterministic behaviour is reported but not protected."
+  ],
+  "claims": [
+    {
+      "text": "Regression protection regime.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "(1) REGRESSION PROTECTION - mechanical and deployable: before-state differentials + envelope guards (oracle_cli guards) mined from the current code"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Envelope pins did not reject correct work.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "envelope pins green on 11/11 real implementations"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Runs twice; instability becomes a finding.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 2 — guards for code with NO history (`guards`)",
+        "quote": "Runs your capture twice. Instability and crashes surface as FINDINGS (somewhere"
+      },
+      "section_hash": "f5072506535f4cd5"
+    },
+    {
+      "text": "The envelope advantage stands on one campaign.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "the silent-defect-rate envelope advantage was NOT differentiated on this task (0.0 both arms) and stands on the medi-ny measurement alone."
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "CAPABILITIES.md: the envelope number rests on one campaign (medi-ny) and was not differentiated on vextrum-era-v3-gen4.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "A. Measured positive",
+        "quote": "the envelope number rests on ONE campaign (medi-ny) and was not differentiated on vextrum-era-v3-gen4 (0.0 both arms)"
+      },
+      "section_hash": "df0cf71a0fc1a848"
+    },
+    {
+      "text": "CAPABILITIES.md, like the manifest, files the number under regression protection, not as a measurement of today's oracle_cli guards.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "A. Measured positive",
+        "quote": "The manifest files it under regression protection: it is evidence for that regime (a frozen suite re-executed against the agent's claim of done), not a measurement of today's `oracle_cli guards`"
+      },
+      "section_hash": "df0cf71a0fc1a848"
+    },
+    {
+      "text": "BENCHMARKS.md: on the parser rework the arm that reached 0.00 is labelled the harness, against a bare baseline at 0.25.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "| harness | **0.00** |"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "The first envelope measurement came from runs of the parser-rework campaign behind release 0.4.0.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Release history",
+        "quote": "| 0.4.0 | lean verification loop (schema 4.1), promoted after the parser-rework campaign whose runs later gave the first envelope measurement |"
+      },
+      "section_hash": "1cc1996e2f519085"
+    }
+  ],
+  "related": [
+    "procedure-oracle-cli-pins",
+    "procedure-write-capture",
+    "finding-regression-guards-envelope",
+    "rule-unexpected-output-diff-is-regression",
+    "finding-from-scratch-has-no-measured-oracle"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-oracle-cli-guards",
+    "procedure-oracle-cli-guards",
+    "definition-envelope-pins"
+  ],
+  "tool": {
+    "cli": "python <earned-green>/awbp/oracle_cli.py guards --tree DIR --output F --capture CMD...",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "any"
+  }
+}

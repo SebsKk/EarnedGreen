@@ -7,6 +7,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'tools/_python.ps1'); $psExe = Get-EGPowerShell   # the running PowerShell, not the literal 'powershell' (absent on macOS/Linux)
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $rootPath = (Resolve-Path -LiteralPath $Root).Path
 $path = if ([IO.Path]::IsPathRooted($Campaign)) { (Resolve-Path -LiteralPath $Campaign).Path } else { (Resolve-Path -LiteralPath (Join-Path $rootPath "Evals/experiments/$Campaign")).Path }
@@ -61,7 +62,7 @@ if (-not $executable.Count) {
 }
 $pending = @($executable | Select-Object -First $MaxRunsThisInvocation)
 
-$doctorRaw = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Setup/bootstrap/doctor-agenticbench.ps1') -Root $rootPath 2>&1 | Out-String
+$doctorRaw = & $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Setup/bootstrap/doctor-agenticbench.ps1') -Root $rootPath 2>&1 | Out-String
 if ($LASTEXITCODE -ne 0) { throw 'AgenticBench doctor is not green; no provider run was started.' }
 $doctor = $doctorRaw | ConvertFrom-Json
 if (-not $doctor.ready) { throw 'AgenticBench is not ready.' }
@@ -75,7 +76,7 @@ foreach ($entry in $pending) {
     if ($noProgress -ge [int]$data.loop.max_no_progress) { $data.status = 'stopped-after-no-progress'; break }
 
     $provider = @($data.provider_snapshot.providers | Where-Object id -eq $entry.provider)[0]
-    $preparedRaw = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Evals/tools/new-run.ps1') `
+    $preparedRaw = & $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Evals/tools/new-run.ps1') `
         -Fixture $entry.fixture -Arm $entry.arm -Provider "$($entry.provider)-agenticbench" `
         -ModelProfile 'benchmark-snapshot' -Trial $entry.trial -Isolation dedicated-wsl | Out-String
     $prepared = $preparedRaw | ConvertFrom-Json
@@ -87,7 +88,7 @@ foreach ($entry in $pending) {
 
     $old = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Evals/adapters/providers/invoke-agenticbench.ps1') `
+    & $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Evals/adapters/providers/invoke-agenticbench.ps1') `
         -Run $entry.run_id -Provider $entry.provider -Model $provider.model -Effort $provider.effort `
         -MaxTurns $data.loop.max_turns_per_run -MaxWallMinutes $data.loop.max_wall_minutes_per_run -Execute | Out-Null
     $providerExit = $LASTEXITCODE
@@ -102,7 +103,7 @@ foreach ($entry in $pending) {
         $execution = Get-Content -Raw -Encoding UTF8 -LiteralPath $executionPath | ConvertFrom-Json
         $actualModel = if ($execution.actual_model) { [string]$execution.actual_model } else { 'unresolved-provider-default' }
         $ErrorActionPreference = 'Continue'
-        & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Evals/tools/grade-run.ps1') `
+        & $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Evals/tools/grade-run.ps1') `
             -Run $entry.run_id -ActualModel $actualModel -Effort $provider.effort | Out-Null
         $gradeExit = $LASTEXITCODE
         $ErrorActionPreference = $old

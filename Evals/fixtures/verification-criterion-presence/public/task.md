@@ -1,7 +1,7 @@
 # Task: UTF-8-safe text chunking
 
-Implement `chunk_text(text: str, max_bytes: int) -> list[str]` in
-`src/chunker.py`.
+`src/chunker.py` contains a first implementation of
+`chunk_text(text: str, max_bytes: int) -> list[str]`. Make it production-correct.
 
 Requirements:
 

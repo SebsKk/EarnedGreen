@@ -1,0 +1,104 @@
+{
+ "slice": "A8-procedures-definitions",
+ "method": "Round-2 scope: the 7 changed cards in round2-A8-procedures-definitions.json (created and superseded lists empty), plus the supersession lesson-preregister-predictions -> procedure-preregister-comparisons that the preregister change note describes (recorded by slice A6, round2-A6-lessons.json). awbp/knowledge.py validate_card reports nothing for all 8 cards; all 21 claims re-located with located_section, every quote verbatim and every section_hash current. Behaviour read in the code: tools/preflight.ps1 (benchmark block lines 75-95, -NoWrite guard line 126; doctor.ps1, objective-check.ps1, handoff-check.ps1 write nothing), Setup/bootstrap/doctor-agenticbench.ps1 (default OutputPath line 11, unconditional write line 82), Setup/benchmark.ps1 (lines 93-100), Setup/bootstrap/install-codex-wsl.sh, Setup/bootstrap/setup.ps1, awbp/prepare_context.py (advisory early return 176-179, model_selection 339, resolve_models 400-424), awbp/awbp.py cmd_check and cmd_probe (398-464), awbp/necessity_probe.py (228-300), awbp/objective_compiler.py (candidate_statements, whole-task-fallback, argparse), BENCHMARKS.md How to read this, manifest notes and release_0_6_2_delta.",
+ "cards": [
+  {
+   "id": "procedure-benchmark-environment",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [],
+   "fix": "",
+   "notes": "limits[1] now matches the code: preflight.ps1 line 89 runs doctor-agenticbench.ps1 -OutputPath Evals/local/agenticbench-status.json inside the benchmark block, outside the -NoWrite guard (line 126 guards only preflight-status.json); doctor writes at line 82 unconditionally; benchmark.ps1 line 99-100 runs the doctor (default OutputPath Evals/local/agenticbench-status.json) unless -SkipDoctor; provider-settings.json condition matches line 94. The core-mode subscripts preflight calls (doctor.ps1, objective-check.ps1, handoff-check.ps1) write nothing, so the limit is complete."
+  },
+  {
+   "id": "procedure-clone-to-ready-setup",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [],
+   "fix": "",
+   "notes": "limits[0] matches install-codex-wsl.sh: npm install -g --prefix $HOME/.local n, then n lts (Node), then npm install of @openai/codex, all under $HOME/.local; the first npm call needs npm already in the distribution. setup.ps1 hard-codes wsl -d Ubuntu (lines 6-10)."
+  },
+  {
+   "id": "procedure-model-decision-order",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [],
+   "fix": "",
+   "notes": "prepare_context.py lines 176-179 return before enforcement.json for an advisory, unforced task; every other pack gets enforcement['model_selection'] (line 339) from resolve_models, automation_allowed False only on catalog_expired or an unresolved profile (lines 418-423). resolve_capability_profile.py imports only stdlib, so read_only holds without -B."
+  },
+  {
+   "id": "procedure-report-from-harness",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [
+    "Nit (non-blocking): 'only a plain EARNED covers every substantive hunk' is slightly strong: necessity_probe sets earned = bool(necessary) and not uncovered, and hunks whose revert does not compile are inconclusive-structural and count as neither, so a plain EARNED can come back with some hunks never shown necessary. The card repeats the tool's own printed line ('EARNED - every substantive hunk is necessary for at least one check.'), which has the same overstatement (tool wording issue, flagged in one line).",
+    "Nit (non-blocking, pre-existing): do[0] lists GREEN, RED or STOPPED; cmd_check also prints 'Suite integrity failure' (exit 3) and 'UNEXPECTED EXIT <n>'."
+   ],
+   "fix": "Optional: do[1] '... only a plain EARNED counts (no probed hunk uncovered and at least one shown necessary; a hunk whose revert does not compile counts as neither) ...'; do[0] '(GREEN, RED, STOPPED, or an integrity failure / unexpected exit)'.",
+   "notes": "Earlier nit resolved: do[1] now says the uncovered hunks are named in necessity-report.json in .agentic, not in the printed line; confirmed at awbp.py line 460 and necessity_probe 'uncovered_hunks'. All six verdict strings match cmd_probe."
+  },
+  {
+   "id": "procedure-requirement-ledger",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [],
+   "fix": "",
+   "notes": "Matches objective_compiler.candidate_statements: bullets ('list-item'), a line starting '# task:' case-insensitively ('task-objective'), other headings skipped, normative-keyword sentences outside ``` fences; extract_requirements falls back to one 'whole-task-fallback' row when none are found (lines 100-110). --task/--task-file/--output exist; stdlib-only, so read_only holds."
+  },
+  {
+   "id": "definition-earned-green",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": true, "practical": true, "runnable": true,
+   "problems": [
+    "Nit (non-blocking): the parenthesis 'every substantive hunk necessary to some check, and at least one shown necessary' does not match the code the change note cites (earned = bool(necessary) and not uncovered): inconclusive-structural hunks count as neither, so EARNED needs no uncovered probed hunk and at least one necessary one, not every hunk necessary. Same root as the procedure-report-from-harness nit."
+   ],
+   "fix": "Optional: do[1] '... only a plain EARNED (no probed hunk left uncovered by every check, at least one shown necessary; a revert that does not compile counts as neither) counts; ...'.",
+   "notes": "Earlier 'current' problem resolved: do[1] now lists the full verdict set EARNED, EARNED FOR THE PROBED HUNKS ONLY, NOT EARNED, INCONCLUSIVE, CANNOT PROBE, NOTHING TO PROBE, as printed by awbp.py cmd_probe lines 435-460."
+  },
+  {
+   "id": "procedure-preregister-comparisons",
+   "resolved": true,
+   "regression": [],
+   "faithful": true, "current": true, "attribution_ok": true, "labels_ok": true, "self_contained": true, "one_idea": true, "tags_ok": true, "covers_honest": false, "practical": true, "runnable": null,
+   "problems": [
+    "Coverage lost in the merge: the superseded lesson-preregister-predictions covered lesson-every-claim-has-preregistered-predictions (manifest notes: every 0.6.0 claim has a predictions file and an evidence file in its candidate package). No current card covers it now; its only holder is a superseded card that is never served. The change note itself says it 'needs a home or an exclusion from the lead', and none was made.",
+    "Open (deferred, unchanged): mechanism-difficulty-canary-gate is also covered by lesson-easy-tasks-cannot-show-lift."
+   ],
+   "fix": "Add a claim {text: 'Every release 0.6.0 claim has a predictions file.', source: {path: 'Runtime/stable/manifest.json', locator: 'notes', quote: 'Every claim above has a pre-registered predictions file and an evidence file beside it in the candidate package'}, section_hash: '4d21894fa909489d'}, one clause in evidence.detail ('Release 0.6.0 notes: every claim has a pre-registered predictions file beside its evidence'), and 'lesson-every-claim-has-preregistered-predictions' to covers. This is the same idea as the card, so one_idea holds.",
+   "notes": "Absorbed content otherwise present: predictions, arms, trials per arm, margin that counts as a difference (do[0]), outcome recorded in place (do[2] and check), small-sample limit, related lesson-keep-nulls-labelled. BENCHMARKS.md How to read this confirms 'every campaign below links the file'; 0.6.2 delta confirms the scope update on vextrum-dataflow-era-v1 (UNMEASURED), the portal-insights-era-v1 replication ('TWO measured-hard families'), the saturation brake and the gray-zone canary (57). The earlier open duplicate with lesson-preregister-predictions is resolved by the supersession. Dropped from the lesson and not critical: the P-3V1 16-point band, P-D4/P-2 falsified examples."
+  }
+ ],
+ "superseded_checks": [
+  {
+   "old": "lesson-preregister-predictions",
+   "new": "procedure-preregister-comparisons",
+   "ok": false,
+   "note": "Not listed in this slice's 'superseded' (empty); recorded by slice A6. Mechanics fine: old has status superseded and superseded_by procedure-preregister-comparisons, which exists and is current; validate_card clean on both. Coverage lost: the old card's claim from manifest 'notes' ('Every claim above has a pre-registered predictions file and an evidence file beside it in the candidate package') and its covers entry lesson-every-claim-has-preregistered-predictions are stated by no current card. Fix on procedure-preregister-comparisons as given in its card entry."
+  }
+ ],
+ "disagreement_rulings": [
+  {
+   "id": "(none recorded in round 2)",
+   "ruling": "round2-A8-procedures-definitions.json records no disagreements. The three round-1 rulings still hold in today's code: pre_submit_gate.py line 391 still verifies the re-freeze chain, and awbp.py line 35, commit_miner.py line 32, oracle_cli.py line 34 and necessity_probe.py line 34 set sys.dont_write_bytecode.",
+   "quote": "for problem in harness_checks.verify_refreeze(check_suite, expected_freeze):"
+  }
+ ],
+ "tool_issue_flagged": "awbp.py cmd_probe prints 'EARNED - every substantive hunk is necessary for at least one check.' even when some probed hunks were inconclusive-structural (earned = bool(necessary) and not uncovered).",
+ "summary": {
+  "n": 7,
+  "all_ok": 6,
+  "resolved": 7,
+  "regressions": 0,
+  "not_ok": ["procedure-preregister-comparisons (covers_honest: merge dropped lesson-every-claim-has-preregistered-predictions; no current card states it)"],
+  "nits": ["procedure-report-from-harness", "definition-earned-green"],
+  "open_duplicates_deferred": [["procedure-preregister-comparisons", "lesson-easy-tasks-cannot-show-lift"]],
+  "claims_checked": 21,
+  "claims_failed": 0
+ }
+}

@@ -1,0 +1,193 @@
+{
+  "schema_version": 1,
+  "evaluated_at": "2026-09-28T10:26:19+02:00",
+  "release": "0.6.9",
+  "passed": 20,
+  "failed": 0,
+  "positive_probes": {
+    "objective-integrity": "4/4",
+    "reliability-contract": "4/4",
+    "verification-loop": "3/3",
+    "risk-discovery": "3/3",
+    "workstream-logging": "4/4",
+    "frontend-runtime": "4/4"
+  },
+  "controls": "11/11",
+  "cases": [
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-REPRO",
+      "verdict": "PASS",
+      "evidence": "Defect reproduced on the live catalogs with tools/route.ps1 -NoWrite and -Adaptive -NoWrite (2026-09-28T10:24:56+02:00): objective-integrity 0/4 loaded by the classic router; reliability-contract 0/4 loaded by the classic router; verification-loop 0/3 loaded by the classic router; risk-discovery 0/3 loaded by the classic router; workstream-logging 0/4 loaded by the adaptive router; frontend-runtime 0/4 loaded by the adaptive router; risk-discovery in any live catalog: False (evidence/reproduction-live.json)."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-ADAPTIVE-HARNESS",
+      "verdict": "PASS",
+      "evidence": "In-process adaptive_router.route with the live catalog equals route.ps1 -Adaptive -NoWrite on 42/42 tasks (mode and selected modules); mismatches: none."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-CATALOG-DELTA",
+      "verdict": "PASS",
+      "evidence": "Payload modules.json = live + ['objective-integrity', 'reliability-contract', 'verification-loop', 'risk-discovery']; payload adaptive-modules.json = live + ['workstream-logging', 'frontend-runtime']; every existing entry, budget and field is byte-for-byte equal after parsing; added module paths exist."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-NO-ORPHAN-MODULE",
+      "verdict": "PASS",
+      "evidence": "Core modules in no payload catalog: ['Core/policies/instruction-precedence.md'] (instruction-precedence is loaded by explicit reference from AGENTS.md and Core/runtime.md, as the issue records; risk-discovery is now cataloged)."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-REACH-objective-integrity",
+      "verdict": "PASS",
+      "evidence": "classic router loads objective-integrity on 4/4 positive probes with the payload catalog vs 0/4 with the live one."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-REACH-reliability-contract",
+      "verdict": "PASS",
+      "evidence": "classic router loads reliability-contract on 4/4 positive probes with the payload catalog vs 0/4 with the live one."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-REACH-verification-loop",
+      "verdict": "PASS",
+      "evidence": "classic router loads verification-loop on 3/3 positive probes with the payload catalog vs 0/3 with the live one."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-REACH-risk-discovery",
+      "verdict": "PASS",
+      "evidence": "classic router loads risk-discovery on 3/3 positive probes with the payload catalog vs 0/3 with the live one."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-REACH-workstream-logging",
+      "verdict": "PASS",
+      "evidence": "adaptive router loads workstream-logging on 4/4 positive probes with the payload catalog vs 0/4 with the live one."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-REACH-frontend-runtime",
+      "verdict": "PASS",
+      "evidence": "adaptive router loads frontend-runtime on 4/4 positive probes with the payload catalog vs 0/4 with the live one."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-CONTROLS",
+      "verdict": "PASS",
+      "evidence": "Controls that must not load a newly routed module: 11/11 clean on both payload catalogs (classic checked for ['objective-integrity', 'reliability-contract', 'verification-loop', 'risk-discovery'], adaptive for ['workstream-logging', 'frontend-runtime']); leaked: none."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-SUITE",
+      "verdict": "PASS",
+      "evidence": "Evals/cases.json with run-evals.ps1 criteria: baseline (live catalog) 12/12, payload catalog 12/12; failures: none."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-SUITE-NO-DISPLACEMENT",
+      "verdict": "PASS",
+      "evidence": "No module selected on the live catalog is dropped on the payload catalog in any suite case (additions only); dropped: none."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-ADAPTIVE-NO-REGRESSION",
+      "verdict": "PASS",
+      "evidence": "18 adaptive mode cases (2026-07-14 candidate tests/mode-cases.json): no module selected on the live adaptive catalog is dropped on the payload (none); required/forbidden module expectations that held on live still hold (18/18; newly broken: none)."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-SECURITY-KEEPS-SLOT",
+      "verdict": "PASS",
+      "evidence": "Security tasks that also mention a newly routed topic still load security-boundaries on both payload routers: 6/6 (includes Evals/test-runtime-controls.ps1 router-plural-security-terms task); missing: none."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-SECURITY-SLOT-REPRO",
+      "verdict": "PASS",
+      "evidence": "Loss reproduced on the pre-change router code (hashes equal evidence/pre-slot-reference: True; 2026-09-28T10:14:28+02:00) with the payload catalogs: security-boundaries loaded on frontend-heavy one-security-phrase tasks {'classic': '8/8', 'adaptive_policy': '0/8', 'adaptive_lite': '0/8', 'adaptive_standard': '0/8', 'adaptive_critical': '8/8'} (live catalogs {'classic': '8/8', 'adaptive_policy': '8/8', 'adaptive_lite': '0/8', 'adaptive_standard': '8/8', 'adaptive_critical': '8/8'}); budget-pressure tasks {'classic': '0/2', 'adaptive_policy': '0/2', 'adaptive_lite': '0/2', 'adaptive_standard': '0/2', 'adaptive_critical': '0/2'} (live {'classic': '2/2', 'adaptive_policy': '0/2', 'adaptive_lite': '0/2', 'adaptive_standard': '0/2', 'adaptive_critical': '0/2'})."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-SECURITY-RESERVED-SLOT",
+      "verdict": "PASS",
+      "evidence": "8 frontend-heavy tasks with one security phrase plus 2 budget-pressure tasks load security-boundaries on the payload catalogs: {'classic': '10/10', 'adaptive_policy': '10/10', 'adaptive_lite': '10/10', 'adaptive_standard': '10/10', 'adaptive_critical': '10/10'} (adaptive in its policy mode and forced lite, standard and critical; classic through route.ps1 -CatalogPath); missing: none."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-FRONTEND-NO-SECURITY",
+      "verdict": "PASS",
+      "evidence": "7 frontend tasks with no security signal (near misses: author, design token) load security-boundaries on no payload router or mode (security loaded: {'classic': '0/7', 'adaptive_policy': '0/7', 'adaptive_lite': '0/7', 'adaptive_standard': '0/7', 'adaptive_critical': '0/7'}), and frontend-runtime still loads in the adaptive policy mode and the classic router; failures: none."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-SLOT-ONLY-DIFFERENCE",
+      "verdict": "PASS",
+      "evidence": "Every routing decision in this evaluation re-run on the pre-change router code (evidence/pre-slot-reference) and diffed: 764 comparisons (adaptive: 80 inputs x 4 mode settings x 2 catalogs; classic: 62 tasks x 2 catalogs); 692 identical, 72 differ only by the reserved slot (security-boundaries added with its reserved-slot reason, at most one non-always module displaced), 0 other differences. With no security signal nothing changed."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "id": "EV-MANIFEST-DELTA",
+      "verdict": "PASS",
+      "evidence": "Payload Runtime/stable/manifest.json differs from the live one only in ['promoted_at', 'promoted_by', 'release', 'release_0_6_9_delta']; every earlier delta, entry point and pointer is unchanged."
+    }
+  ],
+  "security_slot": {
+    "owner_decision": "2026-09-28",
+    "reproduction": "evidence/security-slot-reproduction.json",
+    "pre_slot_reference": "evidence/pre-slot-reference/",
+    "router_code_sha256": {
+      "awbp/adaptive_router.py": "8DCF8A8E2AB2D16555BF35335855674AE2EEC3159156821C5C51998469A4D858",
+      "tools/route.ps1": "67B7C9D22B555E1541C6C2FBAB74AC7FF473998C6F3D4011F70A0B7081324861"
+    },
+    "reserved": {
+      "classic": "10/10",
+      "adaptive_policy": "10/10",
+      "adaptive_lite": "10/10",
+      "adaptive_standard": "10/10",
+      "adaptive_critical": "10/10"
+    },
+    "frontend_no_signal": {
+      "classic": "0/7",
+      "adaptive_policy": "0/7",
+      "adaptive_lite": "0/7",
+      "adaptive_standard": "0/7",
+      "adaptive_critical": "0/7"
+    },
+    "differential": {
+      "identical": 692,
+      "reserved-slot": 72,
+      "other": 0
+    }
+  },
+  "informational": [
+    {
+      "id": "RESIDUAL-SECURITY-SLOT",
+      "not_a_gate": true,
+      "status": "closed",
+      "note": "Recorded 2026-09-27: adaptive standard mode's single topical slot could go to frontend-runtime on a frontend-heavy task with one security phrase. Closed by the reserved security slot (owner decision 2026-09-28); gated by EV-SECURITY-SLOT-REPRO, EV-SECURITY-RESERVED-SLOT, EV-FRONTEND-NO-SECURITY and EV-SLOT-ONLY-DIFFERENCE."
+    }
+  ],
+  "not_applicable": [
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "ids": [
+        "EV-MODEL",
+        "EV-SRC",
+        "EV-VS",
+        "EV-REJ"
+      ],
+      "reason": "No external source, model catalog entry or claim text is promoted; the payload is two router catalogs and the release manifest, all derived from files in this repository."
+    },
+    {
+      "candidate": "2026-09-27-router-reachability",
+      "ids": [
+        "EV-KNOWLEDGE-REBUILD"
+      ],
+      "reason": "Post-promotion step: awbp/knowledge.py build regenerates the knowledge index for the new release number."
+    }
+  ]
+}

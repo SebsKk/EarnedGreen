@@ -71,10 +71,14 @@ def _own_prefix(source: str) -> str:
     return (match.group("prefix") or "") if match else ""
 
 
-def extract(repo: Path) -> dict:
-    """Mounts x decorators -> the full catalog, deduplicated and deterministic."""
+def extract(repo: Path, module_files: dict[str, list[Path]] | None = None) -> dict:
+    """Mounts x decorators -> the full catalog, deduplicated and deterministic.
+
+    `module_files` (stem -> paths) replaces the unbounded rglob when given: the
+    MCP tool passes a bounded, junction-confined listing so a huge or hostile
+    tree cannot stall the call or be read outside the repository."""
     repo = Path(repo).resolve()
-    modules = _module_files(repo)
+    modules = _module_files(repo) if module_files is None else module_files
     endpoints: list[dict] = []
     mount_files = 0
 

@@ -1,0 +1,80 @@
+{
+  "id": "definition-profile-adversarial-review",
+  "type": "definition",
+  "title": "Capability profile adversarial-review",
+  "summary": "adversarial-review is Earned Green's capability profile for independent review, using a different model family when possible: it needs strong reasoning, prefers an independent model family and critique, runs at high effort and serves tasks up to critical risk, with a human gate.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Models/profiles.json. Profiles name capabilities, never model ids; the expiring provider catalogue maps them to selectors. No profile has been measured against outcomes. Owner decision #41 (2026-09-28): the selectors written into every context pack and printed by resolve_capability_profile.py are advice; automation_allowed is false by default because automatic switching is unmeasured (Models/README.md), Claude slots name a family alias, and a provider version is named only while the catalogue is unexpired (CAPABILITIES.md)."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "choosing or resolving a capability profile for an Earned Green task or subagent",
+  "concerns": [
+    "model-choice",
+    "self-grading"
+  ],
+  "phases": [
+    "plan",
+    "configure"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/resolve_capability_profile.py --provider <anthropic-claude-code|openai-codex> --profile adversarial-review --risk <risk> prints a suggested selector from the provider catalogue as advice: automation_allowed is false there, so nothing switches a model on its own; recommend a catalogue refresh when catalog_expired is true; it accepts every risk level up to critical.",
+    "An explicit user choice of model or effort still comes first."
+  ],
+  "check": [],
+  "limits": [
+    "Resolution reads the expiring catalogue in Models/providers.json. automation_allowed is false by default, because automatic model switching is unmeasured; an expired catalogue adds its own reason to automation_blocked_by and never makes the tool guess a model.",
+    "A reviewing model's approval is recorded as reviewed-unverified and never counts as coverage."
+  ],
+  "claims": [
+    {
+      "text": "The adversarial-review profile: purpose, capabilities, traits, effort and maximum risk.",
+      "source": {
+        "path": "Models/profiles.json",
+        "locator": "profiles/5",
+        "quote": "\"description\": \"Independent review using a different family when possible.\""
+      },
+      "section_hash": "a95299fefe1cee14"
+    },
+    {
+      "text": "Profiles, never model ids.",
+      "source": {
+        "path": "Models/README.md",
+        "locator": "Model Capability Router",
+        "quote": "Stable policy selects a capability profile, never a volatile model ID."
+      },
+      "section_hash": "81c6ede34483d78e"
+    },
+    {
+      "text": "A model's review is recorded as reviewed-unverified and never counts as verified coverage (release 0.6.3).",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "the NON_CERTIFYING 'reviewed-unverified' provenance (a model's review never moves a dimension into the verified column"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "resolve_capability_profile.py allows automation only when a caller opts in; its command line never does.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "blocked = [] if allow_automation else [UNMEASURED_SWITCHING]"
+      },
+      "section_hash": "df7bc79a14f414bd"
+    }
+  ],
+  "related": [
+    "procedure-model-decision-order",
+    "tool-model-route",
+    "deadend-model-review-not-certifying",
+    "rule-model-switching-recommendation-only"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "profile-adversarial-review"
+  ],
+  "tool": null
+}

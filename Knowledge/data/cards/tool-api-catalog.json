@@ -1,0 +1,105 @@
+{
+  "id": "tool-api-catalog",
+  "type": "tool",
+  "title": "Read which endpoints a FastAPI service actually mounts",
+  "summary": "Before reporting an endpoint as missing or wiring a client to a FastAPI service, extract the live mount table with api_catalog (include_router prefixes joined with route decorators) instead of trusting docs or a saved catalogue that rots as endpoints land.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "A campaign artifact generalised into awbp on the owner's correction; provenance data. Its docstring says it was verified on two structurally different services. Not in the stable manifest; CAPABILITIES.md lists it as infrastructure, which activates today through eg_api_catalog, on request (the CLI runs it too); no measurement."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "a task depends on which endpoints a FastAPI backend really serves",
+  "concerns": [
+    "dependencies",
+    "evidence-provenance"
+  ],
+  "phases": [
+    "orient",
+    "verify"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/api_catalog.py --repo <fastapi-repo> (add --out catalog.json to keep a record; its only write), or over MCP eg_api_catalog with {repo}; run it live each time and treat a saved JSON only as a record of what the last run saw.",
+    "Compare the endpoints the task or client needs with the catalogue before calling one missing."
+  ],
+  "check": [
+    {
+      "text": "Every endpoint reported missing is absent from a catalogue extracted in this session.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "FastAPI only: it reads include_router prefixes in files named main.py or app.py and @router, @app or @api decorators for get, post, patch, put and delete by regular expression; routes registered other ways, and decorators on other names (@users_router.get), are not seen, and tests and migrations folders are skipped. Router modules are matched to mounts by file-name stem, so same-named files elsewhere (several routes.py) can add endpoints to one mount. Routes decorated directly on the app (in a file containing FastAPI( ) are read only when the mounted routers yield no endpoint at all, so an app with both loses its direct routes. A prefix that is not a string literal (prefix=settings.API_V1_STR) is dropped, and prefixes are not added up across nested mounts, so on the FastAPI full-stack template layout the catalogue shows /items/ where the service serves /api/v1/items/; check the outer mounts by hand before calling a path missing.",
+    "The CLI walks the tree with rglob, which follows directory junctions, so .py files outside the repository can be read. eg_api_catalog reads another file list: in a git repository only tracked files (git ls-files), without build, dist, vendor, runs, artifacts or fixture-named folders; it is bounded, junction-confined and marked truncated when very large. A router not yet added to git is not seen there, so use the CLI for work in progress. The CLI writes only with --out and exits 1 when it finds no endpoint."
+  ],
+  "claims": [
+    {
+      "text": "It reads the mount table, not docs.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "the catalog is the mount table the server executes, not the docs page."
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    },
+    {
+      "text": "Run it live every time.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "Extract LIVE on every use: a frozen catalog rots into false gap verdicts"
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    },
+    {
+      "text": "CAPABILITIES.md: infrastructure, reached through eg_api_catalog on request.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "E. Infrastructure, not a correctness mechanism",
+        "quote": "| `api_catalog` | `eg_api_catalog`, on request | FastAPI endpoint catalogue read from the mount table the service executes |"
+      },
+      "section_hash": "878135a704e5f101"
+    },
+    {
+      "text": "Only a string-literal prefix= in the include_router call is read.",
+      "source": {
+        "path": "awbp/api_catalog.py",
+        "locator": "extract",
+        "quote": "prefix_match = re.search(r\"prefix\\s*=\\s*[\\\"']([^\\\"']*)[\\\"']\", body)"
+      },
+      "section_hash": "c4c1b4a0721b5aac"
+    },
+    {
+      "text": "eg_api_catalog takes its file list from oracle_plan.walk_bounded.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_api_catalog",
+        "quote": "files, info = oracle_plan.walk_bounded(repo, deadline=time.monotonic() + 30)"
+      },
+      "section_hash": "24060844f6982727"
+    },
+    {
+      "text": "In a git repository walk_bounded lists the tracked files (git ls-files).",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "walk_bounded",
+        "quote": "listing = safe_git.capture(repo, \"ls-files\", \"-z\", timeout=timeout) if _remaining(deadline) > 1 else \"\""
+      },
+      "section_hash": "149d978be35a8932"
+    }
+  ],
+  "related": [
+    "tool-fact-ledger"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-api-catalog"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/api_catalog.py --repo <repo>",
+    "mcp_tool": "eg_api_catalog",
+    "read_only": true,
+    "platform": "any"
+  }
+}

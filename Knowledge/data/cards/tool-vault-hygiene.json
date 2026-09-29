@@ -1,0 +1,80 @@
+{
+  "id": "tool-vault-hygiene",
+  "type": "tool",
+  "title": "Scan Earned Green's knowledge surfaces for rot",
+  "summary": "vault_hygiene scans Earned Green's own documents for broken references, stale dates, contradiction candidates and orphaned modules; a bare CLI run prints the summary and writes nothing, and --write-report or --output-dir writes a dated JSON and Markdown report.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Report-only: it never edits or deletes. Since 2026-09-27 the report files are opt-in (before, every CLI run wrote them into research-outputs/hygiene); --write-report uses that default folder (evidence/ instead when a run-manifest.json sits at the repository root). --gate-package exits 1 when the candidate package itself has broken cross-references. Contradictions are candidates for human review, not verdicts. Not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "doing periodic maintenance of Earned Green's documents and catalogues",
+  "concerns": [
+    "research-governance"
+  ],
+  "phases": [
+    "research"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/vault_hygiene.py [--as-of YYYY-MM-DD] prints the headline summary; add --write-report or --output-dir DIR to keep the dated report (or run powershell -ExecutionPolicy Bypass -File <earned-green>/tools/vault-hygiene.ps1 with the same arguments; pwsh -File on macOS, Linux and WSL). Over MCP, eg_vault_hygiene runs the scan without writing a report."
+  ],
+  "check": [],
+  "limits": [
+    "It writes only with --write-report or --output-dir: --write-report writes into research-outputs/hygiene in the Earned Green checkout (evidence/ when a run-manifest.json sits at its root), and --output-dir DIR writes into DIR as given, so a relative DIR resolves against the current folder."
+  ],
+  "claims": [
+    {
+      "text": "Contradictions are candidates for humans.",
+      "source": {
+        "path": "awbp/vault_hygiene.py",
+        "locator": "check_contradiction_candidates",
+        "quote": "candidate for human review: one ledger may simply lag the other"
+      },
+      "section_hash": "89e004d7a4e6ad98"
+    },
+    {
+      "text": "A bare run writes nothing.",
+      "source": {
+        "path": "awbp/vault_hygiene.py",
+        "locator": "main",
+        "quote": "The scan is report-only: a bare run prints the headline summary and writes"
+      },
+      "section_hash": "d83c649f4d68c6cf"
+    },
+    {
+      "text": "--write-report defaults to research-outputs/hygiene in the checkout.",
+      "source": {
+        "path": "awbp/vault_hygiene.py",
+        "locator": "main",
+        "quote": "default_output = find_root(HERE) / \"research-outputs\" / \"hygiene\""
+      },
+      "section_hash": "d83c649f4d68c6cf"
+    },
+    {
+      "text": "--output-dir DIR writes the report into DIR.",
+      "source": {
+        "path": "awbp/vault_hygiene.py",
+        "locator": "main",
+        "quote": "output_dir = args.output_dir if args.output_dir is not None else default_output"
+      },
+      "section_hash": "d83c649f4d68c6cf"
+    }
+  ],
+  "related": [
+    "rule-research-promotion"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-vault-hygiene-cli",
+    "tool-vault-hygiene-scan",
+    "tool-ps1-vault-hygiene"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/vault_hygiene.py [--write-report | --output-dir DIR] [--gate-package]",
+    "mcp_tool": "eg_vault_hygiene",
+    "read_only": false,
+    "platform": "any"
+  }
+}

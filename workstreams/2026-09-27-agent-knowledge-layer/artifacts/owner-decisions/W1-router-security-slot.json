@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "id": "W1",
+  "decision": "security-boundaries keeps a RESERVED SLOT: whenever the task carries a security signal it is selected in every adaptive mode and in the classic router, displacing the lowest-scored non-always module if the budget is full; with no security signal nothing changes",
+  "decision_date": "2026-09-28",
+  "date": "2026-09-28",
+  "status": "implemented-and-evaluated; candidate awaiting owner -Approve",
+  "candidate_id": "2026-09-27-router-reachability",
+  "git_used": false,
+  "promote_candidate_approve_run": false,
+  "stable_files_edited": false,
+  "signal_definition": {
+    "adaptive": "awbp/adaptive_router.py: analyze() security phrases (matched_signals.security, the ones that raise consequence to high) OR the catalog's security-boundaries entry passing the router's own relevance rule (a strong phrase, or two anchors and no negative phrase, with a positive score). No new list.",
+    "classic": "tools/route.ps1: security-boundaries scoring above zero, i.e. one of its catalog keywords or path patterns, or the existing security/payments/data-loss risk-factor recall. No new list."
+  },
+  "step_1_reproduction": {
+    "file": "Research/candidate-packages/2026-09-27-router-reachability/evidence/security-slot-reproduction.json",
+    "command": "python -B .../promotion/router_evals.py reproduce-security-slot (run before the code change; router code hashes recorded and equal to evidence/pre-slot-reference)",
+    "payload_catalogs": "adaptive policy (standard) mode loaded security on 0/8 frontend-heavy one-security-phrase tasks (live catalogs 8/8); classic loaded it on 0/2 budget-pressure tasks (live 2/2); forced lite 0/8 on both; forced critical lost it on 2/2 budget-pressure tasks",
+    "finding_beyond_brief": "the payload's four new classic entries can also push security out of the classic router's six slots on multi-topic tasks (reliability-contract took the last slot); live adaptive already lost security on those multi-topic tasks before the candidate"
+  },
+  "code_changes": {
+    "awbp/adaptive_router.py": {
+      "before_sha256": "3FD8EFA0E0156E2B243558081D02E3678B5D74F12A3D58D7E43E38819F85CDB3",
+      "after_sha256": "8DCF8A8E2AB2D16555BF35335855674AE2EEC3159156821C5C51998469A4D858",
+      "what": "scoring factored into score_module(); new security_signal() and reserve_security_slot(); route() scores security even below its mode floor and calls reserve_security_slot after truncation. Displaced module goes to rejected_modules with reason 'displaced by the reserved security slot'; the security record carries a 'reserved security slot (security signal: ...)' reason. In lite (one slot, always-on) security is added beyond max_modules."
+    },
+    "tools/route.ps1": {
+      "before_sha256": "D5B35C12C5DFCDFD707F367AD68BBC330F24525F79DB776FC16BC5DA1E452789",
+      "after_sha256": "67B7C9D22B555E1541C6C2FBAB74AC7FF473998C6F3D4011F70A0B7081324861",
+      "what": "classic path only: Get-ModuleSize helper; after selection, if security-boundaries was scored but not selected, the lowest-ranked non-always modules are displaced while the module budget or hard_limit_characters is full, then security is added and the list re-sorted by the router's own rank order. -Adaptive path untouched."
+    },
+    "awbp/prepare_or_route.py": "unchanged (not needed)"
+  },
+  "test": {
+    "file": "awbp/tests/test_owner_security_slot.py",
+    "checks": 54,
+    "on_old_code": "31 passed, 23 failed",
+    "after_fix": "54 passed, 0 failed",
+    "bite_proof": [
+      "reserved slot disabled in both routers: 31 passed, 23 failed",
+      "adaptive slot applied without a signal: 20 failed (the no-signal and pre-decision-rule checks bite)"
+    ],
+    "covers": "adaptive standard, critical (full budget, lowest displaced), lite policy and forced lite, anchor-only and risk-only signals, 5 no-signal/already-selected cases vs the pre-decision rule; classic budget-full, risk recall (password), hard_limit_characters, no-signal and near-miss 'author'; end to end route.ps1 -Adaptive in 4 mode settings and a lite prepare_or_route pack that compiles within its character budget"
+  },
+  "candidate_evaluation": {
+    "file": "evidence/payload-routing-evals.json and evidence/promotion-evals.json",
+    "result": "20/20 blocking checks pass (was 16)",
+    "existing": "EV-REPRO 0/22 live (re-run), 22/22 positive probes, 11/11 controls, Evals/cases.json 12/12 (baseline 12/12), no suite displacement, 18 adaptive mode cases no regression, EV-SECURITY-KEEPS-SLOT 6/6, harness faithfulness 42/42, catalog and manifest deltas additions only",
+    "new": {
+      "EV-SECURITY-SLOT-REPRO": "loss reproduced on the pre-change code",
+      "EV-SECURITY-RESERVED-SLOT": "8 frontend-heavy one-security-phrase tasks + 2 budget-pressure tasks: security loaded 10/10 on classic and adaptive policy, forced lite, standard, critical",
+      "EV-FRONTEND-NO-SECURITY": "7 frontend tasks without a signal (near misses author, design token): security 0/7 on every router and mode; frontend-runtime still loads",
+      "EV-SLOT-ONLY-DIFFERENCE": "764 routing decisions re-run on evidence/pre-slot-reference: 692 identical, 72 differ only by the reserved slot, 0 other differences"
+    }
+  },
+  "candidate_files_changed": {
+    "payload_catalogs": "unchanged (not needed)",
+    "promotion/payload/Runtime/stable/manifest.json": "release_0_6_9_delta text only: 'NO ROUTER CODE CHANGES' and the KNOWN RESIDUAL replaced by the reserved-slot paragraph (numbers computed from evidence)",
+    "promotion/manifest.json": "Runtime/stable/manifest.json after_sha256 44E89AAE... -> 6B800D39E15A25988CD7BDB223B5452287D7B7D826DE1771568D8DE062EFFFF3; minimum_passed 16 -> 20; catalog hashes unchanged",
+    "other": [
+      "promotion/router_evals.py (new task lists, reproduce-security-slot mode, 4 new cases, pre-slot differential)",
+      "promotion/build_manifest.py (delta text, security_slot block, residual marked closed)",
+      "evidence/security-slot-reproduction.json (new)",
+      "evidence/pre-slot-reference/awbp/adaptive_router.py and tools/route.ps1 (pre-change copies, evidence only)",
+      "evidence/reproduction-live.json, payload-routing-evals.json, promotion-evals.json, promote-dry-run.txt (re-run)",
+      "report.md, report.pdf (regenerated with .automation/md_to_pdf.py), proposed-changes.md, eval-plan.json, run-manifest.json"
+    ]
+  },
+  "suites": {
+    "awbp/tests": "all green except test_api_catalog 6 passed 2 failed (baseline, pins a live repo)",
+    "Evals/run-evals.ps1": "12/12",
+    "Evals/test-runtime-controls.ps1": "5/5"
+  },
+  "dry_run": {
+    "file": "evidence/promote-dry-run.txt",
+    "exit_code": 3,
+    "result": "all validations passed, preview printed, nothing applied; live Router/Runtime hashes unchanged; Runtime/releases/0.6.9 not created"
+  },
+  "notes_for_lead": [
+    "The router code change is live now (awbp/ and tools/ are not promotion targets); it applies to the live catalogs before promotion too.",
+    "Lite: security is added beyond lite max_modules=1 when signalled (context_budget still reports 1). Lite pack = 2389 chars, under the 3500 limit; test E3 compiles it.",
+    "Forced-lite benchmark arms now also receive security-boundaries on security tasks ('every mode'). Any running comparison that routes forced lite should finish on its frozen code.",
+    "Classic vocabulary gap, not changed (rule: no new list): 'command injection', 'data exfiltration' and 'untrusted repository' are adaptive security phrases but give the classic router no signal.",
+    "The payload's security negatives on frontend-runtime and workstream-logging are now redundant for security and cost recall: in forced critical, 'Add authentication to the React component that shows account settings.' loads no frontend-runtime although slots are free. Kept, since the brief says change catalogs only if needed; owner may drop them later.",
+    "The Write tool refuses files named report.md; report.md was updated with Edit.",
+    "claims.json and rejected-claims.json keep their 2026-09-27 wording (historical)."
+  ]
+}

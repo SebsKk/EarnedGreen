@@ -1,0 +1,75 @@
+{
+  "id": "lesson-state-a-numbers-scope",
+  "type": "lesson",
+  "title": "A number from one store or one filter was reported as the whole",
+  "summary": "State the scope of every reported number (which store, layer and filter produced it): on the 2026-07-21 client campaign one store's small count was reported as the size of the estate, and an unwritten date filter discarded 947 rows and understated an archive by twenty-seven years.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.5: the worst error of that campaign was reading one store and reporting its small number as the estate's size; the fact ledger now requires every fact to name its layer when more than one layer is registered. BENCHMARKS.md lists the date-filter figure among the defects that produced plausible numbers, and says its only source is the awbp/fact_ledger.py docstring (the 2026-07-21 client deliverable), which does not say whether the query belonged to the instrument or to the work; the manifest does not itemise it."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "you report totals or counts from data spread over several stores, layers or time ranges",
+  "concerns": [
+    "data-semantics",
+    "evidence-provenance"
+  ],
+  "phases": [
+    "implement",
+    "report"
+  ],
+  "do": [
+    "Label each number with the store or layer it came from and any filter applied.",
+    "Before reporting a total, check that the query covered every store and time range the claim refers to."
+  ],
+  "check": [
+    {
+      "text": "Each reported total names its source layer and filters.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Two incidents from one campaign."
+  ],
+  "claims": [
+    {
+      "text": "One store reported as the estate.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_5_delta",
+        "quote": "when more than one layer is registered every fact must name its layer (the worst error of that day was reading one store, finding a small number, and reporting it as the size of the estate)"
+      },
+      "section_hash": "9a800edff58d7304"
+    },
+    {
+      "text": "A date filter nobody wrote down discarded 947 rows, and the figure understated a real archive by twenty-seven years.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "filter nobody wrote down discarded 947 rows. Its only source is the"
+      },
+      "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "BENCHMARKS.md says the figure's only source does not say whether that query belonged to the instrument or to the work.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The meta-result",
+        "quote": "not say whether the query belonged to the instrument or to the work; the"
+      },
+      "section_hash": "35442090ef817467"
+    }
+  ],
+  "related": [
+    "lesson-numbers-need-their-query",
+    "lesson-instrument-wrong-more-than-work",
+    "tool-fact-ledger"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-one-store-reported-as-estate",
+    "lesson-unwritten-date-filter-947-rows"
+  ],
+  "tool": null
+}

@@ -4,7 +4,7 @@
 
 > **CANDIDATE -- not stable guidance, no authority.** Not applied to Runtime/stable, Core, bootstraps, global pointers, sibling repos, the source registry, or the model catalog. Ends at `awaiting-eval`; promotion is separate and human-approved.
 
-This is a deliberately **narrow, single-topic run**, not the overdue full weekly sweep. The repo's small `Research/sources/registry.json` (68 sources after this run's additions) has been overdue for a full recheck since 2026-07-19/2026-08-11 (`last_checked: 2026-07-12`); that backlog is untouched by this run and remains owed separately.
+This is a deliberately **narrow, single-topic run**, not the overdue full weekly sweep. The repo's `Research/sources/registry.json` (21 reviewed sources before this run; this run proposes 14 more) has been overdue for a full recheck since 2026-07-19/2026-08-11 (`last_checked: 2026-07-12`); that backlog is untouched by this run and remains owed separately.
 
 **Topic:** do generic "prompt engineering habits" -- the kind that circulate as listicles and social-media tips for one-shot chat prompting -- hold up for **agentic coding environments**: multi-turn, tool-using harnesses (Claude Code, Codex CLI) where "the prompt" is really an operating contract, instruction files (CLAUDE.md/AGENTS.md), context/memory management, and a tool-call loop, not a single chat message?
 
@@ -164,7 +164,6 @@ Nothing outside `Research/candidate-packages/2026-09-20-154105/` was modified. N
 - [I Read Anthropic's 2026 Agentic Coding Trends Report... (dev.to, cites the unverified statistic)](https://dev.to/amitba/i-read-anthropics-2026-agentic-coding-trends-report-heres-what-it-actually-means-for-engineering-o6n) -- tier 5, accessed 2026-09-20
 - [Anthropic's 2026 Coding Report: Context Engineering Is the Skill That Matters Most (claudeainews.com, cites the unverified statistic)](https://www.claudeainews.com/news/anthropic-2026-agentic-coding-report) -- tier 5, accessed 2026-09-20
 - [2026 Agentic Coding Trends Report (real primary PDF, Anthropic)](https://resources.anthropic.com/hubfs/2026%20Agentic%20Coding%20Trends%20Report.pdf) -- tier 1, accessed 2026-09-20
-- [2026 Agentic Coding Trends Report (landing page)](https://resources.anthropic.com/2026-agentic-coding-trends-report) -- tier 1, accessed 2026-09-20
 - [When "A Helpful Assistant" Is Not Really Helpful: Personas in System Prompts Do Not Improve Performances of LLMs (ACL Anthology, Findings of EMNLP 2024)](https://aclanthology.org/2024.findings-emnlp.888/) -- tier 2, accessed 2026-09-20
 - [When Does Persona Prompting Actually Help? (arXiv:2605.29420)](https://arxiv.org/abs/2605.29420) -- tier 2, accessed 2026-09-20
 - [GitHub - tigerless-labs/autoharness](https://github.com/tigerless-labs/autoharness) -- tier 3, accessed 2026-09-20

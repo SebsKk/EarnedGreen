@@ -14,6 +14,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path (Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))) 'tools/_python.ps1'); $psExe = Get-EGPowerShell   # the running PowerShell, not the literal 'powershell' (absent on macOS/Linux)
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) }
 $rootPath = (Resolve-Path -LiteralPath $Root).Path
 $runsRoot = (Resolve-Path -LiteralPath (Join-Path $rootPath 'Evals/runs')).Path
@@ -120,7 +121,7 @@ $reportedCostUsd = $null
 $costBasis = 'not-reported-by-subscription-cli'
 $eventsHostPath = Join-Path $workspace '.agentic/provider-events.jsonl'
 if (Test-Path -LiteralPath $eventsHostPath) {
-    $telemetry=& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Evals/tools/read-provider-telemetry.ps1') -EventsPath $eventsHostPath -Provider $Provider|ConvertFrom-Json
+    $telemetry=& $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'Evals/tools/read-provider-telemetry.ps1') -EventsPath $eventsHostPath -Provider $Provider|ConvertFrom-Json
     $actualModel=[string]$telemetry.actual_model
     if($actualModel){$modelEvidence='provider-event'}
     $tokenUsage=$telemetry.token_usage

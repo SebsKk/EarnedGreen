@@ -1,0 +1,35 @@
+# Line endings. Every text blob committed before this file was LF (checked 2026-09-28 by reading the index:
+# no committed .sh/.ps1/.py/.json/.md/.toml blob contained a CR), so text=auto changes no committed bytes.
+# The per-type rules below only decide what a checkout writes into the working tree.
+* text=auto
+
+# Run by sh/bash (WSL, Linux, macOS, Git Bash): a CR breaks them ("set: pipefail\r: invalid option name").
+*.sh text eol=lf
+
+# cmd.exe misparses LF-only batch files. The Claude/Codex hook launchers (*.cmd) are also read by sh, which
+# tolerates the CR because every sh line in them ends in a comment.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Everything else follows each clone's core.autocrlf / core.eol, as before this file existed.
+*.ps1 text
+*.py text
+*.json text
+*.md text
+*.toml text
+
+# Binary material, never converted.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.zip binary
+*.gz binary
+*.docx binary
+*.xlsx binary
+*.pptx binary
+*.woff binary
+*.woff2 binary
+*.ttf binary

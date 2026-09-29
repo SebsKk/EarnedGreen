@@ -1,0 +1,67 @@
+{
+  "id": "tool-eg-doctor",
+  "type": "tool",
+  "title": "Earned Green doctor: diagnose a broken install",
+  "summary": "tools/doctor.ps1 diagnoses an Earned Green install read-only: stable files, the global pointers of the agents installed here, toolchain, OneDrive placement, execution policy, long paths, source memory, model catalogue expiry, the target's pointers, knowledge layer health and legacy contract size.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "AGENTS.md step 6 and Claude/BOOTSTRAP.md step 6. Read-only checks; not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "preflight fails or Earned Green setup, hooks or platform compatibility is uncertain",
+  "concerns": [
+    "environment-setup"
+  ],
+  "phases": [
+    "configure"
+  ],
+  "do": [
+    "powershell -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 [-TargetRepo <repo>] [-Json] (pwsh -File on macOS, Linux and WSL; without -TargetRepo the target is the current folder); FAIL rows say what failed, and the global-pointer row names the setup command. Over MCP: eg_doctor, listed only when the server runs inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1, and callable by name elsewhere."
+  ],
+  "check": [
+    {
+      "text": "doctor reports no FAIL rows.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Written for Windows PowerShell (the platform, execution-policy and long-path rows run only on Windows); on macOS, Linux and WSL run it with pwsh -File (PowerShell 7); no run there is recorded yet. It reads global agent config files and prints absolute toolchain paths, so its output is host information.",
+    "Exits 2 when any row is FAIL, otherwise 0; WARN rows (knowledge-layer drift or broken cards, for one) do not fail it. A global pointer is required only for Claude Code or Codex when installed (its CLI on PATH or its home folder present); otherwise that row is INFO."
+  ],
+  "claims": [
+    {
+      "text": "When to run doctor.",
+      "source": {
+        "path": "Claude/BOOTSTRAP.md",
+        "locator": "Claude Stable Bootstrap",
+        "quote": "6. Run `tools/doctor.ps1` for deeper diagnostics when preflight fails or setup, discovery, hooks or platform compatibility is uncertain."
+      },
+      "section_hash": "d8404e52240ecf97"
+    },
+    {
+      "text": "Outside the checkout the server lists 25 tools and keeps the checkout-only ones callable by name.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "E. Infrastructure, not a correctness mechanism",
+        "quote": "started outside this checkout it lists 25 and keeps the 9 that read this checkout callable by name (`AWBP_MCP_ALL_TOOLS=1` lists all 34)"
+      },
+      "section_hash": "878135a704e5f101"
+    }
+  ],
+  "related": [
+    "tool-eg-preflight",
+    "procedure-earned-green-startup"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-ps1-doctor"
+  ],
+  "tool": {
+    "cli": "powershell -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 [-TargetRepo DIR] [-Json]",
+    "mcp_tool": "eg_doctor",
+    "read_only": true,
+    "platform": "windows"
+  }
+}

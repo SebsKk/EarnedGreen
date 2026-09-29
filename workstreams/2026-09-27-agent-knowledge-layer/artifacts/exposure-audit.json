@@ -1,0 +1,413 @@
+{
+ "auditor": "independent",
+ "audited_at": "2026-09-27",
+ "method": "Read every reachable code path for all 36 entries; ran read-only probes (JSON-RPC lines piped into 'python -B awbp/awbp.py mcp', git and PowerShell probes) against fixtures in the session scratchpad only. No repo file modified, no capability run in a writing mode, no git write command.",
+ "items": [
+  {
+   "name": "oracle_plan",
+   "verdict": "unsafe",
+   "evidence": "awbp/oracle_plan.py:200 'listing = _run(repo, \"git\", \"ls-files\", \"-z\")' and :357 '_run(repo, \"git\", \"log\", \"--oneline\", \"-200\")' via :346 'subprocess.run(args, cwd=repo, ...)'. REPRODUCED end-to-end over MCP on a scratch repo: .git/config core.fsmonitor=<script> ran on ls-files, and log.showSignature=true + gpg.program=<script> + one commit with a gpgsig header ran on 'git log --oneline'. So a read-only git query executes any command the TARGET repo's own config names.",
+   "safe_mode": "Only after hardening: every git call must be 'git -c core.fsmonitor=false -c log.showSignature=false --no-optional-locks <cmd>' (and '--no-show-signature' on log); re-probed: hardened forms did not fire the hook. Wrapper must also confine repo to an allow-list of roots (resolve() then is_relative_to) and cap walk size/time.",
+   "path_escape": "repo is any absolute path the caller names (whole disk, user profile, UNC). os.walk fallback (non-git dirs) FOLLOWS directory junctions on Python 3.11/Windows (reproduced), so files outside the target are listed. Root test-config files are read via repo/name and their declared patterns are echoed.",
+   "error_leakage": "Server returns full traceback with absolute server paths (reproduced). Output lists repo-relative file paths and near-miss names only, not file contents.",
+   "platform": "Pure Python + git on PATH; works under WSL/Linux if git is installed. No PowerShell.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "host_rules",
+   "verdict": "unsafe",
+   "evidence": "awbp/mcp_server.py:180 'path = (repo / target) if not Path(target).is_absolute() else Path(target)' then host_rules.extract(path). REPRODUCED: file=<abs path outside repo>/notes.md returned its MUST line verbatim; file='../outside/creds.json' returned {\"api_key\": \"PROBE_TOKEN_abc\"} in full. Any .json/.js/.ts/.css/.scss/.md on disk is dumped (e.g. ~/.codex/auth.json, ~/.claude.json would be flattened and returned).",
+   "safe_mode": "Resolve both repo and file (Path.resolve(strict=True)) and require resolved_file.is_relative_to(resolved_repo); reject absolute input, '..', UNC and device paths; cap file size (e.g. 1 MB). Discover mode (no file) is read-only but see path_escape.",
+   "path_escape": "YES, reproduced (absolute and ../). Discover mode globs follow junctions out of the repo (reproduced: link/deep/tokens.json resolved to a directory outside the repo), so lexical checks are insufficient; containment must use resolve().",
+   "error_leakage": "Returned JSON includes absolute 'path'; errors return server traceback; unparseable JSON note carries only the decoder message (no content).",
+   "platform": "Pure Python stdlib; runs anywhere.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "check_calibration",
+   "verdict": "safe-as-is",
+   "evidence": "awbp/calibration_gate.py:114-137 pure arithmetic; mcp_server.py:186-188. No I/O.",
+   "safe_mode": "As is. Optional: reject non-finite numbers (NaN/Infinity are accepted by json.loads and echoed back as non-standard JSON, reproduced) and expose bands/min_separation with shape validation.",
+   "path_escape": "None (no paths).",
+   "error_leakage": "Bad argument types return a server traceback with absolute paths (reproduced with arguments='x').",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "coverage_manifest",
+   "verdict": "safe-as-is",
+   "evidence": "awbp/coverage_manifest.py:120-237 build/render pure; mcp_server.py:191-211. No I/O.",
+   "safe_mode": "As is. Recommend a size cap: build() does declared_ids.count() per id (O(n^2), line 123).",
+   "path_escape": "None.",
+   "error_leakage": "ValueError messages echo caller's own check repr (<=120 chars); non-dict rows raise AttributeError whose traceback is returned.",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "demo",
+   "verdict": "safe-only-in-mode",
+   "evidence": "awbp/demo.py:54-56 'spec_from_file_location(...); spec.loader.exec_module(module)' writes bytecode caches unless bytecode writing is disabled; observed awbp/demo/change/__pycache__/normalize.cpython-311.pyc and __pycache__ under demo/repo, demo/history/*. Executes shipped Python from awbp/demo in the server process.",
+   "safe_mode": "Run the server with 'python -B' (or PYTHONDONTWRITEBYTECODE=1, or sys.dont_write_bytecode=True at the top of mcp_server.py before any import). Then read-only. Integrity of awbp/demo/** is a trust dependency: whoever can write it gets in-process code execution in the server.",
+   "path_escape": "None (fixed DEMO directory, no inputs).",
+   "error_leakage": "Traceback on failure; normal output contains no paths.",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "awbp status",
+   "verdict": "safe-only-in-mode",
+   "evidence": "awbp/awbp.py:466-487 cmd_status only loads .agentic/project.json and check-suite.json and prints. But 'python -m awbp' loads awbp.py via awbp/__main__.py:23-25 exec_module (writes awbp/__pycache__ without -B), and the same CLI exposes writing subcommands.",
+   "safe_mode": "Wrap in-process (call load() on the two files, reuse _short_command) rather than spawning the CLI; if spawned, use 'python -B -m awbp --workspace=<validated> status' with the subcommand fixed. Validate workspace against allowed roots.",
+   "path_escape": "workspace is any directory; a .agentic junction/symlink would be followed. Only test command, evidence and check ids/kinds are printed.",
+   "error_leakage": "Prints absolute workspace path; JSONDecodeError traceback carries no file content.",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "awbp demo",
+   "verdict": "safe-only-in-mode",
+   "evidence": "awbp/awbp.py:490-493 calls demo.main([]); same exec_module bytecode writes as demo (demo.py:54-56) plus awbp/__main__.py:23-25.",
+   "safe_mode": "Same as demo: bytecode writing disabled. Do not expose separately.",
+   "path_escape": "None.",
+   "error_leakage": "As demo.",
+   "platform": "Pure Python.",
+   "duplicate_of": "demo"
+  },
+  {
+   "name": "awbp facts",
+   "verdict": "safe-only-in-mode",
+   "evidence": "awbp/awbp.py:523-524 '--close' -> FactsStore.close -> facts_store.py:189-193 '_flush ... self.path.write_text(...)'. Report path: awbp.py:527 store.render() is read-only.",
+   "safe_mode": "Report only (never --close; never record()/touch(), which also call _flush). Call facts_store.store_for(ws).render() in-process with bytecode writing disabled.",
+   "path_escape": "Store path is fixed to <workspace>/.agentic/facts.jsonl; workspace must be validated. Junctioned .agentic would be followed.",
+   "error_leakage": "render() prints the absolute store path (facts_store.py:174). A record with an unknown kind raises KeyError at facts_store.py:184; an unhashable key raises outside the try at :86.",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "oracle_plan.py",
+   "verdict": "unsafe",
+   "evidence": "Same plan() as the MCP tool: oracle_plan.py:200/:357 git calls execute repo-configured fsmonitor/gpg programs (reproduced). Also :519 'args.out.write_text(...)' and :515 --task-file reads any file.",
+   "safe_mode": "Never expose the CLI. After git hardening, expose only the MCP form (plan(repo, task_text)).",
+   "path_escape": "--repo and --task-file arbitrary; --out writes anywhere.",
+   "error_leakage": "As oracle_plan.",
+   "platform": "Pure Python + git.",
+   "duplicate_of": "oracle_plan"
+  },
+  {
+   "name": "host_rules.py",
+   "verdict": "safe-only-in-mode",
+   "evidence": "discover()/extract() read only (host_rules.py:114-224); writes only at :259 'args.out.write_text(...)'. --file is any path (:257).",
+   "safe_mode": "No --out; --file confined by resolve()+is_relative_to(repo); discover results filtered by resolved containment. Expose only via the MCP tool.",
+   "path_escape": "--file arbitrary; discover follows junctions (reproduced).",
+   "error_leakage": "Prints absolute paths.",
+   "platform": "Pure Python.",
+   "duplicate_of": "host_rules"
+  },
+  {
+   "name": "calibration_gate.py",
+   "verdict": "safe-only-in-mode",
+   "evidence": "Writes only at calibration_gate.py:187 'args.output.write_text(...)'; :176 --config reads any JSON path.",
+   "safe_mode": "No --output, no --config; pass good/hollow/bands/min_separation inline to CalibrationGate in-process (validate bands has good/hollow 2-number ranges).",
+   "path_escape": "--config arbitrary path (Python JSON errors carry no content).",
+   "error_leakage": "None beyond tracebacks.",
+   "platform": "Pure Python.",
+   "duplicate_of": "check_calibration"
+  },
+  {
+   "name": "coverage_manifest.py",
+   "verdict": "safe-only-in-mode",
+   "evidence": "Writes only at coverage_manifest.py:254 'args.output.write_text(...)'; :250-251 read any two JSON paths.",
+   "safe_mode": "No --output; pass dimensions/checks inline (already what the MCP tool does).",
+   "path_escape": "--dimensions/--checks arbitrary paths.",
+   "error_leakage": "Tracebacks only.",
+   "platform": "Pure Python.",
+   "duplicate_of": "coverage_manifest"
+  },
+  {
+   "name": "demo.py",
+   "verdict": "safe-only-in-mode",
+   "evidence": "demo.py:293-302 --json only adds a JSON summary to stdout; bytecode writes at :54-56.",
+   "safe_mode": "Bytecode writing disabled; add json flag to the existing demo tool rather than a new tool.",
+   "path_escape": "None.",
+   "error_leakage": "None notable.",
+   "platform": "Pure Python.",
+   "duplicate_of": "demo"
+  },
+  {
+   "name": "api_catalog.py",
+   "verdict": "safe-only-in-mode",
+   "evidence": "extract() is read-only (api_catalog.py:54-140); writes only at :156 'args.out.write_text(...)'. :57 'repo.rglob(\"*.py\")' is unbounded.",
+   "safe_mode": "Call extract(repo) in-process, no --out, repo validated against allowed roots, bounded by file count/time.",
+   "path_escape": "rglob follows directory junctions (same pathlib mechanism reproduced for glob), so .py files outside the repo are parsed; only method/path/module-relative-path are returned. Result includes absolute 'repo' (:133).",
+   "error_leakage": "Absolute repo path in output; tracebacks on error.",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "facts_store.py",
+   "verdict": "safe-only-in-mode",
+   "evidence": "facts_store.py:214-217 --close -> :193 'self.path.write_text(body + \"\\n\", ...)'; record()/touch() also flush. --store (:207) takes any path.",
+   "safe_mode": "Report/render only, store pinned to <validated workspace>/.agentic/facts.jsonl (not caller-chosen --store). Same capability as awbp facts.",
+   "path_escape": "--store arbitrary: any JSONL whose lines parse into Fact fields would be rendered.",
+   "error_leakage": "Absolute store path printed.",
+   "platform": "Pure Python.",
+   "duplicate_of": "awbp facts"
+  },
+  {
+   "name": "instrument_hygiene.py",
+   "verdict": "safe-only-in-mode",
+   "evidence": "selftest/evaluate pure (instrument_hygiene.py:55-86). Writes at :112 'path.write_text(...)' (Fingerprint.write); Fingerprint.capture (:103-104) calls arbitrary callables. :51 're.findall(pattern, text, flags)' runs caller-supplied regex with no timeout.",
+   "safe_mode": "Expose only selftest/evaluate built via rule_from_pattern from strings; never Fingerprint.* or callables. Run regex evaluation in a child process with a hard timeout (or cap pattern/text length and reject nested quantifiers): a catastrophic-backtracking pattern blocks the single-threaded server indefinitely. Restrict flags to a small whitelist.",
+   "path_escape": "None in the exposed mode (Fingerprint.read takes a path; exclude it).",
+   "error_leakage": "re.error messages echo the caller's own pattern only.",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "claims_ledger.py",
+   "verdict": "safe-only-in-mode",
+   "evidence": "validate() reads only; writes at claims_ledger.py:207-208 'args.output.parent.mkdir(...); args.output.write_text(...)'. --map (:199) any path; :89 declared_ledger read; :126 and :144 '(repo / source_url).exists()' / '(repo / artifact).exists()' accept absolute values.",
+   "safe_mode": "validate(<default map>, as_of) only: no --map override, no --output.",
+   "path_escape": "With a caller-chosen map: arbitrary JSON read, ids/source_url/artifact echoed in errors, and existence oracle for any absolute path. Pinned default map removes this.",
+   "error_leakage": "Absolute paths in 'map' and 'findings index not found' messages.",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "commit_miner.py",
+   "verdict": "unsafe",
+   "evidence": "commit_miner.py:45 'subprocess.run([\"git\", \"-C\", str(repo), *args], ...)' with :103-104 'log --format=... --numstat ... f\"-{limit}\"'. REPRODUCED: the exact command executed a repo-configured gpg.program (log.showSignature=true + signed commit). ALSO: if limit is not coerced to int, limit='-output=<path>' becomes '--output=<path>' and git log WRITES that file (reproduced in scratchpad).",
+   "safe_mode": "Only after hardening: 'git -C <repo> -c log.showSignature=false -c core.fsmonitor=false log --no-show-signature ...', limit/max_source_files/top coerced to bounded positive ints, no --output (:132).",
+   "path_escape": "repo arbitrary; outputs commit subjects and file paths only.",
+   "error_leakage": ":49 RuntimeError includes repo path and 300 chars of git stderr.",
+   "platform": "Pure Python + git.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "adaptive_router.py",
+   "verdict": "safe-only-in-mode",
+   "evidence": "route() reads fixed policy files (adaptive_router.py:282-285, :155-159); writes only at :390-391 'args.output...write_text'; :386 --task-file reads any file.",
+   "safe_mode": "route(task_text, changed_paths, force_mode) in-process with inline task only; no --task-file, no --output; force_mode limited to lite|standard|critical.",
+   "path_escape": "--task-file arbitrary (content mostly not echoed, only matched phrases and counts). changed_paths are strings, never opened.",
+   "error_leakage": "Module import raises RuntimeError if the Runtime/stable/manifest.json root is not found.",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "prepare_or_route.py",
+   "verdict": "safe-only-in-mode",
+   "evidence": "--route-only (prepare_or_route.py:47-50) only calls route(); default path writes at :59-61 'output.mkdir(...); task_path.write_text(...)' and prepare_context.prepare (copies files, snapshots).",
+   "safe_mode": "--route-only with --task inline only. Functionally identical to adaptive_router.route; expose one of them.",
+   "path_escape": "--task-file arbitrary.",
+   "error_leakage": "Tracebacks only.",
+   "platform": "Pure Python.",
+   "duplicate_of": "adaptive_router.py"
+  },
+  {
+   "name": "objective_compiler.py",
+   "verdict": "safe-only-in-mode",
+   "evidence": "compile_ledger() pure (objective_compiler.py:132-147); writes at :200-201; :196 --task-file reads any file and its normative lines are echoed VERBATIM as requirement statements (:88-99).",
+   "safe_mode": "compile_ledger(task_text) inline only; no --task-file, no --output.",
+   "path_escape": "--task-file = arbitrary file content disclosure (any line with must/run/write/keep/fix... or any bullet is returned).",
+   "error_leakage": "None beyond tracebacks.",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "spec_synthesis.py validate",
+   "verdict": "safe-only-in-mode",
+   "evidence": "validate_spec() reads only (spec_synthesis.py:168-311). Writes: :406-407 '--freeze' record on first PASS, :411-412 '--output', and the 'compile' subcommand :386-388. :294 echoes 80 chars of each task-text statement; :209 and :253 '(workspace / evidence_file).exists()' accept absolute/'..' values.",
+   "safe_mode": "In-process validate_spec(spec, workspace, task_text): spec loaded from a resolved path inside the workspace (or passed inline), task inline, no --freeze, no --output, never 'compile'.",
+   "path_escape": "evidence_file/source_file_or_evidence give an existence oracle outside the workspace (only the path is echoed); --spec/--task-file arbitrary reads with partial echo.",
+   "error_leakage": "Failure reasons echo caller-supplied paths/strings.",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "execution_strategy.py",
+   "verdict": "safe-only-in-mode",
+   "evidence": "describe()/propose()/declare()/resolve() read Models/*.json via resolve_capability_profile; writes only at execution_strategy.py:383-385 '(args.out / \"execution-strategy.json\").write_text(...)'.",
+   "safe_mode": "--list, propose(task, oracle_verdict, risk, sources) and declare() without --out, in-process.",
+   "path_escape": "None (no path inputs besides --out).",
+   "error_leakage": "Unresolved roles carry '<ErrorType>: <message>' (no paths).",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "resolve_capability_profile.py",
+   "verdict": "safe-as-is",
+   "evidence": "resolve_capability_profile.py:24-63 reads only REPO/Models/profiles.json and providers.json; no writes, no subprocess.",
+   "safe_mode": "As is (validate risk in low|medium|high|critical; unknown risk raises KeyError).",
+   "path_escape": "None (paths fixed).",
+   "error_leakage": "Messages are generic; import raises if repo root missing.",
+   "platform": "Pure Python.",
+   "duplicate_of": "model-route.ps1"
+  },
+  {
+   "name": "project_detect.detect",
+   "verdict": "safe-only-in-mode",
+   "evidence": "detect() (project_detect.py:127-137) only reads and globs. The same module RUNS THE TEST SUITE at :224 'subprocess.run(resolved, cwd=root, ...)' (verify_test_command), runs 'git status' at :255 (fsmonitor-triggering), and writes at :280-281 '.agentic/project.json' via init()/main().",
+   "safe_mode": "Call detect(root) in-process only; never init(), verify_test_command(), _tracked_state() or main().",
+   "path_escape": "Globs '**/*.test.js' / rglob follow junctions (reproduced mechanism); returns relative paths and the package.json test script string.",
+   "error_leakage": "Returns root.name only.",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "harness_checks.verify_suite_integrity",
+   "verdict": "safe-only-in-mode",
+   "evidence": "harness_checks.py:651-672 pure. The module's only CLI path to it (main 'run', :695-700) then calls run_suite, which executes check commands, e2e servers and urllib probes; 'baseline' writes (:691-692).",
+   "safe_mode": "In-process verify_suite_integrity(load(<validated repo>/.agentic/check-suite.json)); never main(), run_suite() or snapshot_baseline().",
+   "path_escape": "Only the suite file; pin it to <repo>/.agentic/check-suite.json.",
+   "error_leakage": "Problems list contains check ids only.",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "notes_bank.py show|route",
+   "verdict": "safe-only-in-mode",
+   "evidence": "show/route read only (notes_bank.py:225-236). Writes: 'capture' at :239 'args.output.write_text(...)', save_bank :103-104.",
+   "safe_mode": "show/route against the default bank only (no --bank); never capture/save_bank/record_measurement.",
+   "path_escape": "--bank arbitrary path.",
+   "error_leakage": "NoteError messages echo note ids.",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "process_metrics.py",
+   "verdict": "safe-only-in-mode",
+   "evidence": "Writes at process_metrics.py:223-228 (--output/--combined). :52 'raise SystemExit(...)' on a missing contract: SystemExit is not caught by mcp_server.py:259 'except Exception', so an in-process call would terminate the server.",
+   "safe_mode": "compute_run_metrics/combine in-process, no --output/--combined, run-dir/fixture/grade resolved inside the Earned Green Evals tree, and SystemExit caught by the wrapper.",
+   "path_escape": "run-dir/fixture/grade arbitrary; fields (arm, tokens, paths lists) from any JSON are echoed.",
+   "error_leakage": "SystemExit message carries the fixture path.",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "vault_hygiene.run_scan",
+   "verdict": "safe-only-in-mode",
+   "evidence": "run_scan() (vault_hygiene.py:369-380) reads only the Earned Green repo; main() writes reports at :403-408 'args.output_dir.mkdir(...); json_path.write_text(...); md_path.write_text(...)'.",
+   "safe_mode": "Call run_scan(today, max_age) in-process only, never main(). Guard :249 iterdir (FileNotFoundError if Research/candidate-packages is absent).",
+   "path_escape": "No caller paths. Markdown link targets from the repo's own docs are existence-checked (repo-controlled data).",
+   "error_leakage": "Report lists repo-relative paths.",
+   "platform": "Pure Python.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "route.ps1",
+   "verdict": "safe-only-in-mode",
+   "evidence": "Classic path writes at tools/route.ps1:183-188 'New-Item ... ; Set-Content -LiteralPath $OutputPath ...' unless -NoWrite. -Adaptive runs '& $pythonExe @prefix @pyArgs' (:50); without -NoWrite it writes <repo>/.agentic via prepare_or_route. :57 -CatalogPath reads any file. :11 -ForceMode ValidateSet uses legacy ids (vanilla, mode-1-lean, ...) that prepare_or_route.py:41 rejects (choices lite|standard|critical), so -Adaptive -ForceMode always fails.",
+   "safe_mode": "Classic: -Task T -NoWrite, no -CatalogPath, no -OutputPath. Adaptive: prefer the Python adaptive_router tool instead of this wrapper. Invoke as 'powershell -NoProfile -NonInteractive -File' (without -NoProfile the user's profile scripts execute).",
+   "path_escape": "-CatalogPath/-TaskFile arbitrary; ConvertFrom-Json errors echo the first token of a non-JSON file (reproduced on sibling scripts).",
+   "error_leakage": "PowerShell errors include script path, line and offending token; output includes absolute repo path.",
+   "platform": "Needs PowerShell (Windows PowerShell 5.1 is present; pwsh is NOT installed). Fails under WSL/Linux unless pwsh is installed. Prefer a Python port.",
+   "duplicate_of": "classic path distinct; -Adaptive -NoWrite = adaptive_router.py"
+  },
+  {
+   "name": "doctor.ps1",
+   "verdict": "safe-only-in-mode",
+   "evidence": "No write/exec cmdlets (tools/doctor.ps1:15-83: Test-Path, Get-Content, Get-Command, Get-ExecutionPolicy, registry read at :45). :71 reads Claude/ and Codex/OPERATING_CONTRACT.md outside any try, so a missing file terminates with a path error.",
+   "safe_mode": "powershell -NoProfile -NonInteractive -File tools/doctor.ps1 -Json, TargetRepo omitted or validated. Read-only in that form.",
+   "path_escape": "-TargetRepo gives an existence oracle for AGENTS.md/CLAUDE.md in any directory. Reads ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md (only a Contains check, content not returned).",
+   "error_leakage": "By design returns absolute paths of source root, $HOME config files and every PATH executable (git/node/python...), execution policy and LongPathsEnabled: host reconnaissance data returned to any caller.",
+   "platform": "PowerShell; registry/execution-policy checks gated on Windows. Under WSL needs pwsh.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "handoff-check.ps1",
+   "verdict": "safe-only-in-mode",
+   "evidence": "tools/handoff-check.ps1:4 '$h=Get-Content -Raw ... -LiteralPath $HandoffPath|ConvertFrom-Json'; no writes. REPRODUCED: pointing -HandoffPath at a non-JSON file returned 'Invalid JSON primitive: API_KEY.' (leading token of the file). :15 'Resolve-Path $HandoffPath' is non-literal (wildcards).",
+   "safe_mode": "HandoffPath pinned to workstreams/current.json (or resolved and contained in the repo), -NoProfile.",
+   "path_escape": "Arbitrary path: leaks first token of non-JSON files and the next_action field of any JSON file.",
+   "error_leakage": "Error shows script path/line and the offending token.",
+   "platform": "PowerShell only.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "model-refresh-plan.ps1",
+   "verdict": "safe-only-in-mode",
+   "evidence": "tools/model-refresh-plan.ps1:6 Get-Content|ConvertFrom-Json, no writes. REPRODUCED token leak via -ProvidersPath on a non-JSON file.",
+   "safe_mode": "No -ProvidersPath (default Models/providers.json), -NoProfile.",
+   "path_escape": "-ProvidersPath arbitrary.",
+   "error_leakage": "ConvertFrom-Json error echoes the leading token.",
+   "platform": "PowerShell only.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "model-route.ps1",
+   "verdict": "safe-only-in-mode",
+   "evidence": "tools/model-route.ps1:14-15 read two JSON files, no writes. REPRODUCED: -ProfilesPath <file containing ghp_PROBEtokenValue123456> returned 'Invalid JSON primitive: ghp_PROBEtokenValue123456.' (a whole single-token secret).",
+   "safe_mode": "No -ProfilesPath/-ProvidersPath, -NoProfile. Prefer the Python twin.",
+   "path_escape": "-ProfilesPath/-ProvidersPath arbitrary (reproduced disclosure).",
+   "error_leakage": "As above; throw messages echo -Profile/-ExplicitSelector input.",
+   "platform": "PowerShell only.",
+   "duplicate_of": "resolve_capability_profile.py"
+  },
+  {
+   "name": "objective-check.ps1",
+   "verdict": "safe-only-in-mode",
+   "evidence": "tools/objective-check.ps1:9 reads one JSON, no writes. :3 default -ObjectivePath is CWD-RELATIVE: REPRODUCED 'Cannot find path Objectives/active/...' when run from another directory (an MCP server's cwd decides which file is read).",
+   "safe_mode": "-ObjectivePath <absolute repo objective path> -AllowIncomplete -Json, -NoProfile.",
+   "path_escape": "-ObjectivePath arbitrary; statements of open requirements from any objective-shaped JSON are echoed; ConvertFrom-Json token leak on non-JSON.",
+   "error_leakage": "Script path/line in errors.",
+   "platform": "PowerShell only.",
+   "duplicate_of": ""
+  },
+  {
+   "name": "preflight.ps1",
+   "verdict": "safe-only-in-mode",
+   "evidence": "Writes at tools/preflight.ps1:126-130 'New-Item ...; Set-Content ... preflight-status.json' unless -NoWrite; benchmark mode :89 runs Setup/bootstrap/doctor-agenticbench.ps1 which runs wsl/codex 'login status'/claude and writes Evals/local/agenticbench-status.json (doctor-agenticbench.ps1:59, :81-82). :18 spawns 'powershell -NoProfile -ExecutionPolicy Bypass -File' children.",
+   "safe_mode": "-Mode core -NoWrite -Json only (children doctor/objective-check/handoff-check are read-only), TargetRepo omitted or validated, parent also -NoProfile. Benchmark mode must never be exposed.",
+   "path_escape": "TargetRepo passed through to doctor (existence oracle); Windows PowerShell 5.1 native-argument quoting means embedded quotes in TargetRepo can split arguments.",
+   "error_leakage": "Child output (paths, tokens) folded into check messages; result includes source_root and target_repo absolute paths.",
+   "platform": "Hard-codes 'powershell' (Windows PowerShell 5.1): fails under WSL/Linux even with pwsh installed.",
+   "duplicate_of": "composite of doctor.ps1 + objective-check.ps1 + handoff-check.ps1 (plus manifest-target and setup-record checks); expose the parts, not this"
+  }
+ ],
+ "summary": {"safe_as_is": 3, "safe_only_in_mode": 29, "unsafe": 4},
+ "distinct_capabilities_after_dedup": [
+  "oracle_plan",
+  "host_rules",
+  "check_calibration",
+  "coverage_manifest",
+  "demo",
+  "awbp status",
+  "facts report (awbp facts / facts_store.py)",
+  "api_catalog",
+  "instrument_hygiene selftest/evaluate",
+  "claims_ledger validate",
+  "commit_miner",
+  "adaptive route (adaptive_router / prepare_or_route --route-only / route.ps1 -Adaptive -NoWrite)",
+  "classic route (route.ps1 -NoWrite)",
+  "objective_compiler",
+  "spec_synthesis validate",
+  "execution_strategy list/propose/declare",
+  "capability profile resolve (resolve_capability_profile / model-route.ps1)",
+  "project_detect.detect",
+  "verify_suite_integrity",
+  "notes_bank show/route",
+  "process_metrics",
+  "vault_hygiene run_scan",
+  "doctor",
+  "handoff-check",
+  "model-refresh-plan",
+  "objective-check"
+ ],
+ "server_level_findings": [
+  "CRASH on any non-object JSON message: mcp_server.py:236 'method = message.get(\"method\")'. Reproduced with '[]' and '\"hello\"': AttributeError, process exits, the following ping gets no reply.",
+  "CRASH on non-object params: mcp_server.py:252-253 'params = message.get(\"params\") or {}; name = params.get(\"name\")'. Reproduced with params=[1].",
+  "CRASH on unhashable tool name: mcp_server.py:254 'HANDLERS.get(name)'. Reproduced with name=[\"x\"] (TypeError: unhashable type).",
+  "CRASH on invalid UTF-8 input: stdin reconfigured strict at mcp_server.py:307, iterated at :288 outside any try. Reproduced with bytes FF FE (UnicodeDecodeError). Fix: errors='replace' or read bytes and decode per line inside try; wrap handle() in a catch-all that returns -32600/-32603.",
+  "SystemExit escapes: mcp_server.py:259 catches Exception only. Any wrapped code that raises SystemExit (argparse parser.error, process_metrics.py:52, awbp Context.require) terminates the server. Catch BaseException minus KeyboardInterrupt in handle().",
+  "TRACEBACK LEAKAGE: mcp_server.py:266-267 returns 'traceback.format_exc(limit=3)' to the caller. Reproduced: absolute server paths (C:\\Users\\kaczm\\Desktop\\GithubRepos\\EarnedGreen\\awbp\\mcp_server.py), source lines and the caller's path echoed. Return type+message only; log the traceback to stderr.",
+  "HOST_RULES PATH ESCAPE: mcp_server.py:180 honours absolute and ../ file arguments. Reproduced: MUST line from an outside .md and a full api_key from an outside .json were returned. Would dump e.g. ~/.codex/auth.json or ~/.claude.json.",
+  "ORACLE_PLAN EXECUTES TARGET-REPO COMMANDS: reproduced end-to-end over MCP. 'git ls-files' ran core.fsmonitor and 'git log --oneline' ran gpg.program (log.showSignature) from the target's .git/config. Same for commit_miner. Harden with '-c core.fsmonitor=false -c log.showSignature=false --no-optional-locks' (verified to stop both).",
+  "NO ROOT CONFINEMENT: mcp_server.py:146-153 _repo accepts any directory, including the whole disk or a UNC path (\\\\host\\share). On Windows is_dir() on a UNC path makes an outbound SMB connection that can leak NTLM credentials (by inspection, not reproduced). pathlib glob and os.walk follow directory junctions on this Python 3.11 (reproduced), so containment must use resolve() plus is_relative_to, not string prefixes.",
+  "CACHE WRITES: the server imports modules and demo exec_module()s fixture files, writing __pycache__ into awbp/ and awbp/demo/** (observed on disk). README.md:130-135 registers 'python -m awbp mcp' without -B. Use 'python -B', PYTHONDONTWRITEBYTECODE=1, or sys.dont_write_bytecode=True before the imports.",
+  "NON-STANDARD JSON OUT: json.loads accepts NaN/Infinity and json.dumps re-emits them (reproduced via check_calibration), which strict MCP clients reject. Use parse_constant to reject, allow_nan=False on output.",
+  "NO TIMEOUTS OR CANCELLATION: the serve loop (mcp_server.py:288-301) is synchronous. oracle_plan on a huge non-git directory (os.walk of a whole drive), or any future user-regex tool, blocks every later request with no bound.",
+  "STDOUT IS THE PROTOCOL CHANNEL: serve() writes JSON-RPC to sys.stdout. tool_demo redirects stdout; any new wrapper that calls a module main() or print() without redirecting would corrupt the stream. New wrappers must capture stdout or call pure functions.",
+  "PLATFORM: registration 'command: python' plus '-m awbp' needs cwd at the repo root; under WSL 'python' is often absent (python3). The 9 PowerShell tools need powershell.exe (5.1 present, pwsh not installed); preflight.ps1 hard-codes 'powershell'. Any PS wrapper must pass -NoProfile -NonInteractive, or the user's profile code runs on every call.",
+  "TEST GAP: the tests assert the target repository is unchanged, which misses both writes outside it (awbp/__pycache__) and code executed through git config. The fsmonitor and gpg probes above are candidate regression tests."
+ ]
+}

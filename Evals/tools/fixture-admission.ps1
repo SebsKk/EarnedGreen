@@ -77,7 +77,7 @@ function Assert-FixtureAdmission {
         }
         $record = Get-FreshFixtureValidityRecord -RootPath $RootPath -FixtureId $fixtureId -Catalog $catalog
         if (-not $record) {
-            throw ("Fixture admission failed for '{0}' ({1}): no fresh validity record. Required: an Evals/reports/*-outcome-harness.json result for this fixture with passed=true and run_at newer than the fixture's newest file write. Produce it with: powershell -ExecutionPolicy Bypass -File Evals/validate-outcome-harness.ps1 -Fixture {0}" -f $fixtureId, $Context)
+            throw ("Fixture admission failed for '{0}' ({1}): no fresh validity record. Required: an Evals/reports/*-outcome-harness.json result for this fixture with passed=true and run_at newer than the fixture's newest file write. Produce it with: pwsh -File Evals/validate-outcome-harness.ps1 -Fixture {0} (Windows PowerShell: powershell -ExecutionPolicy Bypass -File ...)" -f $fixtureId, $Context)
         }
     }
 }

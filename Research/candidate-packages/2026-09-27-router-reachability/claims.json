@@ -1,0 +1,61 @@
+[
+  {
+    "id": "router-reachability-01",
+    "bucket": "router-reachability",
+    "statement": "The classic catalog Router/catalog/modules.json has no entry for objective-integrity, reliability-contract, verification-loop or risk-discovery, so tools/route.ps1 (classic path) can never select them.",
+    "applicability": "Live catalog at stable release 0.6.8, sha256 D84F35B1A2E1D3D0A4293E6CE8A896173C78CF3E9749617AFFF236B11919E05C.",
+    "version_sensitive": true,
+    "candidate_guidance": "Add one entry per module with phrase level triggers; do not make them always-on.",
+    "sources": [
+      { "title": "Router/catalog/modules.json", "url": "Router/catalog/modules.json", "tier": "first-hand", "accessed_at": "2026-09-27" },
+      { "title": "Reproduction on the live catalogs", "url": "Research/candidate-packages/2026-09-27-router-reachability/evidence/reproduction-live.json", "tier": "first-hand", "accessed_at": "2026-09-27" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "0 of 14 realistic tasks that need these four modules selected them through tools/route.ps1 -NoWrite."
+  },
+  {
+    "id": "router-reachability-02",
+    "bucket": "router-reachability",
+    "statement": "The adaptive catalog Router/catalog/adaptive-modules.json has no entry for workstream-logging or frontend-runtime, so tools/route.ps1 -Adaptive can never select them.",
+    "applicability": "Live catalog at stable release 0.6.8, sha256 3D6D5FA1E271051C6F2F77DB88C30C257D3B62C836C1AE6A610E4D441607301D.",
+    "version_sensitive": true,
+    "candidate_guidance": "Add both at minimum_mode standard with positive phrases, topical anchors and security negatives.",
+    "sources": [
+      { "title": "Router/catalog/adaptive-modules.json", "url": "Router/catalog/adaptive-modules.json", "tier": "first-hand", "accessed_at": "2026-09-27" },
+      { "title": "Reproduction on the live catalogs", "url": "Research/candidate-packages/2026-09-27-router-reachability/evidence/reproduction-live.json", "tier": "first-hand", "accessed_at": "2026-09-27" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "0 of 8 realistic tasks that need these two modules selected them through tools/route.ps1 -Adaptive -NoWrite."
+  },
+  {
+    "id": "router-reachability-03",
+    "bucket": "router-reachability",
+    "statement": "Core/knowledge-modules/risk-discovery.md is in no router catalog; the adaptive path reaches only its copy awbp/modules/risk-discovery.md, which prepare_context.py copies into .agentic when spec synthesis runs.",
+    "applicability": "Stable release 0.6.8.",
+    "version_sensitive": true,
+    "candidate_guidance": "Catalog it in the classic router; leave the adaptive spec-synthesis delivery as it is.",
+    "sources": [
+      { "title": "awbp/prepare_context.py line 276", "url": "awbp/prepare_context.py", "tier": "first-hand", "accessed_at": "2026-09-27" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "Neither live catalog lists the path; reproduction-live.json records risk_discovery_in_any_catalog = false."
+  },
+  {
+    "id": "router-reachability-04",
+    "bucket": "router-reachability",
+    "statement": "Adaptive standard mode has exactly one topical slot: its budget is 4 modules and three (verification-evidence, objective-integrity, verification-loop) are always on from standard. A new adaptive entry can therefore displace security-boundaries on ties or higher scores.",
+    "applicability": "awbp/adaptive_router.py route() sorts selected modules by score then id and truncates to max_modules; no priority field.",
+    "version_sensitive": true,
+    "candidate_guidance": "Give the two new adaptive entries the security-boundaries positive phrases as negative phrases; measure mixed tasks.",
+    "sources": [
+      { "title": "awbp/adaptive_router.py", "url": "awbp/adaptive_router.py", "tier": "first-hand", "accessed_at": "2026-09-27" },
+      { "title": "Payload evaluation", "url": "Research/candidate-packages/2026-09-27-router-reachability/evidence/payload-routing-evals.json", "tier": "first-hand", "accessed_at": "2026-09-27" }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "First payload measurement: 'Add authentication to the React component that shows account settings.' lost security-boundaries to frontend-runtime (live kept it). After the negatives: 6 of 6 mixed tasks keep security. One heavily frontend-worded task still loses it and is recorded as a residual."
+  }
+]

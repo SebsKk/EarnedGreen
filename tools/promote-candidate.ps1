@@ -5,9 +5,12 @@ param(
     [string]$ApprovedBy,
     [string]$Root,
     [switch]$SkipReleaseGate,
-    [string]$SkipReleaseGateReason
+    [string]$SkipReleaseGateReason,
+    # Run the release gate in the dry run too, so a failure shows before -Approve (the gate takes minutes).
+    [switch]$CheckReleaseGate
 )
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot '_python.ps1'); $psExe = Get-EGPowerShell   # the running PowerShell, not the literal 'powershell' (absent on macOS/Linux)
 if (-not $Root) { $Root = Split-Path -Parent $PSScriptRoot }
 
 # Portable structural validation of the promotion manifest. Test-Json is not
@@ -29,6 +32,14 @@ function Assert-PromotionManifest($m) {
         if ($null -eq $e.maximum_failed -or [int]$e.maximum_failed -lt 0) { throw "required_evals.maximum_failed must be >= 0 (report $($e.report))." }
     }
     if (@($m.files).Count -lt 1) { throw "Promotion manifest must list at least one file." }
+    # Optional: recorded checks of the promotion gate this release depends on (they then block), e.g. a release
+    # that promotes a benchmark result names verified-provider-config and secure-isolation-proof.
+    if ($null -ne $m.release_gate_requires) {
+        $r = $m.release_gate_requires
+        if ($r -isnot [array] -or @($r | Where-Object { $_ -isnot [string] -or [string]::IsNullOrWhiteSpace($_) -or $_ -match ',' }).Count) {
+            throw "release_gate_requires must be a list of check ids of tools/release-gate.ps1 -Mode promotion, e.g. [""verified-provider-config""]."
+        }
+    }
 }
 $rootPath = (Resolve-Path -LiteralPath $Root).Path
 $candidateRoot = Join-Path $rootPath "Research/candidate-packages"
@@ -53,11 +64,43 @@ foreach ($eval in $manifest.required_evals) {
     if ([int]$report.passed -lt [int]$eval.minimum_passed -or [int]$report.failed -gt [int]$eval.maximum_failed) { throw "Eval gate failed: $($eval.report)" }
 }
 
-# The authoritative eval gate (release-gate.ps1 -Mode full) is enforced at
-# -Approve time, not during the dry-run preview. Candidate-authored reports above
-# are necessary but not sufficient; a candidate controls the numbers in its own
-# directory, so promotion also requires the repo's own gate to pass.
-$releaseGate = [ordered]@{ enforced = $false; passed = $null; report = $null; skipped_reason = $null; note = "release gate runs at -Approve" }
+# The authoritative gate is the repository's own: tools/release-gate.ps1 -Mode promotion. Candidate-authored
+# reports above are necessary but not sufficient (a candidate controls the numbers in its own directory). It runs
+# at -Approve, and in a dry run with -CheckReleaseGate. It blocks on what proves the repository and the release and
+# records, with the reason, what only describes the operator's machine or the programme (both kept in the
+# promotion record); the candidate's release_gate_requires makes named recorded checks block.
+$gateRequires = @($manifest.release_gate_requires | Where-Object { $_ })
+$releaseGate = [ordered]@{ enforced = $false; passed = $null; mode = $null; report = $null; required = $gateRequires; recorded = @(); skipped_reason = $null; note = "release gate runs at -Approve (and in a dry run with -CheckReleaseGate)" }
+
+# release-gate.ps1 is this script's sibling (always the real tool, even when -Root points elsewhere) and validates
+# the source repo it lives in. Fail closed: no report, a failing report or a non-zero exit refuses.
+function Invoke-ReleaseGate {
+    $gateScript = Join-Path $PSScriptRoot "release-gate.ps1"
+    if (-not (Test-Path -LiteralPath $gateScript)) { throw "release-gate.ps1 not found next to promote-candidate.ps1; refusing promotion." }
+    $reportsDir = Join-Path (Split-Path -Parent $PSScriptRoot) "Evals/reports"
+    if (-not (Test-Path -LiteralPath $reportsDir)) { New-Item -ItemType Directory -Force -Path $reportsDir | Out-Null }
+    $gateReportPath = Join-Path $reportsDir ("{0}-promotion-release-gate.json" -f (Get-Date -Format 'yyyy-MM-dd-HHmmss'))
+    $gateArgs = @('-Mode', 'promotion', '-OutputPath', $gateReportPath)
+    if ($gateRequires.Count) { $gateArgs += @('-Require', ($gateRequires -join ',')) }
+    $oldPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $gateOut = & $psExe -NoProfile -ExecutionPolicy Bypass -File $gateScript @gateArgs 2>&1 | Out-String
+    $gateExit = $LASTEXITCODE
+    $ErrorActionPreference = $oldPref
+    if (-not (Test-Path -LiteralPath $gateReportPath)) { throw "release-gate.ps1 -Mode promotion produced no report (exit $gateExit); refusing promotion. $($gateOut.Trim())" }
+    $gate = Get-Content -Raw -Encoding UTF8 -LiteralPath $gateReportPath | ConvertFrom-Json
+    $releaseGate.enforced = $true
+    $releaseGate.passed = [bool]$gate.passed
+    $releaseGate.mode = [string]$gate.mode
+    $releaseGate.report = $gateReportPath
+    $releaseGate.recorded = @($gate.recorded)
+    $releaseGate.note = "release-gate.ps1 -Mode promotion"
+    if ($gateExit -ne 0 -or -not $gate.passed) {
+        $failedRows = @($gate.checks | Where-Object { -not $_.passed } | ForEach-Object { "$($_.id): $($_.summary)" })
+        $hint = if (@($gate.checks | Where-Object { -not $_.passed -and $_.id -eq 'awbp-tests' -and "$($_.summary)" -match 'tracked files' }).Count) { " Commit the working tree first: a release is promoted from a committed tree." } else { "" }
+        throw "release-gate.ps1 -Mode promotion failed ($($gate.checks_failed) blocking check(s): $($failedRows -join '; ')); refusing promotion.$hint Report: $gateReportPath"
+    }
+}
 
 $forbiddenPrefixes = @(".git", ".claude/commands", "Research/candidate-packages", "Runtime/releases")
 $validated = @()
@@ -76,40 +119,20 @@ foreach ($file in $manifest.files) {
     $validated += [pscustomobject]@{ source=$source; target=$target; relative=$file.target; existed=$exists; before=$before; after=$after }
 }
 
+if ($CheckReleaseGate -and -not $Approve) { Invoke-ReleaseGate }
 $preview = [ordered]@{ schema_version=1; candidate=$manifest.candidate_id; release=$manifest.release; approved=$false; release_gate=$releaseGate; files=@($validated | ForEach-Object { [ordered]@{ target=$_.relative; existed=$_.existed; before_sha256=$_.before; after_sha256=$_.after } }) }
 if (-not $Approve) { $preview | ConvertTo-Json -Depth 8; exit 3 }
 if (-not $ApprovedBy) { throw "-ApprovedBy is required with -Approve." }
 
-# Fail-closed eval gate. release-gate.ps1 is this script's sibling (always the real
-# tool, even when -Root points elsewhere) and validates the source repo it lives in.
-# The skip path exists only for the human owner and is recorded in the promotion
-# record so a bypass is never silent.
+# The skip path exists only for the human owner and is recorded in the promotion record so a bypass is never
+# silent. With the promotion mode it should not be needed: machine and programme state are recorded, not blocking.
 if ($SkipReleaseGate) {
     if ([string]::IsNullOrWhiteSpace($SkipReleaseGateReason)) { throw "-SkipReleaseGate requires -SkipReleaseGateReason (recorded in the promotion record)." }
     $releaseGate.skipped_reason = $SkipReleaseGateReason
     $releaseGate.note = "skipped by operator"
     Write-Warning "Release gate SKIPPED by operator: $SkipReleaseGateReason"
 } else {
-    $gateScript = Join-Path $PSScriptRoot "release-gate.ps1"
-    if (-not (Test-Path -LiteralPath $gateScript)) { throw "release-gate.ps1 not found next to promote-candidate.ps1; refusing promotion." }
-    $reportsDir = Join-Path (Split-Path -Parent $PSScriptRoot) "Evals/reports"
-    if (-not (Test-Path -LiteralPath $reportsDir)) { New-Item -ItemType Directory -Force -Path $reportsDir | Out-Null }
-    $gateReportPath = Join-Path $reportsDir ("{0}-promotion-release-gate-full.json" -f (Get-Date -Format 'yyyy-MM-dd-HHmmss'))
-    $oldPref = $ErrorActionPreference
-    $ErrorActionPreference = "Continue"
-    & powershell -NoProfile -ExecutionPolicy Bypass -File $gateScript -Mode full -OutputPath $gateReportPath | Out-Null
-    $gateExit = $LASTEXITCODE
-    $ErrorActionPreference = $oldPref
-    if (-not (Test-Path -LiteralPath $gateReportPath)) { throw "release-gate.ps1 produced no report; refusing promotion." }
-    $gate = Get-Content -Raw -Encoding UTF8 -LiteralPath $gateReportPath | ConvertFrom-Json
-    $releaseGate.enforced = $true
-    $releaseGate.passed = [bool]$gate.passed
-    $releaseGate.report = $gateReportPath
-    $releaseGate.note = "release-gate.ps1 -Mode full"
-    if ($gateExit -ne 0 -or -not $gate.passed) {
-        $failedIds = @($gate.checks | Where-Object { -not $_.passed } | ForEach-Object { $_.id }) -join ', '
-        throw "release-gate.ps1 -Mode full failed ($($gate.checks_failed) checks: $failedIds); refusing promotion. Report: $gateReportPath"
-    }
+    Invoke-ReleaseGate
 }
 
 $releasePath = Join-Path $rootPath ("Runtime/releases/{0}" -f $manifest.release)

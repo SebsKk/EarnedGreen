@@ -25,8 +25,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+if __name__ == "__main__":
+    sys.dont_write_bytecode = True   # run as a script, it writes no __pycache__ into the checkout
+from eg_paths import find_root  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
-CANDIDATE = HERE.parent
+
+# The deliberate API. admission_status() and load_admission_record() have no caller in the
+# promoted tree (the Research campaign tooling carries its own copy); they are kept because
+# they are the only reader of the record main() writes: the fail-closed freshness check a
+# campaign preflight runs before it may reference a fixture.
+__all__ = ["Gate", "admission_status", "default_record_path", "fixture_fingerprint",
+           "load_admission_record", "main", "resolve_command"]
 
 RECORD_SCHEMA_VERSION = 1
 FORBIDDEN_HOST_TOKENS = ("python3", "jq ", "npx ", "bash -c", "/usr/bin/")
@@ -66,35 +76,10 @@ HOSTILE_WRONG_TYPES = (
 )
 
 
-def repo_root() -> Path:
-    for parent in (HERE, *HERE.parents):
-        if (parent / "Runtime/stable/manifest.json").exists():
-            return parent
-    raise RuntimeError("AgenticWorkBestPractices root not found")
-
-
 def resolve_command(command: list[str], python: str | None = None) -> list[str]:
     """Substitute the portable {python} placeholder with the pinned host interpreter."""
     python = python or sys.executable
     return [python if token in ("{python}", "python3", "python") else token for token in command]
-
-
-# Every locally-authored candidate boundary fixture lives under implementation/
-# in its own directory. Resolution is by declared id, so adding a new version
-# (v3, v4, ...) only requires listing its directory here.
-CANDIDATE_FIXTURE_DIRS = ("mode-boundary-fixture", "mode-boundary-fixture-v3", "mode-boundary-fixture-v4", "mode-boundary-fixture-clarity", "mode-boundary-fixture-scale")
-
-
-def local_fixture_dir(fixture_id: str, base: Path | None = None) -> tuple[Path | None, dict[str, Any] | None]:
-    """Return (directory, contract) for a locally-authored candidate fixture, or (None, None)."""
-    base = base or HERE
-    for name in CANDIDATE_FIXTURE_DIRS:
-        contract_path = base / name / "fixture-contract.json"
-        if contract_path.exists():
-            contract = json.loads(contract_path.read_text(encoding="utf-8-sig"))
-            if contract.get("id") == fixture_id:
-                return base / name, contract
-    return None, None
 
 
 def fixture_fingerprint(fixture_dir: Path) -> dict[str, Any]:
@@ -239,7 +224,7 @@ def run_json(command: list[str], cwd: Path, timeout: int = 60) -> tuple[int, dic
 class Gate:
     def __init__(self, fixture_dir: Path):
         self.fixture = fixture_dir.resolve()
-        self.repo = repo_root()
+        self.repo = find_root(HERE)
         self.contract = json.loads((self.fixture / "fixture-contract.json").read_text(encoding="utf-8-sig"))
         self.public = self.fixture / "public"
         self.grader = self.fixture / self.contract["hidden_grader"]
@@ -518,7 +503,8 @@ class Gate:
 
 
 def default_record_path(fixture_id: str) -> Path:
-    return CANDIDATE / "evidence" / f"fixture-admission-{fixture_id}.json"
+    """<checkout>/evidence/fixture-admission-<id>.json (the old candidate layout's evidence/ folder)."""
+    return find_root(HERE) / "evidence" / f"fixture-admission-{fixture_id}.json"
 
 
 def load_admission_record(fixture_id: str, record_path: Path | None = None) -> dict[str, Any] | None:

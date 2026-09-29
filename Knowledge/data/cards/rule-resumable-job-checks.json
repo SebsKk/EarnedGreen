@@ -1,0 +1,70 @@
+{
+  "id": "rule-resumable-job-checks",
+  "type": "rule",
+  "title": "Verify resumable jobs and backfills: idempotency, checkpoints, corrupt state",
+  "summary": "For work that can be interrupted and resumed, including backfills, verify idempotency keys, atomic checkpoints, behaviour on corrupt state and on input that no longer matches the checkpoint, and cleanup; a backfill must also run in batches and report its progress.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Reliability-contract and database-migration modules of the stable Core (release 0.6.8)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "building a job, pipeline, migration, backfill or loop that can stop partway and resume",
+  "concerns": [
+    "long-running-work",
+    "data-semantics",
+    "irreversible-action"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Run the job twice on the same input and check the second run changes nothing.",
+    "Interrupt it mid-run and resume; check nothing is duplicated or lost and checkpoints are written atomically.",
+    "Feed a corrupt checkpoint and a changed input, check both are detected, and check temporary state is cleaned up.",
+    "For a backfill, also check it works in batches and makes its progress observable (for example rows processed, skipped and failed per batch)."
+  ],
+  "check": [
+    {
+      "text": "A test interrupts and resumes the job and compares the result with an uninterrupted run.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "A second run of the backfill on the same data produced no changes.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [],
+  "claims": [
+    {
+      "text": "Resumable work.",
+      "source": {
+        "path": "Core/knowledge-modules/reliability-contract.md",
+        "locator": "Reliability Contract",
+        "quote": "For resumable work, verify idempotency keys, atomic checkpoints, corrupt state, input mismatch and cleanup."
+      },
+      "section_hash": "599d68d458249d75"
+    },
+    {
+      "text": "Backfills.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Validate backfills for idempotency, resumability, batching and observability."
+      },
+      "section_hash": "c9213ec92a558292"
+    }
+  ],
+  "related": [
+    "rule-keep-state-resumable",
+    "rule-migration-compatibility-plan"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-resumable-work-checks",
+    "rule-validate-backfills"
+  ],
+  "tool": null
+}

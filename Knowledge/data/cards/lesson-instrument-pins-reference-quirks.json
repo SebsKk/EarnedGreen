@@ -1,0 +1,89 @@
+{
+  "id": "lesson-instrument-pins-reference-quirks",
+  "type": "lesson",
+  "title": "A replay instrument can pin a reference's incidental choices and zero real work",
+  "summary": "When grading replays against a reference fix, check that the instrument and any recording stub under it do not pin the reference's incidental choices (column aliases, write verbs, invented schema); on vextrum-dataflow-era-v1 one did, and every arm scored a flat 43.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.2: the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema, an over-constraint one layer below the predicates that the before/after/alternative admission trio could not see (13 calls, every arm 43 of 100, reported unmeasured). The instrument became valid only at v2.3, after alias projection, RETURNING/rowcount semantics, operator-agnostic comparisons and a reference-quirk policy (27 calls across three instrument generations). The next family's instrument (portal-insights-era-v1) was built with these lessons designed in and passed admission on its first build (one observation)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "you grade work by replaying it against a reference solution, recording or stub",
+  "concerns": [
+    "misjudging-checks",
+    "broken-instrument",
+    "evaluation-validity"
+  ],
+  "phases": [
+    "verify",
+    "research"
+  ],
+  "do": [
+    "Grade observable behaviour, not the reference's spelling: project away aliases and accept equivalent write verbs and operators.",
+    "Inspect the stubs and recordings the instrument depends on, not only its predicates; admission against before, after and one alternative will not see a stub that pins the reference.",
+    "When every arm gets the same middling score, suspect the instrument before the work."
+  ],
+  "check": [
+    {
+      "text": "A second valid implementation that differs from the reference in incidental choices scores green on the instrument.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One task family's history; the four fixes are specific to SQL replay and are examples, not a checklist.",
+    "The next family's instrument (portal-insights-era-v1), built with these fixes designed in, passed admission on its first build (one observation)."
+  ],
+  "claims": [
+    {
+      "text": "The stub pinned the reference.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "every arm flat at 43 because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema (the over-constraint class one layer down, invisible to the before/after/alt admission trio)"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "What made the instrument valid.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "after the instrument was made valid (v2.3 - alias projection, RETURNING/rowcount semantics, operator-agnostic comparisons, reference-quirk policy; admitted PASS)"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "The next instrument was admitted on its first build.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "instrument admitted PASS on its FIRST build because every family-2 lesson was designed in"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "Over-constraint appeared repeatedly.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "6. Agents will satisfy the letter of a check",
+        "quote": "**Ours.** Over-constraint and its inverse appeared repeatedly: instruments that"
+      },
+      "section_hash": "ff630574de5d2f1b"
+    }
+  ],
+  "related": [
+    "lesson-easy-tasks-cannot-show-lift",
+    "finding-valid-variant-kills-format-pinning",
+    "lesson-instrument-wrong-more-than-work"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-recording-stub-over-constraint-one-layer-down",
+    "lesson-instrument-valid-v2-3-fixes",
+    "lesson-designed-in-lessons-instrument-admitted-first-build",
+    "finding-over-constraint-three-generations"
+  ],
+  "tool": null
+}

@@ -1,0 +1,129 @@
+{
+  "audited": "2026-09-27",
+  "method": "Every claim of the 10 cards re-located with awbp/knowledge.py located_section: quote found and section_hash matches for all 44 claims; validate_card returns no errors for any of the 10; every related id exists and is status current. Code statements checked by reading awbp/fixture_admission.py, necessity_probe.py, awbp.py, verification_loop.py, prepare_context.py, harness_checks.py, pre_submit_gate.py, oracle_plan.py, mcp_capabilities.py, the two Router catalogs, the 0.6.9 candidate package, and by running awbp/tests/test_api_catalog.py with -B (6 passed, 2 failed, count 372).",
+  "cards": [
+    {
+      "id": "lesson-keep-checks-hidden-from-compared-arms",
+      "ok": true,
+      "problems": [
+        "Minor: evidence.detail matches Setup/benchmarking/verification-loop-results.md (Phase 3: nine runs all 88, eleven calls discarded; Phase 4: vanilla 77, 62) and is honestly labelled, but those numbers are carried by no claim; only the 11 discarded calls are quoted (from adaptive-modes.md)."
+      ],
+      "fix": "Optional: add claims on Setup/benchmarking/verification-loop-results.md at locator 'Phase 3 — the loop (11 calls, self-invalidated)' quoting 'nine runs, all scoring 88, all failing the same dimension in the same way' and at 'Phase 4 — the loop measured cleanly (11 calls)' quoting '| `vanilla` | 77, 62 |'."
+    },
+    {
+      "id": "lesson-admit-fixture-before-paid-runs",
+      "ok": false,
+      "problems": [
+        "do[0] offers 'the flawed starter' as a known-bad control, and do[4] says fixture_admission.py runs 'these checks'. In check_negative_controls a control counts as ok only if it PASSES the public test, is rejected by the hidden grader (non-zero exit) AND scores inside the [min_score, max_score] band declared for it under expected_controls in fixture-contract.json. A starter that fails the public tests therefore makes the gate FAIL, and a control with no expected_controls entry is never graded. The card names neither requirement.",
+        "Minor: the layout list leaves out public/ and public/task.md. The gate copies public/ into every workspace and reads public/task.md for interpretation coverage unless fixture_class is underspecified-by-design, so a fixture without them crashes rather than failing cleanly.",
+        "Everything else in do[4] is accurate: the default record at <earned-green>/evidence/fixture-admission-<id>.json, --output, exit 0 only on PASS, a missing alt or ALT-NOTES.json is a FAIL, zero graded controls is a FAIL ('no negative controls found'), and an expected control with no folder is skipped."
+      ],
+      "fix": "In do[4] add: 'each control must be listed under expected_controls in fixture-contract.json with min_score and max_score, and passes only if it passes the public test, fails the hidden grader and scores inside that band; the fixture also needs public/ with task.md'. Reword do[0]'s example so the flawed starter is used as a control only when it passes the public tests."
+    },
+    {
+      "id": "lesson-capability-must-run-unprompted",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "The new limit and the claim are faithful and current. eg_commit_miner is registered in mcp_capabilities.py and runs only when called by name. oracle_plan.py only names oracle_cli derive and commit_miner in its advice text (line 515), and no awbp code path calls either one. oracle_cli has no MCP tool. The related ids are current and fit."
+    },
+    {
+      "id": "lesson-verify-refactor-by-differential",
+      "ok": true,
+      "problems": [
+        "Minor: the limit reads 'broke the code structurally (for Python files, it no longer parses)'. In fact _compiles returns True for every non-.py file, so a syntax-breaking revert in JS, TS or any other language is never judged structural. It is scored 'necessary' when a check goes red, and INCONCLUSIVE cannot occur for such files."
+      ],
+      "fix": "Append to the limit: 'Only .py files are parse-checked; a revert that breaks another language's syntax counts as necessary when a check goes red.'",
+      "notes": "The rest was confirmed in the code: CANNOT PROBE comes from a suite with no acceptance, differential or property check. INCONCLUSIVE means no hunk was necessary and none uncovered, and exits 1 because earned=False. EARNED FOR THE PROBED HUNKS ONLY is printed, max-hunks defaults to 40, and a lite route leads to probe refusing on the missing baseline with a hint to use --force-mode standard. The rename statement is sound."
+    },
+    {
+      "id": "tool-awbp-status",
+      "ok": true,
+      "problems": [],
+      "fix": "",
+      "notes": "Both quotes match START-HERE.md 'If something breaks'. cmd_status reads only project.json and check-suite.json, and without init it exits 1 with 'not initialised'. eg_repo_status exists. The reset advice is correct: verification_loop.step appends to loop-state.json and nothing resets it, and in lite mode prepare_context never rewrites check-suite.json or baseline-workspace. facts.jsonl lives in .agentic."
+    },
+    {
+      "id": "deadend-agent-authored-checks",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "deadend-model-review-not-certifying",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "lesson-keep-nulls-labelled",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "lesson-single-trial-not-verdict",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    },
+    {
+      "id": "procedure-awbp-harness-workflow",
+      "ok": true,
+      "problems": [],
+      "fix": ""
+    }
+  ],
+  "issues": [
+    {
+      "id": "issue-awbp-derived-check-fails-in-pack",
+      "ok": true,
+      "problems": [],
+      "notes": "harness_checks.py line 663 does 'import relation_oracle as oracle' for layer relation, before the capture_command branch, so it always fails closed with 'oracle modules unavailable here'. relation_oracle.py exists only at Research/candidate-packages/2026-07-14-adaptive-agent-modes-v2/implementation/. prepare_context.py line 263 copies calibration_gate, instrument_hygiene, facts_store and diff_oracle. procedure-oracle-cli-pins states it."
+    },
+    {
+      "id": "issue-awbp-oracle-plan-data-marker",
+      "ok": true,
+      "problems": [],
+      "notes": "The data source becomes available only through _data_reached: a JSON file with ledger or fact in its name, provenance data and a fact with ok true, or a file with a SQLite header. Markers only produce 'store hinted, NOT shown reachable'. repo-tests is available: True whenever test files match, and detect() never reads project.json."
+    },
+    {
+      "id": "issue-modules-unreachable-by-router",
+      "ok": true,
+      "problems": [],
+      "notes": "Confirmed. The classic catalog lacks objective-integrity, reliability-contract, verification-loop and risk-discovery. The adaptive catalog lacks workstream-logging and frontend-runtime. Neither catalog has instruction-precedence or risk-discovery. awbp/modules holds 4 byte-identical copies. 'record index' is in the database-migration keywords of the classic catalog and its negative_phrases in the adaptive one. The candidate's report.md shows 22/22, 11/11 and 12/12. All 5 named cards exist."
+    },
+    {
+      "id": "issue-awbp-task-keeps-stale-agentic-state",
+      "ok": false,
+      "problems": [
+        "The code claims hold: loop-state.json is appended to and never reset, and a lite task leaves the old check-suite.json and baseline-workspace.",
+        "The last sentence misdescribes the cards. tool-awbp-check does not tell agents to reset .agentic; it only states the loop-state limit. tool-awbp-task and tool-awbp-status say to delete everything in .agentic except project.json and facts.jsonl, not to delete .agentic."
+      ]
+    },
+    {
+      "id": "issue-refreeze-anchor-in-agentic",
+      "ok": true,
+      "problems": [],
+      "notes": "verify_refreeze returns [] when there is no chain and the current digest equals the expected one, so deleting the admitted checks and the refreezes record, with the digest restored, passes. expected_freeze is read from HERE/enforcement.json inside .agentic. rule-eg-frozen-suite-add-only states it."
+    },
+    {
+      "id": "issue-router-security-slot-adaptive",
+      "ok": false,
+      "problems": [
+        "As written, the issue reads as a defect of the live adaptive router, and it cites only Router/catalog/adaptive-modules.json and tools/route.ps1. The live adaptive catalog has no frontend-runtime entry, or any frontend module. The measured case in the candidate's evidence/promotion-evals.json (RESIDUAL-SECURITY-SLOT, 'Fix the responsive CSS of the login form...') keeps security-boundaries on the live router and loses it only on the 0.6.9 candidate payload. It is a residual the unpromoted candidate would introduce, and it is lost to one module (frontend-runtime), not to 'frontend modules'.",
+        "The detail should cite Research/candidate-packages/2026-09-27-router-reachability/evidence/promotion-evals.json, and the issue should say it applies only if that candidate is promoted."
+      ]
+    },
+    {
+      "id": "issue-api-catalog-test-pins-live-repo",
+      "ok": true,
+      "problems": [
+        "Minor: the test also pins 75 endpoints under /v0/workspaces (the second failure), which the issue does not name. 'with no defect in api_catalog' is asserted without evidence; nothing shows the growth from 152 to 372 is all real endpoints."
+      ],
+      "notes": "Reproduced: 'FAIL VextrumBackend catalogues at exactly 152 — 372', 6 passed, 2 failed. The test reads Path(__file__).parents[3]/VextrumBackend."
+    }
+  ],
+  "stale_open_defects_on_cards": [],
+  "stale_check_notes": "No current card references a resolved issue id. Phrase searches for all 11 resolved defects (refreeze gate, init Ready, lite/--force-mode, snapshot secrets, host_rules test files, commit_miner count, GlobalPointers, probe truncation, route ForceMode names, report-only writes, diff_oracle driver) find only cards that describe the fixed behaviour. Outside scope: current card rule-take-fixture-shape-from-producer lists lesson-test-double-invents-failures, which has status candidate."
+}

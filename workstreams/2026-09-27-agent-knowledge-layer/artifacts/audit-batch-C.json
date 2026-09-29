@@ -1,0 +1,952 @@
+{
+ "auditor": "independent",
+ "method": "Read every card; read the argparse/param block and every write path of each named script in awbp/ and tools/; ran read-only CLIs with PYTHONDONTWRITEBYTECODE=1/-B; exercised writing commands (awbp init/task/author/admit/check/probe, oracle_cli guards/derive/evaluate, commit_miner, host_rules, the MCP server over stdio) only against throwaway git repos in the session scratchpad. No card or repo file modified, no git command in the Earned Green repo, sealed/ and design-review.md not opened.",
+ "cards": [
+  {
+   "id": "procedure-awbp-harness-workflow",
+   "runnable": true,
+   "side_effects_true": false,
+   "platform_ok": true,
+   "faithful_purpose": false,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Limit 'a full copy of tracked source' is wrong: the snapshot copies every workspace file except .agentic/.git/__pycache__/.pytest_cache/node_modules, gitignored secrets included (harness_checks.py:60, 92-100); reproduced with .env.",
+    "Missed writes: awbp admit writes check files into <repo>/checks/ (check_authoring.py:214-229); check and the gate delete every __pycache__ and *.pyc in the workspace, virtualenvs included (harness_checks.py:182-196).",
+    "do[1] says task always snapshots and freezes the suite; a lite-routed task does neither (prepare_context.py:258-268), reproduced.",
+    "The sequence omits the pre-submit gate the task pack itself requires before completion (prepare_context.py:360), and does not warn that after the optional admit step the gate fails on the enforcement digest (pre_submit_gate.py:386-387)."
+   ],
+   "fix": "Limits: 'Writes .agentic/ (a copy of every workspace file, gitignored ones included) and, on admit, <repo>/checks/; deletes bytecode caches in the workspace.' Add a step: 'run .agentic/run-pre-submit.ps1 or .sh before reporting; after admit it currently fails on a digest mismatch.' Note that a lite-routed task gets no suite.",
+   "padded_covers": []
+  },
+  {
+   "id": "procedure-benchmark-environment",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "procedure-clone-to-ready-setup",
+   "runnable": true,
+   "side_effects_true": false,
+   "platform_ok": false,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Evidence 'Setup writes machine-local status only under the ignored Evals/local/' is false: setup.ps1 runs tools/init.ps1, writing the managed block into the repo's AGENTS.md/CLAUDE.md, or with -GlobalPointers into ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md (Setup/bootstrap/setup.ps1:11); it also runs Evals/test-wsl-isolation.ps1.",
+    "Platform requirement unstated: the bootstrap hard-codes the WSL distro 'Ubuntu' for install, version and login (Setup/bootstrap/setup.ps1:6-10)."
+   ],
+   "fix": "Limits: '-GlobalPointers rewrites the user's global ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md; without it the repo's AGENTS.md/CLAUDE.md are refreshed. Requires a WSL distro named Ubuntu.'",
+   "padded_covers": []
+  },
+  {
+   "id": "procedure-earned-green-startup",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": false,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": false,
+   "problems": [
+    "Every command is Windows PowerShell (preflight.ps1, doctor.ps1, route.ps1, objective-check.ps1) but the card never states the platform; a Codex session under WSL cannot run them as written.",
+    "rule-agents-no-preload-corpus ('do not preload the research corpus ...'): the card mentions only the contracts and Shared/, never the research corpus.",
+    "Minor: route.ps1 without -NoWrite writes Runtime/session/context-pack.json and preflight writes Evals/local/preflight-status.json; not stated."
+   ],
+   "fix": "Add a limit: 'The commands need Windows PowerShell.' Either state 'do not preload the research corpus' in do[4] or drop that cover.",
+   "padded_covers": [
+    "rule-agents-no-preload-corpus"
+   ]
+  },
+  {
+   "id": "procedure-locate-awbp",
+   "runnable": true,
+   "side_effects_true": false,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": false,
+   "problems": [
+    "Summary 'awbp itself writes only a .agentic folder there' is false: awbp admit writes check files into <repo>/checks/ (awbp/awbp.py:359, check_authoring.py:214-229), and check/probe delete __pycache__ and *.pyc across the whole workspace (harness_checks.py:182-196). The limit only concedes writes by the repository's own suite.",
+    "tool-ps1-awbp-shim appears only in evidence.detail."
+   ],
+   "fix": "Summary: '... nothing is installed; awbp writes .agentic/ and, on admit, checks/ in that repository.' Add awbp/awbp.ps1 to do or drop the cover.",
+   "padded_covers": [
+    "tool-ps1-awbp-shim"
+   ]
+  },
+  {
+   "id": "procedure-loop-manifest",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Minor: -Fingerprint is required for -Action failure as well as progress (tools/loop-checkpoint.ps1:23)."
+   ],
+   "fix": "do[2]: 'Pass a fingerprint on each progress and failure call.'",
+   "padded_covers": []
+  },
+  {
+   "id": "procedure-measure-silent-defect-rate",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "procedure-model-decision-order",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "procedure-oracle-cli-pins",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": false,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "do[3] 'the awbp harness can consume them as a sha-pinned derived check' is false in practice: under awbp check the derived kind fails closed because diff_oracle is not copied into .agentic (prepare_context.py:267-268; harness_checks.py:502-509) - reproduced; a derived row is also sha-pinned only if its declaration lists files (prepare_context.py:119-133).",
+    "Repeats the derive and guards commands of tool-oracle-cli-derive and tool-oracle-cli-guards nearly verbatim."
+   ],
+   "fix": "Replace the harness sentence with: 'The harness has a derived check kind, but awbp check cannot run it today (diff_oracle is not copied into .agentic); grade with oracle_cli evaluate.'",
+   "padded_covers": []
+  },
+  {
+   "id": "procedure-preregister-comparisons",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "procedure-report-from-harness",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "procedure-requirement-ledger",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "procedure-silent-failure-acceptance-shapes",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "procedure-write-capture",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Minor: the second limit ('A capture for a CLI tool is often about five lines') is guidance, not a limit."
+   ],
+   "fix": "Move it to do.",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-agentic-dispatcher",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Summary names the dispatched commands 'promotion' and 'rollback'; the ValidateSet names are promote-candidate and rollback-release (tools/agentic.ps1:3), so a literal 'promotion' fails parameter validation.",
+    "agentic.ps1 init forwards to tools/init.ps1 with no -WhatIf passthrough (tools/agentic.ps1:1,41; no SupportsShouldProcess), so the 'then init' step writes the managed block into the target's AGENTS.md/CLAUDE.md with no preview; the limit only mentions preflight and route writing.",
+    "objective-check through the dispatcher defaults to a cwd-relative Objectives/active/... path (tools/agentic.ps1:43), so it works only from the Earned Green root."
+   ],
+   "fix": "Name the commands as in the ValidateSet (promote-candidate, rollback-release, model-recommend, eval, research-plan). Add to limits: 'init writes AGENTS.md/CLAUDE.md in the target without preview (preview with tools/init.ps1 -WhatIf); objective-check without -Objective reads a path relative to the current directory; classic route writes Runtime/session/context-pack.json in Earned Green.'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-api-catalog",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "python awbp/knowledge.py check --no-coverage reports both claims as 'source section changed since it was reviewed' (claims[0], claims[1] on awbp/api_catalog.py); the card fails the layer's own check.",
+    "Minor: rglob follows directory junctions, so .py files outside the repo can be parsed (exposure-audit.json item api_catalog.py); not stated."
+   ],
+   "fix": "Re-read awbp/api_catalog.py docstring, confirm the two quotes, and run python awbp/knowledge.py ack tool-api-catalog.",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-awbp-adversary",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Minor: the brief step reads .agentic/task.md and diffs against the baseline snapshot (awbp/awbp.py:425-431), so it needs a task run that produced a snapshot (a lite-routed task has none); not stated."
+   ],
+   "fix": "Add to limits: 'Needs the baseline snapshot and task file written by awbp task.'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-awbp-author-admit",
+   "runnable": true,
+   "side_effects_true": false,
+   "platform_ok": true,
+   "faithful_purpose": false,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Missed write: awbp admit materializes the admitted check files into the USER'S repository under checks/ (awbp/awbp.py:359 -> check_authoring.py:214-229, write_bytes), overwriting any same-named file there, and copies the baseline into .agentic/author-scratch (check_authoring.py:262-268). Reproduced: admit left an untracked checks/check_int.py in a scratch repo. Limits never say admit writes outside .agentic.",
+    "Title/summary 'freezing only those that fail there through an assertion' and do 'one passing on the old code is rejected as vacuous' are wrong for checks declared expectation green-before-green-after: those are ADMITTED when they PASS on the baseline (check_admission.py:112-114). Reproduced: a passing regression guard was admitted and frozen. The expectation field, which decides this, is never mentioned.",
+    "'one failing only by ImportError is suspicious': any red without an assertion marker (error OR unknown output) is suspicious-red (check_admission.py:100-111); checks with no requirement_ref or no valid expectation are rejected outright (check_admission.py:89-98).",
+    "Consequence not stated: admit re-freezes the suite digest (check_authoring.py:396) but enforcement.json keeps the task-time digest, so the pre-submit gate then fails with 'suite freeze digest does not match the enforcement record' (pre_submit_gate.py:382-387). Reproduced end-to-end: task -> author -> admit -> run-pre-submit gate = FAIL on that line only."
+   ],
+   "fix": "Summary: 'awbp admit runs each proposed check on a scratch copy of the pre-change snapshot: a check declared red-before-green-after is frozen only if it fails there through an assertion, a check declared green-before-green-after only if it passes there; every check needs a requirement_ref.' Limits: 'admit writes the admitted check files into <repo>/checks/ (overwriting same-named files) and re-freezes .agentic/check-suite.json; the pre-submit gate compares against the digest recorded at task time and fails after admit.'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-awbp-check",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": false,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Evidence lists 'derived' among working check kinds, but under awbp check a derived check can never pass: task copies only harness_checks.py and verification_loop.py into .agentic (prepare_context.py:267-268), so the copied loop cannot import diff_oracle and the check fails closed (harness_checks.py:502-509). Reproduced: a derived check declared in harness-checks.json failed with \"oracle modules unavailable here ... (No module named 'diff_oracle')\".",
+    "do[4] presents verification_loop.py ingest-findings as a normal step; it recomputes the suite digest (verification_loop.py:131) but not enforcement.json, so the pre-submit gate then fails 'suite freeze digest does not match the enforcement record' (pre_submit_gate.py:386-387).",
+    "'Adding a new check is always allowed' holds only for rows appended by hand without authored_by=harness; adding through awbp admit or ingest-findings breaks the gate (above), and a hand-added harness row trips exit 3.",
+    "Minor: default budgets are 5 iterations and a no-progress limit of 2 (prepare_context.py:145); after the budget is spent every later run exits 2 until green. e2e is also a kind (harness_checks.py:617)."
+   ],
+   "fix": "Remove 'derived' from the working kinds or add a limit: 'derived checks fail closed under awbp check because diff_oracle is not copied into .agentic.' Replace do[4]'s framing with: 'ingest-findings re-freezes the suite; the pre-submit gate then reports a digest mismatch against enforcement.json.' Reword to 'Adding a check by hand without authored_by=harness is allowed.'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-awbp-demo",
+   "runnable": false,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "MCP tool name is the v1 name; the current server (MCP server v2) exposes it as eg_demo (awbp/mcp_server.py:329), and a call to the v1 name returns 'unknown tool' (reproduced: tools/call name=oracle_plan -> -32602 unknown tool). Affects tool.mcp_tool='demo' and do 'over MCP the demo tool'.",
+    "Minor: without -B, awbp.py demo also writes __pycache__ into <earned-green>/awbp, not only awbp/demo."
+   ],
+   "fix": "tool.mcp_tool: eg_demo; do: 'over MCP the eg_demo tool takes no arguments'.",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-awbp-init",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": false,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Summary/check equate Ready with 'suite green today', but init prints 'Ready. The repo's own tests pass today' and exits 0 whenever the run did not come back red with green=False: runner missing, FileNotFoundError, a 300 s timeout, or ANY red run whose output contains 'No module named' / 'is not recognized' (classified runner_missing) (project_detect.py:226-237, :337; awbp/awbp.py:158). Reproduced: a pytest suite failing with ModuleNotFoundError printed 'baseline run RED', a PROBLEM line, then 'Ready ...' with exit 0.",
+    "'names every tracked file the suite run modified': it names lines that newly appear in git status --porcelain (project_detect.py:230) - untracked new files are included, files already dirty before the run are missed, and only the first 6 are printed (full list in .agentic/project.json)."
+   ],
+   "fix": "Check: 'init printed baseline run GREEN and no PROBLEM line (a Ready line alone is not proof: a missing runner, a timeout or a No module named failure also print Ready).' Summary: 'names files that newly appear as changed in git status after the run.'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-awbp-probe",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Minor: 'NOTHING TO PROBE ... the workspace matches the baseline' - it fires whenever no hunk is substantive (necessity_probe.py:229,265), e.g. comment- or whitespace-only edits, not only an unchanged workspace."
+   ],
+   "fix": "do[2]: 'NOTHING TO PROBE is not a pass: no substantive hunk differs from the baseline.'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-awbp-status",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Reset advice ('deleting .agentic ... touches nothing of the user's') omits that awbp admit wrote check files into <repo>/checks/ (check_authoring.py:214-229), which a reset leaves behind."
+   ],
+   "fix": "Add to limits: 'A reset does not remove check files awbp admit wrote under checks/.'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-awbp-task",
+   "runnable": true,
+   "side_effects_true": false,
+   "platform_ok": true,
+   "faithful_purpose": false,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "'snapshots the tracked source' / 'a full copy of tracked source': snapshot_baseline copies EVERY file under the workspace except .agentic, .git, __pycache__, .pytest_cache and node_modules (harness_checks.py:60, 92-100, 147-150) - untracked and gitignored files (.env secrets, .venv, build output) are copied into .agentic/baseline-workspace and count toward the 512 MB cap. Reproduced: a gitignored .env was copied.",
+    "Snapshot and frozen suite are produced only when the router picks a mode with the verification-loop capability (prepare_context.py:258-268); lite mode has none (Runtime/adaptive-modes.json, lite capabilities). Reproduced: awbp task \"Fix a typo in a comment\" -> mode lite, no check-suite.json, no baseline; awbp check and probe then answer 'Missing ... Run awbp task', and awbp task has no --force-mode to escape.",
+    "The repo's own tests join the suite only when init's baseline run was green (prepare_context.py:90-93); otherwise a tests/ folder falls back to python3 -m unittest discover -s tests (:94-100).",
+    "harness-checks.json scripts are read from <repo>/checks/<script> and always run as python3 <script> (prepare_context.py:121,131): only Python scripts are supported; not stated."
+   ],
+   "fix": "Summary: 'snapshots every file in the workspace except .agentic/.git/node_modules/caches (gitignored files included) ... when the routed mode enables the verification loop'. Limits: 'A lite-routed task writes no snapshot or suite: check for .agentic/check-suite.json before editing; the copy includes secrets such as .env.'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-bootstrap-init",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Minor: CLAUDE.md is managed only when it does not import @AGENTS.md, and both files are created if absent (tools/init.ps1:47-58, 76-78)."
+   ],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-calibration-gate",
+   "runnable": false,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": false,
+   "problems": [
+    "MCP tool name is the v1 name; the current server (MCP server v2) exposes it as eg_check_calibration (awbp/mcp_server.py:302), and a call to the v1 name returns 'unknown tool' (reproduced: tools/call name=oracle_plan -> -32602 unknown tool). Affects tool.mcp_tool and do[2].",
+    "The card says the gate blocks 'for tasks that register a known-good/known-hollow pair' but never says how to register one: .agentic/calibration.json holding {good, hollow, bands?, min_separation?} beside the gate (pre_submit_gate.py:529-548).",
+    "mechanism-calibration-gate-highest-value is stated only in evidence.detail, not in summary/do/check/limits."
+   ],
+   "fix": "tool.mcp_tool: eg_check_calibration. Add a do bullet: 'To make the awbp gate enforce it, write .agentic/calibration.json with the same {good, hollow, bands, min_separation} shape.' Drop the highest-value cover or state it in limits.",
+   "padded_covers": [
+    "mechanism-calibration-gate-highest-value"
+   ]
+  },
+  {
+   "id": "tool-claims-ledger",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-commit-miner",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": false,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Dropped condition: only files with suffix .py .js .mjs .cjs .ts .tsx .jsx .go .rs .cs .sql count as source (commit_miner.py:38, 101-105); commits in Java, Kotlin, Ruby, PHP, C/C++, Swift, Vue etc. are never candidates, so '0 candidates' does not mean history has no replayable fix.",
+    "Minor: the closing line reports --limit as 'commits scanned', not the number actually read (commit_miner.py:135) - reproduced '0 candidate(s) from 400 commits scanned' on a 2-commit repo; stdout is text, JSON only with --output."
+   ],
+   "fix": "Add to limits: 'Only commits touching .py/.js/.mjs/.cjs/.ts/.tsx/.jsx/.go/.rs/.cs/.sql files are ranked; other languages yield no candidates.'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-coverage-manifest",
+   "runnable": false,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "MCP tool name is the v1 name; the current server (MCP server v2) exposes it as eg_coverage_manifest (awbp/mcp_server.py:312), and a call to the v1 name returns 'unknown tool' (reproduced: tools/call name=oracle_plan -> -32602 unknown tool). Affects tool.mcp_tool and do[2] 'MCP: coverage_manifest'."
+   ],
+   "fix": "tool.mcp_tool and do[2]: eg_coverage_manifest.",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-eg-doctor",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-eg-preflight",
+   "runnable": true,
+   "side_effects_true": false,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "do[1] tells the agent to run setup.ps1 as next_action says; next_action is 'setup.ps1 -InstallCodex -GlobalPointers' (tools/preflight.ps1:105), which installs Codex/Node into the WSL 'Ubuntu' distro and rewrites the user's global ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md (Setup/bootstrap/setup.ps1:7, 11). Those side effects are unstated."
+   ],
+   "fix": "do[1]: 'On setup_required, report it; setup.ps1 -InstallCodex -GlobalPointers installs Codex into WSL and rewrites global Claude/Codex instruction files, so run it only with the user's consent.'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-execution-strategy",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": false,
+   "problems": [
+    "mechanism-strategies-name-profiles-not-models appears only in evidence.detail, not in summary/do/check/limits.",
+    "Minor: tool.read_only true while tool.cli lists --out, which writes execution-strategy.json (execution_strategy.py:382-385); the prose does not say so."
+   ],
+   "fix": "Add a limit 'Strategies name capability profiles, never model names' or drop that cover; add '--out writes execution-strategy.json'.",
+   "padded_covers": [
+    "mechanism-strategies-name-profiles-not-models"
+   ]
+  },
+  {
+   "id": "tool-fact-ledger",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-facts-store",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": false,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "'Facts are written by tools (project_detect, the snapshot cap)' and the summary example 'a suite that rewrites files': the only writer in the code is harness_checks.snapshot_baseline (harness_checks.py:131-140); project_detect.py never touches the store, and the suite-rewrite finding lives only in .agentic/project.json. The card follows CAPABILITIES.md:49, which is wrong against the code; this should be an issue, not a card claim.",
+    "Minor: read_only true while tool.cli includes --close, which rewrites .agentic/facts.jsonl (facts_store.py:132-139, 189-193); prose does state it."
+   ],
+   "fix": "Summary: 'repo facts earlier tool runs recorded (today only the snapshot-cap fact is written automatically) ...'. Limits: 'Only harness_checks writes facts today; project_detect does not.' Record the CAPABILITIES.md disagreement as an issue.",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-fixture-admission",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Minor: the default record path is <earned-green>/evidence/fixture-admission-<id>.json (fixture_admission.py:29, 521), i.e. inside the Earned Green clone, not the fixture."
+   ],
+   "fix": "Limit: 'always writes an admission record (default <earned-green>/evidence/).'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-handoff-check",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-host-rules",
+   "runnable": false,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": false,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "MCP tool name is the v1 name; the current server (MCP server v2) exposes it as eg_host_rules (awbp/mcp_server.py:290), and a call to the v1 name returns 'unknown tool' (reproduced: tools/call name=oracle_plan -> -32602 unknown tool). Affects tool.mcp_tool and do[0]/do[1].",
+    "Evidence credits release 0.6.6 with stopping test files being offered as host files; that exclusion lives only in oracle_plan's host evidence (oracle_plan.py:509). host_rules.discover has no test filter (host_rules.py:38-40, 227-236). Reproduced: host_rules.py --discover listed e2e/theme-toggle.spec.js as a host file.",
+    "Minor: directives also match MUST NOT, DO NOT and REQUIRED lines (host_rules.py:165)."
+   ],
+   "fix": "tool.mcp_tool: eg_host_rules. Replace the 0.6.6 sentence with: 'Discovery matches by name pattern and can offer test files (e.g. theme*.js specs); exclude them by hand.'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-instrument-hygiene",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": false,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Two ideas: predicate selftest (dead-rule refusal) and Fingerprint read-only evidence against live stores with write-once files and live-counter tolerance (instrument_hygiene.py:89-138); the brief requires a separate lesson to get its own card."
+   ],
+   "fix": "Move do[2] (Fingerprint) to its own card; keep this one on selftest/evaluate.",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-mcp-server",
+   "runnable": false,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": false,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Tool names and count are v1: the current server (MCP server v2) exposes eg_oracle_plan, eg_host_rules, eg_check_calibration, eg_coverage_manifest, eg_demo plus seven eg_ knowledge tools (awbp/mcp_server.py:217-336; `awbp.py mcp --tools` lists 12). 'Tool names are those of the release 0.6.7 code' is wrong for the code on disk.",
+    "do[2] 'the server's own working directory does not choose the repository' is wrong: repo arguments must be inside the server's start-up directory or AWBP_MCP_ROOTS (safe_paths.py:13-18, 152-162; mcp_server.py:275-276). Reproduced: a server started in one scratch folder rejected a sibling repo ('not a directory inside the allowed roots'). The card's own check ('a call on a scratch repository returns without error') therefore fails unless the scratch repo sits under the roots.",
+    "Registration args omit -B; mcp_server.py:4 documents python -B, and without it importing mcp_server writes awbp/__pycache__."
+   ],
+   "fix": "Summary: list the eg_ tools. do[0]: args [\"-B\", \"<earned-green>/awbp/awbp.py\", \"mcp\"], started in the project folder or with AWBP_MCP_ROOTS set to the repositories it may read. do[2]: 'Pass the repository path in each call; it must lie under the start-up folder or AWBP_MCP_ROOTS.'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-model-route",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-notes-bank",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-objective-check",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-oracle-cli-derive",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Minor: git worktree add runs plain git in the target (oracle_cli.py:77, not safe_git), so the target repository's hooks (e.g. post-checkout) and config-named programs run; the worktree directories live in the system temp folder and only their registration is in the target's .git (oracle_cli.py:74-85)."
+   ],
+   "fix": "Limit: 'git worktree add runs the target repo's checkout hooks; worktrees are created in the system temp folder.'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-oracle-cli-guards",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Evidence says the medi-ny 0.0 vs 0.25 was 'measured in the release 0.4.0 era on a loop-and-gate arm before the guards command existed'; the manifest credits 'before-state differentials + envelope guards (oracle_cli guards)' and CAPABILITIES.md:40 credits pre_submit_gate. The added history is not sourced in Stable."
+   ],
+   "fix": "Cite CAPABILITIES.md:40 (credited to pre_submit_gate, family 1 only, not replicated) instead of the unsourced 0.4.0-era wording.",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-oracle-plan",
+   "runnable": false,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": false,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": false,
+   "problems": [
+    "MCP tool name is the v1 name; the current server (MCP server v2) exposes it as eg_oracle_plan (awbp/mcp_server.py:279), and a call to the v1 name returns 'unknown tool' (reproduced: tools/call name=oracle_plan -> -32602 unknown tool). Affects tool.mcp_tool and do[0] 'oracle_plan tool with {repo, task}'.",
+    "Dropped condition: rank-4 'data' is marked available merely because .env, alembic.ini or docker-compose.yml exists at the root, or any path contains 'migrations' or a *schema*.sql (oracle_plan.py:486-502), and that alone makes the verdict STRONG. Reproduced: a repo with a gitignored .env reported 'data: store reachable: .env' at rank 4. The card lists the other two heuristics but not this one, and its STRONG advice ('a fact ledger over live data') reads it as real.",
+    "deadend-spec-derived-saturated-family4 is stated only in evidence.detail."
+   ],
+   "fix": "tool.mcp_tool: eg_oracle_plan. Add limit: 'data (rank 4) is reported when a .env, alembic.ini, docker-compose.yml or migrations/schema file exists; it does not prove a store is reachable.'",
+   "padded_covers": [
+    "deadend-spec-derived-saturated-family4"
+   ]
+  },
+  {
+   "id": "tool-oracle-plan-test-discovery",
+   "runnable": false,
+   "side_effects_true": false,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": false,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "MCP tool name is the v1 name; the current server (MCP server v2) exposes it as eg_oracle_plan (awbp/mcp_server.py:279), and a call to the v1 name returns 'unknown tool' (reproduced: tools/call name=oracle_plan -> -32602 unknown tool). Affects tool.mcp_tool.",
+    "tool.cli always passes --out plan.json, which writes a file (oracle_plan.py:625-626), while tool.read_only is true.",
+    "Tier supporting for detector internals (git ls-files first, nested .git rule, single walk): the brief puts internals at reference.",
+    "Limit 'Files the test matcher recognises are never offered as host conventions' holds only inside oracle_plan; host_rules --discover still offers them (reproduced with e2e/theme-toggle.spec.js).",
+    "Minor: test directories also include specs, integration-tests, unit-tests, testing, acceptance (oracle_plan.py:148-149)."
+   ],
+   "fix": "tool.cli: python <earned-green>/awbp/oracle_plan.py --repo <repo> [--out F]; tool.mcp_tool: eg_oracle_plan; tier: reference; qualify the host limit as 'in oracle_plan's host evidence'.",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-pre-submit-gate",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Unstated trap: the gate compares the suite digest with enforcement.json written at task time (pre_submit_gate.py:382-387); after awbp admit or verification_loop ingest-findings (both re-freeze the suite) it fails permanently. Reproduced.",
+    "A spec.json beside the gate (e.g. spec_synthesis compile with its default output) switches on spec-first controls that require a validated, frozen spec at .agentic/spec-freeze.json (pre_submit_gate.py:422-433).",
+    "Minor: tool.cli shows <repo>/.agentic/run-pre-submit.ps1 as if cwd-independent, but the scripts use .agentic-relative paths (prepare_context.py:277-290); do[0] correctly says from the repository root."
+   ],
+   "fix": "Add limits: 'After awbp admit or ingest-findings the digest no longer matches enforcement.json and the gate fails.' 'A spec.json in .agentic makes the gate require a validated, frozen spec.'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-process-metrics",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-promote-and-rollback",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "Minor: preview mode exits 3 (promote-candidate.ps1:80, rollback-release.ps1:17), so a successful preview looks like a failure; -Approve also runs release-gate.ps1 -Mode full and writes a gate report under Evals/reports (promote-candidate.ps1:93-100)."
+   ],
+   "fix": "do[0]: 'Preview ... validates only and exits 3.' Limit: '-Approve also runs the full release gate and writes its report under Evals/reports.'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-release-gate",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-route-context-pack",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-spec-synthesis",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [
+    "compile's default output is <repo>/.agentic/spec.json (spec_synthesis.py:385); once a spec.json sits beside the pre-submit gate, the gate requires spec validation and .agentic/spec-freeze.json (pre_submit_gate.py:422-433), so do[2]'s free-choice '--freeze <record>' must be .agentic/spec-freeze.json in an awbp task."
+   ],
+   "fix": "do[2]: '... --freeze .agentic/spec-freeze.json when working inside an awbp task (the gate reads that path).'",
+   "padded_covers": []
+  },
+  {
+   "id": "tool-vault-hygiene",
+   "runnable": true,
+   "side_effects_true": true,
+   "platform_ok": true,
+   "faithful_purpose": true,
+   "labels_ok": true,
+   "self_contained": true,
+   "one_idea": true,
+   "tags_ok": true,
+   "covers_honest": true,
+   "problems": [],
+   "fix": "",
+   "padded_covers": []
+  }
+ ],
+ "summary": {
+  "n": 53,
+  "all_ok": 32,
+  "runnable": 46,
+  "side_effects_true": 46,
+  "platform_ok": 51,
+  "faithful_purpose": 42,
+  "labels_ok": 52,
+  "self_contained": 53,
+  "one_idea": 52,
+  "tags_ok": 53,
+  "covers_honest": 48
+ },
+ "duplicates": [
+  [
+   "procedure-oracle-cli-pins",
+   "tool-oracle-cli-derive"
+  ],
+  [
+   "procedure-oracle-cli-pins",
+   "tool-oracle-cli-guards"
+  ]
+ ],
+ "patterns": [
+  "Stale MCP names: seven cards (tool-awbp-demo, tool-calibration-gate, tool-coverage-manifest, tool-host-rules, tool-oracle-plan, tool-oracle-plan-test-discovery, tool-mcp-server) use the v1 tool names; the MCP server v2 on disk renamed them with the eg_ prefix and v1 names return 'unknown tool'. tool-mcp-server also misstates repository confinement (repos must lie under the start-up folder or AWBP_MCP_ROOTS).",
+  "Write surface understated: 'awbp writes only .agentic' and 'a copy of tracked source' recur, but the snapshot copies every non-excluded file including gitignored secrets, admit writes into <repo>/checks/, and check/probe/gate delete bytecode caches across the workspace.",
+  "Freeze-digest interplay missed: admit and ingest-findings re-freeze check-suite.json while enforcement.json keeps the task-time digest, so the pre-submit gate fails afterwards; cards present both as normal steps and say adding checks is always allowed.",
+  "Claims taken from documents instead of code: facts_store writers (CAPABILITIES.md), Ready meaning a green suite (START-HERE/manifest), derived pins consumable by the harness (manifest notes), 0.6.6 test-file exclusion credited to host_rules. Each is contradicted by the code and reproduced in a scratch repo.",
+  "Mode- and data-dependent conditions dropped: lite routing yields no snapshot or suite; oracle_plan's rank-4 'data' comes from a .env or docker-compose.yml alone; commit_miner ranks only eleven source suffixes.",
+  "covers padded with items that appear only in evidence.detail (4 cards), contrary to authoring-brief rule 6.",
+  "Convention, not counted as an error: tool.read_only is true for tools whose only write is an explicit optional output flag (--out/--output); acceptable where the prose says so, wrong for tool-oracle-plan-test-discovery whose cli always passes --out."
+ ]
+}

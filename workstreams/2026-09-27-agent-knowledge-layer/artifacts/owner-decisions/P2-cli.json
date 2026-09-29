@@ -1,0 +1,80 @@
+{
+  "owner": "P2 CLI follow-up (final re-audit new_defects N3, N5, N6, N7; findings M7, M10)",
+  "date": "2026-09-28",
+  "rules_followed": "Edited only awbp/eg_paths.py, awbp/awbp.py, awbp/prepare_context.py and new awbp/tests/test_org_cli2_*.py, plus the two consumer assertions listed under consumers (they pinned the old string form). awbp/mcp_capabilities.py and awbp/mcp_server.py are unchanged (see handoff). No Stable, no Knowledge/data/cards, no git, python -B. Every run had HOME/USERPROFILE, TEMP/TMP, LOCALAPPDATA/APPDATA and AWBP_ANCHOR_DIR in temp folders and a throwaway git repository as the working directory. Red-before: the new suites run in a scratch mirror of the checkout under a spaced, non-ASCII folder ('pört tést ż/Earned Green ż') holding the four files as they were at the start; bite: the mirror with the new code and ONE fix put back (scratchpad p2/tools/bite.py).",
+  "items": [
+    {
+      "id": "N3",
+      "what": "eg_paths prints command lines that run as printed in cmd.exe, Windows PowerShell, pwsh, Git Bash and sh. Measured first (scratchpad p2/tools/shells.py): PowerShell rejects a line starting with a quoted path; Git Bash and sh drop the backslashes of an UNQUOTED Windows path (so the old line failed in Git Bash on this very host, whose interpreter path has no space); cmd reads single quotes literally. Rule: the first word is never quoted and never holds a backslash: the program's own path with forward slashes, else its 8.3 short path (GetShortPathNameW), else its bare name when the first PATH match is that same file in that same folder (an activated venv; python3 first on POSIX). Other words stay bare when they hold only [A-Za-z0-9_./:=+-], else go in double quotes (Windows) or single quotes (POSIX); a word holding \" $ ` % !, typographic quotes, a doubled or trailing backslash or a control character cannot be written for every shell, and then command_forms gives 'plain' (cmd.exe, Git Bash, sh; sh and pwsh-free POSIX) and 'powershell' (the call operator in front, PowerShell single quotes where needed). cli_command/join_command return the universal line, else the form for the shell that started the process (nearest ancestor past python launchers, read from the Toolhelp snapshot on Windows, /proc or ps elsewhere; unknown, e.g. an MCP client, means cmd.exe/sh) or for AWBP_SHELL=cmd|powershell|posix. New public: cli_argv, cli_command_powershell, join_command_powershell, command_forms, quote_argument, target_shell. awbp.gate_command now quotes the absolute gate script with quote_argument.",
+      "files": ["awbp/eg_paths.py", "awbp/awbp.py (gate_command)", "awbp/tests/test_org_cli2_shells.py"],
+      "proof": "The test EXECUTES the printed strings, unchanged, in cmd.exe, Windows PowerShell 5.1, Git Bash bash and sh (pwsh is not installed here; Windows PowerShell stands for it, same parser rule), with a venv under 'pört tést ż/py env ł/venv', a checkout copy under 'Earned Green ż kopia' and a workspace 'work spące ż': --version, `--workspace <ws> init` (must write ws/.agentic/project.json) and awbp's own status --json next_command. The fallback forms (8.3 and PATH lookup switched off, since 8.3 creation cannot be disabled without administrator rights) run: plain in cmd, bash, sh; PowerShell form in powershell; and cli_command() launched from each shell picks the right one. WSL: a venv under '/tmp/.../p2 tést ż/py env ł' and the checkout at its /mnt/c path: the POSIX line runs in bash and sh (dash); with the venv on PATH the first word is a bare python3 and runs in both.",
+      "red_before": "18 passed, 12 failed (Git Bash and sh: 'C:UserskaczmAppData...python.exe: command not found'; PowerShell: parse error on the venv's quoted interpreter for --version, init and status's next_command; no command_forms)",
+      "after": "47 passed, 0 failed",
+      "bite": "quoted first word back: 13 failed; backslashes allowed in the first word again (both guards): 3 failed (Git Bash, sh); no shell choice (always plain): 3 failed"
+    },
+    {
+      "id": "N5",
+      "what": "In a live lite task, check/probe/adversary/admit --json answer a missing suite or baseline with next_command `<cli> task --finish` and detail.next_commands [finish, `<cli> task \"<text>\" --force-mode standard`] (lite_next, one source for lite_hint's prose too); `task \"<text>\"` alone is refused (exit 3) while the lite task is live. status's frozen-suite line in a live lite task says the same. Documented in awbp's docstring: next_command is the one to run next; detail.next_commands lists them in order when a step takes more than one.",
+      "files": ["awbp/awbp.py (Context.require then=, lite_next, lite_hint, require_task_state, cmd_check, cmd_probe, cmd_adversary, cmd_admit, cmd_status)", "awbp/tests/test_org_cli2_messages.py"],
+      "proof": "The printed next_command, run as printed through cmd.exe, finishes the task (exit 0, finished_at set); the second listed command with <text> filled in starts it again with a frozen check-suite.json.",
+      "red_before": "part of messages 10 passed, 13 failed: next_command was task \"<text>\"; running it exited 3",
+      "after": "messages 24 passed, 0 failed",
+      "bite": "next_command back to task \"<text>\": 5 failed; status prose back: 1 failed"
+    },
+    {
+      "id": "N6",
+      "what": "task --finish with no task exits 2 (EXIT_USAGE, a missing prerequisite), verdict still no-task. Consumers: no test pinned 1 (test_owner_strategy_archive checks non-zero, test_org_cli_runnable checks the text); no PowerShell or Research script runs it.",
+      "files": ["awbp/awbp.py (finish_task)", "awbp/tests/test_org_cli2_messages.py"],
+      "red_before": "3 checks red (exit 1 plain, --json, never-initialised folder)",
+      "after": "green",
+      "bite": "EXIT_RED back: 3 failed"
+    },
+    {
+      "id": "M10",
+      "what": "awbp demo --json is accepted and passed through: demo.py's own --json object becomes `detail` of awbp's one JSON object (verdict demonstrated, next_command the runnable init), its prose goes to stderr like every human line; demo's own exit code is kept; plain `awbp demo` is unchanged.",
+      "files": ["awbp/awbp.py (cmd_demo, build_parser)", "awbp/tests/test_org_cli2_messages.py"],
+      "red_before": "4 checks red (exit 2 unrecognized arguments: --json)",
+      "after": "green; detail equals `python -B awbp/demo.py --json`'s object",
+      "bite": "json flag removed: 4 failed"
+    },
+    {
+      "id": "N7",
+      "what": "The pack's run-pre-submit.sh and .ps1 try python3, then python, then `py -3` (every PATH match, as tools/_python.ps1 does; the pack cannot dot-source that file, it lives in the user's repository), keep the first that reports 3.11+, and run the gate with -B; exit 2 with one line when none exists. The .ps1 probes with ErrorActionPreference Continue (native stderr under Stop throws in Windows PowerShell) and stays ASCII; the .sh stays LF and bash. Texts are module constants (RUN_PRE_SUBMIT_PS1/SH, GATE_ARGS, NO_PYTHON).",
+      "files": ["awbp/prepare_context.py", "awbp/tests/test_org_cli2_gate_scripts.py"],
+      "proof": "Each case RUNS the script and requires the gate itself to rewrite pre-submit-result.json: Git Bash with this host's PATH (python3 there is the Microsoft Store alias, exit 49 before), Git Bash and powershell with only a python3 on PATH (no python, no py), a python3 that fails the version check followed by a real python, powershell with the host PATH; no .agentic/__pycache__ after (PYTHONDONTWRITEBYTECODE removed so a missing -B shows). Also run by hand in WSL: Linux bash and python3 ran a pack's .sh, result written, no bytecode.",
+      "red_before": "8 passed, 11 failed (exit 49 'Python was not found'; ps1 Get-Command py CommandNotFoundException with only python3; bytecode written)",
+      "after": "19 passed, 0 failed",
+      "bite": "old scripts: 11 failed; -B removed: 4 failed"
+    },
+    {
+      "id": "M7",
+      "what": "prepare_context.prepare (254 lines after N7, 269 at the audit) is 64 lines calling _route_within_scope, _evidence_record, _write_continuity, _write_protected_inputs, _copy_context_modules, _copy_pack_modules, _freeze_check_suite, _write_spec, _enforcement_record (with _completion_requires) and _prompt_appendix; PackShape (a NamedTuple) carries the capability flags. awbp.cmd_task (245 lines) is 60 lines calling _task_declaration, _claim_and_archive, _write_task_file, _apply_recorded_facts, _run_prepare, _say_skipped_snapshot, _ask_where_state_lives, _task_oracle_plan, _record_task_strategy and _say_prepared. Each old comment header became its function's docstring or stayed a comment; cmd_task still imports execution_strategy first. Every string literal of both files is still present (ast multiset: none lost, none gained but the 'PackShape' annotation).",
+      "files": ["awbp/prepare_context.py", "awbp/awbp.py", "awbp/tests/test_org_cli2_function_size.py (prepare and cmd_task at most 80 lines, steps named and called: 6 red on the pre-split code, 6 green)"],
+      "differential": {
+        "harness": "scratchpad p2/tools/diff_corpus.py (run <awbp dir> <out.json>; compare <a> <b>)",
+        "corpus": "34 task preparations, 86 awbp invocations, 1089 .agentic files: lite, lite --json, standard routed, forced standard/critical/lite, spec-first, multi-session, advisory, declared solo, declared reviewed at high risk, below the floor, declared later (--strategy with no text), --executor, a reason too short, --reason without --strategy, archive of a finished task, refusal of a live task (plain and --json), --archive-anyway, --task-file outside and inside the workspace, --task-file inside .agentic after --finish, no text, auto-init, red repository tests, no tests, --max-baseline-bytes 1, run from the workspace itself, --state-lives-in, --finish flows (none, twice), no-init --json, and check/probe/adversary on a lite task; each in a fresh git workspace under a spaced non-ASCII sandbox, same paths every run",
+        "normalised_only": "ISO timestamps, UTC stamps, task ids and short ids, the external anchor's id, the worktree suggestion's 4-hex token, idle hours, and unittest's own 'Ran N test in X s' in the output tail awbp init records (project_detect, untouched by M7)",
+        "null_run": "before vs before: 1347 items, 0 differ",
+        "result": "before (both runs) vs after: stdout, --json objects and .agentic trees 0 differ. One stderr item differs: the traceback of the PRE-EXISTING crash in case 21 (--task-file outside the workspace), same ValueError and message, new line numbers and one extra frame (_write_protected_inputs). Reported, not normalised.",
+        "positive_control": "one word changed in the appendix and one in cmd_task's state line: 11 items differ"
+      }
+    }
+  ],
+  "consumers": [
+    {"consumer": "awbp/tests/test_org_routing_eg_paths.py (O4) line 83", "change": "argv == [sys.executable, ...] became: argv[1:] == ['-B', awbp.py] and argv[0] is the same FILE as sys.executable (comment says why). It pinned the backslash string, the exact form Git Bash breaks on. 14/0."},
+    {"consumer": "awbp/tests/test_org_harness_messages.py (O3) line 84", "change": "sys.executable in how became: sys.executable or eg_paths.join_command([sys.executable]) in how (comment says why). 18/0."},
+    {"consumer": "join_command callers host_rules, oracle_plan, knowledge (install-skill), pre_submit_gate, necessity_probe, mcp_server CLI/INSTRUCTIONS/harness", "change": "none needed; their suites pass (the same universal line on this host)"},
+    {"consumer": "Research/candidate-packages/2026-09-28-stable-0-7-0/promotion/release_evals.py", "change": "none: every string it greps in awbp.py and prepare_context.py is still there, and prepare_context.py still has no .status/[\"status\"]/.get(\"status\") read"},
+    {"consumer": "Knowledge cards", "change": "none from these files: awbp knowledge check prints identical output in a mirror with the original and the new eg_paths/awbp/prepare_context"}
+  ],
+  "handoff": [
+    "eg_status is built in awbp/mcp_server.py (k_status, OUTPUT_SCHEMAS), not mcp_capabilities.py, and mcp_server.py is not in P2's file list, so eg_status has no `cli_powershell` yet. Three lines for its owner: OUTPUT_SCHEMAS eg_status add \"cli_powershell\": _S; k_status return add \"cli_powershell\": eg_paths.cli_command_powershell(); INSTRUCTIONS after (eg_status returns it as `cli`) add 'and `cli_powershell` for PowerShell'. On this host and wherever a first word exists (almost always: 8.3 names or a venv on PATH) the two are the same line; they differ only with a spaced interpreter, no short name and no matching python on PATH (e.g. a venv on a D: drive without 8.3 names).",
+    "awbp/knowledge.py installed_skill embeds cli_command() mid-line after `claude mcp add ... --`: in that rare no-universal-line case under PowerShell it would embed `& ...` mid-line; use eg_paths.command_forms(eg_paths.cli_argv())['plain'] there."
+  ],
+  "new_finding_not_fixed": "PRE-EXISTING: `awbp task --task-file <a file outside the workspace>` fails preparation: prepare_context's protected-inputs step calls relative_to(workspace) on the task file and raises ValueError, so the task is marked finished with 'Preparation failed (exit 1)'. --task-file inside the workspace works. M7 had to keep behaviour identical, so it is unchanged; the fix (protect only an in-workspace task file, or copy the text to .agentic/task.md) is a behaviour decision for the owner.",
+  "suites": {
+    "awbp/tests/run_all.py": "82 suites + 2 extra rows: all PASS except 'tracked files' (82 of 124 required files untracked: the owner's git step, now including the 4 new suites) and 'awbp knowledge check' (205 cards, 251 problems, 0 from P2's files); 3 SKIP (pytest absent twice; host bash ignores CR). New: test_org_cli2_shells 47/0, test_org_cli2_messages 24/0, test_org_cli2_gate_scripts 19/0, test_org_cli2_function_size 6/0.",
+    "Evals/run-evals.ps1": "12 of 12 routing cases passed, exit 0",
+    "note": "one earlier run_all showed test_org_platform_hooks.py crashing on a line that had moved mid-run (another owner editing it); alone it is 55/0"
+  }
+}

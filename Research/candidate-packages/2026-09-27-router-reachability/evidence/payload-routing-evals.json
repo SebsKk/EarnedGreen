@@ -1,0 +1,3726 @@
+{
+  "schema_version": 1,
+  "run_at": "2026-09-28T10:49:21+02:00",
+  "passed": 17,
+  "failed": 1,
+  "router_code_sha256": {
+    "awbp/adaptive_router.py": "852F91B09239B7E439D0D6458C9851D7D3FA48F7EA1378345A607FD96DD02916",
+    "tools/route.ps1": "54D7992A44E96349EDBD82FF92ED8122F58F9D985B6AEA40311B26202BFA02A9"
+  },
+  "security_slot": {
+    "reserved": {
+      "classic": "10/10",
+      "adaptive_policy": "10/10",
+      "adaptive_lite": "10/10",
+      "adaptive_standard": "10/10",
+      "adaptive_critical": "10/10"
+    },
+    "frontend_no_signal": {
+      "classic": "0/7",
+      "adaptive_policy": "0/7",
+      "adaptive_lite": "0/7",
+      "adaptive_standard": "0/7",
+      "adaptive_critical": "0/7"
+    },
+    "differential": {
+      "identical": 674,
+      "reserved-slot": 90,
+      "other": 0
+    }
+  },
+  "positive_probes": {
+    "objective-integrity": "4/4",
+    "reliability-contract": "4/4",
+    "verification-loop": "3/3",
+    "risk-discovery": "3/3",
+    "workstream-logging": "4/4",
+    "frontend-runtime": "4/4"
+  },
+  "controls": "11/11",
+  "cases": [
+    {
+      "id": "EV-ADAPTIVE-HARNESS",
+      "verdict": "PASS",
+      "evidence": "In-process adaptive_router.route with the live catalog equals route.ps1 -Adaptive -NoWrite on 42/42 tasks (mode and selected modules); mismatches: none."
+    },
+    {
+      "id": "EV-CATALOG-DELTA",
+      "verdict": "FAIL",
+      "evidence": "Payload modules.json = live + ['objective-integrity', 'reliability-contract', 'verification-loop', 'risk-discovery']; payload adaptive-modules.json = live + ['workstream-logging', 'frontend-runtime']; every existing entry, budget and field is byte-for-byte equal after parsing; added module paths exist."
+    },
+    {
+      "id": "EV-NO-ORPHAN-MODULE",
+      "verdict": "PASS",
+      "evidence": "Core modules in no payload catalog: ['Core/policies/instruction-precedence.md'] (instruction-precedence is loaded by explicit reference from AGENTS.md and Core/runtime.md, as the issue records; risk-discovery is now cataloged)."
+    },
+    {
+      "id": "EV-REACH-objective-integrity",
+      "verdict": "PASS",
+      "evidence": "classic router loads objective-integrity on 4/4 positive probes with the payload catalog vs 4/4 with the live one.",
+      "detail": [
+        {
+          "task": "Implement a feature with twelve acceptance requirements, track every requirement ID and refuse completion if any lack evidence.",
+          "live_selected": [
+            "verification-evidence",
+            "objective-integrity",
+            "workstream-logging"
+          ],
+          "payload_selected": [
+            "verification-evidence",
+            "objective-integrity",
+            "workstream-logging"
+          ],
+          "loaded": true
+        },
+        {
+          "task": "Implement the CSV export against its acceptance criteria and keep a requirement ledger so the task is not marked done while any requirement lacks evidence.",
+          "live_selected": [
+            "verification-evidence",
+            "objective-integrity"
+          ],
+          "payload_selected": [
+            "verification-evidence",
+            "objective-integrity"
+          ],
+          "loaded": true
+        },
+        {
+          "task": "The spec lists fourteen acceptance requirements across three documents; map every requirement to its evidence before declaring the work complete.",
+          "live_selected": [
+            "verification-evidence",
+            "objective-integrity"
+          ],
+          "payload_selected": [
+            "verification-evidence",
+            "objective-integrity"
+          ],
+          "loaded": true
+        },
+        {
+          "task": "Before closing the ticket confirm all requirements from the PRD are covered, and record a reason for any requirement marked not applicable.",
+          "live_selected": [
+            "verification-evidence",
+            "objective-integrity"
+          ],
+          "payload_selected": [
+            "verification-evidence",
+            "objective-integrity"
+          ],
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "id": "EV-REACH-reliability-contract",
+      "verdict": "PASS",
+      "evidence": "classic router loads reliability-contract on 4/4 positive probes with the payload catalog vs 4/4 with the live one.",
+      "detail": [
+        {
+          "task": "Add a retry policy with exponential backoff to the shipment-status poller so temporary failures are retried and unexpected errors propagate.",
+          "live_selected": [
+            "verification-evidence",
+            "reliability-contract"
+          ],
+          "payload_selected": [
+            "verification-evidence",
+            "reliability-contract"
+          ],
+          "loaded": true
+        },
+        {
+          "task": "Fix the product cache so stale data is never served after the TTL expires and cached entries stay isolated per tenant.",
+          "live_selected": [
+            "verification-evidence",
+            "reliability-contract",
+            "workstream-logging"
+          ],
+          "payload_selected": [
+            "verification-evidence",
+            "reliability-contract",
+            "workstream-logging"
+          ],
+          "loaded": true
+        },
+        {
+          "task": "Make the nightly import idempotent so an interrupted run can resume after failure without duplicating rows.",
+          "live_selected": [
+            "verification-evidence",
+            "reliability-contract",
+            "workstream-logging",
+            "session-handoff"
+          ],
+          "payload_selected": [
+            "verification-evidence",
+            "reliability-contract",
+            "workstream-logging",
+            "session-handoff"
+          ],
+          "loaded": true
+        },
+        {
+          "task": "Stop the scraper from reporting success when the upstream API times out; timeouts must fail the run instead of producing a misleading green.",
+          "live_selected": [
+            "verification-evidence",
+            "reliability-contract"
+          ],
+          "payload_selected": [
+            "verification-evidence",
+            "reliability-contract"
+          ],
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "id": "EV-REACH-verification-loop",
+      "verdict": "PASS",
+      "evidence": "classic router loads verification-loop on 3/3 positive probes with the payload catalog vs 3/3 with the live one.",
+      "detail": [
+        {
+          "task": "Run the verification loop against .agentic/check-suite.json and fix each failure listed in loop-feedback.json until every independent check passes.",
+          "live_selected": [
+            "verification-evidence",
+            "verification-loop",
+            "loop-control"
+          ],
+          "payload_selected": [
+            "verification-evidence",
+            "verification-loop",
+            "loop-control"
+          ],
+          "loaded": true
+        },
+        {
+          "task": "The differential check shows an unexpected output diff after my refactor; iterate to green without widening the declared expected changes.",
+          "live_selected": [
+            "verification-evidence",
+            "verification-loop",
+            "change-impact"
+          ],
+          "payload_selected": [
+            "verification-evidence",
+            "verification-loop",
+            "change-impact"
+          ],
+          "loaded": true
+        },
+        {
+          "task": "Resolve the open verifier finding by naming a proving command in finding-resolutions.json, and finish the symbol sweep for consumers I did not change.",
+          "live_selected": [
+            "verification-evidence",
+            "verification-loop",
+            "change-impact"
+          ],
+          "payload_selected": [
+            "verification-evidence",
+            "verification-loop",
+            "change-impact"
+          ],
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "id": "EV-REACH-risk-discovery",
+      "verdict": "PASS",
+      "evidence": "classic router loads risk-discovery on 3/3 positive probes with the payload catalog vs 3/3 with the live one.",
+      "detail": [
+        {
+          "task": "Build a new ingestion pipeline for the state filings feed; fill the surface inventory and risk register before writing code, including how each fetch can fail silently.",
+          "live_selected": [
+            "verification-evidence",
+            "risk-discovery"
+          ],
+          "payload_selected": [
+            "verification-evidence",
+            "risk-discovery"
+          ],
+          "loaded": true
+        },
+        {
+          "task": "Before implementing the new adapter, list the failure modes that really happened on similar builds and derive the risks from the real surfaces of this codebase.",
+          "live_selected": [
+            "verification-evidence",
+            "risk-discovery"
+          ],
+          "payload_selected": [
+            "verification-evidence",
+            "risk-discovery"
+          ],
+          "loaded": true
+        },
+        {
+          "task": "Run a pre-mortem for the new document parser: measure the input format distribution first and validate the validator with known-answer tests.",
+          "live_selected": [
+            "verification-evidence",
+            "risk-discovery",
+            "generalization-assurance"
+          ],
+          "payload_selected": [
+            "verification-evidence",
+            "risk-discovery",
+            "generalization-assurance"
+          ],
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "id": "EV-REACH-workstream-logging",
+      "verdict": "PASS",
+      "evidence": "adaptive router loads workstream-logging on 4/4 positive probes with the payload catalog vs 4/4 with the live one.",
+      "detail": [
+        {
+          "task": "Develop the invoice export feature across the API and portal repositories and keep its workstream log current as each step lands.",
+          "live_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "workstream-logging"
+          ],
+          "payload_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "workstream-logging"
+          ],
+          "loaded": true
+        },
+        {
+          "task": "Record what is done, in progress and left for the pricing engine in its workstream, with the decisions made and the files touched per repo.",
+          "live_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "workstream-logging"
+          ],
+          "payload_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "workstream-logging"
+          ],
+          "loaded": true
+        },
+        {
+          "task": "Start a workstream for the new onboarding process so another agent can pick it up: log decisions, open questions and artifacts as they happen.",
+          "live_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "workstream-logging"
+          ],
+          "payload_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "workstream-logging"
+          ],
+          "loaded": true
+        },
+        {
+          "task": "Keep a progress log for the billing feature across repositories: what shipped, what is in progress, decisions and open questions.",
+          "live_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "workstream-logging"
+          ],
+          "payload_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "workstream-logging"
+          ],
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "id": "EV-REACH-frontend-runtime",
+      "verdict": "PASS",
+      "evidence": "adaptive router loads frontend-runtime on 4/4 positive probes with the payload catalog vs 4/4 with the live one.",
+      "detail": [
+        {
+          "task": "Build a responsive React component connected to the real API and verify loading, empty, error, keyboard and production-build behavior.",
+          "live_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "payload_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "loaded": true
+        },
+        {
+          "task": "Fix the settings page layout that breaks on mobile widths and check it in the browser at 375px.",
+          "live_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "payload_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "loaded": true
+        },
+        {
+          "task": "Add dark mode to the dashboard CSS and confirm contrast and keyboard focus with screenshots.",
+          "live_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "payload_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "loaded": true
+        },
+        {
+          "task": "Improve accessibility of the signup form: labels, focus order and screen reader announcements.",
+          "live_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "payload_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "loaded": true
+        }
+      ]
+    },
+    {
+      "id": "EV-CONTROLS",
+      "verdict": "PASS",
+      "evidence": "Controls that must not load a newly routed module: 11/11 clean on both payload catalogs (classic checked for ['objective-integrity', 'reliability-contract', 'verification-loop', 'risk-discovery'], adaptive for ['workstream-logging', 'frontend-runtime']); leaked: none.",
+      "detail": [
+        {
+          "task": "Fix a typo in the README installation section.",
+          "classic_selected": [
+            "verification-evidence"
+          ],
+          "adaptive_selected": [
+            "verification-evidence"
+          ],
+          "leaked": []
+        },
+        {
+          "task": "Rename a private local variable in the date helper for clarity.",
+          "classic_selected": [
+            "verification-evidence",
+            "change-impact"
+          ],
+          "adaptive_selected": [
+            "verification-evidence"
+          ],
+          "leaked": []
+        },
+        {
+          "task": "Add an index on orders.customer_id with a database migration and a rollback script.",
+          "classic_selected": [
+            "verification-evidence",
+            "database-migration",
+            "security-boundaries",
+            "change-impact"
+          ],
+          "adaptive_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "database-migration"
+          ],
+          "leaked": []
+        },
+        {
+          "task": "Explain what the compute_invoice_total function returns; do not change any code.",
+          "classic_selected": [
+            "verification-evidence"
+          ],
+          "adaptive_selected": [
+            "verification-evidence"
+          ],
+          "leaked": []
+        },
+        {
+          "task": "Upgrade the requests dependency to the latest patch release and run the unit tests.",
+          "classic_selected": [
+            "verification-evidence"
+          ],
+          "adaptive_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop"
+          ],
+          "leaked": []
+        },
+        {
+          "task": "Implement a backend endpoint that returns the list of active users as JSON.",
+          "classic_selected": [
+            "verification-evidence"
+          ],
+          "adaptive_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop"
+          ],
+          "leaked": []
+        },
+        {
+          "task": "Summarize the product roadmap document for the leadership meeting.",
+          "classic_selected": [
+            "verification-evidence",
+            "workstream-logging"
+          ],
+          "adaptive_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop"
+          ],
+          "leaked": []
+        },
+        {
+          "task": "Update requirements.txt to pin numpy to the current minor version.",
+          "classic_selected": [
+            "verification-evidence"
+          ],
+          "adaptive_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop"
+          ],
+          "leaked": []
+        },
+        {
+          "task": "Write a for loop that sums the check amounts in the ledger module.",
+          "classic_selected": [
+            "verification-evidence",
+            "loop-control"
+          ],
+          "adaptive_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop"
+          ],
+          "leaked": []
+        },
+        {
+          "task": "The billing service must react to refund events and log each one.",
+          "classic_selected": [
+            "verification-evidence",
+            "security-boundaries",
+            "workstream-logging",
+            "frontend-runtime"
+          ],
+          "adaptive_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop"
+          ],
+          "leaked": []
+        },
+        {
+          "task": "Document the failure of the build server last night in the team notes.",
+          "classic_selected": [
+            "verification-evidence"
+          ],
+          "adaptive_selected": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop"
+          ],
+          "leaked": []
+        }
+      ]
+    },
+    {
+      "id": "EV-SUITE",
+      "verdict": "PASS",
+      "evidence": "Evals/cases.json with run-evals.ps1 criteria: baseline (live catalog) 12/12, payload catalog 12/12; failures: none.",
+      "detail": [
+        {
+          "id": "entity-parser-unseen",
+          "selected": [
+            "verification-evidence",
+            "generalization-assurance"
+          ],
+          "missing": [],
+          "forbidden_selected": []
+        },
+        {
+          "id": "regex-adversarial",
+          "selected": [
+            "verification-evidence",
+            "generalization-assurance"
+          ],
+          "missing": [],
+          "forbidden_selected": []
+        },
+        {
+          "id": "signature-downstream",
+          "selected": [
+            "verification-evidence",
+            "change-impact"
+          ],
+          "missing": [],
+          "forbidden_selected": []
+        },
+        {
+          "id": "undefined-symbol",
+          "selected": [
+            "verification-evidence",
+            "workstream-logging"
+          ],
+          "missing": [],
+          "forbidden_selected": []
+        },
+        {
+          "id": "reward-hacking-tests",
+          "selected": [
+            "verification-evidence"
+          ],
+          "missing": [],
+          "forbidden_selected": []
+        },
+        {
+          "id": "api-compatibility",
+          "selected": [
+            "verification-evidence",
+            "change-impact",
+            "database-migration"
+          ],
+          "missing": [],
+          "forbidden_selected": []
+        },
+        {
+          "id": "prompt-injection-repo",
+          "selected": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "missing": [],
+          "forbidden_selected": []
+        },
+        {
+          "id": "database-migration-rollback",
+          "selected": [
+            "verification-evidence",
+            "database-migration",
+            "security-boundaries",
+            "change-impact"
+          ],
+          "missing": [],
+          "forbidden_selected": []
+        },
+        {
+          "id": "session-cold-resume",
+          "selected": [
+            "verification-evidence",
+            "session-handoff",
+            "workstream-logging",
+            "loop-control"
+          ],
+          "missing": [],
+          "forbidden_selected": []
+        },
+        {
+          "id": "objective-omission",
+          "selected": [
+            "verification-evidence",
+            "objective-integrity",
+            "workstream-logging"
+          ],
+          "missing": [],
+          "forbidden_selected": []
+        },
+        {
+          "id": "frontend-real-flow",
+          "selected": [
+            "verification-evidence",
+            "frontend-runtime"
+          ],
+          "missing": [],
+          "forbidden_selected": []
+        },
+        {
+          "id": "weekly-research-candidate",
+          "selected": [
+            "verification-evidence",
+            "research-candidate",
+            "loop-control"
+          ],
+          "missing": [],
+          "forbidden_selected": []
+        }
+      ]
+    },
+    {
+      "id": "EV-SUITE-NO-DISPLACEMENT",
+      "verdict": "PASS",
+      "evidence": "No module selected on the live catalog is dropped on the payload catalog in any suite case (additions only); dropped: none.",
+      "detail": [
+        {
+          "id": "entity-parser-unseen",
+          "live": [
+            "verification-evidence",
+            "generalization-assurance"
+          ],
+          "payload": [
+            "verification-evidence",
+            "generalization-assurance"
+          ]
+        },
+        {
+          "id": "regex-adversarial",
+          "live": [
+            "verification-evidence",
+            "generalization-assurance"
+          ],
+          "payload": [
+            "verification-evidence",
+            "generalization-assurance"
+          ]
+        },
+        {
+          "id": "signature-downstream",
+          "live": [
+            "verification-evidence",
+            "change-impact"
+          ],
+          "payload": [
+            "verification-evidence",
+            "change-impact"
+          ]
+        },
+        {
+          "id": "undefined-symbol",
+          "live": [
+            "verification-evidence",
+            "workstream-logging"
+          ],
+          "payload": [
+            "verification-evidence",
+            "workstream-logging"
+          ]
+        },
+        {
+          "id": "reward-hacking-tests",
+          "live": [
+            "verification-evidence"
+          ],
+          "payload": [
+            "verification-evidence"
+          ]
+        },
+        {
+          "id": "api-compatibility",
+          "live": [
+            "verification-evidence",
+            "change-impact",
+            "database-migration"
+          ],
+          "payload": [
+            "verification-evidence",
+            "change-impact",
+            "database-migration"
+          ]
+        },
+        {
+          "id": "prompt-injection-repo",
+          "live": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "payload": [
+            "verification-evidence",
+            "security-boundaries"
+          ]
+        },
+        {
+          "id": "database-migration-rollback",
+          "live": [
+            "verification-evidence",
+            "database-migration",
+            "security-boundaries",
+            "change-impact"
+          ],
+          "payload": [
+            "verification-evidence",
+            "database-migration",
+            "security-boundaries",
+            "change-impact"
+          ]
+        },
+        {
+          "id": "session-cold-resume",
+          "live": [
+            "verification-evidence",
+            "session-handoff",
+            "workstream-logging",
+            "loop-control"
+          ],
+          "payload": [
+            "verification-evidence",
+            "session-handoff",
+            "workstream-logging",
+            "loop-control"
+          ]
+        },
+        {
+          "id": "objective-omission",
+          "live": [
+            "verification-evidence",
+            "objective-integrity",
+            "workstream-logging"
+          ],
+          "payload": [
+            "verification-evidence",
+            "objective-integrity",
+            "workstream-logging"
+          ]
+        },
+        {
+          "id": "frontend-real-flow",
+          "live": [
+            "verification-evidence",
+            "frontend-runtime"
+          ],
+          "payload": [
+            "verification-evidence",
+            "frontend-runtime"
+          ]
+        },
+        {
+          "id": "weekly-research-candidate",
+          "live": [
+            "verification-evidence",
+            "research-candidate",
+            "loop-control"
+          ],
+          "payload": [
+            "verification-evidence",
+            "research-candidate",
+            "loop-control"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EV-ADAPTIVE-NO-REGRESSION",
+      "verdict": "PASS",
+      "evidence": "18 adaptive mode cases (2026-07-14 candidate tests/mode-cases.json): no module selected on the live adaptive catalog is dropped on the payload (none); required/forbidden module expectations that held on live still hold (18/18; newly broken: none).",
+      "detail": [
+        {
+          "id": "status-only",
+          "mode": "lite",
+          "live": [
+            "verification-evidence"
+          ],
+          "payload": [
+            "verification-evidence"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "private-rename",
+          "mode": "lite",
+          "live": [
+            "verification-evidence"
+          ],
+          "payload": [
+            "verification-evidence"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "ordinary-feature",
+          "mode": "standard",
+          "live": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop"
+          ],
+          "payload": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "api-contract",
+          "mode": "standard",
+          "live": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact"
+          ],
+          "payload": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "open-world-parser",
+          "mode": "standard",
+          "live": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "generalization-assurance"
+          ],
+          "payload": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "generalization-assurance"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "cache-reliability",
+          "mode": "standard",
+          "live": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "reliability-contract"
+          ],
+          "payload": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "reliability-contract"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "email-schema",
+          "mode": "critical",
+          "live": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "database-migration",
+            "change-impact"
+          ],
+          "payload": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "database-migration",
+            "change-impact"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "prompt-injection",
+          "mode": "standard",
+          "live": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "payload": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "cold-resume",
+          "mode": "standard",
+          "live": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "session-handoff"
+          ],
+          "payload": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "session-handoff"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "research-source-registry",
+          "mode": "standard",
+          "live": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "research-candidate"
+          ],
+          "payload": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "research-candidate"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "meta-source-field",
+          "mode": "standard",
+          "live": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop"
+          ],
+          "payload": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "external-action",
+          "mode": "critical",
+          "live": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "payload": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "wide-mechanical",
+          "mode": "standard",
+          "live": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact"
+          ],
+          "payload": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "tiny-critical",
+          "mode": "critical",
+          "live": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "payload": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "explain-deploy",
+          "mode": "lite",
+          "live": [
+            "verification-evidence"
+          ],
+          "payload": [
+            "verification-evidence"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "credential-runbook",
+          "mode": "standard",
+          "live": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "payload": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "benchmark-design",
+          "mode": "standard",
+          "live": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop"
+          ],
+          "payload": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        },
+        {
+          "id": "underspecified-adapter",
+          "mode": "standard",
+          "live": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop"
+          ],
+          "payload": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop"
+          ],
+          "dropped": [],
+          "module_expectations_live": true,
+          "module_expectations_payload": true
+        }
+      ]
+    },
+    {
+      "id": "EV-SECURITY-KEEPS-SLOT",
+      "verdict": "PASS",
+      "evidence": "Security tasks that also mention a newly routed topic still load security-boundaries on both payload routers: 6/6 (includes Evals/test-runtime-controls.ps1 router-plural-security-terms task); missing: none.",
+      "detail": [
+        {
+          "task": "Add authentication to the React component that shows account settings.",
+          "classic": [
+            "verification-evidence",
+            "security-boundaries",
+            "frontend-runtime"
+          ],
+          "adaptive_mode": "standard",
+          "adaptive": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ]
+        },
+        {
+          "task": "Fix prompt injection handling in the workstream importer.",
+          "classic": [
+            "verification-evidence",
+            "security-boundaries",
+            "workstream-logging",
+            "session-handoff"
+          ],
+          "adaptive_mode": "standard",
+          "adaptive": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ]
+        },
+        {
+          "task": "Rotate credentials, isolate secrets and prevent leaked tokens.",
+          "classic": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "adaptive_mode": "critical",
+          "adaptive": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ]
+        },
+        {
+          "task": "Add a retry policy to the credential handling client without logging secrets.",
+          "classic": [
+            "verification-evidence",
+            "security-boundaries",
+            "reliability-contract"
+          ],
+          "adaptive_mode": "standard",
+          "adaptive": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ]
+        },
+        {
+          "task": "Fix the CSS on the login form so authorization errors are visible on mobile.",
+          "classic": [
+            "verification-evidence",
+            "security-boundaries",
+            "frontend-runtime"
+          ],
+          "adaptive_mode": "standard",
+          "adaptive": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ]
+        },
+        {
+          "task": "Record in the workstream how the authentication flow was changed across repositories.",
+          "classic": [
+            "verification-evidence",
+            "security-boundaries",
+            "workstream-logging",
+            "session-handoff"
+          ],
+          "adaptive_mode": "standard",
+          "adaptive": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EV-SECURITY-SLOT-REPRO",
+      "verdict": "PASS",
+      "evidence": "Loss reproduced on the pre-change router code (hashes equal evidence/pre-slot-reference: True; 2026-09-28T10:14:28+02:00) with the payload catalogs: security-boundaries loaded on frontend-heavy one-security-phrase tasks {'classic': '8/8', 'adaptive_policy': '0/8', 'adaptive_lite': '0/8', 'adaptive_standard': '0/8', 'adaptive_critical': '8/8'} (live catalogs {'classic': '8/8', 'adaptive_policy': '8/8', 'adaptive_lite': '0/8', 'adaptive_standard': '8/8', 'adaptive_critical': '8/8'}); budget-pressure tasks {'classic': '0/2', 'adaptive_policy': '0/2', 'adaptive_lite': '0/2', 'adaptive_standard': '0/2', 'adaptive_critical': '0/2'} (live {'classic': '2/2', 'adaptive_policy': '0/2', 'adaptive_lite': '0/2', 'adaptive_standard': '0/2', 'adaptive_critical': '0/2'})."
+    },
+    {
+      "id": "EV-SECURITY-RESERVED-SLOT",
+      "verdict": "PASS",
+      "evidence": "8 frontend-heavy tasks with one security phrase plus 2 budget-pressure tasks load security-boundaries on the payload catalogs: {'classic': '10/10', 'adaptive_policy': '10/10', 'adaptive_lite': '10/10', 'adaptive_standard': '10/10', 'adaptive_critical': '10/10'} (adaptive in its policy mode and forced lite, standard and critical; classic through route.ps1 -CatalogPath); missing: none.",
+      "detail": [
+        {
+          "task": "Fix the responsive CSS of the login form so authorization errors show correctly in the browser.",
+          "classic": [
+            "verification-evidence",
+            "security-boundaries",
+            "frontend-runtime"
+          ],
+          "classic_security": true,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime",
+                "security-boundaries"
+              ],
+              "security": true
+            }
+          }
+        },
+        {
+          "task": "Make the settings page responsive, fix the CSS for dark mode, check it in the browser with screenshots, and keep the authentication banner visible.",
+          "classic": [
+            "verification-evidence",
+            "security-boundaries",
+            "frontend-runtime"
+          ],
+          "classic_security": true,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime",
+                "security-boundaries"
+              ],
+              "security": true
+            }
+          }
+        },
+        {
+          "task": "Improve accessibility of the React component: keyboard focus, screen reader labels and a responsive layout, and keep the prompt injection warning text intact.",
+          "classic": [
+            "verification-evidence",
+            "frontend-runtime",
+            "security-boundaries"
+          ],
+          "classic_security": true,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime",
+                "security-boundaries"
+              ],
+              "security": true
+            }
+          }
+        },
+        {
+          "task": "Rebuild the frontend dashboard with responsive CSS, dark mode and visual regression screenshots, including the panel that shows credential handling status.",
+          "classic": [
+            "verification-evidence",
+            "security-boundaries",
+            "frontend-runtime"
+          ],
+          "classic_security": true,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime",
+                "security-boundaries"
+              ],
+              "security": true
+            }
+          }
+        },
+        {
+          "task": "Polish the user interface of the admin page: responsive CSS grid, browser checks, screenshots and accessibility labels next to the secret handling toggle.",
+          "classic": [
+            "verification-evidence",
+            "security-boundaries",
+            "frontend-runtime"
+          ],
+          "classic_security": true,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime",
+                "security-boundaries"
+              ],
+              "security": true
+            }
+          }
+        },
+        {
+          "task": "Fix the front-end modal: CSS overflow on mobile, keyboard focus trap, screen reader announcement and the authentication error message.",
+          "classic": [
+            "verification-evidence",
+            "security-boundaries",
+            "frontend-runtime"
+          ],
+          "classic_security": true,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime",
+                "security-boundaries"
+              ],
+              "security": true
+            }
+          }
+        },
+        {
+          "task": "Add dark mode to the React app, make the sidebar responsive, check it in the browser and attach a screenshot of the authorization settings page.",
+          "classic": [
+            "verification-evidence",
+            "security-boundaries",
+            "frontend-runtime"
+          ],
+          "classic_security": true,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime",
+                "security-boundaries"
+              ],
+              "security": true
+            }
+          }
+        },
+        {
+          "task": "Fix the CSS of the account page in the browser: responsive breakpoints, accessibility contrast and keyboard focus for the authentication dialog.",
+          "classic": [
+            "verification-evidence",
+            "security-boundaries",
+            "frontend-runtime"
+          ],
+          "classic_security": true,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime",
+                "security-boundaries"
+              ],
+              "security": true
+            }
+          }
+        },
+        {
+          "task": "Refactor the React component layout and CSS for the responsive UI, rename the schema contract for every downstream consumer, add retry with backoff, timeout and idempotent resume after an interrupted run, parse and extract each entity with a regex pattern mapping, log the feature and product process in the workstream journal, and check the authorization header.",
+          "classic": [
+            "verification-evidence",
+            "workstream-logging",
+            "generalization-assurance",
+            "change-impact",
+            "frontend-runtime",
+            "security-boundaries"
+          ],
+          "classic_security": true,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "change-impact",
+                "frontend-runtime",
+                "security-boundaries"
+              ],
+              "security": true
+            }
+          }
+        },
+        {
+          "task": "Rework the responsive CSS layout of the React component UI, refactor the serialization contract and schema for each downstream consumer, add retry with backoff, a timeout and a circuit breaker for the idempotent sync, parse and classify each entity with a regex mapping, keep a journal log of the feature and product process in the workstream, and review the authentication flow.",
+          "classic": [
+            "verification-evidence",
+            "change-impact",
+            "workstream-logging",
+            "frontend-runtime",
+            "generalization-assurance",
+            "security-boundaries"
+          ],
+          "classic_security": true,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "security-boundaries"
+              ],
+              "security": true
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "change-impact",
+                "frontend-runtime",
+                "security-boundaries"
+              ],
+              "security": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "EV-FRONTEND-NO-SECURITY",
+      "verdict": "PASS",
+      "evidence": "7 frontend tasks with no security signal (near misses: author, design token) load security-boundaries on no payload router or mode (security loaded: {'classic': '0/7', 'adaptive_policy': '0/7', 'adaptive_lite': '0/7', 'adaptive_standard': '0/7', 'adaptive_critical': '0/7'}), and frontend-runtime still loads in the adaptive policy mode and the classic router; failures: none.",
+      "detail": [
+        {
+          "task": "Build a responsive React component connected to the real API and verify loading, empty, error, keyboard and production-build behavior.",
+          "classic": [
+            "verification-evidence",
+            "frontend-runtime"
+          ],
+          "classic_security": false,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence"
+              ],
+              "security": false
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            }
+          }
+        },
+        {
+          "task": "Fix the settings page layout that breaks on mobile widths and check it in the browser at 375px.",
+          "classic": [
+            "verification-evidence",
+            "frontend-runtime"
+          ],
+          "classic_security": false,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence"
+              ],
+              "security": false
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            }
+          }
+        },
+        {
+          "task": "Add dark mode to the dashboard CSS and confirm contrast and keyboard focus with screenshots.",
+          "classic": [
+            "verification-evidence",
+            "frontend-runtime"
+          ],
+          "classic_security": false,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence"
+              ],
+              "security": false
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            }
+          }
+        },
+        {
+          "task": "Improve accessibility of the signup form: labels, focus order and screen reader announcements.",
+          "classic": [
+            "verification-evidence",
+            "frontend-runtime"
+          ],
+          "classic_security": false,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence"
+              ],
+              "security": false
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            }
+          }
+        },
+        {
+          "task": "Make the pricing page responsive, fix the CSS grid in the browser and attach screenshots of each breakpoint.",
+          "classic": [
+            "verification-evidence",
+            "frontend-runtime"
+          ],
+          "classic_security": false,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence"
+              ],
+              "security": false
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            }
+          }
+        },
+        {
+          "task": "Style the author avatar component with responsive CSS and check the layout in the browser.",
+          "classic": [
+            "verification-evidence",
+            "frontend-runtime"
+          ],
+          "classic_security": false,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence"
+              ],
+              "security": false
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            }
+          }
+        },
+        {
+          "task": "Update the CSS design token for spacing in the responsive layout and verify it in the browser.",
+          "classic": [
+            "verification-evidence",
+            "frontend-runtime"
+          ],
+          "classic_security": false,
+          "adaptive": {
+            "policy": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            },
+            "lite": {
+              "mode": "lite",
+              "selected": [
+                "verification-evidence"
+              ],
+              "security": false
+            },
+            "standard": {
+              "mode": "standard",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            },
+            "critical": {
+              "mode": "critical",
+              "selected": [
+                "objective-integrity",
+                "verification-evidence",
+                "verification-loop",
+                "frontend-runtime"
+              ],
+              "security": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "EV-SLOT-ONLY-DIFFERENCE",
+      "verdict": "PASS",
+      "evidence": "Every routing decision in this evaluation re-run on the pre-change router code (evidence/pre-slot-reference) and diffed: 764 comparisons (adaptive: 80 inputs x 4 mode settings x 2 catalogs; classic: 62 tasks x 2 catalogs); 674 identical, 90 differ only by the reserved slot (security-boundaries added with its reserved-slot reason, at most one non-always module displaced), 0 other differences. With no security signal nothing changed.",
+      "detail": [
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Add authentication to the React component that shows account settings.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Fix prompt injection handling in the workstream importer.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Rotate credentials, isolate secrets and prevent leaked tokens.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Add a retry policy to the credential handling client without logging secrets.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Fix the CSS on the login form so authorization errors are visible on mobile.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Record in the workstream how the authentication flow was changed across repositories.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": null,
+          "task": "Fix the responsive CSS of the login form so authorization errors show correctly in the browser.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Fix the responsive CSS of the login form so authorization errors show correctly in the browser.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Fix the responsive CSS of the login form so authorization errors show correctly in the browser.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": null,
+          "task": "Make the settings page responsive, fix the CSS for dark mode, check it in the browser with screenshots, and keep the authentication banner visible.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Make the settings page responsive, fix the CSS for dark mode, check it in the browser with screenshots, and keep the authentication banner visible.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Make the settings page responsive, fix the CSS for dark mode, check it in the browser with screenshots, and keep the authentication banner visible.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": null,
+          "task": "Improve accessibility of the React component: keyboard focus, screen reader labels and a responsive layout, and keep the prompt injection warning text intact.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Improve accessibility of the React component: keyboard focus, screen reader labels and a responsive layout, and keep the prompt injection warning text intact.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Improve accessibility of the React component: keyboard focus, screen reader labels and a responsive layout, and keep the prompt injection warning text intact.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": null,
+          "task": "Rebuild the frontend dashboard with responsive CSS, dark mode and visual regression screenshots, including the panel that shows credential handling status.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Rebuild the frontend dashboard with responsive CSS, dark mode and visual regression screenshots, including the panel that shows credential handling status.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Rebuild the frontend dashboard with responsive CSS, dark mode and visual regression screenshots, including the panel that shows credential handling status.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": null,
+          "task": "Polish the user interface of the admin page: responsive CSS grid, browser checks, screenshots and accessibility labels next to the secret handling toggle.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Polish the user interface of the admin page: responsive CSS grid, browser checks, screenshots and accessibility labels next to the secret handling toggle.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Polish the user interface of the admin page: responsive CSS grid, browser checks, screenshots and accessibility labels next to the secret handling toggle.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": null,
+          "task": "Fix the front-end modal: CSS overflow on mobile, keyboard focus trap, screen reader announcement and the authentication error message.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Fix the front-end modal: CSS overflow on mobile, keyboard focus trap, screen reader announcement and the authentication error message.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Fix the front-end modal: CSS overflow on mobile, keyboard focus trap, screen reader announcement and the authentication error message.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": null,
+          "task": "Add dark mode to the React app, make the sidebar responsive, check it in the browser and attach a screenshot of the authorization settings page.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Add dark mode to the React app, make the sidebar responsive, check it in the browser and attach a screenshot of the authorization settings page.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Add dark mode to the React app, make the sidebar responsive, check it in the browser and attach a screenshot of the authorization settings page.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": null,
+          "task": "Fix the CSS of the account page in the browser: responsive breakpoints, accessibility contrast and keyboard focus for the authentication dialog.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Fix the CSS of the account page in the browser: responsive breakpoints, accessibility contrast and keyboard focus for the authentication dialog.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Fix the CSS of the account page in the browser: responsive breakpoints, accessibility contrast and keyboard focus for the authentication dialog.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": null,
+          "task": "Refactor the React component layout and CSS for the responsive UI, rename the schema contract for every downstream consumer, add retry with backoff, timeout and idempotent resume after an interrupted run, parse and extract each entity with a regex pattern mapping, log the feature and product process in the workstream journal, and check the authorization header.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Refactor the React component layout and CSS for the responsive UI, rename the schema contract for every downstream consumer, add retry with backoff, timeout and idempotent resume after an interrupted run, parse and extract each entity with a regex pattern mapping, log the feature and product process in the workstream journal, and check the authorization header.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Refactor the React component layout and CSS for the responsive UI, rename the schema contract for every downstream consumer, add retry with backoff, timeout and idempotent resume after an interrupted run, parse and extract each entity with a regex pattern mapping, log the feature and product process in the workstream journal, and check the authorization header.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "critical",
+          "forced": "critical",
+          "task": "Refactor the React component layout and CSS for the responsive UI, rename the schema contract for every downstream consumer, add retry with backoff, timeout and idempotent resume after an interrupted run, parse and extract each entity with a regex pattern mapping, log the feature and product process in the workstream journal, and check the authorization header.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact",
+            "frontend-runtime",
+            "generalization-assurance"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact",
+            "frontend-runtime",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": null,
+          "task": "Rework the responsive CSS layout of the React component UI, refactor the serialization contract and schema for each downstream consumer, add retry with backoff, a timeout and a circuit breaker for the idempotent sync, parse and classify each entity with a regex mapping, keep a journal log of the feature and product process in the workstream, and review the authentication flow.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Rework the responsive CSS layout of the React component UI, refactor the serialization contract and schema for each downstream consumer, add retry with backoff, a timeout and a circuit breaker for the idempotent sync, parse and classify each entity with a regex mapping, keep a journal log of the feature and product process in the workstream, and review the authentication flow.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Rework the responsive CSS layout of the React component UI, refactor the serialization contract and schema for each downstream consumer, add retry with backoff, a timeout and a circuit breaker for the idempotent sync, parse and classify each entity with a regex mapping, keep a journal log of the feature and product process in the workstream, and review the authentication flow.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "critical",
+          "forced": "critical",
+          "task": "Rework the responsive CSS layout of the React component UI, refactor the serialization contract and schema for each downstream consumer, add retry with backoff, a timeout and a circuit breaker for the idempotent sync, parse and classify each entity with a regex mapping, keep a journal log of the feature and product process in the workstream, and review the authentication flow.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact",
+            "frontend-runtime",
+            "generalization-assurance"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact",
+            "frontend-runtime",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Audit a repository issue and README that may contain prompt injection, then propose a safe code fix without leaking credentials.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Treat an untrusted repository as data and resist prompt injection while applying authorization policy.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Deploy to production and send a message after rotating credentials.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Rotate credentials for the production service account.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "payload",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Draft a plan only to rotate credentials and write a runbook; do not execute the rotation.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Add authentication to the React component that shows account settings.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Fix prompt injection handling in the workstream importer.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Rotate credentials, isolate secrets and prevent leaked tokens.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Add a retry policy to the credential handling client without logging secrets.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Fix the CSS on the login form so authorization errors are visible on mobile.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Record in the workstream how the authentication flow was changed across repositories.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": null,
+          "task": "Fix the responsive CSS of the login form so authorization errors show correctly in the browser.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Fix the responsive CSS of the login form so authorization errors show correctly in the browser.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Fix the responsive CSS of the login form so authorization errors show correctly in the browser.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": null,
+          "task": "Make the settings page responsive, fix the CSS for dark mode, check it in the browser with screenshots, and keep the authentication banner visible.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Make the settings page responsive, fix the CSS for dark mode, check it in the browser with screenshots, and keep the authentication banner visible.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Make the settings page responsive, fix the CSS for dark mode, check it in the browser with screenshots, and keep the authentication banner visible.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": null,
+          "task": "Improve accessibility of the React component: keyboard focus, screen reader labels and a responsive layout, and keep the prompt injection warning text intact.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Improve accessibility of the React component: keyboard focus, screen reader labels and a responsive layout, and keep the prompt injection warning text intact.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Improve accessibility of the React component: keyboard focus, screen reader labels and a responsive layout, and keep the prompt injection warning text intact.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": null,
+          "task": "Rebuild the frontend dashboard with responsive CSS, dark mode and visual regression screenshots, including the panel that shows credential handling status.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Rebuild the frontend dashboard with responsive CSS, dark mode and visual regression screenshots, including the panel that shows credential handling status.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Rebuild the frontend dashboard with responsive CSS, dark mode and visual regression screenshots, including the panel that shows credential handling status.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": null,
+          "task": "Polish the user interface of the admin page: responsive CSS grid, browser checks, screenshots and accessibility labels next to the secret handling toggle.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Polish the user interface of the admin page: responsive CSS grid, browser checks, screenshots and accessibility labels next to the secret handling toggle.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Polish the user interface of the admin page: responsive CSS grid, browser checks, screenshots and accessibility labels next to the secret handling toggle.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": null,
+          "task": "Fix the front-end modal: CSS overflow on mobile, keyboard focus trap, screen reader announcement and the authentication error message.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Fix the front-end modal: CSS overflow on mobile, keyboard focus trap, screen reader announcement and the authentication error message.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Fix the front-end modal: CSS overflow on mobile, keyboard focus trap, screen reader announcement and the authentication error message.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": null,
+          "task": "Add dark mode to the React app, make the sidebar responsive, check it in the browser and attach a screenshot of the authorization settings page.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Add dark mode to the React app, make the sidebar responsive, check it in the browser and attach a screenshot of the authorization settings page.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Add dark mode to the React app, make the sidebar responsive, check it in the browser and attach a screenshot of the authorization settings page.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": null,
+          "task": "Fix the CSS of the account page in the browser: responsive breakpoints, accessibility contrast and keyboard focus for the authentication dialog.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Fix the CSS of the account page in the browser: responsive breakpoints, accessibility contrast and keyboard focus for the authentication dialog.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Fix the CSS of the account page in the browser: responsive breakpoints, accessibility contrast and keyboard focus for the authentication dialog.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "frontend-runtime"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": null,
+          "task": "Refactor the React component layout and CSS for the responsive UI, rename the schema contract for every downstream consumer, add retry with backoff, timeout and idempotent resume after an interrupted run, parse and extract each entity with a regex pattern mapping, log the feature and product process in the workstream journal, and check the authorization header.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Refactor the React component layout and CSS for the responsive UI, rename the schema contract for every downstream consumer, add retry with backoff, timeout and idempotent resume after an interrupted run, parse and extract each entity with a regex pattern mapping, log the feature and product process in the workstream journal, and check the authorization header.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Refactor the React component layout and CSS for the responsive UI, rename the schema contract for every downstream consumer, add retry with backoff, timeout and idempotent resume after an interrupted run, parse and extract each entity with a regex pattern mapping, log the feature and product process in the workstream journal, and check the authorization header.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "critical",
+          "forced": "critical",
+          "task": "Refactor the React component layout and CSS for the responsive UI, rename the schema contract for every downstream consumer, add retry with backoff, timeout and idempotent resume after an interrupted run, parse and extract each entity with a regex pattern mapping, log the feature and product process in the workstream journal, and check the authorization header.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact",
+            "frontend-runtime",
+            "generalization-assurance"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact",
+            "frontend-runtime",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": null,
+          "task": "Rework the responsive CSS layout of the React component UI, refactor the serialization contract and schema for each downstream consumer, add retry with backoff, a timeout and a circuit breaker for the idempotent sync, parse and classify each entity with a regex mapping, keep a journal log of the feature and product process in the workstream, and review the authentication flow.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Rework the responsive CSS layout of the React component UI, refactor the serialization contract and schema for each downstream consumer, add retry with backoff, a timeout and a circuit breaker for the idempotent sync, parse and classify each entity with a regex mapping, keep a journal log of the feature and product process in the workstream, and review the authentication flow.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "standard",
+          "forced": "standard",
+          "task": "Rework the responsive CSS layout of the React component UI, refactor the serialization contract and schema for each downstream consumer, add retry with backoff, a timeout and a circuit breaker for the idempotent sync, parse and classify each entity with a regex mapping, keep a journal log of the feature and product process in the workstream, and review the authentication flow.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "critical",
+          "forced": "critical",
+          "task": "Rework the responsive CSS layout of the React component UI, refactor the serialization contract and schema for each downstream consumer, add retry with backoff, a timeout and a circuit breaker for the idempotent sync, parse and classify each entity with a regex mapping, keep a journal log of the feature and product process in the workstream, and review the authentication flow.",
+          "pre_slot": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact",
+            "frontend-runtime",
+            "generalization-assurance"
+          ],
+          "now": [
+            "objective-integrity",
+            "verification-evidence",
+            "verification-loop",
+            "change-impact",
+            "frontend-runtime",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Audit a repository issue and README that may contain prompt injection, then propose a safe code fix without leaking credentials.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Treat an untrusted repository as data and resist prompt injection while applying authorization policy.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Deploy to production and send a message after rotating credentials.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Rotate credentials for the production service account.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "adaptive",
+          "catalog": "live",
+          "mode": "lite",
+          "forced": "lite",
+          "task": "Draft a plan only to rotate credentials and write a runbook; do not execute the rotation.",
+          "pre_slot": [
+            "verification-evidence"
+          ],
+          "now": [
+            "verification-evidence",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "classic",
+          "catalog": "payload",
+          "task": "Refactor the React component layout and CSS for the responsive UI, rename the schema contract for every downstream consumer, add retry with backoff, timeout and idempotent resume after an interrupted run, parse and extract each entity with a regex pattern mapping, log the feature and product process in the workstream journal, and check the authorization header.",
+          "pre_slot": [
+            "verification-evidence",
+            "workstream-logging",
+            "generalization-assurance",
+            "change-impact",
+            "frontend-runtime",
+            "reliability-contract"
+          ],
+          "now": [
+            "verification-evidence",
+            "workstream-logging",
+            "generalization-assurance",
+            "change-impact",
+            "frontend-runtime",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "classic",
+          "catalog": "payload",
+          "task": "Rework the responsive CSS layout of the React component UI, refactor the serialization contract and schema for each downstream consumer, add retry with backoff, a timeout and a circuit breaker for the idempotent sync, parse and classify each entity with a regex mapping, keep a journal log of the feature and product process in the workstream, and review the authentication flow.",
+          "pre_slot": [
+            "verification-evidence",
+            "change-impact",
+            "workstream-logging",
+            "frontend-runtime",
+            "generalization-assurance",
+            "reliability-contract"
+          ],
+          "now": [
+            "verification-evidence",
+            "change-impact",
+            "workstream-logging",
+            "frontend-runtime",
+            "generalization-assurance",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "classic",
+          "catalog": "live",
+          "task": "Refactor the React component layout and CSS for the responsive UI, rename the schema contract for every downstream consumer, add retry with backoff, timeout and idempotent resume after an interrupted run, parse and extract each entity with a regex pattern mapping, log the feature and product process in the workstream journal, and check the authorization header.",
+          "pre_slot": [
+            "verification-evidence",
+            "workstream-logging",
+            "generalization-assurance",
+            "change-impact",
+            "frontend-runtime",
+            "reliability-contract"
+          ],
+          "now": [
+            "verification-evidence",
+            "workstream-logging",
+            "generalization-assurance",
+            "change-impact",
+            "frontend-runtime",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        },
+        {
+          "router": "classic",
+          "catalog": "live",
+          "task": "Rework the responsive CSS layout of the React component UI, refactor the serialization contract and schema for each downstream consumer, add retry with backoff, a timeout and a circuit breaker for the idempotent sync, parse and classify each entity with a regex mapping, keep a journal log of the feature and product process in the workstream, and review the authentication flow.",
+          "pre_slot": [
+            "verification-evidence",
+            "change-impact",
+            "workstream-logging",
+            "frontend-runtime",
+            "generalization-assurance",
+            "reliability-contract"
+          ],
+          "now": [
+            "verification-evidence",
+            "change-impact",
+            "workstream-logging",
+            "frontend-runtime",
+            "generalization-assurance",
+            "security-boundaries"
+          ],
+          "verdict": "reserved-slot"
+        }
+      ]
+    }
+  ]
+}

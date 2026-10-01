@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "START-HERE.md step 4, the Verification Loop module of the stable Core (release 0.7.0, which added e2e and derived to the module's list of check kinds and the 0.6.0 retraction scope) and Setup/adaptive-modes.md; since the 2026-09-28 org-readiness round awbp check maps the loop step's own exits (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one awbp exit table (0, 1, 5, 4). Check kinds are acceptance, differential, symbol-sweep, property, e2e, finding and derived. Default budgets: 5 iterations and a no-progress limit of 2 (prepare_context.py). Release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks; the measured positive (release 0.6.2) is a loop forcing a frozen suite of diff-derived predicates on two hard families."
+    "detail": "START-HERE.md step 4, the Verification Loop module of the stable Core (release 0.7.0, which added e2e and derived to the module's list of check kinds and the 0.6.0 retraction scope) and Setup/adaptive-modes.md; since the 2026-09-28 org-readiness round awbp check maps the loop step's own exits (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one awbp exit table (0, 1, 5, 4). Check kinds are acceptance, differential, symbol-sweep, property, e2e, finding and derived. Default budgets: 5 iterations and a no-progress limit of 2 (prepare_context.py). Release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks; the measured positive (release 0.6.2) is a loop forcing a frozen suite of diff-derived predicates on two hard families. Run on 2026-09-29 on a throwaway folder outside the checkout: check GREEN (exit 0); a changed function gave a symbol-sweep RED (exit 1) naming evidence inspected, an empty note exited 2, a noted one was recorded and check went GREEN; ingest-findings added a finding check and the fifth iteration exited STOPPED (5); a raised max_iterations in the suite exited 4; for a finished task evidence inspected exited 2. Run again on 2026-09-29 on the final code, same kind of sandbox: check GREEN (0); after a changed add() the symbol sweep went RED (1) and its reason named the evidence inspected command; an empty note exited 2; a noted inspection was recorded (0) and check went GREEN (0); a max_iterations raised by hand in check-suite.json exited 4 and the restored file 0; ingest-findings added a finding check (0), the next check exited 1 and the one after STOPPED (5, no progress); for a finished task evidence inspected exited 2."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -23,7 +23,7 @@
   "do": [
     "python -B <earned-green>/awbp/awbp.py check runs the verification_loop.py step copied into .agentic (over MCP eg_verify_suite checks the suite's integrity without running it). python -B <earned-green>/awbp/verification_loop.py ingest-findings --suite <check-suite> --findings <findings> adds an independent verifier's findings as blocking checks and re-freezes the suite with a refreezes record (the same step is appended to the task's external freeze anchor outside the repository), which the pre-submit gate accepts.",
     "GREEN (exit 0): proceed. Run python -B <earned-green>/awbp/awbp.py probe to test whether the green was earned, then, from the repository root, the pre-submit gate the task wrote into .agentic (run-pre-submit.ps1 with powershell -ExecutionPolicy Bypass -File on Windows, run-pre-submit.sh with bash elsewhere); the gate re-runs the suite itself.",
-    "RED (exit 1): read loop-feedback.json in .agentic, fix each listed failure at its cause (the failing check's guidance names the direction), and run check again.",
+    "RED (exit 1): read loop-feedback.json in .agentic, fix each listed failure at its cause (the failing check's guidance names the direction), and run check again. When the symbol sweep names a file that uses what changed and that file still works as it is, record it with python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note \"<what you checked in it>\" and run check again; an empty note exits 2 and does not count, the command records only for a live task (exit 2 otherwise), and evidence.json is never edited by hand.",
     "STOPPED (exit 5): stop editing, write a checkpoint, and tell the owner what is blocking, with the remaining failures from loop-feedback.json; do not raise the budget or weaken a check. Once the budget is spent, every later run that is not green exits 5. Compare iteration with max_iterations in loop-feedback.json and give both in the escalation.",
     "Exit 4: the suite file itself was altered (a harness row or budget edited, an id duplicated or removed, the suite emptied; harness_checks.verify_suite_integrity compares the freeze digest); restore it. A check added by hand without authored_by harness is outside the digest. An edited or deleted pinned file (a check script, a derived check's pins file or corpus, or a capture file its capture command names) is caught differently: that check fails with 'check script was modified after freeze: <path>' or 'check script missing: <path>' (for a capture, followed by a note that it is tampering) and the run exits 1; restore the file. Any other exit of the loop step is printed as UNEXPECTED EXIT and exits 1, a crash, not tampering."
   ],
@@ -77,7 +77,25 @@
         "locator": "4. Loop until green",
         "quote": "**Never edit a frozen check to make it pass.** The suite is digest-pinned and the gate re-runs it"
       },
-      "section_hash": "a866027389c3c8a0"
+      "section_hash": "8dea37b9737747cd"
+    },
+    {
+      "text": "If it still works, record that (never editing .agentic/evidence.json by hand).",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "4. Loop until green",
+        "quote": "change too, change it. If it still works, record that (never edit `.agentic/evidence.json` by"
+      },
+      "section_hash": "8dea37b9737747cd"
+    },
+    {
+      "text": "A file the sweep names that still works is recorded with awbp evidence inspected and a note.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "4. Loop until green",
+        "quote": "python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note \"<what you checked in it>\""
+      },
+      "section_hash": "8dea37b9737747cd"
     },
     {
       "text": "The loop step command.",
@@ -107,13 +125,31 @@
       "section_hash": "9fd4034614abe586"
     },
     {
-      "text": "START-HERE.md step 4: STOPPED, exit 5, goes to the human.",
+      "text": "START-HERE.md step 4: out of iterations or making no progress, stop and tell the human.",
       "source": {
         "path": "START-HERE.md",
         "locator": "4. Loop until green",
         "quote": "you are out of iterations or making no progress. Stop and tell the human what"
       },
-      "section_hash": "a866027389c3c8a0"
+      "section_hash": "8dea37b9737747cd"
+    },
+    {
+      "text": "Evidence is recorded only for a live task.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_evidence",
+        "quote": "say(\"Evidence is recorded only for a live task: recording it for this one would make it live again.\", DIM)"
+      },
+      "section_hash": "a1bca0d7be686f89"
+    },
+    {
+      "text": "evidence inspected refuses an empty note.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_record_inspection",
+        "quote": "say(f\"Say what you checked in {rel}: an empty note does not count.  \""
+      },
+      "section_hash": "437b05c96473b69e"
     },
     {
       "text": "Loop state persists in .agentic/loop-state.json and is loaded if present.",
@@ -143,7 +179,7 @@
       "section_hash": "1e6d7cd41744e213"
     },
     {
-      "text": "The next task archives everything the finished task added to .agentic, loop-state.json included.",
+      "text": "The .agentic entries that belong to the task are everything it added.",
       "source": {
         "path": "awbp/awbp.py",
         "locator": "_task_entries",
@@ -158,7 +194,7 @@
         "locator": "cmd_check",
         "quote": "feedback = load(feedback_path) if loop in (0, 1, 2) else {}"
       },
-      "section_hash": "5aea68dc12a5f43e"
+      "section_hash": "fe5f521118f8faed"
     },
     {
       "text": "A pinned file that changed after the freeze fails its check.",
@@ -188,11 +224,20 @@
       "section_hash": "601fe79c73d9ab0c"
     },
     {
-      "text": "Only diff_oracle is imported, and it runs self-describing pins under either layer.",
+      "text": "Only diff_oracle is imported, and it runs self-describing pins.",
       "source": {
         "path": "awbp/harness_checks.py",
         "locator": "_check_derived",
         "quote": "Only diff_oracle is imported: it runs self-describing pins (what oracle_cli"
+      },
+      "section_hash": "7217bb13459dc298"
+    },
+    {
+      "text": "It runs them, relational predicates included, under either layer.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_check_derived",
+        "quote": "writes, relational predicates included) under either layer, where the layer"
       },
       "section_hash": "7217bb13459dc298"
     },
@@ -228,7 +273,10 @@
     "tool-pre-submit-gate",
     "rule-never-weaken-checks",
     "finding-forcing-loop-hard-families",
-    "rule-eg-frozen-suite-add-only"
+    "rule-eg-frozen-suite-add-only",
+    "procedure-awbp-harness-workflow",
+    "tool-awbp-evidence",
+    "tool-awbp-evidence-done"
   ],
   "superseded_by": null,
   "covers": [

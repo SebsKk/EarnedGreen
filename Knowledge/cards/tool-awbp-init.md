@@ -44,7 +44,7 @@ mechanism: START-HERE.md step 1. Release 0.6.6 fixed init saying Ready on a red 
   - `awbp/project_detect.py` > baseline_command: "The detected command, plus only the flags that make its runner name each test."
 - Repo tests count as an oracle only for the tests green at the init baseline.
   - `awbp/oracle_plan.py` > _repo_tests_row: "Only the tests green at baseline count; a red one turning green is"
-- No recorded baseline (init not run, or --no-verify): the state is not-recorded, which does not count.
+- After awbp init --no-verify no baseline run is recorded.
   - `awbp/oracle_plan.py` > read_baseline: "awbp init ran with --no-verify, so no baseline run was recorded"
 
 ## Related

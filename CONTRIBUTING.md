@@ -22,6 +22,12 @@ Python 3.11 or newer.
   (red), after it (green), and once more with the fix reverted in a scratch copy, to show it
   bites. The owner logs under `workstreams/` record these three runs for each fix.
 - **Run Python with `-B`**, and keep temporary files out of the checkout.
+- **Records and logs name no machine.** Workstream logs, reports under `Evals/reports/`, candidate
+  packages and release records write paths in portable forms: inside the checkout repo-relative
+  (or `<earned-green>/...`), the temp folder `<temp>/...`, the home folder `~/...`, never the user
+  name. The tools that write them do this (`ConvertTo-EGPortableText` in `tools/_python.ps1`), and
+  `awbp/tests/test_org_machine_agnostic.py` fails on any tracked file that names this machine or
+  any user's home folder.
 
 Stable is `Runtime/`, `Core/`, `Router/`, `Models/`, `Research/sources/`, `AGENTS.md`,
 `CLAUDE.md`, `Claude/BOOTSTRAP.md` and `Codex/BOOTSTRAP.md`.
@@ -29,6 +35,10 @@ Stable is `Runtime/`, `Core/`, `Router/`, `Models/`, `Research/sources/`, `AGENT
 ---
 
 ## Run everything
+
+The `awbp` command can be installed editable from your clone ([`Setup/install.md`](Setup/install.md));
+every suite still prints and checks the runnable-path form (`run_all.py` sets `AWBP_CLI_FORM=path` for each
+suite), so an install on your machine never changes a result.
 
 ### The Python suites
 

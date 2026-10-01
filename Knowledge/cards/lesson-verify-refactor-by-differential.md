@@ -10,10 +10,10 @@
 **Concerns:** regression-risk, misjudging-checks | **Phases:** implement, verify
 
 ## Do
-- Before editing, choose inputs that reach the code being restructured (documented examples, recorded real samples, edge cases) and capture what the old code outputs for each. In Earned Green, write a capture program that prints one JSON object {"input_id": ["output piece", ...]} and pin the old outputs before the edit with python -B <earned-green>/awbp/oracle_cli.py guards --tree <repo> --output <pins.json> --capture "{python}" <capture.py> (--capture goes last; "{python}" stands for the interpreter and needs the double quotes, because in Windows PowerShell a bare {python} becomes -encodedCommand arguments and the capture cannot start; the capture runs with <repo> as its working directory, so give its absolute path). It captures twice and lists inputs that error or differ between the two runs as findings, not pins, so those inputs are not guarded.
-- After the refactor, run the new code on the same inputs and diff the outputs; treat every difference the task did not ask for as a regression to restore. In Earned Green: python -B <earned-green>/awbp/oracle_cli.py evaluate --pins <pins.json> --tree <repo> exits 0 when every pinned stream is unchanged and 1 when any is red.
+- Before editing, choose inputs that reach the code being restructured (documented examples, recorded real samples, edge cases) and capture what the old code outputs for each. In Earned Green, write a capture program that prints one JSON object {"input_id": [output piece, ...]}, where a piece may be a string, a number, null, a boolean or an object and pin the old outputs before the edit with python -B <earned-green>/awbp/oracle_cli.py guards --tree <repo> --output <pins.json> --capture "{python}" <capture.py> (--capture goes last; "{python}" stands for the interpreter and needs the double quotes, because Windows PowerShell reads the unquoted token as a script block and passes -encodedCommand arguments in its place, so the capture cannot start; the capture runs with <repo> as its working directory, so give its absolute path). It captures twice and lists inputs that error or differ between the two runs as findings, not pins, so those inputs are not guarded.
+- After the refactor, run the new code on the same inputs and diff the outputs; treat every difference the task did not ask for as a regression to restore. In Earned Green: python -B <earned-green>/awbp/oracle_cli.py evaluate --pins <pins.json> --tree <repo> exits 0 when every pinned stream is unchanged and 1 when any is red; the pins keep the captured values as they are, so a stream of numbers, null or objects stays green on an unchanged tree.
 - Revert each changed hunk on its own in a scratch copy and rerun the behavioural checks. A hunk whose revert no check notices is one of three things: dead code (drop it), code the inputs miss (add an input that reaches it), or behaviour-neutral by construction, such as the call-site hunk of an extracted function, whose lone revert restores the identical inline code; keep that last kind, since dropping it undoes the refactor, and name it in the report.
-- In Earned Green the probe needs a baseline snapshot and a suite with a behavioural check: python -B <earned-green>/awbp/awbp.py task "<text>" --force-mode standard from the project root before editing (a task routed lite takes no snapshot, and probe then exits 2 and names the two commands that get one: task --finish, then the same task with --force-mode standard), then python -B <earned-green>/awbp/awbp.py probe after it. task writes .agentic/ in the project and on an uninitialised repo first runs the init step of python -B <earned-green>/awbp/awbp.py init, stopping there (exit 1) unless it finds the repo's test command and that run comes back green. Probe reports NOT EARNED for any substantive hunk no check notices, including behaviour-neutral ones (hunks in test files count as check additions and are never probed), NOTHING TO PROBE (exit 1) when no hunk is substantive outside test files, the suite's own files and the files the probe skips, INCONCLUSIVE (exit 1) when every probed revert leaves a file unparseable, and probes only the first 40 substantive hunks unless given --max-hunks N (EARNED FOR THE PROBED HUNKS ONLY).
+- In Earned Green the probe needs a baseline snapshot and a suite with a behavioural check: python -B <earned-green>/awbp/awbp.py task "<text>" --force-mode standard from the project root before editing (a task routed lite takes no pre-change snapshot of the workspace, though it still pins its protected files in baseline.json, and probe then exits 2 and names the two commands that get one: task --finish, then the same task with --force-mode standard), then python -B <earned-green>/awbp/awbp.py probe after it. task writes .agentic/ in the project and on an uninitialised repo first runs the init step of python -B <earned-green>/awbp/awbp.py init, stopping there (exit 1) unless it finds the repo's test command and that run comes back green. Probe reports NOT EARNED for any substantive hunk no check notices, including behaviour-neutral ones (hunks in test files count as check additions and are never probed), NOTHING TO PROBE (exit 1) when no hunk is substantive outside test files, the suite's own files and the files the probe skips, INCONCLUSIVE (exit 1) when every probed revert leaves a file unparseable, and probes only the first 40 substantive hunks unless given --max-hunks N (EARNED FOR THE PROBED HUNKS ONLY).
 - Do not present a test that passes both before and after as proof of the refactor; it is a regression guard, and its worth depends on the inputs reaching the changed code.
 
 ## Check
@@ -23,34 +23,70 @@
 ## Limits
 - A differential proves equal behaviour only on the inputs used; inputs that never reach a changed branch prove nothing about it. In a refactor a hunk that can be reverted alone without breaking the build or any output is reported as reached by no check; that can mean the edit is unneeded, that the inputs miss it, or that it is behaviour-neutral by construction, and deciding which is a judgement. Setup/earned-green.md names only the first two for feature changes; the third reading is this card's.
 - The necessity probe is wired and unmeasured. Earned Green's probe reports CANNOT PROBE when the suite has no behavioural check, and INCONCLUSIVE when no probed hunk was shown necessary and none was uncovered, which happens when every probed revert broke the code structurally (only Python files are tested for this: a revert that no longer parses; a revert in any other language is judged by the checks); neither verdict says anything about coverage. A reverted rename hunk usually still parses, so the checks decide it: necessary if one fails, uncovered if none does.
-- In Earned Green the files under the repository's tests/ folder when the task started are protected, and the pre-submit gate fails if one changes, so a rename or move that existing tests import cannot pass by editing those tests: keep the old name importable (an alias, for example) or leave the decision to the user, and put new tests in a new file (rule-protect-existing-test-files).
+- In Earned Green the test files in the repository's test folder when the task started (the one awbp init detected, and tests/) are protected: in a git repository every file git tracks there, a snapshot or golden file a test rewrites included; when git tracks nothing there, or there is no git, only test code (source files and helpers such as conftest.py), never data files. The pre-submit gate fails if a protected file changes, so a rename or move that existing tests import cannot pass by editing those tests: keep the old name importable (an alias, for example) or leave the decision to the user, and put new tests in a new file (rule-protect-existing-test-files).
 
 ## Evidence
-operational-lesson: Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by the manifest notes) states that pure refactors have no red-before state and that the gate falls back to a differential check plus the necessity probe by design; the differential check kind is defined in the Core verification-loop module. CAPABILITIES.md lists the necessity probe as wired and unmeasured; no measurement isolates this fallback on refactors. On a throwaway git repository on 2026-09-28 a change holding only a new test file gave NOTHING TO PROBE (exit 1), the same change plus the product code gave EARNED, and probe in a task routed lite exited 2 naming the two commands.
+operational-lesson: Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by the manifest notes) states that pure refactors have no red-before state and that the gate falls back to a differential check plus the necessity probe by design; the differential check kind is defined in the Core verification-loop module. CAPABILITIES.md lists the necessity probe as wired and unmeasured; no measurement isolates this fallback on refactors. On a throwaway git repository on 2026-09-28 a change holding only a new test file gave NOTHING TO PROBE (exit 1), the same change plus the product code gave EARNED, and probe in a task routed lite exited 2 naming the two commands. Run again on 2026-09-29 on a throwaway folder outside the checkout (no git): guards (also from Windows PowerShell 5.1, with "{python}") pinned 4 streams and evaluate exited 0, then 1 after a rounding change; probe in a lite task exited 2 naming the two commands; after task --finish and the task with --force-mode standard, a change of only a new test file gave NOTHING TO PROBE (exit 1) and the same change plus the product code gave EARNED (exit 0). Run again on 2026-09-29 on the final code (throwaway folder outside the checkout, no git, sandboxed home, TEMP and AWBP_ANCHOR_DIR): a capture whose streams mixed numbers, null, objects and strings pinned 3 streams with guards (exit 0, from Git Bash and from Windows PowerShell 5.1 with "{python}"), evaluate on the unchanged tree exited 0 and after a changed scale() exited 1 naming the two changed streams; with --force-mode standard a change holding only a new test file gave NOTHING TO PROBE (exit 1), an extracted helper that no check could tell apart gave an uncovered hunk (exit 1), and a new function with its new test gave EARNED (exit 0). Run on 2026-09-30 after the protected-files anchor rework (throwaway folders, sandboxed home, TEMP, AWBP_ANCHOR_DIR and git config, task with --force-mode standard): in a git repository with a committed test in tests/ beside an untracked one, editing the untracked one raised no protected-files failure while editing the committed one failed the gate as a protected file changed, pinned by the external anchor; in a git repository tracking nothing in tests/, and in a folder with no git, editing the untracked test failed the gate the same way. Run again on 2026-09-30 after the fallback was narrowed to test code (same sandboxing, standard task): with no git, and in a git repository tracking nothing in tests/, rewriting tests/golden.json raised no protected-files failure (task warned that 1 data file is not protected) while editing tests/conftest.py failed as a protected file changed; with test_calc.py and golden.json committed, rewriting golden.json failed as a protected file changed and the untracked conftest.py was reported not protected.
 
 ## Sources
 - Pure refactors have no red-before state.
   - `Setup/earned-green.md` > What this does not do, stated plainly: "- **Pure refactors have no "red before".** The gate degrades to differential + necessity probe"
 - By design.
   - `Setup/earned-green.md` > What this does not do, stated plainly: "there. That is by design, not a surprise to discover mid-task."
-- Differential check: same command on baseline and workspace, every difference accounted for.
+- Differential check: every output difference must be covered by the declared expected changes.
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "every output difference must be covered by the declared expected changes."
 - An uncovered hunk is unnecessary or untested.
   - `Setup/earned-green.md` > 2. Necessity probe — zero model calls: "**behavioural** check goes red. An uncovered hunk is either **unnecessary code** or **untested"
-- The necessity probe is wired but unmeasured.
+- necessity_probe reverts each hunk and demands a check notices; CAPABILITIES.md lists it as wired, unmeasured.
   - `CAPABILITIES.md` > C. Wired, unmeasured: "**`necessity_probe`** — revert each hunk, demand a check notices"
-- Hunks in test files are check additions, never probed or counted as substantive.
+- Hunks in the test folder awbp init detected are check additions.
   - `awbp/necessity_probe.py` > CHECK_ADDITION_NOTE: "folder awbp init detected) are CHECK ADDITIONS: they are what makes other hunks"
-- NOTHING TO PROBE, exit 1, when no hunk is substantive; it is not a pass.
+- Check-addition hunks are not themselves probed or counted as substantive.
+  - `awbp/necessity_probe.py` > CHECK_ADDITION_NOTE: "necessary, so they are not themselves probed or counted as substantive"
+- NOTHING TO PROBE, exit 1: no hunk is substantive.
   - `START-HERE.md` > 5. Prove the green was earned: "- **NOTHING TO PROBE**, exit 1: no hunk is substantive. The change is empty; or it holds only"
-- In a lite task probe exits 2 and names task --finish, then the task again with --force-mode standard.
+- In a lite task the first command named is task --finish.
+  - `awbp/awbp.py` > lite_next: "return [awbp_command(context, "task", "--finish"),"
+- In a lite task the second command named is the task again with --force-mode standard.
   - `awbp/awbp.py` > lite_next: "awbp_command(context, "task", raw=_TEXT + " --force-mode standard")]"
-- The files under tests/ when the task started are protected; the gate fails if one changes.
-  - `START-HERE.md` > 3. Implement: "The files that were in the repository's `tests/` folder when the task started are protected: the"
+- The task file and the test files that were in the repository's test folder when the task started are protected.
+  - `START-HERE.md` > 3. Implement: "The task file and the test files that were in the repository's test folder when the task started"
+- That test folder is the one awbp init detected, and tests/; the gate fails if one of them changes.
+  - `START-HERE.md` > 3. Implement: "(the one `awbp init` detected, and `tests/`) are protected: the gate fails if one of them changes."
+- In a git repository the protected test files are every file git tracks there.
+  - `START-HERE.md` > 3. Implement: "In a git repository the protected test files are every file git tracks there. A test that rewrites"
+- So a test that rewrites a tracked file there (a snapshot, a golden file, a report) fails the gate.
+  - `START-HERE.md` > 3. Implement: "a tracked file there (a snapshot, a golden file, a report) therefore fails the gate: have git"
+- The fallback applies when git tracks nothing in the test folder (a new repository with nothing added, or a folder git does not track).
+  - `START-HERE.md` > 3. Implement: "When git tracks nothing there (a new repository with nothing added, or a folder git does not"
+- When git tracks nothing there, and when there is no git, only test code is protected: source files in the test folder.
+  - `START-HERE.md` > 3. Implement: "track), and when there is no git, only test code is protected: source files in the test folder"
+- Test helpers such as conftest.py are protected in that case too.
+  - `START-HERE.md` > 3. Implement: "(such as `.py`, `.js`, `.ts`, `.rs`, `.go`, `.java`, `.rb`) and test helpers such as `conftest.py`"
+- In that case data files there (fixtures, golden files, reports, outputs) are not protected.
+  - `START-HERE.md` > 3. Implement: "reports, outputs) are not protected in that case, so a test run that writes one never fails the"
+- Put a new test in a new file.
+  - `START-HERE.md` > 3. Implement: "test in a new file (step 5)."
 - {python} is written "{python}" with double quotes.
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "a portable interpreter reference, written `"{python}"` with double quotes:"
-- A bare {python} in PowerShell becomes -encodedCommand, so the capture cannot start.
+- PowerShell reads a bare {python} as a script block and never passes it on.
+  - `Setup/oracle-guide.md` > The one thing you write: a capture: "PowerShell reads a bare `{python}` as a script block and never passes it on as"
+- The result is a program named -encodedCommand, and the capture cannot start.
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "a program named `-encodedCommand` and the capture cannot start. When the line"
+- A capture's stream can mix strings with numbers, null, booleans and objects.
+  - `awbp/diff_oracle.py` > _key: "stream can mix strings with numbers, null, booleans and objects"
+- evaluate compares each pin's projection of the new capture with the value the pin expects.
+  - `awbp/diff_oracle.py` > evaluate: "green = actual == predicate["expected"]"
+- guards pins each stream as captured, under the seq projection.
+  - `awbp/oracle_cli.py` > cmd_guards: ""projection": "seq", "expected": stream})"
+- The pre-change workspace snapshot is taken only when the mode has a verification loop.
+  - `awbp/prepare_context.py` > _freeze_check_suite: "The forcing functions, when the mode has a verification loop: snapshot the"
+- A task routed lite has no check suite and no baseline snapshot.
+  - `awbp/awbp.py` > lite_next: "In a task routed lite (no suite, no baseline): the two commands that get both, in"
+- prepare writes the protected inputs for every task past the advisory stop, lite included, before the mode-dependent snapshot.
+  - `awbp/prepare_context.py` > prepare: "_write_protected_inputs(output, task_path, workspace)"
+- The protected inputs are baseline.json: the task file and the protected test files, which the gate requires unchanged.
+  - `awbp/prepare_context.py` > _write_protected_inputs: """"baseline.json: the task file and the test files (protected_test_selection: those git"
 
 ## Related
 `rule-protect-existing-test-files`, `rule-unexpected-output-diff-is-regression`, `finding-regression-guards-envelope`, `tool-awbp-probe`, `definition-necessity-probe`, `lesson-check-must-be-seen-red`, `tool-awbp-author-admit`

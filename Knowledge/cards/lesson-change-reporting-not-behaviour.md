@@ -35,15 +35,19 @@ operational-lesson: Release 0.6.3 promoted six reporting and refusal mechanisms 
   - `Runtime/stable/manifest.json` > release_0_6_3_delta: "These cannot improve an output; they can only stop us announcing a green we did not earn."
 - On one client-document task a plain house-style instruction was enough.
   - `BENCHMARKS.md` > Client-facing document, three arms: "*The house-style instruction needed no loop.* Zero violations in every arm,"
+- Violations went down from 52 in the canary; telling the model was sufficient for this surface convention.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "down from 52 in the canary. Telling the model was sufficient for this surface"
 - README states the organising finding: mechanisms that tried to change what the model does measured zero on correctness.
   - `README.md` > What it actually is: "that tried to change what the model *does* measured zero on correctness. That is the finding the"
 - Three ideas measured zero.
   - `README.md` > The number: "Three other ideas in this repository measured **exactly zero** and are documented"
 - CAPABILITIES.md lists host_rules under one trial per arm, exploratory, not a verdict: the only mechanically measurable difference between two arms, promoted without a verdict.
   - `CAPABILITIES.md` > A2. One trial per arm: exploratory, not a verdict: "the only mechanically measurable difference between two arms; promoted in 0.6.5 without a verdict"
-- On the client-facing document task, two of the three arms were given mechanically extracted host rules.
+- On the client-facing document task, arms B and C were handed extracted rules.
   - `BENCHMARKS.md` > Client-facing document, three arms: "Arms B and C were handed rules extracted"
-- BENCHMARKS.md scopes the house-style result to a surface convention, a different axis from correctness, where prose instruction measured inert.
+- Those rules were extracted mechanically from the same file, the brand book in the repository.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "mechanically from that same file and used them. The answer was in the repo; the"
+- BENCHMARKS.md calls the house-style result a different axis from correctness.
   - `BENCHMARKS.md` > Client-facing document, three arms: "convention. That is a different axis from correctness, where prose instruction"
 - BENCHMARKS.md lists host-rule extraction as promoted on one task, one axis, one trial per arm.
   - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "| mechanical extraction of host rules | promoted; one task, one axis, one trial per arm |"

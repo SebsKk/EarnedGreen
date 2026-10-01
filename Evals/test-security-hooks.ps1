@@ -390,6 +390,7 @@ $failed = @($results | Where-Object { -not $_.passed }).Count
 $skipped = @($results | Where-Object { $_.PSObject.Properties.Name -contains 'skipped' -and $_.skipped }).Count
 $report = [ordered]@{ schema_version = 2; run_at = [datetimeoffset]::Now.ToString('o'); cases = $results.Count; passed = $results.Count - $failed; failed = $failed; skipped = $skipped; results = $results }
 if (-not $OutputPath) { $OutputPath = Get-EGReportPath 'security-hooks' }   # the temp folder; pass -OutputPath to keep it as evidence
-$report | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 $OutputPath
-$report | ConvertTo-Json -Depth 8
+$reportJson = ConvertTo-EGPortableText -Text ($report | ConvertTo-Json -Depth 8) -Root $root   # portable (<earned-green>, <temp>, ~): a report kept as evidence names no machine
+$reportJson | Set-Content -Encoding UTF8 $OutputPath
+$reportJson
 if ($failed) { exit 1 }

@@ -1,0 +1,159 @@
+{
+  "slice": "S6-tool-definition",
+  "sandbox": "All commands ran from a throwaway repository at <temp>/s6-tooldef-fixer/repo (outside the checkout, no git), with HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR pointed into <temp>/s6-tooldef-fixer; the folder was removed afterwards. No git command was run by me.",
+  "cards": {
+    "tool-promote-and-rollback": {
+      "outcome": "acked_only",
+      "changes": [
+        "claims[3], claims[5], claims[7]: drift only. Re-read tools/promote-candidate.ps1 > Invoke-ReleaseGate in full: the change is the portable report path (ConvertTo-EGPortablePath: repo-relative Evals/reports/<file> for the evidence report, <temp>/... for a preview) and its comment; the three quotes (Get-EGReportPath 'promotion-release-gate-preview', the throw naming each failing check, $reportsDir under Evals/reports) are unchanged and still back their claims. Also re-read the script's main path (line order: validation, -CheckReleaseGate only without -Approve, exit 3 for a preview, -ApprovedBy required, -SkipReleaseGate needs -SkipReleaseGateReason, gate with -Evidence at -Approve), tools/rollback-release.ps1, tools/_python.ps1 > Get-EGReportPath and CONTRIBUTING.md > Changing Stable: every statement of the card still holds. Ran knowledge ack tool-promote-and-rollback."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py knowledge ack tool-promote-and-rollback -> 0, printed Invoke-ReleaseGate for claims 3, 5 and 7",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate 2026-09-28-stable-0-7-0 -> 1, an already promoted candidate stops with an error naming the problem (status must be awaiting-eval or awaiting-approval), as the card says for a candidate that fails validation",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/rollback-release.ps1 -Release 0.7.0 -> 3, preview JSON with rollback_ready true, nothing changed",
+        "UNVERIFIED (not run): the -CheckReleaseGate preview (it runs the whole promotion gate for minutes and there is no awaiting-approval candidate in the checkout); its behaviour was checked by reading Invoke-ReleaseGate and release-gate.ps1. -Approve was never run."
+      ],
+      "hints": []
+    },
+    "tool-release-gate": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review (run_all.py, promote-candidate.ps1, release-gate.ps1): re-read tools/release-gate.ps1 in full and awbp/tests/run_all.py flags. Still true: three modes, -Require only in promotion mode (exit 2 otherwise, and exit 2 when it names no check), Add-Gated records machine and programme rows in promotion mode, --no-tracked only in infrastructure mode, the report to <temp>/earned-green-reports/<timestamp>-release-gate-<mode>.json unless -OutputPath, parts_folder, the checkout-unchanged check, exit 1 on a failing blocking check, promote-candidate's -Approve report under Evals/reports and the preview's in the temp folder. New today and not contradicted by the card: the report text and parts_folder are written in portable form (<earned-green>, <temp>, ~). No change needed."
+      ],
+      "commands_run": [
+        "UNVERIFIED (not run): powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/release-gate.ps1 ... (runs every suite for minutes; the card was not changed); behaviour checked by reading the script."
+      ],
+      "hints": []
+    },
+    "tool-spec-synthesis": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review (awbp.py): the card names awbp.py only as the writer of the task pack whose pre-submit gate requires a frozen spec. awbp.py task still writes the pack (run-pre-submit.ps1 and pre_submit_gate.py are copied into .agentic, seen in the throwaway task below) and the claim at awbp/pre_submit_gate.py > _spec_first_checks shows no drift. Nothing in today's awbp.py changes (evidence, task --state-lives-in/--strategy without text, awbp printed form, portable records) touches spec synthesis. No change."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "definition-awbp-no-model-calls": {
+      "outcome": "changed",
+      "changes": [
+        "limits[0]: named the new evidence requirement subcommand, which runs the proving command it is given in the repository (awbp/awbp.py > _record_requirement: harness_checks.run(command, context.workspace)); before, the limit listed only init, task, check and probe as running repository code, which undercounted (C7).",
+        "claims: added a claim at awbp/awbp.py > _record_requirement quoting that run line (hash e4fdae0417fb4090).",
+        "Behaviour review (START-HERE.md, awbp.py): START-HERE.md > If something breaks still says no step makes a network or model call (no drift); cmd_support still emits briefs only for a declared strategy and refuses an undeclared one with exit 2; awbp.py imports socket only for gethostname in the task lock. No other change."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py evidence requirement REQ-TASK-B8DD3B674C --command \"python -B -c \\\"raise SystemExit(3)\\\"\" -> 1, printed the command it ran in the workspace, not recorded",
+        "python -B <earned-green>/awbp/awbp.py evidence requirement REQ-TASK-B8DD3B674C --command \"python -B tests/test_calc.py\" -> 0, ran the command, recorded the requirement verified",
+        "python -B <earned-green>/awbp/awbp.py knowledge hash awbp/awbp.py \"_record_requirement\" -> 0, e4fdae0417fb4090",
+        "The card's do lines hold no runnable command beyond placeholders (author, adversary and support are named, not given as full commands)."
+      ],
+      "hints": []
+    },
+    "definition-earned-green": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review (START-HERE.md, awbp.py): the probe verdict strings in awbp.py (EARNED, NOT EARNED, NOTHING TO PROBE, CANNOT PROBE, EARNED FOR THE PROBED HUNKS ONLY, INCONCLUSIVE) are unchanged; probe, admit and adversary subcommands and their reply-file forms are unchanged; START-HERE.md > 5. Prove the green was earned still makes the adversary optional and highly recommended (no drift). No change."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "definition-eg-check-kinds": {
+      "outcome": "changed",
+      "changes": [
+        "do[1] (symbol-sweep): replaced 'recorded under consumer_inspections in evidence.json' (which read as a hand edit) with the command that records it now: python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note \"<what you checked in it>\", only while the task is live, written under consumer_inspections in evidence.json in the .agentic folder, never edited by hand, an empty note does not count. Sources: START-HERE.md > 4. Loop until green; awbp/harness_checks.py > CONSUMER_REMEDY; awbp/awbp.py > cmd_evidence (owner request E1, 2026-09-29).",
+        "claims: added four claims after the symbol-sweep claim: START-HERE.md > 4. Loop until green (the command, hash 16456bfc21e4e07e), START-HERE.md > 4. Loop until green ('hand; an empty note does not count):', same hash), awbp/harness_checks.py > CONSUMER_REMEDY (hash 4c832ba3fbd75b3b), awbp/awbp.py > cmd_evidence (live task only, hash e0ca5f9bd7b11605).",
+        "Behaviour review (harness_checks.py): run_suite kinds, RELATION_CORPUS_UNSHIPPED and the symbol-sweep logic (a consumer counts as inspected only with a non-empty note; an unreadable evidence.json makes no inspection count) re-read; nothing else on the card is contradicted."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py init -> 0 (unittest detected, baseline GREEN)",
+        "python -B <earned-green>/awbp/awbp.py task \"Rename compute_total to compute_sum in calc.py and keep every caller working\" -> 0 (standard, task pack written)",
+        "(changed calc.py body only) python -B <earned-green>/awbp/awbp.py check -> 1, symbol-sweep names report.py and prints the evidence inspected remedy",
+        "python -B <earned-green>/awbp/awbp.py evidence inspected report.py --note \"calls compute_total with a list; still works after the change\" -> 0, row written under consumer_inspections in .agentic/evidence.json",
+        "python -B <earned-green>/awbp/awbp.py evidence inspected report.py --note \"\" -> 2, 'an empty note does not count'",
+        "python -B <earned-green>/awbp/awbp.py evidence inspected tests/test_calc.py --note \"asserts compute_total([1,2]) == 3; unchanged contract\" -> 0",
+        "python -B <earned-green>/awbp/awbp.py check -> 0, GREEN",
+        "python -B <earned-green>/awbp/awbp.py task --finish -> 0; then python -B <earned-green>/awbp/awbp.py evidence inspected report.py --note \"again\" -> 2, 'Evidence is recorded only for a live task'",
+        "python -B <earned-green>/awbp/awbp.py knowledge hash START-HERE.md \"4. Loop until green\" -> 16456bfc21e4e07e; knowledge hash awbp/harness_checks.py \"CONSUMER_REMEDY\" -> 4c832ba3fbd75b3b; knowledge hash awbp/awbp.py \"cmd_evidence\" -> e0ca5f9bd7b11605"
+      ],
+      "hints": []
+    },
+    "definition-eg-modes": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review (awbp.py): _run_prepare still passes only --task-file, --workspace, --max-baseline-bytes and --force-mode to prepare_context.py, never a changed path (claim shows no drift); --force-mode and task --finish still exist. No change."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/adaptive_router.py --task \"Fix the typo in the docs\" -> 0, mode lite"
+      ],
+      "hints": []
+    },
+    "definition-necessity-probe": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review (awbp.py): cmd_probe still reverts hunks and names them as file and line range; nothing in today's awbp.py changes touches the probe. No change."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "definition-vacuity-gate": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "Behaviour review (awbp.py): cmd_admit still writes admission-report.json in .agentic and re-briefs the author on rejection. No change."
+      ],
+      "commands_run": [],
+      "hints": []
+    },
+    "definition-profile-adversarial-review": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review (README.md): the card names Models/README.md, which did not change (its quoted section shows no drift and it still says automatic switching stays recommendation-only); the README.md that changed today is the top-level one, which the card does not cite. No change."],
+      "commands_run": ["python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile adversarial-review --risk critical -> 0"],
+      "hints": []
+    },
+    "definition-profile-architecture-high-risk": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review (README.md): as for definition-profile-adversarial-review. No change."],
+      "commands_run": ["python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile architecture-high-risk --risk critical -> 0"],
+      "hints": []
+    },
+    "definition-profile-balanced-daily": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review (README.md): as for definition-profile-adversarial-review. No change."],
+      "commands_run": ["python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile balanced-daily --risk medium -> 0 (catalog_expired false, automation_allowed false, automation_blocked_by set)", "same with --provider openai-codex --risk high -> 1 (refused above medium)"],
+      "hints": []
+    },
+    "definition-profile-creative-design": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review (README.md): as for definition-profile-adversarial-review. No change."],
+      "commands_run": ["python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile creative-design --risk medium -> 0", "same with --provider openai-codex --risk high -> 1"],
+      "hints": []
+    },
+    "definition-profile-deep-implementation": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review (README.md): as for definition-profile-adversarial-review. No change."],
+      "commands_run": ["python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile deep-implementation --risk high -> 0", "same with --provider openai-codex --risk critical -> 1"],
+      "hints": []
+    },
+    "definition-profile-fast-low-risk": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review (README.md): as for definition-profile-adversarial-review. No change."],
+      "commands_run": ["python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile fast-low-risk --risk low -> 0", "same with --provider openai-codex --risk high -> 1"],
+      "hints": []
+    },
+    "definition-profile-research-synthesizer": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review (README.md): as for definition-profile-adversarial-review. No change."],
+      "commands_run": ["python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile research-synthesizer --risk high -> 0", "same with --provider openai-codex --risk critical -> 1"],
+      "hints": []
+    },
+    "definition-profile-research-worker": {
+      "outcome": "reviewed_no_change",
+      "changes": ["Behaviour review (README.md): as for definition-profile-adversarial-review. No change."],
+      "commands_run": ["python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile research-worker --risk low -> 0", "same with --provider openai-codex --risk medium -> 1"],
+      "hints": []
+    }
+  },
+  "final_check": "python -B <earned-green>/awbp/awbp.py knowledge check -> 1 overall (other slices' drift and broken lines), no line names any card of this slice.",
+  "proposals": [
+    "tools/promote-candidate.ps1 > Invoke-ReleaseGate: the failure throw ends with 'Report: $gateReportPath', the absolute path, while the record uses the portable form; harmless (an error message, not a record), noted for the owner in case logs of it get kept."
+  ],
+  "disagreements": []
+}

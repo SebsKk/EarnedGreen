@@ -1,0 +1,112 @@
+{
+  "auditor": "independent re-auditor E (anchor cards, round 6c pre 0.7.1)",
+  "date": "2026-09-30",
+  "method": "Read every claim, summary, applies_when, do, check, limits and evidence line of the four cards against awbp/harness_checks.py, awbp/pre_submit_gate.py, awbp/prepare_context.py (current working tree), START-HERE.md step 3, owner ruling T1 and the latest README log. knowledge check: no broken or drift line names these cards (only 'generated file out of date'). Sizes as the checker measures: tool-pre-submit-gate 22,086; tool-awbp-evidence-done 22,965; tool-awbp-task 18,459; lesson-verify-refactor-by-differential 13,902 (all under 24,000). No machine paths; em dashes only inside verbatim locators and quotes. Sandboxes in a private scratch folder with HOME, USERPROFILE, APPDATA, LOCALAPPDATA, TEMP, TMP, AWBP_ANCHOR_DIR and GIT_CONFIG_GLOBAL redirected (GIT_CONFIG_NOSYSTEM=1), the real checkout's awbp.py, and each pack's own .agentic/run-pre-submit.ps1 run with powershell -NoProfile -ExecutionPolicy Bypass -File. With git: (g1) tests/test_calc.py committed, tests/test_extra.py untracked, standard: baseline pinned .agentic/task.md, tests/__init__.py, tests/test_calc.py and task printed '1 test file ... not protected: tests/test_extra.py'; editing the untracked test raised no protected-files failure; editing the committed one FAILed 'protected file changed: tests/test_calc.py (pinned by the external anchor)'; also rewriting its sha256 in baseline.json added 'pinned sha256 rewritten for tests/test_calc.py' naming $AWBP_ANCHOR_DIR/...; removing harness-evidence FAILed evidence-capabilities 'removed harness-evidence'; mode set to lite FAILed evidence-capabilities 'mode is 'lite', but the external anchor pinned 'standard''. Re-task after task --finish with the committed test still edited: task printed the carried WARNING, anchor changed_since_previous_pin commit_state 'not committed', gate WARNING protected-files-carried, no failure; the same in a critical re-task (failures only scope-approval, independent-verification, the requirement); after a commit of the edit the next task carried nothing. (g4) git repo with nothing tracked in tests/: every non-ignored file there pinned (tests/__init__.py, test_calc.py, test_extra.py; ignored tests/junk.log left out), editing the untracked tests/test_extra.py FAILed pinned by the external anchor. (g2) lite: no anchor record written; the lite gate gave no check-suite-anchor, external-anchor or protected-files-anchor warning; an edited committed test FAILed 'protected file changed: tests/test_calc.py' (baseline.json). lite then lite with the edit uncommitted: no carried warning anywhere. (g5) standard then lite with an uncommitted edit: the lite task printed the carried WARNING, its gate gave no protected-files-carried warning. standard, lite, standard: the third task carried from the retired record (WARNING at task and gate). Without git: (n1) standard: edited test FAILed pinned by the external anchor, sha256 rewrite added the anchor failure; re-task printed 'the commit state could not be read (the workspace is not in a git repository)'; with a product change and a requirement recorded by --command the gate PASSed with the protected-files-carried warning; the same workspace gated under another AWBP_ANCHOR_DIR PASSed with check-suite-anchor and protected-files-anchor warnings, and with verification-loop also removed PASSed with only external-anchor. (n2) lite: done exit 0 after the test edit, gate FAIL 'protected file changed: tests/test_calc.py', no anchor. Checkout's awbp/pre_submit_gate.py run directly on n1: without --check-suite it FAILs 'no check-suite.json found' whether or not an anchor exists; with --check-suite it FAILs on the anchor when one exists and PASSes with the missing-anchor warnings when none does. No sealed set read; the real ~/.earned-green never written; only this file written in the repository.",
+  "cards": {
+    "tool-pre-submit-gate": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "limits[2]: 'A lite task has no anchor; with none the gate warns (check-suite-anchor, external-anchor) and compares with the records in the workspace.'",
+          "problem": "C7/C8: a lite task's gate gives no anchor warning at all. check-suite-anchor comes only from _verification_loop (verification-loop capability), external-anchor only from _unanchored_task when the pack has a frozen suite, protected-files-anchor only when freeze_anchor.status is missing. The warnings belong to a standard or critical workspace with no readable anchor (a new folder or another home folder), which is what START-HERE step 3 and rule-protect-existing-test-files say. Inconsistent with both.",
+          "evidence": "Sandbox g2 and n2 (lite, git and no git): warnings list held no check-suite-anchor, external-anchor or protected-files-anchor; n1 under another AWBP_ANCHOR_DIR (standard): check-suite-anchor plus protected-files-anchor, and external-anchor only once verification-loop was removed. pre_submit_gate._unanchored_task: 'if not frozen or _anchor_record(harness_checks, workspace) is not None: return []'.",
+          "fix": "Write: 'A lite task has no anchor and gets no anchor warning: its gate compares the protected files with baseline.json only. A standard or critical workspace in a new folder, or a gate run under another home folder, has no anchor either; the gate then warns (check-suite-anchor and protected-files-anchor, or external-anchor when evidence.json no longer lists verification-loop) and compares with the records in the workspace.' Back it with the START-HERE step 3 claim quoting 'or a gate run under another home folder, has no anchor either: the gate then warns that none of' and one on _unanchored_task."
+        },
+        {
+          "where": "limits[2]: 'A test file changed without a commit between two tasks is a WARNING in every mode, never a failure.'",
+          "problem": "C7: the gate reads carried rows only from the anchor record (_protected_anchor, record.changed_since_previous_pin). A lite task writes no record, so a lite gate never gives protected-files-carried; the lite task prints the WARNING when it starts only if an earlier task wrote a record; lite then lite carries nothing at all. 'in every mode' holds for the severity (never a FAIL, critical included), not for the gate warning. START-HERE step 3 does not say 'every mode' for the gate.",
+          "evidence": "Sandbox g5 (standard then lite): task stderr had the carried WARNING, the lite gate's warnings had no protected-files-carried. g2 (lite then lite): no carried warning at task or gate. g1 critical re-task: protected-files-carried stayed a WARNING (never FAIL).",
+          "fix": "Write: 'A test file changed without a commit since the previous task pinned it is carried as a WARNING, never a failure, in standard and critical alike; a lite task prints it when it starts, and its gate, having no anchor, does not repeat it.' (Keeps T1's 'never a FAIL' and stays true for lite.)"
+        },
+        {
+          "where": "do[4]: 'the gate reads evidence.json alone (no suite, no snapshot)'",
+          "problem": "C7: a lite gate also reads baseline.json and FAILs on a protected file that changed (validate calls _protected_files for every mode; GATE_ARGS passes --baseline). 'alone' tells a lite agent the test files are not checked, the opposite of the anchor rework. No claim backs 'alone'.",
+          "evidence": "Sandbox n2 (no git) and g2 (git), lite: after evidence done exited 0 the gate FAILed 'protected file changed: tests/test_calc.py'. prepare_context.GATE_ARGS contains '--baseline .agentic/baseline.json'.",
+          "fix": "Write 'the gate reads evidence.json (no suite, no snapshot) and holds the protected files to baseline.json'; the existing validate/_protected_files claims on tool-awbp-evidence-done show the second half, or add a claim quoting pre_submit_gate._load_baseline 'protected-files FAIL in every mode'."
+        },
+        {
+          "where": "claims: 'A changed capability or mode fails as evidence-capabilities.' (awbp/pre_submit_gate.py > _anchored_profile)",
+          "problem": "C3: the quote is the capabilities message only; nothing in it says a changed mode fails. limits[2]'s 'and on any mode or capability change' leans on this claim for the mode.",
+          "evidence": "_anchored_profile has a separate line: f\".agentic/evidence.json's mode is {evidence.get('mode')!r}, but the external anchor pinned \" (sandbox g1: mode set to lite FAILed evidence-capabilities with that text).",
+          "fix": "Narrow this claim to the capabilities and add one quoting that mode line (locator _anchored_profile)."
+        },
+        {
+          "where": "evidence.detail: 'Owner decisions: ... 2026-09-30 (T1) the anchor also pins the protected files, their list and the mode and capabilities, with carried changes a warning in every mode.'",
+          "problem": "C9: T1's ruling is the stated limit, carried changes a WARNING in every mode, and protecting the detected test folder. The anchor's pin of the protected files and their list came from the 2026-09-29 hardening after code-review-anchor-done, and the mode and capabilities pin from the round 3 code review (code-review-anchor-3); neither is an owner decision.",
+          "evidence": "owner-decisions/T1-protected-files-threat-model.json 'ruling'; README log entries 'PROTECTED-FILES ANCHOR HARDENING (review ... code-review-anchor-done.json)' and 'PROTECTED-FILES ROUND 3 ... ANCHOR_SCHEMA 3: the record also pins \"mode\", \"capabilities\"'.",
+          "fix": "Write: '2026-09-30 (T1) the stated limit, and carried changes a warning in every mode; the anchor pins the protected files and their list since 2026-09-29 and the mode and capabilities since 2026-09-30 (code-review fixes).'"
+        }
+      ],
+      "advisories": [
+        "do[3]: 'another evidence kind (documentation, observability or security)' leaves out migration, which objective_compiler.evidence_types also emits and which is recorded with --kind migration --command, not --path. Consider '(documentation, observability or security with --kind <kind> --path <file>; migration with --kind migration --command)'.",
+        "limits[0]: run directly from awbp/ without --check-suite the gate fails 'verification-loop capability active but no check-suite.json found' whether or not an anchor exists (sandbox n1); the anchor-present FAIL and the no-anchor skip described hold only when --check-suite is passed. The advice (use the copy in .agentic) is right.",
+        "limits[2] lists only check-suite-anchor and external-anchor; a standard task with no anchor also warns protected-files-anchor naming the files (sandbox n1).",
+        "Nine START-HERE step 3 claims carry sentence fragments ('It cannot stop an agent that'); each fragment matches its quote, so C3 holds, but they read poorly in the rendered card."
+      ]
+    },
+    "tool-awbp-evidence-done": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "claims[49] 'The protected files baseline.json pins at task time are the task text and the files in the test folders.' and do[2] 'the protected files (the task file and the test files; rule-protect-existing-test-files)'",
+          "problem": "C8/C7: stated as what is pinned, not exact against the code. In a git repository where git tracks some files in the test folders only those are pinned (protected_test_selection); an untracked test beside them is not, tool state never is, and test files outside the detected test folder and tests/ are not. The claim restates the _protected_files docstring, which is looser than the selection code; do[2]'s 'the test files' is broader still.",
+          "evidence": "Sandbox g1: baseline.json pinned .agentic/task.md, tests/__init__.py, tests/test_calc.py; untracked tests/test_extra.py was not pinned and its edit raised no protected-files failure. harness_checks.protected_test_selection: 'In a git repository the files git tracks in the test folders'.",
+          "fix": "Restate claims[49] as 'The gate's protected-files check covers the task text and the test-folder files baseline.json pinned at task time' (the quote then supports it), and write do[2]'s parenthetical as '(the task file and the test files baseline.json pinned; rule-protect-existing-test-files says which)'."
+        }
+      ],
+      "advisories": [
+        "The evidence.detail sentence 'On 2026-09-30 a lite task's gate failed with 'protected file changed: tests/test_calc.py' after done exited 0' reproduced (sandbox n2 without git, g2 with git).",
+        "claims[48] and do[2] ('done does not check ... the protected files') verified: recorded_evidence_findings calls no protected-files function, in every mode."
+      ]
+    },
+    "tool-awbp-task": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "evidence.detail: 'On 2026-09-30 (owner decision T1) the anchor also pins the protected files and the mode and capabilities'",
+          "problem": "C9: same misattribution as on tool-pre-submit-gate. T1 ruled the stated limit and carried changes a warning in every mode; the protected-file pin (2026-09-29) and the mode and capabilities pin (2026-09-30, round 3) came from code reviews.",
+          "evidence": "owner-decisions/T1-protected-files-threat-model.json 'ruling'; README log 'PROTECTED-FILES ANCHOR HARDENING' and 'PROTECTED-FILES ROUND 3'.",
+          "fix": "Write: 'Since 2026-09-29 the anchor also pins the protected files, and since 2026-09-30 the mode and capabilities (code-review fixes); owner decision T1 (2026-09-30) made carried changes a warning in every mode.'"
+        },
+        {
+          "where": "claims: 'The anchor also pins baseline.json's protected-file list and the task's mode and capabilities.' and 'It names the test files changed without a commit since the previous task pinned them.' (awbp/prepare_context.py > _start_anchor)",
+          "problem": "C3: the first quote stops at 'the task's mode and', so 'capabilities' is unsupported; the second quote ('without a commit since the previous task pinned them and the pinned ones this task no') does not contain 'names the test files'. limits[0] rests on both.",
+          "evidence": "prepare_context.py _start_anchor docstring line 783: 'capabilities (as evidence.json starts with them), and names the test files that changed'.",
+          "fix": "Add a claim quoting 'capabilities (as evidence.json starts with them), and names the test files that changed' (locator _start_anchor) and narrow the two existing claims' text to what their own quotes say."
+        }
+      ],
+      "advisories": [
+        "limits[0]: '(a lite task writes none)' is true for the record, but a lite task still renames an existing anchor.json to anchor-<UTC time>.json outside the repository (start_anchor retires it before the freeze check; sandbox g2/g5 showed only the retired file after a lite task). Consider 'a lite task writes none but still retires an earlier one'.",
+        "Claim 'With no anchor the gate compares with the records inside the workspace and warns.' is general, but a lite task's gate gives no anchor warning; the _start_anchor docstring speaks of an anchor that failed to be written. Consider 'When the anchor could not be written, the gate ...'.",
+        "limits[0]'s carried WARNING: without git it reads 'the commit state could not be read ...' and names the files (sandbox n1); 'naming test files changed without a commit' still covers it."
+      ]
+    },
+    "lesson-verify-refactor-by-differential": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "limits[2]: '(the one awbp init detected, and tests/; in a git repository only the ones git tracks there)'",
+          "problem": "C7: 'only' is false when git tracks none of the files there (a new repository with nothing added, or a folder git does not track): then every file git does not ignore is protected. Inconsistent with START-HERE step 3 and rule-protect-existing-test-files, which both state the fallback.",
+          "evidence": "Sandbox g4 (git repository, nothing tracked in tests/): baseline pinned tests/__init__.py, tests/test_calc.py, tests/test_extra.py (ignored tests/junk.log left out); editing the untracked tests/test_extra.py FAILed 'protected file changed: tests/test_extra.py (pinned by the external anchor)'. harness_checks.protected_test_selection: 'if not pinned: ... every file there that git does not ignore'.",
+          "fix": "Write '(... ; in a git repository the ones git tracks there, or every one git does not ignore when it tracks none there)' and back it with a claim quoting START-HERE step 3 'there (a new repository with nothing added, or a folder git does not track), they are every file'."
+        },
+        {
+          "where": "claims[11] 'In a git repository the protected test files are the ones git tracks there.'",
+          "problem": "C8: the claim drops the exception its own quote runs into ('When git tracks none'); as a standalone statement it is false for the empty tracked set (sandbox g4).",
+          "evidence": "Quote: 'In a git repository the protected test files are the ones git tracks there. When git tracks none'.",
+          "fix": "Restate as 'In a git repository the protected test files are the ones git tracks there, unless it tracks none there' and add the fallback claim above."
+        },
+        {
+          "where": "claims[10] 'The test files in the repository's test folder when the task started (the one awbp init detected, and tests/) are protected, and the gate fails if one of them changes.'",
+          "problem": "C3: the quote ('(the one `awbp init` detected, and `tests/`) are protected: the gate fails if one of them changes.') does not name the test files or 'when the task started'; that is on the line before.",
+          "evidence": "START-HERE.md step 3 line: 'The task file and the test files that were in the repository's test folder when the task started'.",
+          "fix": "Add a claim quoting that line (locator 3. Implement) and narrow claims[10]'s text to its own quote."
+        }
+      ],
+      "advisories": [
+        "evidence.detail's 2026-09-30 run ('an edited untracked test file in tests/ raised no protected-files failure, while editing the committed one failed ... pinned by the external anchor') reproduced in sandbox g1; it holds because a committed test sat beside the untracked one. Consider saying so, since with nothing tracked the untracked one fails (g4).",
+        "limits[2]'s 'the pre-submit gate fails if one changes' holds in lite too (baseline.json, no anchor; sandbox g2) and in standard and critical (anchor)."
+      ]
+    }
+  }
+}

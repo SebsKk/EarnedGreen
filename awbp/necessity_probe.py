@@ -84,12 +84,18 @@ def revert_hunk(baseline_dir: Path, workspace: Path, destination: Path, hunk: di
 
 
 def _awbp(workspace: Path, *args: str) -> str:
-    """The runnable awbp command line for a remedy (nothing puts a bare `awbp` on PATH)."""
+    """The runnable awbp command line for a remedy, as awbp.py's awbp_command prints it: --workspace only when
+    the workspace is not the current folder."""
+    try:
+        here = Path.cwd().resolve() == Path(workspace).resolve()
+    except OSError:
+        here = False
+    prefix = [] if here else ["--workspace", str(workspace)]
     try:
         import eg_paths
-        return eg_paths.cli_command("--workspace", str(workspace), *args)
+        return eg_paths.cli_command(*prefix, *args)
     except (ImportError, AttributeError, RuntimeError):
-        return " ".join(["awbp", "--workspace", str(workspace), *args])
+        return " ".join(["awbp", *prefix, *args])
 
 
 def _span(row: dict[str, Any]) -> str:

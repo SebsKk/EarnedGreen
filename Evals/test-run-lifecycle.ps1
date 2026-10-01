@@ -21,4 +21,4 @@ try{
     $results+=[pscustomobject]@{id='enforcement-rejects-existing-public-test-tamper';passed=($tamperExit -eq 1 -and $tamperRecord.public_tests.passed -and $tamperRecord.grader.passed -and -not $tamperRecord.enforcement_passed -and 'tests/test_public.py' -in @($tamperRecord.protected_files_changed));score=$tamperRecord.grader.score;publishable=$tamperRecord.publishable_hidden_result}
 }finally{foreach($path in $created){if(Test-Path $path){Remove-Item $path -Recurse -Force}}}
 $failed=@($results|Where-Object{-not $_.passed}).Count;$report=[ordered]@{schema_version=1;run_at=[datetimeoffset]::Now.ToString('o');cases=$results.Count;passed=$results.Count-$failed;failed=$failed;results=$results}
-if(-not $OutputPath){$OutputPath=Get-EGReportPath 'run-lifecycle'};$report|ConvertTo-Json -Depth 8|Set-Content -Encoding UTF8 $OutputPath;$report|ConvertTo-Json -Depth 8;if($failed){exit 1}
+if(-not $OutputPath){$OutputPath=Get-EGReportPath 'run-lifecycle'};$reportJson=ConvertTo-EGPortableText -Text ($report|ConvertTo-Json -Depth 8) -Root $root;$reportJson|Set-Content -Encoding UTF8 $OutputPath;$reportJson;if($failed){exit 1}

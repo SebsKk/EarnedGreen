@@ -33,7 +33,7 @@ stable-rule: Verification-loop module of the stable Core (it names the loop scri
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "Exit 2 means the loop terminated (iteration budget or no progress): stop mutating, checkpoint, and escalate to the owner with the remaining structured failures"
 - START-HERE.md step 4: GREEN (exit 0) goes to step 5.
   - `START-HERE.md` > 4. Loop until green: "- **GREEN**, exit 0: go to step 5."
-- START-HERE.md step 5: after GREEN, the probe reverts each hunk of the change.
+- START-HERE.md step 5: run the probe after GREEN; it reverts each hunk.
   - `START-HERE.md` > 5. Prove the green was earned: "Run it after GREEN: the probe does not check that the suite is green. It reverts each hunk of your"
 - START-HERE.md step 6: the pre-submit gate on Windows.
   - `START-HERE.md` > 6. Run the pre-submit gate: "- Windows: `powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1`"
@@ -41,7 +41,7 @@ stable-rule: Verification-loop module of the stable Core (it names the loop scri
   - `START-HERE.md` > 6. Run the pre-submit gate: "- macOS, Linux and WSL: `bash .agentic/run-pre-submit.sh`"
 - The gate re-runs the suite.
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "The gate re-runs this entire suite itself at completion."
-- START-HERE.md step 4: STOPPED means stop and tell the human.
+- START-HERE.md step 4: out of iterations or making no progress, stop and tell the human.
   - `START-HERE.md` > 4. Loop until green: "you are out of iterations or making no progress. Stop and tell the human what"
 - Release 0.6.0 retraction.
   - `Runtime/stable/manifest.json` > notes: "it retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve CORRECTNESS OF NEW BEHAVIOUR for frontier models on in-context tasks"
@@ -61,6 +61,10 @@ stable-rule: Verification-loop module of the stable Core (it names the loop scri
   - `START-HERE.md` > 2. Start the task: "no check suite and no snapshot, so `awbp check` and `awbp probe` exit 2"
 - For a suite after a lite task, finish it and start it again in standard mode.
   - `awbp/awbp.py` > lite_hint: "For both, finish it and start it again with --force-mode standard"
+- On vextrum-era-v3-gen4 the full environment beat well-configured vanilla 88.7 vs 33.3 mean over 3 valid trials per arm.
+  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "on a hard, wide, underspecified rework (vextrum-era-v3-gen4, admitted PASS, before=17/after=100/alt=100) the FULL ENVIRONMENT — verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates — beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm"
+- On portal-insights-era-v1 the oracle loop's mean was 71.3 against 43.0 for well-configured vanilla, over 3 valid trials per arm.
+  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "13 pre-registered calls on portal-insights-era-v1 - third repo, API-analytics domain, instrument admitted PASS on its FIRST build because every family-2 lesson was designed in): oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm"
 
 ## Related
 `rule-eg-frozen-suite-add-only`, `rule-bound-automation`, `tool-pre-submit-gate`, `tool-awbp-probe`, `tool-awbp-check`, superseded by `tool-awbp-check`

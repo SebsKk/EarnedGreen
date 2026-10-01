@@ -186,6 +186,7 @@ $report = [ordered]@{
     results = $results
 }
 if (-not $OutputPath) { $OutputPath = Join-Path $root ("Evals/reports/{0}-outcome-harness.json" -f (Get-Date -Format "yyyy-MM-dd-HHmmss")) }
-$report | ConvertTo-Json -Depth 10 | Set-Content -Encoding UTF8 -LiteralPath $OutputPath
-$report | ConvertTo-Json -Depth 10
+$reportJson = ConvertTo-EGPortableText -Text ($report | ConvertTo-Json -Depth 10) -Root $root   # portable (<earned-green>, <temp>, ~): a report kept as evidence names no machine
+$reportJson | Set-Content -Encoding UTF8 -LiteralPath $OutputPath
+$reportJson
 if ($failed) { exit 1 }

@@ -134,8 +134,10 @@ uncalibrated instrument is not a weak result, it is not a result.
 ### Use it on your own repository
 
 Run these from your repository. `<earned-green>` is the absolute path of your clone;
-use `python3` where that is the name. Nothing puts an `awbp` command on PATH, so this
-full form is the command.
+use `python3` where that is the name. This full form works on every machine with nothing
+installed. To type `awbp` instead, install it editable from your clone once
+([`Setup/install.md`](Setup/install.md): `uv tool install -e` or `pipx install -e`); awbp
+then prints the short form in its own `Next:` lines.
 
 ```bash
 python -B <earned-green>/awbp/awbp.py init
@@ -154,12 +156,17 @@ reverts each hunk of the change and asks whether any check notices. Before
 prints is the next command with your paths filled in, and `--help` lists every
 subcommand and the exit codes. [`START-HERE.md`](START-HERE.md) walks an agent through
 each step, including the lite route, the gate's proof of each requirement and `--json`.
+Proof that the checks cannot collect themselves is recorded with `awbp evidence`, never by
+hand-editing `.agentic/evidence.json`: `evidence inspected <file> --note "<what you checked>"`
+for a file the symbol sweep names, `evidence requirement <id> --command "<a test>"` (run now,
+kept only when it passes) or `--not-applicable "<why>"`, and `evidence list`.
 
-Nothing is installed, no PATH is touched, and nothing is written into your
-repository except `.agentic/`. Only if you admit checks with the optional
+Unless you install the command, nothing is installed and no PATH is touched, and
+nothing is written into your repository except `.agentic/`. Only if you admit checks with the optional
 `awbp admit` are those checks also written, under `checks/`. Outside the
-repository, `awbp task` keeps a second copy of the frozen checks' digest under
-`~/.earned-green/anchors/` (or `AWBP_ANCHOR_DIR`).
+repository, `awbp task` keeps a second copy of the frozen checks' digest and of the protected
+files under `~/.earned-green/anchors/` (or `AWBP_ANCHOR_DIR`). What the gate can and cannot catch
+with it is stated once, in [`START-HERE.md`](START-HERE.md) step 3.
 
 One task per working copy. `awbp task` writes `.agentic/task.lock`, and archives a
 finished or abandoned previous task into `.agentic/archive/` (`project.json` and
@@ -351,10 +358,18 @@ Just cloned this and want the agent to drive? Say one thing:
 
 ## Status
 
-Release **0.6.9**. It fixes routing: six Core modules that one of the two
-routers could never select are now reachable, and a task with a security signal
-always loads the security module. Positive on two measured-hard task families.
-Every null, saturated run and retraction is in [`BENCHMARKS.md`](BENCHMARKS.md).
+The promoted release is the `release` field of
+[`Runtime/stable/manifest.json`](Runtime/stable/manifest.json), and what each release
+changed and refused to claim is in its release notes. Positive on two measured-hard task
+families. Every null, saturated run and retraction is in [`BENCHMARKS.md`](BENCHMARKS.md).
+
+The knowledge layer is a measured improvement, not a finished one. On tasks it had never
+seen, agents choosing from the card menu found 0.73 (first held-out set) and then 0.58
+(second) of the guidance a grader expected, against 0.18 to 0.30 for random or fixed
+picks; most misses were cards on the menu that the agent did not open. A plan written
+with the cards missed 19.1% fewer seeded defects than one without, short of the 20% bar
+set in advance. The work to raise recall is pre-registered in
+`workstreams/2026-09-27-agent-knowledge-layer/artifacts/retrieval-095/`.
 
 The cost router is wired and **unmeasured at n=1**. The execution-strategy
 declaration is recorded and **has no outcome correlation yet**. Both say so in

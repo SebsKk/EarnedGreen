@@ -20,7 +20,7 @@
 ## Limits
 - One end-to-end run; checks-held means that one attack failed, not that the suite is complete.
 - External (secondhand): a saturated visible suite is where hacking hides (SpecBench); reward-hacking benchmarks measure per-model exploit rates and an environment-hardening effect; fixed verifiers decay as capability grows (The Verification Horizon), which a per-task freeze bounds but does not refute.
-- awbp adversary needs a frozen check suite, which a lite-routed awbp task does not write (it says so); finish that task with awbp task --finish, then start it again with --force-mode standard.
+- awbp adversary needs a frozen check suite, which a lite-routed awbp task does not write (it says so); finish that task with python -B <earned-green>/awbp/awbp.py task --finish, then start it again with python -B <earned-green>/awbp/awbp.py task "<text>" --force-mode standard.
 
 ## Evidence
 operational-lesson: Setup/earned-green.md (release 0.5.0 mechanics, still authoritative per release 0.6.0 notes), one end-to-end run on an unseen repository on 2026-07-16: discount(100,200) raised ValueError in the real implementation and returned -100 in the attack, and the frozen suite was green on both. Verdicts are checks-held, suite-defeated, no-divergence or inconclusive; which implementation is correct is left to a human. Setup/earned-green.md defines an earned green as awbp probe printing EARNED (START-HERE.md says the same); both call the adversarial review optional but highly recommended for complex or high-risk tasks. External, secondhand: SpecBench, a saturated visible suite is where hacking hides; reward-hacking benchmarks measure per-model exploit rates and an environment-hardening effect; The Verification Horizon argues fixed verifiers decay as capability grows, which a per-task freeze bounds but does not refute.
@@ -28,7 +28,7 @@ operational-lesson: Setup/earned-green.md (release 0.5.0 mechanics, still author
 ## Sources
 - The admitted suite was defeated.
   - `Setup/earned-green.md` > Evidence: "probe said EARNED. A real adversary then **defeated that suite**: it hard-coded the three asserted"
-- An adversary needs a witness.
+- Calling an implementation wrong needs somebody who knows it is wrong.
   - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "The obvious version of this does not work. **"Wrong" needs somebody who knows it is wrong.** A"
 - Release 0.5.0 mechanics still authoritative.
   - `Runtime/stable/manifest.json` > notes: "0.5.0 earned-green mechanics and 0.4.0 loop architecture unchanged and still authoritative"
@@ -36,7 +36,7 @@ operational-lesson: Setup/earned-green.md (release 0.5.0 mechanics, still author
   - `Setup/earned-green.md` > The problem 0.4.0 left open: "a saturated visible suite is where hacking hides, not where it is absent."
 - External (secondhand): reward-hacking benchmarks measure exploit rates and a hardening effect.
   - `Setup/evidence-and-external-corroboration.md` > 6. Agents will satisfy the letter of a check: "exploit rates, ~72% CoT-monitor coverage, and a **measurable environment-hardening"
-- External (secondhand, The Verification Horizon): fixed verifiers decay as capability grows.
+- External (secondhand): The Verification Horizon's point is that fixed verifiers decay.
   - `Setup/earned-green.md` > What this does not do, stated plainly: "[The Verification Horizon](https://arxiv.org/abs/2606.26300)'s point that fixed verifiers decay"
 - A green is earned when awbp probe prints EARNED.
   - `Setup/earned-green.md` > The mechanism: "A green result is **earned** when `awbp probe` prints EARNED. That needs at least one substantive"

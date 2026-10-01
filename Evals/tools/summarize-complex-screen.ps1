@@ -5,6 +5,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'tools/_python.ps1')   # ConvertTo-EGPortableText: a summary kept as evidence names no machine
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $rootPath = (Resolve-Path -LiteralPath $Root).Path
 $experimentsRoot = (Resolve-Path -LiteralPath (Join-Path $rootPath 'Evals/experiments')).Path
@@ -232,7 +233,7 @@ $summary = [ordered]@{
 }
 
 $base = Join-Path $rootPath "Evals/reports/$($data.campaign_id)-complex-screen"
-$summary | ConvertTo-Json -Depth 14 | Set-Content -Encoding UTF8 -LiteralPath ($base + '.json')
+ConvertTo-EGPortableText -Text ($summary | ConvertTo-Json -Depth 14) -Root $rootPath | Set-Content -Encoding UTF8 -LiteralPath ($base + '.json')
 
 $md = @(
     '# Complex Benchmark Screen Report','',
@@ -282,7 +283,7 @@ $md += @('','## Fixture-alignment finding','',
     '- Identical scores do not prove the environment has no value; they prove this screen measured no lift.','',
     'The structured JSON beside this report is the measurement source of truth. This PDF is the human-readable rendering.'
 )
-$md -join [Environment]::NewLine | Set-Content -Encoding UTF8 -LiteralPath ($base + '.md')
+ConvertTo-EGPortableText -Text ($md -join [Environment]::NewLine) -Root $rootPath | Set-Content -Encoding UTF8 -LiteralPath ($base + '.md')
 
 [ordered]@{
     schema_version = 1

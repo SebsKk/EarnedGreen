@@ -51,6 +51,7 @@ try {
 $failed=@($results|Where-Object{-not $_.passed}).Count
 $report=[ordered]@{schema_version=1;run_at=(Get-Date).ToString('o');cases=$results.Count;passed=$results.Count-$failed;failed=$failed;results=$results}
 if(-not $OutputPath){$OutputPath=Get-EGReportPath 'runtime-controls'}   # the temp folder; pass -OutputPath to keep it as evidence
-$report|ConvertTo-Json -Depth 8|Set-Content -Encoding UTF8 -LiteralPath $OutputPath
-$report|ConvertTo-Json -Depth 8
+$reportJson=ConvertTo-EGPortableText -Text ($report|ConvertTo-Json -Depth 8) -Root $repo   # portable (<earned-green>, <temp>, ~): a report kept as evidence names no machine
+$reportJson|Set-Content -Encoding UTF8 -LiteralPath $OutputPath
+$reportJson
 if($failed){exit 1}

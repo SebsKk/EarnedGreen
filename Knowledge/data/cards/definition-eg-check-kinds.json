@@ -22,7 +22,7 @@
   ],
   "do": [
     "acceptance: a command that must exit 0, such as the repository's public tests or frozen spec acceptance tests. differential: the same command runs on the pre-change baseline and on the work; every output difference must be declared as expected, otherwise it is a silent regression.",
-    "symbol-sweep: every file referencing a symbol you touched is changed, or recorded under consumer_inspections in evidence.json in the .agentic folder with a note of what you verified after reading it.",
+    "symbol-sweep: every file referencing a symbol you touched is changed, or, after you read it, recorded as inspected while the task is live with python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note \"<what you checked in it>\", which writes it under consumer_inspections in evidence.json in the .agentic folder (that file is never edited by hand, and an empty note does not count).",
     "property: an invariant over real data samples; when it fails, the requirement it encodes is real even if the task text never mentioned it.",
     "finding: an independent verifier's finding; it blocks until a proving command re-executes green or a human waives it in writing, and prose never closes it.",
     "e2e: the harness starts the app, waits for its ready_url, runs the command that drives it and always tears it down, with no model. derived: the self-describing pins oracle_cli writes, with zero authoring calls; the freeze pins by sha256 the pins file, its corpus when named, and every existing file inside the working copy that the capture command names (a script, a module run with -m, a file argument), and changing or deleting one fails the check as tampering, naming the file."
@@ -60,6 +60,42 @@
         "quote": "**symbol-sweep** — every file referencing a symbol you touched must be either changed by you or recorded in `.agentic/evidence.json` under `consumer_inspections`"
       },
       "section_hash": "9fd4034614abe586"
+    },
+    {
+      "text": "An inspection is recorded with the evidence inspected command, naming the file and a note.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "4. Loop until green",
+        "quote": "python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note \"<what you checked in it>\""
+      },
+      "section_hash": "8dea37b9737747cd"
+    },
+    {
+      "text": "An empty note does not count.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "4. Loop until green",
+        "quote": "hand; an empty note does not count):"
+      },
+      "section_hash": "8dea37b9737747cd"
+    },
+    {
+      "text": "Inspections belong in consumer_inspections of .agentic/evidence.json, and that file is never edited by hand.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "CONSUMER_REMEDY",
+        "quote": ".agentic/evidence.json \"consumer_inspections\"; never edit that file by hand)."
+      },
+      "section_hash": "4c832ba3fbd75b3b"
+    },
+    {
+      "text": "Evidence is recorded only for a live task.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_evidence",
+        "quote": "Evidence is recorded only for a live task: recording it for this one would make it live again."
+      },
+      "section_hash": "a1bca0d7be686f89"
     },
     {
       "text": "Property check: requirements that live in the data are requirements.",
@@ -134,13 +170,22 @@
       "section_hash": "f4d8119bd3845336"
     },
     {
-      "text": "The gate's lean-mode failure when nothing is executable.",
+      "text": "The gate's lean-mode failure when the suite has nothing executable and no verification run is recorded.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
-        "locator": "_verification_loop",
-        "quote": "lean evidence requires an executable check in the suite or at least one recorded verification command"
+        "locator": "_lean_runs_missing",
+        "quote": "lean evidence requires an executable check in the suite or at least"
       },
-      "section_hash": "9110778fc3f3822c"
+      "section_hash": "fc765ea2ba5902bc"
+    },
+    {
+      "text": "Only acceptance, differential, property and finding checks count as executable there.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_lean_runs_missing",
+        "quote": "executable_kinds = {\"acceptance\", \"differential\", \"property\", \"finding\"}"
+      },
+      "section_hash": "fc765ea2ba5902bc"
     },
     {
       "text": "Release 0.7.0: the Core module listed five kinds while run_suite runs seven, and now also lists e2e and derived.",

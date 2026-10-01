@@ -36,7 +36,9 @@ operational-lesson: Release 0.6.4: 13 instrument defects and 0 work defects on 2
   - `Runtime/stable/manifest.json` > release_0_6_6_delta: "RUNNING TALLY: 28 instrument defects across this programme, none in the work being graded."
 - The meta-result.
   - `BENCHMARKS.md` > The meta-result: "**The instrument is wrong more often than the work is.**"
-- Calibration named the highest-value mechanism.
+- BENCHMARKS.md: the highest-value mechanism in the repository is not the loop.
+  - `BENCHMARKS.md` > The meta-result: "This is why the highest-value mechanism in this repository is not the loop and"
+- Nor is it the router: it is calibration_gate, refusing to grade.
   - `BENCHMARKS.md` > The meta-result: "not the router. It is `calibration_gate`: **refusing to grade until the"
 - README gives thirteen instrument defects and none in the work for one day's session.
   - `README.md` > Why the honesty is the point: "One day's session produced thirteen defects in instruments and none in the work"
@@ -48,9 +50,9 @@ operational-lesson: Release 0.6.4: 13 instrument defects and 0 work defects on 2
   - `Runtime/stable/manifest.json` > release_0_6_3_delta: "a shell rewriting /api into a Windows path inside the build env, and TWO successive layout predicates that came back green on a build with a visible clipping defect"
 - The dangerous instrument defects were not crashes.
   - `BENCHMARKS.md` > The meta-result: "in the work they were grading.** The dangerous ones were not the crashes. They"
-- A test runner coupled each check's verdict to an unrelated public suite.
+- A test-runner path ran the project's public suite alongside each check.
   - `BENCHMARKS.md` > The meta-result: "A test-runner path that ran the project's public suite alongside each check, so"
-- A binding checker counted real endpoints with query strings as invented URLs.
+- A checker counted real endpoints carrying query strings as invented URLs.
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "checker counted real endpoints carrying query strings as invented URLs, which"
 - BENCHMARKS.md gives thirteen instrument defects and none in the work for the 2026-07-21 session.
   - `BENCHMARKS.md` > The meta-result: "The 2026-07-21 session alone produced **thirteen defects in instruments and none"

@@ -29,7 +29,7 @@
   "limits": [
     "Written for Windows PowerShell (the platform, execution-policy and long-path rows run only on Windows); on macOS, Linux and WSL run it with pwsh -File (PowerShell 7); no run there is recorded yet. It reads global agent config files and prints absolute toolchain paths, so its output is host information.",
     "Exits 2 when any row is FAIL, otherwise 0; WARN rows (knowledge-layer drift or broken cards, for one) do not fail it. A global pointer is required only for Claude Code or Codex when installed (its CLI on PATH or its home folder present); otherwise that row is INFO.",
-    "Every row carries a scope: machine (the global pointers, installed commands, platform, execution policy, long paths and OneDrive rows) or repository (all others). -Json adds repository_passed and repository_failures beside the totals, and release-gate.ps1 -Mode promotion blocks only on repository rows and records the machine rows."
+    "Every row carries a scope: machine (the global pointers, installed commands, platform, execution policy, long paths and OneDrive rows) or repository (all others). -Json adds repository_passed and repository_failures beside the totals, and release-gate.ps1 -Mode promotion blocks on the repository rows and records each machine row with its status instead of blocking on it, unless its -Require list names that row as doctor:<row id>."
   ],
   "claims": [
     {
@@ -58,6 +58,15 @@
         "quote": "if ($id -like 'global-*' -or $id -like 'command:*' -or $id -in @('onedrive', 'platform', 'powershell-execution-policy', 'windows-long-paths')) { return 'machine' }"
       },
       "section_hash": "f7d6aceba3a7deda"
+    },
+    {
+      "text": "In promotion mode the release gate records a gated row instead of blocking on it unless -Require names its id.",
+      "source": {
+        "path": "tools/release-gate.ps1",
+        "locator": "Add-Gated",
+        "quote": "if($Mode -eq 'promotion' -and $script:requireList -notcontains $row.id){"
+      },
+      "section_hash": "13aa49710575f7bb"
     }
   ],
   "related": [

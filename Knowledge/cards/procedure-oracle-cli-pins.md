@@ -42,15 +42,19 @@ mechanism: Promoted in release 0.6.0 (user story: point oracle_cli at your own r
   - `Setup/oracle-guide.md` > Using the pins: "Exit 0 green / 1 red. The pins are self-describing (they carry the capture"
 - A derived check names its layer and its pins.
   - `awbp/harness_checks.py` > _check_derived: "derived check must name layer (diff|relation) and pins"
-- Only diff_oracle is imported, and it runs self-describing pins under either layer.
+- Only diff_oracle is imported, and it runs self-describing pins.
   - `awbp/harness_checks.py` > _check_derived: "Only diff_oracle is imported: it runs self-describing pins (what oracle_cli"
+- It runs them under either layer.
+  - `awbp/harness_checks.py` > _check_derived: "writes, relational predicates included) under either layer, where the layer"
 - The freeze pins the pins file and its corpus.
   - `Setup/oracle-guide.md` > What the freeze pins: "* the pins file, and the corpus when the check names one;"
 - A changed or deleted pinned file fails the check as tampering, naming the file.
   - `Setup/oracle-guide.md` > What the freeze pins: "A pinned file that is changed or deleted fails the check as tampering, and the"
 - A capture outside the working copy is not pinned.
   - `Setup/oracle-guide.md` > What the freeze pins: "* a capture outside the working copy: the agent working inside it cannot edit it;"
-- Never name the code under test in the capture command.
+- Every file the capture command names must stay unchanged for the whole task.
+  - `Setup/oracle-guide.md` > What the freeze pins: "Every file the command names must stay unchanged for the whole task, so never"
+- The guide's remedy: import the code under test from the capture.
   - `Setup/oracle-guide.md` > What the freeze pins: "name the code under test in the command: import it from the capture."
 - The files the capture command names, as the freeze reads them.
   - `awbp/harness_checks.py` > capture_command_files: "Every existing file inside `workspace` that a derived check's capture command names."
@@ -58,11 +62,13 @@ mechanism: Promoted in release 0.6.0 (user story: point oracle_cli at your own r
   - `awbp/harness_checks.py` > RELATION_CORPUS_UNSHIPPED: "a derived check of layer relation with a corpus needs relation_oracle, which this awbp release does not"
 - The diff layer's corpus form captures through diff_oracle.capture.
   - `awbp/harness_checks.py` > _check_derived: "streams = diff_oracle.capture(workspace, Path(corpus_path))"
-- diff_oracle.capture needs diff_oracle_driver.mjs next to the module and raises without it, so the diff corpus form fails closed.
-  - `awbp/diff_oracle.py` > DRIVER_MISSING: "diff_oracle.py's capture driver {DRIVER.name} is not present next to it ({DRIVER}),"
+- diff_oracle's capture driver is diff_oracle_driver.mjs next to the module.
+  - `awbp/diff_oracle.py` > DRIVER: "DRIVER = HERE / "diff_oracle_driver.mjs""
+- diff_oracle.capture raises DRIVER_MISSING when that driver is absent, so the diff corpus form fails closed.
+  - `awbp/diff_oracle.py` > capture: "raise RuntimeError(DRIVER_MISSING)"
 - The task reads harness-checks.json at the workspace root.
   - `awbp/prepare_context.py` > compile_check_suite: "workspace_declared = workspace / "harness-checks.json""
-- The recipe is measured but not wired.
+- Wiring the recipe needs no benchmark: it is the measured recipe, unrun.
   - `CAPABILITIES.md` > What has to change, in order: "is not a new mechanism and needs no benchmark. It is the measured recipe, unrun."
 - The forcing loop is a necessary ingredient.
   - `Runtime/stable/manifest.json` > release_0_6_2_delta: "loop with frozen mechanical predicates (without it the neglected dimensions stay at zero)"

@@ -9,7 +9,7 @@ can approve it tonight. Read first, in this order:
    `promotion/release_0_7_0_delta.txt` (item (9) and the VERIFIED / AFTER PROMOTION paragraphs).
 3. The logs of everything that landed after B3c's snapshot (2026-09-28T20:02:47+02:00), listed below.
 
-Repository root: `C:\Users\kaczm\Desktop\GithubRepos\EarnedGreen`. Package:
+Repository root: `<earned-green>`. Package:
 `Research/candidate-packages/2026-09-28-stable-0-7-0`.
 
 ## What changed since B3c (all code and documents, no Stable file)

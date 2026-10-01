@@ -1,0 +1,107 @@
+{
+ "reviewed": "Protected-files round 5 (README entry 'PROTECTED-FILES ROUND 5', 2026-09-30, uncommitted) against owner ruling owner-decisions/T1-protected-files-threat-model.json and review card-pass/round6c-pre-071/code-review-anchor-5.json: awbp/harness_checks.py (is_test_material, _test_folder_files, protected_test_selection), awbp/prepare_context.py (unprotected_lines, PACK_MODULES), awbp/pre_submit_gate.py (_unprotected_files, unknown carried rows, _task_hash, _shown_path), START-HERE.md step 3.",
+ "method": "Scratch copy of the checkout (git ls-files plus untracked, minus node_modules, workstreams and the sealed folder; awbp/ and START-HERE.md byte-identical to the real checkout before and after) in the session scratchpad. Sandbox: HOME, USERPROFILE, APPDATA, LOCALAPPDATA, TEMP, TMP, AWBP_ANCHOR_DIR and GIT_CONFIG_GLOBAL redirected there, GIT_CONFIG_NOSYSTEM=1. Throwaway workspaces driven with python -B awbp/awbp.py init, task --force-mode standard, evidence, check, a real pytest run, and the generated .agentic/run-pre-submit.ps1. WSL (Ubuntu, Python 3.12) runs used a native copy under ~/eg-r6-review with the same variables redirected, removed afterwards by exact path. 5 mutations, each in its own full scratch copy. The real ~/.earned-green/anchors listing hash was identical before and after. No repo file written except this report.",
+ "counts": {"review5_findings": 7, "review5_closed": 7, "new_findings": 6, "new_by_severity": {"medium": 1, "low": 5}, "mutations": 5, "mutations_caught": 5},
+ "review5_findings": [
+  {
+   "id": "medium: honest FAIL in the fallback (a test writes into tests/)",
+   "status": "closed",
+   "evidence": "My own reproduction: tests/test_w.py writes tests/reports/last_run.txt, which was already present at task time. With no git, and again after git init with nothing added: awbp task pins only .agentic/task.md and tests/test_w.py, prints 'WARNING: 1 file in the test folders is not test material ... tests/reports/last_run.txt', and baseline.json records unprotected.not_test_material count 1. Then awbp check is GREEN, a real pytest run rewrites the report (new timestamp) and I added tests/reports/extra.txt, and run-pre-submit.ps1 exits 0 with verdict PASS and one WARNING protected-files-unprotected naming the report. Mutation M1 (fallback pins every non-ignored file again) is caught with 8 failures in test_owner_external_anchor.py (both writer flows). Residual: a TRACKED file a test run rewrites still FAILs (new finding 3)."
+  },
+  {
+   "id": "low: quadratic cost in protected_test_selection",
+   "status": "closed",
+   "evidence": "pinned_set is built once and os.walk prunes TOOL_STATE_DIRS, EXCLUDED_DIRS and .git. 20,000 files: 0.10 to 0.16 s with no git, 0.37 to 0.42 s after git init, 0.21 to 0.29 s committed (Windows); 0.05 to 0.08 s native WSL; 1.5 to 3.2 s on WSL /mnt/c. 100,000 files: 0.22 to 0.25 s native WSL. Mutation M2 (set(pinned) per file) is caught by the timing check: '42.5 s, 20000 pinned'. See timing_test for the flake analysis."
+  },
+  {
+   "id": "low: noise and wrong advice in the unprotected WARNING; gate does not repeat it",
+   "status": "closed",
+   "evidence": "Tracked repo with .gitignore tests/output/, *.log, .coverage: the files are grouped as 'ignored by git' with 'To protect a test file there, stop ignoring it and commit it', not called test files and not told to commit. The gate adds one WARNING protected-files-unprotected from baseline.json's 'unprotected' record (seen in every fallback run above). Residual noise: new finding 5."
+  },
+  {
+   "id": "low: schema 2 guard bypassed one label lower",
+   "status": "closed as a stated limit",
+   "evidence": "Not changed in code; START-HERE step 3 now says the gate cannot stop an agent that rewrites 'the external anchor (its schema label included)'. The owner ruling makes anchor tampering a stated limit, so this is consistent."
+  },
+  {
+   "id": "low: no-anchor warning's harness signal lives in the workspace",
+   "status": "closed as a stated limit",
+   "evidence": "Step 3: 'that warning itself relies on files inside the workspace, so an agent that removes them there silences it.' Matches _unanchored_task."
+  },
+  {
+   "id": "low: carried and dropped disagree with no git",
+   "status": "closed",
+   "evidence": "No git, test/ folder, weakened test/test_a.py, task --finish, project.json test_dir set to null, awbp task: task prints the unknown-state warning plus the dropped warning; the gate prints protected-files-carried '... and this task no longer protects them ... test/test_a.py' next to protected-files-dropped for the same file. They agree. Mutation M4 (all unknown rows worded as pinned again) is caught (1 failure). Wording nit in new finding 6."
+  },
+  {
+   "id": "low: START-HERE step 3 small mismatches",
+   "status": "closed, with one new mismatch",
+   "evidence": "Step 3 now states the no-git case, the fallback's test material only, that written files are not protected, the true empty-set condition ('When git ignores every test file there, none is protected') and advice by reason, including 'stop ignoring it first'. No dash characters in the step's prose (the only '-' in lines 127 to 163 is the '---' section rule). Remaining mismatches: new findings 1 and 3. Cosmetic: line 153 is 134 characters long, where the rest of the step wraps at about 100."
+  }
+ ],
+ "new_findings": [
+  {
+   "severity": "medium",
+   "problem": "is_test_material misses common layouts where the runner collects any file in the test folder. In the fallback (no git, or nothing tracked there) these real tests are not protected, and the task and gate warnings call them 'not test material (for example files a test run writes)'. That is false, and a reviewer reading it will dismiss the warning. Missed: Rust integration tests tests/*.rs (the Rust convention; tests/common/mod.rs too); mocha's default test/*.js; Jest __tests__/*.js without .test; *.test.mts and *.test.cts; Java *IT.java (failsafe); RSpec spec/spec_helper.rb, spec/rails_helper.rb and spec/support/*.rb; Elixir test/test_helper.exs; Python helper modules the tests import (tests/helpers.py, tests/utils/factories.py); and golden or fixture data (tests/fixtures/expected.json, Go testdata/). Weakening any of these gives no FAIL in the fallback. Step 3 says the fallback protects 'the test files a test runner collects', and for Rust, mocha and __tests__ that is not what the code does. Nothing a test run commonly writes is pinned: reports, logs, .coverage, *.snap and test-results.xml all come out false. Over-matches are harmless (the (?i) flag makes tests/latest.java test material).",
+   "reproduction": "harness_checks.is_test_material returns False for tests/integration.rs, tests/common/mod.rs, test/foo.js, __tests__/sum.js, tests/foo.test.mts, src/test/java/com/x/FooIT.java, spec/spec_helper.rb, test/test_helper.exs, tests/helpers.py and tests/fixtures/expected.json. Workspace Cargo.toml + tests/integration.rs with no git (and again after git init): protected_test_selection pins [] and awbp task says '1 file in the test folders is not test material (for example files a test run writes), so not protected: tests/integration.rs'. The same happens for test/sum.js with test_dir test, and for spec/spec_helper.rb with test_dir spec.",
+   "fix": "In the fallback, treat source code in a test folder as test material: any file with a source suffix the stack detector knows (.py .rs .js .mjs .cjs .ts .mts .cts .jsx .tsx .rb .go .java .kt .scala .groovy .cs .php .exs .ex .dart .swift .lua), plus TEST_FILE, conftest.py and __init__.py. A test run rarely writes source code. Keep data files (json, txt, log, xml, snap) out, and word their warning as 'data or output files (fixtures, reports)' rather than asserting they are written by a test run. Add is_test_material cases for tests/integration.rs, test/foo.js, __tests__/sum.js and spec/spec_helper.rb. Change step 3's 'the test files a test runner collects' to match."
+  },
+  {
+   "severity": "low",
+   "problem": "A capitalised test folder on a case-insensitive file system (Windows, macOS) loses tracked-file protection. protected_test_dirs yields 'tests' and (workspace/'tests').is_dir() is true for Tests/. But git ls-files -- tests is case-sensitive and returns nothing, so the fallback runs even though git tracks the files. Tracked helpers and golden data become unprotected and are labelled not test material, while an untracked test file there gets pinned. The same case mismatch makes _commit_state's wanted map miss rows, so a carried change is not flagged as not committed. Pre-existing in kind (rglob had the same casing), but it now changes which branch runs. C# and some other projects use Tests/.",
+   "reproduction": "Windows: Tests/test_a.py, Tests/helpers.py and Tests/data/golden.json committed, Tests/untracked_test.py not added. git ls-files shows the Tests/... paths; protected_test_selection pins ['tests/test_a.py', 'tests/untracked_test.py'] and lists tests/data/golden.json and tests/helpers.py as not_test_material.",
+   "fix": "Resolve each test folder to its on-disk name (scan the workspace with os.scandir and match case-insensitively) before calling git and walking. Or pass the pathspec as ':(icase)tests' and compare lowercased paths on case-insensitive file systems."
+  },
+  {
+   "severity": "low",
+   "problem": "In conflict with the owner ruling 'honest users never FAIL': in a git repository a tracked file that a test run rewrites is pinned, and the gate FAILs when the tests run. Step 3 says without qualification that 'A file a test run writes into the test folder (a report, a log, a snapshot) is not protected'. That holds only in the fallback. Committed snapshots, golden files that a test run updates, and committed reports are real honest patterns.",
+   "reproduction": "Same workspace as the key reproduction, but git init, git add -A and a commit (tests/reports/last_run.txt included) before awbp init: the pinned list includes tests/reports/last_run.txt. After awbp check GREEN and a pytest run, the gate verdict is FAIL with protected-files 'protected file changed: tests/reports/last_run.txt (pinned by the external anchor)'.",
+   "fix": "At minimum, scope the step 3 sentence to the fallback and add: 'In a git repository a tracked file is protected even when a test run writes it: have git ignore it and remove it from the index (git rm --cached).' Put the same advice in the PROTECTED_CHANGED FAIL reason when the changed file is not test material. Weakening this to a WARNING would also let tracked golden data be edited silently, so wording plus advice is the safer fix; the owner may want to rule on it."
+  },
+  {
+   "severity": "low",
+   "problem": "The task-sha256 check is not portable from Windows to Linux. The ledger's source is a Windows absolute path with backslashes. On Linux, Path(source).parts is a single element, so '.agentic' is not found, no probe resolves, and the check falls back to the unprinted warning 'task file not resolvable; sha256 not independently verified'. A tampered task.md is still caught there, by the protected-files row for .agentic/task.md, so the effect is lost redundancy, not a miss.",
+   "reproduction": "Windows-made no-git workspace (gate PASS on Windows), copied, with a line appended to .agentic/task.md: on Windows the gate FAILs 'ledger task_sha256 does not match .agentic/task.md' (portable, correct). The same copy under a native WSL folder, via bash .agentic/run-pre-submit.sh: task-sha256 is only a warning 'task file not resolvable'. The FAIL comes from protected-files 'protected file changed: .agentic/task.md'.",
+   "fix": "In _task_hash, split the source with PureWindowsPath when it contains a backslash or a drive letter, else PurePosixPath, then find '.agentic' in those parts. Add a test that runs _task_hash on a ledger whose source is 'C:\\\\x\\\\ws\\\\.agentic\\\\task.md'."
+  },
+  {
+   "severity": "low",
+   "problem": "The gate's protected-files-unprotected WARNING fires on honest runs that have nothing to act on. Ignored output (tests/.coverage, tests/output/*.log) is repeated on every task and every gate run, although only ignored test material could need attention. Grammar: '1 files that are not test material' (pre_submit_gate._unprotected_files does not singularise; unprotected_lines does).",
+   "reproduction": "Key reproduction gate output: 'WARNING: not protected in the test folders: 1 files that are not test material (for example written by a test run) (tests/reports/last_run.txt)'. Tracked repo with ignored tests/.coverage and tests/output/run1.log: awbp task warns '2 files in the test folders are ignored by git' with advice to stop ignoring them.",
+   "fix": "Split 'ignored' into ignored test material (warn with the advice) and ignored other files (record in baseline.json only, or one short count with no advice). Singularise the gate's labels by count."
+  },
+  {
+   "severity": "low",
+   "problem": "The advice in the no-git unknown-state warning for a file this task no longer protects does not work. 'Restore a file there, or have a person commit the change, if it should stay protected': with no git there is nothing to commit, and restoring the file does not make it protected again, because the test folder change is why it is dropped. The dropped warning also says 'or git no longer tracks them' with no git.",
+   "reproduction": "No-git run in the review 5 item 6 row above: the gate prints '... this task no longer protects them ... Restore a file there, or have a person commit the change, if it should stay protected'.",
+   "fix": "For unknown rows with pinned_now false: 'A reviewer should check them; to protect them again, put the test folder back in .agentic/project.json and start a new task.' Drop the git clause from the dropped warning when the commit state is unknown."
+  }
+ ],
+ "timing_test": {
+  "test": "test_owner_external_anchor.py round5_cases #2: 20,000 one-byte test_*.py files under tests/data (TEMP, no git), protected_test_selection must take < 8 s.",
+  "measured_selection_20000": {
+   "windows_ntfs_no_git": "0.10 to 0.16 s",
+   "windows_ntfs_git_init": "0.37 to 0.42 s",
+   "windows_ntfs_committed": "0.21 to 0.29 s",
+   "wsl_native_ext4": "0.05 to 0.08 s (100,000 files: 0.22 to 0.25 s)",
+   "wsl_mnt_c_9p_no_git": "1.5 to 2.1 s",
+   "wsl_mnt_c_git_init": "3.1 to 3.2 s"
+  },
+  "quadratic_mutation_20000": {"windows": "34.9 s alone, 42.5 s under suite load (README: 51.8 s)", "wsl_native": "17.0 s", "wsl_mnt_c": "18.2 s"},
+  "fixture_creation_cost": "Creating the 20,000 files takes 7 to 10 s on Windows and 134 to 141 s on WSL /mnt/c. The suite is slow there, but that is not a flake.",
+  "flake_risk": "Low today but not zero. On /mnt/c with git the correct code reaches 3.2 s, only 2.5x under the 8 s bound, and a slower CI runner, antivirus on file opens, or a loaded machine could close that gap. The bound is also machine-relative the other way: the quadratic mutation took only 17 s on native WSL, so on a machine about 2x faster than this one a quadratic regression could come in under 8 s and pass.",
+  "scaling": "From 2,000 to 20,000 files, the correct code grows 2.6x (Windows), 7.7x (WSL native) and 10.8x (/mnt/c); the quadratic mutation grows 233x, 170x and 50x.",
+  "recommendation": "Replace the absolute bound with one of these. (a) A walk-relative bound: time a bare os.walk of the same tree, then require selection(20,000) <= 5 x walk + 2 s. The correct code is at 1.2 to 6 x walk; the quadratic one is at 11 to 2,200 x walk, which fails on all three file systems here (on /mnt/c the bound is 10.7 s against 18.2 s quadratic and 2.1 s correct). (b) A scaling bound, which does not depend on the machine: time 2,000 and 20,000 files and require the ratio to be under 25 (correct 2.6 to 10.8, quadratic 50 to 233). Best of three runs each, to damp noise. A structural alternative is to wrap the membership set in a counting class with a monkeypatch and assert it is built once, but that ties the test to one implementation detail. Option (b) is the cheapest robust choice, and at 2,000 plus 20,000 files it adds under 1 s on NTFS."
+ },
+ "verified_ok": [
+  "Key reproduction, run end to end with the real launcher (no git, and git init with nothing added): awbp check GREEN; the gate PASSes with exit 0 after a real pytest run rewrote tests/reports/last_run.txt and a new file was added beside it; one protected-files-unprotected WARNING names the report.",
+  "is_test_material pins nothing a test run commonly writes: reports, logs, .coverage, test-results.xml, *.snap and __snapshots__ all come out false; tool state is pruned by os.walk.",
+  "Pack: portable.py is in PACK_MODULES and lands in .agentic/. _shown_path imports it inside try/except ImportError and falls back to the file name, so an older pack without it still runs. test_fix_pack_imports 5/5 and test_org_pack_derived 70/70.",
+  "Copied workspace on Windows: an honest copy PASSes with no task-sha256 row; with task.md edited in the copy, the gate FAILs 'ledger task_sha256 does not match .agentic/task.md' (the copy's own file, relative path, no machine path).",
+  "Submodule in tests/: its files are neither pinned nor listed (the suite case); mutation M3 (submodule filter removed) is caught: 'tests/sub/test_s.py' is listed as untracked.",
+  "START-HERE step 3 has no dash characters in its prose and uses plain words. The no-git case, the empty-set condition, the per-reason advice and the limit clauses (schema label, no-anchor warning relying on workspace files) match the code, except new findings 1 and 3.",
+  "Mutations, each in its own full scratch copy, all caught by test_owner_external_anchor.py: M1 fallback pins every non-ignored file (8 failures, both writer flows); M2 set(pinned) rebuilt per file (1 failure, 42.5 s); M3 submodule files listed (1 failure); M4 no-git unknown rows all worded as pinned (1 failure); M5 task-sha256 reads the original folder's task.md (1 failure, copied workspace).",
+  "Suites in the scratch copy: test_owner_external_anchor 147/147 (191 s), test_org_evidence_command 112/112, test_fix_lite_task_no_suite 8/8, test_fix_pack_imports 5/5, test_org_pack_derived 70/70, test_org_machine_agnostic 19/22. The 3 failures are the two known Runtime/session/context-pack.json rows (user name and home folder at line 5) and 'the scan covers every shipped file', which fails because a copy is not a git checkout (same as review 5).",
+  "The real ~/.earned-green/anchors listing hash is unchanged; the repo's awbp/ and START-HERE.md are byte-identical to the reviewed copy; no repo file was written except this report; the WSL scratch folder was removed by exact path."
+ ]
+}

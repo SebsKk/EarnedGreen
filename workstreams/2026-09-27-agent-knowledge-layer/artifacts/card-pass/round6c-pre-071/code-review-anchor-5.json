@@ -1,0 +1,93 @@
+{
+ "reviewed": "Protected-files round 4 (README entry 'PROTECTED-FILES ROUND 4', 2026-09-30, uncommitted) against owner ruling owner-decisions/T1-protected-files-threat-model.json and review card-pass/round6c-pre-071/code-review-anchor-4.json: awbp/harness_checks.py (protected_test_selection, TOOL_STATE_DIRS, verify_protected_anchor), awbp/prepare_context.py (_write_protected_inputs, _carried_warning), awbp/pre_submit_gate.py (_unanchored_task, _anchored_profile, _protected_anchor), START-HERE.md step 3.",
+ "method": "Scratch copy of the checkout (git ls-files plus untracked, minus node_modules, workstreams and any sealed path; awbp/ and START-HERE.md diffed byte-identical to the real checkout) under the session scratchpad. Sandbox with HOME, USERPROFILE, APPDATA, LOCALAPPDATA, TEMP, TMP, AWBP_ANCHOR_DIR and GIT_CONFIG_GLOBAL redirected into it (GIT_CONFIG_NOSYSTEM=1, PYTHONUSERBASE at the real user site so pytest imports). Throwaway repos driven with python -B awbp/awbp.py init, task --force-mode standard, check, probe, evidence, task --finish, and the real generated .agentic/run-pre-submit.ps1. 4 mutations, each in its own full scratch copy. The real ~/.earned-green/anchors listing hash was identical before and after. No repo file written except this report.",
+ "review4_findings": [
+  {
+   "id": "medium: no anchor plus verification-loop removed gives no signal",
+   "status": "closed",
+   "evidence": "Standard task made green, whole folder copied. Honest copy: PASS with 2 warnings (check-suite-anchor, which now says 'evidence.json's mode and capabilities were not compared either', and the protected-files no-anchor notice); external-anchor does not fire. Copy with verification-loop removed and mode set to lite: exactly one WARNING, id external-anchor, path shown as $AWBP_ANCHOR_DIR/<key>/anchor.json, and as ~/.earned-green/anchors/<key>/anchor.json with AWBP_ANCHOR_DIR unset; no machine path. Lite task after a finished standard task: no external-anchor warning (enforcement.json has no freeze digest, check-suite.json archived). Mutation M1 (_unanchored_task always returns nothing) is caught. Residual: see new finding 5 (the harness signal can be erased)."
+  },
+  {
+   "id": "medium: tracked-only pinning protects nothing in common honest setups",
+   "status": "closed",
+   "evidence": "New repo with nothing added: baseline pins tests/test_a.py, a weakened test FAILs 'protected file changed: tests/test_a.py'. Workspace untracked inside a parent repo: test_a.py pinned, an honest new test file and a pytest run give no protected-files finding. tests/ in .gitignore and committed: pins only .agentic/task.md and awbp task prints 'WARNING: 1 test file ... not tracked by git (or git ignores it), so not protected: tests/test_a.py', exit 0. Mutation M2 (fallback removed) caught with 3 failures. Residuals: new findings 1, 2 and 3."
+  },
+  {
+   "id": "low: no-git pins tool state a test run rewrites",
+   "status": "closed",
+   "evidence": "No git, then a new repo with nothing added, then a tracked repo with tool state committed by mistake: each of .hypothesis, .pytest_cache, __pycache__, .mypy_cache, .ruff_cache, .tox, .nox, node_modules and .cache under tests/ seeded with a file before the task, rewritten plus a new file added after it: pinned list is only .agentic/task.md and tests/test_a.py, no protected-files finding in any of the three. Mutation M3 (TOOL_STATE_DIRS emptied) caught with 2 failures. Residual outside the list: new finding 1."
+  },
+  {
+   "id": "low: carried warning says pinned for a file the task no longer protects",
+   "status": "closed for the git case; residual for no git",
+   "evidence": "Repo with test/, test weakened without commit, finish, test_dir set to null, re-task without init: task line 'changed since the previous awbp task pinned them, and not committed, and this task no longer protects them: test/test_a.py'; gate 'this task no longer protects it'; dropped warning beside both. Consistent. Same flow with no git (commit state unknown): the gate's unknown-row warning still says 'this task pinned them as they are now' next to protected-files-dropped for the same file: new finding 6."
+  },
+  {
+   "id": "low: schema 2 record without mode and capabilities passes silently",
+   "status": "closed for schema 2; residual one label lower",
+   "evidence": "Anchor schema_version 2 with mode and capabilities deleted and verification-loop removed from evidence.json: FAIL protected-files 'is schema_version 2 but records no mode and capabilities'. Mutation M4 (requirement off) caught with 3 failures. Setting schema_version to 1 or null instead, keeping protected_files, is silent: new finding 4."
+  },
+  {
+   "id": "low: START-HERE step 3 wording",
+   "status": "closed",
+   "evidence": "Step 3 now says the task file is protected, 'adding checks is allowed', names the empty-tracked-set fallback and the no-anchor case, and writes 'refreeze'. No dash characters in the step (grep for hyphen, en and em dash over lines 127 to 153 is empty). The compared list matches verify_protected_anchor, _anchored_profile and the harness_checks limit comment. Small mismatches remain: new finding 7."
+  }
+ ],
+ "new_findings": [
+  {
+   "severity": "medium",
+   "problem": "Honest FAIL in the new fallback. When git tracks nothing in the test folders (new repo, untracked workspace) or there is no git, every non-ignored file there is pinned, including files a test run writes that are not in TOOL_STATE_DIRS (reports, logs, snapshots written on each run, .coverage, .benchmarks, htmlcov). The next awbp check rewrites the file and the gate FAILs. Round 4 widened this from no git to the common new-repo case, and the owner ruling says honest users never FAIL.",
+   "reproduction": "tests/test_w.py writes tests/reports/last_run.txt with the time on each run. No git: awbp init, task --force-mode standard pins tests/reports/last_run.txt; awbp check GREEN; gate FAIL 'protected file changed: tests/reports/last_run.txt (pinned by the external anchor)'. Same result after git init with nothing added.",
+   "fix": "In the fallback branches, pin only test material (is_test_path, or source suffixes the stack detector knows) and count the rest as unprotected in the task WARNING. Alternatively, a pinned file that is neither tracked nor test material changing is a WARNING, not a FAIL. Add a suite case with a test that writes into tests/."
+  },
+  {
+   "severity": "low",
+   "problem": "Quadratic cost in protected_test_selection: the last line is [rel for rel in present if rel not in set(pinned)], which rebuilds set(pinned) for every file. With 20,000 files in tests/ this one line costs about 41 s of a 45 s call (cProfile); rglob, is_file and ls-files together take about 3 s. At 100,000 files it would be many minutes on every awbp task. rglob also descends into tests/node_modules before _cache_path filters it (2.4 s for 50,000 files here).",
+   "reproduction": "tests/data with 200 x 100 small files and tests/node_modules with 300 x 100 files, git init: protected_test_selection took 34 s untracked and 36 s tracked; cProfile puts 41.07 s tottime in harness_checks.py:491 <listcomp>.",
+   "fix": "pinned_set = set(pinned) once, then [rel for rel in present if rel not in pinned_set]. Optionally walk with os.walk and prune TOOL_STATE_DIRS and EXCLUDED_DIRS instead of rglob."
+  },
+  {
+   "severity": "low",
+   "problem": "Noise and wrong advice in the unprotected WARNING. In the tracked branch 'unprotected' is every present file not tracked, so gitignored generated files in tests/ are named as 'test files' on every awbp task with the advice 'Commit a test file to protect it'. For an ignored file (and for the whole gitignored tests folder case) committing needs .gitignore changed or git add -f, so the advice does not work as written. The count is also only on the task's stderr and in baseline.json; the gate never repeats it, so a reviewer reading the gate result does not see that the test folder is unprotected.",
+   "reproduction": "Tracked repo, .gitignore with tests/output/, *.log and .coverage; tests/output/run1..5.log and tests/.coverage present: awbp task prints 'WARNING: 6 test files in the test folders are not tracked by git (or git ignores them), so not protected: tests/.coverage, tests/output/run1.log, ... Commit a test file to protect it.'",
+   "fix": "Run the existing _git_ignored once in the tracked branch and leave ignored files out of the warning (or count them separately with 'git ignores these; they are not protected'). Word the advice by case: untracked, commit it; ignored, stop ignoring it. Have the gate add one WARNING when baseline.json's unprotected_test_files is above zero."
+  },
+  {
+   "severity": "low",
+   "problem": "The schema 2 guard is bypassed one label lower. verify_protected_anchor treats schema_version 1 or missing as old and skips the mode and capabilities requirement even when the record still carries protected_files, and _anchored_profile returns nothing when capabilities is absent. The round 2 downgrade warning only fires when the record has neither protected_files nor protected_sha256. So setting schema_version to 1 (or deleting it) and deleting mode and capabilities switches the capability pin off with no finding and no warning. Anchor tampering is the stated limit, so this is consistency only.",
+   "reproduction": "Live standard task, anchor edited: schema_version 1 (then null), mode and capabilities deleted, protected_files kept; verification-loop removed from evidence.json. Gate: no protected-files, protected-files-anchor or evidence-capabilities finding (schema 2 with the same edit FAILs).",
+   "fix": "Treat a record as old only when it has neither protected_files nor protected_sha256; any record that carries protected_files must also carry mode and capabilities under ANCHOR_SCHEMA 3. Or warn (protected-files-anchor) whenever a record has no capabilities while this pack writes them."
+  },
+  {
+   "severity": "low",
+   "problem": "The no-anchor warning's harness signal lives in the workspace. _unanchored_task decides 'this was a harness task' from .agentic/check-suite.json or enforcement.json's check_suite_freeze_sha256, both editable where the agent works. In a workspace with no anchor, removing verification-loop, moving check-suite.json away and deleting the freeze digest silences every no-anchor warning. Needs the workspace already unanchored (copied, moved, other home folder), so low.",
+   "reproduction": "Copied workspace: evidence.json without verification-loop and mode lite, check-suite.json renamed, check_suite_freeze_sha256 removed from enforcement.json: gate shows no warning at all (its only FAIL is an unrelated task-sha256 row).",
+   "fix": "Also treat baseline.json holding a test-file row, or evidence.json's or mode-decision.json's mode being standard or critical, or objective-ledger.json existing, as a harness signal. Or state in step 3 that the no-anchor warning itself relies on files in the workspace."
+  },
+  {
+   "severity": "low",
+   "problem": "Carried and dropped still disagree when git cannot read the commit state. The gate's unknown-row warning always says 'this task pinned them as they are now', ignoring pinned_now, so with no git and a test folder change the gate says pinned and protected-files-dropped says no longer protected for the same file. The task line is neutral.",
+   "reproduction": "No git, test/ folder, weaken test/test_a.py, finish, set project.json test_dir to null, awbp task without init: baseline pins only .agentic/task.md; gate WARN protected-files-carried '... and this task pinned them as they are now ... test/test_a.py' next to WARN protected-files-dropped naming test/test_a.py.",
+   "fix": "Split unknown rows by pinned_now in pre_submit_gate._protected_anchor as the known rows already are ('this task no longer protects them' for the others). Add a no-git variant of the round 4 consistency test."
+  },
+  {
+   "severity": "low",
+   "problem": "START-HERE step 3 small mismatches with the code. (1) The no-git case is not stated: code pins every file in the test folders (tool state skipped); the text only covers 'a git repository' and 'a folder git does not track'. (2) 'So the protected set can be empty' does not follow: it is empty only when git ignores every file there, and the count warning also fires when some are pinned. (3) 'committing a test file protects it' does not work for an ignored file. (4) It does not warn that in the fallback a file a test run writes into the test folder is pinned (finding 1).",
+   "reproduction": "Read START-HERE.md lines 131 to 136 against harness_checks.protected_test_selection and prepare_context._write_protected_inputs.",
+   "fix": "Suggested plain text: 'Without git, every file there is protected. When git ignores the test files, none is protected: awbp task says how many test files are not protected. To protect one, commit it, and stop ignoring it first if git ignores it. Keep files a test run writes out of the test folder, or have git ignore them.'"
+  }
+ ],
+ "verified_ok": [
+  "Honest standard flow in a tracked repo (new test in a new file, inspected consumer, requirement recorded by command): gate PASS with no warnings.",
+  "The external-anchor warning fires exactly once when it applies, shows $AWBP_ANCHOR_DIR/<key>/anchor.json or ~/.earned-green/anchors/<key>/anchor.json and never a machine path, does not fire beside the check-suite-anchor warning, and does not fire for a lite task.",
+  "Fallback honest flows give no protected-files FAIL: new repo with nothing added, untracked workspace in a parent repo (with a new test file and a pytest run), gitignored test folder (one WARNING at task time, exit 0), no git.",
+  "Tool state in each of .hypothesis, .pytest_cache, __pycache__, .mypy_cache, .ruff_cache, .tox, .nox, node_modules and .cache under tests/, rewritten and added to after the task: never pinned and no FAIL, with no git, with nothing tracked, and when committed by mistake.",
+  "Huge tests folder (20,000 data files plus 30,000 in tests/node_modules): no FAIL and correct pin set (20,001 files); cost is finding 2.",
+  "Carried and dropped wording agree when git reads the commit state.",
+  "Schema 2 anchor without mode and capabilities FAILs naming them.",
+  "Mutations, each in its own full scratch copy, all caught by test_owner_external_anchor.py: M1 _unanchored_task never warns (1 failure: 'copied workspace, verification-loop removed'), M2 fallback removed (3 failures: new repo pinned, new repo weakened test FAILs, untracked workspace pinned), M3 TOOL_STATE_DIRS emptied (2 failures: no-git .hypothesis, .mypy_cache and .ruff_cache pinned; rewrite FAILs), M4 schema 3 mode and capabilities not required (3 failures).",
+  "Suites in the scratch copy: test_owner_external_anchor 128/128, test_org_evidence_command 112/112, test_org_pack_derived 70/70, test_fix_lite_task_no_suite 8/8, test_org_machine_agnostic 19/22 (the known Runtime/session/context-pack.json rows, both naming the user's home folder, plus the 'scan covers every shipped file' row, which fails in a copy that is not a git checkout).",
+  "Out of scope, noted only: in a copied workspace the gate's task-sha256 check read the ORIGINAL folder's .agentic/task.md and its FAIL reason printed that absolute machine path (C:\\Users\\...\\work\\r1\\.agentic\\task.md). Not part of this change.",
+  "The real ~/.earned-green/anchors listing hash is unchanged; no repo file was written except this report."
+ ]
+}

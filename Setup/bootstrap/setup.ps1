@@ -200,8 +200,11 @@ if ($wslReady) {
     if (Test-Path -LiteralPath $isolationReport) {
         try { $proof = Get-Content -Raw -Encoding UTF8 -LiteralPath $isolationReport | ConvertFrom-Json } catch { $proof = $null }
     }
-    if ($proof -and $proof.passed) {
-        Add 'wsl-isolation' 'PASS' "$($proof.type) (optional provider isolation)"
+    if ($proof -and $proof.skipped) {
+        # A skipped proof checked nothing: it is never shown as PASS.
+        Add 'wsl-isolation' 'INFO' "optional WSL isolation proof skipped (nothing was checked): $($proof.reason)"
+    } elseif ($proof -and $proof.passed) {
+        Add 'wsl-isolation' 'PASS' "$($proof.type): $($proof.cases) sandbox properties proven (optional provider isolation)"
     } elseif ($proof) {
         $detail = if ($proof.reason) { [string]$proof.reason } elseif ($proof.evidence) { @(([string]$proof.evidence -split "`r?`n") | Where-Object { $_.Trim() })[-1] } else { "exit $isolationExit" }
         Add 'wsl-isolation' 'WARN' "optional WSL isolation proof FAILED in $distroName ($($proof.type)): $detail. Core setup is not affected; details in Evals/local/isolation-proof.json"
@@ -260,7 +263,7 @@ if (-not $SkipSelfTest) {
     }
 }
 if ($wslReady) {
-    $provider = [ordered]@{ schema_version = 1; generated_at = [datetimeoffset]::Now.ToString('o'); providers = @([ordered]@{ id = 'codex-wsl'; adapter = 'Evals/adapters/providers/invoke-codex-wsl.ps1'; distro = $distroName; version = $version; authenticated = ($loginExit -eq 0); isolation = 'wsl-user-mount-namespace'; model = 'set per experiment from current provider catalog'; effort = 'set per experiment' }) }
+    $provider = [ordered]@{ schema_version = 1; generated_at = [datetimeoffset]::Now.ToString('o'); providers = @([ordered]@{ id = 'codex-wsl'; adapter = 'Evals/adapters/providers/invoke-codex-wsl.ps1'; distro = $distroName; version = $version; authenticated = ($loginExit -eq 0); isolation = 'wsl-bubblewrap'; model = 'set per experiment from current provider catalog'; effort = 'set per experiment' }) }
     $provider | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 (Join-Path $root 'Evals/local/provider-settings.json')
 }
 $failedRows = @($checks | Where-Object status -eq 'FAIL' | ForEach-Object { [string]$_.id })

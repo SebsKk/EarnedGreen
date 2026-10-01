@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ART = HERE.parent
-REPO_WSL = "/mnt/c/Users/kaczm/Desktop/GithubRepos/EarnedGreen"
+REPO_WSL = "<earned-green>"
 
 TAIL = ("There is no codebase, repository or other material available to you: plan from this description "
         "alone. Write the plan you would follow for this task. {review} Do not ask questions; state your "
@@ -45,7 +45,7 @@ def main(name: str, runs: int, only: str | None = None) -> None:
     (HERE / "mcp-control.json").write_text(json.dumps({"mcpServers": {}}, indent=1), encoding="utf-8", newline="\n")
     (HERE / "mcp-treatment.json").write_text(json.dumps({"mcpServers": {"earned-green": {
         "command": "python3", "args": ["-B", f"{REPO_WSL}/awbp/awbp.py", "mcp"],
-        "env": {"AWBP_MCP_ROOTS": "/mnt/c/Users/kaczm/Desktop/GithubRepos"}}}}, indent=1),
+        "env": {"AWBP_MCP_ROOTS": "~/Desktop/GithubRepos"}}}}, indent=1),
         encoding="utf-8", newline="\n")
     arms = {a: sum(1 for r in rows if r[0] == a) for a in REVIEW}
     print(f"{name}: {len(tasks)} tasks, {len(rows)} runs {arms}; first 4 in order: {[l.split(chr(9))[0][:6] + '...' for l in lines[:4]]}")

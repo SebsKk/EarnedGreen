@@ -20,7 +20,7 @@
 - The reason is checked mechanically only in the ledgers those two tools read (the repository objective, and a harness task's evidence rows); in any other report it is a rule, not an enforced check.
 
 ## Evidence
-stable-rule: Core runtime rule 10 and the verification-evidence and objective-integrity modules of the stable Core (release 0.7.0, which made rule 10 spell the last verdict NOT_APPLICABLE as verification-evidence.md does; objective-integrity.md keeps not_applicable because it describes the ledger value). tools/objective-check.ps1 rejects an objective requirement with status not_applicable and empty notes, and awbp/pre_submit_gate.py (_requirement_row) rejects an evidence row with status not_applicable and an empty reason.
+stable-rule: Core runtime rule 10 and the verification-evidence and objective-integrity modules of the stable Core (release 0.7.0, which made rule 10 spell the last verdict NOT_APPLICABLE as verification-evidence.md does; objective-integrity.md keeps not_applicable because it describes the ledger value). tools/objective-check.ps1 rejects an objective requirement with status not_applicable and empty notes, awbp/pre_submit_gate.py (_requirement_row) rejects an evidence row with status not_applicable and an empty reason (in a standard or critical task it reads a row only for a requirement no check covers), and awbp evidence requirement --not-applicable refuses a blank reason (exit 2).
 
 ## Sources
 - Core rule 10.
@@ -31,6 +31,10 @@ stable-rule: Core runtime rule 10 and the verification-evidence and objective-in
   - `Core/knowledge-modules/objective-integrity.md` > Objective Integrity Gate: "`not_applicable` requires a reason."
 - In a ledger file NOT_APPLICABLE is the status not_applicable, and it needs a reason that two tools enforce.
   - `Core/knowledge-modules/verification-evidence.md` > Verification and Evidence: "In a ledger file the same verdict is the status value `not_applicable`, and it requires a reason: `tools/objective-check.ps1` rejects an objective requirement with that status and empty `notes`, and the pre-submit gate (`awbp/pre_submit_gate.py`) rejects a requirement's evidence row with that status and an empty `reason`."
+- awbp evidence requirement --not-applicable refuses an empty reason.
+  - `awbp/awbp.py` > _record_requirement: "say(f"Say why {rid} does not apply: an empty reason does not count.", RED)"
+- The gate's no-proof failure is for a requirement that no check in the frozen suite covers and no evidence row records.
+  - `awbp/pre_submit_gate.py` > UNPROVEN: ""{rid} has no proof: no check in the frozen suite covers it and .agentic/evidence.json records nothing ""
 
 ## Related
 `rule-verify-final-state`, `rule-requirement-ledger`

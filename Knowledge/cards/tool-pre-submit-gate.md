@@ -3,7 +3,7 @@
 
 `tool-pre-submit-gate` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** Before claiming a harness task done, run the pre-submit gate its task pack provides (an advisory, read-only task has none): it re-runs every recorded verification command and the frozen suite and refuses completion on a mismatch or unproven requirement, since an agent's green report is not evidence.
+**Summary:** Before claiming a harness task done, run the pre-submit gate its task pack provides (an advisory task has none): it re-runs any frozen suite, every recorded verification run and the command of each evidence row it accepts as proof, and refuses completion on a mismatch or unproven requirement.
 
 **Applies when:** a task run through the awbp harness, other than an advisory (read-only) one, is about to be declared complete
 
@@ -11,20 +11,21 @@
 
 ## Do
 - Run, from the repository root, the pre-submit gate awbp.py task wrote into the .agentic folder: run-pre-submit.ps1 with powershell -ExecutionPolicy Bypass -File on Windows, run-pre-submit.sh with bash on macOS, Linux and WSL; enforcement.json there records the same command. An advisory (read-only) task has no gate: its pack holds no run-pre-submit script and no enforcement.json, and python -B <earned-green>/awbp/awbp.py task --finish and python -B <earned-green>/awbp/awbp.py status report the gate as not applicable.
-- Read pre-submit-result.json: completion_allowed false with its failures list blocks completion; a failure named by a requirement id is a requirement nothing proves (requirement_proof lists by_check, by_evidence_row, unproven and weak). Warnings name an empty change (change-empty: the run does not finish the task), a change with no substantive hunk, a missing, stale or NOT EARNED necessity probe, and a weak proof (requirement-proof-weak: a requirement proven only by checks the agent appended, or by a verified row with nothing the gate re-runs); coverage_manifest names requirements no admitted check covers; a requirement the gate accepted on an evidence row stays there (earned green counts only checks admitted into the frozen suite), and coverage_manifest.proven_by_gate, with a line under that requirement in its rendered text, says how the gate accepted it. A mistake in the hand-written evidence.json (not valid JSON, or a key in the wrong shape, such as a string where the evidence list goes) is one failure, evidence-json, naming each problem and the right shape; nothing else is judged in that run, so fix the file and run the gate again.
+- Read pre-submit-result.json: completion_allowed false with its failures list blocks completion; a failure named by a requirement id is a requirement the gate did not accept as proven: one with no covering check and no evidence row prints the commands that record a proof; one with a row names what failed, such as a recorded command that no longer passes when the gate re-runs it (re-execution failed), a missing evidence kind or a missing evidence file (requirement_proof lists by_check, by_evidence_row, unproven and weak). Warnings name an empty change (change-empty: the run does not finish the task), a change with no substantive hunk, a missing, stale or NOT EARNED necessity probe, and a weak proof (requirement-proof-weak: a requirement proven only by checks the agent appended, or by a verified row with nothing the gate re-runs); coverage_manifest names requirements no admitted check covers, and proven_by_gate says how the gate accepted one on an evidence row, which stays listed there. A mistake in evidence.json (not valid JSON, or a key in the wrong shape) is one failure, evidence-json, naming each problem and the right shape; nothing else is judged in that run, so fix the file and run the gate again.
 - Never use --no-reexecute to obtain a pass; it is labelled diagnostics only.
-- Under harness-generated evidence prove each ledger requirement: a check in the frozen suite that names it with requirement_ref (python -B <earned-green>/awbp/awbp.py author, then python -B <earned-green>/awbp/awbp.py admit <reply-file>; self-authored checks are optional and measured zero correctness lift), or an entry in the requirements list of evidence.json in .agentic, verified with a command the gate re-runs (only evidence of kind test or migration is re-run) or not_applicable with a reason.
+- Under harness-generated evidence (standard and critical tasks) prove each ledger requirement: a check in the suite that names it with requirement_ref (python -B <earned-green>/awbp/awbp.py author, then python -B <earned-green>/awbp/awbp.py admit <reply-file>; self-authored checks are optional and measured zero correctness lift), or an evidence row recorded while the task is live with python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command "<a command that fails without the change>" (run now, recorded only on exit 0, re-run by the gate) or --not-applicable "<why>". A verified row whose ledger row names another evidence kind also needs it: documentation, observability or security with --kind <kind> --path <file>, migration with --kind migration --command, or the gate fails it with missing evidence kinds. Each material ambiguity needs a resolution (evidence ambiguity), and a suite with no executable check (no test command was found) needs at least one verification run (evidence run). Never edit evidence.json by hand.
+- Under agent-recorded evidence (a lite task that is not advisory) the gate reads evidence.json (no suite, no snapshot) and holds the protected files to baseline.json; all of it recorded with the evidence command while the task is live: each requirement verified or not applicable, each material ambiguity resolved, at least one verification run, which the gate re-runs, and last the completion claim, python -B <earned-green>/awbp/awbp.py evidence done --summary "<one line>". done refuses where the gate would fail on what the agent records, re-running nothing, so a gate FAIL can still follow it. A lite PASS never finishes the task: run python -B <earned-green>/awbp/awbp.py task --finish after it.
 
 ## Check
 - [mechanical] The latest pre-submit result shows verdict PASS and was produced after the final edit.
 
 ## Limits
-- Re-executes recorded shell commands and the frozen suite, so it runs repository code, and before the suite runs it deletes every __pycache__ folder and .pyc file under the repository (by design, so stale bytecode cannot mask a red check). The coverage manifest only reports; what blocks is Core's rule that every applicable requirement has proof. Use the copy in .agentic: run from awbp/ directly it has no enforcement.json beside it, so it fails when the workspace has an external anchor and, when it has none, skips the suite-freeze digest check with only the missing-anchor WARNING to say so.
-- A spec.json in .agentic (the default output of spec_synthesis compile) makes the gate require a validated spec frozen at .agentic/spec-freeze.json. A pair registered in .agentic/calibration.json blocks completion when the instrument cannot separate it, and a frozen check with a pattern and an example that cannot fire fails the gate.
-- Checks added by awbp.py admit or verification_loop.py ingest-findings pass: each re-freeze step is recorded in the suite and appended to the external anchor (~/.earned-green/anchors/<key>/anchor.json, or under AWBP_ANCHOR_DIR), and the gate requires the two to agree, so a hand-edit, or deleting admitted checks together with the in-suite re-freeze record, fails. With no external anchor the gate falls back to enforcement.json in .agentic alone and prints a WARNING (warning id check-suite-anchor); the anchor is an ordinary file in the home folder, so a process that can write there can still change it.
+- Re-executes recorded shell commands and the frozen suite, so it runs repository code, and before the suite runs it deletes every __pycache__ folder and .pyc file under the repository (by design, so stale bytecode cannot mask a red check). The coverage manifest only reports; what blocks is Core's rule that every applicable requirement has proof. Use the copy in .agentic: the one in awbp/ has no check-suite.json or enforcement.json beside it.
+- A spec.json in .agentic (the default output of spec_synthesis compile) makes the gate require a validated spec frozen at .agentic/spec-freeze.json. A pair registered in .agentic/calibration.json blocks completion when the instrument cannot separate it, and a frozen check with a pattern and an example that cannot fire fails the gate. A critical task also needs a named person's scope approval and an independent verifier's PASS with its profile; once they exist, evidence approval and evidence verification record them and never grant or decide them.
+- The external anchor (~/.earned-green/anchors/<key>/anchor.json, or under AWBP_ANCHOR_DIR) of a standard or critical task holds the suite's freeze and re-freeze chain (admit and ingest-findings additions pass; a hand-edit, or deleting admitted checks with their record, fails), the protected files (rule-protect-existing-test-files says which) and their list in baseline.json, and evidence.json's mode and capabilities: the gate fails on a changed protected file, naming it, and on a changed capability or mode. A test file changed without a commit since a standard or critical task's record pinned it is carried as a WARNING, never a failure (a lite task writes no record; it prints a carried change at start and its gate does not). A lite gate gives no anchor warning and compares the protected files with baseline.json only. A standard or critical workspace in a new folder, or a gate under another home folder, has no anchor either: the gate warns (check-suite-anchor and protected-files-anchor, or external-anchor when evidence.json no longer lists verification-loop) and compares with the workspace's records; that warning relies on files in the workspace, so removing them silences it. It cannot stop an agent that rewrites the gate's code in .agentic, the anchor (its schema label included) or git history.
 
 ## Evidence
-mechanism: Setup/adaptive-modes.md; the coverage manifest joined the gate in release 0.6.0 (informational: it does not block), coverage bookkeeping defects (duplicate requirement id, id-less check) fail it since release 0.6.3, and a registered calibration pair blocks since release 0.6.4. CAPABILITIES.md lists the medi-ny silent_defect_rate 0.00 vs 0.25 in the gate's row but, like the manifest, files the number under regression protection, not as a measurement of today's gate; BENCHMARKS.md reports it as a harness arm against a bare baseline, in the release 0.4.0 campaign that predates today's gate. One campaign, not differentiated on vextrum-era-v3-gen4 (0.0 both arms). Since 2026-09-27 the task pack copies calibration_gate and instrument_hygiene beside the gate, and admitted checks pass the freeze check. Since 2026-09-28 (owner decision) the gate also holds the suite's freeze and re-freeze chain to an anchor awbp task writes outside the repository. Since 2026-09-28 (owner decision, Core objective-integrity) a ledger requirement with no proof fails the gate under harness-generated evidence, an empty change is a warning that does not finish the task, and the necessity probe's verdict is reported as a warning. Also since 2026-09-28 the gate names a weak proof (only agent-appended checks, or a verified row with nothing re-run) in requirement_proof.weak and a requirement-proof-weak warning, without changing the verdict. Also since 2026-09-28 an advisory (read-only) task has no gate: run on a throwaway git repository on 2026-09-28, its pack held no run-pre-submit script and no enforcement.json, and task --finish and status printed the gate as not applicable.
+mechanism: Setup/adaptive-modes.md. The coverage manifest joined the gate in release 0.6.0 (informational), coverage bookkeeping defects fail it since release 0.6.3, and a registered calibration pair blocks since release 0.6.4. Owner decisions: 2026-09-28 the external anchor, requirement proof under harness-generated evidence, warnings for an empty change, the probe and weak proofs; 2026-09-29 (E1) the evidence command; 2026-09-30 (T1) the stated limit, and carried changes a warning in every mode; the anchor pins the protected files and their list since 2026-09-29 and the mode and capabilities since 2026-09-30 (code-review fixes). Sandbox (2026-09-29, 2026-09-30, no git): in a standard task an edited test file, a rewritten pinned sha256 and a removed capability each failed, a carried change was a WARNING, and a rewritten data file in tests/ gave only a protected-files-unprotected warning; a lite task had no anchor and no anchor warning, and an edited test file failed against baseline.json; under another anchor folder a standard task warned check-suite-anchor and protected-files-anchor.
 
 ## Tool
 - cli: from <repo>: powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 | bash .agentic/run-pre-submit.sh
@@ -39,19 +40,13 @@ mechanism: Setup/adaptive-modes.md; the coverage manifest joined the gate in rel
   - `Runtime/stable/manifest.json` > release_0_6_3_delta: "(5) BOOKKEEPING DEFECTS NOW FAIL THE GATE (pre_submit_gate)"
 - Coverage manifest in the gate, informational.
   - `Runtime/stable/manifest.json` > notes: "coverage manifest in the pre-submit gate (typed verdict: EARNED GREEN per named dimension with provenance + NAMED unverified; informational in 0.6.0)"
-- The envelope number, one campaign.
-  - `CAPABILITIES.md` > A. Measured positive: "the envelope number rests on ONE campaign (medi-ny) and was not differentiated on vextrum-era-v3-gen4 (0.0 both arms)"
-- CAPABILITIES.md, like the manifest, files the number under regression protection.
-  - `CAPABILITIES.md` > A. Measured positive: "The manifest files it under regression protection: it is evidence for that regime (a frozen suite re-executed against the agent's claim of done)"
 - An admitted check passes the freeze check; a hand-edit still fails.
   - `awbp/pre_submit_gate.py` > _verification_loop: "so an addition passes and a hand-edit still fails."
-- BENCHMARKS.md: on the parser rework the arm that reached 0.00 is labelled the harness.
-  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "| harness | **0.00** |"
 - The suite run purges bytecode in the workspace first.
   - `awbp/harness_checks.py` > _purge_bytecode: "Bytecode is a derived artifact; purging it is always safe."
 - The gate holds the suite's freeze and re-freeze chain to an anchor written outside the workspace.
   - `awbp/pre_submit_gate.py` > _verification_loop: "is also held to the anchor `awbp task` wrote OUTSIDE the"
-- With no external anchor the gate warns that the in-workspace record cannot catch admitted checks deleted with their re-freeze record.
+- With no external anchor the gate warns that the in-workspace record cannot catch admitted checks deleted with their record.
   - `awbp/pre_submit_gate.py` > _verification_loop: "suite was verified against .agentic/enforcement.json alone, which cannot catch"
 - The anchor lives under the home folder, or under AWBP_ANCHOR_DIR.
   - `awbp/harness_checks.py` > anchor_root: "<home>/.earned-green/anchors, or AWBP_ANCHOR_DIR when set (tests must set it)."
@@ -67,10 +62,80 @@ mechanism: Setup/adaptive-modes.md; the coverage manifest joined the gate in rel
   - `awbp/awbp.py` > ADVISORY_NO_GATE: "ADVISORY_NO_GATE = "not applicable: an advisory (read-only) task has no pre-submit gate""
 - An advisory pack has no enforcement.json and no pre-submit gate.
   - `awbp/awbp.py` > advisory_pack: "suite, baseline snapshot, enforcement.json or pre-submit gate, so nothing may send"
-- A requirement accepted on an evidence row keeps its unverified row, and the manifest says how the gate accepted it.
+- A requirement accepted on an evidence row stays unverified in the manifest, which says how the gate accepted it.
   - `awbp/pre_submit_gate.py` > _annotate_coverage: "Say, in the coverage manifest, how the gate accepted each requirement it proved"
 - An unreadable evidence.json is one evidence-json failure and nothing else is judged.
   - `awbp/pre_submit_gate.py` > _unreadable_evidence: "The result for an evidence.json the gate cannot read: FAIL, one failure naming"
+- The failure for an unproven requirement says never to edit evidence.json by hand.
+  - `awbp/pre_submit_gate.py` > UNPROVEN: "Never edit .agentic/evidence.json by hand."
+- evidence requirement --command runs the command now and records it only when it exits 0; the gate re-runs it.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "It runs now and is recorded only when it exits 0; the gate re-runs it:"
+- For an evidence row the gate requires each kind the ledger row names in evidence_required, behavior excepted.
+  - `awbp/pre_submit_gate.py` > _requirement_row: "required = set(req.get("evidence_required", [])) - {"behavior"}"
+- A kind missing from the row fails it as missing evidence kinds.
+  - `awbp/pre_submit_gate.py` > _requirement_row: "failures.append({"id": req["id"], "reason": "missing evidence kinds: " + ", ".join(missing) + "; record each: ""
+- The gate fails a material ambiguity that has no resolution and authority.
+  - `awbp/pre_submit_gate.py` > _ambiguities: "Every material ambiguity carries a resolution and the authority for it."
+- A lite PASS never finishes the task.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "A lite PASS never finishes it, because nothing measured the change:"
+- The failure for a requirement with no proof prints the command that records it.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "gate fails while any of them has no proof, and the failure prints the command that records it."
+- A critical task needs a recorded human scope approval.
+  - `awbp/pre_submit_gate.py` > _scope_approval: "critical mode requires recorded human scope approval"
+- A critical task needs an independent verifier's PASS with its profile.
+  - `awbp/pre_submit_gate.py` > _independent_verifier: "critical mode requires an independent PASS with verifier profile"
+- A recorded command that fails when the gate re-runs it fails under its requirement id as re-execution failed.
+  - `awbp/pre_submit_gate.py` > _verify_command_entry: "failures.append({"id": scope_id, "reason": f"re-execution failed (observed exit {actual_exit}): {command}"})"
+- A recorded evidence file that is missing fails the requirement's row.
+  - `awbp/pre_submit_gate.py` > _requirement_row: "failures.append({"id": req["id"], "reason": f"evidence path missing: {item['path']}"})"
+- Under harness-generated evidence a suite with nothing executable needs at least one recorded verification run.
+  - `awbp/pre_submit_gate.py` > _lean_runs_missing: "lean evidence requires an executable check in the suite or at least"
+- These commands record the approval and the verdict, never grant or decide them.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "(these commands record them, never grant or decide them; never record one you do not have):"
+- evidence done does not check the rest of the gate, such as the consumer sweep and protected files; run the gate.
+  - `awbp/awbp.py` > _record_done: "done does not check the rest of the gate (the consumer sweep, protected files and the like); run the gate."
+- recorded_evidence_findings applies the gate's own rules without re-running any command.
+  - `awbp/pre_submit_gate.py` > recorded_evidence_findings: "independent verifier's result), from the gate's own rules and without re-running any"
+- The gate compares with the external anchor the protected files,
+  - `START-HERE.md` > 3. Implement: "What the gate can and cannot catch. It compares these with the external anchor: the protected"
+- their list in baseline.json and the check suite's freeze digest and refreeze record,
+  - `START-HERE.md` > 3. Implement: "files, the list of them in `baseline.json`, the check suite's freeze digest and refreeze record,"
+- the freeze digest in enforcement.json, and the mode and capabilities in evidence.json.
+  - `START-HERE.md` > 3. Implement: "the freeze digest in `enforcement.json`, and the mode and capabilities in `evidence.json`. The gate"
+- It fails when a protected file changes or one of those records differs from the anchor.
+  - `START-HERE.md` > 3. Implement: "fails when a protected file changes, when one of those records differs from the anchor, or when a"
+- It cannot stop an agent that
+  - `START-HERE.md` > 3. Implement: "check the suite froze is removed or changed; adding checks is allowed. It cannot stop an agent that"
+- rewrites the gate's own code in .agentic or the external anchor (its schema label included),
+  - `START-HERE.md` > 3. Implement: "rewrites the gate's own code in `.agentic`, the external anchor (its schema label included), or"
+- or git history. A lite task has no anchor.
+  - `START-HERE.md` > 3. Implement: "git history (for example committing a weakened test, or a reset). A lite task has no anchor. A"
+- A changed capability list fails as evidence-capabilities.
+  - `awbp/pre_submit_gate.py` > _anchored_profile: "".agentic/evidence.json's capabilities differ from the ones the external anchor pinned at task time: ""
+- evidence done refuses on exactly these findings.
+  - `awbp/pre_submit_gate.py` > recorded_evidence_findings: "command. `awbp evidence done` refuses on exactly these (owner request E1). `gate_dir` is the"
+- A changed mode fails too.
+  - `awbp/pre_submit_gate.py` > _anchored_profile: "f".agentic/evidence.json's mode is {evidence.get('mode')!r}, but the external anchor pinned ""
+- A workspace in a new folder, or a gate under another home folder, has no anchor either.
+  - `START-HERE.md` > 3. Implement: "workspace in a new folder, or a gate run under another home folder, has no anchor either: the gate"
+- external-anchor warns only for a pack with a frozen check suite and no readable anchor record.
+  - `awbp/pre_submit_gate.py` > _unanchored_task: "One WARNING when this pack is a harness task (it has a frozen check suite) but no"
+- With no anchor the gate names the protected files it checked only against baseline.json.
+  - `awbp/pre_submit_gate.py` > _unanchored_protected: "notice = (f"WARNING: no external anchor, so baseline.json's protected files ({named}) were checked only ""
+- The gate reads carried changes only from the anchor record.
+  - `awbp/pre_submit_gate.py` > _protected_anchor: "carried = (record or {}).get("changed_since_previous_pin")"
+- A task with no suite prints the carried warning and writes no record.
+  - `awbp/prepare_context.py` > _start_anchor: "# A task with no suite writes no record: it prints the warning, and the next task with a"
+- The gate checks the protected files against baseline.json, with no mode test.
+  - `awbp/pre_submit_gate.py` > validate: "failures += [row for row in _protected_files(baseline, workspace)"
+- The no-anchor warning itself relies on files inside
+  - `START-HERE.md` > 3. Implement: "then warns that none of this was compared with it, and that warning itself relies on files inside"
+- the workspace, so an agent that removes them there silences it.
+  - `START-HERE.md` > 3. Implement: "the workspace, so an agent that removes them there silences it. A test file changed without a"
+- A test file changed without a commit since the last standard or critical task pinned it is carried into the next task
+  - `START-HERE.md` > 3. Implement: "commit since the last standard or critical task pinned it is carried into the next task as a"
+- as a warning for a reviewer, never a failure.
+  - `START-HERE.md` > 3. Implement: "warning for a reviewer, never a failure. A lite task writes no anchor record, so a change made"
 
 ## Related
-`tool-coverage-manifest`, `tool-calibration-gate`, `rule-verify-final-state`, `deadend-agent-transcribed-evidence`, `rule-prove-every-ledger-requirement`, `rule-protect-existing-test-files`
+`tool-coverage-manifest`, `tool-calibration-gate`, `rule-verify-final-state`, `deadend-agent-transcribed-evidence`, `rule-prove-every-ledger-requirement`, `rule-protect-existing-test-files`, `tool-awbp-task`, `finding-silent-defect-rate-medi-ny`, `tool-awbp-evidence`, `tool-awbp-evidence-done`

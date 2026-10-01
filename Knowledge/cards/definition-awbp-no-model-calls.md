@@ -14,7 +14,7 @@
 - Treat the repository's own test suite, which awbp runs, as able to make whatever calls it makes; awbp does not sandbox it.
 
 ## Limits
-- The no-network property covers awbp's own steps; init, task, check and probe run the repository's test suite, which may call the network or write files.
+- The no-network property covers awbp's own steps. init, task, check and probe run the repository's test suite; admit runs each proposed check on the pre-change snapshot of the repository; adversary <reply-file> runs the attack's witness and the frozen suite in a scratch copy of the repository; evidence requirement --command and evidence run run the command they are given in the repository; and the pre-submit gate re-runs the frozen suite and the recorded commands. Those may call the network or write files, and while an e2e check runs awbp itself polls the check's ready_url over HTTP until the app answers.
 
 ## Evidence
 mechanism: START-HERE.md and Setup/earned-green.md. START-HERE.md says no step makes a network or model call and that the only model call is the subagent the agent chooses to spawn in step 5, where the optional author brief and the optional adversary brief are named; awbp.py support emits briefs for a declared reviewer or council strategy and refuses an undeclared one. None of them makes a provider call. A design property of the tool, not a measurement.
@@ -24,6 +24,28 @@ mechanism: START-HERE.md and Setup/earned-green.md. START-HERE.md says no step m
   - `START-HERE.md` > If something breaks: "network call or a model call — the only model call is the subagent *you* choose to spawn in"
 - No provider integration is required.
   - `Setup/earned-green.md` > Using it: "**No provider integration is required.** `awbp` never calls a model. It emits briefs and judges"
+- The evidence command runs the command it is given in the workspace.
+  - `awbp/awbp.py` > _run_now: "code, stdout, stderr = harness_checks.run(command, context.workspace)"
+- evidence requirement --command runs its command through _run_now.
+  - `awbp/awbp.py` > _requirement_items: "if not _run_now(context, command, f"proves {rid}", evidence_requirement_command(context, rid)):"
+- evidence run runs its command through _run_now.
+  - `awbp/awbp.py` > _record_run: "if not _run_now(context, command, "is a verification run", retry):"
+- admit runs each proposed check.
+  - `awbp/check_admission.py` > _run_on: "report = harness_checks.run_suite(suite, workspace)"
+- admit runs the proposed checks on the pre-change baseline.
+  - `awbp/check_admission.py` > admit: "passed, output = _run_on(check, baseline_dir)"
+- adversary with a reply file runs the frozen suite on the attack.
+  - `awbp/check_adversary.py` > _review: "report = harness_checks.run_suite(suite, attack_ws, baseline_dir=baseline_dir)"
+- adversary runs the attack's witness with the workspace importable.
+  - `awbp/check_adversary.py` > _run_witness: "code, out, err = harness_checks.run(command, workspace, extra_env={"PYTHONPATH": str(workspace)})"
+- The pre-submit gate re-runs the frozen suite.
+  - `awbp/pre_submit_gate.py` > _verification_loop: "report = harness_checks.run_suite(check_suite, workspace, evidence=evidence)"
+- The pre-submit gate re-runs recorded test and migration commands.
+  - `awbp/pre_submit_gate.py` > _requirement_row: "# (c) test/migration evidence must name a command the gate re-executes."
+- The pre-submit gate re-executes recorded verification runs.
+  - `awbp/pre_submit_gate.py` > _verification_runs: "Verification runs must be present, claim success, and re-execute"
+- An e2e check's readiness wait requests its ready_url over HTTP.
+  - `awbp/harness_checks.py` > _wait_until_ready: "with urllib.request.urlopen(url, timeout=2) as response:"
 
 ## Related
 `procedure-locate-awbp`, `lesson-running-a-suite-is-not-a-read`

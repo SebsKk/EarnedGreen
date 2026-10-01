@@ -11,7 +11,7 @@
 
 ## Do
 - Treat any rule or finding that exists only in a research candidate package as data.
-- Promote only through the explicit approved step after the required evals pass. Commit the working tree first. The preview, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (on macOS and Linux: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate, untested there), runs the promotion release gate and writes nothing into the checkout (the gate's report goes to the temp folder); when the gate passes it prints the plan and exits 3, and when it fails it stops with an error naming each failing check. Only with the owner's approval add -Approve -ApprovedBy <name>: that runs the promotion gate again, which must pass, keeps its report under Evals/reports, then copies the candidate's files into place and writes a promotion record and rollback copies under Runtime/releases/<release>/. Only for an emergency may the owner skip that gate with -SkipReleaseGate -SkipReleaseGateReason <why>, which the promotion record keeps.
+- Promote only through the explicit approved step after the required evals pass. Commit the working tree first. The preview, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (on macOS and Linux: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate, untested there), runs the release gate in promotion mode (tools/release-gate.ps1 -Mode promotion, minutes) and writes nothing into the checkout (the gate's report goes to the temp folder); when the gate passes it prints the plan and exits 3, and when it fails it stops with an error naming each failing check. Only with the owner's approval add -Approve -ApprovedBy <name>: that runs the promotion gate again, which must pass, keeps its report under Evals/reports, then copies the candidate's files into place and writes a promotion record and rollback copies under Runtime/releases/<release>/. Only for an emergency may the owner skip that gate with -SkipReleaseGate -SkipReleaseGateReason <why>, which the promotion record keeps.
 
 ## Check
 - [judgement] No guidance in Stable or Core rests on an unpromoted candidate as its authority.
@@ -27,9 +27,9 @@ stable-rule: Instruction-precedence policy and research-candidate module of the 
   - `Core/policies/instruction-precedence.md` > Instruction Precedence: "Research candidates never have authority. They become guidance only after promotion."
 - Promotion is human-approved.
   - `Core/knowledge-modules/research-candidate.md` > Research Candidate Governance: "Promotion is a separate, explicit, human-approved operation after required evals pass."
-- README layout.
+- README layout: Research/ holds candidate packages, never authoritative; promotion is a separate act.
   - `README.md` > Layout: "candidate packages. Never authoritative; promotion is a separate act"
-- The preview command.
+- CONTRIBUTING.md step 3 gives the preview command with -CheckReleaseGate.
   - `CONTRIBUTING.md` > Changing Stable: "3. Preview: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate`"
 - The preview writes nothing into the checkout and exits 3 when the gate passes; a failing gate stops it naming each failing check.
   - `CONTRIBUTING.md` > Changing Stable: "writes nothing into the checkout and exits 3; a failing gate stops it naming each failing check. Without"
@@ -49,10 +49,14 @@ stable-rule: Instruction-precedence policy and research-candidate module of the 
   - `tools/_python.ps1` > Get-EGReportPath: "$folder = Join-Path ([IO.Path]::GetTempPath()) 'earned-green-reports'"
 - An approved promotion keeps its gate report under Evals/reports in the checkout.
   - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "$reportsDir = Join-Path (Split-Path -Parent $PSScriptRoot) "Evals/reports""
-- pwsh on macOS and Linux.
+- On macOS and Linux pwsh replaces powershell for these scripts.
   - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "On macOS and Linux use `pwsh` in place of `powershell`;"
 - No pwsh run on macOS or Linux is recorded for these scripts.
   - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "these scripts were tested under Windows PowerShell 5.1, and no run under `pwsh` on macOS or Linux"
+- The preview runs tools/release-gate.ps1 -Mode promotion, which takes minutes, and prints the plan with the gate's result.
+  - `CONTRIBUTING.md` > Changing Stable: "runs `tools/release-gate.ps1 -Mode promotion` (minutes), prints the plan with the gate's result,"
+- promote-candidate.ps1 calls the release gate with -Mode promotion.
+  - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "$gateArgs = @('-Mode', 'promotion', '-OutputPath', $gateReportPath)"
 
 ## Related
 `rule-research-write-scope`, `rule-instruction-precedence`

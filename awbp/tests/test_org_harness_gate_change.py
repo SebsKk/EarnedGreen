@@ -185,7 +185,8 @@ def main() -> int:
         check("G6: a requirement nothing proves fails the gate, by its id",
               result.get("verdict") == "FAIL" and rid in ids(result.get("failures")), ids(result.get("failures")))
         check("G6: the failure names the ways to prove it",
-              "requirement_ref" in text and "not_applicable" in text and "verified" in text, text)
+              "requirement_ref" in text and "--not-applicable" in text and "verified" in text
+              and "evidence requirement" in text, text)
         check("G6: requirement_proof lists it as unproven",
               rid in ((result.get("requirement_proof") or {}).get("unproven") or []), result.get("requirement_proof"))
         evidence = load(ws / ".agentic" / "evidence.json")

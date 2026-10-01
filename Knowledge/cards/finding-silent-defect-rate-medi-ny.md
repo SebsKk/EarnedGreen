@@ -56,4 +56,4 @@ measured-positive: silent_defect_rate is the share of required behaviours broken
   - `README.md` > The number: "The standard loop is the lean verification loop release 0.4.0 promoted: a context pack, a"
 
 ## Related
-`finding-regression-guards-envelope`, `lesson-fixture-leak-inflates-score`, `lesson-empty-result-is-not-a-pass`
+`finding-regression-guards-envelope`, `lesson-fixture-leak-inflates-score`, `lesson-empty-result-is-not-a-pass`, `tool-pre-submit-gate`

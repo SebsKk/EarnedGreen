@@ -5,10 +5,10 @@ edits and you do not trust the fixer's log: you check each card against its sour
 you run what it states. Read `Knowledge/AUTHORING.md` first. Authority, highest first:
 `Runtime/stable/manifest.json`, then `Core/`, then the code for what the code does, then the documents.
 
-- Checkout: C:/Users/kaczm/Desktop/GithubRepos/EarnedGreen
-- Work list: C:/Users/kaczm/Desktop/GithubRepos/EarnedGreen/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070/worklist.json
-- The fixer's log: C:/Users/kaczm/Desktop/GithubRepos/EarnedGreen/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070/S4-procedure-lesson-tool-fixer-log.json
-- Your result (write it): C:/Users/kaczm/Desktop/GithubRepos/EarnedGreen/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070/S4-procedure-lesson-tool-reaudit.json
+- Checkout: <earned-green>
+- Work list: <earned-green>/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070/worklist.json
+- The fixer's log: <earned-green>/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070/S4-procedure-lesson-tool-fixer-log.json
+- Your result (write it): <earned-green>/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070/S4-procedure-lesson-tool-reaudit.json
 
 Card ids in backticks below are this slice's cards.
 
@@ -111,7 +111,7 @@ least 6 of the cards it reviewed without change.
 
 ## For each card
 
-1. Mechanical: `C:/Users/kaczm/AppData/Local/Programs/Python/Python311/python.exe -B "C:\Users\kaczm\Desktop\GithubRepos\EarnedGreen\awbp\awbp.py" knowledge check` prints no FAIL or WARN line naming it.
+1. Mechanical: `~/AppData/Local/Programs/Python/Python311/python.exe -B "<earned-green>\awbp\awbp.py" knowledge check` prints no FAIL or WARN line naming it.
 2. Read each claim's located section: the quote alone must back the claim's text.
 3. Read the code behind every behaviour the card states, not only the documents.
 4. Run every command the card states exactly as written, sandboxed (HOME, USERPROFILE, LOCALAPPDATA,
@@ -155,7 +155,7 @@ least 6 of the cards it reviewed without change.
 
 ## Your result
 
-Write C:/Users/kaczm/Desktop/GithubRepos/EarnedGreen/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070/S4-procedure-lesson-tool-reaudit.json as JSON:
+Write <earned-green>/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070/S4-procedure-lesson-tool-reaudit.json as JSON:
 {"slice": "S4-procedure-lesson-tool", "method": "<what you ran and read>", "cards": [{"id": "<id>", "ok": true,
 "problems": ["..."], "advisory": ["..."], "fix": "<exact replacement text>"}],
 "summary": {"n": 0, "ok": ["<id>"], "not_ok": ["<id>"], "not_audited": ["<id>: <reason>"]}}

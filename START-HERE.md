@@ -28,16 +28,19 @@ python -B <earned-green>/awbp/awbp.py <command>
 
 You do not have to build this line yourself. Every `Next:` line awbp prints is this command with
 the real paths filled in, and so is `cli` in the answer of `eg_status` when the Earned Green MCP
-server is connected. Copy those.
+server is connected. Copy those. If the human installed the command (`Setup/install.md`: an
+editable install from this clone), those lines print the short form `awbp <command>` instead;
+both run the same tool.
 
 On Windows the printed paths use backslashes. They work in PowerShell and cmd. In Git Bash, write
 them with forward slashes or put each path in single quotes.
 Windows PowerShell has no `&&`; chain with `;` or run one command per line.
 
-Nothing is installed, no PATH changes, and no step makes a network or model call. In your
+No step installs anything, changes PATH, or makes a network or model call. In your
 repository awbp writes only `.agentic/`, and `checks/` if you use the optional `awbp admit`.
-Outside it, `awbp task` keeps a second copy of the frozen checks' digest under
-`~/.earned-green/anchors/` (or under `AWBP_ANCHOR_DIR` when that is set).
+Outside it, `awbp task` keeps a second copy of the frozen checks' digest and of the protected
+files under `~/.earned-green/anchors/` (or under `AWBP_ANCHOR_DIR` when that is set). Step 3
+says what that copy lets the gate catch and what it cannot.
 
 ---
 
@@ -126,8 +129,39 @@ the live task is theirs.
 Now write the code. The checks are already frozen, so you cannot tune them to fit what you built.
 That is the design, not an inconvenience.
 
-The files that were in the repository's `tests/` folder when the task started are protected: the
-gate fails if one of them changes. Put a new test in a new file (step 5).
+The task file and the test files that were in the repository's test folder when the task started
+(the one `awbp init` detected, and `tests/`) are protected: the gate fails if one of them changes.
+
+In a git repository the protected test files are every file git tracks there. A test that rewrites
+a tracked file there (a snapshot, a golden file, a report) therefore fails the gate: have git
+ignore such generated files and remove them from the index (`git rm --cached <file>`).
+
+When git tracks nothing there (a new repository with nothing added, or a folder git does not
+track), and when there is no git, only test code is protected: source files in the test folder
+(such as `.py`, `.js`, `.ts`, `.rs`, `.go`, `.java`, `.rb`) and test helpers such as `conftest.py`
+or `spec_helper.rb`, when git does not ignore them. Data files there (fixtures, golden files,
+reports, outputs) are not protected in that case, so a test run that writes one never fails the
+gate. Tool state such as `.pytest_cache` or `.hypothesis` is never protected. When git ignores
+every test file there, none is protected.
+
+`awbp task` and the gate say how many files are not protected and why. Commit an untracked test
+file to protect it from the next task on; for an ignored one, stop ignoring it first. Put a new
+test in a new file (step 5).
+
+What the gate can and cannot catch. It compares these with the external anchor: the protected
+files, the list of them in `baseline.json`, the check suite's freeze digest and refreeze record,
+the freeze digest in `enforcement.json`, and the mode and capabilities in `evidence.json`. The gate
+fails when a protected file changes, when one of those records differs from the anchor, or when a
+check the suite froze is removed or changed; adding checks is allowed. It cannot stop an agent that
+rewrites the gate's own code in `.agentic`, the external anchor (its schema label included), or
+git history (for example committing a weakened test, or a reset). A lite task has no anchor. A
+workspace in a new folder, or a gate run under another home folder, has no anchor either: the gate
+then warns that none of this was compared with it, and that warning itself relies on files inside
+the workspace, so an agent that removes them there silences it. A test file changed without a
+commit since the last standard or critical task pinned it is carried into the next task as a
+warning for a reviewer, never a failure. A lite task writes no anchor record, so a change made
+before any standard or critical task ran is not carried. It is not carried for a file inside a git
+submodule either, and a workspace moved to a new folder starts with no carry.
 
 Expect the symbol sweep. When you change a function, class or other named symbol, `check` lists
 every file that uses it, tests included, and stays RED until each one is either changed too or
@@ -145,16 +179,19 @@ python -B <earned-green>/awbp/awbp.py check
 - **GREEN**, exit 0: go to step 5.
 - **RED**, exit 1: `.agentic/loop-feedback.json` lists each failing check and what to do. When
   the symbol sweep names a file that uses what you changed, read that file. If it needs the
-  change too, change it. If it still works, record that in `.agentic/evidence.json` under
-  `"consumer_inspections"` as `{"path": "<file>", "note": "<what you checked in it>"}`. An empty
-  note does not count.
+  change too, change it. If it still works, record that (never edit `.agentic/evidence.json` by
+  hand; an empty note does not count):
+
+  ```
+  python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note "<what you checked in it>"
+  ```
 - **STOPPED**, exit 5:
   you are out of iterations or making no progress. Stop and tell the human what
   is blocking you.
 - Exit 4: the frozen checks were modified. Put them back.
 
 **Never edit a frozen check to make it pass.** The suite is digest-pinned and the gate re-runs it
-itself, so it fails closed. You may add checks: steps 5 and 6 say how.
+itself, so an edited frozen check fails the gate. You may add checks: steps 5 and 6 say how.
 
 ---
 
@@ -228,8 +265,8 @@ The gate exits 0 on PASS and 1 on FAIL, and writes `.agentic/pre-submit-result.j
 `failures` list names and run it again.
 
 **Prove every requirement.** `.agentic/objective-ledger.json` lists the task's requirements. The
-gate fails while any of them has no proof, and the failure prints the exact JSON to add. There are
-three proofs:
+gate fails while any of them has no proof, and the failure prints the command that records it.
+There are three proofs:
 
 1. A check that exercises the requirement and names it with `"requirement_ref": "<id>"`. Freeze it
    with `awbp author` then `awbp admit`, or append it to `"checks"` in `.agentic/check-suite.json`:
@@ -242,23 +279,43 @@ three proofs:
 
    Never give an appended check `"authored_by": "harness"`: that changes the frozen digest, and
    both `awbp check` (exit 4) and the gate fail for integrity.
-2. A row in `"requirements"` in `.agentic/evidence.json`, verified by a command the gate re-runs.
-   Pick a command that fails without your change:
+2. A requirement recorded as verified by a command. Pick a command that fails without your
+   change. It runs now and is recorded only when it exits 0; the gate re-runs it:
 
-   ```json
-   {"requirement_id": "<id>", "status": "verified",
-    "evidence": [{"kind": "test", "command": "python3 -m unittest tests.test_total", "exit_code": 0}]}
+   ```
+   python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command "python3 -m unittest tests.test_total"
    ```
 
-   On Windows, and wherever `python3` is missing, the gate runs a leading `python3` with its own
-   Python.
-3. A row marked not applicable, with a reason:
-   `{"requirement_id": "<id>", "status": "not_applicable", "reason": "<why>"}`.
+   On Windows, and wherever `python3` is missing, the command and the gate run a leading
+   `python3` with their own Python. `--kind migration` records it as migration evidence.
+3. A requirement recorded as not applicable, with the reason:
+   `python -B <earned-green>/awbp/awbp.py evidence requirement <id> --not-applicable "<why>"`.
 
-A **lite** task keeps all its evidence in `.agentic/evidence.json`: each requirement row verified
-(as in proof 2) or not applicable with a reason, at least one `"verification_runs"` entry such as
-`{"command": "python3 -m unittest discover -s tests", "exit_code": 0}`, and
-`"completion_claim": {"status": "ready", "summary": "<one line>"}`. The gate re-runs every command.
+Never edit `.agentic/evidence.json` by hand: `evidence` keeps its other keys, replaces the row for
+the same id and refuses an id the ledger does not hold. `evidence list` shows what is recorded.
+
+A requirement whose ledger row names another evidence kind in `evidence_required` (such as
+`documentation`) also needs that kind, recorded with the file that shows it:
+`python -B <earned-green>/awbp/awbp.py evidence requirement <id> --kind documentation --path docs/notes.md`.
+A new record replaces the row's items of the same kind and keeps the others.
+
+A **lite** task keeps all its evidence in `.agentic/evidence.json`, all of it recorded with the
+command:
+
+- each requirement verified (proof 2, plus any other kind it names) or not applicable (proof 3);
+- each material ambiguity in the ledger:
+  `python -B <earned-green>/awbp/awbp.py evidence ambiguity <id> --resolution "<what was decided>" --authority "<who decided it>"`;
+- at least one verification run, which runs now and which the gate re-runs:
+  `python -B <earned-green>/awbp/awbp.py evidence run --command "python3 -m unittest discover -s tests"`;
+- last, the completion claim, refused while anything above is missing:
+  `python -B <earned-green>/awbp/awbp.py evidence done --summary "<one line>"`.
+
+A **critical** task also needs two things the agent cannot give itself: a person's approval of the
+scope, and a PASS from a separate, independent verifier. Get them first; then record who and what
+(these commands record them, never grant or decide them; never record one you do not have):
+
+- `python -B <earned-green>/awbp/awbp.py evidence approval --by "<who approved>" --scope "<what they approved>"`
+- `python -B <earned-green>/awbp/awbp.py evidence verification --by "<the verifier>" --verdict PASS --report <its report file>`
 
 A PASS finishes the task only when the gate measured the change and found it not empty, and no
 awbp command ran after it. A lite PASS never finishes it, because nothing measured the change:

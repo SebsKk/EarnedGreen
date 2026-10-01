@@ -43,7 +43,8 @@ $report = [ordered]@{
     results=$results
 }
 if (-not $OutputPath) { $OutputPath = Get-EGReportPath 'routing' }   # the temp folder; pass -OutputPath to keep it as evidence
-$report | ConvertTo-Json -Depth 10 | Set-Content -Encoding UTF8 -LiteralPath $OutputPath
-$report | ConvertTo-Json -Depth 10
+$reportJson = ConvertTo-EGPortableText -Text ($report | ConvertTo-Json -Depth 10) -Root $root   # portable (<earned-green>, <temp>, ~): a report kept as evidence names no machine
+$reportJson | Set-Content -Encoding UTF8 -LiteralPath $OutputPath
+$reportJson
 if ($failed -gt 0) { exit 1 }
 exit 0

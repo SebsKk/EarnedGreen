@@ -168,8 +168,10 @@ def test_run(tmp: Path, env: dict) -> None:
     data = json.loads(report.read_text(encoding="utf-8")) if report.is_file() else {}
     rows = {row["name"]: row["status"] for row in data.get("rows", [])}
     check("run: --only and --json are forwarded (one row, PASS)", rows == {"test_where.py": "PASS"}, rows)
-    check("run: the JSON names the copy as the checkout",
-          Path(data.get("root", "")).parts[-2:] == run_all.PORTABLE_PARTS, data.get("root"))
+    # Records name no machine (test_org_machine_agnostic.py): the checkout is <earned-green>, wherever it is;
+    # "the suite ran from the copy" below proves where it ran.
+    check("run: the JSON names the checkout portably (<earned-green>), not the copy's path",
+          data.get("root") == "<earned-green>", data.get("root"))
     where = json.loads((reports / "where.json").read_text(encoding="utf-8")) if (reports / "where.json").is_file() else {}
     check("run: the suite ran from the copy", "pört ł" in where.get("file", "") and "Earned Green ż" in where.get("file", ""),
           where)

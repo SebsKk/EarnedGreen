@@ -13,7 +13,7 @@
 - Take 10 to 30 inputs from the repository's own documented examples and sample data; invented inputs outside the documented domain produce predicates that reject correct implementations.
 - For each input record what the code decided: output content, emitted records, calls your test double saw, rows written. Leave out coordinates, layout, timestamps and anything the test double itself invents.
 - Print exactly one JSON object {"input-id": ["piece", ...]} to stdout and exit 0; a non-zero exit, non-JSON output or an empty object stops oracle_cli, and an input that errors can print a non-list value. For a CLI tool the capture is often about five lines: run it on fixed inputs and json.dumps the collected stdout lines.
-- Name the interpreter as {python} in --capture, written "{python}" with double quotes, which reach oracle_cli as the text {python} in Windows PowerShell, cmd.exe and bash. Unquoted, Windows PowerShell reads it as a script block: it passes -encodedCommand arguments in its place, so the capture cannot start, and it refuses the whole line when the line also holds a -c. Put --output before --capture (it takes the rest of the line), and give the capture's absolute path unless it is committed at every ref: oracle_cli runs it with the checked-out tree (a temporary worktree for derive) as the working directory.
+- Name the interpreter in --capture as "{python}", with the double quotes, which reach oracle_cli as the placeholder text in Windows PowerShell, cmd.exe and bash. Unquoted, Windows PowerShell reads it as a script block: it passes -encodedCommand arguments in its place, so the capture cannot start, and it refuses the whole line when the line also holds a -c. Put --output before --capture (it takes the rest of the line), and give the capture's absolute path unless it is committed at every ref: oracle_cli runs it with the checked-out tree (a temporary worktree for derive) as the working directory.
 - Run it twice on the unchanged tree; differing output is nondeterminism to fix or to expect as a finding.
 
 ## Check
@@ -27,7 +27,7 @@
 mechanism: Setup/oracle-guide.md, promoted with oracle_cli in release 0.6.0; the guide says its capture guidance was measured the hard way, twice (the evidence files are not in Stable). Release 0.6.2 records the same failure one layer down: on vextrum-dataflow-era-v1 a recording stub pinned the reference's column aliases and schema, and every arm scored flat.
 
 ## Sources
-- What a capture is.
+- A capture is any program that runs your code over your inputs and prints one result object.
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "A capture is any program that runs YOUR code over YOUR inputs and prints one"
 - Capture decisions, not layout.
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "* Capture what the code **decided** (content, records, calls) — never layout,"
@@ -41,12 +41,14 @@ mechanism: Setup/oracle-guide.md, promoted with oracle_cli in release 0.6.0; the
   - `awbp/oracle_cli.py` > Worktree: "A throwaway checkout of one ref of the USER'S repo. History is read-only;"
 - Write {python} in double quotes.
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "a portable interpreter reference, written `"{python}"` with double quotes:"
-- A bare {python} in PowerShell is replaced by -encodedCommand, so the capture cannot start.
+- Unquoted in PowerShell, oracle_cli tries to start a program named -encodedCommand and the capture cannot start.
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "a program named `-encodedCommand` and the capture cannot start. When the line"
 - With a -c on the line, PowerShell refuses to run it.
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "`-c "..."` capture), it refuses to run the line (ParameterBindingException)."
-- The double-quoted form reaches oracle_cli as the text {python} in Windows PowerShell, cmd.exe and bash.
+- The double-quoted "{python}" reaches oracle_cli as the text {python}.
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "double-quoted `"{python}"` reaches oracle_cli as the text `{python}`."
+- This was reproduced in Windows PowerShell 5.1, and the quoted form holds there and in cmd.exe and bash.
+  - `Setup/oracle-guide.md` > The one thing you write: a capture: "Reproduced in Windows PowerShell 5.1; there, and in cmd.exe and bash, the"
 - Give the capture's absolute path unless it is committed at every ref.
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "capture's absolute path unless the capture file is committed at every ref."
 

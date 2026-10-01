@@ -12,7 +12,7 @@
 ## Do
 - python -B <earned-green>/awbp/spec_synthesis.py compile --task "<text>" --workspace <repo> [--output-dir DIR] writes spec.json and spec.md (default: the repo's .agentic folder).
 - Fill it from the code: every surface, each convention citing a real file, each decision pinned by evidence or escalated to the owner (an escalation blocks completion).
-- python -B <earned-green>/awbp/spec_synthesis.py validate --spec spec.json --workspace <repo> --task "<text>" (or --task-file F; over MCP eg_validate_spec); add --freeze <record> to freeze on first PASS (writes the record; later runs enforce it). In a task pack written by awbp.py task, a spec.json in .agentic makes the pre-submit gate fail until the spec validates and is frozen with the record spec-freeze.json in .agentic.
+- python -B <earned-green>/awbp/spec_synthesis.py validate --spec <spec-path> --workspace <repo> --task "<text>" (or --task-file F; over MCP eg_validate_spec), where <spec-path> is the spec.json compile wrote, by default in the .agentic folder of <repo>: --spec is read relative to the current folder, so a bare spec.json fails with FileNotFoundError unless that folder is the current one. Add --freeze <freeze-path>, spec-freeze.json in that same .agentic folder, to freeze on first PASS (writes the record; later runs enforce it). In a task pack written by awbp.py task, a spec.json in .agentic makes the pre-submit gate fail until the spec validates and is frozen with the record spec-freeze.json in .agentic.
 
 ## Check
 - [mechanical] validate passes on the filled spec before implementation starts.
@@ -37,6 +37,10 @@ mechanism: CAPABILITIES.md: measured on one from-scratch build (the idea-tracker
   - `awbp/spec_synthesis.py` > freeze_violations: "Anti-scope-shrink: every frozen row must survive; additions are allowed."
 - With spec.json in .agentic and no freeze record, the gate fails.
   - `awbp/pre_submit_gate.py` > _spec_first_checks: "no spec-freeze record: the frozen ledger was never recorded (run spec_synthesis validate --freeze)"
+- compile writes into the workspace's .agentic folder unless --output-dir is given.
+  - `awbp/spec_synthesis.py` > main: "output_dir = args.output_dir or (args.workspace / ".agentic")"
+- validate reads --spec as given, relative to the current folder.
+  - `awbp/spec_synthesis.py` > main: "spec = json.loads(args.spec.read_text(encoding="utf-8-sig"))"
 
 ## Related
 `tool-oracle-plan`, `lesson-ask-where-state-lives`

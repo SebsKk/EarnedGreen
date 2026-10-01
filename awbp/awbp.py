@@ -20,8 +20,26 @@
                             pre-change code: a new-behaviour check only if it FAILS
                             there via an assertion, a regression guard only if it passes
   awbp adversary [response] brief, then evaluate, an attack on the frozen checks
+  awbp evidence inspected <path> --note "<what you checked>"
+                            record a consumer file the symbol sweep named as read and
+                            still working (never hand-edit .agentic/evidence.json)
+  awbp evidence requirement <id> --command "<command>" | --not-applicable "<why>"
+                            prove a ledger requirement: the command must pass now,
+                            and the pre-submit gate re-runs it
+  awbp evidence requirement <id> --kind documentation --path <file>
+                            evidence of a kind a command cannot give
+  awbp evidence ambiguity <id> --resolution "<...>" --authority "<who>"
+  awbp evidence run --command "<command>"
+                            a verification run (lite tasks), re-run by the gate
+  awbp evidence done --summary "<one line>"
+                            completion claim ready, once the gate's rows are there
+  awbp evidence approval --by "<who>" --scope "<what>"
+                            critical tasks: RECORD a human's scope approval you have
+  awbp evidence verification --by "<verifier>" --verdict PASS --report <file>
+                            critical tasks: RECORD an independent verifier's result
+  awbp evidence list        what evidence.json records
   awbp status               what this repo currently has
-  awbp support              emit briefs for the declared reviewer/council roles
+  awbp support             emit briefs for the declared reviewer/council roles
   awbp facts [--close KEY]  what this repo's store knows (paid-for facts, prefs, gaps)
   awbp knowledge <args>     check, build or query the agent knowledge layer (Knowledge/)
   awbp mcp [--tools]        serve the read-only tools over MCP stdio (--tools lists them)
@@ -32,7 +50,7 @@ Run it as  python -B <earned-green>/awbp/awbp.py <subcommand>  (python3 where
 that is the name), with --workspace <repo> when the repository is not the
 current directory. Every next step awbp prints is written out in that runnable
 form, quoted so that it runs as printed in cmd.exe, PowerShell, Git Bash and sh
-(eg_paths.command_forms). task, check, probe, status and demo take --json: one
+(eg_paths.command_forms). task, check, probe, status, demo and evidence take --json: one
 JSON object on stdout {verdict, exit, next_command, files, detail} and nothing
 else there. next_command is the one to run next; when that step takes more than
 one command, detail.next_commands lists them in order, next_command first.
@@ -1991,8 +2009,11 @@ def _say_skew(context: Context) -> dict:
 
 # The one remedy for a symbol-sweep failure, said where the failure is shown
 # (the appendix used to be the only place that named consumer_inspections).
-SWEEP_REMEDY = ("a consumer file flagged by the symbol sweep must be updated, or recorded in .agentic/evidence.json "
-                "consumer_inspections with a note, after you have actually read it")
+def sweep_remedy(context: "Context | None", path: str = "<file>") -> str:
+    """The remedy for a symbol-sweep row whose reason lacks the pack's CONSUMER_REMEDY: the
+    runnable `evidence inspected` command (never a hand edit of evidence.json, owner request E1)."""
+    return ("a consumer file flagged by the symbol sweep must be updated, or, after you have actually read it, "
+            f"recorded as inspected with a note:  {evidence_inspected_command(context, path)}")
 
 
 def cmd_check(context: Context, args: argparse.Namespace) -> int:
@@ -2023,7 +2044,9 @@ def cmd_check(context: Context, args: argparse.Namespace) -> int:
             first = first.get("reason") or first if isinstance(first, dict) else first
             say(f"  {row.get('check_id')} [{row.get('kind')}]: {str(first)[:600]}", YELLOW)
             if row.get("kind") == "symbol-sweep" and "consumer_inspections" not in json.dumps(row):
-                say(f"    remedy: {SWEEP_REMEDY}", DIM)
+                named = next((str(item.get("path")) for item in row.get("failures") or []
+                              if isinstance(item, dict) and item.get("path")), "<file>")
+                say(f"    remedy: {sweep_remedy(context, named)}", DIM)
         conclude("red", check_cmd, files, failing=[row.get("check_id") for row in failures])
     elif loop == 2:
         say("STOPPED - iteration budget or no progress. Escalate to a human; do not weaken checks.", RED)
@@ -2424,6 +2447,481 @@ def cmd_facts(context: Context, args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+# ── awbp evidence: evidence is recorded by a command, never by hand ─────────────
+# Owner request E1 (2026-09-29). The sweep's remedy, the gate's advice for an unproven
+# requirement, the pack appendix and START-HERE all told the agent to hand-write
+# .agentic/evidence.json, and the hand-written file is where the mistakes were: a bare
+# path for an inspection, a trailing comma, a second row for the same requirement, a
+# "verified" row whose command had never been run. This command checks what it records
+# (the path exists in the workspace, the note is not empty, the requirement id is in the
+# ledger, the command exits 0 now), keeps every other key, replaces the row for the same
+# path or id, writes atomically, and only for a LIVE task (the rule declare and
+# --state-lives-in use: recording for a finished task would make it live again).
+EVIDENCE_FILE = "evidence.json"
+_NOTE = '"<what you checked in it>"'
+_PROOF = '"<a command that fails without your change>"'
+
+
+def evidence_inspected_command(context: "Context | None", path: str = "<file>") -> str:
+    """The runnable `awbp evidence inspected <path> --note "<...>"`."""
+    return awbp_command(context, "evidence", "inspected", path, raw=f"--note {_NOTE}")
+
+
+def evidence_requirement_command(context: "Context | None", rid: str = "<id>") -> str:
+    """The runnable `awbp evidence requirement <id> --command "<...>"`."""
+    return awbp_command(context, "evidence", "requirement", rid, raw=f"--command {_PROOF}")
+
+
+def cmd_evidence(context: Context, args: argparse.Namespace) -> int:
+    """`awbp evidence inspected|requirement|ambiguity|run|done|list`: record, or list, what evidence.json holds,
+    so no agent edits it by hand."""
+    if args.evidence_action == "list":
+        return _evidence_list(context)
+    start = awbp_command(context, "task", raw=_TEXT)
+    if read_lock(context) is None and not context.task_file.exists():
+        say(f"No task here to record evidence for. Start one:  {start}", RED)
+        conclude("missing-prerequisite", start, missing="a live task")
+        return EXIT_USAGE
+    if not _answer_for_live_task(context, start):
+        say("Evidence is recorded only for a live task: recording it for this one would make it live again.", DIM)
+        return EXIT_USAGE
+    current = _read_evidence(context)
+    if current is None:
+        return EXIT_USAGE
+    handlers = {"inspected": _record_inspection, "requirement": _record_requirement, "ambiguity": _record_ambiguity,
+                "run": _record_run, "done": _record_done, "approval": _record_approval,
+                "verification": _record_verification}
+    return handlers[args.evidence_action](context, args, current)
+
+
+def _read_evidence(context: Context) -> dict | None:
+    """evidence.json as it is ({} when absent), or None after saying why it cannot be kept."""
+    import harness_checks
+
+    target = context.agentic / EVIDENCE_FILE
+    if not target.exists():
+        return {}
+    data, problems = harness_checks.load_evidence(target)
+    if problems:
+        say(f"{context.display(target)} cannot be updated without losing what it holds: " + "; ".join(problems), RED)
+        say("Fix the file (or move it aside), then run this command again.", DIM)
+        conclude("usage", None, {"evidence": target}, error="evidence.json is malformed", problems=problems)
+        return None
+    return data
+
+
+def _write_evidence(context: Context, data: dict) -> Path | None:
+    """Write evidence.json atomically (a temporary file in .agentic, then a rename), only
+    when the result passes evidence_shape_problems. None after saying why not."""
+    import harness_checks
+    import tempfile
+
+    problems = harness_checks.evidence_shape_problems(data)
+    target = context.agentic / EVIDENCE_FILE
+    if problems:
+        say("Nothing written: the result would not have the shape check and the gate read: " + "; ".join(problems), RED)
+        conclude("usage", None, error="the result has the wrong shape", problems=problems)
+        return None
+    target.parent.mkdir(parents=True, exist_ok=True)
+    handle, temporary = tempfile.mkstemp(prefix=".evidence-", suffix=".tmp", dir=target.parent)
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+        os.replace(temporary, target)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(temporary)
+        raise
+    return target
+
+
+def _upsert(rows: object, key: str, value: str, row: dict) -> tuple[list, bool]:
+    """`rows` with the row whose `key` is `value` replaced in place by `row` (the first one;
+    any later duplicate dropped), or `row` appended. Returns (rows, replaced)."""
+    kept, replaced = [], False
+    for existing in rows if isinstance(rows, list) else []:
+        if isinstance(existing, dict) and existing.get(key) == value:
+            if not replaced:
+                kept.append(row)
+            replaced = True
+            continue
+        kept.append(existing)
+    if not replaced:
+        kept.append(row)
+    return kept, replaced
+
+
+def _record_inspection(context: Context, args: argparse.Namespace, current: dict) -> int:
+    note = (args.note or "").strip()
+    given = Path(args.path)
+    full = given if given.is_absolute() else context.workspace / given
+    if not _inside_workspace(context, full):
+        say(f"{args.path} is outside the workspace {context.workspace}: only a file in it can be a consumer.", RED)
+        conclude("usage", evidence_inspected_command(context), error="the path is outside the workspace")
+        return EXIT_USAGE
+    if not full.is_file():
+        say(f"No file {args.path} in the workspace. Give the path the symbol sweep named, relative to the "
+            f"repository:  {evidence_inspected_command(context)}", RED)
+        conclude("usage", evidence_inspected_command(context), error="no such file in the workspace")
+        return EXIT_USAGE
+    rel = full.resolve().relative_to(context.workspace).as_posix()
+    if not note:
+        say(f"Say what you checked in {rel}: an empty note does not count.  "
+            f"{evidence_inspected_command(context, rel)}", RED)
+        conclude("usage", evidence_inspected_command(context, rel), error="an empty --note")
+        return EXIT_USAGE
+    current["consumer_inspections"], replaced = _upsert(current.get("consumer_inspections"), "path", rel,
+                                                        {"path": rel, "note": note})
+    target = _write_evidence(context, current)
+    if target is None:
+        return EXIT_USAGE
+    touch_task(context)
+    next_command = awbp_command(context, "check")
+    say(f"Recorded{' (replacing the earlier note)' if replaced else ''}: {rel} inspected: {note}", GREEN)
+    say(f"Next:  {next_command}")
+    conclude("recorded", next_command, {"evidence": target}, path=rel, note=note, replaced=replaced)
+    return EXIT_OK
+
+
+def _record_requirement(context: Context, args: argparse.Namespace, current: dict) -> int:
+    if not context.ledger.exists():
+        say(f"This task has no requirement ledger ({context.display(context.ledger)}). "
+            f"{_start_hint(context)}", RED)
+        conclude("missing-prerequisite", awbp_command(context, "task", raw=_TEXT), missing=context.ledger.name)
+        return EXIT_USAGE
+    rid = args.requirement_id
+    ledger = {str(row["id"]): row for row in load(context.ledger).get("requirements") or []
+              if isinstance(row, dict) and row.get("id")}
+    if rid not in ledger:
+        known = ", ".join(ledger) or "(none)"
+        say(f"{rid} is not a requirement in {context.display(context.ledger)}. Its requirements: {known}", RED)
+        conclude("usage", evidence_requirement_command(context, next(iter(ledger), "<id>")),
+                 error="an unknown requirement id", requirements=list(ledger))
+        return EXIT_USAGE
+    existing = next((row for row in current.get("requirements") or []
+                     if isinstance(row, dict) and row.get("requirement_id") == rid), None)
+    if args.not_applicable is not None:
+        reason = args.not_applicable.strip()
+        if not reason:
+            say(f"Say why {rid} does not apply: an empty reason does not count.", RED)
+            conclude("usage", awbp_command(context, "evidence", "requirement", rid,
+                                           raw='--not-applicable "<why>"'), error="an empty --not-applicable")
+            return EXIT_USAGE
+        row = {"requirement_id": rid, "status": "not_applicable", "reason": reason}
+    else:
+        items = _requirement_items(context, args, rid)
+        if items is None:
+            return EXIT_RED if _RESULT.get("verdict") == "red" else EXIT_USAGE
+        # A verified row gathers one item per kind: a new record replaces the items of its
+        # kinds and keeps the others (a requirement may need test AND documentation).
+        kinds = {item["kind"] for item in items}
+        kept = [item for item in (existing or {}).get("evidence") or []
+                if (existing or {}).get("status") == "verified" and isinstance(item, dict)
+                and item.get("kind") not in kinds]
+        row = {"requirement_id": rid, "status": "verified", "evidence": kept + items}
+    current["requirements"], replaced = _upsert(current.get("requirements"), "requirement_id", rid, row)
+    target = _write_evidence(context, current)
+    if target is None:
+        return EXIT_USAGE
+    touch_task(context)
+    other = sorted(set(ledger[rid].get("evidence_required") or []) - {"behavior"} - set(
+        item.get("kind") for item in row.get("evidence", [])))
+    if other and row["status"] == "verified":
+        say(f"The ledger also asks {rid} for evidence of kind {', '.join(other)}; the gate fails the row until "
+            f"each is recorded:", YELLOW)
+        for kind in other:
+            say(f"  {_kind_command(context, rid, kind)}", YELLOW)
+    next_command = _kind_command(context, rid, other[0]) if other and row["status"] == "verified" \
+        else gate_command(context)
+    what = "not applicable" if row["status"] == "not_applicable" else "verified by: " + "; ".join(
+        f"{item.get('kind')} {item.get('command') or item.get('path')}" for item in row["evidence"])
+    say(f"Recorded{' (updating the earlier row)' if replaced else ''}: {rid} {what}", GREEN)
+    say(f"Next:  {next_command}")
+    conclude("recorded", next_command, {"evidence": target}, requirement_id=rid, row=row, replaced=replaced,
+             **({"other_kinds_required": other} if other and row["status"] == "verified" else {}))
+    return EXIT_OK
+
+
+def _run_kinds() -> set[str]:
+    """The evidence kinds the gate re-runs as a command (pre_submit_gate._RUN_KINDS, the one source)."""
+    try:
+        from pre_submit_gate import _RUN_KINDS
+    except ImportError:
+        return {"test", "migration"}
+    return set(_RUN_KINDS)
+
+
+def _kind_command(context: Context, rid: str, kind: str) -> str:
+    """The runnable command that records evidence of `kind` for `rid`."""
+    if kind in _run_kinds():
+        return awbp_command(context, "evidence", "requirement", rid, "--kind", kind, raw=f"--command {_PROOF}")
+    return awbp_command(context, "evidence", "requirement", rid, "--kind", kind, raw='--path "<file>"')
+
+
+def _workspace_path(context: Context, given: str, usage: str) -> str | None:
+    """`given` as a workspace-relative posix path when it exists inside the workspace;
+    otherwise None after saying why (exit 2, next command `usage`)."""
+    full = Path(given) if Path(given).is_absolute() else context.workspace / given
+    if not _inside_workspace(context, full):
+        say(f"{given} is outside the workspace {context.workspace}.", RED)
+        conclude("usage", usage, error="the path is outside the workspace")
+        return None
+    if not full.exists():
+        say(f"No {given} in the workspace (give the path relative to the repository):  {usage}", RED)
+        conclude("usage", usage, error="no such path in the workspace")
+        return None
+    return full.resolve().relative_to(context.workspace).as_posix()
+
+
+def _run_now(context: Context, command: str, what: str, retry: str) -> bool:
+    """Run `command` in the workspace now (harness_checks.run: the python3 rule the gate
+    uses). True on exit 0; otherwise False after saying why (verdict red)."""
+    import harness_checks
+
+    say(f"Running, in {context.workspace}:  {command}", DIM)
+    code, stdout, stderr = harness_checks.run(command, context.workspace)
+    if code == 0:
+        return True
+    said = "did not finish" if code is None else f"exited {code}"
+    tail = (stdout + stderr).strip()[-1500:]
+    say(f"Not recorded: the command {said}. Only a command that passes now {what}.", RED)
+    if tail:
+        say(tail, DIM)
+    conclude("red", retry, error=f"the command {said}", command=command, exit_code=code)
+    return False
+
+
+def _requirement_items(context: Context, args: argparse.Namespace, rid: str) -> list[dict] | None:
+    """The evidence items `requirement --command` or `--path` records, or None after
+    saying why not (usage, or red when the command failed)."""
+    run_kinds = _run_kinds()
+    if args.path is not None:
+        kinds = list(dict.fromkeys(kind.strip() for kind in args.kind or []))
+        usage = _kind_command(context, rid, next((k for k in kinds if k not in run_kinds), "documentation"))
+        if not kinds or not all(kinds):
+            say(f"Say what the file is evidence of:  {usage}", RED)
+            conclude("usage", usage, error="--path without --kind")
+            return None
+        wrong = [kind for kind in kinds if kind in run_kinds or kind == "behavior"]
+        if wrong:
+            say(f"Kind {', '.join(wrong)} cannot be proven by a file: the gate re-runs "
+                f"{' and '.join(sorted(run_kinds))} evidence as a command (--command), and behavior is proven "
+                f"by that run.", RED)
+            conclude("usage", _kind_command(context, rid, "test"), error="a file for a kind the gate re-runs")
+            return None
+        rel = _workspace_path(context, args.path, usage)
+        if rel is None:
+            return None
+        return [{"kind": kind, "path": rel} for kind in kinds]
+    command = (args.command or "").strip()
+    if not command:
+        say(f"Give the command that proves {rid}:  {evidence_requirement_command(context, rid)}", RED)
+        conclude("usage", evidence_requirement_command(context, rid), error="an empty --command")
+        return None
+    kinds = list(dict.fromkeys(args.kind or ["test"]))
+    wrong = [kind for kind in kinds if kind not in run_kinds]
+    if wrong:
+        say(f"The gate re-runs only {' and '.join(sorted(run_kinds))} evidence as a command; record kind "
+            f"{', '.join(wrong)} with the file that shows it:  {_kind_command(context, rid, wrong[0])}", RED)
+        conclude("usage", _kind_command(context, rid, wrong[0]), error="a command for a kind the gate does not re-run")
+        return None
+    if not _run_now(context, command, f"proves {rid}", evidence_requirement_command(context, rid)):
+        return None
+    return [{"kind": kind, "command": command, "exit_code": 0} for kind in kinds]
+
+
+def _record_ambiguity(context: Context, args: argparse.Namespace, current: dict) -> int:
+    """`evidence ambiguity <id> --resolution "<...>" --authority "<...>"`: resolve a
+    material ambiguity from the ledger (ambiguity_resolutions)."""
+    usage = awbp_command(context, "evidence", "ambiguity", args.ambiguity_id,
+                         raw='--resolution "<what was decided>" --authority "<who decided it>"')
+    ledger = load(context.ledger) if context.ledger.exists() else {}
+    known = [str(row["id"]) for row in ledger.get("ambiguities") or [] if isinstance(row, dict) and row.get("id")]
+    if args.ambiguity_id not in known:
+        say(f"{args.ambiguity_id} is not an ambiguity in {context.display(context.ledger)}. Its ambiguities: "
+            f"{', '.join(known) or '(none)'}", RED)
+        conclude("usage", usage, error="an unknown ambiguity id", ambiguities=known)
+        return EXIT_USAGE
+    resolution, authority = (args.resolution or "").strip(), (args.authority or "").strip()
+    if not resolution or not authority:
+        say(f"Say what was decided and who decided it (neither may be empty):  {usage}", RED)
+        conclude("usage", usage, error="an empty --resolution or --authority")
+        return EXIT_USAGE
+    row = {"ambiguity_id": args.ambiguity_id, "resolution": resolution, "authority": authority}
+    current["ambiguity_resolutions"], replaced = _upsert(current.get("ambiguity_resolutions"), "ambiguity_id",
+                                                         args.ambiguity_id, row)
+    return _recorded(context, current, f"{args.ambiguity_id} resolved: {resolution} (authority: {authority})",
+                     replaced, ambiguity=row)
+
+
+def _record_run(context: Context, args: argparse.Namespace, current: dict) -> int:
+    """`evidence run --command "<...>"`: a verification run (verification_runs), run now
+    and recorded only on exit 0; the gate re-runs it."""
+    command = (args.command or "").strip()
+    retry = awbp_command(context, "evidence", "run", raw='--command "<the command that verifies the change>"')
+    if not command:
+        say(f"Give the command:  {retry}", RED)
+        conclude("usage", retry, error="an empty --command")
+        return EXIT_USAGE
+    if not _run_now(context, command, "is a verification run", retry):
+        return EXIT_RED
+    row = {"command": command, "exit_code": 0}
+    current["verification_runs"], replaced = _upsert(current.get("verification_runs"), "command", command, row)
+    return _recorded(context, current, f"verification run: {command}", replaced, run=row)
+
+
+def _record_done(context: Context, args: argparse.Namespace, current: dict) -> int:
+    """`evidence done --summary "<...>"`: completion_claim ready. Refused on exactly the gate's
+    findings in these parts of what the agent records (pre_submit_gate.recorded_evidence_findings):
+    a requirement row or proof, an ambiguity, a verification run, the approval, the verifier's result.
+    done does not check the rest of the gate (the consumer sweep, protected files and the like); run the gate."""
+    import pre_submit_gate
+
+    summary = (args.summary or "").strip()
+    retry = awbp_command(context, "evidence", "done", raw='--summary "<one line: what was done>"')
+    if not summary:
+        say(f"Say in one line what was done:  {retry}", RED)
+        conclude("usage", retry, error="an empty --summary")
+        return EXIT_USAGE
+    ledger = load(context.ledger) if context.ledger.exists() else {}
+    lean = "harness-evidence" in set(current.get("capabilities") or [])
+    suite = load(context.suite) if context.suite.exists() else None
+    # The gate's own rules (pre_submit_gate.recorded_evidence_findings), never a second copy:
+    # done refuses on exactly the gate's findings in those parts of what the agent records.
+    missing = [(str(problem.get("id")), str(problem.get("reason")))
+               for problem in pre_submit_gate.recorded_evidence_findings(ledger, current, context.workspace, suite,
+                                                                              context.agentic)]
+    if missing:
+        say("Not ready: the gate would fail on what is still missing. Record each, then run this again:", RED)
+        for item, why in missing:
+            say(f"  {item}: {why}")
+        conclude("usage", gate_command(context), error="evidence the gate reads is missing",
+                 missing=[{"id": item, "reason": why} for item, why in missing])
+        return EXIT_USAGE
+    claim = current.get("completion_claim") if isinstance(current.get("completion_claim"), dict) else {}
+    current["completion_claim"] = {**claim, "status": "ready", "summary": summary}
+    if lean:
+        say("This task's evidence is harness-generated: the gate does not read the completion claim.", DIM)
+    return _recorded(context, current, f"completion claim ready: {summary}", bool(claim), claim=current["completion_claim"])
+
+
+# The approval of a person and the verdict of a separate verifier are facts the agent
+# must already HAVE: these two commands record who and what, and never decide either.
+_ATTESTED = ("It records what a person or a separate verifier already gave you; it never grants or decides it. "
+             "Never record an approval or a verdict you do not actually have.")
+
+
+def evidence_approval_command(context: "Context | None") -> str:
+    return awbp_command(context, "evidence", "approval",
+                        raw='--by "<name or role of the person who approved>" --scope "<what they approved>"')
+
+
+def evidence_verification_command(context: "Context | None") -> str:
+    return awbp_command(context, "evidence", "verification",
+                        raw='--by "<the independent verifier>" --verdict PASS --report "<its report, a file in the repository>"')
+
+
+def _record_approval(context: Context, args: argparse.Namespace, current: dict) -> int:
+    """`evidence approval --by --scope`: RECORD a human's scope approval (scope_approval)."""
+    by, scope = (args.by or "").strip(), (args.scope or "").strip()
+    if not by or not scope:
+        say(f"Name the person who approved and what they approved (neither may be empty):  "
+            f"{evidence_approval_command(context)}", RED)
+        conclude("usage", evidence_approval_command(context), error="an empty --by or --scope")
+        return EXIT_USAGE
+    existing = current.get("scope_approval") if isinstance(current.get("scope_approval"), dict) else {}
+    current["scope_approval"] = {**existing, "status": "approved", "approved_by": by, "scope": scope}
+    say(f"This records a human's approval of the scope. {_ATTESTED}", DIM)
+    return _recorded(context, current, f"scope approved by {by}: {scope}", bool(existing.get("approved_by")),
+                     scope_approval=current["scope_approval"])
+
+
+def _record_verification(context: Context, args: argparse.Namespace, current: dict) -> int:
+    """`evidence verification --by --verdict --report`: RECORD an independent verifier's
+    result (independent_verification). The verdict is the verifier's, as given."""
+    by = (args.by or "").strip()
+    if not by:
+        say(f"Name the independent verifier:  {evidence_verification_command(context)}", RED)
+        conclude("usage", evidence_verification_command(context), error="an empty --by")
+        return EXIT_USAGE
+    rel = _workspace_path(context, args.report, evidence_verification_command(context))
+    if rel is None:
+        return EXIT_USAGE
+    existing = current.get("independent_verification") \
+        if isinstance(current.get("independent_verification"), dict) else {}
+    items = [item for item in existing.get("evidence") or []
+             if isinstance(item, dict) and not (item.get("kind") == "report")]
+    profile = (args.profile or "").strip() or str(existing.get("verifier_profile") or "").strip() or by
+    current["independent_verification"] = {**existing, "status": args.verdict, "verifier_profile": profile,
+                                           "verified_by": by, "evidence": items + [{"kind": "report", "path": rel}]}
+    say(f"This records an independent verifier's result, as the verifier gave it. {_ATTESTED}", DIM)
+    if args.verdict != "PASS":
+        say("The verdict is not PASS: the gate fails until the verifier passes the work.", YELLOW)
+    return _recorded(context, current, f"independent verification by {by} ({profile}): {args.verdict}, report {rel}",
+                     bool(existing.get("verified_by")), independent_verification=current["independent_verification"])
+
+
+def _recorded(context: Context, current: dict, what: str, replaced: bool, **detail) -> int:
+    """Write, refresh the task's activity, say what was recorded and that the gate is next."""
+    target = _write_evidence(context, current)
+    if target is None:
+        return EXIT_USAGE
+    touch_task(context)
+    next_command = gate_command(context)
+    say(f"Recorded{' (replacing the earlier entry)' if replaced else ''}: {what}", GREEN)
+    say(f"Next:  {next_command}")
+    conclude("recorded", next_command, {"evidence": target}, replaced=replaced, **detail)
+    return EXIT_OK
+
+
+def _evidence_list(context: Context) -> int:
+    """What evidence.json records: the inspections, the requirement rows, and the ledger
+    requirements with no row (a check naming one proves it too)."""
+    target = context.agentic / EVIDENCE_FILE
+    if not target.exists() and read_lock(context) is None and not context.task_file.exists():
+        start = awbp_command(context, "task", raw=_TEXT)
+        say(f"No task here, so no evidence. Start one:  {start}", RED)
+        conclude("missing-prerequisite", start, missing="the current task")
+        return EXIT_USAGE
+    current = _read_evidence(context)
+    if current is None:
+        return EXIT_USAGE
+    inspections = [row for row in current.get("consumer_inspections") or [] if isinstance(row, dict)]
+    rows = [row for row in current.get("requirements") or [] if isinstance(row, dict)]
+    ledger = load(context.ledger).get("requirements") or [] if context.ledger.exists() else []
+    recorded = {row.get("requirement_id") for row in rows}
+    missing = [str(row["id"]) for row in ledger if isinstance(row, dict) and row.get("id") and row["id"] not in recorded]
+    say(f"Consumer inspections ({len(inspections)}):", CYAN)
+    for row in inspections:
+        say(f"  {row.get('path')}: {row.get('note') or '(empty note: does not count)'}")
+    say(f"Requirement rows ({len(rows)}):", CYAN)
+    for row in rows:
+        commands = [str(item.get("command")) for item in row.get("evidence") or []
+                    if isinstance(item, dict) and item.get("command")]
+        detail = row.get("reason") if row.get("status") == "not_applicable" else "; ".join(commands)
+        say(f"  {row.get('requirement_id')}  {row.get('status')}  {detail or ''}".rstrip())
+    if missing:
+        say(f"No row for: {', '.join(missing)} (a check naming it proves it too)", DIM)
+    resolutions = [row for row in current.get("ambiguity_resolutions") or [] if isinstance(row, dict)]
+    runs = [row for row in current.get("verification_runs") or [] if isinstance(row, dict)]
+    claim = current.get("completion_claim") if isinstance(current.get("completion_claim"), dict) else None
+    say(f"Ambiguity resolutions ({len(resolutions)}):", CYAN)
+    for row in resolutions:
+        say(f"  {row.get('ambiguity_id')}: {row.get('resolution')} (authority: {row.get('authority')})")
+    say(f"Verification runs ({len(runs)}):", CYAN)
+    for row in runs:
+        say(f"  {row.get('command')}  exit {row.get('exit_code')}")
+    if claim is not None:
+        say(f"Completion claim: {claim.get('status')}{': ' + str(claim.get('summary')) if claim.get('summary') else ''}",
+            CYAN)
+    next_command = evidence_requirement_command(context, missing[0]) if missing else awbp_command(context, "check")
+    say(f"Next:  {next_command}")
+    conclude("listed", next_command, {"evidence": target} if target.exists() else None,
+             consumer_inspections=inspections, requirements=rows, no_row=missing,
+             ambiguity_resolutions=resolutions, verification_runs=runs, completion_claim=claim)
+    return EXIT_OK
+
+
 def cmd_knowledge(context: Context, args: argparse.Namespace) -> int:
     """The agent knowledge layer (Knowledge/): its own subcommands, run by knowledge.main."""
     import knowledge
@@ -2594,6 +3092,84 @@ def build_parser() -> argparse.ArgumentParser:
 
     support = command("support", help="emit briefs for the declared reviewer/council roles")
     support.set_defaults(handler=cmd_support)
+
+    try:
+        from pre_submit_gate import _RUN_KINDS as run_kinds
+    except ImportError:
+        run_kinds = {"test", "migration"}
+    evidence = command(
+        "evidence", help="record a consumer inspection or a requirement's proof (never hand-edit evidence.json)",
+        description=("Record evidence in .agentic/evidence.json for the LIVE task here, instead of editing the "
+                     "file by hand. Each write keeps every other key, replaces the row for the same path or "
+                     "requirement id, and is atomic."))
+    evidence_sub = evidence.add_subparsers(dest="evidence_action", required=True,
+                                           metavar="{inspected,requirement,ambiguity,run,done,approval,verification,list}")
+    inspected = evidence_sub.add_parser(
+        "inspected", formatter_class=raw, epilog=EXIT_TABLE,
+        help="a file the symbol sweep named still works as it is: record what you checked in it")
+    inspected.add_argument("path", help="the file, relative to the repository (it must exist there)")
+    inspected.add_argument("--note", required=True, help="what you checked in it; an empty note does not count")
+    json_flag(inspected)
+    requirement = evidence_sub.add_parser(
+        "requirement", formatter_class=raw, epilog=EXIT_TABLE,
+        help="record a ledger requirement verified (by a command, or by a file for a kind such as "
+             "documentation) or not applicable")
+    requirement.add_argument("requirement_id", help="an id from .agentic/objective-ledger.json")
+    proof = requirement.add_mutually_exclusive_group(required=True)
+    proof.add_argument("--command", help="a command that fails without your change; it must exit 0 now, and the "
+                                         "pre-submit gate re-runs it (a leading python3 runs under awbp's Python "
+                                         "where python3 is missing)")
+    proof.add_argument("--path", help="a file in the repository that is the evidence (with --kind, e.g. "
+                                      "documentation); it must exist")
+    proof.add_argument("--not-applicable", metavar="REASON", help="record it not applicable, with the reason")
+    requirement.add_argument("--kind", action="append",
+                             help=f"the evidence kind (repeat for more): with --command {' or '.join(sorted(run_kinds))} "
+                                  f"(default test); with --path any kind the ledger's evidence_required names "
+                                  f"(documentation, observability, security). A new record replaces the row's "
+                                  f"items of the same kind and keeps the others")
+    json_flag(requirement)
+    ambiguity = evidence_sub.add_parser(
+        "ambiguity", formatter_class=raw, epilog=EXIT_TABLE,
+        help="resolve a material ambiguity from the ledger (who decided it, and what)")
+    ambiguity.add_argument("ambiguity_id", help="an ambiguity id from .agentic/objective-ledger.json")
+    ambiguity.add_argument("--resolution", required=True, help="what was decided")
+    ambiguity.add_argument("--authority", required=True, help="who decided it (the user, the task text, ...)")
+    json_flag(ambiguity)
+    run_parser = evidence_sub.add_parser(
+        "run", formatter_class=raw, epilog=EXIT_TABLE,
+        help="record a verification run: the command runs now, is recorded only on exit 0, and the gate re-runs it")
+    run_parser.add_argument("--command", required=True, help="the command that verifies the change")
+    json_flag(run_parser)
+    done = evidence_sub.add_parser(
+        "done", formatter_class=raw, epilog=EXIT_TABLE,
+        help="mark the completion claim ready; refused while a requirement row, a verification run, an "
+             "ambiguity resolution, or (critical tasks) the approval or the verifier's result the gate reads is missing")
+    done.add_argument("--summary", required=True, help="one line: what was done")
+    json_flag(done)
+    approval = evidence_sub.add_parser(
+        "approval", formatter_class=raw, epilog=EXIT_TABLE,
+        help="critical tasks: RECORD a human's approval of the scope, which you must actually have (never grant it)",
+        description=("Record the approval a HUMAN gave for the task's scope (scope_approval: status approved, "
+                     "approved_by, scope). It records who approved what; it never grants or decides the approval. "
+                     "Never record an approval you do not actually have."))
+    approval.add_argument("--by", required=True, help="the name or role of the person who approved")
+    approval.add_argument("--scope", required=True, help="what they approved")
+    json_flag(approval)
+    verification = evidence_sub.add_parser(
+        "verification", formatter_class=raw, epilog=EXIT_TABLE,
+        help="critical tasks: RECORD an independent verifier's result, which you must actually have (never decide it)",
+        description=("Record the result a separate, INDEPENDENT verifier gave (independent_verification: status = "
+                     "its verdict, verifier_profile, verified_by, its report). It records the verifier's verdict as "
+                     "given; it never decides it. Never record a verdict you do not actually have."))
+    verification.add_argument("--by", required=True, help="the independent verifier (who or what reviewed the work)")
+    verification.add_argument("--verdict", required=True, choices=["PASS", "FAIL"], help="the verifier's verdict, as given")
+    verification.add_argument("--report", required=True, help="the verifier's report, a file in the repository")
+    verification.add_argument("--profile", help="the verifier profile (default: the one the task pack names)")
+    json_flag(verification)
+    listing = evidence_sub.add_parser("list", formatter_class=raw, epilog=EXIT_TABLE,
+                                      help="what evidence.json records, and the requirements with no row")
+    json_flag(listing)
+    evidence.set_defaults(handler=cmd_evidence)
 
     facts = command("facts", help="what this repo's store knows (paid-for facts, prefs, gaps)")
     facts.add_argument("--close", metavar="KEY", help="close a gap that has been built")

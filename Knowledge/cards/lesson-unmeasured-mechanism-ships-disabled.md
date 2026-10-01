@@ -32,8 +32,10 @@ operational-lesson: Release 0.6.3: council_enabled stays false because an unmeas
   - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "| support council | candidate only; never shipped enabled."
 - BENCHMARKS.md status table: the cost router's model choices are advice, automatic switching off by default.
   - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "its model choices are advice, automatic switching off by default"
-- awbp task shows the strategy proposal and never applies it; an undeclared task is recorded as undeclared.
+- The environment proposes a strategy and never applies it (owner decision #42).
   - `awbp/awbp.py` > _record_task_strategy: "THE ENVIRONMENT PROPOSES; IT NEVER APPLIES (owner decision #42). The"
+- An undeclared task is recorded as undeclared.
+  - `awbp/awbp.py` > _record_task_strategy: "shown with that caveat, and an undeclared task is recorded as "undeclared":"
 - The cost router is wired but unmeasured.
   - `Runtime/stable/manifest.json` > release_0_6_4_delta: "the cost router is WIRED but UNMEASURED (n=1)"
 - Every pack now carries model selectors.
@@ -42,7 +44,7 @@ operational-lesson: Release 0.6.3: council_enabled stays false because an unmeas
   - `CAPABILITIES.md` > B. Measured at zero: "| **mode ladder** (`adaptive_router` tiers) | yes | **ZERO** for correctness | **every task, automatically** | no |"
 - The strategy proposal picked the arm that won nothing.
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "falsified outright: the proposal picked the reviewer arm, which won nothing and"
-- The tiered loop and council are candidate-only: the Stable gate does not call them.
+- The Stable pre_submit_gate does not call the tiered loop or council, and awbp has no review command.
   - `Setup/evidence-and-external-corroboration.md` > What we still do not claim: "The Stable `pre_submit_gate` does not call them and `awbp` has no `review`"
 
 ## Related

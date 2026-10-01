@@ -1,0 +1,55 @@
+{
+ "reviewed": "Protected-files round 6 fixes (README entry 'PROTECTED-FILES ROUND 6', 2026-09-30, uncommitted) against review card-pass/round6c-pre-071/code-review-anchor-6.json and owner ruling owner-decisions/T1-protected-files-threat-model.json. Confirmation check before the freeze, looking only for high or medium.",
+ "verdict": "FREEZE OK: every review 6 item is closed or closed as documented; no high or medium found.",
+ "method": "Scratch copy of the checkout (git ls-files plus untracked, minus node_modules and workstreams, so no sealed set) in the session scratchpad; awbp/ and START-HERE.md byte-identical to the real checkout after the run. HOME, USERPROFILE, APPDATA, LOCALAPPDATA, TEMP, TMP, AWBP_ANCHOR_DIR and GIT_CONFIG_GLOBAL redirected into the scratchpad, GIT_CONFIG_NOSYSTEM=1. Throwaway workspaces driven with python -B awbp/awbp.py init, task --force-mode standard (or lite) --state-lives-in none, evidence, check, and the generated .agentic/run-pre-submit.ps1 (Windows PowerShell). The real ~/.earned-green/anchors listing hash was identical before and after. No repo file written except this report.",
+ "review6_items": [
+  {
+   "id": "medium: is_test_material misses Rust, mocha, Jest __tests__, *IT.java, RSpec and Elixir helpers, Python helpers",
+   "status": "closed",
+   "evidence": "is_test_material is True for tests/integration.rs, tests/common/mod.rs, test/foo.js, __tests__/sum.js, tests/foo.test.mts, src/test/java/com/x/FooIT.java, spec/spec_helper.rb, spec/rails_helper.rb, test/test_helper.exs, tests/helpers.py; False for tests/fixtures/expected.json, tests/reports/last_run.txt, tests/__snapshots__/a.snap, tests/testdata/golden.txt. End to end, with no git and again after git init with nothing added: Rust (tests/integration.rs, tests/common/mod.rs), Jest (__tests__/sum.js), mocha (test/foo.js), Java (tests/FooIT.java), RSpec (spec/spec_helper.rb, spec/a_spec.rb, spec/support/m.rb) and Elixir (test/test_helper.exs, test/x_test.exs) are all pinned, and editing the helper makes the gate FAIL 'protected file changed: <path> (pinned by the external anchor)'. The writer reproduction (tests/test_w.py rewrites tests/reports/last_run.txt, present at task time) pins only .agentic/task.md and tests/test_w.py, check GREEN, the report is rewritten, gate exit 0 verdict PASS with one warning 'not protected in the test folders: 1 data file (fixtures, golden files, reports, outputs)', in both no git and git init with nothing added."
+  },
+  {
+   "id": "low: capitalised Tests/ loses tracked-file protection on a case-insensitive file system",
+   "status": "closed",
+   "evidence": "Windows, committed Tests/test_a.py, Tests/helpers.py, Tests/data/golden.json, untracked Tests/untracked_test.py: _on_disk resolves the folder; pinned ['.agentic/task.md', 'Tests/data/golden.json', 'Tests/helpers.py', 'Tests/test_a.py'] (git's tracked set, the untracked file left out and named in a WARNING), gate PASS. After task --finish and a commit, a second task pins the newly committed file too, no carried or dropped warning, gate PASS."
+  },
+  {
+   "id": "low: a tracked file a test run rewrites FAILs in a git repository; step 3 claimed otherwise",
+   "status": "closed as documented",
+   "evidence": "Behaviour unchanged by design: committed tests/reports/last_run.txt is pinned and the gate FAILs 'protected file changed: tests/reports/last_run.txt'. START-HERE step 3 now scopes the claim and states it: 'A test that rewrites a tracked file there (a snapshot, a golden file, a report) therefore fails the gate: have git ignore such generated files and remove them from the index (git rm --cached <file>).' The FAIL reason itself does not carry that advice (deferred below)."
+  },
+  {
+   "id": "low: task-sha256 not portable from a Windows-written ledger to Linux",
+   "status": "closed",
+   "evidence": "pre_submit_gate._task_hash now splits the source with PureWindowsPath when it has a backslash or a drive letter, else PurePosixPath, before finding .agentic. The suite's Windows ledger source case passes (3 of 3 runs). Not re-run under WSL."
+  },
+  {
+   "id": "low: unprotected WARNING noise and '1 files' grammar",
+   "status": "closed",
+   "evidence": "Gate warning reads '1 data file (fixtures, golden files, reports, outputs)' with no file list; untracked test files are listed ('1 test file not tracked by git (Tests/untracked_test.py)'). Committed fixture repo: no unprotected warning at all."
+  },
+  {
+   "id": "low: no-git advice for a file this task no longer protects",
+   "status": "closed",
+   "evidence": "No git, test/ folder, test weakened after task --finish, project.json test_dir set to null, new task: the gate's carried warning now ends 'Without git: restore it from your copy, or rerun the task if the change is intended' and agrees with protected-files-dropped; gate PASS. Residual wording nits deferred below."
+  }
+ ],
+ "high_or_medium": [],
+ "deferred_low": [
+  "awbp task's own no-git unknown-state WARNING does not split rows by pinned_now: for a file this task no longer protects it still advises 'restore each file to what the earlier task pinned ... then finish this task and start it again', which the gate's warning (correctly) no longer says.",
+  "protected-files-dropped still says 'or the file is no longer tracked' when there is no git.",
+  "The PROTECTED_CHANGED FAIL reason gives no advice when the changed file is data (the git rm --cached advice lives only in START-HERE step 3). The owner ruling says honest users never FAIL. A new Jest or syrupy snapshot added to a tracked .snap file, or a golden file refreshed with an update flag, is an honest flow that still FAILs by design; the owner may want to rule on it.",
+  "Scope gap from round 1, not a regression, and step 3 states it: only the folder awbp init detects (tests, test, spec, __tests__ at the top) plus tests/ are protected. Maven or Gradle src/test/java, and Go tests beside the code, get no protected test file, and awbp task says nothing about it (a Maven workspace printed no protection line at all). A one-line warning when no test file is pinned would make this visible.",
+  "In the fallback, generated source-suffix output in a test folder that was present at task time is pinned and then FAILs, for example a coverage HTML report under tests/htmlcov (its .js files count as test material). Rare layout.",
+  "Pins now keep the on-disk case (Tests/...). A workspace whose previous anchor pinned tests/... (round 5 code) gets a one-time protected-files-dropped warning on its next task. Upgrade-only, a warning.",
+  "START-HERE line 160 is 134 characters long; the rest of the step wraps at about 100. Cosmetic."
+ ],
+ "verified_ok": [
+  "Honest flows, all gate PASS: tracked Tests/ folder on Windows (task 1 and a re-task after a commit); a fixture read by a test, committed (pinned, unchanged) and with no git (not pinned, counted as 1 data file); tool state rewritten during the task (tests/.pytest_cache, tests/.hypothesis, tests/__pycache__) committed and with no git, never pinned; a re-task after a commit where task 1 added tests/test_new.py (no carried or dropped warning); a test edit left uncommitted between tasks is a protected-files-carried WARNING and PASS; lite task committed and with no git, PASS with no protected-files finding.",
+  "The only honest FAILs seen are the documented ones: a tracked file rewritten by a test run, and editing an existing protected test mid-task (step 3 says to put a new test in a new file).",
+  "Ratio test stable: test_owner_external_anchor.py passed 156/156 three times in a row (145 s, 134 s, 160 s; the other suites ran alongside run 3). Standalone, 5 repeats of the same fixture: 2,000 files 0.056 to 0.085 s, 20,000 files 0.145 to 0.181 s, ratio 1.7 to 3.2 against the bound of 25. A fixed git call cost sits in both timings, which keeps the ratio low; a quadratic step (about 35 s at 20,000 on this machine per review 6) would still give a ratio far above 25.",
+  "START-HERE step 3 matches the code: folders (init-detected plus tests/), git repository means every tracked file there, the fallback (nothing tracked or no git) means source files and named helpers git does not ignore, data not protected in that case, tool state never, git ignores every file means none, awbp task and gate count what is unprotected and why, the git rm --cached advice, and the stated limits. Its prose has no dash characters outside code spans; plain words.",
+  "test_owner_external_anchor.py 156 passed, 0 failed (3 runs); test_org_evidence_command.py 112 passed, 0 failed; test_fix_pack_imports.py 5 passed, 0 failed; test_org_pack_derived.py 70 passed, 0 failed."
+ ],
+ "sandbox": "Left in the session scratchpad (folder r7), not in the repository."
+}

@@ -10,11 +10,11 @@
 **Concerns:** research-governance, evidence-provenance, regression-risk | **Phases:** implement, verify, handoff
 
 ## Do
-- Stop at the working tree and report the files you changed: never stage, commit, push or rewrite history, since git is the owner's step. Run Python with -B, keep temporary files out of the checkout, never weaken a check to reach green, and run each fix's new check on the code before the fix (red), after it (green), and with the fix reverted in a scratch copy.
+- Stop at the working tree and report the files you changed: never stage, commit, push or rewrite history, since git is the owner's step. Records and logs name no machine: write paths repo-relative or as <earned-green>/..., <temp>/... or ~/..., never with a user name. Run Python with -B, keep temporary files out of the checkout, never weaken a check to reach green, and run each fix's new check on the code before the fix (red), after it (green), and with the fix reverted in a scratch copy.
 - Run every suite from the checkout root with python -B awbp/tests/run_all.py (exit 0 only when every row is PASS or SKIP; --only <pattern> narrows it). It adds a knowledge check row and a tracked-files row that stays red until the owner commits new files (--no-tracked leaves it out). A new suite is awbp/tests/test_<area>_<what>.py: hermetic (AWBP_ANCHOR_DIR pointed at a temporary folder whenever it starts a harness task), ending with the line N passed, M failed.
 - Change a shared list or table only where CONTRIBUTING.md's Single sources of truth table says it lives (the risk phrases in awbp/risk-signals.json, the exit codes in EXIT_CODES in awbp/awbp.py, the provenance ladder in coverage_manifest.PROVENANCE_RANK, the runnable command in eg_paths.cli_command, the MCP tools in mcp_server.TOOLS and mcp_capabilities.SPECS, the cards in Knowledge/data); the tests it names fail when a copy drifts.
 - After a doc or code edit run, from the checkout root, python -B awbp/awbp.py knowledge check. Fix each BROKEN card first (a quote gone from its locator, a missing source or field) by correcting its quote or locator; for DRIFT re-read the changed section and run python -B awbp/awbp.py knowledge ack <card-id> only if the card still holds, otherwise rewrite it; give a whole-file code claim (WARN) a def, class, assignment or function locator. Then python -B awbp/awbp.py knowledge build, and python -B awbp/awbp.py knowledge install-skill to refresh the installed skill.
-- Change Stable (Runtime, Core, Router, Models, Research/sources, AGENTS.md, CLAUDE.md and the two BOOTSTRAP.md files) only through a candidate package under Research/candidate-packages and powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> (on macOS and Linux, pwsh -NoProfile -File in place of powershell -NoProfile -ExecutionPolicy Bypass -File): commit the working tree first, preview with -CheckReleaseGate (it runs tools/release-gate.ps1 -Mode promotion, writes the gate's report to the temp folder and nothing into the checkout, and exits 3 when the gate passes; when the gate fails it stops with an error naming each failing check instead of exiting 3); add -Approve -ApprovedBy <name> only with the owner's approval, then run knowledge build and re-sync the cards that cite what changed (rule-research-promotion).
+- Change Stable (Runtime, Core, Router, Models, Research/sources, AGENTS.md, CLAUDE.md and the two BOOTSTRAP.md files) only through a candidate package under Research/candidate-packages and powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> (on macOS and Linux: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id>, with no recorded run there): commit the working tree first, preview with -CheckReleaseGate (it runs tools/release-gate.ps1 -Mode promotion, writes the gate's report to the temp folder and nothing into the checkout, and exits 3 when the gate passes; when the gate fails it stops with an error naming each failing check instead of exiting 3); add -Approve -ApprovedBy <name> only with the owner's approval, then run knowledge build and re-sync the cards that cite what changed (rule-research-promotion).
 
 ## Check
 - [mechanical] python -B awbp/tests/run_all.py ends with every row PASS or SKIP (the tracked-files row excepted until the owner commits), and python -B awbp/awbp.py knowledge check prints no FAIL or WARN line naming a card you touched.
@@ -35,33 +35,71 @@ mechanism: CONTRIBUTING.md, the maintainers' guide added in the 2026-09-28 org-r
   - `CONTRIBUTING.md` > The owner's rules: "files they changed. They do not stage, commit, push or rewrite history."
 - Every fix comes with a check seen failing.
   - `CONTRIBUTING.md` > The owner's rules: "**Every fix comes with a check seen failing.** Run the new check on the code before the fix"
+- Run the new check before the fix (red), after it (green), and once more with the fix reverted in a scratch copy.
+  - `CONTRIBUTING.md` > The owner's rules: "(red), after it (green), and once more with the fix reverted in a scratch copy, to show it"
 - Run Python with -B and keep temporary files out of the checkout.
   - `CONTRIBUTING.md` > The owner's rules: "**Run Python with `-B`**, and keep temporary files out of the checkout."
+- Never weaken a check to reach green.
+  - `CONTRIBUTING.md` > The owner's rules: "- **Never weaken a check to reach green.** Do not weaken tests, hide failed checks or mark"
+- Records and logs name no machine.
+  - `CONTRIBUTING.md` > The owner's rules: "- **Records and logs name no machine.** Workstream logs, reports under `Evals/reports/`, candidate"
+- Paths are written repo-relative or as <earned-green>/..., <temp>/... and ~/..., never with the user name.
+  - `CONTRIBUTING.md` > The owner's rules: "(or `<earned-green>/...`), the temp folder `<temp>/...`, the home folder `~/...`, never the user"
 - Stable changes only through a candidate package and promote-candidate.ps1.
   - `CONTRIBUTING.md` > The owner's rules: "**Stable changes only through a candidate package and `tools/promote-candidate.ps1`**, with the"
-- What Stable is.
+- Stable includes Runtime/, Core/, Router/, Models/, Research/sources/ and AGENTS.md.
   - `CONTRIBUTING.md` > The owner's rules: "Stable is `Runtime/`, `Core/`, `Router/`, `Models/`, `Research/sources/`, `AGENTS.md`,"
-- run_all.py runs every suite; exit 0 only when every row is PASS or SKIP.
-  - `CONTRIBUTING.md` > The Python suites: "and `AWBP_ANCHOR_DIR` folders, removed afterwards. The exit code is 0 only when every row is PASS"
-- The tracked-files row fails until new files are tracked.
-  - `CONTRIBUTING.md` > The Python suites: "`tracked files`: fails while a module that `awbp/*.py` or a suite imports, a suite, the runner,"
-- A deep TEMP path on Windows makes git fail inside several suites.
+- Stable also includes CLAUDE.md, Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md.
+  - `CONTRIBUTING.md` > The owner's rules: "`CLAUDE.md`, `Claude/BOOTSTRAP.md` and `Codex/BOOTSTRAP.md`."
+- run_all.py discovers every awbp/tests/test_*.py and runs each with -B.
+  - `CONTRIBUTING.md` > The Python suites: "It discovers every `awbp/tests/test_*.py`, runs each as `<this interpreter> -B <suite>` in"
+- run_all.py takes --only PATTERN to narrow the run.
+  - `CONTRIBUTING.md` > The Python suites: "or SKIP. Options: `--jobs N`, `--json PATH`, `--only PATTERN` (a glob such as `"test_mcp_*"` or a"
+- run_all.py is ok only when it has rows and every row's status is one of OK_STATUSES; it then returns 0.
+  - `awbp/tests/run_all.py` > main: "ok = bool(rows) and all(r["status"] in OK_STATUSES for r in rows)"
+- OK_STATUSES are PASS and SKIP.
+  - `awbp/tests/run_all.py` > OK_STATUSES: "OK_STATUSES = {"PASS", "SKIP"}"
+- --no-tracked leaves out the tracked-files row.
+  - `awbp/tests/run_all.py` > main: "help="leave out the tracked-files row""
+- The awbp knowledge check row fails while any knowledge card is broken or drifted.
+  - `CONTRIBUTING.md` > The Python suites: "- `awbp knowledge check`: fails while any knowledge card is broken or drifted (see "After a doc or"
+- The tracked-files row turns green only after the owner commits the new files.
+  - `CONTRIBUTING.md` > The Python suites: "green only after the owner commits the new files."
+- On Windows keep TEMP short; the problem shows with TEMP about 100 characters deep, for git inside several suites.
   - `CONTRIBUTING.md` > The Python suites: "On Windows, keep `TEMP` short. With `TEMP` about 100 characters deep, git inside several suites"
-- A checkout deep in the file system can push nested fixture folders past the 260-character path limit.
+- Git there fails with Filename too long and those suites crash; keep the checkout's path short too.
+  - `CONTRIBUTING.md` > The Python suites: "fails with `Filename too long` and those suites crash. Keep the checkout's path short too (for"
+- A deep checkout can push nested fixture folders past the 260-character path limit, which shows up as a failing or hanging suite.
   - `CONTRIBUTING.md` > The Python suites: "file system can push them past the 260-character path limit, which shows up as a failing or hanging"
 - A suite that runs awbp task must point AWBP_ANCHOR_DIR at a temporary folder.
   - `CONTRIBUTING.md` > Adding a test: "runs `awbp task` must point `AWBP_ANCHOR_DIR` at a temporary folder (otherwise `awbp task`"
+- A new suite is named awbp/tests/test_<area>_<what>.py, and the runner finds every test_*.py there.
+  - `CONTRIBUTING.md` > Adding a test: "- Name it `awbp/tests/test_<area>_<what>.py`. The runner finds every `test_*.py` in that folder."
+- A suite's summary line is N passed, M failed, and one parenthetical may follow.
+  - `CONTRIBUTING.md` > Adding a test: "`N passed, M failed` (one parenthetical may follow, such as `(12 s)`). Exit non-zero when any"
 - Change a list or table only where it lives.
   - `CONTRIBUTING.md` > Single sources of truth: "Change a list or table in the one place that holds it. The tests named in the right column fail"
 - knowledge check lists broken data first, then drift.
   - `CONTRIBUTING.md` > After a doc or code edit: the knowledge layer: "1. `python -B awbp/awbp.py knowledge check`. It lists broken data first, then drift, coverage and"
-- Ack drift only after re-reading, when the card still holds.
+- A broken card is fixed by correcting the quote or the locator, or by restoring the source.
+  - `CONTRIBUTING.md` > After a doc or code edit: the knowledge layer: "`Knowledge/data/cards/<id>.json`, by correcting the quote or the locator, or restore the"
+- For drift, re-read the changed section first.
+  - `CONTRIBUTING.md` > After a doc or code edit: the knowledge layer: "3. **Drift** (the quoted section changed, the quote is still there): re-read the section. If the"
+- When the card still holds, run knowledge ack <card-id>, which prints each section it re-hashes.
   - `CONTRIBUTING.md` > After a doc or code edit: the knowledge layer: "card still holds, run `python -B awbp/awbp.py knowledge ack <card-id>`. It prints each section"
 - build is blocked by broken data, not by drift.
   - `CONTRIBUTING.md` > After a doc or code edit: the knowledge layer: "`skill/SKILL.md`. Drift does not block it; broken data does (it prints `not built` and exits 1)."
-- A whole-file code claim drifts on any edit and gets a WARN.
+- knowledge install-skill refreshes the installed earned-green skill.
+  - `CONTRIBUTING.md` > After a doc or code edit: the knowledge layer: "5. `python -B awbp/awbp.py knowledge install-skill` refreshes the installed `earned-green` skill"
+- A code claim with an empty locator hashes the whole file, so any edit to that file drifts it.
   - `CONTRIBUTING.md` > After a doc or code edit: the knowledge layer: "A code claim with an empty locator hashes the whole file, so any edit to that file drifts it;"
-- The -CheckReleaseGate preview runs the promotion gate and exits 3; a failing gate stops it with each failing check named.
+- knowledge check prints a WARN for each such claim, and the fix is a locator naming a def, class or assignment.
+  - `CONTRIBUTING.md` > After a doc or code edit: the knowledge layer: "`knowledge check` prints a WARN for each one. Give such a claim a locator (the name of a def,"
+- Commit the working tree first: the promotion gate fails on files a clone needs that git does not track.
+  - `CONTRIBUTING.md` > Changing Stable: "2. Commit the working tree: the promotion gate fails on files a clone needs that git does not track."
+- The -CheckReleaseGate preview runs tools/release-gate.ps1 -Mode promotion and prints the plan with the gate's result.
+  - `CONTRIBUTING.md` > Changing Stable: "runs `tools/release-gate.ps1 -Mode promotion` (minutes), prints the plan with the gate's result,"
+- The preview writes nothing into the checkout and exits 3; a failing gate stops it naming each failing check.
   - `CONTRIBUTING.md` > Changing Stable: "writes nothing into the checkout and exits 3; a failing gate stops it naming each failing check. Without"
 - In the preview the gate's report path comes from Get-EGReportPath.
   - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "$gateReportPath = Get-EGReportPath 'promotion-release-gate-preview'"
@@ -69,10 +107,16 @@ mechanism: CONTRIBUTING.md, the maintainers' guide added in the 2026-09-28 org-r
   - `tools/_python.ps1` > Get-EGReportPath: "$folder = Join-Path ([IO.Path]::GetTempPath()) 'earned-green-reports'"
 - A failing gate throws an error naming each failing check and refusing promotion.
   - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "throw "release-gate.ps1 -Mode promotion failed ($($gate.checks_failed) blocking check(s): $($failedRows -join '; ')); refusing promotion.$hint Report: $gateReportPath""
-- After a promotion, rebuild the knowledge index and re-sync the cards.
+- -Approve -ApprovedBy <name> is added only with the owner's approval.
+  - `CONTRIBUTING.md` > Changing Stable: "4. Only with the owner's approval: add `-Approve -ApprovedBy <name>`. That runs the promotion gate"
+- After a promotion, rebuild the knowledge index with knowledge build.
   - `CONTRIBUTING.md` > Changing Stable: "5. After a promotion, rebuild the knowledge index (`knowledge build`), because it records the"
-- pwsh on macOS and Linux.
+- After a promotion, re-sync the cards that cite what changed.
+  - `CONTRIBUTING.md` > Changing Stable: "release, and re-sync the cards that cite what changed."
+- On macOS and Linux use pwsh in place of powershell.
   - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "On macOS and Linux use `pwsh` in place of `powershell`;"
+- These scripts were tested under Windows PowerShell 5.1, and no run under pwsh on macOS or Linux is recorded.
+  - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "these scripts were tested under Windows PowerShell 5.1, and no run under `pwsh` on macOS or Linux"
 - Research writes candidate packages only, never Stable.
   - `Core/runtime.md` > Startup: "research writes candidate packages only, never Stable."
 

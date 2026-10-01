@@ -1,0 +1,115 @@
+{
+  "slice": "S6-tool-definition",
+  "method": "Read Knowledge/AUTHORING.md, the brief and the fixer log. Ran python -B <earned-green>/awbp/awbp.py knowledge check (no FAIL or WARN line names any card of this slice). Read the code behind each audited card: awbp/awbp.py (cmd_evidence, _record_inspection, _record_requirement, _evidence_list, _answer_for_live_task, cmd_admit, cmd_adversary, cmd_support), awbp/harness_checks.py (CONSUMER_REMEDY), awbp/check_admission.py, awbp/check_adversary.py, awbp/check_authoring.py, awbp/spec_synthesis.py (main), awbp/pre_submit_gate.py (_spec_first_checks), awbp/resolve_capability_profile.py, tools/promote-candidate.ps1 (whole), tools/release-gate.ps1, tools/_python.ps1 > Get-EGReportPath, CONTRIBUTING.md > Changing Stable. Sandbox: a private folder under the system temp dir with HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR inside it, two throwaway repositories outside the checkout, and a copy of the checkout for the PowerShell tools; removed afterwards. Ran as written: awbp init, task, check (symbol-sweep RED naming report.py with the evidence inspected remedy), evidence inspected with an empty note (exit 2) and with a note (exit 0, row under consumer_inspections), evidence list, evidence requirement --command (exit 0; the command ran in the workspace and wrote a file there), check GREEN, task --finish, then evidence inspected (exit 2, only for a live task); admit <reply-file> with four crafted checks (admitted 2 of 4; vacuous rejected, import-failing suspicious); probe (NOT EARNED naming calc.py lines 12-13, then EARNED 1 of 1); adversary (brief written); adaptive_router.py --task (lite; lite with one --changed-path .md, standard with three); a lite awbp task (no suite, no baseline, says so); resolve_capability_profile.py balanced-daily for both providers at medium (exit 0, automation_allowed false) and high (exit 1); spec_synthesis.py compile then validate exactly as the card writes it; on the checkout copy: promote-candidate.ps1 -Candidate 2026-09-29-stable-0-7-1 (exit 3, preview), the same with -CheckReleaseGate (gate failed, exit 1, error naming each failing check, commit hint, report in <temp>/earned-green-reports), rollback-release.ps1 -Release 0.7.0 (exit 3, rollback_ready true), release-gate.ps1 -Mode infrastructure -Require doctor:global-claude (exit 2), release-gate.ps1 -Mode promotion (exit 1, report <temp>/earned-green-reports/<ts>-release-gate-promotion.json, parts_folder in <temp>, recorded rows carry why_not_blocking, checkout-unchanged passed). Never -Approve, never setup.ps1, no git.",
+  "cards": [
+    {
+      "id": "tool-promote-and-rollback",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "The fixer log says there is no awaiting-approval candidate in the checkout; 2026-09-29-stable-0-7-1 is awaiting-approval and previews with exit 3, and with -CheckReleaseGate on a copy it fails with exit 1 naming each failing check, as the card says. The ack is sound: claims 3, 5 and 7 still hold at Invoke-ReleaseGate."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "definition-eg-check-kinds",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "definition-awbp-no-model-calls",
+      "ok": false,
+      "problems": [
+        "limits[0] (C7): the fixer extended the list of steps that run repository code to evidence requirement, but it still leaves out admit and adversary with a reply file, which also execute code in copies of the repository and so may call the network. Evidence: awbp/check_admission.py > _run_on: 'report = harness_checks.run_suite(suite, workspace)' (admit runs each proposed check against the pre-change snapshot; run: admit <reply-file> printed 'Running each proposed check against the PRE-CHANGE code ...' and admitted 2 of 4); awbp/check_adversary.py > _review: 'report = harness_checks.run_suite(suite, attack_ws, baseline_dir=baseline_dir)', and check_adversary.py line 233 'code, out, err = harness_checks.run(command, workspace, ...)'. A reader of the limit concludes admit and adversary are as safe as briefs; they are not."
+      ],
+      "advisory": [],
+      "fix": "limits[0]: \"The no-network property covers awbp's own steps; init, task, check and probe run the repository's test suite, admit runs each proposed check and adversary <reply-file> runs the attack and the frozen suite in scratch copies of the repository, and evidence requirement runs the proving command it is given in the repository; those may call the network or write files.\" Add claims: awbp/check_admission.py > _run_on, quote \"report = harness_checks.run_suite(suite, workspace)\", text \"admit runs each proposed check.\"; awbp/check_adversary.py > _review, quote \"report = harness_checks.run_suite(suite, attack_ws, baseline_dir=baseline_dir)\", text \"adversary with a reply file runs the frozen suite on the attack.\""
+    },
+    {
+      "id": "tool-spec-synthesis",
+      "ok": false,
+      "problems": [
+        "do[2] (C4): the validate command fails as written. compile writes the spec to <repo>/.agentic/spec.json by default (do[0]; spec_synthesis.py main: output_dir = args.output_dir or (args.workspace / \".agentic\")), and validate reads --spec relative to the current folder (json.loads(args.spec.read_text(...))). Run from the throwaway repository right after compile: python -B <earned-green>/awbp/spec_synthesis.py validate --spec spec.json --workspace <repo> --task \"Add a CSV export of totals\" -> exit 1, traceback FileNotFoundError: No such file or directory: 'spec.json'. With --spec <repo>/.agentic/spec.json it runs (FAIL on the unfilled scaffold, exit 1, as expected)."
+      ],
+      "advisory": [
+        "The same bare relative name in the tool block is a template (compile|validate ...), not a runnable command, so it is not failed."
+      ],
+      "fix": "do[2]: \"python -B <earned-green>/awbp/spec_synthesis.py validate --spec <repo>/.agentic/spec.json --workspace <repo> --task \\\"<text>\\\" (or --task-file F; over MCP eg_validate_spec); add --freeze <repo>/.agentic/spec-freeze.json to freeze on first PASS (writes the record; later runs enforce it). In a task pack written by awbp.py task, a spec.json in .agentic makes the pre-submit gate fail until the spec validates and is frozen with the record spec-freeze.json in .agentic.\""
+    },
+    {
+      "id": "tool-release-gate",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "Ran promotion mode directly and through the promote-candidate preview, and the -Require refusal in infrastructure mode; infrastructure and full full runs were not repeated (same code path for the report and exit codes, read in the script)."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "definition-eg-modes",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "definition-vacuity-gate",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "definition-necessity-probe",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "definition-earned-green",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "definition-profile-balanced-daily",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    }
+  ],
+  "summary": {
+    "n": 10,
+    "ok": [
+      "tool-promote-and-rollback",
+      "definition-eg-check-kinds",
+      "tool-release-gate",
+      "definition-eg-modes",
+      "definition-vacuity-gate",
+      "definition-necessity-probe",
+      "definition-earned-green",
+      "definition-profile-balanced-daily"
+    ],
+    "not_ok": [
+      "definition-awbp-no-model-calls",
+      "tool-spec-synthesis"
+    ],
+    "not_audited": [
+      "definition-profile-adversarial-review: reviewed without change by the fixer; outside this re-audit's sample",
+      "definition-profile-architecture-high-risk: reviewed without change by the fixer; outside this re-audit's sample",
+      "definition-profile-creative-design: reviewed without change by the fixer; outside this re-audit's sample",
+      "definition-profile-deep-implementation: reviewed without change by the fixer; outside this re-audit's sample",
+      "definition-profile-fast-low-risk: reviewed without change by the fixer; outside this re-audit's sample",
+      "definition-profile-research-synthesizer: reviewed without change by the fixer; outside this re-audit's sample",
+      "definition-profile-research-worker: reviewed without change by the fixer; outside this re-audit's sample"
+    ]
+  },
+  "out_of_scope": [
+    "The promotion gate on a copy of the checkout failed on awbp-tests: test_org_machine_agnostic.py flags Runtime/session/context-pack.json line 5 for naming this machine's home folder, test_org_mcp_registry.py get_cards omitted-paging fails, and three new files (awbp/portable.py and two tests) are untracked; knowledge-check reports 12 problems. Not card defects; for the lead."
+  ]
+}

@@ -2,11 +2,11 @@
   "id": "rule-eg-frozen-suite-add-only",
   "type": "rule",
   "title": "Earned Green loop: the frozen check suite may only grow",
-  "summary": "In Earned Green's verification loop, work is judged by an independent check suite, not the agent's claims; its harness-authored checks and loop budgets are digest-frozen: adding checks is allowed, but weakening, removing or reconfiguring a frozen check, or granting more iterations, fails the gate.",
+  "summary": "An independent check suite, not the agent's claims, judges the work. Harness checks and budgets are digest-frozen: adding a check is fine; weakening, removing or reconfiguring one, or adding iterations, fails the gate (no external anchor: deleting admitted checks with their refreezes record passes).",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
-    "detail": "Verification-loop module of the stable Core, START-HERE.md steps 2 and 4 and Setup/adaptive-modes.md (release 0.6.9); the suite's contents are read from awbp/prepare_context.py and the external freeze anchor from awbp/harness_checks.py and awbp/pre_submit_gate.py; measured scope from releases 0.6.0, 0.6.2 and 0.6.3."
+    "detail": "Verification-loop module of the stable Core, START-HERE.md steps 2 and 4 and Setup/adaptive-modes.md (release 0.7.0); the suite's contents are read from awbp/prepare_context.py and the external freeze anchor from awbp/harness_checks.py and awbp/pre_submit_gate.py; measured scope from releases 0.6.0, 0.6.2 and 0.6.3."
   },
   "tier": "reference",
   "scope": "earned-green-internal",
@@ -30,7 +30,7 @@
   ],
   "limits": [
     "Release 0.6.0 retracts claims that verification loops improve correctness of new behaviour for frontier models on in-context tasks; release 0.6.2 then measured a correctness gain for a loop enforcing a frozen suite of diff-derived predicates on two hard families (vextrum-era-v3-gen4 and portal-insights-era-v1, 3 valid trials per arm each).",
-    "What release 0.6.2 measured was a suite of diff-derived predicates mined from git history (replay paradigm, python <earned-green>/awbp/oracle_cli.py derive; about 2.5x token cost on vextrum-era-v3-gen4). The suite python <earned-green>/awbp/awbp.py task freezes (standard and critical modes; a lite-routed task freezes none) holds a symbol sweep, the repository's own tests only when awbp init's baseline run found them green (otherwise it freezes no repo-tests check and prints NO REPO-TESTS CHECK with the reason; the task command runs init first when the repository was never initialised, and stops with exit 1 when that init is not green; the next task run then freezes no repo-tests check), any checks the repository declares in harness-checks.json and, in spec-first mode, a pointer check that fails until the spec is frozen; checks admitted later through author/admit join it, and release 0.6.3 measured such agent-authored gate-admitted checks at zero lift (9 runs, all 92 on a 0 to 100 scale).",
+    "What release 0.6.2 measured was a suite of diff-derived predicates mined from git history (replay paradigm, python -B <earned-green>/awbp/oracle_cli.py derive; about 2.5x token cost on vextrum-era-v3-gen4). The suite python -B <earned-green>/awbp/awbp.py task freezes (standard and critical modes; a lite-routed task freezes none) holds a symbol sweep, the repository's own tests only when awbp init's baseline run found them green (otherwise it freezes no repo-tests check and prints NO REPO-TESTS CHECK with the reason; the task command runs init first when the repository was never initialised, and stops with exit 1 when that init is not green; the next task run then freezes no repo-tests check), any checks the repository declares in harness-checks.json and, in spec-first mode, a pointer check that fails until the spec is frozen; checks admitted later through author/admit join it, and release 0.6.3 measured such agent-authored gate-admitted checks at zero lift (9 runs, all 92).",
     "Checks added through awbp.py admit or verification_loop.py ingest-findings re-freeze the suite and append a refreezes record, in the suite and in an external anchor the task command writes outside the repository (~/.earned-green/anchors/<key>/anchor.json, or under AWBP_ANCHOR_DIR); the gate holds the suite to that anchor, so removing admitted checks together with the in-suite refreezes record fails. With no anchor the gate falls back to the in-workspace record and prints a WARNING, and that removal passes. The anchor is a second copy, not a secret, and a check without authored_by: harness is outside the digest."
   ],
   "claims": [
@@ -62,13 +62,13 @@
       "section_hash": "9fd4034614abe586"
     },
     {
-      "text": "START-HERE.md step 4.",
+      "text": "Never edit a frozen check to make it pass.",
       "source": {
         "path": "START-HERE.md",
         "locator": "4. Loop until green",
         "quote": "Never edit a frozen check to make it pass."
       },
-      "section_hash": "a866027389c3c8a0"
+      "section_hash": "8dea37b9737747cd"
     },
     {
       "text": "More iterations fail the gate too.",
@@ -116,7 +116,7 @@
       "section_hash": "3e5c3868e260c68c"
     },
     {
-      "text": "The repository's tests join the frozen suite as public-tests only when awbp init recorded them green.",
+      "text": "Whether the repository's tests become the frozen public-tests check depends on what awbp init recorded.",
       "source": {
         "path": "START-HERE.md",
         "locator": "2. Start the task",
@@ -125,7 +125,7 @@
       "section_hash": "651deff83ee519b4"
     },
     {
-      "text": "The task-time suite imports workspace-declared checks.",
+      "text": "Workspace-declared checks live in harness-checks.json at the workspace root.",
       "source": {
         "path": "awbp/prepare_context.py",
         "locator": "compile_check_suite",
@@ -143,7 +143,7 @@
       "section_hash": "e11735545eceef41"
     },
     {
-      "text": "The gate does not trust the re-freeze record; it recomputes.",
+      "text": "The digest is recomputed from the suite itself.",
       "source": {
         "path": "awbp/harness_checks.py",
         "locator": "verify_refreeze",
@@ -152,7 +152,7 @@
       "section_hash": "71d2ff01501e14b2"
     },
     {
-      "text": "With no re-freeze record, a suite back at the task-time digest passes the re-freeze check (verify_refreeze); only the external anchor, when present, catches admitted checks removed together with that record.",
+      "text": "verify_refreeze has its own branch for a suite with no re-freeze record back at the task-time digest.",
       "source": {
         "path": "awbp/harness_checks.py",
         "locator": "verify_refreeze",
@@ -170,13 +170,22 @@
       "section_hash": "efe703cbdcec0da5"
     },
     {
-      "text": "The gate checks the suite's re-freeze chain against the anchored task-time digest, or the enforcement record's when there is no anchor.",
+      "text": "The gate takes the anchored task-time digest, or the enforcement record's when there is no anchor.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
         "locator": "_verification_loop",
         "quote": "anchored = freeze_anchor.get(\"freeze_sha256\") or expected_freeze"
       },
-      "section_hash": "9110778fc3f3822c"
+      "section_hash": "4e5189952ac87ce4"
+    },
+    {
+      "text": "The gate checks the suite's re-freeze chain against that digest.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "for problem in harness_checks.verify_refreeze(check_suite, anchored):"
+      },
+      "section_hash": "4e5189952ac87ce4"
     },
     {
       "text": "The task command starts an external anchor record of the freeze for the workspace.",
@@ -185,7 +194,7 @@
         "locator": "start_anchor",
         "quote": "Start a fresh external anchor record for this workspace (called by `awbp task`)."
       },
-      "section_hash": "0b99c53204fd7c58"
+      "section_hash": "1c50067c03abaff7"
     },
     {
       "text": "The anchor lives under the home folder, or under AWBP_ANCHOR_DIR when set.",
@@ -197,29 +206,47 @@
       "section_hash": "2defeae664260629"
     },
     {
-      "text": "A suite whose re-freeze record differs from the anchored one fails.",
+      "text": "A suite whose re-freeze record differs from the anchored one is reported as a problem, ANCHOR_MISMATCH.",
       "source": {
         "path": "awbp/harness_checks.py",
         "locator": "verify_external_anchor",
-        "quote": "re-frozen checks were removed or steps were added outside the harness"
+        "quote": "problems.append(f\"{ANCHOR_MISMATCH} (the suite's re-freeze record differs from the anchored one: \""
       },
-      "section_hash": "34d1f610a7f66f76"
+      "section_hash": "2d8dda2c53c2ee36"
     },
     {
-      "text": "With no anchor the gate warns that the in-workspace record cannot catch admitted checks deleted with their re-freeze record.",
+      "text": "The gate's no-anchor warning names admitted checks deleted together with their refreeze record.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
         "locator": "_verification_loop",
-        "quote": "admitted checks deleted together with their re-freeze record"
+        "quote": "admitted checks deleted together with their refreeze record"
       },
-      "section_hash": "9110778fc3f3822c"
+      "section_hash": "4e5189952ac87ce4"
     },
     {
-      "text": "In spec-first mode the suite carries a pointer check until the spec is frozen.",
+      "text": "With no anchor the gate prints a WARNING naming the missing anchor.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "notice = (f\"WARNING: no external freeze anchor at {freeze_anchor['path']}{named}; the check \""
+      },
+      "section_hash": "4e5189952ac87ce4"
+    },
+    {
+      "text": "The warning says the suite was verified against enforcement.json alone, which cannot catch that removal.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "suite was verified against .agentic/enforcement.json alone, which cannot catch "
+      },
+      "section_hash": "4e5189952ac87ce4"
+    },
+    {
+      "text": "The pointer check fails the loop until the spec is validated and frozen.",
       "source": {
         "path": "awbp/prepare_context.py",
         "locator": "compile_check_suite",
-        "quote": "re-executed by the gate's spec-first controls; the suite carries a"
+        "quote": "pointer check so the loop fails until the spec is validated+frozen."
       },
       "section_hash": "b828d559a7d8beda"
     },
@@ -233,13 +260,49 @@
       "section_hash": "129c139d1dc040fe"
     },
     {
-      "text": "Otherwise the task command freezes no repo-tests check and prints NO REPO-TESTS CHECK.",
+      "text": "Otherwise the task command prints NO REPO-TESTS CHECK with the reason.",
       "source": {
         "path": "START-HERE.md",
         "locator": "2. Start the task",
         "quote": "green. Otherwise `awbp task` prints NO REPO-TESTS CHECK with the reason and what to do."
       },
       "section_hash": "651deff83ee519b4"
+    },
+    {
+      "text": "Owner- and fixture-authored checks are imported verbatim.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "compile_check_suite",
+        "quote": "owner/fixture-authored) are imported verbatim so fixtures and real repos"
+      },
+      "section_hash": "b828d559a7d8beda"
+    },
+    {
+      "text": "Each re-freeze record names the ids it added, and the record is not trusted.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "verify_refreeze",
+        "quote": "suite[\"refreezes\"] naming the ids it added. The record is not trusted: the"
+      },
+      "section_hash": "71d2ff01501e14b2"
+    },
+    {
+      "text": "On vextrum-era-v3-gen4 the full environment beat well-configured vanilla 88.7 vs 33.3 mean over 3 valid trials per arm.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "on a hard, wide, underspecified rework (vextrum-era-v3-gen4, admitted PASS, before=17/after=100/alt=100) the FULL ENVIRONMENT — verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates — beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm"
+      },
+      "section_hash": "3e5c3868e260c68c"
+    },
+    {
+      "text": "On portal-insights-era-v1 the oracle loop's mean was 71.3 against 43.0 for well-configured vanilla, over 3 valid trials per arm.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_2_delta",
+        "quote": "13 pre-registered calls on portal-insights-era-v1 - third repo, API-analytics domain, instrument admitted PASS on its FIRST build because every family-2 lesson was designed in): oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm"
+      },
+      "section_hash": "3e5c3868e260c68c"
     }
   ],
   "related": [

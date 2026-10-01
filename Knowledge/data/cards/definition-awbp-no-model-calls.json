@@ -25,7 +25,7 @@
   ],
   "check": [],
   "limits": [
-    "The no-network property covers awbp's own steps; init, task, check and probe run the repository's test suite, which may call the network or write files."
+    "The no-network property covers awbp's own steps. init, task, check and probe run the repository's test suite; admit runs each proposed check on the pre-change snapshot of the repository; adversary <reply-file> runs the attack's witness and the frozen suite in a scratch copy of the repository; evidence requirement --command and evidence run run the command they are given in the repository; and the pre-submit gate re-runs the frozen suite and the recorded commands. Those may call the network or write files, and while an e2e check runs awbp itself polls the check's ready_url over HTTP until the app answers."
   ],
   "claims": [
     {
@@ -45,6 +45,105 @@
         "quote": "**No provider integration is required.** `awbp` never calls a model. It emits briefs and judges"
       },
       "section_hash": "d919aba845c7884d"
+    },
+    {
+      "text": "The evidence command runs the command it is given in the workspace.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_run_now",
+        "quote": "code, stdout, stderr = harness_checks.run(command, context.workspace)"
+      },
+      "section_hash": "8527a6e92e847cbc"
+    },
+    {
+      "text": "evidence requirement --command runs its command through _run_now.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_requirement_items",
+        "quote": "if not _run_now(context, command, f\"proves {rid}\", evidence_requirement_command(context, rid)):"
+      },
+      "section_hash": "d4706e59f94b0f29"
+    },
+    {
+      "text": "evidence run runs its command through _run_now.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_record_run",
+        "quote": "if not _run_now(context, command, \"is a verification run\", retry):"
+      },
+      "section_hash": "b421737a7462f2ba"
+    },
+    {
+      "text": "admit runs each proposed check.",
+      "source": {
+        "path": "awbp/check_admission.py",
+        "locator": "_run_on",
+        "quote": "report = harness_checks.run_suite(suite, workspace)"
+      },
+      "section_hash": "0382569bdb2f4a6a"
+    },
+    {
+      "text": "admit runs the proposed checks on the pre-change baseline.",
+      "source": {
+        "path": "awbp/check_admission.py",
+        "locator": "admit",
+        "quote": "passed, output = _run_on(check, baseline_dir)"
+      },
+      "section_hash": "28ea253d8e41b5bf"
+    },
+    {
+      "text": "adversary with a reply file runs the frozen suite on the attack.",
+      "source": {
+        "path": "awbp/check_adversary.py",
+        "locator": "_review",
+        "quote": "report = harness_checks.run_suite(suite, attack_ws, baseline_dir=baseline_dir)"
+      },
+      "section_hash": "ad603a4eabdd0815"
+    },
+    {
+      "text": "adversary runs the attack's witness with the workspace importable.",
+      "source": {
+        "path": "awbp/check_adversary.py",
+        "locator": "_run_witness",
+        "quote": "code, out, err = harness_checks.run(command, workspace, extra_env={\"PYTHONPATH\": str(workspace)})"
+      },
+      "section_hash": "4f82600253c2a255"
+    },
+    {
+      "text": "The pre-submit gate re-runs the frozen suite.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "report = harness_checks.run_suite(check_suite, workspace, evidence=evidence)"
+      },
+      "section_hash": "4e5189952ac87ce4"
+    },
+    {
+      "text": "The pre-submit gate re-runs recorded test and migration commands.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_requirement_row",
+        "quote": "# (c) test/migration evidence must name a command the gate re-executes."
+      },
+      "section_hash": "c2739802787ddb39"
+    },
+    {
+      "text": "The pre-submit gate re-executes recorded verification runs.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_runs",
+        "quote": "Verification runs must be present, claim success, and re-execute"
+      },
+      "section_hash": "04f78f492ffd5691"
+    },
+    {
+      "text": "An e2e check's readiness wait requests its ready_url over HTTP.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_wait_until_ready",
+        "quote": "with urllib.request.urlopen(url, timeout=2) as response:"
+      },
+      "section_hash": "bb65de69cc3f6835"
     }
   ],
   "related": [

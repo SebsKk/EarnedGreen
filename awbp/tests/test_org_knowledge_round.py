@@ -433,9 +433,10 @@ def test_cli_slices_and_briefs():
             check(f"{s['name']}: the re-auditor brief carries the rule {rule!r}", rule.lower() in at.lower())
         for cid_, title, _how in K.CARD_CHECKLIST:
             check(f"{s['name']}: both briefs carry checklist {cid_}", f"{cid_}. {title}" in ft and f"{cid_}. {title}" in at)
+        # The briefs name paths in portable forms (<temp>/..., test_org_machine_agnostic.py), not out's own path.
         check(f"{s['name']}: the briefs name the log and result files in the round folder",
-              (out / f"{s['name']}-fixer-log.json").as_posix() in ft
-              and (out / f"{s['name']}-reaudit.json").as_posix() in at)
+              f"/{out.name}/{s['name']}-fixer-log.json" in ft
+              and f"/{out.name}/{s['name']}-reaudit.json" in at)
     check("ROUND.md exists", (out / "ROUND.md").exists())
 
 

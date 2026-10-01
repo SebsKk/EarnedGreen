@@ -137,6 +137,13 @@ def test_convert(work: Path) -> None:
 
 
 def test_isolation_on_non_ascii_copy(work: Path) -> None:
+    # The sandbox (bubblewrap) refuses to run without its packages, so the proof cannot pass there: say so.
+    have = subprocess.run(["wsl", "-e", "sh", "-c", "command -v bwrap >/dev/null && command -v socat >/dev/null"],
+                          capture_output=True, timeout=120, stdin=subprocess.DEVNULL)
+    if have.returncode != 0:
+        SKIP.append("bubblewrap or socat is not installed in the default WSL distribution: the isolation proof from a "
+                    "non-ASCII path did not run (install with sudo apt-get install -y bubblewrap socat)")
+        return
     copy = work.joinpath("iso", *NON_ASCII)
     for rel in ("Evals/test-wsl-isolation.ps1", "tools/_python.ps1"):
         (copy / rel).parent.mkdir(parents=True, exist_ok=True)

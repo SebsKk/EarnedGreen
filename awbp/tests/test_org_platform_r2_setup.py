@@ -312,7 +312,7 @@ def iso(delta_days: float) -> str:
 # What setup.ps1 writes to Evals/local/provider-settings.json when WSL is usable (its exact field set).
 SETUP_RECORD = {"schema_version": 1, "generated_at": iso(0), "providers": [
     {"id": "codex-wsl", "adapter": "Evals/adapters/providers/invoke-codex-wsl.ps1", "distro": "Ubuntu", "version": "",
-     "authenticated": False, "isolation": "wsl-user-mount-namespace", "model": "set per experiment from current provider catalog",
+     "authenticated": False, "isolation": "wsl-bubblewrap", "model": "set per experiment from current provider catalog",
      "effort": "set per experiment"}]}
 GOOD = {"schema_version": 1, "generated_at": iso(0), "expires_at": iso(7), "distro": "AgenticBench",
         "providers": [{"id": "codex", "model": "m", "effort": "medium", "cli_version": "t"},

@@ -1,0 +1,120 @@
+{
+  "reviewed": "Protected-files anchor hardening (README entry 'PROTECTED-FILES ANCHOR HARDENING', 2026-09-29, uncommitted): awbp/harness_checks.py, awbp/prepare_context.py, awbp/pre_submit_gate.py, tests test_owner_external_anchor.py and test_org_evidence_command.py",
+  "method": "Read the three changed modules. Ran test_owner_external_anchor.py (70/70, 34 s) and test_org_evidence_command.py (112/112, 43 s). Sandbox: throwaway git repos with HOME/USERPROFILE/APPDATA/LOCALAPPDATA/TEMP/TMP, AWBP_ANCHOR_DIR and GIT_CONFIG_GLOBAL redirected into a scratch folder; python -B awbp/awbp.py init/task/check/probe/evidence/task --finish and the real .agentic/run-pre-submit.ps1. 14 mutations put back one at a time in a scratch copy of the repo (never the real repo; both sources checked byte-identical by sha256 afterwards).",
+  "original_findings": [
+    {
+      "id": "B-high re-task launders a weakened test",
+      "closed": true,
+      "evidence": "Reproduced the original attack: standard task PASS, weaken tests/test_a.py, gate FAILs ('protected file changed: tests/test_a.py (pinned by the external anchor)'), task --finish, new standard task. awbp task now prints 'WARNING: changed since the previous awbp task pinned them, and not committed: tests/test_a.py' and the gate PASSes with a protected-files-carried WARNING (as specified for standard). A third task in critical mode still carries it and the gate FAILs with protected-files-carried. git add without commit is also carried. Closed as specified, but see the new high finding: one intermediate lite task drops the carry for good, and the agent committing the weakened test clears it (both reproduced)."
+    },
+    {
+      "id": "B-medium protected_sha256 popped / anchor folder deleted gives silent PASS",
+      "closed": true,
+      "evidence": "Popping protected_sha256 from the v2 record: gate FAIL 'the anchor at $AWBP_ANCHOR_DIR/<key>/anchor.json is schema_version 2 but records no protected_sha256'. Anchor folder moved away: gate PASS with a protected-files-anchor WARNING naming .agentic/task.md and tests/test_a.py (specified behaviour). Closed for the attack as written. But setting schema_version to 1 and deleting both fields (same effort as the original attack) still gives a silent PASS: see new finding."
+    },
+    {
+      "id": "B-medium verify_protected_anchor renamed in the pack is a quiet off-switch",
+      "closed": true,
+      "evidence": "Renaming def verify_protected_anchor( in .agentic/harness_checks.py: gate FAIL 'the pack's harness_checks cannot verify the anchored protected files ...'. Closed for the rename. Replacing its body with 'return []', or copying the authentic 0.7.0 gate and harness_checks (git HEAD) over the pack, still PASSes silently: see new finding on pack integrity."
+    },
+    {
+      "id": "B-low missing or malformed baseline.json crashes the gate",
+      "closed": true,
+      "evidence": "Deleted baseline.json: exit 1, result JSON written, FAIL 'baseline.json is missing: ...'. {\"protected_files\": 5}: FAIL 'protected_files must be a list of objects ..., not a number'. Bad rows and unparseable JSON: clean FAILs, no traceback. Minor wording defects listed as a low new finding."
+    },
+    {
+      "id": "B-low anchor stores only one digest; failures cannot name the file",
+      "closed": true,
+      "evidence": "Weakened test plus rewritten sha256 in baseline.json: 'protected file changed: tests/test_a.py (pinned by the external anchor)' and 'differ from the ones the anchor ... pinned at task time: pinned sha256 rewritten for tests/test_a.py'. Dropped rows are named ('dropped .agentic/task.md, tests/test_a.py')."
+    },
+    {
+      "id": "B-low anchor path shown as a machine path under AWBP_ANCHOR_DIR",
+      "closed": true,
+      "evidence": "All sandbox messages read $AWBP_ANCHOR_DIR/<key>/anchor.json; the awbp task JSON path field is the same; no machine path found in any pre-submit-result.json (grep for the sandbox path and C:)."
+    },
+    {
+      "id": "A-low malformed verifier-findings.json crashes awbp evidence done",
+      "closed": true,
+      "evidence": "Critical sandbox task: '{not json' -> done refuses naming '.agentic/verifier-findings.json is unreadable (...)'; {\"findings\": [\"VF-1\"]} -> 'findings[0] must be objects'; a bare list -> 'the file is a list'; {\"findings\": {}} -> gate FAIL 'findings is a object'. No traceback. The ingest producer (verification_loop.ingest_findings) also expects {\"findings\": [...]}, so the new list refusal breaks no real writer."
+    }
+  ],
+  "new_findings": [
+    {
+      "severity": "high",
+      "problem": "One intermediate lite task drops the carried test for good, so a weakened test is re-pinned without a trace, even in critical mode. start_anchor retires the current record for a lite task and writes none; the next harness task's previous_pin_changes finds no current record and carries nothing. Every later task pins the weakened file as truth. The lite task prints the WARNING once, but the agent is the one reading it. The README calls this a residual; it is reachable with the documented CLI only (task --force-mode lite).",
+      "reproduction": "Sandbox s1: standard task, weaken tests/test_a.py (uncommitted), gate FAIL. task --finish; standard task (carried, WARNING); critical task (gate FAIL protected-files-carried). task --finish; task 'Fix a typo in a comment.' --force-mode lite (prints the WARNING); task --finish; task --force-mode critical: no carry WARNING, and the gate's only failures are scope-approval and independent-verification, which a real critical task records. A further standard task prints nothing either. The test differs from git HEAD throughout.",
+      "fix": "Make the carry independent of the lite gap: either have a lite task write a record too (schema 2, freeze_sha256 null, protected_files and changed_since_previous_pin), which verify_external_anchor then treats as 'no suite', or have previous_pin_changes read the newest record in the folder that has protected_files, retired or not. Add a test: harness task, uncommitted test edit, lite task, harness task, and the carry is still there."
+    },
+    {
+      "severity": "medium",
+      "problem": "The agent can clear the carry itself with git. _committed treats any committed state as a person's legitimate edit, so 'git commit -am x' on the weakened test before the next awbp task clears it. Worse, commit, awbp task, then 'git reset --soft HEAD~1' leaves the weakened test uncommitted in the working tree, pinned by the new record, and never flagged again (the previous pin now equals the file). The docstring intends committed edits to pass, but nothing tells a reviewer that a protected test changed between tasks.",
+      "reproduction": "Sandbox s5: weaken, git commit -qam weaken, re-task: no WARNING. Then git reset --soft HEAD~1 (git status shows 'M  tests/test_a.py'), re-task: no WARNING; the gate PASSes.",
+      "fix": "Record HEAD's commit id in the anchor at pin time. At the next task, list the commits since then that touch the pinned tests (git log <pinned-head>..HEAD -- <paths>) and report them as a named WARNING ('tests/test_a.py changed in commit abc123 since the previous task'), and treat a pinned HEAD that is no longer an ancestor of HEAD (reset or rebase) as not committed. That keeps a person's commit legitimate while making an agent's commit visible. At minimum, document that committing is an accepted clearance path."
+    },
+    {
+      "severity": "medium",
+      "problem": "A test deleted or renamed in a commit is carried by every later task, forever. A path absent from HEAD counts as not committed, and carried rows are re-checked against their original pin on each task, so the WARNING (FAIL in critical) never clears. The advice it prints ('have them commit it and run awbp task again') cannot work. The only way out is deleting the anchor folder outside the workspace. The README notes the deleted-in-commit flag; the fact that it never clears is new.",
+      "reproduction": "Sandbox s5: git rm tests/test_a.py, add tests/test_z.py, git commit. Three further tasks each print 'WARNING: changed since the previous awbp task pinned them, and not committed: tests/test_a.py, ...'. In critical mode each gate would FAIL with protected-files-carried.",
+      "fix": "In _committed, treat 'absent from the working tree and absent from HEAD' as committed (git rev-parse fails with the path missing, and git log -1 --diff-filter=D -- <path> names a deleting commit), or apply the commit-list approach from the finding above. Stop re-carrying a row once a task has reported it and the file state matches HEAD."
+    },
+    {
+      "severity": "medium",
+      "problem": "Without git (git not on PATH, or a workspace that is not a git repo) every test changed between tasks is carried with no way to clear it except restoring the file. The message says 'not committed ... commit them if a person made the change', which is false and impossible there. In critical mode it is a permanent FAIL for an honest edit. The same happens for a test inside a git submodule: a change committed in the submodule and bumped in the superproject is flagged, because rev-parse HEAD:./tests/sub/x fails across the submodule boundary.",
+      "reproduction": "Worktree sandbox: commit a test edit, then run awbp task with every PATH entry containing 'git' removed. It prints 'WARNING: changed since the previous awbp task pinned them, and not committed: tests/test_a.py'. Submodule sandbox 'sup': tests/sub is a submodule; commit an edit in it and bump it in the superproject; re-task flags tests/sub/test_s.py.",
+      "fix": "Distinguish 'git could not tell' from 'not committed': when git is missing or the path is in a submodule (git -C <submodule dir>), say so in the message and give a documented acknowledgement path (for example awbp task --accept-test-changes '<who>' recorded in the anchor) instead of a FAIL that cannot clear."
+    },
+    {
+      "severity": "medium",
+      "problem": "A schema downgrade restores the silent pass that original finding B-medium closed. verify_protected_anchor treats schema_version 1 (or none) with neither field as 'written before the anchor pinned baseline.json' and returns []. The protected-anchor pack code only ships in packs that write schema 2 records (awbp task writes the pack and the record in one run, and awbp evidence done does not call _protected_anchor), so an honest v1 record paired with this gate cannot occur. The test suite asserts the silent pass for a v1 record, which locks the hole in.",
+      "reproduction": "Sandbox s3: weaken the test and rewrite its sha256 in baseline.json (gate FAILs on the anchor). In the anchor set schema_version 1 and delete protected_files and protected_sha256: gate exit 0, PASS, no protected-files failure or warning.",
+      "fix": "In the pack gate, fail a record that pins no protected files whenever the pack's own harness_checks has ANCHOR_SCHEMA >= 2 (or the suite's anchor pointer names this record id), with a message saying the record was downgraded or edited. Keep the quiet v1 path only for code that can run against a record written by an older awbp."
+    },
+    {
+      "severity": "medium",
+      "problem": "The pack gate still cannot detect its own replacement, so every anchor check can be switched off inside .agentic without a finding. Two proofs: verify_protected_anchor's body replaced by 'return []' (the name exists, so the new rename FAIL does not fire), and the authentic 0.7.0 pre_submit_gate.py and harness_checks.py (git HEAD) copied over the pack. Both give PASS with a weakened test and its sha256 rewritten in baseline.json. Older authentic copies lie in .agentic/archive/<task>/ in any workspace that ran an older awbp. awbp check does warn that the pack differs from enforcement.json's pack.modules, but the gate and task --finish say nothing, and enforcement.json is in the workspace too.",
+      "reproduction": "Sandbox s3: weaken plus relabel -> gate FAIL on the anchor. Stub verify_protected_anchor to return [] in .agentic/harness_checks.py -> PASS. Restore, then write git show HEAD:awbp/pre_submit_gate.py and HEAD:awbp/harness_checks.py over the pack -> PASS; awbp check prints 'the pack's own copy of pre_submit_gate.py, harness_checks.py differs ...'; task --finish reports 'Last gate PASS' with no mention of it.",
+      "fix": "Pin the pack module sha256s (enforcement pack.modules) in the anchor record. Have the gate FAIL when its own file or harness_checks.py differs from the anchored digest. Have task --finish (live checkout code, not the pack) re-verify the pack digests against the anchor and refuse to report 'Last gate PASS' as clean when they differ. A stubbed gate can still lie about itself, but the live finish step then catches it."
+    },
+    {
+      "severity": "medium",
+      "problem": "Carry-forward and git calls are serial per file, two git processes per changed file, each with a 60 s timeout. 600 changed and committed files under tests/ added about 46 s to awbp task (48 s against 2 s with nothing changed). A regenerated fixture or snapshot folder of a few thousand files takes minutes. A git timeout returns None, which counts as 'not committed' and so falsely flags the file (a FAIL in critical).",
+      "reproduction": "Sandbox perf: 600 files under tests/data, task, rewrite all 600 and commit, re-task: 47.9 s, no WARNING (correct). Next re-task with nothing changed: 2.2 s.",
+      "fix": "Batch the calls: one 'git ls-tree -r HEAD -- tests' for the committed blob ids and one 'git hash-object --stdin-paths' for the current ones (filters still apply). Treat a timeout or git error as 'git could not tell' (see the no-git finding), never as 'not committed'."
+    },
+    {
+      "severity": "medium",
+      "problem": "Pre-existing and outside this change, but it limits everything the anchor protects: the protected list is hard-coded to <workspace>/tests. A repo whose tests live in test/ (the test_dir awbp init itself detects), spec/, __tests__/ or co-located *_test.go files has only .agentic/task.md protected, so a weakened test passes every protected-file check, anchor and carry included.",
+      "reproduction": "Sandbox s6: git mv tests test; awbp init reports test_dir 'test'; awbp task; baseline.json protected_files = ['.agentic/task.md'] only.",
+      "fix": "Build the protected list from harness_checks.is_test_path over the workspace inventory (TEST_DIR_NAMES, TEST_FILE and project.json test_dir), the same definition the probe uses. Widen changed_since_previous_pin's 'tests/' prefix filter to match."
+    },
+    {
+      "severity": "low",
+      "problem": "Some guards in the change have no test. M11 (drop the '..' path filter in changed_since_previous_pin), M12 (drop the tests/ prefix filter, which would carry .agentic/task.md whenever the task text changes: a false WARNING, or a critical FAIL, on every honest re-task with new text) and M14 (drop the v1 digest-only comparison the README says is 'still compared') all left both suites green.",
+      "reproduction": "Scratch copy of the repo, mutation runner: M11, M12 and M14 each gave 70/70 and 112/112.",
+      "fix": "Add tests: re-task with a different task text and assert no carry of .agentic/task.md; a v1 record carrying only protected_sha256 with a relabelled baseline FAILs; a carried row path with '..' is ignored."
+    },
+    {
+      "severity": "low",
+      "problem": "Message quality. (a) One edited test gives two failures in the same run: 'protected file changed: tests/test_a.py' (baseline check) and '... (pinned by the external anchor)'. (b) An unparseable baseline.json also reports '.agentic/baseline.json is missing, but the anchor ... pins its protected files'. (c) A row {\"path\": 3} makes the list drift say 'added 3'. (d) The awbp task WARNING says 'restore them, or commit them' but not that awbp task must then run again, since this task has already pinned the file as it is (the gate message does say it). (e) An OSError text (verify_external_anchor, _load_baseline, verifier-findings unreadable) can carry an absolute path, though no sandbox run produced one.",
+      "reproduction": "Sandbox s1 and s3 gate runs quoted above.",
+      "fix": "Skip the baseline-based failure for a path the anchor already failed. Say 'unreadable' instead of 'missing' when the load failed. Show malformed rows by index. Append 'then run awbp task again' to the task-time WARNING. Print only type(error).__name__ and strerror for OSError."
+    },
+    {
+      "severity": "low",
+      "problem": "The carry is keyed on the resolved workspace path and on the current record, so deleting <anchor root>/<key>/anchor.json (or the whole key folder), or copying the repo to a new folder and re-tasking there, starts clean with no carry and no later missing-anchor warning. This falls under the documented 'anchor is unauthenticated' limit; it is listed so the docs do not overstate the carry.",
+      "reproduction": "Sandbox s5: weaken, move the current anchor.json out of the key folder, re-task: no WARNING, fresh record pins the weakened test.",
+      "fix": "Documentation: say in the carry docstring and the rule card that it holds only while the anchor folder is untouched and the workspace path is stable."
+    }
+  ],
+  "verified_ok": [
+    "Both suites pass: test_owner_external_anchor.py 70/70, test_org_evidence_command.py 112/112.",
+    "Mutations (scratch copy of the repo only; sources byte-identical afterwards by sha256): 11 of 14 were caught. M1 (carried rows not re-checked) 1 fail; M2 (everything counts as committed) 7; M3 (critical carry only a warning) 1; M4 (per-file anchor check removed) 3; M5 (v2 missing field not failed) 3; M6 (missing-anchor warning removed) 2; M7 (renamed verifier not failed) 1; M8 (missing baseline silent) 1 (the lite 'baseline.json deleted' case); M9 ($AWBP_ANCHOR_DIR display removed) 2; M10 (string verifier rows not reported) 2 in test_org_evidence_command; M13 (list drift not reported) 3. Not caught: M11, M12, M14 (see the low finding).",
+    "Honest users, no false FAIL: a test edit committed between tasks with core.autocrlf=true and CRLF bytes, in a workspace path with a space and a non-ASCII character, is not carried; the same in a git worktree is not carried; a new test file added in a task is not carried; restoring the file and re-tasking clears the carry (the carried row is re-checked against its original pin).",
+    "Carry catches: git add without commit; an uncommitted git mv (the old path is reported as now deleted); --archive-anyway (the carry is computed either way); a third task still carries the row.",
+    "The gate's pre-submit-result.json parsed as JSON in every sandbox run (PASS, FAIL, malformed baseline, malformed anchor, carried rows), with exit 0 exactly when completion_allowed is true.",
+    "No machine path in any gate result or awbp task output; anchor paths display as $AWBP_ANCHOR_DIR/<key>/anchor.json.",
+    "awbp task output: the carry WARNING is printed as its own line before the JSON and repeated in freeze_anchor.warning, with the paths named.",
+    "Old pack and new anchor mix: the 0.7.0 gate ignores a v2 record without crashing; the new code reads a v1 record without crashing; previous_pin_changes on a v1 record carries nothing and does not raise.",
+    "No fixture or sandbox run wrote under the real ~/.earned-green; every run used the redirected HOME and AWBP_ANCHOR_DIR in a scratch folder, removed by exact path afterwards."
+  ]
+}

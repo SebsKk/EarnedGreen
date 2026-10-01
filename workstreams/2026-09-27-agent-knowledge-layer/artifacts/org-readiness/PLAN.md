@@ -99,10 +99,33 @@ logs, `owner-decisions/audit-W5.json` (problems and the START-HERE walkthrough),
   needs the owner at the device login. Next: run `setup.ps1 -LoginCodex` once with the owner present and read the
   gate's awbp-tests row in Evals/local/setup-status.json.
 - DONE 0.7.0 re-verification on the final code (B3d-candidate-final.json: 19/19, 98/98 suites, dry run clean);
-  OPEN the owner's approval, then promotion and the post-promotion card re-sync (53 cards, 35 quotes gone).
-- OPEN for the owner: an `awbp evidence add` helper (Linux stranger: consumer_inspections and requirement rows
+  DONE 2026-09-29: approved and promoted (release gate -Mode promotion 18/18, no skip); card round 5 re-synced 96 cards, independently re-audited.
+- OPEN (owner said do it, 2026-09-29): an `awbp evidence add` helper (Linux stranger: consumer_inspections and requirement rows
   are hand-written JSON copied from the error text). Since 2026-09-28 check and the gate name every mistake in
   the file with the right shape (evidence-json), so this is convenience, not safety.
+
+## Protected-files anchor (2026-09-29/30): done, code frozen
+
+Owner ruling T1 (owner-decisions/T1-protected-files-threat-model.json): the gate states its limit (it cannot
+stop an agent that rewrites the gate code in .agentic, the external anchor or git history); carried test
+changes are a WARNING in every mode; honest users never FAIL. Seven adversarial code reviews
+(card-pass/round6c-pre-071/code-review-anchor-*.json); review 7 found no high or medium issue (FREEZE OK).
+The promise and the limit are START-HERE.md step 3.
+
+Deferred low items (code-review-anchor-7.json), for a later round, none blocking:
+- awbp task's own no-git warning still advises "restore ... start again" for a file this task no longer
+  protects (the gate's warning is fixed).
+- The dropped warning says "no longer tracked" when there is no git.
+- "protected file changed" gives no advice when the file is data; adding a snapshot to a tracked .snap file
+  fails by design (owner may rule).
+- Maven/Gradle src/test/java and Go tests beside the code are never protected and awbp task says nothing
+  (step 3 states it).
+- In the fallback, a coverage report under tests/htmlcov counts its .js files as test code.
+- A workspace pinned by the round-5 code gets one dropped warning (pins now keep the Tests/ case).
+- START-HERE line 160 is 134 characters.
+- Runtime/adaptive-modes.json continuity condition must say standard or critical (Stable file: 0.7.1 candidate).
+- tools/test-wsl-isolation.ps1 fails on this machine: Docker Desktop's WSL integration exposes /Docker/host
+  (machine setting, not code; blocks the release gate's isolation proof here).
 
 ## Deferred to the owner (Stable or product decisions)
 

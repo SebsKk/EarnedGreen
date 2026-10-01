@@ -10,14 +10,14 @@
 **Concerns:** self-grading | **Phases:** orient, report
 
 ## Do
-- python -B <earned-green>/awbp/awbp.py demo, or python -B <earned-green>/awbp/demo.py --json for a machine-readable summary; over MCP the eg_demo tool takes no arguments.
+- python -B <earned-green>/awbp/awbp.py demo prints the demo. For a machine-readable summary run python -B <earned-green>/awbp/awbp.py demo --json: stdout then holds one JSON object with the demo's result under detail, and the prose goes to stderr (python -B <earned-green>/awbp/demo.py --json prints the prose first and its JSON object last, so its stdout is not one JSON document). Over MCP the eg_demo tool takes no arguments.
 
 ## Limits
 - A fixed illustration; its numbers are not a campaign result.
 - It executes shipped fixture code in-process; awbp.py demo writes nothing, with or without -B. demo.py run directly without -B writes __pycache__ under awbp/demo.
 
 ## Evidence
-mechanism: README.md; the demo runs only the shipped fixture under awbp/demo, never the user's repository. It illustrates the idea and measures nothing: its silent_defect_rate (0.22 against 0.00) describes this 30-line fixture only.
+mechanism: README.md; the demo runs only the shipped fixture under awbp/demo, never the user's repository. It illustrates the idea and measures nothing: its silent_defect_rate (0.22 against 0.00) describes this 30-line fixture only. Run on 2026-09-29 from a throwaway folder outside the checkout (sandboxed home and TEMP): awbp.py demo exited 0 and wrote no file; awbp.py demo --json exited 0 and its stdout parsed as one JSON object; demo.py --json exited 0 and its stdout did not parse as JSON.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/awbp.py demo
@@ -30,6 +30,12 @@ mechanism: README.md; the demo runs only the shipped fixture under awbp/demo, ne
   - `README.md` > Earned Green: "No install, no API key, no network, no config. It runs in under a second and"
 - Two verdicts on one change.
   - `README.md` > Earned Green: "Same change. Same repository. Two verdicts. **The disagreement is the product.**"
+- awbp demo --json puts demo.py's own --json result into detail of awbp's one object and sends the prose to stderr.
+  - `awbp/awbp.py` > cmd_demo: "--json passes through to demo.py: its own --json result becomes `detail` of"
+- Its prose goes to stderr with every other human line.
+  - `awbp/awbp.py` > cmd_demo: "awbp's one object, and its prose goes to stderr with every other human line."
+- demo.py prints its JSON object last.
+  - `awbp/awbp.py` > cmd_demo: "# demo.py prints its JSON object last, indented"
 
 ## Related
 `deadend-agent-authored-checks`

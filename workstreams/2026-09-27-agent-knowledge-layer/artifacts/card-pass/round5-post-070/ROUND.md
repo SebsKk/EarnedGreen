@@ -1,7 +1,7 @@
 # Card round round5-post-070
 
-Written by `knowledge round` at 2026-09-29T13:36:12+0200 for C:/Users/kaczm/Desktop/GithubRepos/EarnedGreen (release 0.7.0). The work list is
-`C:/Users/kaczm/Desktop/GithubRepos/EarnedGreen/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070/worklist.json`; `Knowledge/AUTHORING.md` describes the round. Behaviour review covers: changes since git ba61178 (ba611786bd40) plus the working tree.
+Written by `knowledge round` at 2026-09-29T13:36:12+0200 for <earned-green> (release 0.7.0). The work list is
+`<earned-green>/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070/worklist.json`; `Knowledge/AUTHORING.md` describes the round. Behaviour review covers: changes since git ba61178 (ba611786bd40) plus the working tree.
 
 knowledge check: 208 cards, 116 problems (35 broken, 80 drift, 1 coverage; WARN lines: 0).
 
@@ -52,4 +52,4 @@ knowledge check: 208 cards, 116 problems (35 broken, 80 drift, 1 coverage; WARN 
    from the logs, and sets re-audited new cards from candidate to current.
 5. Then `knowledge check` (no broken, no drift), `knowledge build`, `knowledge install-skill`,
    `knowledge check --installed-skills`, and `awbp/tests/run_all.py --only knowledge`.
-6. Log the round in the workstream. The next round takes `--since C:/Users/kaczm/Desktop/GithubRepos/EarnedGreen/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070`.
+6. Log the round in the workstream. The next round takes `--since <earned-green>/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070`.

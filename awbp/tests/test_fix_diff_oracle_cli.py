@@ -85,6 +85,38 @@ def test_library(work: Path, module) -> None:
     check("derive_relational() still works as a library",
           len(module.derive_relational(before, after, [])["admitted"]) > 0)
 
+    # A capture's values are JSON, not only strings: a number before the fix and an exception name after
+    # (found by the card round 6 fixer, 2026-09-29: derive died with TypeError in sorted() over str and float,
+    # and uniq/joined broke the same way on a dict or a non-string).
+    mixed_before = {"m": [1.5, "ok", None, {"k": 2}]}
+    mixed_after = {"m": ["ValueError", 1.5, None, {"k": 2}]}
+    try:
+        mixed = module.derive(mixed_before, mixed_after, [])
+        crashed = None
+    except Exception as error:  # noqa: BLE001 - any crash is the defect
+        mixed, crashed = None, f"{type(error).__name__}: {error}"
+    check("derive() takes a capture whose values mix strings, numbers, null and objects", crashed is None, str(crashed))
+    if mixed is not None:
+        check("... and evaluate() on the same streams runs and is green", module.evaluate(mixed["admitted"], mixed_after)["green"] is True)
+    check("string-only streams keep their exact projection values (existing pins stay valid)",
+          module.PROJECTIONS["multiset"](["b", "a"]) == ["a", "b"] and module.PROJECTIONS["joined"](["a", "b"]) == "a b")
+    # Raw pins, as oracle_cli guards writes them (PROJECTIONS over the raw captured values), must evaluate green on
+    # the same streams: a first fix turned values into strings inside evaluate, so an unchanged tree whose capture
+    # held numbers went red (card round 6 re-audit, 2026-09-29).
+    check("numeric streams keep numeric order (a pin written before today stays valid)",
+          module.PROJECTIONS["multiset"]([10, 9, 2.5]) == [2.5, 9, 10] and module.PROJECTIONS["uniq"]([3, 1, 3]) == [1, 3])
+    for label, stream in (("numbers", [10, 9, 2.5, 9]), ("mixed", [1.5, "ok", None, {"k": 2}, True, 1.5])):
+        streams = {"g": stream}
+        pins = [{"id": f"g-{name}", "input_id": "g", "projection": name,
+                 "expected": module.PROJECTIONS[name](stream)} for name in ("seq", "multiset", "uniq", "count", "joined")]
+        try:
+            outcome = module.evaluate(pins, streams)
+            detail = [(r["id"], r.get("verdict")) for r in outcome.get("rows", []) if r.get("verdict") != "PASS"]
+            ok = outcome["green"] is True
+        except Exception as error:  # noqa: BLE001
+            ok, detail = False, f"{type(error).__name__}: {error}"
+        check(f"raw pins over a {label} capture evaluate green on the unchanged streams", ok, str(detail))
+
 
 def main() -> int:
     try:

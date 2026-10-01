@@ -36,14 +36,16 @@ mechanism: Promoted in release 0.6.3, earned by five instrument defects in one d
 ## Sources
 - Calibration as a precondition of grading.
   - `Runtime/stable/manifest.json` > release_0_6_3_delta: "(3) CALIBRATION AS A PRECONDITION OF GRADING (calibration_gate.py, new): before grading anything, re-grade the known-good and known-hollow fixtures through the SAME path; if the instrument cannot separate them, REFUSE TO GRADE."
-- Blocking only for a registered pair.
+- When a task registers a pair the instrument cannot separate, completion is refused, not weakened.
   - `Runtime/stable/manifest.json` > release_0_6_4_delta: "When a task registers a known-good/known-hollow fixture pair and the instrument cannot separate them, completion is REFUSED, not weakened"
 - A task with no pair is named, not assumed fine.
   - `Runtime/stable/manifest.json` > release_0_6_4_delta: "A task that registered no pair is NAMED as such rather than assumed fine."
 - Documented limit of the default bands.
   - `Runtime/stable/manifest.json` > release_0_6_3_delta: "Documented limit: under the default bands (good>=0.70, hollow<=0.40) the min-separation check cannot fire, and says so"
-- Called the highest-value mechanism.
+- BENCHMARKS.md: the highest-value mechanism in the repository is not the loop.
   - `BENCHMARKS.md` > The meta-result: "This is why the highest-value mechanism in this repository is not the loop and"
+- Nor is it the router: it is calibration_gate, refusing to grade.
+  - `BENCHMARKS.md` > The meta-result: "not the router. It is `calibration_gate`: **refusing to grade until the"
 - Measured by construction, earned by five instrument defects.
   - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "| refusal to grade without calibration | measured by construction; earned by 5 instrument defects in one day |"
 

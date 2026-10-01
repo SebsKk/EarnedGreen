@@ -45,12 +45,35 @@ function Run-JsonTest([string]$id,[string]$script,[switch]$WithReport){
     $code=$LASTEXITCODE
     $ErrorActionPreference=$old
     $json=$null
-    if($code -eq 0){
-        try{
-            $json=$out|ConvertFrom-Json
-        }catch{}
+    try{
+        $json=$out|ConvertFrom-Json
+    }catch{}
+    $summary='no valid report'
+    if($json){
+        # A report whose passed is a verdict (true/false) rather than a count, such as the WSL isolation proof,
+        # is summarized by its cases and failed counts, and names the properties that failed or went untested.
+        $passedCount=if($json.passed -is [bool]){[int]$json.cases-[int]$json.failed}else{$json.passed}
+        $summary="$passedCount/$($json.cases)"
+        if(@($json.failed_properties).Count){$summary+="; failed: $(@($json.failed_properties) -join ', ')"}
+        if(@($json.untested_properties).Count){$summary+="; untested: $(@($json.untested_properties) -join ', ')"}
+        if($json.reason -and $code -ne 0){$summary+="; $($json.reason)"}
+        if($json.skipped -eq $true){$summary="skipped, nothing checked: $($json.reason)"}
     }
-    $script:checks+=[pscustomobject]@{id=$id;passed=($code -eq 0 -and $json -and [int]$json.failed -eq 0);exit_code=$code;summary=if($json){"$($json.passed)/$($json.cases)"}else{'no valid report'}}
+    # A skipped report checked nothing: it is recorded as not proven (skipped=true, passed=false), never a green row.
+    $skipped=[bool]($json -and $json.skipped -eq $true)
+    $row=[pscustomobject]@{id=$id;passed=($code -eq 0 -and $json -and [int]$json.failed -eq 0 -and -not $skipped);skipped=$skipped;exit_code=$code;summary=$summary}
+    if($id -eq 'wsl-isolation' -and $skipped -and $Mode -eq 'promotion'){
+        # A promotion is gated on the release, not on whether this machine has WSL: a skipped sandbox proof is
+        # recorded, not proven, and blocks only when the release depends on it (-Require secure-isolation-proof,
+        # or wsl-isolation). A proof that ran and failed still blocks.
+        if($script:requireList -contains 'secure-isolation-proof'){
+            $script:checks+=$row
+        }else{
+            Add-Gated $row "the sandbox proof could not run on this machine (no WSL); a release that depends on it names secure-isolation-proof in release_gate_requires"
+        }
+    }else{
+        $script:checks+=$row
+    }
 }
 $jsonFiles=Get-ChildItem $root -Recurse -Filter *.json|Where-Object{$_.FullName -notmatch '[\\/]\.git[\\/]' -and $_.FullName -notmatch '[\\/]Evals[\\/]runs[\\/]'}
 $jsonErrors=@()
@@ -147,7 +170,10 @@ if(-not $python){
         # itself in the report (and in setup-status.json, which keeps this summary).
         $badRows=@($runAll.rows|Where-Object{$_.status -notin @('PASS','SKIP')}|ForEach-Object{
             $why=([string]$_.reason) -replace '\s+',' '
-            if($why.Length -gt 400){$why=$why.Substring(0,400)+'...'}
+            # the suite's own FAIL lines (run_all keeps the output's tail), so the failing CHECK is named, not a count
+            $failLines=@(([string]$_.tail) -split "`n"|Where-Object{$_ -match '^\s*FAIL\b'}|ForEach-Object{($_ -replace '\s+',' ').Trim()})
+            if($failLines.Count){$why=(@($why)+$failLines|Where-Object{$_}) -join ' | '}
+            if($why.Length -gt 1200){$why=$why.Substring(0,1200)+'...'}
             "$($_.name) $($_.status)$(if($why){" ($why)"})"})
         $summary="$okRows/$(@($runAll.rows).Count) rows ok"
         if($badRows.Count){
@@ -179,6 +205,9 @@ if($Mode -in @('full','promotion')){
             $local=Get-Content -Raw $agenticBench|ConvertFrom-Json
             $providerValid=$local.ready -eq $true
             $proofValid=@($local.checks|Where-Object{$_.id -eq 'windows-drive-not-mounted' -and $_.status -eq 'PASS'}).Count -eq 1
+            # The sandbox proof of this run must have been proven too: a skipped or failed wsl-isolation row never counts.
+            $isolationRow=@(@($checks)+@($recorded)|Where-Object{$_.id -eq 'wsl-isolation'})|Select-Object -First 1
+            $proofValid=$proofValid -and $isolationRow -and $isolationRow.passed -and -not $isolationRow.skipped
         }catch{}
     }
     Add-Gated ([pscustomobject]@{id='verified-provider-config';passed=$providerValid;exit_code=if($providerValid){0}else{1};summary=if($providerValid){'Codex and Claude authenticated in AgenticBench'}else{'AgenticBench provider logins missing'}}) "needed only for paid AgenticBench runs, which tools/preflight.ps1 -Mode benchmark guards; a release that depends on one names it in release_gate_requires"
@@ -194,13 +223,15 @@ if($unknown.Count){
     exit 2
 }
 $failed=@($checks|Where-Object{-not $_.passed}).Count
-$report=[ordered]@{schema_version=2;run_at=[datetimeoffset]::Now.ToString('o');mode=$Mode;passed=($failed -eq 0);checks_passed=$checks.Count-$failed;checks_failed=$failed;checks=$checks;recorded=@($recorded);required=@($requireList);parts_folder=$partsFolder}
+$report=[ordered]@{schema_version=2;run_at=[datetimeoffset]::Now.ToString('o');mode=$Mode;passed=($failed -eq 0);checks_passed=$checks.Count-$failed;checks_failed=$failed;checks=$checks;recorded=@($recorded);required=@($requireList);parts_folder=(ConvertTo-EGPortablePath -Path $partsFolder -Root $root)}
 if(-not $OutputPath){
     # The temp folder; promote-candidate.ps1 (or anyone keeping the gate as evidence) passes -OutputPath.
     $OutputPath=Get-EGReportPath "release-gate-$Mode"
 }
-$report|ConvertTo-Json -Depth 8|Set-Content -Encoding UTF8 $OutputPath
-$report|ConvertTo-Json -Depth 8
+# Portable (<earned-green>, <temp>, ~): the report can be kept as evidence, and records name no machine.
+$reportJson=ConvertTo-EGPortableText -Text ($report|ConvertTo-Json -Depth 8) -Root $root
+$reportJson|Set-Content -Encoding UTF8 $OutputPath
+$reportJson
 if($failed){
     exit 1
 }

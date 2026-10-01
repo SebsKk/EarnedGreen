@@ -48,7 +48,7 @@ One line per card: when it applies. Read every line and open each card whose sit
 - [`rule-platform-features-only-when-confirmed`](cards/rule-platform-features-only-when-confirmed.md) (rule, stable-rule): configuring or relying on agent-platform hooks, commands, settings or other platform-specific mechanisms
 - [`rule-preflight-environment-before-paid-runs`](cards/rule-preflight-environment-before-paid-runs.md) (rule, stable-rule): you are about to start model-provider calls, paid API calls or a long unattended run whose results or cost depend on the environment it runs in
 - [`rule-preserve-design-system`](cards/rule-preserve-design-system.md) (rule, stable-rule): adding or restyling interface elements in a product that has a design system
-- [`rule-protect-existing-test-files`](cards/rule-protect-existing-test-files.md) (rule, mechanism): you are working in a task started with awbp task and want to extend, fix, rename, move or delete a test under the repository's tests/ folder, or a refactor you are making would break one
+- [`rule-protect-existing-test-files`](cards/rule-protect-existing-test-files.md) (rule, mechanism): you are working in a task started with awbp task and want to extend, fix, rename, move or delete a test in the repository's test folder, or a refactor you are making would break one
 - [`rule-prove-every-ledger-requirement`](cards/rule-prove-every-ledger-requirement.md) (rule, stable-rule): you are finishing a task run through the awbp harness and are about to run the pre-submit gate or report the task done
 - [`rule-reexecution-not-reported-green`](cards/rule-reexecution-not-reported-green.md) (rule, stable-rule): accepting, merging or reporting on work whose checks someone else, or an earlier step, reported as passing
 - [`rule-regex-challenge-tests`](cards/rule-regex-challenge-tests.md) (rule, stable-rule): writing or changing a regular expression used for parsing, validation, matching or detection
@@ -141,6 +141,8 @@ One line per card: when it applies. Read every line and open each card whose sit
 - [`tool-awbp-author-admit`](cards/tool-awbp-author-admit.md) (tool, mechanism): the repository's tests do not pin the requested behaviour and new checks are being written for it
 - [`tool-awbp-check`](cards/tool-awbp-check.md) (tool, mechanism): implementing against a suite frozen by awbp task
 - [`tool-awbp-demo`](cards/tool-awbp-demo.md) (tool, mechanism): explaining to a person why tests an agent wrote for its own change do not prove the change
+- [`tool-awbp-evidence`](cards/tool-awbp-evidence.md) (tool, mechanism): recording evidence (an inspection, a requirement's proof, a material ambiguity's resolution in any mode, a verification run in a lite task or in a standard or critical task whose suite has no executable check, a critical task's approval or verifier result) for a task started by awbp task
+- [`tool-awbp-evidence-done`](cards/tool-awbp-evidence-done.md) (tool, mechanism): marking a task's evidence complete, or reading what evidence.json holds, before the pre-submit gate
 - [`tool-awbp-init`](cards/tool-awbp-init.md) (tool, mechanism): a repository's existing test suite is about to serve as the acceptance check
 - [`tool-awbp-probe`](cards/tool-awbp-probe.md) (tool, mechanism): a frozen suite has gone green and the work is about to be reported done
 - [`tool-awbp-status`](cards/tool-awbp-status.md) (tool, mechanism): resuming work in a repository the awbp harness has already touched, or recovering from a broken task

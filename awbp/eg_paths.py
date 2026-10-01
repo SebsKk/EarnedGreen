@@ -6,7 +6,8 @@ Standard library only, and it imports no other awbp module, so any awbp module
 
     find_root(start=None) -> Path        the folder holding Runtime/stable/manifest.json
     cli_argv(*args) -> list              this interpreter, -B, the absolute awbp/awbp.py, then args
-    cli_command(*args) -> str            that argv as a command line that runs as printed (below)
+    cli_command(*args) -> str            `awbp <args>` when the first awbp on PATH is an editable install
+                                         of this checkout, else cli_argv as a line that runs as printed
     cli_command_powershell(*args) -> str the same for PowerShell (differs only when no one line exists)
     join_command(argv) -> str            any argv the same way
     join_command_powershell(argv) -> str
@@ -30,6 +31,7 @@ HERE = Path(__file__).resolve().parent
 MANIFEST = Path("Runtime", "stable", "manifest.json")
 RISK_SIGNALS = HERE / "risk-signals.json"
 SHELL_ENV = "AWBP_SHELL"
+CLI_FORM_ENV = "AWBP_CLI_FORM"   # "path": always print the runnable-path form, even when awbp is installed
 
 
 def find_root(start: str | os.PathLike[str] | None = None) -> Path:
@@ -308,17 +310,105 @@ def cli_argv(*args: str) -> list[str]:
     return [interpreter, "-B", str(script), *args]
 
 
-def cli_command(*args: str) -> str:
-    """The command that runs awbp here, as printed: this interpreter, -B, the absolute
-    awbp/awbp.py, then `args` (see command_forms for the quoting).
+# ── the installed `awbp` (owner decision I1, 2026-09-29) ──────────────────────
+# pyproject.toml installs awbp EDITABLE from a clone (uv tool install -e / pipx install -e): a
+# launcher whose environment holds earned-green with a direct_url.json (PEP 610) naming the
+# clone. A plain `awbp` is printed only when the first `awbp` on PATH is such a launcher for
+# THIS checkout, read from files: the launcher names its interpreter (pip/distlib: `#!<python>`
+# before its zip; uv and pipx on Windows: the path in a resource; POSIX: a shebang, or
+# `'''exec' '<python>'` when the path has a space), the interpreter's venv holds the dist-info.
+_LAUNCHER_BYTES = 4 << 20
+_WINDOWS_PYTHON = re.compile(rb"[A-Za-z]:\\[^\x00-\x1f\"*<>|?]*?\\pythonw?\.exe", re.I)
+_POSIX_PYTHON = re.compile(rb"""(?:^#!\s*|'''exec'\s+['"]|exec\s+['"])(/[^\x00\n'"]*?/python[0-9.]*)(?=['"\s]|$)""", re.M)
 
-    Print this instead of a bare `awbp`, which nothing puts on PATH."""
-    return join_command(cli_argv(*args))
+
+def _launcher_interpreters(launcher: str) -> list[str]:
+    """The interpreter paths a console-script launcher names, in the order they appear."""
+    try:
+        with open(launcher, "rb") as handle:
+            data = handle.read(_LAUNCHER_BYTES)
+    except OSError:
+        return []
+    pattern = _WINDOWS_PYTHON if os.name == "nt" else _POSIX_PYTHON
+    found = []
+    for match in pattern.finditer(data if os.name == "nt" else data[:4096]):
+        raw = match.group(1) if match.groups() else match.group(0)
+        path = raw.decode("utf-8", errors="replace")
+        if path not in found:
+            found.append(path)
+    return found
+
+
+def _editable_roots(interpreter: str) -> list[str]:
+    """The folders earned-green is installed editable from, in the venv of `interpreter`."""
+    folder = os.path.dirname(interpreter)
+    venv = next((d for d in (folder, os.path.dirname(folder)) if os.path.isfile(os.path.join(d, "pyvenv.cfg"))), None)
+    if venv is None:
+        return []
+    sites = ([Path(venv, "Lib", "site-packages")] if os.name == "nt"
+             else sorted(Path(venv).glob("lib/python3*/site-packages")))
+    roots = []
+    for site in sites:
+        for record in site.glob("earned_green-*.dist-info/direct_url.json"):
+            try:
+                data = json.loads(record.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            url = data.get("url") if isinstance(data, dict) else None
+            if not (isinstance(url, str) and url.startswith("file:")
+                    and isinstance(data.get("dir_info"), dict) and data["dir_info"].get("editable") is True):
+                continue
+            from urllib.parse import urlparse
+            from urllib.request import url2pathname
+
+            parsed = urlparse(url)
+            path = url2pathname(parsed.path)
+            if parsed.netloc and parsed.netloc != "localhost":
+                path = f"//{parsed.netloc}{path}"
+            roots.append(path)
+    return roots
+
+
+@functools.lru_cache(maxsize=16)
+def _installed_here_cached(launcher: str, stamp: tuple, root: str) -> bool:
+    here = os.path.normcase(os.path.realpath(root))
+    for interpreter in _launcher_interpreters(launcher):
+        for installed in _editable_roots(interpreter):
+            if os.path.normcase(os.path.realpath(installed)) == here:
+                return True
+    return False
+
+
+def _installed_here() -> bool:
+    """The first `awbp` on PATH is an editable earned-green install of this checkout, and
+    AWBP_CLI_FORM is not "path" (test suites that pin the runnable-path form set it).
+    Files only, never a run of the launcher; cached per launcher file and its size and mtime."""
+    if os.environ.get(CLI_FORM_ENV, "").strip().lower() == "path":
+        return False
+    launcher = _on_path("awbp")
+    if launcher is None:
+        return False
+    try:
+        root = find_root()
+        info = os.stat(launcher)
+    except (RuntimeError, OSError):
+        return False
+    if not (root / "awbp" / "entry" / "earned_green_cli.py").is_file():
+        return False
+    return _installed_here_cached(os.path.realpath(launcher), (info.st_size, info.st_mtime_ns), str(root))
+
+
+def cli_command(*args: str) -> str:
+    """The command that runs awbp here, as printed: `awbp` then `args` when the first `awbp` on
+    PATH is an editable install of this checkout and AWBP_CLI_FORM is not "path" (see
+    _installed_here), else this interpreter,
+    -B, the absolute awbp/awbp.py, then `args` (see command_forms for the quoting)."""
+    return join_command(["awbp", *args] if _installed_here() else cli_argv(*args))
 
 
 def cli_command_powershell(*args: str) -> str:
     """cli_command for Windows PowerShell and pwsh (the same line whenever one line runs everywhere)."""
-    return join_command_powershell(cli_argv(*args))
+    return join_command_powershell(["awbp", *args] if _installed_here() else cli_argv(*args))
 
 
 def risk_vocabularies(*names: str, path: str | os.PathLike[str] | None = None) -> dict[str, list[str]]:

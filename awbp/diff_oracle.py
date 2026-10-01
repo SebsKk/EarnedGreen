@@ -62,24 +62,47 @@ DRIVER_MISSING = (
 
 # --- generic projections over an emitted stream (list of strings) -----------------
 
+def _key(value: Any) -> tuple:
+    """A total order over captured JSON values that keeps each type's own order. A capture emits JSON, so a
+    stream can mix strings with numbers, null, booleans and objects (a number before a fix, an exception name
+    after); sorted() over that raised TypeError. Strings and numbers sort exactly as before among themselves,
+    so every pin written earlier keeps its value; other types follow, each in a fixed order."""
+    if isinstance(value, str):
+        return (0, value, "")
+    if isinstance(value, bool):
+        return (2, int(value), "")
+    if isinstance(value, (int, float)):
+        return (1, value, "")
+    if value is None:
+        return (3, 0, "")
+    return (4, 0, json.dumps(value, sort_keys=True, ensure_ascii=False))
+
+
+def _text(value: Any) -> str:
+    """A value where text is needed (joined, bigrams, charset, kinds): strings as they are, anything else as
+    its canonical JSON text."""
+    return value if isinstance(value, str) else json.dumps(value, sort_keys=True, ensure_ascii=False)
+
+
 def _seq(stream: list[str]) -> Any:
     return list(stream)
 
 
 def _multiset(stream: list[str]) -> Any:
-    return sorted(stream)
+    return sorted(stream, key=_key)
 
 
 def _uniq(stream: list[str]) -> Any:
-    return sorted(set(stream))
+    unique = {_key(value): value for value in stream}
+    return [unique[k] for k in sorted(unique)]
 
 
 def _bigrams(stream: list[str]) -> Any:
-    return sorted({f"{a}␟{b}" for a, b in zip(stream, stream[1:])})
+    return sorted({f"{_text(a)}␟{_text(b)}" for a, b in zip(stream, stream[1:])})
 
 
 def _joined(stream: list[str]) -> Any:
-    return " ".join(stream)
+    return " ".join(_text(value) for value in stream)
 
 
 def _count(stream: list[str]) -> Any:
@@ -87,7 +110,7 @@ def _count(stream: list[str]) -> Any:
 
 
 def _charset(stream: list[str]) -> Any:
-    return sorted(set("".join(stream)))
+    return sorted(set("".join(_text(value) for value in stream)))
 
 
 def _kindset(stream: list[str]) -> Any:
@@ -99,7 +122,7 @@ def _kindset(stream: list[str]) -> Any:
     solution is free to make. Added for the era fixture, where pinning draw-event
     sequences would fail every honest reimplementation of a chart (the measured
     over-constraint class, one level up)."""
-    return sorted({piece.split(":", 1)[0] for piece in stream})
+    return sorted({_text(piece).split(":", 1)[0] for piece in stream})
 
 
 def _textseq(stream: list[str]) -> Any:
@@ -109,7 +132,7 @@ def _textseq(stream: list[str]) -> Any:
     DREW. Text content is the convention surface for citation/enum/section
     rules, while draw coordinates are implementation choices — so text families
     and preservation guards pin this, never the full event stream."""
-    return [piece for piece in stream if piece.startswith("text:")]
+    return [piece for piece in stream if isinstance(piece, str) and piece.startswith("text:")]
 
 
 PROJECTIONS: dict[str, Callable[[list[str]], Any]] = {
@@ -273,13 +296,13 @@ def derive(before: dict[str, Any], after: dict[str, Any],
 # The altformat/valid-variant filter still applies on top.
 
 def _stream_kinds(stream: list[str]) -> set[str]:
-    return {piece.split(":", 1)[0] for piece in stream}
+    return {_text(piece).split(":", 1)[0] for piece in stream}
 
 
 def _stream_kind_counts(stream: list[str]) -> dict[str, int]:
     counts: dict[str, int] = {}
     for piece in stream:
-        kind = piece.split(":", 1)[0]
+        kind = _text(piece).split(":", 1)[0]
         counts[kind] = counts.get(kind, 0) + 1
     return counts
 

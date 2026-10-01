@@ -36,6 +36,8 @@ Work is reported finished or green before anything shows it actually works.
 - [A feature that runs only when someone types its name is not shipped](cards/lesson-capability-must-run-unprompted.md)
 - [Open a report with what was not verified, named in words](cards/lesson-lead-the-report-with-the-gap.md)
 - [Run the frozen check suite and fix from its feedback](cards/tool-awbp-check.md)
+- [Record evidence with awbp evidence, never by hand](cards/tool-awbp-evidence.md)
+- [awbp evidence done and list: what they check, and what the gate checks beyond](cards/tool-awbp-evidence-done.md)
 - [Revert each hunk to test whether a green was earned](cards/tool-awbp-probe.md)
 - [Let the completion gate re-run the evidence before claiming done](cards/tool-pre-submit-gate.md)
 
@@ -70,6 +72,8 @@ A fact, number or rule cannot be traced back to the data, code or source that pr
 - [Hardcode a real constant only when named, isolated, sourced and tested](cards/rule-hardcoded-constants-traceable.md)
 - [Before/after evidence must be write-once and tolerant of live counters](cards/lesson-evidence-write-once.md)
 - [Every number in a report should trace to a registered query](cards/lesson-numbers-need-their-query.md)
+- [Record evidence with awbp evidence, never by hand](cards/tool-awbp-evidence.md)
+- [awbp evidence done and list: what they check, and what the gate checks beyond](cards/tool-awbp-evidence-done.md)
 - [Extract a repo's conventions from its own files, not by hand](cards/tool-host-rules.md)
 - [Prove a run only read a store with before/after Fingerprint counters](cards/tool-read-only-fingerprint.md)
 
@@ -218,6 +222,7 @@ A changed function, schema, API or contract has callers and consumers that also 
 - **[Validate the integrated path, not only the edited file](cards/rule-validate-integrated-path.md)**: Verify a change with the narrow check on the edited unit and the widest affordable integration check through the path its callers actually use; a passing test of the edited file alone does not show the change works.
 - [Plan a live schema migration: risk class, expand/migrate/contract, recovery](cards/rule-migration-compatibility-plan.md)
 - [In a harness task, never change a test file that existed when the task started](cards/rule-protect-existing-test-files.md)
+- [Record evidence with awbp evidence, never by hand](cards/tool-awbp-evidence.md)
 - [The seven check kinds in an Earned Green check suite](cards/definition-eg-check-kinds.md)
 
 ## Large, loosely specified rework (`wide-rework`)

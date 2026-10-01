@@ -70,6 +70,19 @@ def main() -> int:
     except (AttributeError, ValueError):
         pass
     root = Path(tempfile.mkdtemp(prefix="awbp-org-probe-"))
+    # The probe's printed remedies follow awbp's convention: --workspace only when the workspace is not the current
+    # folder (card round 6, 2026-09-29: they always carried it).
+    here_dir, elsewhere = root / "here", root / "elsewhere"
+    here_dir.mkdir(); elsewhere.mkdir()
+    cwd = os.getcwd()
+    try:
+        os.chdir(here_dir)
+        check("probe remedies: no --workspace when run inside the workspace",
+              "--workspace" not in necessity_probe._awbp(here_dir, "probe"), necessity_probe._awbp(here_dir, "probe"))
+        check("probe remedies: --workspace when the workspace is elsewhere",
+              "--workspace" in necessity_probe._awbp(elsewhere, "probe"))
+    finally:
+        os.chdir(cwd)
     try:
         # A. The audit's loop: code, plus the repo test that covers it, added to the
         # existing test file. Reverting that test hunk leaves a file that still

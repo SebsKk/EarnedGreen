@@ -1,0 +1,185 @@
+{
+  "slice": "S5-tool",
+  "sandbox": "all commands ran from a private folder under <temp> (S5-tool-fixer-*), with HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR pointed into it; throwaway git repositories g (harness task, gate) and h (fix history, tokens.json, tests) were made there. git ran only inside those throwaway repositories (commit_miner, derive and the harness need a git target), never in the checkout. The folder was removed afterwards. Python is Python 3.11 called as python -B; Windows PowerShell 5.1.",
+  "cards": {
+    "tool-coverage-manifest": {
+      "outcome": "changed",
+      "changes": [
+        "claims[6]: START-HERE.md > 6. Run the pre-submit gate now says the failure 'prints the command that records it' (was 'prints the exact JSON to add'); re-quoted from the new text, claim text restated to carry both halves, hash 1afb4a3a5950e269.",
+        "limits[2]: an unverified requirement now passes only with an evidence row recorded by the evidence requirement command (verified by a command the gate re-runs, or not applicable with a reason), and the failure prints that command (pre_submit_gate.py UNPROVEN and unproven_commands, START-HERE.md step 6); replaces 'unless evidence.json proves it'."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/coverage_manifest.py --dimensions dims.json --checks checks.json -> 0, report opened with NOT MECHANICALLY COVERED naming r2 - discount capped; reviewed-unverified check left r1 counted only through repo-tests",
+        "same with a check covering an undeclared id -> 1",
+        "same with provenance bogus -> ManifestError traceback naming the valid provenances",
+        "same with two checks sharing an id, --output out.json -> 0, not detected, out.json written",
+        "gate in a task pack with no proof (see tool-pre-submit-gate) -> failure printed the evidence requirement commands"
+      ],
+      "hints": []
+    },
+    "tool-facts-store": {
+      "outcome": "acked_only",
+      "changes": [
+        "claims[4] (awbp/awbp.py > build_parser) drifted because build_parser gained the evidence subcommand and new task flag help; re-read the section: --workspace is still an option of the top-level parser, so the claim holds. Acked. Behaviour review harness_checks and awbp.py: harness_checks.snapshot_baseline is still the only automatic writer of facts_store (grep of facts_store.record callers: harness_checks only); cmd_facts unchanged."
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py facts (repo root, no store) -> 0, empty store, rediscoveries 0",
+        "python -B <earned-green>/awbp/awbp.py --workspace <repo> facts (from another folder) -> 0",
+        "python -B <earned-green>/awbp/awbp.py facts --workspace <repo> -> 2, unrecognized arguments",
+        "python -B <earned-green>/awbp/awbp.py facts --close nokey (root) -> 1, NOT FOUND: nokey",
+        "python -B <earned-green>/awbp/awbp.py --workspace <repo> facts --close nokey -> 1, NOT FOUND",
+        "python -B <earned-green>/awbp/facts_store.py --store <facts.jsonl> --report -> 0",
+        "python -B <earned-green>/awbp/awbp.py knowledge ack tool-facts-store -> printed build_parser, card rewritten"
+      ],
+      "hints": []
+    },
+    "tool-pre-submit-gate": {
+      "outcome": "changed",
+      "changes": [
+        "claims[11], claims[14] (pre_submit_gate.py > _requirement_proof) drifted: the section now builds the unproven failure with unproven_commands (the evidence requirement commands). Re-read; both quotes and claims hold. Acked.",
+        "do[3]: an evidence row is now recorded, while the task is live, with python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"...\" (runs it now, records only on exit 0, kind test or --kind migration, both re-run by the gate) or --not-applicable \"<why>\", never by hand-editing evidence.json; evidence list shows the rows (awbp.py cmd_evidence, _record_requirement, _evidence_list; START-HERE.md step 6). Was: add an entry to the requirements list of evidence.json.",
+        "do[1]: 'the hand-written evidence.json' -> 'evidence.json' (requirement rows are no longer hand-written).",
+        "claims: added UNPROVEN ('Never edit .agentic/evidence.json by hand.', 3a5932187ec71e52), _record_requirement ('Only a command that passes now proves {rid}.', e4fdae0417fb4090), cmd_evidence ('Evidence is recorded only for a live task', e0ca5f9bd7b11605)."
+      ],
+      "commands_run": [
+        "awbp init, then awbp task \"Add a discount function that caps discounts at 50 percent\" in throwaway repo g -> 0, 0",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 with no proof -> 1, FAIL, failure id = the requirement id, reason prints the evidence requirement commands (in the pack copy with the <Earned Green checkout> placeholder form)",
+        "python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"python3 -m unittest tests.test_disc\" with the test failing -> not recorded (FAILED shown)",
+        "same with the change in place -> 0, Recorded ... verified by: python3 -m unittest tests.test_disc",
+        "python -B <earned-green>/awbp/awbp.py evidence requirement NOPE --not-applicable \"x\" -> 2, not a requirement in the ledger",
+        "python -B <earned-green>/awbp/awbp.py evidence list -> 0, one verified row",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 -> 0, PASS, completion_allowed true, requirement_proof.by_evidence_row = [id], warnings [necessity]",
+        "python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command ... after the gate PASS -> 2, 'Evidence is recorded only for a live task'",
+        "python -B <earned-green>/awbp/awbp.py knowledge ack tool-pre-submit-gate -> printed _requirement_proof"
+      ],
+      "hints": []
+    },
+    "tool-eg-doctor": {
+      "outcome": "changed",
+      "changes": [
+        "limits[2]: 'release-gate.ps1 -Mode promotion blocks only on repository rows and records the machine rows' overclaimed: Add-Gated records a machine row only while -Require does not name it; the limit now says a machine row is recorded with its status unless -Require names it as doctor:<row id> (tools/release-gate.ps1 Add-Gated and the doctor block that passes id doctor:<id>). Added claim tools/release-gate.ps1 > Add-Gated, hash 13aa49710575f7bb."
+      ],
+      "commands_run": [
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 -TargetRepo <throwaway repo> -Json -> 0, passed true, repository_passed true, repository_failures 0, 4 WARN (repository scope) and machine INFO rows for Claude Code and Codex not detected"
+      ],
+      "hints": []
+    },
+    "tool-commit-miner": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review --repo: commit_miner.py still takes --repo (required), --limit, --max-source-files, --top, --output; card holds."],
+      "commands_run": [
+        "python -B <earned-green>/awbp/commit_miner.py --repo <repo> --limit 400 --max-source-files 4 --top 15 --output candidates.json -> 0, 0 candidates of 3 commits (all churn under 5)",
+        "python -B <earned-green>/awbp/commit_miner.py --repo <repo> --output candidates.json -> 0, 1 candidate with before_ref sha^ and after_ref sha",
+        "python -B <earned-green>/awbp/commit_miner.py --repo <non-git folder> -> 1, RuntimeError: git log failed"
+      ],
+      "hints": []
+    },
+    "tool-execution-strategy": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review awbp.py, --out: task --strategy/--reason without text answers only for a live task (_answer_for_live_task, as the card says); execution_strategy.py --out unchanged."],
+      "commands_run": [
+        "python -B <earned-green>/awbp/execution_strategy.py --list -> 0",
+        "python -B <earned-green>/awbp/execution_strategy.py --declare reviewed --reason \"<9 words>\" --out DIR -> 0, DIR/execution-strategy.json",
+        "same with a 2-word reason -> 2, one line",
+        "python -B <earned-green>/awbp/execution_strategy.py --list --out DIR2 -> 0, DIR2 not created",
+        "python -B <earned-green>/awbp/awbp.py support before declaring -> 2",
+        "python -B <earned-green>/awbp/awbp.py task --strategy reviewed --reason \"too short\" -> 2",
+        "python -B <earned-green>/awbp/awbp.py task --strategy reviewed --reason \"<11 words>\" on a live task -> 0, proposal shown as advice only",
+        "python -B <earned-green>/awbp/awbp.py support -> 0, .agentic/reviewer-brief.md",
+        "same declare on a task finished by a gate PASS -> 2, names the finished state"
+      ],
+      "hints": []
+    },
+    "tool-fixture-admission": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review fixture_admission.py: records now pass fixture_dir through portable_text; default record path still <checkout>/evidence/fixture-admission-<id>.json (default_record_path); exit 0 only on PASS. Card holds."],
+      "commands_run": [
+        "python -B <earned-green>/awbp/fixture_admission.py --fixture <sandbox copy of a research fixture> --output adm.json -> 1, verdict FAIL, record written to adm.json",
+        "the no --output form was not run (it writes into the checkout's evidence/ folder); the default path was verified by reading default_record_path: unverified by run"
+      ],
+      "hints": []
+    },
+    "tool-host-rules": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review --repo, --out: host_rules.py flags unchanged (--file, --repo, --discover, --out)."],
+      "commands_run": [
+        "python -B <earned-green>/awbp/host_rules.py --repo <repo> --discover -> 0, tokens.json ok 1 rule",
+        "python -B <earned-green>/awbp/host_rules.py --file <repo>/tokens.json -> 0, usable=True",
+        "python -B <earned-green>/awbp/host_rules.py --repo <repo without host files> --discover -> 1, prints the runnable oracle_plan command"
+      ],
+      "hints": []
+    },
+    "tool-instrument-hygiene": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review pre_submit_gate: _instrument_hygiene unchanged in substance (only checks with a pattern and must_fire_on or red_on; no-examples note only when none qualifies); PACK_MODULES still lists instrument_hygiene.py."],
+      "commands_run": [
+        "python -B <earned-green>/awbp/instrument_hygiene.py --selftest-demo -> 1 (deliberately dead rule)",
+        "library from <earned-green>/awbp: selftest on one live and one dead rule -> usable False, dead ['dead']; evaluate -> graded False"
+      ],
+      "hints": []
+    },
+    "tool-mcp-server": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review README.md, awbp.py: README still lists 25 outside the checkout, 34 with AWBP_MCP_ALL_TOOLS=1 and the eight knowledge tools; awbp.py mcp unchanged."],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py mcp --tools (outside the checkout) -> 0, 34 eg_ tools, knowledge tools first",
+        "tools/list over stdio started outside the checkout -> 25; with AWBP_MCP_ALL_TOOLS=1 -> 34",
+        "server started in a folder containing the sandbox home -> root rejected (contains the home directory), every call refused",
+        "server started in the throwaway repo: eg_oracle_plan on it -> answer starts UNTRUSTED CONTENT; on C:/Windows -> refused, not a directory inside the allowed roots",
+        "no __pycache__ written beside awbp.py"
+      ],
+      "hints": []
+    },
+    "tool-model-route": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review README.md: the card cites Models/README.md sections, which did not drift; behaviour unchanged."],
+      "commands_run": [
+        "python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile balanced-daily --risk medium -> 0, schema 2, selector sonnet, recommendation_only true, automation_allowed false, blocked_by names Models/README.md",
+        "same with --profile nope -> 1",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-route.ps1 -Provider anthropic-claude-code -Profile balanced-daily -> 0, risk low, selector sonnet",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-refresh-plan.ps1 -> 0, due false"
+      ],
+      "hints": []
+    },
+    "tool-oracle-cli-derive": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review --repo: derive still takes --repo (required); card holds."],
+      "commands_run": [
+        "python -B <earned-green>/awbp/oracle_cli.py derive --repo <repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <ref> --output pins.json --capture \"{python}\" <abs-path>/capture.py (bash) -> 0, admitted 14, driver_errors 0; worktrees removed afterwards",
+        "same with --relational --output pins2.json -> 0",
+        "with a capture printing mixed number and string values -> 1, TypeError traceback in diff_oracle._multiset (see proposals)"
+      ],
+      "hints": []
+    },
+    "tool-oracle-cli-guards": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review pre_submit_gate: the card names it only as CAPABILITIES.md's row; nothing to correct."],
+      "commands_run": [
+        "python -B <earned-green>/awbp/oracle_cli.py guards --tree <repo> --output guards.json --capture \"{python}\" <abs-path>/capture.py -> 0, 2 pins, no findings",
+        "python -B <earned-green>/awbp/oracle_cli.py evaluate --pins guards.json --tree <repo> -> 0; after changing total -> 1"
+      ],
+      "hints": []
+    },
+    "tool-oracle-plan": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review awbp.py, --repo, --out: oracle_plan.py flags unchanged; init baseline rule holds."],
+      "commands_run": [
+        "python -B <earned-green>/awbp/oracle_plan.py --repo <repo> before init -> 0, STRONG on diff-derived, repo-tests [ ? ] NO BASELINE",
+        "python -B <earned-green>/awbp/awbp.py --workspace <repo> init -> 0",
+        "python -B <earned-green>/awbp/oracle_plan.py --repo <repo> --task-file task.txt --out plan.json -> 0, repo-tests [yes] baseline GREEN, plan.json written"
+      ],
+      "hints": []
+    },
+    "tool-oracle-plan-test-discovery": {
+      "outcome": "reviewed_no_change",
+      "changes": ["behaviour review --repo, --out: unchanged; the evidence line names an example test file (any file under tests/, tests\\__init__.py here, as the card's test-folder rule says)."],
+      "commands_run": ["python -B <earned-green>/awbp/oracle_plan.py --repo <repo> -> 0 (runs listed under tool-oracle-plan)"],
+      "hints": []
+    }
+  },
+  "proposals": [
+    "Defect (lead: issue or code): oracle_cli derive dies with a TypeError traceback (diff_oracle._multiset, sorted() over mixed str and float) when a capture's list holds values of different types, e.g. a number before the fix and an exception name after. Reproduced in the sandbox; a capture printing only strings ran clean. tool-oracle-cli-derive could cite it in limits once an issue exists.",
+    "Code, for the lead: the unproven-requirement failure printed by the task-pack copy of the gate renders the command as --command <a command that fails without it> without quotes, so the angle-bracket placeholder is not a copyable argument; awbp.py's evidence_requirement_command quotes it."
+  ],
+  "disagreements": []
+}

@@ -1,0 +1,114 @@
+{
+ "reviewed": "Protected-files round 2 (README entry 'PROTECTED-FILES ROUND 2', 2026-09-30, uncommitted) against owner ruling owner-decisions/T1-protected-files-threat-model.json: awbp/harness_checks.py, awbp/prepare_context.py, awbp/pre_submit_gate.py, START-HERE.md step 3 and intro, README.md pointer.",
+ "method": "Read the three modules and the docs. Ran the four suites in a scratch copy of the checkout: test_owner_external_anchor 89/89, test_org_evidence_command 112/112, test_org_pack_derived 70/70, test_org_machine_agnostic 20/22 (the 2 failures are the known Runtime/session/context-pack.json home-folder rows, not this change). Sandbox: throwaway git repos under the session scratchpad with HOME, USERPROFILE, APPDATA, LOCALAPPDATA, TEMP, TMP, AWBP_ANCHOR_DIR and GIT_CONFIG_GLOBAL redirected (GIT_CONFIG_NOSYSTEM=1); python -B awbp/awbp.py init, task, task --finish and the real .agentic/run-pre-submit.ps1. 18 mutations put back one at a time, each in its own scratch copy; the real sources were checked byte-identical by sha256 afterwards, and nothing new appeared under the real ~/.earned-green.",
+ "review2_findings": [
+  {
+   "id": "0 high: one lite task in between drops the carry",
+   "status": "closed",
+   "evidence": "Standard task, uncommitted weakened test, finish, lite task, finish, lite task, finish, critical task: the critical task prints the WARNING and its gate gives protected-files-carried as a WARNING; a later standard task still carries it. Mutation M5 (no retired-record fallback) is caught by the suite."
+  },
+  {
+   "id": "1 medium: the agent can clear the carry by committing, or commit then reset",
+   "status": "stated-limit",
+   "evidence": "START-HERE step 3 and the harness_checks section comment name 'git history (for example committing a weakened test, or a reset)'. Reproduced: agent commits the weakened test, re-task: no warning, gate has no protected finding."
+  },
+  {
+   "id": "2 medium: a test deleted or renamed in a commit is carried forever",
+   "status": "closed",
+   "evidence": "git rm plus commit, and git mv plus commit, between tasks: no WARNING at task, no gate finding. Mutation M1 is caught."
+  },
+  {
+   "id": "3 medium: no git or submodule gives a permanent carry and a critical FAIL",
+   "status": "closed",
+   "evidence": "The FAIL is gone in every mode (mutation M3 caught). No git on PATH and a folder that is not a git repo give one 'commit state could not be read' WARNING, never 'not committed'; a change committed inside a submodule and bumped is not flagged. The warning still never clears without git: see new finding on permanent warnings. The submodule skip has no test (mutation M2 survives)."
+  },
+  {
+   "id": "4 medium: schema downgrade restores the silent pass",
+   "status": "closed",
+   "evidence": "schema_version set to 1 with both fields removed, weakened test, baseline intact: the gate FAILs on baseline.json ('protected file changed: tests/test_a.py') and adds a protected-files-anchor WARNING that the record pins nothing. Rewriting the anchor is otherwise the stated limit. Mutation M10 caught."
+  },
+  {
+   "id": "5 medium: the pack gate cannot detect its own replacement",
+   "status": "stated-limit",
+   "evidence": "Stated in START-HERE step 3 and the harness_checks comment ('rewrites the gate's own code in .agentic'). The harness_checks module docstring still says removal or weakening 'fails closed' with no pointer to the limit: see the new doc finding."
+  },
+  {
+   "id": "6 medium: serial git calls; a timeout counted as not committed",
+   "status": "closed",
+   "evidence": "4000 test files changed and committed added about 4 s to awbp task (55.6 s to 59.8 s; the rest is snapshotting). Two git calls per task, each with a 60 s timeout, so bounded at 120 s. A git.exe that errors on every call gives commit_state unknown, never 'not committed'. Mutations M8 and M9 caught."
+  },
+  {
+   "id": "7 medium: the protected list is hard-coded to tests/",
+   "status": "closed",
+   "evidence": "Repos with test/ and spec/: init records the folder, baseline.json and the anchor pin it, an edited test there FAILs once, and an uncommitted edit is carried. Mutation M4 caught. Only one detected folder plus tests/ is protected, which is what the docs say. But the detected folder can be switched off by editing .agentic/project.json: see new finding."
+  },
+  {
+   "id": "8 low: guards without tests ('..' filter, test-folder prefix filter, v1 digest compare)",
+   "status": "closed",
+   "evidence": "Mutations M15, M16 and M17 are each caught by one test. Still untested: the submodule skip (M2), the line-ending behaviour of the commit check (M11, --no-filters survives), and the non-string row filter in protected_rows (M18 survives)."
+  },
+  {
+   "id": "9 low: message quality (a to e)",
+   "status": "closed",
+   "evidence": "(a) one edited test gives one failure (M6 caught); (b) an unparseable baseline.json says unreadable, not missing; (c) non-string rows are skipped; (e) OSError text is type and reason only. (d) is only partly fixed: the advice now says to run awbp task again, but the current task is still live, so awbp task refuses with exit 3 until task --finish runs. Listed with the other message problems as a new low finding."
+  },
+  {
+   "id": "10 low: deleting the anchor folder or copying the repo starts clean",
+   "status": "stated-limit",
+   "evidence": "Deleting the anchor is covered by 'the external anchor'. A new workspace path (repo moved or copied, which an honest user also does) starting with no carry is not in START-HERE step 3; it is only in the changed_since_previous_pin docstring. Folded into the doc finding."
+  }
+ ],
+ "new_findings": [
+  {
+   "severity": "high",
+   "problem": "The gate FAILs an honest agent when a tool writes a cache inside the test folder. _write_protected_inputs pins every file under the test folders except __pycache__ and .pyc, including git-ignored files. With pytest's rootdir in tests/ (a pytest.ini there), its cache is tests/.pytest_cache, and adding a new test file, as step 5 tells the agent to do, rewrites tests/.pytest_cache/v/cache/nodeids. The gate then FAILs with 'protected file changed: tests/.pytest_cache/v/cache/nodeids (pinned by the external anchor)'. After re-tasking, the ignored file is also carried as 'not committed' forever, because it is never in HEAD. This existed for tests/, and this round widened it to the detected folder (test/, spec/, __tests__/, which also hold jest caches and fixture output).",
+   "reproduction": "Sandbox PY2: repo with tests/pytest.ini and .gitignore '.pytest_cache/', run 'python -m pytest -q tests' once, commit, awbp init, awbp task. Change mod.py, add tests/test_new.py, run pytest again, run .agentic/run-pre-submit.ps1: protected-files FAIL naming tests/.pytest_cache/v/cache/nodeids.",
+   "fix": "Protect only files git tracks when the workspace is a git repo (one 'git ls-files -z -- <folders>' call), otherwise skip EXCLUDED_DIRS (it already lists .pytest_cache and node_modules) and git-ignored paths via _git_ignored. Add a test with a pytest cache inside tests/."
+  },
+  {
+   "severity": "high",
+   "problem": "The stated limit is not complete: editing .agentic/evidence.json's capabilities switches off the check suite and the critical-mode approvals with no finding. The gate reads its requirements from evidence.capabilities, which is in the workspace and is not compared with the anchor. START-HERE step 3 says the gate 'catches edits to ... the check suite', and the harness_checks module docstring says removal or weakening 'fails closed'; neither is true once 'verification-loop' is removed from evidence.json. This is older than this round, but the owner asked for the limit to be exactly true and complete.",
+   "reproduction": "Sandbox R (standard): empty check-suite.json's checks: gate FAIL 'check suite is empty'. Also remove 'verification-loop' from evidence.json capabilities: no check-suite failure and no warning at all (only the unrelated requirement failure remains). Sandbox R2 (critical): removing human-approval-boundaries, independent-verifier and verification-loop drops the scope-approval and independent-verification failures.",
+   "fix": "Either pin the capability list in the anchor at task time and fail when evidence.json's list lacks one of them (a FAIL, since it is an in-workspace record the docs promise to catch), or add evidence.json capabilities to the stated limit in START-HERE step 3 and the harness_checks comment, and point the module docstring's 'fails closed' at that limit."
+  },
+  {
+   "severity": "medium",
+   "problem": "Editing .agentic/project.json's test_dir unprotects the detected test folder at the next task and silently drops its carried change. protected_test_dirs reads project.json at task time, and changed_since_previous_pin filters the previous record's rows by the current folders, so a weakened test/test_a.py is neither carried nor protected. project.json is an in-workspace record that is neither compared with the anchor nor named in the stated limit.",
+   "reproduction": "Sandbox T: repo with test/, init, task, weaken test/test_a.py (gate FAIL, as expected). Set test_dir to null in .agentic/project.json, task --finish, task again: no WARNING, gate has no protected finding, and baseline.json no longer lists test/.",
+   "fix": "Filter carried rows by the previous record's own protected paths (exclude only .agentic/task.md), not by today's folders, and keep protecting any folder the previous record pinned. At minimum, name project.json in the stated limit."
+  },
+  {
+   "severity": "medium",
+   "problem": "The commit check gives a false 'not committed' WARNING, repeated on every later task, for a test a person edited and committed, when HEAD stores CRLF and core.autocrlf is true (Git for Windows sets that by default). _commit_state compares HEAD's blob with 'git hash-object --stdin-paths', which converts CRLF to LF, while git itself keeps CRLF because the index already had it. git status is clean, but the message tells the user to commit a file that is already committed, which cannot clear it. The suite pins core.autocrlf false, so it cannot see this (mutation M11, adding --no-filters, survives).",
+   "reproduction": "Sandbox E2: commit tests/test_a.py with CRLF, set core.autocrlf true, init, task, finish; a person appends a CRLF line and commits (git status clean, ls-files --eol shows i/crlf). The next task and the one after both print 'changed since the previous awbp task pinned them, and not committed: tests/test_a.py' and the gate warns.",
+   "fix": "Ask git the question it answers itself, in one call: 'git status --porcelain=v1 -z --untracked-files=all -- <folders>' (or 'git diff --name-only -z HEAD' plus 'ls-files --others'), and count a changed row as not committed only when git lists it. That also removes the hash-object failure below. Add a CRLF test with autocrlf true."
+  },
+  {
+   "severity": "medium",
+   "problem": "One test file with a non-ASCII name makes the commit state 'unknown' for every changed file when the workspace is a subfolder of the repository (a package in a monorepo). Git for Windows' 'hash-object --stdin-paths' cannot open a non-ASCII path when it runs in a subfolder ('could not open ... No such file or directory'); _commit_state then gives up on the whole batch. The result is a permanent 'commit state could not be read' WARNING even for a person's committed edit, and a truly uncommitted edit loses its 'not committed' label.",
+   "reproduction": "Sandbox V: repo V-mono, workspace 'pkg u-umlaut' with 'tests/test z-dot l-stroke.py'; also reproduced with an ASCII subfolder 'pkg'. Commit, init, task, finish, a person edits and commits the file, re-task: 'the commit state could not be read (git could not hash the working-tree files)'. The same command from the repo root, or with the path on the command line, works.",
+   "fix": "The git status approach above avoids hash-object. If hash-object stays, run it from the top level with --full-name paths, and never let one path make the whole batch unknown."
+  },
+  {
+   "severity": "low",
+   "problem": "Carried warnings with no git never clear, and the carry promise has unstated exceptions. With no git on PATH or a folder that is not a git repo, an honest test edit is re-carried against its original pin on every later task, forever, and nothing says how to clear it. START-HERE step 3 says a test changed without a commit between two tasks 'is carried into the next task', but a file inside a submodule is never carried (uncommitted edit in tests/sub: no warning), and a moved or copied workspace starts with no carry.",
+   "reproduction": "Sandbox B0: folder with no git, init, task, finish, edit a test, then three tasks: each prints and gates the same 'commit state could not be read' warning. Sandbox C3: uncommitted edit to tests/sub/tests/test_a.py inside a submodule, re-task: nothing.",
+   "fix": "Drop an unknown row once it has been reported to one gate run, or let 'awbp task --accept-test-changes' re-pin with a recorded reason. In step 3, add: 'Not for files inside a git submodule, and not when the repository has moved to a new folder.'"
+  },
+  {
+   "severity": "low",
+   "problem": "Messages. (1) Every uncommitted file gives its own gate WARNING with no cap: 4000 regenerated fixture files gave 4000 warnings, 1.25 MB of text in pre-submit-result.json and on stderr, and a single awbp task line naming all 4000 paths. The unknown case and _unanchored_protected already group and cap at 10. (2) The advice 'Restore it and run awbp task again' cannot be followed as written: the task is live, so awbp task refuses (exit 3) until 'awbp task --finish' runs. (3) When git runs but errors, the reason reads 'not a git repository, or no commit yet', which is wrong in that case. (4) A malformed baseline.json ('protected_files': 5) gives two failures for one problem: the malformation and 'differ from the ones the anchor pinned: dropped .agentic/task.md, tests/test_a.py'. (5) Voice: the stated limit says 'in-workspace' (a hyphen) and the harness_checks module docstring has an em dash.",
+   "reproduction": "Sandbox H (4000 files under tests/, uncommitted edit, re-task, gate): 4000 protected-files-carried warnings. Sandbox K2 (a git.exe that exits non-zero on every call): the reason says 'not a git repository, or no commit yet'. Sandbox P: '{\"protected_files\": 5}'.",
+   "fix": "Group not-committed rows into one warning naming the first 10 and the count. Say 'finish this task (awbp task --finish), restore the file or have a person commit it, then start the task again'. Tell 'git failed' apart from 'no HEAD' by the ls-tree stderr or a 'rev-parse --verify HEAD' result. Skip the list-drift comparison when baseline.json's shape already failed. Write 'records in the workspace'."
+  }
+ ],
+ "verified_ok": [
+  "(a) No honest scenario tried gives a protected-files FAIL except the cache one above: a test deleted in a commit, a test renamed in a commit, no git on PATH, a folder that is not a git repo, a change committed in a submodule and bumped, a shallow clone (depth 1), CRLF with autocrlf true on an LF repo, a git worktree at a path with spaces and non-ASCII characters, a workspace path with spaces and non-ASCII characters, tests in test/ and spec/, 4000 test files, git erroring on every call, a first task in a repo with no commit, and a re-task after committed edits. Carried changes are a WARNING in standard and critical alike.",
+  "(b) Each promised catch fires as documented. An edited test in tests/ and in the detected folder: one FAIL naming it. Pinned sha256 rewritten in baseline.json: FAIL naming the file plus a list-drift FAIL. A row dropped from baseline.json: FAIL. baseline.json missing: FAIL 'baseline.json is missing'. Unparseable: FAIL 'unreadable', not 'missing'. Malformed: FAIL naming the malformation. A v2 anchor without protected_files or without protected_sha256: FAIL. Downgrade to v1: baseline FAIL plus a WARNING. An uncommitted change carried across standard, critical, and one or two lite tasks: WARNING each time, never FAIL.",
+  "(c) The limit is stated once, identically in substance, in START-HERE step 3 and the harness_checks anchor section comment; the START-HERE intro and README point to step 3 and do not repeat it; its named limits (gate code, anchor, git history, lite has no anchor, carried is a warning) match the code. Gaps are listed above.",
+  "(d) No machine path in any pre-submit-result.json or gate message seen: the anchor shows as $AWBP_ANCHOR_DIR/<key>/anchor.json, OSErrors as type and reason. No traceback in any sandbox run.",
+  "(e) _commit_state makes at most two git calls per awbp task (ls-tree over the test folders, one hash-object --stdin-paths), each with a 60 s timeout; a timeout or error gives 'unknown', never 'not committed'. The gate itself makes no git call for this check.",
+  "(f) 15 of 18 mutations are caught by test_owner_external_anchor.py: M1 deleted in a commit, M3 carried FAIL in critical, M4 detected folder, M5 lite fallback, M6 one reason, M7 committed edits flagged, M8 git failure treated as committed, M9 per-file git calls, M10 downgrade warning, M12 unknown line in the task warning, M13 v2 missing fields, M14 unknown rows not grouped, M15 '..' filter, M16 test-folder prefix filter, M17 v1 digest compare. Survivors: M2 submodule skip, M11 hash-object --no-filters, M18 non-string rows in protected_rows (no test covers them).",
+  "Suites: test_owner_external_anchor 89/89, test_org_evidence_command 112/112, test_org_pack_derived 70/70, test_org_machine_agnostic 20/22 with only the known context-pack.json rows failing."
+ ]
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Ten seconds, no API key, no network, no configuration.
 
-    python -m awbp demo
+    python -B <earned-green>/awbp/awbp.py demo      (awbp demo once installed: Setup/install.md)
 
 WHAT IS FROZEN AND WHAT RUNS. The only frozen thing is the model's diff: a real
 change to a real function, sitting in demo/change/. Everything else executes when
@@ -286,8 +286,16 @@ def main(argv: list[str] | None = None) -> int:
         print("  " + paint("every derived predicate holds", GREEN + BOLD))
     print()
     print(rule())
-    print(paint("  Next:  python -m awbp init          point it at your own repo", DIM))
-    print(paint("         python awbp/oracle_plan.py --repo .   what oracle can YOUR repo supply?", DIM))
+    # The runnable command from any folder (eg_paths.cli_command, the one source); `python -m awbp` ran only
+    # from the checkout's root.
+    try:
+        import eg_paths
+        init_command = eg_paths.cli_command("init")
+    except Exception:
+        init_command = "python -B <earned-green>/awbp/awbp.py init"
+    print(paint(f"  Next:  {init_command}", DIM))
+    print(paint("         point it at your own repository (run it there); the MCP tool eg_oracle_plan says what "
+                "oracle your repository can supply", DIM))
     print()
 
     if args.json:

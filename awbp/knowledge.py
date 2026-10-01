@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import functools
 import hashlib
 import json
 import re
@@ -106,7 +107,7 @@ LINK = re.compile(r"(?i)(https?://|\]\()")
 # Found by the pilot-card audit: numbered families mean different things in different files,
 # and "that day" or "regime 3" mean nothing to an agent reading one card on its own.
 VAGUE_REF = re.compile(r"(?i)\bfamil(?:y|ies)[ -]?\(?\d|\bthat day\b|\bthe decisive (?:claim|result)\b|\bregime[ -]?\(?\d")
-AWBP_SUBCOMMANDS = "init|task|author|admit|check|probe|adversary|status|demo|support|facts|mcp|knowledge"
+AWBP_SUBCOMMANDS = "init|task|author|admit|check|probe|adversary|status|demo|support|facts|mcp|knowledge|evidence"
 BARE_AWBP = re.compile(r"(?<![\w/.\\-])(?:python -m )?awbp (" + AWBP_SUBCOMMANDS + r")\b")
 PATH_TOKEN = re.compile(r"(?:<earned-green>/)?(?:[\w.-]+/)+[\w.-]+\.(?:py|ps1|md|json)\b")
 MANIFEST_BACKED = {"measured-positive", "measured-null", "inconclusive", "retracted-claim"}
@@ -187,6 +188,13 @@ def _py_names(node) -> list[str]:
     return []
 
 
+@functools.lru_cache(maxsize=64)
+def _parse_python(text: str) -> ast.Module:
+    """One parse per distinct source text: a check reads hundreds of claims on a few files,
+    and parsing each file once per claim made every knowledge call take about ten seconds."""
+    return ast.parse(text)
+
+
 def python_symbol(text: str, locator: str, path: str = "the file") -> str:
     """The source of the def, class or assignment `locator` names (dotted for a nested one,
     `Class.method`; a leading `def `, `async def ` or `class ` is allowed), decorators
@@ -194,7 +202,7 @@ def python_symbol(text: str, locator: str, path: str = "the file") -> str:
     effect) is taken."""
     text = _norm_text(text)
     try:
-        tree = ast.parse(text)
+        tree = _parse_python(text)
     except SyntaxError as exc:
         raise KnowledgeError(f"{path} does not parse as Python (line {exc.lineno})")
     name = re.sub(r"^(async\s+def|def|class)\s+", "", locator.strip())
@@ -376,6 +384,22 @@ def validate_card_parts(card: dict, concern_ids: set, card_ids: set,
     warnings: list[str] = []
     e = []
     cid = card.get("id", "?")
+    # A control character (other than newline and tab) in card text is almost always a JSON escape gone wrong:
+    # "\r" in ".agentic\run-pre-submit.ps1" served a gate command that cannot run (round 6b, 2026-09-29).
+    def strings(value, where):
+        if isinstance(value, str):
+            yield where, value
+        elif isinstance(value, dict):
+            for key, item in value.items():
+                yield from strings(item, f"{where}.{key}" if where else str(key))
+        elif isinstance(value, list):
+            for index, item in enumerate(value):
+                yield from strings(item, f"{where}[{index}]")
+    for where, text in strings({k: v for k, v in card.items() if k != "_file"}, ""):
+        bad = sorted({f"U+{ord(ch):04X}" for ch in text if (ord(ch) < 32 and ch not in "\n\t") or ord(ch) == 127})
+        if bad:
+            e.append(f"{where} holds a control character ({', '.join(bad)}): write a path with forward slashes, "
+                     "or escape the backslash (\\\\) in the JSON")
     size = len(json.dumps({k: v for k, v in card.items() if k != "_file"}, ensure_ascii=False))
     if size > CARD_MAX_CHARS:
         e.append(f"card is {size} characters, over {CARD_MAX_CHARS}: the MCP server could never return it in one "
@@ -461,13 +485,18 @@ def validate_card_parts(card: dict, concern_ids: set, card_ids: set,
             e.append(f"{where}: write `{m.group(0)}` runnably, as `python <earned-green>/awbp/awbp.py {m.group(1)}`")
         for path in PATH_TOKEN.findall(text):
             rel = path[len("<earned-green>/"):] if path.startswith("<earned-green>/") else path
-            if "<" not in rel and not (repo / rel).exists():
+            # .agentic/ holds what awbp writes into the USER's repository (the task pack), never this checkout
+            if "<" not in rel and not rel.startswith(".agentic/") and not (repo / rel).exists():
                 e.append(f"{where}: names {path!r}, which does not exist in the repository")
+    # The authoritative record of what was measured: the Stable manifest, and since release 0.7.1 the release
+    # notes it maps (Runtime/stable/release-notes/<version>.md), which hold the release deltas it used to carry.
     if ev.get("strength") in MANIFEST_BACKED and not any(
             isinstance(cl, dict) and isinstance(cl.get("source"), dict)
-            and cl["source"].get("path") == "Runtime/stable/manifest.json" for cl in card["claims"]):
-        e.append(f"evidence.strength {ev.get('strength')} needs at least one claim from Runtime/stable/manifest.json, "
-                 "the authoritative record of what was measured")
+            and (cl["source"].get("path") == "Runtime/stable/manifest.json"
+                 or str(cl["source"].get("path", "")).startswith("Runtime/stable/release-notes/"))
+            for cl in card["claims"]):
+        e.append(f"evidence.strength {ev.get('strength')} needs at least one claim from Runtime/stable/manifest.json "
+                 "or its release notes (Runtime/stable/release-notes/), the authoritative record of what was measured")
     for i, cl in enumerate(card["claims"]):
         if isinstance(cl, dict) and set(cl) == {"text", "source"}:
             # a claim just added by hand: ack fills in the hash once its source is read
@@ -541,10 +570,19 @@ def validate_concerns(concerns: list[dict], cards: dict) -> list[str]:
 def coverage_units(repo: Path) -> list[tuple[str, str]]:
     units = []
     manifest = json.loads((repo / "Runtime/stable/manifest.json").read_text(encoding="utf-8-sig"))
+    # Release notes: from release 0.7.1 each release's text is its own file, named by the manifest's
+    # "release_notes" map ({version: path}); each file is a coverage unit (its "Release <version>"
+    # heading). Before that they were the manifest's release_X_Y_Z_delta keys.
+    notes_map = manifest.get("release_notes")
+    notes_map = notes_map if isinstance(notes_map, dict) else None
     for k in manifest:
-        if k == "notes" or re.fullmatch(r"release_\d+_\d+_\d+_delta", k):
+        if k == "notes" or (notes_map is None and re.fullmatch(r"release_\d+_\d+_\d+_delta", k)):
             units.append(("Runtime/stable/manifest.json", k))
-    md = ["Core/runtime.md", "BENCHMARKS.md"] + sorted(
+    for version, path in (notes_map or {}).items():
+        if not (repo / str(path)).is_file():
+            units.append((str(path), f"Release {version} (file missing)"))
+    md = [str(p) for p in (notes_map or {}).values() if (repo / str(p)).is_file()]
+    md += ["Core/runtime.md", "BENCHMARKS.md"] + sorted(
         str(p.relative_to(repo)).replace("\\", "/") for d in ("Core/policies", "Core/knowledge-modules")
         for p in (repo / d).glob("*.md"))
     for path in md:
@@ -1752,7 +1790,7 @@ first: `Runtime/stable/manifest.json`, then `Core/`, then the code for what the 
 documents. Every claim quotes its source verbatim at a locator and stores a hash of the located section.
 Read `Knowledge/AUTHORING.md` first: the lifecycle, the checklist below and the round.
 
-- Checkout: {{REPO}}
+- Checkout: {{REPO}} (in the paths below, `<temp>` is the temp folder and `~` the home folder)
 - Work list (every item of the round): {{WORKLIST}}
 - Behaviour review covers: {{SINCE}}
 - Your log (write it): {{LOG}}
@@ -1820,7 +1858,7 @@ edits and you do not trust the fixer's log: you check each card against its sour
 you run what it states. Read `Knowledge/AUTHORING.md` first. Authority, highest first:
 `Runtime/stable/manifest.json`, then `Core/`, then the code for what the code does, then the documents.
 
-- Checkout: {{REPO}}
+- Checkout: {{REPO}} (in the paths below, `<temp>` is the temp folder and `~` the home folder)
 - Work list: {{WORKLIST}}
 - The fixer's log: {{LOG}}
 - Your result (write it): {{RESULT}}
@@ -1936,27 +1974,33 @@ def _since_text(info: dict, given: list[str]) -> str:
     return text + (f"; keywords given: {', '.join(given)}" if given else "")
 
 
+from portable import _path_pattern, portable_text  # noqa: E402,F401  (the one Python place; see portable.py)
+
+
 def write_round(kb: Knowledge, plan: dict, out: Path) -> dict[str, Path]:
-    """Write the work list, the snapshot, ROUND.md and two briefs per slice into `out`."""
-    import sys as _sys
+    """Write the work list, the snapshot, ROUND.md and two briefs per slice into `out`.
+
+    Every file names paths in portable forms (portable_text): the checkout is <earned-green>, the
+    temp folder <temp>, the home folder ~; the commands use `python` and <earned-green>/awbp."""
     import eg_paths
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     snapshot = plan.pop("_snapshot", {})
+    port = lambda text: portable_text(text, kb.repo)
     written = {"worklist": out / ROUND_WORKLIST, "snapshot": out / ROUND_SNAPSHOT, "summary": out / "ROUND.md"}
-    written["worklist"].write_text(json.dumps(plan, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    written["snapshot"].write_text(json.dumps({"schema_version": 1, "generated_at": plan["generated_at"],
-                                               "repo": plan["repo"], "files": snapshot}, ensure_ascii=False) + "\n",
+    written["worklist"].write_text(port(json.dumps(plan, indent=1, ensure_ascii=False)) + "\n", encoding="utf-8",
+                                   newline="\n")
+    written["snapshot"].write_text(port(json.dumps({"schema_version": 1, "generated_at": plan["generated_at"],
+                                                    "repo": plan["repo"], "files": snapshot}, ensure_ascii=False)) + "\n",
                                    encoding="utf-8", newline="\n")
-    cli = skill_commands(kb.repo)["{{CLI}}"]
-    awbp_dir = Path(__file__).resolve().parent.as_posix()          # this module, whichever checkout it serves
-    cards_dir = (Path(kb.root).resolve() / "data" / "cards").as_posix()
-    code = (f"import sys,json;sys.path.insert(0,r'{awbp_dir}');import knowledge as K;"
+    cli = skill_commands(None)["{{CLI}}"]                            # python -B <earned-green>/awbp/awbp.py
+    cards_dir = port((Path(kb.root).resolve() / "data" / "cards").as_posix())
+    code = ("import sys,json;sys.path.insert(0,r'<earned-green>/awbp');import knowledge as K;"
             f"p=r'{cards_dir}/'+sys.argv[1]+'.json';c=json.load(open(p,encoding='utf-8-sig'));"
             "open(p,'w',encoding='utf-8',newline=chr(10)).write(K.fmt_card(c))")
-    fmt = f"`{eg_paths.join_command([_sys.executable, '-B', '-c', code])} <card-id>`"
-    since = _since_text(plan["since"], plan["keywords"]["given"])
-    common = {"ROUND": out.name, "REPO": plan["repo"], "WORKLIST": written["worklist"].as_posix(), "SINCE": since,
+    fmt = f"`{eg_paths.join_command(['python', '-B', '-c', code])} <card-id>`"
+    since = port(_since_text(plan["since"], plan["keywords"]["given"]))
+    common = {"ROUND": out.name, "REPO": port(plan["repo"]), "WORKLIST": port(written["worklist"].as_posix()), "SINCE": since,
               "CLI": cli, "FMT": fmt, "CHECKLIST": _checklist_text()}
     rows = []
     for s in plan["slices"]:
@@ -1964,11 +2008,11 @@ def write_round(kb: Knowledge, plan: dict, out: Path) -> dict[str, Path]:
         if s["coverage"]:
             blocks.append("### Coverage items\n" + "\n".join(f"- {c}" for c in s["coverage"]))
         fields = dict(common, SLICE=s["name"], CARDS="\n\n".join(blocks) or "(none)",
-                      LOG=(out / s["fixer_log"]).as_posix(), RESULT=(out / s["reaudit_result"]).as_posix(),
+                      LOG=port((out / s["fixer_log"]).as_posix()), RESULT=port((out / s["reaudit_result"]).as_posix()),
                       SAMPLE=str(min(len(s["cards"]), max(2, -(-len(s["cards"]) // 4)))))
         for key, template in (("fixer_brief", FIXER_BRIEF), ("reauditor_brief", REAUDITOR_BRIEF)):
             path = out / s[key]
-            path.write_text(_fill(template, fields), encoding="utf-8", newline="\n")
+            path.write_text(port(_fill(template, fields)), encoding="utf-8", newline="\n")
             written[f"{s['name']}:{key}"] = path
         rows.append(f"| {s['name']} | {len(s['cards'])} | {len(s['coverage'])} | {s['weight']} | "
                     f"`{s['fixer_brief']}` | `{s['reauditor_brief']}` |")
@@ -1980,8 +2024,8 @@ def write_round(kb: Knowledge, plan: dict, out: Path) -> dict[str, Path]:
                                         CHECK=f"{check_info['summary']} ({kinds}; WARN lines: {check_info['warnings']})",
                                         SLICES="\n".join(rows) or "| (none) | | | | | |",
                                         LEAD="\n".join(f"- {x}" for x in plan["lead_only"]) or "(none)",
-                                        ISSUES="\n".join(issues) or "(none)", OUT=out.as_posix()))
-    written["summary"].write_text(summary, encoding="utf-8", newline="\n")
+                                        ISSUES="\n".join(issues) or "(none)", OUT=port(out.as_posix())))
+    written["summary"].write_text(port(summary), encoding="utf-8", newline="\n")
     return written
 
 

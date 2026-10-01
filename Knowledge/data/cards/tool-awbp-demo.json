@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "README.md; the demo runs only the shipped fixture under awbp/demo, never the user's repository. It illustrates the idea and measures nothing: its silent_defect_rate (0.22 against 0.00) describes this 30-line fixture only."
+    "detail": "README.md; the demo runs only the shipped fixture under awbp/demo, never the user's repository. It illustrates the idea and measures nothing: its silent_defect_rate (0.22 against 0.00) describes this 30-line fixture only. Run on 2026-09-29 from a throwaway folder outside the checkout (sandboxed home and TEMP): awbp.py demo exited 0 and wrote no file; awbp.py demo --json exited 0 and its stdout parsed as one JSON object; demo.py --json exited 0 and its stdout did not parse as JSON."
   },
   "tier": "reference",
   "scope": "portable",
@@ -19,7 +19,7 @@
     "report"
   ],
   "do": [
-    "python -B <earned-green>/awbp/awbp.py demo, or python -B <earned-green>/awbp/demo.py --json for a machine-readable summary; over MCP the eg_demo tool takes no arguments."
+    "python -B <earned-green>/awbp/awbp.py demo prints the demo. For a machine-readable summary run python -B <earned-green>/awbp/awbp.py demo --json: stdout then holds one JSON object with the demo's result under detail, and the prose goes to stderr (python -B <earned-green>/awbp/demo.py --json prints the prose first and its JSON object last, so its stdout is not one JSON document). Over MCP the eg_demo tool takes no arguments."
   ],
   "check": [],
   "limits": [
@@ -44,6 +44,33 @@
         "quote": "Same change. Same repository. Two verdicts. **The disagreement is the product.**"
       },
       "section_hash": "ddb060e8b047aff0"
+    },
+    {
+      "text": "awbp demo --json puts demo.py's own --json result into detail of awbp's one object and sends the prose to stderr.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_demo",
+        "quote": "--json passes through to demo.py: its own --json result becomes `detail` of"
+      },
+      "section_hash": "fc858e487c7bbc40"
+    },
+    {
+      "text": "Its prose goes to stderr with every other human line.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_demo",
+        "quote": "awbp's one object, and its prose goes to stderr with every other human line."
+      },
+      "section_hash": "fc858e487c7bbc40"
+    },
+    {
+      "text": "demo.py prints its JSON object last.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_demo",
+        "quote": "# demo.py prints its JSON object last, indented"
+      },
+      "section_hash": "fc858e487c7bbc40"
     }
   ],
   "related": [

@@ -23,6 +23,10 @@ import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from portable import portable_text  # noqa: E402
 from typing import Any
 
 if __name__ == "__main__":
@@ -492,7 +496,7 @@ class Gate:
         return {
             "schema_version": RECORD_SCHEMA_VERSION,
             "fixture": self.contract["id"],
-            "fixture_dir": str(self.fixture),
+            "fixture_dir": portable_text(str(self.fixture), HERE.parent),  # records name no machine
             "generated_at": generated_at or datetime.now(timezone.utc).isoformat(),
             "fixture_fingerprint": fixture_fingerprint(self.fixture),
             "provider_calls": 0,

@@ -20,7 +20,7 @@
     "verify"
   ],
   "do": [
-    "Compare the count with how it is built: files git tracks (a directory walk only outside git); patterns declared in jest, vitest, playwright, pytest or mocha config (about 20 config files); built-in test name shapes matched by token, never substring; any file under a test folder (test, tests, __tests__, spec, specs, e2e, integration-tests, unit-tests, testing, acceptance).",
+    "Compare the count with how it is built: files git tracks (a directory walk only outside git); patterns declared in jest, vitest, playwright, pytest or mocha config (about 20 config files); built-in test name shapes matched by token, never substring; any source-code file (.py, .js, .ts, .go, .java and the other code suffixes oracle_plan lists) under a test folder (test, tests, __tests__, spec, specs, e2e, integration-tests, unit-tests, testing, acceptance); another file there, such as a data file, counts only when its name has a test shape or a declared pattern matches it.",
     "Read the repo-tests evidence line: it names an example test file and the config files whose declared patterns were read.",
     "Review the near-miss list (test-adjacent files that matched no pattern); more than five are summarised, and oracle_plan.py --out writes the full list.",
     "Expect paths under a nested .git or a directory named for fixtures to be excluded on purpose; a nested package manifest no longer excludes anything (reversed in release 0.6.6 because it dropped monorepo suites)."
@@ -90,6 +90,51 @@
         "quote": "Counted only against the baseline awbp init recorded (see read_baseline)."
       },
       "section_hash": "536d78eea31f58ed"
+    },
+    {
+      "text": "A file under a test folder counts by folder only when its suffix is a code suffix.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "find_tests",
+        "quote": "elif (path.suffix.lower() in CODE_SUFFIXES"
+      },
+      "section_hash": "0cc2be535f0d663f"
+    },
+    {
+      "text": "The code suffixes include .py, .js, .ts and .go.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "CODE_SUFFIXES",
+        "quote": "CODE_SUFFIXES = {\".py\", \".js\", \".jsx\", \".ts\", \".tsx\", \".mjs\", \".cjs\", \".go\", \".rb\","
+      },
+      "section_hash": "a2cffe2bc0e40b94"
+    },
+    {
+      "text": "The code suffixes include .java.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "CODE_SUFFIXES",
+        "quote": "\".rs\", \".java\", \".kt\", \".kts\", \".cs\", \".php\", \".swift\", \".dart\","
+      },
+      "section_hash": "a2cffe2bc0e40b94"
+    },
+    {
+      "text": "A file whose name has a test shape counts, whatever its suffix.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "find_tests",
+        "quote": "if TEST_FILE.match(path.name):"
+      },
+      "section_hash": "0cc2be535f0d663f"
+    },
+    {
+      "text": "A file a declared pattern matches counts, whatever its suffix.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "find_tests",
+        "quote": "elif patterns and _matches_declared(repo, path, patterns):"
+      },
+      "section_hash": "0cc2be535f0d663f"
     }
   ],
   "related": [

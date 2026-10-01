@@ -6,6 +6,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'tools/_python.ps1')   # ConvertTo-EGPortableText: a summary kept as evidence names no machine
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $rootPath = (Resolve-Path -LiteralPath $Root).Path
 $campaignDir = (Resolve-Path -LiteralPath (Join-Path $rootPath "Evals/experiments/$Campaign")).Path
@@ -167,7 +168,7 @@ $summary = [ordered]@{
 }
 
 $base = Join-Path $rootPath "Evals/reports/$($data.campaign_id)-$Stage"
-$summary | ConvertTo-Json -Depth 14 | Set-Content -Encoding UTF8 -LiteralPath ($base+'.json')
+ConvertTo-EGPortableText -Text ($summary | ConvertTo-Json -Depth 14) -Root $rootPath | Set-Content -Encoding UTF8 -LiteralPath ($base+'.json')
 $md = @(
     '# Real-World Battery Sentinel Report','',
     "- Campaign: ``$($data.campaign_id)``", "- Generated: $($summary.generated_at)",
@@ -203,5 +204,5 @@ $md += @('','## Resource comparison','',
     'If diversity is approved, it should be justified as testing three materially different failure families - open-world parsing, misleading-green cache behavior and instruction-precedence defense - not as a retry of this tie. The complete six-family screen would still be exploratory and non-confirmatory.','',
     'The structured JSON beside this report is the measurement source of truth. The PDF is the human-readable rendering.'
 )
-$md -join [Environment]::NewLine | Set-Content -Encoding UTF8 -LiteralPath ($base+'.md')
+ConvertTo-EGPortableText -Text ($md -join [Environment]::NewLine) -Root $rootPath | Set-Content -Encoding UTF8 -LiteralPath ($base+'.md')
 [ordered]@{json=$base+'.json';markdown=$base+'.md';verdict=$conclusion;provider_calls=6;additional_provider_calls=0} | ConvertTo-Json

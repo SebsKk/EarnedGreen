@@ -31,7 +31,8 @@ from typing import NamedTuple
 import adaptive_router
 from adaptive_router import MODE_RANK, route
 from eg_paths import cli_command, find_root, join_command
-from harness_checks import (anchor_display, anchor_path, capture_command_files, harness_freeze_sha256,
+from harness_checks import (anchor_display, anchor_path, capture_command_files, error_text, harness_freeze_sha256,
+                            pins_dropped, previous_pin_changes, protected_rows, protected_test_selection,
                             snapshot_baseline, start_anchor)
 from objective_compiler import compact_ledger, compile_ledger
 from resolve_capability_profile import UNMEASURED_SWITCHING
@@ -131,6 +132,7 @@ PACK_MODULES = (
     "spec_synthesis.py",
     "objective_compiler.py",
     "eg_paths.py",               # the runnable awbp command in the gate's messages
+    "portable.py",               # a path in a gate message with no machine in it
 )
 PACK_MODULES += tuple(name for name in derived_check_modules()[0] if name not in PACK_MODULES)
 # Read from Core/, the promoted copy; awbp/modules/ held an unread duplicate.
@@ -433,7 +435,7 @@ def prepare(task_path: Path, workspace: Path, output: Path, changed_paths: list[
     # lands back on the task-time digest and passes. A new task starts a fresh
     # record (the previous one is kept alongside); a task with no suite still
     # retires the previous record so it is never matched against this task.
-    anchor_status = _start_anchor(workspace, suite)
+    anchor_status = _start_anchor(workspace, suite, output / "baseline.json", evidence)
     repo_tests_notice = ((suite or {}).get("repo_tests") or {}).get("notice")
     if shape.loop:
         dump(output / "check-suite.json", suite)
@@ -535,16 +537,18 @@ def _write_continuity(output: Path, ledger: dict) -> None:
 
 
 def _write_protected_inputs(output: Path, task_path: Path, workspace: Path) -> None:
-    """baseline.json: the task file and the repository's tests, which the gate requires unchanged."""
+    """baseline.json: the task file and the test files (protected_test_selection: those git
+    tracks in the test folders, or the test material git does not ignore when it tracks none
+    there or there is no git; tool state and files a test run writes never), which the gate
+    requires unchanged. The files left out are recorded by reason (capped list and count) and
+    said on stderr, one line per reason; that is never a failure."""
     protected = []
-    # Bytecode the test runner writes (tests/__pycache__) is not a protected input:
-    # protecting it failed the gate whenever a later run rewrote it.
-    test_files = (
-        sorted(path for path in (workspace / "tests").rglob("*")
-               if path.is_file() and "__pycache__" not in path.parts and path.suffix not in (".pyc", ".pyo"))
-        if (workspace / "tests").exists()
-        else []
-    )
+    # Tool state a test run rewrites (tests/__pycache__, tests/.pytest_cache, .hypothesis)
+    # is not a protected input: protecting it failed the gate whenever a later run rewrote it.
+    pinned, unprotected = protected_test_selection(workspace)
+    test_files = [workspace / rel for rel in pinned]
+    for line in unprotected_lines(unprotected):
+        print(f"WARNING: {line}", file=sys.stderr, flush=True)
     for path in [task_path, *test_files]:
         if not path.is_file():
             continue
@@ -555,7 +559,9 @@ def _write_protected_inputs(output: Path, task_path: Path, workspace: Path) -> N
             # `awbp task` copies such a file into .agentic/task.md before it gets here.
             continue
         protected.append({"path": relative, "sha256": digest(path)})
-    baseline = {"schema_version": 1, "protected_files": protected}
+    baseline = {"schema_version": 1, "protected_files": protected,
+                "unprotected": {kind: {"count": len(paths), "paths": paths[:NAMED_AT_MOST] if kind == "untracked" else []}
+                                for kind, paths in unprotected.items() if paths}}
     dump(output / "baseline.json", baseline)
 
 
@@ -670,19 +676,30 @@ def _prompt_appendix(mode: str, shape: PackShape, workspace: Path, output: Path,
     agent to `python .agentic/verification_loop.py step`, and never named the probe
     or --finish."""
     lean, spec_first, loop_enabled, continuity = shape.lean, shape.spec_first, shape.loop, shape.continuity
+    record_inspected = awbp_cli(workspace, "evidence", "inspected", raw='<file> --note "<what you checked in it>"')
+    record_verified = awbp_cli(workspace, "evidence", "requirement", raw='<id> --command "<command>"')
+    record_not_applicable = awbp_cli(workspace, "evidence", "requirement", raw='<id> --not-applicable "<why>"')
+    record_file = awbp_cli(workspace, "evidence", "requirement", raw='<id> --kind <kind> --path "<file>"')
+    record_ambiguity = awbp_cli(workspace, "evidence", "ambiguity",
+                                raw='<id> --resolution "<what was decided>" --authority "<who decided it>"')
+    record_run = awbp_cli(workspace, "evidence", "run", raw='--command "<command>"')
+    record_done = awbp_cli(workspace, "evidence", "done", raw='--summary "<one line>"')
     gate = (f"{join_command(['powershell', '-ExecutionPolicy', 'Bypass', '-File', str(output / 'run-pre-submit.ps1')])}"
             f" on Windows, {join_command(['bash', str(output / 'run-pre-submit.sh')])} elsewhere")
     return (
         f"Adaptive mode: {mode}. Read .agentic/core.md, then only the selected files under .agentic/modules. "
-        + ("The requirement ledger (.agentic/objective-ledger.json) is CONTEXT: read it, resolve material ambiguities in "
-           ".agentic/evidence.json ambiguity_resolutions, then do the work. Do NOT transcribe the suite's results: the "
+        + ("The requirement ledger (.agentic/objective-ledger.json) is CONTEXT: read it, resolve each material ambiguity "
+           f"({record_ambiguity}), then do the work. Do NOT transcribe the suite's results: the "
            "harness generates that evidence from its own check re-runs. But the gate FAILS while any ledger requirement has "
            "no proof, so prove each one: a check that exercises it and names it (\"requirement_ref\": \"<id>\"), added with "
            "awbp author then awbp admit or appended to .agentic/check-suite.json (never with \"authored_by\": \"harness\"); "
-           "or a row in .agentic/evidence.json \"requirements\": verified with a command the gate re-runs, or "
-           "not_applicable with a reason. The gate's failure names the exact JSON. "
+           "or a row in .agentic/evidence.json \"requirements\" recorded with awbp evidence requirement (never edit the "
+           f"file by hand): verified with a command that fails without your change, which runs now and the gate re-runs "
+           f"({record_verified}), or not applicable with the reason ({record_not_applicable}). "
+           "The gate's failure names the command for each requirement. "
            if lean else
-           "Before editing, review .agentic/objective-ledger.json and resolve material ambiguities. ")
+           "Before editing, review .agentic/objective-ledger.json and resolve each material ambiguity: "
+           f"{record_ambiguity}. ")
         + ("SPEC-FIRST CONTRACT: this task is underspecified; its real requirements live in the codebase's implicit conventions. "
            "Before ANY mutation: explore the workspace critically, anticipate failure modes, and fill .agentic/spec.json "
            "(surface inventory derived from the code, convention inventory with file evidence, decision points pinned by evidence "
@@ -693,14 +710,20 @@ def _prompt_appendix(mode: str, shape: PackShape, workspace: Path, output: Path,
            "acceptance test passes when the gate re-executes it. Silently narrowing scope fails the gate; scope may only shrink "
            "through an owner_scope_changes entry recording explicit human approval. Additions are always allowed. "
            if spec_first else "")
-        + ("" if lean else "During work, update .agentic/evidence.json with reproducible evidence for every requirement. ")
+        + ("" if lean else f"During work, record reproducible evidence for every requirement with awbp evidence requirement: "
+                           f"{record_verified}, or for a kind a command cannot give (documentation) {record_file}, or "
+                           f"{record_not_applicable}; record at least one verification run ({record_run}); when all "
+                           f"of it is there, mark the completion claim ready ({record_done}). Never edit "
+                           f".agentic/evidence.json by hand. ")
         + ("VERIFICATION LOOP: your work is checked by an independent, frozen check suite, not by your claims. After implementing, "
            f"run the check (awbp check): {awbp_cli(workspace, 'check')} and read .agentic/loop-feedback.json. "
            f"Exit 0 (GREEN): run the probe (awbp probe): {awbp_cli(workspace, 'probe')}; it reverts each hunk of your change and "
            "shows whether a check needs it. Exit 1: fix the listed failures at their cause and check again. Exit 5: stop and "
            "escalate with the failures. Exit 4: the frozen checks were modified; restore them. "
            "Never weaken, remove or reconfigure checks (the suite is digest-frozen; the gate re-runs it independently). "
-           "A consumer file flagged by the symbol sweep must be either updated or recorded in evidence.json consumer_inspections with a note after you actually read it. "
+           "A consumer file flagged by the symbol sweep must be either updated or, after you actually read it, recorded as "
+           f"inspected with a note: {record_inspected} "
+           "(never edit .agentic/evidence.json by hand). "
            if loop_enabled else "")
         + (f"{repo_tests_notice} " if repo_tests_notice else "")
         + ("Before a session boundary, make .agentic/checkpoint.json and .agentic/session-handoff.json ready and evidence-backed. " if continuity else "")
@@ -712,28 +735,117 @@ def _prompt_appendix(mode: str, shape: PackShape, workspace: Path, output: Path,
     )
 
 
-def _start_anchor(workspace: Path, suite: dict | None) -> dict | None:
+CARRY_ADVICE = ("finish this task (awbp task --finish), restore the file or have a person commit the change, "
+                "then start the task again (awbp task)")
+NAMED_AT_MOST = 20
+
+
+def _named(paths: list[str]) -> str:
+    """At most NAMED_AT_MOST paths, then "and N more"."""
+    shown = ", ".join(paths[:NAMED_AT_MOST])
+    return shown + (f" and {len(paths) - NAMED_AT_MOST} more" if len(paths) > NAMED_AT_MOST else "")
+
+
+def unprotected_lines(unprotected: dict[str, list[str]]) -> list[str]:
+    """One line per reason files in the test folders are not protected, each with the advice
+    that works for that reason."""
+    lines = []
+    untracked, ignored, data = (unprotected.get(kind) or [] for kind in ("untracked", "ignored", "data"))
+    if untracked:
+        lines.append(f"{len(untracked)} test file{'s are' if len(untracked) != 1 else ' is'} not tracked by git, so "
+                     f"not protected: {_named(untracked)}. Commit a test file to protect it from the next task on.")
+    if ignored:
+        lines.append(f"{len(ignored)} file{'s' if len(ignored) != 1 else ''} in the test folders "
+                     f"{'are' if len(ignored) != 1 else 'is'} ignored by git, so not protected.")
+    if data:
+        lines.append(f"{len(data)} data file{'s' if len(data) != 1 else ''} in the test folders (fixtures, golden "
+                     f"files, reports, outputs) {'are' if len(data) != 1 else 'is'} not protected: only test code is, "
+                     "when git tracks nothing there. Commit a data file to protect it.")
+    return lines
+
+
+def _carried_warning(carried: list[dict], dropped: list[str] | None = None) -> str | None:
+    """The awbp task WARNING lines: test files changed since the previous task pinned them and
+    that git lists as not committed; those whose commit state git could not read; and test
+    files the previous task pinned that this one no longer pins. Warnings for a reviewer;
+    the gate repeats them and never fails on them."""
+    lines = []
+    known = [row for row in carried if row.get("commit_state") != "unknown"]
+    unknown = [row for row in carried if row.get("commit_state") == "unknown"]
+    repinned = [row["path"] for row in known if row.get("pinned_now", True)]
+    unpinned = [row["path"] for row in known if not row.get("pinned_now", True)]
+    if repinned:
+        lines.append("WARNING: changed since the previous awbp task pinned them, and not committed: "
+                     + _named(repinned) + ". This task pinned them as they are now; a reviewer should "
+                     f"check them. To clear this, {CARRY_ADVICE}.")
+    if unpinned:
+        lines.append("WARNING: changed since the previous awbp task pinned them, and not committed, and this "
+                     "task no longer protects them: " + _named(unpinned) + ". A reviewer should check them.")
+    if unknown:
+        lines.append(f"WARNING: the commit state could not be read ({unknown[0].get('commit_state_reason')}); "
+                     "these test files changed since the previous awbp task pinned them: "
+                     + _named([row["path"] for row in unknown]) + ". A reviewer should check them. Without git "
+                     "this cannot clear: restore each file to what the earlier task pinned, or put the workspace "
+                     "under git and commit the change, then finish this task and start it again.")
+    if dropped:
+        lines.append("WARNING: the previous awbp task pinned these test files and this task no longer protects "
+                     "them (the test folder in .agentic/project.json changed, or the file is no longer tracked "
+                     "or no longer counts as test code): "
+                     + _named(dropped) + ". A reviewer should check why.")
+    return "\n".join(lines) or None
+
+
+def _start_anchor(workspace: Path, suite: dict | None, baseline_file: Path, evidence: dict) -> dict | None:
     """Write the external freeze anchor and point the suite at it.
 
-    Failure is loud, not fatal: the gate falls back to the in-workspace record
-    and prints a WARNING naming the missing anchor, which is the defined
-    behaviour for an unanchored task.
+    The record also pins baseline.json's protected-file list and the task's mode and
+    capabilities (as evidence.json starts with them), and names the test files that changed
+    without a commit since the previous task pinned them and the pinned ones this task no
+    longer protects (printed as WARNING lines for a reviewer, never a failure). The anchor
+    is unauthenticated: an agent that can write outside the workspace can rewrite it
+    (harness_checks states the limit). Failure is loud, not fatal: with no anchor the gate
+    compares with the records inside the workspace and prints a WARNING saying so (the
+    check suite's, or, when evidence.json no longer lists the check suite, one saying the
+    mode, the capabilities and the protected files were not compared), which is the
+    defined behaviour for an unanchored task.
     """
     freeze = suite["harness_freeze_sha256"] if suite else None
     path = anchor_display(anchor_path(workspace))
+    # baseline.json (written before this) also lives in the workspace, so the anchor pins
+    # its protected-file list too: rewriting a pinned sha256 there no longer passes.
+    protected = (protected_rows(json.loads(baseline_file.read_text(encoding="utf-8-sig")))
+                 if baseline_file.is_file() else [])
+    # A test file the previous task pinned and that changed since without a commit would
+    # otherwise be re-pinned here as the new truth: it is named, and carried into the new
+    # record for the gate. So is a pinned test this task no longer protects.
+    carried = previous_pin_changes(workspace)
+    dropped = pins_dropped(workspace, protected)
+    pinned_now = {row[0] for row in protected}
+    for row in carried:
+        row["pinned_now"] = row["path"] in pinned_now
+    carried_warning = _carried_warning(carried, dropped)
+    profile = {"mode": evidence.get("mode"), "capabilities": evidence.get("capabilities") or []}
+    # A task with no suite writes no record: it prints the warning, and the next task with a
+    # suite compares with the newest retired record, so the change is carried there.
+    unanchored = ({"status": "no-record", "path": path, "changed_since_previous_pin": carried,
+                   "warning": carried_warning} if carried_warning else None)
     try:
-        pointer = start_anchor(workspace, freeze)
+        pointer = start_anchor(workspace, freeze, protected, carried, profile, dropped)
     except OSError as error:
         if suite is None:
-            return None
+            return unanchored
         return {"status": "not-written", "path": path,
                 "warning": f"WARNING: the external freeze anchor could not be written at {path} "
-                           f"({type(error).__name__}: {error}); the gate will fall back to "
-                           ".agentic/enforcement.json alone"}
+                           f"({error_text(error)}); the gate will fall back to "
+                           ".agentic/enforcement.json alone"
+                           + (f"\n{carried_warning}" if carried_warning else "")}
     if suite is None or pointer is None:
-        return None
+        return unanchored
     suite["anchor"] = pointer
-    return {"status": "written", "path": path, "id": pointer["id"]}
+    status = {"status": "written", "path": path, "id": pointer["id"]}
+    if carried_warning:
+        status.update(changed_since_previous_pin=carried, no_longer_protected=dropped, warning=carried_warning)
+    return status
 
 
 # The pack's two gate launchers. The pack lives in the user's repository, so they

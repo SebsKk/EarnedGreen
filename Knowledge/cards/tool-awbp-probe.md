@@ -37,12 +37,14 @@ mechanism: Release 0.5.0 (Setup/earned-green.md); release 0.6.6 made it refuse a
   - `START-HERE.md` > 5. Prove the green was earned: "Run it after GREEN: the probe does not check that the suite is green. It reverts each hunk of your"
 - NOT EARNED names each uncovered hunk: unneeded or untested code.
   - `START-HERE.md` > 5. Prove the green was earned: "- **NOT EARNED**, exit 1: it names each uncovered hunk and its lines. Each one is unneeded code or"
-- Empty diffs no longer report EARNED.
+- Release 0.6.6, item 8: awbp probe reported EARNED on an empty diff.
   - `Runtime/stable/manifest.json` > release_0_6_6_delta: "(8) `awbp probe` REPORTED EARNED ON AN EMPTY DIFF"
 - Hunks in test files are check additions, never uncovered code.
   - `START-HERE.md` > 5. Prove the green was earned: "files as check additions, never as uncovered code, and the product hunk your new test needs"
-- NOTHING TO PROBE whenever no hunk is substantive; not a pass.
+- NOTHING TO PROBE, exit 1: no hunk is substantive.
   - `START-HERE.md` > 5. Prove the green was earned: "- **NOTHING TO PROBE**, exit 1: no hunk is substantive. The change is empty; or it holds only"
+- probe says NOTHING TO PROBE is not a pass.
+  - `awbp/awbp.py` > cmd_probe: "This is not a pass. 'Is the green earned' has no answer when nothing a check could"
 
 ## Related
 `procedure-report-from-harness`, `tool-awbp-check`, `lesson-empty-result-is-not-a-pass`

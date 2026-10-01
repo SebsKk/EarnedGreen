@@ -1,0 +1,198 @@
+{
+  "slice": "S3-procedure-lesson",
+  "sandbox": "Every command ran with HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR pointed into <temp>/s3fix, from <temp>/s3fix/work or from a throwaway git repository there (repoA: a discount function with unittest tests; repoB: a grade function with a capture), except run_all.py, which the card runs from the checkout root. Windows PowerShell 5.1 and Git Bash on Windows; pwsh is not installed here, so every pwsh form is unverified. The sandbox is removed after this log.",
+  "cards": {
+    "procedure-maintain-earned-green": {
+      "outcome": "changed",
+      "changes": [
+        "drift claims[0-5,17,19]: re-read CONTRIBUTING.md > The owner's rules (a new bullet, Records and logs name no machine) and tools/promote-candidate.ps1 > Invoke-ReleaseGate (the report path is now written with ConvertTo-EGPortablePath); the claims still held, acked",
+        "do[0]: added the owner's new rule that records and logs name no machine (paths repo-relative or <earned-green>/..., <temp>/..., ~/..., never the user name), with two new claims quoting CONTRIBUTING.md > The owner's rules",
+        "do[4]: the macOS and Linux form is now written out whole (pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id>) and says no run there is recorded (C4, C6), backed by a new claim quoting The Evals and the release gate (PowerShell)",
+        "claims (C3, every quote must carry all of its text): restated or split every claim whose text reached past its one-line quote: Stable list split in two (the second line CLAUDE.md, Claude/BOOTSTRAP.md, Codex/BOOTSTRAP.md); the run_all exit claim replaced by run_all.py > main (ok = bool(rows) and all(... in OK_STATUSES)) and run_all.py > OK_STATUSES ({PASS, SKIP}), plus discovery, --only, --no-tracked (run_all.py > main help text) and the knowledge-check row; tracked-files claim now quotes 'green only after the owner commits the new files.'; TEMP and 260-character claims restated and a Filename too long claim added; Adding a test name and summary-line claims added; broken, drift, ack, install-skill and WARN claims restated or added from After a doc or code edit; Changing Stable: commit first, what the -CheckReleaseGate preview runs, the approval step and the re-sync step each got their own quote; red, green, reverted-copy and never-weaken claims added"
+      ],
+      "commands_run": [
+        "python -B awbp/tests/run_all.py (from the checkout root, sandboxed env) -> exit 1: every suite PASS or SKIP except test_org_machine_agnostic.py (Runtime/session/context-pack.json line 5 names this machine), test_org_mcp_registry.py (get_cards omitted loop, see proposals), the knowledge check row (other slices' cards plus generated files not yet built) and the tracked-files row (awbp/portable.py and two suites untracked, the card's stated exception); the table and exit code behave as the card says",
+        "python -B awbp/tests/run_all.py --only test_org_mcp_registry -> exit 1, --only narrows to that suite as stated",
+        "python -B awbp/awbp.py knowledge check -> exit 1 overall; no FAIL or WARN line names this card except its generated file awaiting the lead's build",
+        "python -B awbp/awbp.py knowledge ack procedure-maintain-earned-green -> exit 0, printed the re-hashed sections, all read",
+        "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate 2026-09-29-stable-0-7-1 (run from <temp>/s3fix/work) -> exit 3, printed the plan, release_gate enforced false, nothing written into the checkout",
+        "the same with -CheckReleaseGate -> exit 1: the promotion gate failed and the script stopped with an error naming each failing check (awbp-tests: test_org_machine_agnostic.py, test_org_mcp_registry.py, tracked files; knowledge-check) plus the commit-first hint, its report in <temp>/earned-green-reports; nothing new under Evals/reports. The passing-gate exit 3 path was not reachable in an uncommitted tree with other slices mid-edit, so it is unverified by run (read in Invoke-ReleaseGate and the exit 3 after it)",
+        "knowledge build and knowledge install-skill: not run (forbidden to fixers); unverified by run, read in CONTRIBUTING.md and knowledge.py",
+        "-Approve -ApprovedBy: never run (hard rule); the pwsh form: unverified, pwsh is not installed"
+      ],
+      "hints": []
+    },
+    "procedure-clone-to-ready-setup": {
+      "outcome": "acked_only",
+      "changes": [
+        "drift claims[6]: re-read tools/promote-candidate.ps1 > Invoke-ReleaseGate; $gateArgs = @('-Mode', 'promotion', '-OutputPath', $gateReportPath) is unchanged, only the report path's portable form changed; acked",
+        "behaviour review README.md, promote-candidate.ps1, release-gate.ps1: Setup/README.md > Clone-to-ready is unchanged (no claim drifted); tools/release-gate.ps1 still adds wsl-isolation to the blocking checks in every mode (Run-JsonTest 'wsl-isolation', not Add-Gated), so the limit that the gate still fails on a failed proof, alone and as -Mode promotion, holds; reviewed, no other change"
+      ],
+      "commands_run": [
+        "python -B awbp/awbp.py knowledge ack procedure-clone-to-ready-setup -> exit 0",
+        "setup.ps1 commands: not re-run this round (they rewrite global pointers and log in; -LoginCodex is forbidden); the card's do and limits are unchanged"
+      ],
+      "hints": []
+    },
+    "procedure-benchmark-environment": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review README.md: the card names Setup/README.md; its Subscription benchmark environment section is unchanged (claims[0] does not drift), and the edits elsewhere in Setup/README.md (onboarding path, Clone-to-ready) do not touch this card's statements; reviewed, no change"
+      ],
+      "commands_run": [
+        "none: nothing changed on the card; Setup/benchmark.ps1 -Create and the logins create a WSL distribution and need a person, as the card's evidence already records"
+      ],
+      "hints": []
+    },
+    "procedure-locate-awbp": {
+      "outcome": "changed",
+      "changes": [
+        "behaviour review awbp.py, README.md, START-HERE.md: awbp can now be installed editable (Setup/install.md), and eg_paths.cli_command prints the short awbp <command> when the first awbp on PATH is an editable install of that checkout, else the full path form (AWBP_CLI_FORM=path forces it). The card said a printed Next: line is always this command and nothing is installed",
+        "summary: 'nothing is installed' replaced by 'which needs no install' (kept under 300 characters)",
+        "do[1]: a printed Next: line runs as shown, full form or the short awbp form under an editable install of that same checkout, AWBP_CLI_FORM=path always full; evidence.detail says the same and that START-HERE.md step 0 states only the full form",
+        "claims: added Setup/install.md > What awbp prints (three lines) and awbp/eg_paths.py > cli_command (return line); the handover claim now quotes the handover line itself (README.md > Layout) instead of the line before it (C3)"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py --help (from repoA) -> exit 0, lists the subcommands and the exit codes table",
+        "powershell -ExecutionPolicy Bypass -File <earned-green>/awbp/awbp.ps1 --help (from repoA) -> exit 0, same usage",
+        "pwsh -File <earned-green>/awbp/awbp.ps1 <command>: unverified, pwsh is not installed",
+        "awbp on PATH: none here, so every Next: line printed the full form, as the card now says"
+      ],
+      "hints": []
+    },
+    "procedure-model-decision-order": {
+      "outcome": "changed",
+      "changes": [
+        "behaviour review README.md: Models/README.md > Decision order is unchanged; nothing in the card was wrong",
+        "claims (C3): the CAPABILITIES.md quote now also carries 'Claude slots name a family alias (haiku, sonnet, opus, fable)'; the prepare_context._recommend alias claim restated to what its line says, with a new claim for the expired-catalogue note; the tier claim split: one quoting 'The model catalogue expired on ...: look up the current', one for 'No version is named, so an old one is never used.'"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile balanced-daily --risk medium (from <temp>/s3fix/work) -> exit 0, selector sonnet, selector_kind provider-current-alias, automation_allowed false",
+        "python -B awbp/awbp.py knowledge ack procedure-model-decision-order -> exit 0"
+      ],
+      "hints": []
+    },
+    "procedure-oracle-cli-pins": {
+      "outcome": "changed",
+      "changes": [
+        "behaviour review awbp.py, --repo: commit_miner.py still takes --repo (required); awbp task and awbp check still freeze and run a derived check from harness-checks.json; nothing in the card's text was wrong",
+        "claims (C3): 'under either layer' now has its own quote (harness_checks._check_derived); the code-under-test claim split into 'Every file the command names must stay unchanged for the whole task' and the remedy line; the diff corpus claim now quotes diff_oracle.py > DRIVER (diff_oracle_driver.mjs) and diff_oracle.py > capture (raise RuntimeError(DRIVER_MISSING)) instead of the message text alone; the CAPABILITIES.md recipe claim restated to its line"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/oracle_cli.py guards --tree <repoB> --output <repoB>/pins.json --capture \"{python}\" <repoB>/capture.py -> exit 0, 10 pins (Git Bash); the same from Windows PowerShell with \"{python}\" quoted -> exit 0, 10 pins",
+        "python -B <earned-green>/awbp/oracle_cli.py evaluate --pins pins.json --tree <repoB> -> exit 0 green; after changing the code under test -> exit 1 red",
+        "harness-checks.json at the repository root with {kind derived, layer diff, pins pins.json}, then python -B <earned-green>/awbp/awbp.py task \"...\" -> exit 0; the frozen suite pinned pins.json and capture.py by sha256; python -B <earned-green>/awbp/awbp.py check after the change -> exit 1, 'grade-pins [derived]: derived predicate violated'; after editing capture.py -> exit 1, 'check script was modified after freeze: capture.py (... tampering)'",
+        "python -B <earned-green>/awbp/commit_miner.py --repo <repoB> -> exit 0, 0 candidates from 2 commits",
+        "oracle_cli derive: not run this round (the do defers its flags to tool-oracle-cli-derive)"
+      ],
+      "hints": []
+    },
+    "procedure-report-from-harness": {
+      "outcome": "changed",
+      "changes": [
+        "behaviour review START-HERE.md, awbp.py: steps 5, 7 and 8 unchanged; the probe verdict names in awbp.py and task --finish's 'Last probe' and 'Last gate' lines match the card",
+        "claims[4] (C3): text restated to its quote, 'Any other verdict (EARNED FOR THE PROBED HUNKS ONLY, INCONCLUSIVE) is not EARNED.' (the 'report it as printed' words sit on the next line)"
+      ],
+      "commands_run": [
+        "in repoA: python -B <earned-green>/awbp/awbp.py check -> exit 1 RED (symbol sweep on tests/test_calc.py), then after awbp evidence inspected -> exit 0 GREEN",
+        "python -B <earned-green>/awbp/awbp.py probe -> exit 0, EARNED: 1 of 1 substantive hunk(s) necessary",
+        "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 -> exit 1 FAIL (a requirement with no proof), then after awbp evidence requirement -> exit 0 PASS; pre-submit-result.json read",
+        "python -B <earned-green>/awbp/awbp.py task --finish -> exit 0, printed Last probe EARNED and Last gate PASS"
+      ],
+      "hints": []
+    },
+    "procedure-write-capture": {
+      "outcome": "changed",
+      "changes": [
+        "hint H3 on do[3]: fixed. The sentence named the placeholder bare twice; it now reads 'Name the interpreter in --capture as \"{python}\", with the double quotes, which reach oracle_cli as the placeholder text'",
+        "claims (C3): what-a-capture-is, the -encodedCommand claim and the double-quoted claim restated to their lines; a claim added for 'Reproduced in Windows PowerShell 5.1; there, and in cmd.exe and bash, the' so the three shells are carried by a quote"
+      ],
+      "commands_run": [
+        "the card gives no complete command; the quoted placeholder was exercised in the oracle_cli guards runs listed under procedure-oracle-cli-pins, from Git Bash and from Windows PowerShell 5.1, both exit 0; cmd.exe unverified this round"
+      ],
+      "hints": [
+        "H3: fixed"
+      ]
+    },
+    "lesson-admit-fixture-before-paid-runs": {
+      "outcome": "changed",
+      "changes": [
+        "behaviour review fixture_admission.py: the record now writes fixture_dir in portable form (portable_text); the default record path, the exit code, the checks run, the no-control FAIL and the skip of an absent expected control folder are as the card states; no text was wrong",
+        "claims[1] (C3): restated to its line (admission catches a new or edited fixture before any paid call), and a claim added quoting the hard requirement that campaign creation and every stage approval refuse a fixture without a fresh validity record"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/fixture_admission.py --fixture <copy of Evals/adaptive-fixtures/adaptive-contract-evolution-v4> --output <temp>/s3fix/work/fx-record.json -> exit 0, verdict PASS, all seven checks passed",
+        "the form without --output writes <earned-green>/evidence/fixture-admission-<id>.json into the checkout, so it was not run (keeps the checkout clean); default_record_path read in the code"
+      ],
+      "hints": []
+    },
+    "lesson-ask-where-state-lives": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review awbp.py: cmd_task, record_state_current and _answer_for_live_task match do[2] and do[3] (no-text answer only for a live task, exit 2 for a finished, abandoned or missing task or a blank answer; a new task refused with exit 3 while one is live); reviewed, no change"
+      ],
+      "commands_run": [
+        "in repoA (not initialised): python -B <earned-green>/awbp/awbp.py task \"<text>\" --state-lives-in \"<answer>\" -> exit 0, init ran first (baseline GREEN), state.json holds the answer",
+        "python -B <earned-green>/awbp/awbp.py task --state-lives-in \"<answer>\" on a live task -> exit 0, 'State recorded for the current task'",
+        "the same after task --finish -> exit 2, names the task as finished; with a blank answer -> exit 2",
+        "python -B <earned-green>/awbp/awbp.py task \"another\" while a task is live -> exit 3"
+      ],
+      "hints": []
+    },
+    "lesson-attack-the-suite-with-a-witness": {
+      "outcome": "changed",
+      "changes": [
+        "behaviour review START-HERE.md, awbp.py: step 5 and cmd_adversary unchanged in what the card states",
+        "limits[2]: the bare 'awbp task --finish' and '--force-mode standard' are now written in the runnable form python -B <earned-green>/awbp/awbp.py task --finish and python -B <earned-green>/awbp/awbp.py task \"<text>\" --force-mode standard",
+        "claims (C3): the witness claim restated to its quote ('\"Wrong\" needs somebody who knows it is wrong.'); The Verification Horizon claim restated without 'as capability grows', which sits on the next line"
+      ],
+      "commands_run": [
+        "in repoA after GREEN: python -B <earned-green>/awbp/awbp.py adversary -> exit 0, wrote .agentic/adversary-brief.md and printed the judge command"
+      ],
+      "hints": []
+    },
+    "lesson-change-reporting-not-behaviour": {
+      "outcome": "changed",
+      "changes": [
+        "behaviour review README.md: the quoted README.md sections (What it actually is, The number) are unchanged; no text was wrong",
+        "claims (C3): arms B and C claim restated, with a new quote for 'mechanically from that same file'; the different-axis claim restated without 'measured inert' (next line, under 20 characters); a claim added quoting 'down from 52 in the canary' so the limit's number has its source"
+      ],
+      "commands_run": [
+        "none in do, check or tool; python -B awbp/awbp.py knowledge ack lesson-change-reporting-not-behaviour -> exit 0"
+      ],
+      "hints": []
+    },
+    "lesson-check-author-without-your-reasoning": {
+      "outcome": "changed",
+      "changes": [
+        "behaviour review START-HERE.md, awbp.py: cmd_author and steps 3 and 5 unchanged in what the card states",
+        "claims (C3): the step 3 claim restated to what its line says (write the code, the checks are already frozen); the step 5 claim restated without 'zero lift', which sits on the next line"
+      ],
+      "commands_run": [
+        "in repoA after the task: python -B <earned-green>/awbp/awbp.py author -> exit 0, wrote .agentic/author-brief.md and printed the clean-context instruction"
+      ],
+      "hints": []
+    },
+    "lesson-check-must-be-seen-red": {
+      "outcome": "changed",
+      "changes": [
+        "behaviour review README, START-HERE.md, awbp.py, harness_checks.py, pre_submit_gate.py: cmd_admit, record_refreeze and pre_submit_gate._instrument_hygiene match do[0] and do[1] (selftest only on checks with both a pattern and must_fire_on or red_on, others skipped silently, no-examples reported and never failing); no text was wrong",
+        "claims (C3): the vacuity claim restated to its sentence; the assertion claim restated without 'not an import error' (next line) and a claim added quoting '`suspicious-red`: not admitted on its own.'; the ceiling claim restated without 'not the loop'"
+      ],
+      "commands_run": [
+        "in repoA: python -B <earned-green>/awbp/awbp.py task \"<text>\" -> exit 0 (standard route, baseline-workspace written); python -B <earned-green>/awbp/awbp.py admit <reply-file> with an unusable reply -> exit 1, 'The response could not be used: author returned no JSON object' after running against the pre-change code",
+        "the gate on repoA reported instrument_hygiene status no-examples and did not fail on it",
+        "python -B <earned-green>/awbp/awbp.py task --finish -> exit 0",
+        "python -B <earned-green>/awbp/instrument_hygiene.py --selftest-demo -> exit 1, reports dead-rule as DEAD and 'graded: False'"
+      ],
+      "hints": []
+    }
+  },
+  "proposals": [
+    "START-HERE.md > 0. Find the tool (once) still says 'Every Next: line awbp prints is this command with the real paths filled in' and 'Nothing is installed, no PATH changes'; since the editable install (Setup/install.md > What awbp prints; eg_paths.cli_command) the printed line is the short awbp form when the first awbp on PATH is an editable install of that checkout. A doc owner should add one sentence there.",
+    "test_org_mcp_registry.py fails 'get_cards: asking again for omitted returns every requested card, once - 0 of 12 in 13 calls': at the test's lowered 9,000-character cap, rule-prove-every-ledger-requirement's eg_get_cards working form alone measured 9,393 characters here, so it can never be returned (not a card of this slice; its slice or the lead should shorten it, or the test should pick cards that fit).",
+    "test_org_machine_agnostic.py fails on Runtime/session/context-pack.json line 5, which names this machine's user name (a route.ps1 Context Pack written into the checkout); not a card, for the lead.",
+    "procedure-maintain-earned-green is now about 22,000 characters, under CARD_MAX_CHARS (24,000) but close; a further claim there may need a split card."
+  ],
+  "disagreements": []
+}

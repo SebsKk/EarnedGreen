@@ -2,15 +2,15 @@
   "id": "rule-protect-existing-test-files",
   "type": "rule",
   "title": "In a harness task, never change a test file that existed when the task started",
-  "summary": "awbp task pins every file under the repository's tests/ folder, and the pre-submit gate fails if one changes or disappears, even with every check green. Put new tests in a new file, keep old names importable when a refactor would break an existing test, and leave changes to old tests to the user.",
+  "summary": "awbp task pins the task file and the test files in the test folder awbp init detected and in tests/, and the pre-submit gate fails if one changes or disappears, even with every check green. Put new tests in a new file, keep old names working, and leave old tests to the user.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "START-HERE.md step 3 and What you must not do. awbp task writes baseline.json in .agentic with a sha256 of the task file and of every file under the tests/ folder at the repository root, bytecode excepted, in every mode, lite included (prepare_context._write_protected_inputs); an advisory (read-only) task, which has no gate, writes none (prepare_context.prepare stops after the routing; run on 2026-09-28, its pack had no baseline.json while a lite pack had one); the pre-submit gate fails with protected file changed when one differs or is missing (pre_submit_gate._protected_files). Run on a throwaway git repository on 2026-09-28: adding a test case to the existing tests file failed the gate although awbp check was GREEN and the ledger requirement was proven; restoring the file byte for byte made the same gate pass. Not measured."
+    "detail": "START-HERE.md step 3 (with the limit the owner stated on 2026-09-30) and What you must not do. awbp task writes baseline.json in .agentic with a sha256 of the task file and of the protected test files (prepare_context._write_protected_inputs); in a standard or critical task the external anchor pins the same list and the task's mode and capabilities, and the gate checks each anchored file and evidence.json's mode and capabilities (harness_checks.verify_protected_anchor, pre_submit_gate._anchored_profile). An advisory task writes no baseline.json. Sandbox runs on 2026-09-30 (Windows PowerShell 5.1, throwaway git repositories): standard, an edited tracked test failed with protected file changed (pinned by the external anchor), and still failed with its sha256 rewritten in baseline.json; harness-evidence removed from evidence.json, or its mode set to lite, failed (evidence-capabilities); an untracked test beside tracked ones was named not protected by awbp task and its edit did not fail; an uncommitted test edit after a standard task was carried into the next task as a warning, not a failure; lite, an edited test failed, and with its sha256 rewritten in baseline.json raised no protected-files failure or warning; a detected test/ folder was pinned; a copied workspace warned that there was no external anchor. After the round 6 code: a test rewriting a tracked golden file failed the gate; with git and nothing added, and with no git, only test code was pinned, a data file was counted as data and its change did not fail, while an edited test or helper failed; with tests/ ignored only the task file was pinned; an untracked test beside tracked ones was named in a protected-files-unprotected warning. Not measured."
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "you are working in a task started with awbp task and want to extend, fix, rename, move or delete a test under the repository's tests/ folder, or a refactor you are making would break one",
+  "applies_when": "you are working in a task started with awbp task and want to extend, fix, rename, move or delete a test in the repository's test folder, or a refactor you are making would break one",
   "concerns": [
     "gaming-the-grader",
     "regression-risk",
@@ -21,42 +21,24 @@
     "verify"
   ],
   "do": [
-    "Treat every file that was under the repository's tests/ folder when the task started (python -B <earned-green>/awbp/awbp.py task) as read-only for the whole task, even to add a case, fix a typo or reformat; baseline.json in .agentic lists each one with its sha256, together with the task file.",
-    "Cover new behaviour with a test in a new file the repository's test command finds (for Python's unittest, tests/test_<name>.py). When init recorded the repository's tests green, the frozen public-tests check runs it and the probe counts its hunks as check additions, so the product code it needs becomes necessary; otherwise no frozen check runs it: freeze one with python -B <earned-green>/awbp/awbp.py author, then python -B <earned-green>/awbp/awbp.py admit <reply-file>.",
+    "Treat the task file and every test file protected when the task started (python -B <earned-green>/awbp/awbp.py task) as read-only for the whole task, even to add a case, fix a typo or reformat. The protected test files are those in the test folder python -B <earned-green>/awbp/awbp.py init detected and in tests/: in a git repository every file git tracks there, data included; when git tracks nothing there, or with no git, only test code git does not ignore (source files, and helpers such as conftest.py), never data files; tool state such as .pytest_cache never. baseline.json in .agentic lists each one with its sha256, and python -B <earned-green>/awbp/awbp.py task and the gate say how many files there are not protected and why.",
+    "Cover new behaviour with a test in a new file the repository's test command finds (for Python's unittest, tests/test_<name>.py). In a standard or critical task, when init recorded the repository's tests green, the frozen public-tests check runs it and the probe counts its hunks as check additions, so the product code it needs becomes necessary; otherwise no check the task froze by itself runs it: freeze one with python -B <earned-green>/awbp/awbp.py author, then python -B <earned-green>/awbp/awbp.py admit <reply-file>. A lite task freezes no suite (check and probe exit 2, and admit has nothing to run against), so no frozen check runs the new test; record a command that runs it with python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"<command>\" or python -B <earned-green>/awbp/awbp.py evidence run --command \"<command>\".",
     "When a rename, move or signature change would break an existing test, keep the old name working (an alias or a thin wrapper) so the old tests still pass, or stop and ask the user; never edit the old test to follow your change.",
     "When an existing test looks wrong, do not fix it inside the task: report it with the evidence and leave the decision to the user.",
-    "Run the pre-submit gate before claiming done; a failure reading protected file changed names the file to restore exactly as it was, after which the edit belongs in a new file."
+    "Run the pre-submit gate before claiming done. A failure reading protected file changed names the file: restore it exactly as it was, after which the edit belongs in a new file. A test run that rewrites a tracked file in a test folder (a snapshot, a golden file, a report) fails it the same way: tell the user, who can have git ignore such generated files and remove them from the index (git rm --cached <file>). In a standard or critical task a failure saying evidence.json's capabilities or mode differ from the external anchor means they were edited: restore what python -B <earned-green>/awbp/awbp.py task wrote. Report to the user every carried-change WARNING python -B <earned-green>/awbp/awbp.py task printed (a test file changed without a commit since the last standard or critical task pinned it) and every protected-files-carried or protected-files-dropped warning from the gate (a lite gate prints none); the gate never fails on them."
   ],
   "check": [
     {
-      "text": "The pre-submit gate's failures list holds no protected-files entry, and every file baseline.json in .agentic lists still has the recorded sha256.",
+      "text": "The pre-submit gate's failures list holds no protected-files or evidence-capabilities entry, and the report to the user names every carried-change WARNING from python -B <earned-green>/awbp/awbp.py task and every protected-files-carried or protected-files-dropped warning from the gate.",
       "kind": "mechanical"
     }
   ],
   "limits": [
-    "Only the tests/ folder at the repository root and the task file are pinned; test files elsewhere (a test, spec or __tests__ folder, a name_test.go beside the code) are not, although the probe still counts their hunks as check additions.",
-    "The pin is taken again at every awbp task, so no harness task can change an existing test and pass the gate; changing one is the user's decision, made outside the gate.",
+    "Only the task file and the files in the test folder awbp init detected and in tests/ are pinned; test files elsewhere (another test, spec or __tests__ folder) are not, although the probe still counts their hunks as check additions. In a git repository an untracked test file beside tracked ones is not pinned. When git tracks nothing there, or with no git, only test code is, so data files there (fixtures, golden files, reports, outputs) may change; when git ignores every test file there, none is protected. awbp task and the gate say how many files are not protected and why.",
+    "What the gate compares with the external anchor: the protected files, the list of them in baseline.json, the check suite's freeze digest and refreeze record, the freeze digest in enforcement.json, and the mode and capabilities in evidence.json. It cannot stop an agent that rewrites the gate's own code in .agentic, the external anchor (its schema label included), or git history (for example committing a weakened test, or a reset). A lite task has no anchor, so there a test changed with its sha256 rewritten in baseline.json raises no protected-files failure or warning. A workspace in a new folder, or a gate run under another home folder, has no anchor either: in a standard or critical task the gate then warns, and that warning relies on files inside the workspace, so an agent that removes them there silences it. Changing an existing test is the user's decision, made outside the gate. A test file changed without a commit since the last standard or critical task pinned it is carried into the next task as a warning for a reviewer, never a failure (a lite task prints it at task time, and its gate does not). A lite task writes no anchor record, so a change made before any standard or critical task ran is not carried; nor is one to a file inside a git submodule, and a workspace moved to a new folder starts with no carry.",
     "The gate compares bytes: a line-ending or encoding change made by an editor or by git fails it as surely as an edit."
   ],
   "claims": [
-    {
-      "text": "The files under tests/ when the task started are protected.",
-      "source": {
-        "path": "START-HERE.md",
-        "locator": "3. Implement",
-        "quote": "The files that were in the repository's `tests/` folder when the task started are protected: the"
-      },
-      "section_hash": "86f3bdcc70c6e70c"
-    },
-    {
-      "text": "The gate fails if one changes; put a new test in a new file.",
-      "source": {
-        "path": "START-HERE.md",
-        "locator": "3. Implement",
-        "quote": "gate fails if one of them changes. Put a new test in a new file (step 5)."
-      },
-      "section_hash": "86f3bdcc70c6e70c"
-    },
     {
       "text": "Do not change a test file that existed when the task started.",
       "source": {
@@ -67,40 +49,13 @@
       "section_hash": "89f5b258629199ff"
     },
     {
-      "text": "baseline.json pins the task file and the repository's tests.",
-      "source": {
-        "path": "awbp/prepare_context.py",
-        "locator": "_write_protected_inputs",
-        "quote": "baseline.json: the task file and the repository's tests, which the gate requires unchanged."
-      },
-      "section_hash": "c89b37e89ac10955"
-    },
-    {
-      "text": "Only the tests folder at the workspace root is walked.",
-      "source": {
-        "path": "awbp/prepare_context.py",
-        "locator": "_write_protected_inputs",
-        "quote": "sorted(path for path in (workspace / \"tests\").rglob(\"*\")"
-      },
-      "section_hash": "c89b37e89ac10955"
-    },
-    {
-      "text": "A missing or changed protected file fails the gate.",
-      "source": {
-        "path": "awbp/pre_submit_gate.py",
-        "locator": "_protected_files",
-        "quote": "if not target.exists() or sha256(target) != protected[\"sha256\"]:"
-      },
-      "section_hash": "f20a8de33ea861af"
-    },
-    {
       "text": "The failure reads protected file changed, with the path.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
         "locator": "_protected_files",
         "quote": "\"reason\": f\"protected file changed: {protected['path']}\""
       },
-      "section_hash": "f20a8de33ea861af"
+      "section_hash": "c246217d43a618ac"
     },
     {
       "text": "The protected-file digest is over raw bytes.",
@@ -112,11 +67,20 @@
       "section_hash": "0b03dc2f29b1a92f"
     },
     {
-      "text": "A new test in a new file is found by the test command, and its hunks are check additions.",
+      "text": "Hunks in test files are check additions, never counted as uncovered.",
+      "source": {
+        "path": "awbp/necessity_probe.py",
+        "locator": "probe",
+        "quote": "(hunks in test files are check additions, never counted as uncovered)"
+      },
+      "section_hash": "24b97a7040d3666c"
+    },
+    {
+      "text": "The public-tests check runs the repository's test command, so a new test goes in a new file.",
       "source": {
         "path": "START-HERE.md",
         "locator": "5. Prove the green was earned",
-        "quote": "files as check additions, never as uncovered code, and the product hunk your new test needs"
+        "quote": "the frozen `public-tests` check runs the repository's test command. So add a test in a new file"
       },
       "section_hash": "d117070792a3e042"
     },
@@ -130,7 +94,7 @@
       "section_hash": "65fdc56894bd4003"
     },
     {
-      "text": "The public-tests check runs the repository's tests only when init recorded them green.",
+      "text": "When init recorded the repository's tests green, cover new behaviour with a repository test.",
       "source": {
         "path": "START-HERE.md",
         "locator": "5. Prove the green was earned",
@@ -139,13 +103,409 @@
       "section_hash": "d117070792a3e042"
     },
     {
-      "text": "An advisory task stops after the routing, so it writes no baseline.json.",
+      "text": "An advisory task stops after the routing.",
       "source": {
         "path": "awbp/prepare_context.py",
         "locator": "prepare",
         "quote": "function, in the order it runs; an advisory task stops after the routing."
       },
-      "section_hash": "11db2c97dc5d7919"
+      "section_hash": "1ba2dae2c74ad536"
+    },
+    {
+      "text": "A lite task has no check suite and no snapshot, so the check and probe commands exit 2.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "comment\", routes `lite`: no check suite and no snapshot, so `awbp check` and `awbp probe` exit 2"
+      },
+      "section_hash": "651deff83ee519b4"
+    },
+    {
+      "text": "With no suite frozen, check, probe and admit have nothing to run against.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "NO_SUITE_NOTICE",
+        "quote": "was frozen and `awbp check`, `awbp probe` and `awbp admit` have nothing to run against. "
+      },
+      "section_hash": "91146bb70c93460e"
+    },
+    {
+      "text": "The test folder awbp init detected, and tests/, are protected: the gate fails if one of their files changes.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "(the one `awbp init` detected, and `tests/`) are protected: the gate fails if one of them changes."
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "baseline.json holds the task file and the test files.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "_write_protected_inputs",
+        "quote": "baseline.json: the task file and the test files (protected_test_selection: those git"
+      },
+      "section_hash": "ac0e6c22b6d68e47"
+    },
+    {
+      "text": "Tool state or bytecode is never a protected file.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_cache_path",
+        "quote": "Tool state or bytecode (TOOL_STATE_DIRS, EXCLUDED_DIRS, .pyc): never a protected file,"
+      },
+      "section_hash": "9774f2795dd49224"
+    },
+    {
+      "text": "The anchored records include the protected files, the list of them in baseline.json, and the suite's freeze digest and refreeze record.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "files, the list of them in `baseline.json`, the check suite's freeze digest and refreeze record,"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "They also include the freeze digest in enforcement.json and the mode and capabilities in evidence.json.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "the freeze digest in `enforcement.json`, and the mode and capabilities in `evidence.json`. The gate"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "The carried change is a warning for a reviewer in every mode, never a FAIL.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_protected_anchor",
+        "quote": "reviewer in every mode, never a FAIL. When loading baseline.json already failed"
+      },
+      "section_hash": "1d912b6115e3ffcc"
+    },
+    {
+      "text": "The gate's own code lives in .agentic, and harness_checks states what this cannot stop.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_protected_anchor",
+        "quote": "gate's own code lives in .agentic: harness_checks states what this cannot stop. A"
+      },
+      "section_hash": "1d912b6115e3ffcc"
+    },
+    {
+      "text": "Each anchored file is checked in the workspace against its anchored sha256.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "verify_protected_anchor",
+        "quote": "if _file_sha256(Path(workspace) / rel) != pinned:"
+      },
+      "section_hash": "c65994c07b8c4de0"
+    },
+    {
+      "text": "That failure reads protected file changed, with the path, pinned by the external anchor.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "PROTECTED_CHANGED",
+        "quote": "PROTECTED_CHANGED = \"protected file changed: {path} (pinned by the external anchor)\""
+      },
+      "section_hash": "7f34d25c72a2c070"
+    },
+    {
+      "text": "A baseline.json list that differs from the anchored one is reported.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_list_drift",
+        "quote": "return [f\".agentic/baseline.json's protected files differ from the ones the anchor at {shown} \""
+      },
+      "section_hash": "bf9fd63b5214b30f"
+    },
+    {
+      "text": "The anchor check has a case for no anchor, or a version 1 record that pins no protected files.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "verify_protected_anchor",
+        "quote": "impossible. With no anchor, or a version 1 record that pins no protected files, this"
+      },
+      "section_hash": "c65994c07b8c4de0"
+    },
+    {
+      "text": "In that case it returns no problem, and a missing anchor is left to the gate's own warning.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "verify_protected_anchor",
+        "quote": "returns no problem (the gate warns about a missing anchor on its own); an unreadable"
+      },
+      "section_hash": "c65994c07b8c4de0"
+    },
+    {
+      "text": "The gate also fails a protected file that is missing or does not match baseline.json's sha256.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_protected_files",
+        "quote": "if not target.is_file() or sha256(target) != protected[\"sha256\"].upper():"
+      },
+      "section_hash": "c246217d43a618ac"
+    },
+    {
+      "text": "The gate reports evidence.json capabilities that differ from the anchored ones.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_anchored_profile",
+        "quote": "\".agentic/evidence.json's capabilities differ from the ones the external anchor pinned at task time: \""
+      },
+      "section_hash": "6241fae4059edfae"
+    },
+    {
+      "text": "It reports an evidence.json mode that differs from the anchored one.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_anchored_profile",
+        "quote": "f\".agentic/evidence.json's mode is {evidence.get('mode')!r}, but the external anchor pinned \""
+      },
+      "section_hash": "6241fae4059edfae"
+    },
+    {
+      "text": "The gate adds the mode and capabilities check to its failures.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "validate",
+        "quote": "failures += _anchored_profile(evidence, workspace)"
+      },
+      "section_hash": "566a3176a4fcb61b"
+    },
+    {
+      "text": "The gate runs the protected-file anchor check.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "validate",
+        "quote": "found, noted = _protected_anchor(baseline, workspace, baseline_problems)"
+      },
+      "section_hash": "566a3176a4fcb61b"
+    },
+    {
+      "text": "In a git repository the protected test files are every file git tracks there.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "In a git repository the protected test files are every file git tracks there. A test that rewrites"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "Rewriting a tracked file there (a snapshot, a golden file, a report) therefore fails the gate.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "a tracked file there (a snapshot, a golden file, a report) therefore fails the gate: have git"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "Such generated files are to be ignored and removed from the index (git rm --cached <file>).",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "ignore such generated files and remove them from the index (`git rm --cached <file>`)."
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "In that case, and when there is no git, only test code is protected: source files in the test folder.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "track), and when there is no git, only test code is protected: source files in the test folder"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "The examples are .py, .js, .ts, .rs, .go, .java and .rb files, and test helpers such as conftest.py.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "(such as `.py`, `.js`, `.ts`, `.rs`, `.go`, `.java`, `.rb`) and test helpers such as `conftest.py`"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "Data files are not protected in that case, so a test run that writes one never fails.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "reports, outputs) are not protected in that case, so a test run that writes one never fails the"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "Tool state such as .pytest_cache or .hypothesis is never protected.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "gate. Tool state such as `.pytest_cache` or `.hypothesis` is never protected. When git ignores"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "With every test file there ignored by git, none is protected.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "every test file there, none is protected."
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "The task command and the gate say how many files are not protected and why.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "`awbp task` and the gate say how many files are not protected and why. Commit an untracked test"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "Committing a file protects it from the next task on; an ignored one must first stop being ignored.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "file to protect it from the next task on; for an ignored one, stop ignoring it first. Put a new"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "When git tracks none there, the test material git does not ignore is protected.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "_write_protected_inputs",
+        "quote": "tracks in the test folders, or the test material git does not ignore when it tracks none"
+      },
+      "section_hash": "ac0e6c22b6d68e47"
+    },
+    {
+      "text": "The same holds with no git; tool state and files a test run writes are never protected.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "_write_protected_inputs",
+        "quote": "there or there is no git; tool state and files a test run writes never), which the gate"
+      },
+      "section_hash": "ac0e6c22b6d68e47"
+    },
+    {
+      "text": "The fallback pins only files git does not ignore that are test material.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "protected_test_selection",
+        "quote": "pinned = [rel for rel in present if rel not in ignored and is_test_material(rel)]"
+      },
+      "section_hash": "6e9b469eb3fa728a"
+    },
+    {
+      "text": "The gate warns (protected-files-unprotected) about files in the test folders that are not protected.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_unprotected_files",
+        "quote": "return [_warn(\"protected-files-unprotected\", \"not protected in the test folders: \" + \"; \".join(parts))]"
+      },
+      "section_hash": "b046b832a840f86d"
+    },
+    {
+      "text": "The stated limit covers rewriting the gate's own code in .agentic or the external anchor, its schema label included.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "rewrites the gate's own code in `.agentic`, the external anchor (its schema label included), or"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "It also covers git history, for example committing a weakened test or a reset; a lite task has no anchor.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "git history (for example committing a weakened test, or a reset). A lite task has no anchor. A"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "A workspace in a new folder, or a gate run under another home folder, has no anchor either.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "workspace in a new folder, or a gate run under another home folder, has no anchor either: the gate"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "The gate then warns that none of this was compared with it, and that warning itself relies on files.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "then warns that none of this was compared with it, and that warning itself relies on files inside"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "An agent that removes those files in the workspace silences the warning.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "the workspace, so an agent that removes them there silences it. A test file changed without a"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "A change since the last standard or critical task pinned the file is carried into the next task.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "commit since the last standard or critical task pinned it is carried into the next task as a"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "It is a warning for a reviewer, never a failure; a lite task writes no anchor record.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "warning for a reviewer, never a failure. A lite task writes no anchor record, so a change made"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "Before any standard or critical task ran, such a change is not carried.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "before any standard or critical task ran is not carried. It is not carried for a file inside a git"
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "A submodule's files are left out too, and a workspace moved to a new folder starts with no carry.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "3. Implement",
+        "quote": "submodule either, and a workspace moved to a new folder starts with no carry."
+      },
+      "section_hash": "564dceb8386df6e9"
+    },
+    {
+      "text": "no suite (lite) retired it and wrote none, the newest retired record that pins protected files.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_previous_record",
+        "quote": "no suite (lite) retired it and wrote none, the newest retired record that pins protected"
+      },
+      "section_hash": "506a1a5b55ac4fde"
+    },
+    {
+      "text": "The record the next task compares with: the current anchor.json, or, when a task with",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_previous_record",
+        "quote": "The record the next task compares with: the current anchor.json, or, when a task with"
+      },
+      "section_hash": "506a1a5b55ac4fde"
     }
   ],
   "related": [

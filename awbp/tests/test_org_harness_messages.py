@@ -5,7 +5,7 @@ Org-readiness O3 item 5 (audit-agent-access.json findings on the symbol sweep,
 the oracle plan, eg_host_rules and eg_coverage_manifest):
 
   * a symbol-sweep failure names its remedy: record the consumer under
-    consumer_inspections in .agentic/evidence.json, with the exact shape;
+    consumer_inspections in .agentic/evidence.json, with the awbp evidence command that does it;
   * the oracle plan's diff-derived row gives the full oracle_cli derive command
     (this interpreter, -B, the absolute path) and the guide Setup/oracle-guide.md;
   * host_rules' "no host files" line gives a runnable oracle_plan command and the
@@ -54,8 +54,8 @@ def symbol_sweep(root: Path) -> None:
     check("sweep: the failure still names the consumer file", "use.py" in text, reasons)
     check("sweep: the failure names the remedy and where it goes",
           "consumer_inspections" in text and ".agentic/evidence.json" in text, reasons)
-    check("sweep: the failure gives the exact entry shape for this file",
-          '{"path": "use.py", "note":' in text, reasons)
+    check("sweep: the failure gives the command that records this file (E1: never a hand edit)",
+          'evidence inspected "use.py" --note' in text, reasons)
     report = harness_checks.run_suite({"checks": [{"id": "symbol-sweep", "kind": "symbol-sweep"}]}, ws,
                                       evidence={"consumer_inspections": [{"path": "use.py", "note": "still prints"}]},
                                       baseline_record=record, baseline_dir=base)

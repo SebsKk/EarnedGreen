@@ -23,13 +23,15 @@ Check kinds:
   finding       an ingested independent-verifier finding; fails until a
                 resolution names re-executable proof (F-2026-07-12-011)
   derived       mechanically derived predicates (diff projections from git
-                history, or relation pins mined from the implementation) —
+                history, or relation pins mined from the implementation):
                 the only check source measured to discriminate where
                 mind-derived predicates failed
 
 Tamper resistance: harness-authored checks carry a freeze digest recorded at
 prepare time. The gate recomputes the digest over `authored_by == "harness"`
-entries; removal or weakening fails closed. Agents may only ADD checks.
+entries and compares it with the external anchor, so removing or weakening one
+fails the gate, within the limit stated at the external anchor below. Agents may
+only ADD checks.
 """
 from __future__ import annotations
 
@@ -235,7 +237,25 @@ def record_refreeze(suite: dict[str, Any], added: list[str], by: str) -> dict[st
 # admitted check together with the in-suite chain lands the suite back on the
 # task-time digest, and the gate passed it (issue-refreeze-anchor-in-agentic). So
 # `awbp task` also writes the digest OUTSIDE the workspace, every harness re-freeze
-# appends its step there, and the gate holds the suite to that record.
+# appends its step there, and the gate holds the suite to that record. The record
+# also pins the protected files and the task's mode and capabilities.
+#
+# The limit, stated once (owner ruling T1). What the gate compares with the external
+# anchor: the protected files (the task file, and the test files git tracks in the test
+# folders, or, when git tracks none there or there is no git, the test material git does
+# not ignore; tool state and files a test run writes never),
+# the list of them in baseline.json, the check suite's freeze digest and
+# refreeze record, the freeze digest in enforcement.json, and the mode and
+# capabilities in evidence.json. A workspace in a new folder, or a gate run under
+# another home folder, has no anchor: the gate then warns that it compared these only
+# with the copies inside the workspace, and that warning itself relies on files inside the
+# workspace, so an agent that removes them there silences it. It cannot stop an agent that
+# rewrites the gate's own code in .agentic, the external anchor (its schema label
+# included), or git history (for example committing a weakened test, or a reset). A lite task
+# has no anchor. Changes carried from the last standard or critical task's pins are a warning
+# for a reviewer, never a failure; a lite task writes no anchor record, so a change made before
+# any standard or critical task ran is not carried, nor
+# one to a file inside a git submodule, and a workspace moved to a new folder starts with no carry.
 
 ANCHOR_ENV = "AWBP_ANCHOR_DIR"
 ANCHOR_FILE = "anchor.json"
@@ -260,11 +280,26 @@ def anchor_path(workspace: Path) -> Path:
 
 
 def anchor_display(path: Path) -> str:
-    """The anchor's path for messages, with the home folder shown as ~."""
+    """The anchor's path for messages, never a machine path: under AWBP_ANCHOR_DIR (when
+    set) as $AWBP_ANCHOR_DIR/<relative>, under the home folder as ~/<relative>."""
+    override = os.environ.get(ANCHOR_ENV, "").strip()
+    if override:
+        try:
+            return f"${ANCHOR_ENV}/" + Path(path).relative_to(Path(override)).as_posix()
+        except ValueError:
+            pass
     try:
         return "~/" + Path(path).relative_to(Path.home()).as_posix()
     except ValueError:
         return str(path)
+
+
+def error_text(error: Exception) -> str:
+    """An error for a message: an OSError as its type and reason only, since its text can
+    carry an absolute path; anything else (a JSON error) as its own text."""
+    if isinstance(error, OSError):
+        return f"{type(error).__name__}: {error.strerror or 'cannot be read'}"
+    return str(error)
 
 
 def _write_json_atomic(path: Path, value: Any) -> None:
@@ -273,19 +308,436 @@ def _write_json_atomic(path: Path, value: Any) -> None:
     os.replace(temporary, path)
 
 
-def start_anchor(workspace: Path, freeze_sha256: str | None) -> dict[str, Any] | None:
+# The anchor record's layout. Version 2 and later always carry the protected-file list
+# itself ("protected_files": [[path, SHA256], ...], sorted) and its digest
+# ("protected_sha256"), both even for an empty list, so such a record without them was
+# edited. Version 3 also always carries the task's "mode" and "capabilities". A record of
+# version 1 (or none) with neither list nor digest was written before the anchor pinned
+# baseline.json.
+ANCHOR_SCHEMA = 3
+PROTECTED_CHANGED = "protected file changed: {path} (pinned by the external anchor)"
+BASELINE_MISSING = ".agentic/baseline.json is missing"
+
+
+def protected_rows(baseline: Any) -> list[list[str]]:
+    """baseline.json's protected-file list as sorted [path, SHA256] pairs. A row that is
+    not a {"path": str, "sha256": str} object is left out here; the gate reports the
+    malformation itself, by index."""
+    rows = baseline.get("protected_files") if isinstance(baseline, dict) else None
+    return sorted([row["path"], row["sha256"].upper()] for row in (rows if isinstance(rows, list) else [])
+                  if isinstance(row, dict) and isinstance(row.get("path"), str) and isinstance(row.get("sha256"), str))
+
+
+def _rows_digest(rows: list[list[str]]) -> str:
+    return hashlib.sha256(json.dumps(rows).encode("utf-8")).hexdigest().upper()
+
+
+def protected_digest(baseline: dict[str, Any] | None) -> str:
+    """One digest of baseline.json's protected-file list (path and sha256 of each), order-free."""
+    return _rows_digest(protected_rows(baseline))
+
+
+def _anchored_rows(value: Any) -> list[tuple[str, str]] | None:
+    """An anchor's protected_files as (path, SHA256) pairs, or None when it is not [[str, str], ...]."""
+    if not isinstance(value, list):
+        return None
+    rows = []
+    for row in value:
+        if not (isinstance(row, (list, tuple)) and len(row) == 2 and all(isinstance(item, str) for item in row)):
+            return None
+        rows.append((row[0], row[1].upper()))
+    return rows
+
+
+def _file_sha256(path: Path) -> str | None:
+    """The file's sha256, or None when it is missing or cannot be read."""
+    try:
+        return sha256_bytes(path) if path.is_file() else None
+    except OSError:
+        return None
+
+
+def _list_drift(anchored: dict[str, str], listed: dict[str, str], shown: str) -> list[str]:
+    """baseline.json's protected-file list against the anchored one, naming each path."""
+    added = sorted(set(listed) - set(anchored))
+    dropped = sorted(set(anchored) - set(listed))
+    changed = sorted(path for path in set(listed) & set(anchored) if listed[path] != anchored[path])
+    parts = [f"{label} {', '.join(paths)}" for label, paths in
+             (("added", added), ("dropped", dropped), ("pinned sha256 rewritten for", changed)) if paths]
+    if not parts:
+        return []
+    return [f".agentic/baseline.json's protected files differ from the ones the anchor at {shown} "
+            f"pinned at task time: " + "; ".join(parts)]
+
+
+def _baseline_shape_ok(baseline: Any) -> bool:
+    rows = baseline.get("protected_files", []) if isinstance(baseline, dict) else None
+    return isinstance(rows, list) and all(isinstance(row, dict) and isinstance(row.get("path"), str)
+                                          and isinstance(row.get("sha256"), str) for row in rows)
+
+
+def verify_protected_anchor(baseline: dict[str, Any] | None, workspace: Path) -> list[str]:
+    """Hold the protected files to the list the anchor kept outside the workspace.
+
+    baseline.json lives where the agent works, so on its own an agent that edits a protected
+    file and rewrites its pinned sha256 (or deletes baseline.json) passes the protected-file
+    check. A version 2 anchor stores the list itself: every anchored file is checked in the
+    workspace against its anchored sha256 (a failure names the path), and baseline.json's list
+    must equal the anchored one. The anchor is unauthenticated: an agent that can write outside
+    the workspace can rewrite it too, so this raises the bar and does not make tampering
+    impossible. With no anchor, or a version 1 record that pins no protected files, this
+    returns no problem (the gate warns about a missing anchor on its own); an unreadable
+    anchor is failed by verify_external_anchor.
+    """
+    path = anchor_path(workspace)
+    if not path.is_file():
+        return []
+    try:
+        record = load(path)
+    except (OSError, ValueError):
+        return []    # verify_external_anchor already fails an unreadable anchor
+    if not isinstance(record, dict):
+        return []
+    shown = anchor_display(path)
+    old = record.get("schema_version") in (None, 1)
+    has_list, has_digest = "protected_files" in record, "protected_sha256" in record
+    if old and not has_list and not has_digest:
+        return []
+    required = [("protected_files", has_list), ("protected_sha256", has_digest)]
+    if ANCHOR_SCHEMA >= 3:
+        # This pack writes mode and capabilities on every record, and a pack and its record
+        # are written by the same awbp task, so a record of version 2 or later without them
+        # was edited (a version 2 label with the two keys deleted switched the pin off).
+        required += [("mode", "mode" in record), ("capabilities", "capabilities" in record)]
+    if not old and not all(present for _, present in required):
+        missing = " and ".join(name for name, present in required if not present)
+        return [f"the anchor at {shown} is schema_version {record.get('schema_version')} but records no "
+                f"{missing}: the external record of the protected files was edited, so they cannot be verified"]
+    missing_baseline = ([f"{BASELINE_MISSING}, but the anchor at {shown} pins its protected files"]
+                        if baseline is None else [])
+    if not has_list:
+        # A record written before the anchor stored the list: only its digest to compare.
+        if missing_baseline:
+            return missing_baseline
+        if protected_digest(baseline) != str(record.get("protected_sha256") or "").upper():
+            return [f".agentic/baseline.json's protected files differ from the ones the anchor at {shown} "
+                    "pinned at task time: a pinned sha256 was rewritten or a file dropped"]
+        return []
+    anchored = _anchored_rows(record.get("protected_files"))
+    if anchored is None:
+        return [f"the anchor at {shown} records a malformed protected_files list (it must be "
+                "[[path, sha256], ...]), so the protected files cannot be verified"]
+    problems: list[str] = []
+    if _rows_digest(sorted([list(row) for row in anchored])) != str(record.get("protected_sha256") or "").upper():
+        problems.append(f"the anchor at {shown} records a protected_sha256 that does not match its "
+                        "protected_files list: the anchor was edited")
+    for rel, pinned in anchored:
+        if _file_sha256(Path(workspace) / rel) != pinned:
+            problems.append(PROTECTED_CHANGED.format(path=rel))
+    if missing_baseline:
+        return problems + missing_baseline
+    if not _baseline_shape_ok(baseline):
+        return problems     # the gate names the malformation itself: one failure, not two
+    listed = {path: sha for path, sha in protected_rows(baseline)}
+    return problems + _list_drift(dict(anchored), listed, shown)
+
+
+def protected_test_dirs(workspace: Path) -> list[str]:
+    """The test folders whose files baseline.json protects: every test directory `awbp init`
+    detected (.agentic/project.json `test_dir`), and tests/ as well (the fallback when
+    nothing is recorded, and never dropped when something else is)."""
+    return sorted({*detected_test_dirs(workspace), "tests"})
+
+
+def _in_folders(rel: str, folders: list[str]) -> bool:
+    return any(rel.startswith(folder.rstrip("/") + "/") for folder in folders)
+
+
+# Folders where tools keep state a test run rewrites: never protected files, in every mode.
+# One list; EXCLUDED_DIRS (never snapshotted) is added to it.
+TOOL_STATE_DIRS = {".hypothesis", ".pytest_cache", "__pycache__", ".mypy_cache", ".ruff_cache", ".tox", ".nox",
+                   "node_modules", ".cache"}
+
+
+def _cache_path(rel: str) -> bool:
+    """Tool state or bytecode (TOOL_STATE_DIRS, EXCLUDED_DIRS, .pyc): never a protected file,
+    since a test run rewrites it (pytest writes tests/.pytest_cache when its rootdir is tests/,
+    hypothesis writes tests/.hypothesis)."""
+    parts = rel.split("/")
+    return (any(part in TOOL_STATE_DIRS or part in EXCLUDED_DIRS for part in parts[:-1])
+            or parts[-1].endswith((".pyc", ".pyo")))
+
+
+# Source code in a test folder is test material: runners collect any file there in many
+# layouts (Rust tests/*.rs, mocha test/*.js, Jest __tests__/*.js, RSpec spec/support/*.rb,
+# Python helper modules the tests import), and a test run rarely writes source code.
+SOURCE_SUFFIXES = {".py", ".pyi", ".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".jsx", ".tsx", ".go", ".java",
+                   ".kt", ".kts", ".groovy", ".scala", ".rb", ".rs", ".ex", ".exs", ".cs", ".fs", ".vb", ".php",
+                   ".swift", ".m", ".mm", ".c", ".cc", ".cpp", ".cxx", ".h", ".hpp", ".dart", ".lua", ".pl",
+                   ".sh", ".bats", ".ps1", ".r"}
+_TEST_MATERIAL_NAMES = {"conftest.py", "__init__.py", "spec_helper.rb", "rails_helper.rb", "test_helper.exs"}
+_JAVA_TEST = re.compile(r"^Test\w*\.(?:java|kt|groovy|scala)$")
+
+
+def is_test_material(rel: str) -> bool:
+    """A file in a test folder that a test runner collects or the tests need (the one
+    definition the protected-file fallback uses): source code (SOURCE_SUFFIXES), a name
+    TEST_FILE knows (test_*.py, *_test.go, *.spec.js, *_spec.rb, *Test.java, *.feature and
+    the rest), Test*.java, or a known helper (conftest.py, spec_helper.rb, test_helper.exs).
+    Data is not: fixtures, golden files, reports, logs, coverage and other outputs."""
+    name = rel.replace("\\", "/").split("/")[-1]
+    return bool(Path(name).suffix.lower() in SOURCE_SUFFIXES or TEST_FILE.match(name) or _JAVA_TEST.match(name)
+                or name in _TEST_MATERIAL_NAMES)
+
+
+def _on_disk(workspace: Path, folder: str) -> str:
+    """The folder as the file system spells it: on a case-insensitive file system (Windows,
+    macOS) tests/ may be Tests/ on disk, and git matches paths by their real case."""
+    path = Path(workspace) / folder
+    try:
+        names = [entry.name for entry in os.scandir(path.parent) if entry.is_dir()]
+    except OSError:
+        return folder
+    if path.name in names:
+        return folder
+    same = [name for name in names if name.lower() == path.name.lower()]
+    return (Path(folder).parent / same[0]).as_posix() if same else folder
+
+
+def _test_folder_files(workspace: Path, folders: list[str]) -> list[str]:
+    """Every file in the test folders, workspace-relative, walking once and never into tool
+    state, EXCLUDED_DIRS or a nested .git (a submodule's)."""
+    found: list[str] = []
+    for folder in folders:
+        for current, dirs, files in os.walk(workspace / folder):
+            dirs[:] = [name for name in dirs if name not in TOOL_STATE_DIRS and name not in EXCLUDED_DIRS]
+            base = Path(current).relative_to(workspace).as_posix()
+            found += [f"{base}/{name}" for name in files if name != ".git" and not name.endswith((".pyc", ".pyo"))]
+    return sorted(found)
+
+
+def protected_test_selection(workspace: Path) -> tuple[list[str], dict[str, list[str]]]:
+    """(the test files baseline.json pins, the files in the test folders left unprotected by
+    reason), workspace-relative.
+
+    In a git repository: the files git tracks in the test folders (one `ls-files -z -s` call),
+    a data file a test run rewrites included. When git tracks none of them (a new repository
+    with nothing added, a workspace folder untracked inside a parent repository), or with no
+    git: only test material (is_test_material: source code and test helpers) that git does
+    not ignore, never data. Each folder is spelled as it is on disk (_on_disk), so Tests/ on a
+    case-insensitive file system is matched with git. Tool state and a submodule's files are
+    skipped in every case. Left out, by reason: "untracked" (test material git does not track,
+    beside tracked files), "ignored" (git ignores it) and "data" (fixtures, golden files,
+    reports, outputs), so awbp task and the gate can say each."""
+    workspace = Path(workspace)
+    groups: dict[str, list[str]] = {"untracked": [], "ignored": [], "data": []}
+    folders = sorted({_on_disk(workspace, folder) for folder in protected_test_dirs(workspace)
+                      if (workspace / folder).is_dir()})
+    if not folders:
+        return [], groups
+    listed = _git(workspace, "ls-files", "-z", "-s", "--", *folders)
+    tracked: set[str] = set()
+    submodules: list[str] = []
+    if listed is not None and listed.returncode == 0:
+        for entry in listed.stdout.split("\0"):
+            meta, _, rel = entry.partition("\t")
+            if rel:
+                (submodules.append(rel) if meta.startswith("160000") else tracked.add(rel))
+    present = [rel for rel in _test_folder_files(workspace, folders)
+               if not _cache_path(rel) and not _in_folders(rel, submodules)]
+    ignored = (_git_ignored(workspace, [rel for rel in present if rel not in tracked]) or set()
+               if listed is not None and listed.returncode == 0 else set())
+    if any(rel in tracked for rel in present):
+        pinned = [rel for rel in present if rel in tracked]
+        untracked_kind = "untracked"
+    else:
+        pinned = [rel for rel in present if rel not in ignored and is_test_material(rel)]
+        untracked_kind = "data"
+    pinned_set = set(pinned)
+    for rel in present:
+        if rel in pinned_set:
+            continue
+        if rel in ignored:
+            groups["ignored"].append(rel)
+        elif untracked_kind == "untracked" and is_test_material(rel):
+            groups["untracked"].append(rel)
+        else:
+            groups["data"].append(rel)
+    return pinned, groups
+
+
+def protected_test_files(workspace: Path) -> list[str]:
+    """The test files baseline.json pins (protected_test_selection)."""
+    return protected_test_selection(workspace)[0]
+
+
+def _git_failure(result: subprocess.CompletedProcess | None) -> str:
+    """Why git could not tell, worded from what git said (no path from its message)."""
+    if result is None:
+        return "git could not be run or timed out"
+    said = (result.stderr or "").lower()
+    if "not a git repository" in said:
+        return "the workspace is not in a git repository"
+    if "dubious ownership" in said:
+        return "git refuses this repository (dubious ownership: git config safe.directory)"
+    return f"git failed (exit {result.returncode})"
+
+
+def _commit_state(workspace: Path, paths: list[str]) -> tuple[set[str] | None, str | None]:
+    """(the paths git lists as not committed, None) or (None, why git could not tell).
+
+    Git answers the question itself: `git status --porcelain=v1 -z --untracked-files=all`
+    over the paths' top folders, so its own line-ending rules decide (a CRLF file committed
+    with core.autocrlf true is clean, as git status says), and -z keeps any file name as it
+    is. A path is not committed when git lists it: modified, staged, deleted, renamed or
+    untracked. A file deleted in a commit, an ignored file, and a file inside a submodule
+    (git lists only the submodule) are not listed, so not flagged. Two git calls."""
+    prefix = _git(workspace, "rev-parse", "--show-prefix")
+    if prefix is None or prefix.returncode != 0:
+        return None, _git_failure(prefix)
+    root_prefix = prefix.stdout.strip()
+    folders = sorted({rel.split("/")[0] for rel in paths})
+    status = _git(workspace, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--", *folders)
+    if status is None or status.returncode != 0:
+        return None, _git_failure(status)
+    listed: set[str] = set()
+    entries = status.stdout.split("\0")
+    index = 0
+    while index < len(entries):
+        entry = entries[index]
+        index += 1
+        if len(entry) < 4:
+            continue
+        listed.add(entry[3:])
+        if entry[0] in "RC" or entry[1] in "RC":
+            listed.add(entries[index] if index < len(entries) else "")    # the origin of a rename or copy
+            index += 1
+    wanted = {root_prefix + rel: rel for rel in paths}
+    return {wanted[path] for path in listed if path in wanted}, None
+
+
+def _pinned_test(rel: str, record: dict[str, Any]) -> bool:
+    """A path the record pinned as a test file: test material by name or by the test folders
+    the record itself names ("test_dirs", written at pin time), not under .agentic (the task
+    file), not a tool cache, and never climbing out of the workspace."""
+    folders = record.get("test_dirs") if isinstance(record.get("test_dirs"), list) else []
+    return (not rel.startswith((".agentic/", "/")) and ".." not in rel.split("/") and not _cache_path(rel)
+            and is_test_path(rel, [str(folder) for folder in folders]))
+
+
+def changed_since_previous_pin(workspace: Path, previous: dict[str, Any]) -> list[dict[str, Any]]:
+    """Test files the previous task's anchor pinned that changed or disappeared since, and
+    that git lists as not committed (a person editing and committing tests between tasks is
+    legitimate). Without this a second `awbp task` re-pinned an edited test as the new truth.
+
+    The previous record's own pinned test paths are compared (_pinned_test), never the test
+    folders detected today, so editing project.json's test_dir cannot drop a carried change. Rows the previous record carried are checked
+    again against their original pin, so a third task does not launder them either; a row
+    git no longer lists is dropped. [{"path", "previous_sha256", "now", "commit_state"}]:
+    "now" is the file's sha256 today or None when it is gone, and commit_state is "not
+    committed", or "unknown" (with "commit_state_reason") when git could not tell. A
+    warning for a reviewer, within the limit stated above: not for files inside a git
+    submodule, and not when the workspace has moved to a new folder."""
+    workspace = Path(workspace)
+    carried = previous.get("changed_since_previous_pin")
+    earlier = [(str(row.get("path")), str(row.get("previous_sha256") or "").upper())
+               for row in (carried if isinstance(carried, list) else []) if isinstance(row, dict)]
+    changed: list[tuple[str, str, str | None]] = []
+    seen: set[str] = set()
+    for rel, pinned in [*earlier, *(_anchored_rows(previous.get("protected_files")) or [])]:
+        if rel in seen or not _pinned_test(rel, previous):
+            continue
+        seen.add(rel)
+        now = _file_sha256(workspace / rel)
+        if now != pinned:
+            changed.append((rel, pinned, now))
+    if not changed:
+        return []
+    uncommitted, why = _commit_state(workspace, [rel for rel, _, _ in changed])
+    rows: list[dict[str, Any]] = []
+    for rel, pinned, now in changed:
+        if uncommitted is None:
+            rows.append({"path": rel, "previous_sha256": pinned, "now": now, "commit_state": "unknown",
+                         "commit_state_reason": why})
+        elif rel in uncommitted:
+            rows.append({"path": rel, "previous_sha256": pinned, "now": now, "commit_state": "not committed"})
+    return rows
+
+
+def pins_dropped(workspace: Path, protected_files: list[list[str]]) -> list[str]:
+    """Test files the previous record pinned that still exist but this task does not pin
+    (project.json's test_dir changed, or the file is no longer tracked): named in a WARNING,
+    never dropped silently. Never raises."""
+    try:
+        previous = _previous_record(workspace)
+    except (OSError, ValueError):
+        return []
+    pinned_now = {str(row[0]) for row in protected_files}
+    return sorted(rel for rel, _ in (_anchored_rows((previous or {}).get("protected_files")) or [])
+                  if _pinned_test(rel, previous or {}) and rel not in pinned_now and (Path(workspace) / rel).is_file())
+
+
+def _previous_record(workspace: Path) -> dict[str, Any] | None:
+    """The record the next task compares with: the current anchor.json, or, when a task with
+    no suite (lite) retired it and wrote none, the newest retired record that pins protected
+    files, so one lite task in between does not drop a carried change."""
+    folder = anchor_path(workspace).parent
+    current = folder / ANCHOR_FILE
+    if current.is_file():
+        record = load(current)
+        return record if isinstance(record, dict) else None
+    newest: tuple[str, str] | None = None
+    chosen = None
+    for path in folder.glob("anchor-*.json") if folder.is_dir() else []:
+        try:
+            record = load(path)
+        except (OSError, ValueError):
+            continue
+        if isinstance(record, dict) and isinstance(record.get("protected_files"), list):
+            order = (str(record.get("created") or ""), path.name)
+            if newest is None or order > newest:
+                newest, chosen = order, record
+    return chosen
+
+
+def previous_pin_changes(workspace: Path) -> list[dict[str, Any]]:
+    """changed_since_previous_pin against the previous record (_previous_record), before a new
+    `awbp task` retires it; [] when there is none or it cannot be read. Never raises."""
+    try:
+        previous = _previous_record(workspace)
+        if previous is None:
+            return []
+        return changed_since_previous_pin(Path(workspace), previous)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+
+
+def start_anchor(workspace: Path, freeze_sha256: str | None,
+                 protected_files: list[list[str]] | None = None,
+                 carried: list[dict[str, Any]] | None = None,
+                 profile: dict[str, Any] | None = None,
+                 dropped: list[str] | None = None) -> dict[str, Any] | None:
     """Start a fresh external anchor record for this workspace (called by `awbp task`).
 
-    A previous record for the same workspace is kept alongside as
-    anchor-<utc time>.json, never deleted. With no frozen suite (a lite task) the
-    previous record is still retired, so it can never be matched against this
-    task, and no new record is written. Returns the pointer the suite carries,
-    or None when no record was written.
+    The record pins the suite's freeze digest, the protected-file list (the task file and
+    the test files, as [[path, SHA256], ...] with its digest), the test folders, and the
+    task's mode and capabilities (`profile`, as evidence.json starts with them). It names
+    the test files that changed without a commit since the previous record pinned them
+    (`carried`, or changed_since_previous_pin computed here when the caller passes None)
+    and the ones the previous record pinned that this task no longer pins (`dropped`).
+    The anchor is unauthenticated: an agent that can write outside the workspace can
+    rewrite it (the limit stated above). A previous record for the same workspace is kept
+    alongside as anchor-<utc time>.json, never deleted. With no frozen suite (a lite task)
+    the previous record is still retired, so it can never be matched against this task,
+    and no new record is written. Returns the pointer the suite carries, or None when no
+    record was written.
     """
     key = anchor_key(workspace)
     folder = anchor_root() / key
     current = folder / ANCHOR_FILE
     now = time.gmtime()
+    if carried is None:
+        carried = previous_pin_changes(workspace)
     if current.is_file():
         stamp = time.strftime("%Y%m%dT%H%M%SZ", now)
         target = folder / f"anchor-{stamp}.json"
@@ -297,16 +749,25 @@ def start_anchor(workspace: Path, freeze_sha256: str | None) -> dict[str, Any] |
     if not freeze_sha256:
         return None
     folder.mkdir(parents=True, exist_ok=True)
+    rows = sorted([str(path), str(sha).upper()] for path, sha in (protected_files or []))
     record = {
-        "schema_version": 1,
-        "purpose": ("external copy of one awbp task's check-suite freeze; the pre-submit gate "
-                    "requires the suite's re-freeze chain to match this record"),
+        "schema_version": ANCHOR_SCHEMA,
+        "purpose": ("external copy of one awbp task's check-suite freeze and protected files; the "
+                    "pre-submit gate requires the suite's re-freeze chain and the protected files to "
+                    "match this record"),
         "id": hashlib.sha256(f"{key}:{time.time_ns()}:{os.getpid()}".encode("utf-8")).hexdigest()[:12],
         "key": key,
         "workspace": str(Path(workspace).resolve()),
         "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", now),
         "freeze_sha256": str(freeze_sha256).upper(),
         "refreezes": [],
+        "protected_files": rows,
+        "protected_sha256": _rows_digest(rows),
+        "changed_since_previous_pin": list(carried),
+        "no_longer_protected": list(dropped or []),
+        "test_dirs": protected_test_dirs(workspace),
+        "mode": (profile or {}).get("mode"),
+        "capabilities": sorted(str(name) for name in ((profile or {}).get("capabilities") or [])),
     }
     _write_json_atomic(current, record)
     return {"key": key, "id": record["id"]}
@@ -332,7 +793,7 @@ def _append_anchor_step(suite: dict[str, Any], step: dict[str, Any]) -> str | No
     try:
         record = load(path)
     except (OSError, ValueError) as error:
-        return f"external freeze anchor unreadable at {anchor_display(path)} ({error}); not updated"
+        return f"external freeze anchor unreadable at {anchor_display(path)} ({error_text(error)}); not updated"
     if str(record.get("id") or "") != str(pointer.get("id") or ""):
         return (f"the suite belongs to another awbp task than the anchor at {anchor_display(path)}; "
                 "the external record was not updated")
@@ -374,7 +835,10 @@ def verify_external_anchor(suite: dict[str, Any], expected: str | None,
         record = load(path)
     except (OSError, ValueError) as error:
         info["status"] = "unreadable"
-        return [f"{ANCHOR_MISMATCH} (the anchor at {info['path']} is unreadable: {error})"], info
+        return [f"{ANCHOR_MISMATCH} (the anchor at {info['path']} is unreadable: {error_text(error)})"], info
+    if not isinstance(record, dict):
+        info["status"] = "unreadable"
+        return [f"{ANCHOR_MISMATCH} (the anchor at {info['path']} is unreadable: not a JSON object)"], info
     info.update(id=record.get("id"), created=record.get("created"))
     anchored = str(record.get("freeze_sha256") or "").upper()
     if not anchored:
@@ -1101,10 +1565,21 @@ def _check_symbol_sweep(check: dict[str, Any], workspace: Path, baseline_dir: Pa
 
 
 # The way out of a symbol-sweep failure, in the failure itself: the only other
-# place it was written down was the agent's prompt appendix.
-CONSUMER_REMEDY = ('Read it. If it needs the change too, change it. If it still works as it is, '
-                   'record that in .agentic/evidence.json under "consumer_inspections" as '
-                   '{{"path": "{path}", "note": "<what you checked in it>"}}; an empty note does not count.')
+# place it was written down was the agent's prompt appendix. It names the command that
+# records the inspection (awbp evidence inspected, owner request E1): a task pack's copy
+# cannot know where the checkout is, so it names it as <earned-green>.
+_BYTECODE, sys.dont_write_bytecode = sys.dont_write_bytecode, True   # the import writes no __pycache__
+try:
+    import eg_paths as _eg_paths
+    _INSPECTED = _eg_paths.cli_command("evidence", "inspected").replace("{", "{{").replace("}", "}}")
+except (ImportError, AttributeError, RuntimeError, OSError):
+    _INSPECTED = "python -B <earned-green>/awbp/awbp.py evidence inspected"
+finally:
+    sys.dont_write_bytecode = _BYTECODE
+CONSUMER_REMEDY = ('Read it. If it needs the change too, change it. If it still works as it is, record that '
+                   'with  ' + _INSPECTED + ' "{path}" --note "<what you checked in it>"  (it goes into '
+                   '.agentic/evidence.json "consumer_inspections"; never edit that file by hand). An empty note '
+                   'does not count.')
 
 
 def _check_property(check: dict[str, Any], workspace: Path) -> list[dict[str, str]]:

@@ -35,6 +35,7 @@ foreach ($case in $cases) {
 $failed = @($results | Where-Object { -not $_.passed }).Count
 $report = [ordered]@{ schema_version=1; run_at=(Get-Date).ToString("o"); scope="deterministic profile routing only; not outcome quality"; cases=$results.Count; passed=$results.Count-$failed; failed=$failed; results=$results }
 if (-not $OutputPath) { $OutputPath = Get-EGReportPath 'model-routing' }   # the temp folder; pass -OutputPath to keep it as evidence
-$report | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 -LiteralPath $OutputPath
-$report | ConvertTo-Json -Depth 8
+$reportJson = ConvertTo-EGPortableText -Text ($report | ConvertTo-Json -Depth 8) -Root $root   # portable (<earned-green>, <temp>, ~): a report kept as evidence names no machine
+$reportJson | Set-Content -Encoding UTF8 -LiteralPath $OutputPath
+$reportJson
 if ($failed -gt 0) { exit 1 }

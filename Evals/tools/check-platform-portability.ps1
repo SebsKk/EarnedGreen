@@ -111,11 +111,13 @@ $report = [ordered]@{
     findings = $findings
     wsl_context_notes = $notes
 }
+$egRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+. (Join-Path $egRoot 'tools/_python.ps1')   # Get-EGReportPath, ConvertTo-EGPortableText
 if (-not $OutputPath) {
     # The temp folder, never the scanned tree; pass -OutputPath to keep the report as evidence.
-    . (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'tools/_python.ps1')
     $OutputPath = Get-EGReportPath 'platform-portability'
 }
-if ($OutputPath) { $report | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 -LiteralPath $OutputPath }
-$report | ConvertTo-Json -Depth 8
+$reportJson = ConvertTo-EGPortableText -Text ($report | ConvertTo-Json -Depth 8) -Root $egRoot   # portable (<earned-green>, <temp>, ~): a report kept as evidence names no machine
+if ($OutputPath) { $reportJson | Set-Content -Encoding UTF8 -LiteralPath $OutputPath }
+$reportJson
 if ($findings.Count) { exit 1 }

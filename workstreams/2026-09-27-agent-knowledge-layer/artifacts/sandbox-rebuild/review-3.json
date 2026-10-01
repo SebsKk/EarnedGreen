@@ -1,0 +1,58 @@
+{
+  "reviewer": "review 3 (independent confirmation of the review 2 fixes, 2026-09-30); read the code, put bugs back in scratch copies, ran the named suites, ran the real release gate beside stub children",
+  "items": [
+    {
+      "id": "1 ptrace_scope refusal and PID 1 memory check",
+      "status": "confirmed",
+      "evidence": "Evals/isolation/wsl-sandbox.sh reads /proc/sys/kernel/yama/ptrace_scope and calls unavailable (exit 69) unless it matches ^[1-3]$, so missing or 0 is refused, naming the sysctl; it runs before bwrap. Evals/isolation/proof/probe.py relay() opens /proc/1/mem r+b and records relay_protected failed if that succeeds, and requires /proc/1/comm to be bwrap. Putting back (check removed) was CAUGHT by awbp/tests/test_org_sandbox.py (1 failed)."
+    },
+    {
+      "id": "2 windows_launch_blocked uses a real Windows program, no stub",
+      "status": "confirmed",
+      "evidence": "Evals/isolation/proof/driver.sh sets AGENTIC_PROBE_WSL=1 when WSLInterop or WSL_DISTRO_NAME exists and looks for Windows/System32/whoami.exe under every drvfs/9p/virtiofs mount in winmounts (no fixed /mnt/c path); probe.py windows_launch() fails the field on WSL when AGENTIC_PROBE_WINEXE is empty and has no MZ stub. Not run live (bubblewrap and socat not installed)."
+    },
+    {
+      "id": "3 release gate: a skipped isolation proof is not proven",
+      "status": "confirmed",
+      "evidence": "tools/release-gate.ps1 Run-JsonTest sets skipped and passed=false for a skipped report; promotion and full mode set secure-isolation-proof only when this run's wsl-isolation row is passed and not skipped. Ran the real gate in a scratch fixture built with awbp/tests/test_org_promotion_gate.py (agenticbench-status ready, windows-drive-not-mounted PASS): proof stub passed gives secure-isolation-proof passed; proof stub skipped gives secure-isolation-proof passed=false, recorded without -Require and blocking with -Require secure-isolation-proof (exit 1). test_org_promotion_gate.py 24 passed."
+    },
+    {
+      "id": "4 allowlisted SNI different from the CONNECT host refused",
+      "status": "confirmed",
+      "evidence": "test_org_sandbox.py tunnels CONNECT allowed.example with SNI localhost (both allowlisted) and requires no bytes to leave. Putting back 'accept any allowlisted SNI' in Evals/isolation/egress_proxy.py was CAUGHT (3 failed)."
+    },
+    {
+      "id": "5 relay_protected fails when pidfd_open fails",
+      "status": "confirmed",
+      "evidence": "probe.py records relay_protected failed when pidfd_open returns -1, then checks pidfd_getfd only when it succeeded. Putting back (record removed) was CAUGHT (1 failed)."
+    },
+    {
+      "id": "6 a crashed probe step fails its own fields",
+      "status": "confirmed in code; test is string only",
+      "evidence": "probe.py main() maps each step to its fields in STEP_FIELDS and records each failed on an exception. A semantic mutation (record(prop, True, ...)) keeping the pinned line was MISSED (171 passed); see deferred_low."
+    },
+    {
+      "id": "suites",
+      "status": "pass",
+      "evidence": "awbp/tests/test_org_sandbox.py 171 passed 0 failed (live proof SKIP: bubblewrap and socat not installed); test_org_platform_eol.py 10 passed; test_org_platform_wslpath.py 17 passed (live proof SKIP)."
+    },
+    {
+      "id": "machine paths",
+      "status": "none introduced",
+      "evidence": "No user, home, OneDrive or /mnt/c path in Evals/isolation (scripts, proof, allowlist), tools/release-gate.ps1, Evals/test-wsl-isolation.ps1, invoke-codex-wsl.ps1 or test_org_sandbox.py; the only /mnt/c/Windows in the test is a 'not in driver' assertion. Changed Evals/reports files replace machine paths with placeholders."
+    }
+  ],
+  "high_or_medium": [
+    {
+      "severity": "medium",
+      "property": "release gate promotion mode (side effect of fix 3)",
+      "problem": "A skipped wsl-isolation row is now passed=false and is added to checks directly, so it BLOCKS the whole promotion gate on any machine without WSL, even with no -Require. That goes against the promotion design in test_org_promotion_gate.py, which blocks on the release and records what only describes the operator's machine. So a release from a machine without WSL needs -SkipReleaseGate again. Setup is not affected: it leaves wsl-isolation out of core_ready.",
+      "evidence": "Real gate in a scratch fixture with the proof stub skipped and no -Require: exit 1, passed false, wsl-isolation {passed:false, skipped:true}. Before this change a skipped report (exit 0, failed 0) passed the row. The same kind of block already happens on a WSL machine without bubblewrap, where the proof fails.",
+      "fix": "In promotion mode, send the wsl-isolation row through Add-Gated (recorded with its reason, blocking only when -Require names it) or record a skipped row as not proven but not blocking. Keep the secure-isolation-proof rule as it is. Add a skipped-proof case to test_org_promotion_gate.py covering both: the promotion passes, and secure-isolation-proof is passed=false."
+    }
+  ],
+  "deferred_low": [
+    "Fix 6 is covered only by string checks: changing record(prop, False, ...) to record(prop, True, ...) inside the STEP_FIELDS loop keeps the pinned line, and test_org_sandbox.py did not catch it (171 passed). Add a behaviour test: run probe.py main with a step that raises, then check that its field prints fail.",
+    "Fix 3 is covered in test_org_sandbox.py only by string checks: '$skipped=$false' in Run-JsonTest was MISSED (171 passed). No suite runs the gate with a skipped proof. The skipped-proof case under high_or_medium would close this."
+  ]
+}

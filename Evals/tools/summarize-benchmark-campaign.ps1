@@ -6,6 +6,7 @@ param(
     [string]$Root
 )
 $ErrorActionPreference='Stop'
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'tools/_python.ps1')   # ConvertTo-EGPortableText: a summary kept as evidence names no machine
 if(-not $Root){$Root=Split-Path -Parent (Split-Path -Parent $PSScriptRoot)}
 $rootPath=(Resolve-Path -LiteralPath $Root).Path
 $experimentsRoot=(Resolve-Path -LiteralPath (Join-Path $rootPath 'Evals/experiments')).Path
@@ -68,7 +69,7 @@ $summary=[ordered]@{
     decision_rule=$data.decision_rule;next_gate=$nextGate
 }
 $base=Join-Path $rootPath "Evals/reports/$($data.campaign_id)-$Stage"
-$summary|ConvertTo-Json -Depth 12|Set-Content -Encoding UTF8 -LiteralPath ($base+'.json')
+ConvertTo-EGPortableText -Text ($summary|ConvertTo-Json -Depth 12) -Root $rootPath|Set-Content -Encoding UTF8 -LiteralPath ($base+'.json')
 $title=if($isCalibration){'# Calibration Benchmark Report'}else{'# Smoke Benchmark Report'}
 $executive=if($isCalibration){
     "All $($summary.completed_calls)/$($summary.scheduled_calls) approved calls passed public tests, hidden grading at 100/100 and applicable enforcement. There were $($summary.overlap_count) overlapping executions and $($summary.invalid_attempts) invalid attempts. Both arms reached the ceiling, so this fixture cannot discriminate between vanilla and the full environment. The predeclared decision is STOP: spend zero Claude calls and redesign a harder fixture."
@@ -91,5 +92,5 @@ $md+="- Reported monetary-cost coverage: $($summary.monetary_cost_coverage); sub
 $md+=@('','## Publication blockers','')
 foreach($blocker in $summary.publication_blockers){$md+="- $blocker"}
 $md+=@('','## Next gate','',$summary.next_gate,'','Structured JSON beside this report is the measurement source of truth. The PDF is a human-readable artifact.')
-$md -join [Environment]::NewLine|Set-Content -Encoding UTF8 -LiteralPath ($base+'.md')
+ConvertTo-EGPortableText -Text ($md -join [Environment]::NewLine) -Root $rootPath|Set-Content -Encoding UTF8 -LiteralPath ($base+'.md')
 [ordered]@{schema_version=1;json=$base+'.json';markdown=$base+'.md';verdict=$summary.verdict;comparative_conclusion=$summary.comparative_conclusion;provider_calls=$summary.completed_calls;additional_provider_calls=0}|ConvertTo-Json -Depth 6

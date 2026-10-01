@@ -36,7 +36,7 @@ inconclusive: Release 0.6.4: the reviewed arm produced the best-formatted docume
   - `BENCHMARKS.md` > Client-facing document, three arms: "| | A: baseline | B: environment | C: reviewed, cheap executor + strong reviewer |"
 - Status table: the cost router is wired, n=1, unmeasured, and its model choices are advice.
   - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "| cost router (profile → model) | **wired, n=1, unmeasured**; its model choices are advice, automatic switching off by default |"
-- README status.
+- README Status: the cost router is wired and unmeasured at n=1.
   - `README.md` > Status: "The cost router is wired and **unmeasured at n=1**. The execution-strategy"
 - CAPABILITIES.md: no winner.
   - `CAPABILITIES.md` > C. Wired, unmeasured: "no winner: `reviewed` gave best format at **52% cost** and lost 3 of 4 figures"

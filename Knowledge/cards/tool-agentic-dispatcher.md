@@ -29,9 +29,11 @@ mechanism: Setup/quickstart.md, Guidance pointers for fresh sessions (optional, 
 ## Sources
 - Diagnose with the dispatcher's doctor command.
   - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "- **Diagnose:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>`"
-- route writes the Context Pack into the target repository's .agentic folder.
+- The dispatcher's route command routes a task to a Context Pack.
+  - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "- **Route a task to a Context Pack:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>"`"
+- The Context Pack is written to <repo>/.agentic/context-pack.json.
   - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "(written to `<repo>/.agentic/context-pack.json`)."
-- macOS and Linux need PowerShell 7, with no recorded run there.
+- The scripts need PowerShell 7 there (pwsh in place of powershell), and no run there is recorded yet.
   - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "need PowerShell 7 (`pwsh` in place of `powershell`); no run there is recorded yet."
 
 ## Related

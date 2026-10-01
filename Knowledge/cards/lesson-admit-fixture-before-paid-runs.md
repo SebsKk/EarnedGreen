@@ -29,8 +29,10 @@ operational-lesson: Benchmark protocol in Setup/adaptive-modes.md and the pre-sp
 ## Sources
 - The admission gate.
   - `Setup/adaptive-modes.md` > Benchmark protocol: "- **The admission gate.** A fixture proves it discriminates before it costs money: the known-bad control must fail, the reference must pass, and graders must survive a hostile battery."
-- Admission is checked before any paid call, and a freshly edited fixture needs a fresh record.
+- Admission catches a brand-new or freshly edited fixture before any paid call is made.
   - `Setup/benchmarking/benchmarking-handbook.md` > Fixture admission (pre-spend): "This is what catches a brand-new or freshly edited fixture that was never semantically validated outside its authoring context, before any paid call is made."
+- Campaign creation and every stage approval refuse a fixture without a fresh validity record.
+  - `Setup/benchmarking/benchmarking-handbook.md` > Fixture admission (pre-spend): "Hard requirement. Campaign creation and every stage approval refuse any fixture that lacks a fresh validity record"
 - Fixtures must not reject valid alternatives.
   - `Setup/benchmarking/benchmarking-handbook.md` > Fixture standard: "Reject fixtures that enforce undocumented implementation details, reject valid alternatives, depend on flaky services or reward memorization."
 - The admission trio missed the recording stub's over-constraint.

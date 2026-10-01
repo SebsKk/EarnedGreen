@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Release 0.5.0 mechanism (Setup/earned-green.md), node/JS hardening in release 0.6.0; a 2026-09-28 owner decision added the external freeze anchor, so removing admitted checks with their refreezes record no longer passes the gate. BENCHMARKS.md Null 1 and release 0.6.3: agent-authored gate-admitted checks measured zero lift, 9 runs all scoring 92 on the citation-rendering report-builder family, silent_defect_rate 0.125 in every arm; the diagnosed cause is a clean-context author writing a weaker observable than the held-out oracle, so more loop iterations could not find the defect."
+    "detail": "Release 0.5.0 mechanism (Setup/earned-green.md), node/JS hardening in release 0.6.0; a 2026-09-28 owner decision added the external freeze anchor, so removing admitted checks with their refreezes record no longer passes the gate. BENCHMARKS.md Null 1 and release 0.6.3: agent-authored gate-admitted checks measured zero lift, 9 runs all scoring 92 on the citation-rendering report-builder family, silent_defect_rate 0.125 in every arm; the diagnosed cause is a clean-context author writing a weaker observable than the held-out oracle, so more loop iterations could not find the defect. Run on 2026-09-29 on the final code, in a throwaway folder outside the checkout (no git; HOME, USERPROFILE, TEMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR sandboxed): author wrote the brief (exit 0); admit of a check that failed only through an import error admitted nothing, naming it suspicious (exit 1); admit of an assertion-red check and a vacuous one admitted 1 of 2, rejecting the vacuous one (exit 0); after the change the pre-submit gate passed (exit 0) with the admitted check as the requirement's only proof; with AWBP_ANCHOR_DIR pointed at an empty folder the gate's output named the missing anchor and said the suite was verified against enforcement.json alone."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -84,11 +84,20 @@
       "section_hash": "4d21894fa909489d"
     },
     {
-      "text": "Admission is the null floor for binary checks.",
+      "text": "For binary checks, check_admission applies a red-before-green-after rule.",
       "source": {
         "path": "BENCHMARKS.md",
         "locator": "External corroboration — CodeScaleBench (2026-07-30)",
         "quote": "**binary** checks, where `check_admission`'s red-before-green-after rule (a"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "That rule already is the null floor, so the dev path is structurally immune.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "**is** the null floor. So the dev path is structurally immune and needs no"
       },
       "section_hash": "96b821c2f6d1a665"
     },
@@ -108,16 +117,16 @@
         "locator": "verify_external_anchor",
         "quote": "re-frozen checks were removed or steps were added outside the harness"
       },
-      "section_hash": "34d1f610a7f66f76"
+      "section_hash": "2d8dda2c53c2ee36"
     },
     {
-      "text": "With no external anchor the gate warns and cannot catch that deletion.",
+      "text": "With no external anchor the suite is verified against .agentic/enforcement.json alone, which cannot catch that edit.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
         "locator": "_verification_loop",
         "quote": "suite was verified against .agentic/enforcement.json alone, which cannot catch"
       },
-      "section_hash": "9110778fc3f3822c"
+      "section_hash": "4e5189952ac87ce4"
     },
     {
       "text": "A check that names a requirement proves it to the gate.",
@@ -126,7 +135,7 @@
         "locator": "6. Run the pre-submit gate",
         "quote": "1. A check that exercises the requirement and names it with `\"requirement_ref\": \"<id>\"`. Freeze it"
       },
-      "section_hash": "1134de6784a7b99c"
+      "section_hash": "7c756d55436d1b17"
     }
   ],
   "related": [

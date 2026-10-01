@@ -1,0 +1,51 @@
+{
+  "card": "tool-awbp-evidence",
+  "date": "2026-09-29",
+  "reauditor": "fresh independent re-auditor (did not write, fix or first re-audit the card)",
+  "ok": false,
+  "verdict": "FAIL",
+  "method": "AUTHORING.md C1 to C13 walked; the previous verdict (new-card-evidence-reaudit.json) and the author log read; every quote read at its locator; the code behind each stated behaviour read (awbp.py cmd_evidence, _read_evidence, _write_evidence, _upsert, _record_inspection, _record_requirement, _requirement_items, _run_now, _record_ambiguity, _record_run, _record_done, _evidence_list, _answer_for_live_task, previous_task, touch_task; pre_submit_gate.py _RUN_KINDS, _verify_command_entry, _requirement_row, _requirement_evidence, _ambiguities, _verification_runs, _completion_claim, _verification_loop, unproven_commands, _requirement_proof, run_gate lean branch; harness_checks.portable_command; START-HERE.md steps 2, 4, 6). Every do, check and tool form run as written through the platform shell in a sandbox under a private folder in the system temp dir (HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA, AWBP_ANCHOR_DIR sandboxed) on throwaway git repositories: a lite task, a standard task (harness-evidence) with repository tests, a standard task in a repository with no test command, and a critical task. Sandbox removed after.",
+  "reproduced": [
+    "no task: evidence list, inspected and done each exit 2 naming the task command",
+    "lite task: evidence.json starts with the requirement row pending (no 'No row for' line); done exit 2 with Not ready, the pending row and the missing verification run, each with its command",
+    "unknown requirement id exit 2 listing the ledger ids; --command exiting 3 exit 1, row still pending; passing --command exit 0 kind test",
+    "--kind documentation --path exit 0 keeping the test item; --kind test --path, --path without --kind, --kind documentation --command each exit 2; --kind migration --command exit 0 keeping the others",
+    "run failing exit 1; inspected: empty note, ../outside path, missing file each exit 2; second note on the same file replaced the first",
+    "--not-applicable empty exit 2; unknown ambiguity exit 2; empty --resolution exit 2; an injected material ambiguity blocked done until resolved; empty --summary exit 2 without Not ready",
+    "lite: done exit 0 while the recorded requirement command and verification run now fail; the gate then FAIL on both re-executions (do[4] 'a done that exits 0 can still be followed by a gate FAIL' holds)",
+    "lite gate PASS did not finish the task (change unmeasured), so later writes were accepted; this matches 'a gate PASS on a change'",
+    "malformed evidence.json: list and a write exit 2, file byte-identical after; after task --finish inspected and done exit 2 with the live-task line, list exit 0",
+    "standard task with repository tests: ledger row evidence_required behavior and test (the detail's sentence holds); check exit 1 on the symbol sweep, inspected exit 0, check GREEN; done exit 0 saying the gate does not read the claim; gate FAIL (symbol sweep, unproven requirement); --kind migration --command named the test kind still asked for; a verification run recorded then made to fail failed the gate on re-execution; after a gate PASS on the change a write exit 2"
+  ],
+  "problems": [
+    {
+      "item": "C7",
+      "where": "limits[2]",
+      "problem": "'the gate re-runs the frozen suite and demands no requirement rows, verification runs or completion claim' is false when the frozen suite holds no executable check: the gate then demands a verification run. awbp task freezes such a suite whenever init found no test command (NO REPO-TESTS CHECK), and the task still runs. done (lean branch) exits 0 there, so the card's account of what a harness-evidence task needs misses the one thing the gate asks for.",
+      "evidence": "pre_submit_gate.py _verification_loop: 'if lean and not any(row.get(\"kind\") in executable_kinds for row in check_suite.get(\"checks\", [])):' then a verification-runs failure 'lean evidence requires an executable check in the suite or at least one recorded verification command'. Sandbox: standard task in a repository with no tests, capabilities include harness-evidence, suite = [symbol-sweep] only; requirement recorded, done exit 0, gate exit 1 with only that verification-runs failure.",
+      "fix": "Say it: with harness-evidence the gate demands no requirement rows or completion claim, and a verification run only when the frozen suite holds no executable check (no repository tests); add a claim quoting that _verification_loop line."
+    },
+    {
+      "item": "C1, C8",
+      "where": "summary, do[4], limits[2], tool.cli; 14 claims",
+      "problem": "awbp.py, pre_submit_gate.py and START-HERE.md changed during this audit (files written 20:12 local, after the card at 20:06). evidence now has approval and verification subcommands for critical tasks, and done now also refuses while a scope approval or an independent verifier PASS is missing, with or without harness-evidence. So the summary ('Without harness-evidence, done refuses while a requirement row, run or ambiguity resolution is missing'), do[4] ('done checks only requirement rows ..., verification runs and material ambiguities'), limits[2] ('done then checks only its summary') and the tool cli (no approval or verification) no longer state what the code does. knowledge check now prints 14 drift FAIL lines naming the card (claims 1, 5, 6, 15, 23, 24, 27, 29, 30, 31, 32, 44, 45, 48).",
+      "evidence": "evidence --help now lists {inspected,requirement,ambiguity,run,done,approval,verification,list}; _record_done now loops pre_submit_gate._scope_approval and checks independent_verification for 'independent-verifier'. Sandbox critical task (capabilities include harness-evidence, independent-verifier, human-approval-boundaries): done exit 2, Not ready, listing scope-approval and independent-verification with the evidence approval and evidence verification commands.",
+      "fix": "Re-read the changed sections, restate the card for critical tasks (approval and verification subcommands, done's extra refusals, the gate's scope approval and verifier checks), re-quote or ack each drifted claim, and re-run the commands on a lite, a standard and a critical task."
+    }
+  ],
+  "advisory": [
+    "C3: claim 'The gate re-runs every verification run recorded, lean or not.' quotes only the _verify_command_entry call; 'lean or not' and 're-runs' (reexecute) come from the lines around it. Claim 'done builds its list of what is missing only for a task without harness-evidence.' quotes only the lean assignment, not the 'if not lean:' branch. Quote the line that carries the qualifier.",
+    "Not a defect here: 'a gate PASS on a change' matches previous_task; a lite PASS with an unmeasured change does not finish the task (seen in the sandbox)."
+  ],
+  "passed_items": {
+    "C2": "narrowest locators (def, assignment, step heading)",
+    "C4": "every do, check and tool form ran as written from a throwaway repository with the stated exits",
+    "C5": "no numbers",
+    "C6": "portable; Windows-only run and the python3 platform branch stated",
+    "C9": "facts credited to START-HERE.md or the code that states them",
+    "C10": "status and strength candidate with a Proposed strength sentence",
+    "C11": "related names current cards; reverse links left to the lead as instructed",
+    "C12": "no em or en dashes, no outside links",
+    "C13": "names only START-HERE.md and awbp code present in a clone"
+  }
+}

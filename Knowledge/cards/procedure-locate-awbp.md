@@ -3,7 +3,7 @@
 
 `procedure-locate-awbp` | procedure | status: current | tier: supporting | scope: portable
 
-**Summary:** Resolve the awbp entry point once as <earned-green>/awbp/awbp.py and run every command from the repository being changed as python -B <that path> <command>; nothing is installed, and awbp writes .agentic/ there and, on admit, check files under checks/.
+**Summary:** Resolve the awbp entry point once as <earned-green>/awbp/awbp.py and run every command from the repository being changed as python -B <that path> <command>, which needs no install; awbp writes .agentic/ there and, on admit, check files under checks/.
 
 **Applies when:** using the awbp commands for the first time in a session or on a new machine
 
@@ -11,7 +11,7 @@
 
 ## Do
 - Resolve AWBP as <earned-green>/awbp/awbp.py (in a candidate package the same file sits in an implementation folder); if neither exists, say the environment is not present and stop.
-- Change into the target repository and run python -B <earned-green>/awbp/awbp.py <command>; -B keeps Python from writing bytecode into the Earned Green folder, and a --workspace <repo> option placed before the command targets another directory. Copying a printed Next: line gives the same command.
+- Change into the target repository and run python -B <earned-green>/awbp/awbp.py <command>; -B keeps Python from writing bytecode into the Earned Green folder, and a --workspace <repo> option placed before the command targets another directory. A printed Next: line runs as shown: it is this command with the paths filled in, or the short awbp <command> when the first awbp on PATH is an editable install of that same checkout (AWBP_CLI_FORM=path always prints the full form).
 - Use Python 3.11 or newer: on Windows the name is python (python3 there is often a Microsoft Store placeholder that runs nothing), on macOS and Linux usually python3. Windows PowerShell has no &&, so chain with ; or run one command per line.
 - A person handing a cloned environment to an agent only needs to say: Read START-HERE.md and use it.
 - The PowerShell shim finds Python and forwards to awbp.py: powershell -ExecutionPolicy Bypass -File <earned-green>/awbp/awbp.ps1 <command> on Windows, pwsh -File <earned-green>/awbp/awbp.ps1 <command> on macOS, Linux and WSL.
@@ -23,7 +23,7 @@
 - awbp writes .agentic/ and, on admit, <repo>/checks/, and outside the repository a freeze anchor under ~/.earned-green/anchors (AWBP_ANCHOR_DIR moves it); check and the gate delete __pycache__ folders and .pyc files across the workspace; init (and task on an uninitialised repo) and check run the repository's own suite in place, which may write files (init lists files that newly appear in git status after its run); probe runs it only in temporary copies.
 
 ## Evidence
-stable-rule: START-HERE.md step 0 and README.md. Every Next: line awbp prints, and cli in the answer of eg_status, is this command with the real paths filled in. python -m awbp works only when the Earned Green root is the current directory or on PYTHONPATH (awbp has no __init__.py); the script path works from anywhere. awbp/awbp.ps1 is a thin PowerShell shim that finds Python 3.11 or newer and forwards to awbp.py. Release 0.6.6 noted that a repository's own test suite can modify tracked files when awbp runs it.
+stable-rule: START-HERE.md step 0 and README.md. Every Next: line awbp prints, and cli in the answer of eg_status, is this command with the real paths filled in, except when the first awbp on PATH is an editable install of that same checkout (Setup/install.md): then they print the short awbp <command>, and AWBP_CLI_FORM=path keeps the full form (eg_paths.cli_command). START-HERE.md step 0 now says the same: after an editable install from the clone the printed lines take the short form awbp <command>, and both forms run the same tool. Run on 2026-09-29 from throwaway folders outside the checkout with a sandboxed home, TEMP and AWBP_ANCHOR_DIR (Windows PowerShell 5.1, Python 3.11): --help from the target folder listed the subcommands and the exit-code table (exit 0); --workspace <repo> before task, run from the folder above it, prepared the task in <repo> (exit 0); the PowerShell shim ran status and --help (exit 0). The pwsh form was not run (no pwsh on the test machine). python -m awbp works only when the Earned Green root is the current directory or on PYTHONPATH (awbp has no __init__.py); the script path works from anywhere. awbp/awbp.ps1 is a thin PowerShell shim that finds Python 3.11 or newer and forwards to awbp.py. Release 0.6.6 noted that a repository's own test suite can modify tracked files when awbp runs it.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/awbp.py <command>
@@ -34,18 +34,28 @@ stable-rule: START-HERE.md step 0 and README.md. Every Next: line awbp prints, a
 ## Sources
 - Run from the repository you are working in.
   - `START-HERE.md` > 0. Find the tool (once): "Run every command below **from the repository you are working in**, like this:"
-- PowerShell chaining.
+- Windows PowerShell has no &&: chain with ; or run one command per line.
   - `START-HERE.md` > 0. Find the tool (once): "Windows PowerShell has no `&&`; chain with `;` or run one command per line."
 - Python 3.11 or newer, and python rather than python3 on Windows.
   - `START-HERE.md` > 0. Find the tool (once): "Use Python 3.11 or newer. On Windows the name is `python`: `python3` there is often a Microsoft"
-- The one-line handover.
-  - `README.md` > Layout: "Just cloned this and want the agent to drive? Say one thing:"
+- The one-line handover is: Read START-HERE.md and use it.
+  - `README.md` > Layout: "> **"Read `START-HERE.md` and use it."**"
 - The freeze anchor lives outside the workspace, under the home folder unless AWBP_ANCHOR_DIR is set.
   - `awbp/harness_checks.py` > anchor_root: "<home>/.earned-green/anchors, or AWBP_ANCHOR_DIR when set (tests must set it)."
 - -B keeps bytecode out of the Earned Green folder.
   - `START-HERE.md` > 0. Find the tool (once): "`-B` keeps Python from writing bytecode into the Earned Green folder."
 - --workspace goes before the command.
   - `START-HERE.md` > 0. Find the tool (once): "For a repository that is not the current folder, put `--workspace <repo>` before the command."
+- Printed next steps and eg_status's cli are a plain awbp command only when the first awbp on PATH is the editable install of that same clone.
+  - `Setup/install.md` > What awbp prints: "`awbp ...` only when the first `awbp` on PATH is the editable install of that same clone. Otherwise"
+- Otherwise awbp prints the full-path form, so a printed command always runs as shown.
+  - `Setup/install.md` > What awbp prints: "it prints the fallback below with the full paths, so a printed command always runs as shown. Set"
+- AWBP_CLI_FORM=path always gives the full-path form.
+  - `Setup/install.md` > What awbp prints: "`AWBP_CLI_FORM=path` to always get the full-path form."
+- cli_command prints awbp and the arguments when awbp is installed here, else the interpreter and path form.
+  - `awbp/eg_paths.py` > cli_command: "return join_command(["awbp", *args] if _installed_here() else cli_argv(*args))"
+- START-HERE.md step 0: after an editable install from the clone, the printed lines take the short form awbp <command>.
+  - `START-HERE.md` > 0. Find the tool (once): "editable install from this clone), those lines print the short form `awbp <command>` instead;"
 
 ## Related
 `procedure-awbp-harness-workflow`, `tool-awbp-init`

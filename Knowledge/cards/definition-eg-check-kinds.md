@@ -11,7 +11,7 @@
 
 ## Do
 - acceptance: a command that must exit 0, such as the repository's public tests or frozen spec acceptance tests. differential: the same command runs on the pre-change baseline and on the work; every output difference must be declared as expected, otherwise it is a silent regression.
-- symbol-sweep: every file referencing a symbol you touched is changed, or recorded under consumer_inspections in evidence.json in the .agentic folder with a note of what you verified after reading it.
+- symbol-sweep: every file referencing a symbol you touched is changed, or, after you read it, recorded as inspected while the task is live with python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note "<what you checked in it>", which writes it under consumer_inspections in evidence.json in the .agentic folder (that file is never edited by hand, and an empty note does not count).
 - property: an invariant over real data samples; when it fails, the requirement it encodes is real even if the task text never mentioned it.
 - finding: an independent verifier's finding; it blocks until a proving command re-executes green or a human waives it in writing, and prose never closes it.
 - e2e: the harness starts the app, waits for its ready_url, runs the command that drives it and always tears it down, with no model. derived: the self-describing pins oracle_cli writes, with zero authoring calls; the freeze pins by sha256 the pins file, its corpus when named, and every existing file inside the working copy that the capture command names (a script, a module run with -m, a file argument), and changing or deleting one fails the check as tampering, naming the file.
@@ -31,6 +31,14 @@ mechanism: Kinds as named in the stable Core verification-loop module (all seven
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "**differential** — the same command runs on the pre-change baseline and on your workspace; every output difference must be covered by the declared expected changes."
 - Symbol-sweep check, as defined in the stable Core.
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "**symbol-sweep** — every file referencing a symbol you touched must be either changed by you or recorded in `.agentic/evidence.json` under `consumer_inspections`"
+- An inspection is recorded with the evidence inspected command, naming the file and a note.
+  - `START-HERE.md` > 4. Loop until green: "python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note "<what you checked in it>""
+- An empty note does not count.
+  - `START-HERE.md` > 4. Loop until green: "hand; an empty note does not count):"
+- Inspections belong in consumer_inspections of .agentic/evidence.json, and that file is never edited by hand.
+  - `awbp/harness_checks.py` > CONSUMER_REMEDY: ".agentic/evidence.json "consumer_inspections"; never edit that file by hand)."
+- Evidence is recorded only for a live task.
+  - `awbp/awbp.py` > cmd_evidence: "Evidence is recorded only for a live task: recording it for this one would make it live again."
 - Property check: requirements that live in the data are requirements.
   - `Setup/adaptive-modes.md` > The seven kinds of check: "**property** — invariants over real data samples. **Requirements that live in the data are still requirements**"
 - Finding check: blocks until a proving command or a written waiver.
@@ -47,8 +55,10 @@ mechanism: Kinds as named in the stable Core verification-loop module (all seven
   - `awbp/harness_checks.py` > RELATION_CORPUS_UNSHIPPED: "a derived check of layer relation with a corpus needs relation_oracle, which this awbp release does not"
 - Self-describing pins run under either layer.
   - `awbp/harness_checks.py` > RELATION_CORPUS_UNSHIPPED: "self-describing pins (oracle_cli derive --relational, or guards) run under either layer"
-- The gate's lean-mode failure when nothing is executable.
-  - `awbp/pre_submit_gate.py` > _verification_loop: "lean evidence requires an executable check in the suite or at least one recorded verification command"
+- The gate's lean-mode failure when the suite has nothing executable and no verification run is recorded.
+  - `awbp/pre_submit_gate.py` > _lean_runs_missing: "lean evidence requires an executable check in the suite or at least"
+- Only acceptance, differential, property and finding checks count as executable there.
+  - `awbp/pre_submit_gate.py` > _lean_runs_missing: "executable_kinds = {"acceptance", "differential", "property", "finding"}"
 - Release 0.7.0: the Core module listed five kinds while run_suite runs seven, and now also lists e2e and derived.
   - `Runtime/stable/manifest.json` > release_0_7_0_delta: "listed five check kinds, acceptance, differential, symbol-sweep, property and finding, while run_suite in awbp/harness_checks.py runs seven. The module now also lists e2e"
 

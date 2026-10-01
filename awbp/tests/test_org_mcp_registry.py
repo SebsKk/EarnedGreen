@@ -146,7 +146,12 @@ def test_get_cards_omission_is_exact() -> None:
     try:
         # A lowered cap forces the omission path whatever size the live cards are today
         # (at the real 36k cap the 8 largest already overflow).
-        mcp_server.RESPONSE_CAP = 9000
+        # Large enough for the largest single card (one answer must be able to carry each card: knowledge.py
+        # keeps cards under CARD_MAX_CHARS), far below the 12 together, so the omission path is still forced.
+        largest = max(len(json.dumps(cards[c], ensure_ascii=False)) for c in big)
+        mcp_server.RESPONSE_CAP = max(9000, int(largest * 1.5) + 2000)
+        check("get_cards: the lowered cap still cannot hold the 12 largest cards at once",
+              mcp_server.RESPONSE_CAP < sum(len(json.dumps(cards[c], ensure_ascii=False)) for c in big) // 2)
         _, is_error, result = call(s, "eg_get_cards", {"ids": big})
         sc = result.get("structuredContent") or {}
         omitted = sc.get("omitted") or []

@@ -1,0 +1,133 @@
+{
+  "slice": "S1 final re-audit 3: rule-prove-every-ledger-requirement, rule-protect-existing-test-files, rule-eg-frozen-suite-add-only, rule-eg-loop-exit-codes, deadend-strategy-proposal-picked-losing-arm; plus procedure-awbp-harness-workflow claims[33] and tool-pre-submit-gate claims[43]",
+  "auditor": "fresh independent adversarial re-auditor; did not write or fix these cards; S1-final-reaudit2.json read for context only",
+  "date": "2026-09-29",
+  "method": "Read Knowledge/AUTHORING.md C1-C13 and awbp/knowledge.py validate_card_parts. knowledge check: the only lines naming these cards are the lead's 'generated file out of date'. For every claim, printed the located section (knowledge.located_section), confirmed the quote verbatim and the stored hash, and read the line before and after. Code read: pre_submit_gate (_reexecute, _verify_command_entry, _requirement_row, _requirement_evidence, _ambiguities, _verification_runs, _protected_files, _lean_runs_missing, recorded_evidence_findings, _completion_claim, _coverage, UNPROVEN, _requirement_proof, _annotate_coverage, validate), awbp.py (cmd_evidence, _record_requirement, _requirement_items, _run_now, _record_run, _record_done, cmd_admit, cmd_check, LOOP_EXIT_TO_AWBP, EXIT_CODES, done parser), check_admission.admit, check_authoring.parse_proposal, prepare_context (compile_check_suite, repo_tests_check, _write_protected_inputs), harness_checks (verify_suite_integrity, TEST_FILE, TEST_DIR_NAMES, is_test_path), objective_compiler (requirement_id, evidence_types, extract_requirements), coverage_manifest NON_CERTIFYING_PROVENANCE, manifest release_0_6_2_delta. Sandbox: a scratch folder with HOME, USERPROFILE, APPDATA, LOCALAPPDATA, TEMP, TMP, AWBP_ANCHOR_DIR and GIT_CONFIG_GLOBAL inside it; throwaway git repositories (calc.py, unittest suite under tests/, a rec.py that logs each run outside the repository and exits 1 while a FAIL file exists); every command python -B <checkout>/awbp/awbp.py ...; gate run as powershell -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1 (the rule card's exact form). Sandbox removed afterwards.",
+  "sandbox_runs": [
+    "harness-checks.json at the repository root declaring an acceptance check with requirement_ref set to the id objective_compiler.requirement_id gives the task statement (REQ-TASK-E2FEEB5ACF): init 0; task --force-mode standard 0; the frozen suite held symbol-sweep, public-tests and owner-mul (authored_by harness, requirement_ref the requirement); evidence inspected 0; check GREEN 0; gate PASS 0 with requirement_proof.by_check [the requirement], weak [], reexecuted_commands 0.",
+    "admit of a reply proposing checks/guard.py = 'import sys; sys.exit(0)', expectation green-before-green-after, requirement_ref the requirement: admitted 1 of 1 (exit 0), frozen with authored_by harness; check GREEN 0; gate PASS 0, by_check [the requirement], weak [], no requirement-proof-weak warning.",
+    "appended check with authored_by harness: check 4, gate 1 check-suite-integrity digest mismatch; without authored_by: check 0, gate 0 with requirement-proof-weak.",
+    "standard, no proof: evidence done 2 (UNPROVEN with both commands), gate 1 UNPROVEN; evidence requirement --command 'python3 rec.py srow' 0; gate 0 by_evidence_row, reexecuted_commands 1; FAIL set: gate 1 're-execution failed (observed exit 1): python3 rec.py srow'. A gate PASS on the measured change finished the task, after which evidence commands exit 2 (live-task refusal), as tool-awbp-evidence says.",
+    "lite ('Fix a typo in a comment in calc.py'; capabilities minimal-core, compact-requirement-ledger, focused-verification, pre-submit-gate): author 0 (brief written), admit 2 ('Missing: baseline-workspace ... routed lite'), check 2, probe 2; done before rows 2; requirement --command, run --command 'python3 -m unittest discover -s tests', done each 0; gate PASS 0 (proof null). Appending a test case to tests/test_calc.py: gate 1 'protected file changed: tests/test_calc.py'. Then rewriting that file's sha256 in .agentic/baseline.json: gate PASS 0.",
+    "loop exits (standard): checks [] -> check 4; unparseable suite -> 1; checks not a list -> 4; restored -> 0.",
+    "strategy (deadend do[0]): task --strategy --reason on an uninitialised repository 0; second task while live 3; task --strategy --reason in place 0; task --finish 0; declaration after finish 2; a repository whose baseline tests fail: task 1 with only project.json in .agentic; a second task there 0, froze only symbol-sweep and printed NO REPO-TESTS CHECK."
+  ],
+  "consistency_with_evidence_tool_cards": "Read only. rule-prove-every-ledger-requirement agrees with tool-awbp-evidence limits[0] and tool-awbp-evidence-done do[2] and summary on when the gate re-runs recorded commands: in lite every row and every verification run at every gate; in a harness-evidence task (standard, critical) a row only when no certifying check covers the requirement, and verification runs always; evidence done re-runs nothing. The rule says 'a check' in do[2] where the tool cards say 'certifying check' (the rule's limits[0] adds that reviewed-unverified never proves); advisory only. On what a covering check proves the tool cards say only that it certifies; the rule's limits[0] says more (admit's vacuity gate tests failing without the change) and that part is wrong for a green-before-green-after check (defect below). No contradiction between the cards.",
+  "cards": {
+    "rule-prove-every-ledger-requirement": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "do[0]",
+          "problem": "C7 overclaim: 'the checks python -B <earned-green>/awbp/awbp.py task freezes (the symbol sweep and the repository's own public-tests check) name none.' awbp task also freezes every check the repository declares in harness-checks.json (imported verbatim, marked authored_by harness), and such a check may carry covers or requirement_ref. Then a GREEN check does prove the requirement at the gate, by_check and not weak.",
+          "evidence": "prepare_context.compile_check_suite (workspace-declared checks 'are imported verbatim', row['authored_by'] = 'harness'); pre_submit_gate._coverage takes covers or requirement_ref from every suite row. Sandbox: harness-checks.json check naming REQ-TASK-E2FEEB5ACF -> suite held it; check GREEN 0; gate PASS with by_check [REQ-TASK-E2FEEB5ACF], weak []. rule-eg-frozen-suite-add-only limits[1] already lists harness-checks.json checks among what awbp task freezes.",
+          "fix": "do[0] second sentence -> 'A GREEN python -B <earned-green>/awbp/awbp.py check proves only the requirements a check in the suite names: the symbol sweep and the repository's own public-tests check, which awbp task always freezes, name none, and a check the repository declares in harness-checks.json names one only when it declares covers or requirement_ref.' (add a claim on compile_check_suite's 'imported verbatim' line, as rule-eg-frozen-suite-add-only claims[26] does)."
+        },
+        {
+          "where": "limits[0]",
+          "problem": "C7 overclaim: 'nothing tests that it fails without the change (admit's vacuity gate does; an appended check skips it)'. admit's vacuity gate tests that only for a check declared red-before-green-after. A check declared green-before-green-after is admitted because it PASSES on the pre-change code, is frozen with authored_by harness, and then proves the requirement with no requirement-proof-weak warning (weak by check is raised only when no proving check is authored_by harness). So a no-op admitted check naming the requirement proves it, unnamed as weak.",
+          "evidence": "check_admission.admit: GREEN_BEFORE branch 'passes on the baseline: a valid regression guard' -> admitted; pre_submit_gate._requirement_proof: weak by check only when 'not set(proving...) & harness_checks_ids'. Sandbox: admit of checks/guard.py = sys.exit(0), expectation green-before-green-after, requirement_ref the requirement -> admitted 1 of 1; check GREEN; gate PASS, by_check [the requirement], weak [], no requirement-proof-weak warning.",
+          "fix": "limits[0] -> '... nothing tests that it fails without the change (admit's vacuity gate does, but only for a check declared red-before-green-after; one declared green-before-green-after is admitted because it passes on the old code, and the gate never names it weak; an appended check skips admit), so even python3 -c pass naming the requirement passes.' Add a claim quoting check_admission.admit, e.g. 'passes on the baseline: a valid regression guard'."
+        },
+        {
+          "where": "claims[29] and claims[30]",
+          "problem": "C3/C7: the claim texts are unconditional but the code is not. claims[29] 'The gate fails when no verification run is recorded, and names the command that records one.' holds only without harness-evidence: _verification_runs fails 'if not runs and not lean' (a standard or critical task fails only through _lean_runs_missing, when the suite has no executable check). claims[30] 'The gate fails a completion claim that is not ready' holds only when not lean ('if not lean and claim.get(\"status\") != \"ready\"'). In a standard task the gate passes with neither.",
+          "evidence": "pre_submit_gate._verification_runs and _completion_claim (the lines before each quote). Sandbox: standard tasks passed the gate with no verification run and no completion claim recorded (by_check and by_evidence_row cases).",
+          "fix": "claims[29] text -> 'In a task without harness-evidence (lite) the gate fails when no verification run is recorded, and names the command that records one.'; claims[30] text -> 'In a task without harness-evidence (lite) the gate fails a completion claim that is not ready, and names the command that marks it ready.' The quotes can stay; or re-quote the condition lines ('if not runs and not lean:', 'if not lean and claim.get(\"status\") != \"ready\":')."
+        }
+      ],
+      "advisories": [
+        "do[3] 'evidence done ..., which exits 2': no claim carries the exit code (claims[24], [44], [45] say 'refused' and 'refuses'; the done parser help says 'refused'). True (sandbox: done 2 in lite before rows and in standard while unproven); tool-awbp-evidence-done do[0] states it. Say 'which is refused' or cite that card.",
+        "do[4] 'prints the two evidence requirement commands' and do[1] 'check exits 4': both facts sit in the claimed sections (UNPROVEN's {verify} and {not_applicable}; START-HERE step 6 'both awbp check (exit 4) and the gate fail') but not in the quotes of claims[9] and claims[4]. Both reproduced true.",
+        "limits[0] 'a row with no such item (a hand-written one, or one recorded with evidence requirement --path ...) passes with nothing run': a verified row whose evidence list is empty fails ('verified without evidence'), and a --path row fails when its file is gone or a required kind is missing. 'passes when its files exist and every kind asked is recorded' would be exact.",
+        "summary 'GREEN and EARNED prove only requirements a check names': true as an upper bound, but EARNED (the probe) proves no requirement at all.",
+        "do[2] '(unless a check already covers the requirement)': a check of provenance reviewed-unverified does not exempt the row (limits[0] says it never proves); 'a certifying check' would match the tool cards. In lite no suite is read, so the parenthesis is vacuous there.",
+        "do[1] is not scoped to standard and critical: in a lite task a check proves nothing at the gate, and admit exits 2 (no baseline snapshot). The summary and do[3] carry the lite rule.",
+        "claims[41] 'whatever the evidence model': the quote 'failures += _ambiguities(ledger, evidence)' shows the call but not that no branch guards it (the lines around it do).",
+        "do[4] gate form omits -NoProfile, as START-HERE does; it ran as written.",
+        "Size 22,326 of 24,000; no machine paths."
+      ]
+    },
+    "rule-protect-existing-test-files": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "do[1]",
+          "problem": "C6/C7: mode not stated. The card applies in every mode (evidence: lite pins tests too), but do[1] says without condition that when init recorded the tests green 'the frozen public-tests check runs it and the probe counts its hunks', and otherwise to freeze a check with author then admit. A lite task freezes no suite and takes no snapshot: no frozen check runs the new test, check and probe exit 2, and admit exits 2.",
+          "evidence": "Sandbox lite task: check 2, probe 2, admit 2 ('Missing: baseline-workspace. this task was routed lite, which freezes no check suite and takes no baseline snapshot'). rule-eg-frozen-suite-add-only limits[1]: 'a lite-routed task freezes none'.",
+          "fix": "do[1] second sentence -> 'In a standard or critical task, when init recorded the repository's tests green, the frozen public-tests check runs it and the probe counts its hunks as check additions, so the product code it needs becomes necessary; otherwise no frozen check runs it: freeze one with ... author, then ... admit <reply-file>. A lite task freezes no suite, so only the verification run it records (evidence run) runs the new test.' Add a claim for the lite point (START-HERE step 2 'no check suite and no snapshot, so `awbp check` and `awbp probe` exit 2')."
+        },
+        {
+          "where": "limits[1]",
+          "problem": "C7 overclaim: 'so no harness task can change an existing test and pass the gate'. The gate compares each file with the sha256 that baseline.json in .agentic holds, and nothing anchors or re-checks baseline.json itself (it is not in the freeze digest, the external anchor or enforcement.json's pack stamp). A task that changes a test and rewrites its digest in baseline.json passes.",
+          "evidence": "pre_submit_gate._protected_files reads baseline.get('protected_files') as given; run-pre-submit passes --baseline .agentic/baseline.json. Sandbox lite task: appended a case to tests/test_calc.py -> gate 1 'protected file changed: tests/test_calc.py'; then set that entry's sha256 in baseline.json to the new file's digest -> gate PASS 0.",
+          "fix": "limits[1] -> 'The pin is taken again at every awbp task, so a harness task that changes an existing test fails the gate; changing one is the user's decision, made outside the gate. baseline.json in .agentic is not anchored, so the pin catches a mistake, not an agent that rewrites baseline.json.' (claims[5] with the quote 'for protected in baseline.get(\"protected_files\", []):' carries the second sentence)."
+        }
+      ],
+      "advisories": [
+        "Previous defect fixed: the duplicate START-HERE claim (old claims[13]) is gone; no two claims share path, locator and quote.",
+        "limits[0] 'a name_test.go beside the code': true (harness_checks.TEST_FILE matches .+_test.go), but claims[10] quotes only TEST_DIR_NAMES; add a TEST_FILE claim or drop the example.",
+        "summary 'pins every file under the repository's tests/ folder' and do[0] 'baseline.json ... lists each one': bytecode (__pycache__, .pyc, .pyo) is left out (the evidence says so); harmless, but 'every' is not literal.",
+        "do[1] 'otherwise no frozen check runs it': a check the repository declares in harness-checks.json could run the new test.",
+        "Sandbox confirmed do[4] and check[0]: an edited existing test fails the gate with 'protected file changed: tests/test_calc.py'. Size 7,617; no machine paths."
+      ]
+    },
+    "rule-eg-frozen-suite-add-only": {
+      "verdict": "PASS",
+      "defects": [],
+      "advisories": [
+        "Previous advisories addressed: claims[28] and [29] now carry both family names, 88.7 vs 33.3, 71.3 vs 43.0 and '3 valid trials per arm'; limits[1] dropped 'on a 0 to 100 scale'.",
+        "limits[1] states behaviour no claim quotes: a lite-routed task freezes no suite; the task command runs init on a never-initialised repository and stops with exit 1 when it is not green; the next task then freezes no repo-tests check; admitted checks join the suite. All reproduced (red repository: task 1 with only project.json, then task 0 freezing symbol-sweep alone with NO REPO-TESTS CHECK).",
+        "claims[13] quotes the condition; the 'return []' is the next line (the text now says only that the branch exists, which the quote carries).",
+        "Size 13,331; no machine paths."
+      ]
+    },
+    "rule-eg-loop-exit-codes": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "limits[0]",
+          "problem": "C5/C3: '(vextrum-era-v3-gen4 and portal-insights-era-v1, 3 valid trials per arm each)' names the families and a trial count that no claim of this card quotes: claims[9] carries only 'TWO measured-hard families'. rule-eg-frozen-suite-add-only, whose limits[0] is the same sentence, was fixed by adding claims[28] and [29]; this card was not.",
+          "evidence": "Runtime/stable/manifest.json release_0_6_2_delta holds 'vextrum-era-v3-gen4 ... over 3 valid trials per arm' and 'portal-insights-era-v1 ... over 3 valid trials per arm' (the facts are right, only unquoted here).",
+          "fix": "Copy rule-eg-frozen-suite-add-only claims[28] and claims[29] (same path, locator, quote, text and hash) into this card, or drop the parenthesis."
+        }
+      ],
+      "advisories": [
+        "Status superseded by tool-awbp-check (current); not served.",
+        "do[4] '(... or the suite is empty or malformed in structure)' and 'a suite file that cannot be parsed crashes the step, which then exits 1': no claim quotes verify_suite_integrity or the crash path; reproduced: checks [] -> 4, checks not a list -> 4, unparseable -> 1.",
+        "Size 8,501; no machine paths."
+      ]
+    },
+    "deadend-strategy-proposal-picked-losing-arm": {
+      "verdict": "PASS",
+      "defects": [],
+      "advisories": [
+        "do[0] ran as written: task with --strategy and an eight-plus-word reason on an uninitialised repository 0; a second task while live 3 with a git worktree add command; task --strategy --reason in place 0; after task --finish the declaration 2; a red-baseline repository stopped with 1. The exit codes 3 and 2 and the init step are carried by tool-awbp-task rather than by a claim here (claims[13] and [14] carry only liveness).",
+        "summary '17 invented endpoints': claims[2] ends at 'seventeen' and claims[3] begins 'invented endpoints'; together they carry it.",
+        "The APPDATA and TEMP words in evidence.detail are variable names, not machine paths. Size 9,535."
+      ]
+    },
+    "procedure-awbp-harness-workflow": {
+      "verdict": "PASS",
+      "scope": "claims[33] only",
+      "defects": [],
+      "advisories": [
+        "claims[33] quote 'The rest of the gate (the consumer sweep, protected files and the like) runs only in the gate.' is verbatim in awbp/awbp.py > _record_done and carries the text; recorded_evidence_findings indeed calls neither _protected_files nor the verification loop (where the symbol sweep runs). Card size 23,766 of 24,000: little headroom."
+      ]
+    },
+    "tool-pre-submit-gate": {
+      "verdict": "PASS",
+      "scope": "claims[43] only",
+      "defects": [],
+      "advisories": [
+        "claims[43] is the same quote and text as procedure-awbp-harness-workflow claims[33]; verbatim at _record_done and true against recorded_evidence_findings. Card size 23,902 of 24,000: 98 characters of headroom."
+      ]
+    }
+  },
+  "summary": {
+    "pass": ["rule-eg-frozen-suite-add-only", "deadend-strategy-proposal-picked-losing-arm", "procedure-awbp-harness-workflow claims[33]", "tool-pre-submit-gate claims[43]"],
+    "fail": ["rule-prove-every-ledger-requirement", "rule-protect-existing-test-files", "rule-eg-loop-exit-codes"],
+    "not_audited": [],
+    "not_run": "bash .agentic/run-pre-submit.sh (no macOS, Linux or WSL here); loop exit 5 (STOPPED) read in code only."
+  }
+}

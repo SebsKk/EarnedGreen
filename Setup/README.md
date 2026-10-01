@@ -53,6 +53,16 @@ The WSL isolation proof is optional too. When WSL is usable, setup runs it itsel
 
 `optional_failed` lists every optional capability that was requested and failed, each with a WARN row: `codex-install` (`-InstallCodex` found no usable WSL distribution, or Codex was still missing after the installer), `codex-login` (`-LoginCodex` found no Codex CLI to log in with, or the login did not complete), `command:wsl` (`-Distro` names a distribution that is not usable), and `wsl-isolation` above. When the core is ready, `next_action` then says what failed and what to do; only with nothing failed does it say the environment is ready.
 
+### WSL agent sandbox
+
+Codex-in-WSL benchmark runs go through `Evals/isolation/wsl-sandbox.sh WORKSPACE COMMAND [ARG...]`, a bubblewrap sandbox in the WSL distribution. It needs two packages there, installed once by the owner of the machine:
+
+```bash
+sudo apt-get install -y bubblewrap socat
+```
+
+Without them (or without seccomp support in the kernel) the sandbox refuses to run and prints that line; it never runs the command unsandboxed. Inside it the command sees the system read only, the workspace (its `.git` read only), a private `/tmp` and an empty private home (holding a copy of the Codex auth file only when `AGENTIC_COPY_CODEX_AUTH=1`), the provider runtime's `bin` and `lib` read only, and no home folder, credential or Windows drive. It has no network of its own: HTTPS leaves only through a proxy on the host side that allows the hosts in `Evals/isolation/network-allowlist.txt` (the three Codex needs; `AGENTIC_SANDBOX_ALLOWLIST` names another file) and refuses everything else. A seccomp filter blocks Unix, VM and netlink sockets, io_uring, ptrace, new namespaces, mounts and keyrings; it runs with its own PID, IPC and network namespaces and no new privileges, and its whole process tree ends with it. `Evals/test-wsl-isolation.ps1` proves each of these properties directly and reports each one as its own field (`properties`, `failed_properties`, `untested_properties`); the `wsl-isolation` rows of setup and the release gate name the ones that failed. The design and its sources: `workstreams/2026-09-27-agent-knowledge-layer/artifacts/sandbox-rebuild/DESIGN.md`.
+
 ## Subscription benchmark environment
 
 Use a separate, empty WSL distribution for unattended benchmark runs:

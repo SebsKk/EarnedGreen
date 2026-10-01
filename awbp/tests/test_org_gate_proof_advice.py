@@ -31,10 +31,12 @@ def check(name: str, condition: bool, detail: str = "") -> None:
 
 
 def main() -> int:
-    advice = pre_submit_gate.UNPROVEN.format(rid="REQ-1", statement="the total is rounded half up")
+    advice = pre_submit_gate.UNPROVEN.format(rid="REQ-1", statement="the total is rounded half up",
+                                             **pre_submit_gate.unproven_commands("REQ-1"))
     check("the advice names the three proofs: a check naming the requirement, awbp author then admit, "
-          "or an evidence row", "requirement_ref" in advice and "awbp author" in advice and "awbp admit" in advice
-          and '"status": "verified"' in advice and '"status": "not_applicable"' in advice, advice)
+          "or an evidence row recorded with awbp evidence requirement (E1: never by hand)",
+          "requirement_ref" in advice and "awbp author" in advice and "awbp admit" in advice
+          and "evidence requirement REQ-1 --command" in advice and "--not-applicable" in advice, advice)
     check("the advice warns that an appended check must not carry \"authored_by\": \"harness\"",
           '"authored_by": "harness"' in advice, advice)
 

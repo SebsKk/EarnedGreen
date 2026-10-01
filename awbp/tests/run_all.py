@@ -96,6 +96,20 @@ _RUNNING: set[subprocess.Popen] = set()
 _RUNNING_LOCK = threading.Lock()
 
 
+# ── portable paths ──────────────────────────────────────────────────────────────
+# The --json report can end up tracked (release evidence), so it names no machine: awbp/portable.py
+# does the conversion (the one Python place; its PowerShell twin is ConvertTo-EGPortableText).
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+try:
+    from portable import portable_text  # noqa: E402
+except ImportError:
+    # The runner copied on its own into a fixture (several suites test it that way). In a checkout
+    # portable.py is always beside it: the tracked-files row requires it.
+    def portable_text(text: str, root=None) -> str:
+        sys.stderr.write("run_all: awbp/portable.py is not beside this runner; paths in --json are left as they are\n")
+        return text
+
+
 # ── sandbox ─────────────────────────────────────────────────────────────────────
 def sandbox_env(box: Path, base: dict | None = None) -> dict:
     """The environment a suite runs with: the caller's, with home, app data, temp and anchors
@@ -117,7 +131,10 @@ def sandbox_env(box: Path, base: dict | None = None) -> dict:
                    LOCALAPPDATA=str(local), APPDATA=str(roaming),
                    PSModuleAnalysisCachePath=str(tmp / "ModuleAnalysisCache"),
                    AWBP_ANCHOR_DIR=str(anchors), PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8",
-                   PYTHONUNBUFFERED="1")
+                   PYTHONUNBUFFERED="1",
+                   # The runnable-path form in every printed command, whether or not `awbp` is installed on this
+                   # machine: suites pin that form, and test_org_installable_cli sets its own value to test the other.
+                   AWBP_CLI_FORM="path")
     # Windows names are case-insensitive (os.environ holds them upper-cased): drop any spelling of a name
     # set here, so the child's environment block holds each once.
     fold = str.upper if os.name == "nt" else str
@@ -650,12 +667,13 @@ def main(argv: list[str] | None = None) -> int:
             "schema_version": 1, "runner": "awbp/tests/run_all.py", "contract": "C4",
             "started_at": started.isoformat(timespec="seconds"), "seconds": round(wall, 2),
             "python": sys.version.split()[0], "platform": sys.platform, "jobs": args.jobs,
-            "timeout": args.timeout, "only": args.only, "root": str(ROOT), "temp": tempfile.gettempdir(),
+            "timeout": args.timeout, "only": args.only, "root": "<earned-green>", "temp": "<temp>",
             "hide_pytest": args.hide_pytest, "ok": ok,
             "totals": {"rows": len(rows), "by_status": counts,
                        "suite_checks_passed": sum(r["passed"] or 0 for r in suite_rows),
                        "suite_checks_failed": sum(r["failed"] or 0 for r in suite_rows)},
-            "rows": sort_rows(rows),
+            # Portable: rows carry suites' output tails, and the report may be kept as evidence.
+            "rows": json.loads(portable_text(json.dumps(sort_rows(rows), ensure_ascii=False), ROOT)),
         }
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

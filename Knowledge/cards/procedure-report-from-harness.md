@@ -35,7 +35,7 @@ stable-rule: START-HERE.md step 8 (Report honestly), step 7 (task --finish print
   - `START-HERE.md` > 8. Report honestly: "- anything the checks could **not** pin."
 - Unproven stays unproven.
   - `START-HERE.md` > 8. Report honestly: "If something is unproven, say it is unproven."
-- Any verdict other than EARNED is reported as printed.
+- Any other verdict (EARNED FOR THE PROBED HUNKS ONLY, INCONCLUSIVE) is not EARNED.
   - `START-HERE.md` > 5. Prove the green was earned: "Any other verdict (EARNED FOR THE PROBED HUNKS ONLY, INCONCLUSIVE) is not EARNED."
 - task --finish prints the last probe and gate verdicts.
   - `START-HERE.md` > 7. Finish the task: "It prints the last probe and gate verdicts and marks the task finished (exit 0)."

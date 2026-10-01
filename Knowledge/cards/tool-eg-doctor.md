@@ -18,7 +18,7 @@
 ## Limits
 - Written for Windows PowerShell (the platform, execution-policy and long-path rows run only on Windows); on macOS, Linux and WSL run it with pwsh -File (PowerShell 7); no run there is recorded yet. It reads global agent config files and prints absolute toolchain paths, so its output is host information.
 - Exits 2 when any row is FAIL, otherwise 0; WARN rows (knowledge-layer drift or broken cards, for one) do not fail it. A global pointer is required only for Claude Code or Codex when installed (its CLI on PATH or its home folder present); otherwise that row is INFO.
-- Every row carries a scope: machine (the global pointers, installed commands, platform, execution policy, long paths and OneDrive rows) or repository (all others). -Json adds repository_passed and repository_failures beside the totals, and release-gate.ps1 -Mode promotion blocks only on repository rows and records the machine rows.
+- Every row carries a scope: machine (the global pointers, installed commands, platform, execution policy, long paths and OneDrive rows) or repository (all others). -Json adds repository_passed and repository_failures beside the totals, and release-gate.ps1 -Mode promotion blocks on the repository rows and records each machine row with its status instead of blocking on it, unless its -Require list names that row as doctor:<row id>.
 
 ## Evidence
 mechanism: Core/runtime.md > Startup step 3; preflight runs doctor itself (step 2), so doctor on its own is for diagnosis. Read-only checks; not measured.
@@ -36,6 +36,8 @@ mechanism: Core/runtime.md > Startup step 3; preflight runs doctor itself (step 
   - `CAPABILITIES.md` > E. Infrastructure, not a correctness mechanism: "started outside this checkout it lists 25 and keeps the 9 that read this checkout callable by name (`AWBP_MCP_ALL_TOOLS=1` lists all 34)"
 - Global pointer, installed command, OneDrive, platform, execution policy and long path rows are machine rows; the rest are repository rows.
   - `tools/doctor.ps1` > Get-DoctorScope: "if ($id -like 'global-*' -or $id -like 'command:*' -or $id -in @('onedrive', 'platform', 'powershell-execution-policy', 'windows-long-paths')) { return 'machine' }"
+- In promotion mode the release gate records a gated row instead of blocking on it unless -Require names its id.
+  - `tools/release-gate.ps1` > Add-Gated: "if($Mode -eq 'promotion' -and $script:requireList -notcontains $row.id){"
 
 ## Related
 `tool-eg-preflight`, `procedure-earned-green-startup`

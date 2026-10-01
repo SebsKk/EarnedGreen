@@ -1,0 +1,273 @@
+{
+  "slice": "S2-dead-end-procedure-lesson-tool",
+  "sandbox": "sandbox: a private folder under <temp> with HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR inside it (removed after); throwaway repositories without git (calc.py plus tests/test_calc.py, unittest); Windows PowerShell 5.1 and Git Bash, Python 3.11; code unchanged since the round6b snapshot (knowledge.scan_sources compared with round6b-pre-071/sources-snapshot.json: no difference)",
+  "cards": {
+    "deadend-strategy-proposal-picked-losing-arm": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review awbp.py, --workspace: _record_task_strategy, _answer_for_live_task and the top-level --workspace option are unchanged in meaning; reviewed, no change"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py task \"Add a subtract function to calc.py returning a minus b\" --strategy solo --reason \"<11 words>\" on an uninitialised repo -> 0 (ran init, wrote project.json and check-suite.json)",
+        "python -B <earned-green>/awbp/awbp.py task --strategy solo --reason \"<11 words>\" -> 0",
+        "python -B <earned-green>/awbp/awbp.py task \"<second task>\" while the first is live -> 3",
+        "python -B <earned-green>/awbp/awbp.py task --finish -> 0; then evidence inspected -> 2 ('Evidence is recorded only for a live task'), task --strategy -> 2, task --state-lives-in -> 2",
+        "python -B <earned-green>/awbp/awbp.py --workspace <repo> task \"<text>\" from the folder above -> 0 (prepared in <repo>)"
+      ],
+      "hints": []
+    },
+    "procedure-awbp-harness-workflow": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review START-HERE.md, awbp.py, --authority, --path, --resolution, --summary, --kind: the card already gives evidence ambiguity, run and done and --kind documentation --path as the final code and START-HERE step 6 do; every command in do was run and did what the card says; reviewed, no change"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py --help (from the target folder) -> 0, lists subcommands and the exit-code table",
+        "python -B <earned-green>/awbp/awbp.py init -> 0, baseline run GREEN, Ready.",
+        "python -B <earned-green>/awbp/awbp.py task \"Add a subtract function to calc.py that returns a minus b\" -> 0 (standard, anchor written under AWBP_ANCHOR_DIR)",
+        "python -B <earned-green>/awbp/awbp.py task --strategy solo --reason \"<11 words>\" -> 0",
+        "python -B <earned-green>/awbp/awbp.py task \"<second task>\" while the first is live -> 3",
+        "python -B <earned-green>/awbp/awbp.py author -> 0, .agentic/author-brief.md written",
+        "python -B <earned-green>/awbp/awbp.py admit <reply with an import-error-red check> -> 1, suspicious, nothing admitted",
+        "python -B <earned-green>/awbp/awbp.py admit <reply with an assertion-red check and a vacuous check> -> 0, admitted 1 of 2 (vacuous rejected)",
+        "python -B <earned-green>/awbp/awbp.py check (after the change) -> 0 GREEN; python -B <earned-green>/awbp/awbp.py probe -> 0 EARNED",
+        "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 -> 0 PASS, the admitted check the only proof",
+        "python -B <earned-green>/awbp/awbp.py task --finish -> 0; then evidence inspected -> 2 ('Evidence is recorded only for a live task'), task --strategy -> 2, task --state-lives-in -> 2",
+        "python -B <earned-green>/awbp/awbp.py --workspace <repo> task \"<text>\" from the folder above -> 0 (prepared in <repo>)",
+        "python -B <earned-green>/awbp/awbp.py check after changing add() -> 1, the symbol-sweep reason names the evidence inspected command",
+        "python -B <earned-green>/awbp/awbp.py evidence inspected tests/test_calc.py --note \"\" -> 2; with a note -> 0; check -> 0",
+        "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 -> 1, the failure prints the evidence requirement --command and --not-applicable commands",
+        "python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"python3 check_str.py\" -> 0; evidence list -> 0; ps1 gate -> 0 PASS (warning only: no necessity report); bash .agentic/run-pre-submit.sh -> 0",
+        "check-suite.json max_iterations raised by hand -> check 4; restored -> 0",
+        "python -B <earned-green>/awbp/verification_loop.py ingest-findings --suite .agentic/check-suite.json --findings <findings.json> -> 0 (added finding:F1); next check 1, then 5 (no progress) on every later run; gate -> 1 naming check:finding:F1 and the requirement, no integrity failure",
+        "python -B <earned-green>/awbp/awbp.py task \"Fix a typo in a comment\" -> 0 lite; check -> 2, probe -> 2, adversary -> 2, each naming task --finish then --force-mode standard",
+        "python -B <earned-green>/awbp/awbp.py evidence done --summary \"...\" before anything else -> 2, listing the requirement and the missing verification run",
+        "python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"python3 -m unittest discover -s tests\" -> 0; --kind documentation --path NOTES.md -> 0 (both items kept); evidence run --command \"python3 -m unittest discover -s tests\" -> 0; evidence done -> 0; ps1 gate -> 0 PASS, no failure, no warning",
+        "python -B <earned-green>/awbp/awbp.py task \"Fix a typo in a comment as needed\" --force-mode lite -> 0 with a material ambiguity; evidence done -> 2 naming evidence ambiguity; evidence ambiguity <id> --resolution \"...\" --authority \"...\" -> 0; evidence done -> 0; gate -> 0; task --finish -> 0"
+      ],
+      "hints": []
+    },
+    "procedure-locate-awbp": {
+      "outcome": "changed",
+      "changes": [
+        "evidence.detail: removed 'START-HERE.md step 0 states only the full form', now false: step 0 says that after an editable install the printed lines take the short form awbp <command> (START-HERE.md > 0. Find the tool (once)); added the 2026-09-29 run",
+        "claims: added a claim quoting 'editable install from this clone), those lines print the short form `awbp <command>` instead;' (START-HERE.md > 0. Find the tool (once))",
+        "claims[1] text: 'PowerShell chaining.' restated as the full statement its quote carries (C3)",
+        "drift claims[0], [1], [2], [5], [6]: re-read START-HERE.md > 0. Find the tool (once); every quote is still verbatim and holds; knowledge ack procedure-locate-awbp -> 0",
+        "behaviour review --workspace, awbp.py: --workspace is still a top-level option placed before the command (build_parser); seen in the run"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py --help (from the target folder) -> 0, lists subcommands and the exit-code table",
+        "python -B <earned-green>/awbp/awbp.py --workspace <repo> task \"<text>\" from the folder above -> 0 (prepared in <repo>)",
+        "powershell -ExecutionPolicy Bypass -File <earned-green>/awbp/awbp.ps1 status (from a task folder) -> 0; the same with --help -> 0",
+        "pwsh -File <earned-green>/awbp/awbp.ps1 <command>: unverified, no pwsh on the test machine (the card gives it for macOS, Linux and WSL)"
+      ],
+      "hints": []
+    },
+    "procedure-maintain-earned-green": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review CONTRIBUTING.md, START-HERE.md, awbp.py: CONTRIBUTING.md gained the editable-install note (run_all.py sets AWBP_CLI_FORM=path) and the release-gate modes; every card statement, including -CheckReleaseGate running release-gate.ps1 -Mode promotion, writing its report to the temp folder and exiting 3, still matches CONTRIBUTING.md and tools/promote-candidate.ps1 > Invoke-ReleaseGate; reviewed, no change"
+      ],
+      "commands_run": [
+        "unverified by run this round: python -B awbp/tests/run_all.py and powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (a minutes-long gate on a real candidate; never -Approve); the card was checked by reading CONTRIBUTING.md, tools/promote-candidate.ps1 and awbp/tests/run_all.py",
+        "python -B <earned-green>/awbp/awbp.py knowledge check -> 1 overall (other slices), no line naming this card"
+      ],
+      "hints": []
+    },
+    "procedure-oracle-cli-pins": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review awbp.py, diff_oracle: diff_oracle's projections now take mixed-type streams; the card says only 'one JSON object of input id to the list of what the code decided', which still holds; harness_checks._check_derived and both corpus forms are unchanged; reviewed, no change"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/oracle_cli.py guards --tree <repo> --output <pins.json> --capture \"{python}\" <capture.py> (streams of numbers, null, objects and strings), from outside the repo in Git Bash -> 0, 3 pins, no findings",
+        "same guards command from Windows PowerShell 5.1 with \"{python}\" -> 0, 3 pins",
+        "python -B <earned-green>/awbp/oracle_cli.py evaluate --pins <pins.json> --tree <repo> on the unchanged tree -> 0 green (Git Bash and PowerShell)",
+        "same evaluate after scale() changed to x * 2 + 0.5 -> 1, red d-0::guard-seq and d-1::guard-seq"
+      ],
+      "hints": []
+    },
+    "procedure-report-from-harness": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review START-HERE.md, awbp.py: steps 5, 7 and 8 read the same; the check, probe, gate and task --finish verdicts were seen as the card describes; reviewed, no change"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py check (after the change) -> 0 GREEN; python -B <earned-green>/awbp/awbp.py probe -> 0 EARNED",
+        "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 -> 0 PASS, the admitted check the only proof",
+        "python -B <earned-green>/awbp/awbp.py task --finish -> 0; then evidence inspected -> 2 ('Evidence is recorded only for a live task'), task --strategy -> 2, task --state-lives-in -> 2"
+      ],
+      "hints": []
+    },
+    "procedure-requirement-ledger": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review --task-file: the flag change is in a changed test file, not objective_compiler.py, whose --task-file is unchanged; reviewed, no change"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/objective_compiler.py --task \"Add subtract. It must return a minus b. - handle ints\" -> 0, draft ledger printed",
+        "python -B <earned-green>/awbp/objective_compiler.py --task-file <task.md> -> 0"
+      ],
+      "hints": []
+    },
+    "lesson-ask-where-state-lives": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review awbp.py: record_state_current and _answer_for_live_task unchanged; every exit the card states was seen; reviewed, no change"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py task --state-lives-in \"none\" with no task -> 2",
+        "python -B <earned-green>/awbp/awbp.py task \"Store user preferences in a settings file\" --state-lives-in \"a local settings file, only this user\" -> 0, state.json holds the answer",
+        "python -B <earned-green>/awbp/awbp.py task --state-lives-in \"  \" -> 2",
+        "python -B <earned-green>/awbp/awbp.py task --state-lives-in \"postgres, shared across the internal team\" on the live task -> 0",
+        "after task --finish: task --state-lives-in -> 2 naming the finished task"
+      ],
+      "hints": []
+    },
+    "lesson-attack-the-suite-with-a-witness": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review START-HERE.md, awbp.py: cmd_adversary and START-HERE step 5 unchanged in meaning; reviewed, no change"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py adversary (standard task) -> 0, .agentic/adversary-brief.md written",
+        "python -B <earned-green>/awbp/awbp.py adversary (lite task) -> 2 naming task --finish then --force-mode standard"
+      ],
+      "hints": []
+    },
+    "lesson-check-author-without-your-reasoning": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review START-HERE.md, awbp.py: the cmd_author quotes and START-HERE steps 3 and 5 unchanged; reviewed, no change"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py author -> 0, .agentic/author-brief.md written"
+      ],
+      "hints": []
+    },
+    "lesson-check-must-be-seen-red": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review START-HERE.md, awbp.py: admit, the lite refusal and the anchor re-freeze behave as stated; reviewed, no change"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py admit <reply with an import-error-red check> -> 1, suspicious, nothing admitted",
+        "python -B <earned-green>/awbp/awbp.py admit <reply with an assertion-red check and a vacuous check> -> 0, admitted 1 of 2 (vacuous rejected)",
+        "python -B <earned-green>/awbp/awbp.py task \"Fix a typo in a comment\" -> 0 lite; check -> 2, probe -> 2, adversary -> 2, each naming task --finish then --force-mode standard",
+        "python -B <earned-green>/awbp/instrument_hygiene.py --selftest-demo: not run this round (module unchanged)"
+      ],
+      "hints": []
+    },
+    "lesson-unmeasured-mechanism-ships-disabled": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review awbp.py: _record_task_strategy unchanged; the proposal is shown as advice and the strategy stays UNDECLARED until declared; reviewed, no change"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py task \"Add a subtract function to calc.py that returns a minus b\" -> 0 (standard, anchor written under AWBP_ANCHOR_DIR): printed 'Strategy: UNDECLARED - nothing was applied' and the proposal as advice"
+      ],
+      "hints": []
+    },
+    "tool-awbp-adversary": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review awbp.py: cmd_adversary unchanged; reviewed, no change"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py adversary (standard task) -> 0, .agentic/adversary-brief.md written",
+        "python -B <earned-green>/awbp/awbp.py adversary (lite task) -> 2 naming task --finish then --force-mode standard",
+        "adversary <reply-file>: not run this round (code unchanged)"
+      ],
+      "hints": []
+    },
+    "tool-awbp-init": {
+      "outcome": "reviewed_no_change",
+      "changes": [
+        "behaviour review START-HERE.md, awbp.py: cmd_init and step 1 unchanged; reviewed, no change"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py init -> 0, baseline run GREEN, Ready."
+      ],
+      "hints": []
+    },
+    "lesson-verify-refactor-by-differential": {
+      "outcome": "changed",
+      "changes": [
+        "do[0]: a capture's pieces may be a string, a number, null, a boolean or an object (awbp/diff_oracle.py > _key: 'stream can mix strings with numbers, null, booleans and objects'), replacing the strings-only form",
+        "do[1]: evaluate's exit 0 on an unchanged tree now holds for any such capture: guards pins the stream as captured (awbp/oracle_cli.py > cmd_guards) and evaluate compares against it (awbp/diff_oracle.py > evaluate); this answers the S4 round6 C7/C8 finding, whose cause (values turned into JSON text before comparing) is gone from the code, checked in the sandbox",
+        "claims: added the three claims above (_key, cmd_guards, evaluate)",
+        "evidence.detail: added the 2026-09-29 run on the final code"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/oracle_cli.py guards --tree <repo> --output <pins.json> --capture \"{python}\" <capture.py> (streams of numbers, null, objects and strings), from outside the repo in Git Bash -> 0, 3 pins, no findings",
+        "same guards command from Windows PowerShell 5.1 with \"{python}\" -> 0, 3 pins",
+        "python -B <earned-green>/awbp/oracle_cli.py evaluate --pins <pins.json> --tree <repo> on the unchanged tree -> 0 green (Git Bash and PowerShell)",
+        "same evaluate after scale() changed to x * 2 + 0.5 -> 1, red d-0::guard-seq and d-1::guard-seq",
+        "python -B <earned-green>/awbp/awbp.py task \"Extract the doubling in scale into a helper function\" --force-mode standard -> 0; probe with only a new test file -> 1 NOTHING TO PROBE; an extracted helper -> check 0, probe 1 (one uncovered hunk); a new function plus its new test -> check 0, probe 0 EARNED",
+        "python -B <earned-green>/awbp/awbp.py task \"Fix a typo in a comment\" -> 0 lite; check -> 2, probe -> 2, adversary -> 2, each naming task --finish then --force-mode standard"
+      ],
+      "hints": []
+    },
+    "tool-awbp-author-admit": {
+      "outcome": "changed",
+      "changes": [
+        "drift claims[9] (pre_submit_gate._verification_loop) and [10] (START-HERE.md > 6. Run the pre-submit gate): re-read both; quotes verbatim and still true (gate output seen: 'the check suite was verified against .agentic/enforcement.json alone, which cannot catch admitted checks deleted together with their re-freeze record'); knowledge ack tool-awbp-author-admit -> 0 (answers the S4 round6 finding)",
+        "evidence.detail: added the 2026-09-29 run on the final code"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py init -> 0, baseline run GREEN, Ready.",
+        "python -B <earned-green>/awbp/awbp.py task \"Add a subtract function to calc.py that returns a minus b\" -> 0 (standard, anchor written under AWBP_ANCHOR_DIR)",
+        "python -B <earned-green>/awbp/awbp.py author -> 0, .agentic/author-brief.md written",
+        "python -B <earned-green>/awbp/awbp.py admit <reply with an import-error-red check> -> 1, suspicious, nothing admitted",
+        "python -B <earned-green>/awbp/awbp.py admit <reply with an assertion-red check and a vacuous check> -> 0, admitted 1 of 2 (vacuous rejected)",
+        "python -B <earned-green>/awbp/awbp.py check (after the change) -> 0 GREEN; python -B <earned-green>/awbp/awbp.py probe -> 0 EARNED",
+        "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 -> 0 PASS, the admitted check the only proof",
+        "the same ps1 gate with AWBP_ANCHOR_DIR pointed at an empty folder -> 1, the output names the missing anchor and the enforcement.json-only verification"
+      ],
+      "hints": []
+    },
+    "tool-awbp-check": {
+      "outcome": "changed",
+      "changes": [
+        "drift claims[10] (cmd_evidence) and [16] (cmd_check): re-read both; quotes verbatim; cmd_evidence still refuses a task that is not live with exit 2; cmd_check still loads loop-feedback.json for loop exits 0, 1 and 2 and now also prints sweep_remedy for a symbol-sweep row whose reason lacks consumer_inspections (the card's RED step already gives that command); knowledge ack tool-awbp-check -> 0 (answers the S4 round6 finding)",
+        "evidence.detail: added the 2026-09-29 run on the final code"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py init -> 0, baseline run GREEN, Ready.",
+        "python -B <earned-green>/awbp/awbp.py task \"Add a subtract function to calc.py that returns a minus b\" -> 0 (standard, anchor written under AWBP_ANCHOR_DIR)",
+        "powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 -> 0 PASS, the admitted check the only proof",
+        "python -B <earned-green>/awbp/awbp.py task --finish -> 0; then evidence inspected -> 2 ('Evidence is recorded only for a live task'), task --strategy -> 2, task --state-lives-in -> 2",
+        "python -B <earned-green>/awbp/awbp.py check after changing add() -> 1, the symbol-sweep reason names the evidence inspected command",
+        "python -B <earned-green>/awbp/awbp.py evidence inspected tests/test_calc.py --note \"\" -> 2; with a note -> 0; check -> 0",
+        "check-suite.json max_iterations raised by hand -> check 4; restored -> 0",
+        "python -B <earned-green>/awbp/verification_loop.py ingest-findings --suite .agentic/check-suite.json --findings <findings.json> -> 0 (added finding:F1); next check 1, then 5 (no progress) on every later run; gate -> 1 naming check:finding:F1 and the requirement, no integrity failure",
+        "python -B <earned-green>/awbp/awbp.py task \"Fix a typo in a comment\" -> 0 lite; check -> 2, probe -> 2, adversary -> 2, each naming task --finish then --force-mode standard"
+      ],
+      "hints": []
+    },
+    "tool-awbp-demo": {
+      "outcome": "changed",
+      "changes": [
+        "do[0]: the machine-readable form is now python -B <earned-green>/awbp/awbp.py demo --json (one JSON object on stdout, the demo's result under detail, prose on stderr); demo.py --json prints prose first and its JSON last, so its stdout is not one JSON document (S4 round6 advisory, confirmed)",
+        "claims: added three awbp/awbp.py > cmd_demo claims for that behaviour",
+        "evidence.detail: added the 2026-09-29 run"
+      ],
+      "commands_run": [
+        "python -B <earned-green>/awbp/awbp.py demo (from a sandbox folder) -> 0, no file written",
+        "python -B <earned-green>/awbp/awbp.py demo --json -> 0, stdout parses as one JSON object (verdict, exit, next_command, files, detail)",
+        "python -B <earned-green>/awbp/demo.py --json -> 0, stdout does not parse as JSON",
+        "eg_demo over MCP: not run this round (unchanged)"
+      ],
+      "hints": []
+    }
+  },
+  "final_check": "python -B <earned-green>/awbp/awbp.py knowledge check -> 1 overall; no line names any card of this slice (remaining lines: other slices)",
+  "proposals": [
+    "Code (reproduced 2026-09-29): awbp admit with a reply-file path that does not exist exits 1 with a FileNotFoundError traceback instead of a usage message (exit 2) naming the path.",
+    "Code (seen 2026-09-29): a lite task's no_check_suite message from awbp task, run in the repository folder itself, prints its task --finish and --force-mode standard commands with --workspace \"<repo>\" although the workspace is the current folder; necessity_probe's remedies now drop --workspace in that case, prepare_context's message does not.",
+    "Card candidate for the lead (not edited): oracle_cli evaluate compares pinned numbers by Python equality, so a refactor that turns 3.0 into 3 stays green (seen: scale() changed to round(x * 2) left the guards green). A limit on tool-oracle-cli-guards or lesson-verify-refactor-by-differential could state it once a source says so.",
+    "Other slices, not mine: knowledge check still prints drift for tool-facts-store claims[4] (round6 S5 finding)."
+  ],
+  "disagreements": []
+}

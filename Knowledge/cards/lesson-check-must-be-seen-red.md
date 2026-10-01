@@ -34,15 +34,17 @@ operational-lesson: Release 0.6.4: the backspace-byte predicate matched a charac
   - `Runtime/stable/manifest.json` > release_0_6_3_delta: "a predicate that has not been RED on something broken is worth zero (proved twice in one hour on the same defect)"
 - A check that cannot fire under its defaults.
   - `Runtime/stable/manifest.json` > release_0_6_3_delta: "a check that can never fire under its own defaults reads like a guarantee and is not one"
-- The vacuity gate rejects a new-behaviour check that passes on the pre-change baseline.
+- A check that passes before the feature exists proves nothing about the feature.
   - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "A check that passes before the feature exists proves nothing about the feature."
 - README account of the dead predicate.
   - `README.md` > Why the honesty is the point: "predicate whose word boundaries had been written into the source as literal"
 - CAPABILITIES.md: pre_submit_gate selftests frozen checks that carry both a must_fire_on (or red_on) example and a pattern, and fails on a dead one.
   - `CAPABILITIES.md` > C. Wired, unmeasured: "inside the gate: `pre_submit_gate` selftests frozen checks that carry both a `must_fire_on` (or `red_on`) example and a `pattern`, and fails on a dead one"
-- The baseline failure must be an assertion, not an import error.
+- The baseline failure must be an assertion.
   - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "the baseline failure must be an **assertion**, not an"
-- Self-authored checks have a measured ceiling set by the author, not the loop.
+- An error-red is suspicious-red and is not admitted on its own.
+  - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "`suspicious-red`: not admitted on its own."
+- Self-authored checks have a measured ceiling, and the author sets it.
   - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "Self-authored checks have a measured ceiling, and it is set by the author's"
 - A harness re-freeze is recorded in the suite and in the external anchor.
   - `awbp/harness_checks.py` > record_refreeze: "The step is recorded twice: in the suite, and in the external anchor the"

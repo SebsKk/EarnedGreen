@@ -219,6 +219,61 @@ def gate_modes(shell: str, box: Path) -> None:
           args_file.read_text(encoding="utf-8"))
 
 
+STUB_ISOLATION_SKIPPED = ("param([string]$OutputPath,[string]$Distro)\n"
+                          "'{\"schema_version\":2,\"passed\":true,\"skipped\":true,\"available\":false,"
+                          "\"reason\":\"stub: wsl is not available\",\"cases\":0,\"failed\":0}'\nexit 0\n")
+
+
+def gate_skipped_isolation(shell: str, box: Path) -> None:
+    """A skipped sandbox proof (no WSL here) is never a proven row: promotion records it, and it blocks only when
+    the release requires secure-isolation-proof; full and infrastructure keep it as a failed (not proven) row."""
+    fx = gate_fixture(box / "skip-case")
+    write(fx / "Evals" / "test-wsl-isolation.ps1", STUB_ISOLATION_SKIPPED)
+    set_state(fx)
+    code, report, out = gate(shell, fx, box, "-Mode", "promotion")
+    checks, recorded = by_id(report.get("checks")), by_id(report.get("recorded"))
+    row = recorded.get("wsl-isolation", {})
+    check("promotion, skipped sandbox proof, no -Require: exit 0, the row recorded as not proven (not blocking)",
+          code == 0 and report.get("passed") is True and "wsl-isolation" not in checks
+          and row.get("passed") is False and row.get("skipped") is True and row.get("why_not_blocking"),
+          f"exit {code}: {json.dumps(row)} {out[-300:]}")
+    check("... and secure-isolation-proof is recorded not proven too",
+          recorded.get("secure-isolation-proof", {}).get("passed") is False, json.dumps(report.get("recorded"))[:400])
+    code, report, out = gate(shell, fx, box, "-Mode", "promotion", "-Require", "secure-isolation-proof")
+    checks = by_id(report.get("checks"))
+    check("promotion, skipped sandbox proof, -Require secure-isolation-proof: exit 1, the row blocks",
+          code == 1 and report.get("passed") is False and checks.get("wsl-isolation", {}).get("passed") is False
+          and checks.get("wsl-isolation", {}).get("skipped") is True, f"exit {code}: {out[-300:]}")
+    for mode in ("full", "infrastructure"):
+        code, report, out = gate(shell, fx, box, "-Mode", mode)
+        row = by_id(report.get("checks")).get("wsl-isolation", {})
+        check(f"{mode}: a skipped sandbox proof is a blocking row that is not proven",
+              code != 0 and row.get("passed") is False and row.get("skipped") is True
+              and "skipped" in str(row.get("summary")), f"exit {code}: {json.dumps(row)}")
+    # secure-isolation-proof, with the AgenticBench proof present: not proven while the sandbox proof is skipped,
+    # proven when it ran and passed.
+    write(fx / "Evals" / "local" / "agenticbench-status.json", json.dumps(
+        {"ready": True, "checks": [{"id": "windows-drive-not-mounted", "status": "PASS"}]}))
+    code, report, out = gate(shell, fx, box, "-Mode", "promotion")
+    secure = by_id(report.get("recorded")).get("secure-isolation-proof", {})
+    check("secure-isolation-proof is not proven while this run's sandbox proof was skipped",
+          secure.get("passed") is False, json.dumps(secure))
+    write(fx / "Evals" / "test-wsl-isolation.ps1",
+          "param([string]$OutputPath,[string]$Distro)\n'{\"passed\":true,\"skipped\":false,\"cases\":17,\"failed\":0}'\nexit 0\n")
+    code, report, out = gate(shell, fx, box, "-Mode", "promotion")
+    secure = by_id(report.get("recorded")).get("secure-isolation-proof", {})
+    check("... and proven when the sandbox proof ran and passed (the check can pass)",
+          secure.get("passed") is True and by_id(report.get("checks")).get("wsl-isolation", {}).get("passed") is True,
+          json.dumps(secure))
+    (fx / "Evals" / "local" / "agenticbench-status.json").unlink()
+    # Control: a proof that ran and failed still blocks in promotion without any -Require.
+    write(fx / "Evals" / "test-wsl-isolation.ps1",
+          "param([string]$OutputPath,[string]$Distro)\n'{\"passed\":false,\"skipped\":false,\"cases\":17,\"failed\":1}'\nexit 1\n")
+    code, report, out = gate(shell, fx, box, "-Mode", "promotion")
+    check("promotion: a sandbox proof that ran and failed blocks without -Require",
+          code != 0 and by_id(report.get("checks")).get("wsl-isolation", {}).get("passed") is False, f"exit {code}")
+
+
 # ── the real promote script, beside a stub gate ─────────────────────────────────────────────────
 
 STUB_GATE = r'''[CmdletBinding()]
@@ -332,6 +387,7 @@ def main() -> int:
     try:
         doctor_scopes(shell, box)
         gate_modes(shell, box)
+        gate_skipped_isolation(shell, box)
         promote_flow(shell, box)
     finally:
         shutil.rmtree(box, ignore_errors=True)

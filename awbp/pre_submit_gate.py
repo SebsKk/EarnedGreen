@@ -32,7 +32,7 @@ import json
 import re
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
@@ -279,6 +279,22 @@ def _ledger_structure(ledger: dict[str, Any], schema: dict[str, Any] | None) -> 
     return failures
 
 
+def _shown_path(path: Path, workspace: Path) -> str:
+    """A path for a message with no machine in it: relative to the workspace when inside it,
+    otherwise in portable form (portable.portable_text: <temp>, ~), or its name alone."""
+    try:
+        return Path(path).resolve().relative_to(Path(workspace).resolve()).as_posix()
+    except (ValueError, OSError):
+        pass
+    if str(HERE) not in sys.path:
+        sys.path.insert(0, str(HERE))
+    try:
+        from portable import portable_text
+        return portable_text(str(path))
+    except ImportError:
+        return Path(path).name
+
+
 def _task_hash(ledger: dict[str, Any], workspace: Path,
                task_path: Path | None) -> tuple[list[Finding], list[Finding], Path | None]:
     """(e) Verify the ledger's task_sha256 against the real task file.
@@ -291,7 +307,17 @@ def _task_hash(ledger: dict[str, Any], workspace: Path,
         resolved_task = Path(task_path)
     elif ledger.get("source"):
         candidate = Path(ledger["source"])
-        for probe in (candidate, workspace / candidate):
+        probes = [candidate, workspace / candidate]
+        # Split the way the path was written: a Windows path read on Linux is one part.
+        source = str(ledger["source"])
+        parts = (PureWindowsPath(source) if "\\" in source or re.match(r"^[A-Za-z]:", source)
+                 else PurePosixPath(source)).parts
+        if ".agentic" in parts:
+            # The task file awbp task wrote into .agentic: this workspace's own copy, never the
+            # folder it was first written in (a copied workspace read the original's).
+            at = len(parts) - 1 - parts[::-1].index(".agentic")
+            probes.insert(0, workspace / Path(*parts[at:]))
+        for probe in probes:
             if probe.is_file():
                 resolved_task = probe
                 break
@@ -299,9 +325,11 @@ def _task_hash(ledger: dict[str, Any], workspace: Path,
     if resolved_task and resolved_task.is_file():
         actual_sha = task_text_sha256(resolved_task)
         if declared_sha and actual_sha != declared_sha:
-            failures.append({"id": "task-sha256", "reason": f"ledger task_sha256 does not match {resolved_task}"})
+            failures.append({"id": "task-sha256", "reason": f"ledger task_sha256 does not match "
+                             f"{_shown_path(resolved_task, workspace)}"})
     elif task_path is not None:
-        failures.append({"id": "task-sha256", "reason": f"task file not found for verification: {task_path}"})
+        failures.append({"id": "task-sha256", "reason": f"task file not found for verification: "
+                         f"{_shown_path(Path(task_path), workspace)}"})
     else:
         warnings.append({"id": "task-sha256", "reason": "task file not resolvable; sha256 not independently verified"})
     return failures, warnings, resolved_task
@@ -313,15 +341,19 @@ def _requirement_row(req: dict[str, Any], row: dict[str, Any] | None, workspace:
     can re-run, or not_applicable with a reason."""
     failures: list[Finding] = []
     if not row:
-        failures.append({"id": req["id"], "reason": "missing evidence row"})
+        failures.append({"id": req["id"], "reason": "missing evidence row; record it: "
+                         + _awbp_hint("evidence", "requirement", str(req["id"]), "--command", "<command>")})
         return failures
     status = row.get("status")
     if status == "not_applicable":
         if not str(row.get("reason", "")).strip():
-            failures.append({"id": req["id"], "reason": "not_applicable without reason"})
+            failures.append({"id": req["id"], "reason": "not_applicable without reason; record it: "
+                             + _awbp_hint("evidence", "requirement", str(req["id"]), "--not-applicable", "<why>")})
         return failures
     if status != "verified":
-        failures.append({"id": req["id"], "reason": f"status is {status or 'missing'}, not verified"})
+        failures.append({"id": req["id"], "reason": f"status is {status or 'missing'}, not verified; record it: "
+                         + _awbp_hint("evidence", "requirement", str(req["id"]), "--command", "<command>")
+                         + " (or --not-applicable \"<why>\")"})
         return failures
     items = row.get("evidence", [])
     if not items:
@@ -348,7 +380,10 @@ def _requirement_row(req: dict[str, Any], row: dict[str, Any] | None, workspace:
     required = set(req.get("evidence_required", [])) - {"behavior"}
     missing = sorted(required - observed_kinds)
     if missing:
-        failures.append({"id": req["id"], "reason": "missing evidence kinds: " + ", ".join(missing)})
+        failures.append({"id": req["id"], "reason": "missing evidence kinds: " + ", ".join(missing) + "; record each: "
+                         + "; ".join(_awbp_hint("evidence", "requirement", str(req["id"]), "--kind", kind,
+                                                *(("--command", "<command>") if kind in _RUN_KINDS
+                                                  else ("--path", "<file>"))) for kind in missing)})
     return failures
 
 
@@ -380,7 +415,9 @@ def _ambiguities(ledger: dict[str, Any], evidence: dict[str, Any]) -> list[Findi
             continue
         resolution = resolutions.get(ambiguity["id"])
         if not resolution or not str(resolution.get("resolution", "")).strip() or not str(resolution.get("authority", "")).strip():
-            failures.append({"id": ambiguity["id"], "reason": "material ambiguity lacks an authoritative resolution"})
+            failures.append({"id": ambiguity["id"], "reason": "material ambiguity lacks an authoritative resolution; "
+                             "record it: " + _awbp_hint("evidence", "ambiguity", str(ambiguity["id"]), "--resolution",
+                                                        "<what was decided>", "--authority", "<who decided it>")})
     return failures
 
 
@@ -392,28 +429,298 @@ def _verification_runs(evidence: dict[str, Any], workspace: Path, cache: dict[An
     failures: list[Finding] = []
     runs = evidence.get("verification_runs", [])
     if not runs and not lean:
-        failures.append({"id": "verification-runs", "reason": "no verification command recorded"})
+        failures.append({"id": "verification-runs", "reason": "no verification command recorded; record one: "
+                         + _awbp_hint("evidence", "run", "--command", "<the command that verifies the change>")})
     for run in runs:
         _verify_command_entry(run, "verification-runs", workspace, cache, failures, reexecute)
     return failures
 
 
-def _protected_files(baseline: dict[str, Any] | None, workspace: Path) -> list[Finding]:
-    """Files baseline.json pinned at task time (the task text, the repo's tests) are unchanged."""
+def _error_text(error: Exception) -> str:
+    """An error for a message: an OSError as its type and reason only (its text can carry an
+    absolute path); anything else (a JSON error) as its own text."""
+    if isinstance(error, OSError):
+        return f"{type(error).__name__}: {error.strerror or 'cannot be read'}"
+    return str(error)
+
+
+def _kind(value: Any) -> str:
+    """A value's type in JSON's words, for a message about a malformed file."""
+    return {dict: "object", list: "list", str: "string", int: "number", float: "number", bool: "true/false",
+            type(None): "null"}.get(type(value), type(value).__name__)
+
+
+_PROTECTED_ROW = '{"path": "<file>", "sha256": "<digest>"}'
+
+
+def _protected_files(baseline: Any, workspace: Path) -> list[Finding]:
+    """Files baseline.json pinned at task time (the task text, the files in the test folders)
+    are unchanged. A malformed baseline.json is a FAIL naming the malformation, never a traceback."""
     failures: list[Finding] = []
-    if baseline:
-        for protected in baseline.get("protected_files", []):
-            target = workspace / protected["path"]
-            if not target.exists() or sha256(target) != protected["sha256"]:
-                failures.append({"id": "protected-files", "reason": f"protected file changed: {protected['path']}"})
+    if baseline is None:
+        return failures
+    if not isinstance(baseline, dict):
+        return [{"id": "protected-files", "reason": f".agentic/baseline.json must be one JSON object {{...}}, not a "
+                 f"{_kind(baseline)}, so the protected files cannot be checked"}]
+    rows = baseline.get("protected_files", [])
+    if not isinstance(rows, list):
+        return [{"id": "protected-files", "reason": f".agentic/baseline.json protected_files must be a list of objects "
+                 f"like {_PROTECTED_ROW}, not a {_kind(rows)}, so the protected files cannot be checked"}]
+    for index, protected in enumerate(rows):
+        if not (isinstance(protected, dict) and isinstance(protected.get("path"), str)
+                and isinstance(protected.get("sha256"), str)):
+            failures.append({"id": "protected-files", "reason": f".agentic/baseline.json protected_files[{index}] must "
+                             f"be an object like {_PROTECTED_ROW}, not {json.dumps(protected)[:80]}"})
+            continue
+        target = workspace / protected["path"]
+        if not target.is_file() or sha256(target) != protected["sha256"].upper():
+            failures.append({"id": "protected-files", "reason": f"protected file changed: {protected['path']}"})
     return failures
+
+
+def _anchor_record(harness_checks: Any, workspace: Path) -> dict[str, Any] | None:
+    """This workspace's current external anchor record, read by the gate itself; None when
+    there is none, it cannot be read, or the pack's harness_checks cannot locate it."""
+    if harness_checks is None or not hasattr(harness_checks, "anchor_path"):
+        return None
+    try:
+        path = harness_checks.anchor_path(workspace)
+        record = load(path) if path.is_file() else None
+    except (OSError, ValueError):
+        return None
+    return record if isinstance(record, dict) else None
+
+
+def _protected_anchor(baseline: Any, workspace: Path,
+                      baseline_problems: list[str] | None = None) -> tuple[list[Finding], list[Finding]]:
+    """(failures, warnings) from the external anchor's protected files.
+
+    baseline.json lives in the workspace; the external anchor (harness tasks) pins the
+    protected files themselves, so an edited protected file, a rewritten pinned sha256 or a
+    deleted baseline.json fails, naming the path. The anchor is unauthenticated, and the
+    gate's own code lives in .agentic: harness_checks states what this cannot stop. A
+    version 2 anchor that the pack's harness_checks cannot verify is a FAIL (renaming the
+    verifier in the .agentic copy must not turn the check off); a version 1 record pins
+    nothing and gets a WARNING when this pack writes version 2 records. Test files that
+    changed without a commit since the previous task pinned them are a WARNING for a
+    reviewer in every mode, never a FAIL. When loading baseline.json already failed
+    (`baseline_problems`), its missing-baseline reason is not repeated."""
+    harness_checks = _harness_checks()
+    record = _anchor_record(harness_checks, workspace)
+    failures: list[Finding] = []
+    warnings: list[Finding] = []
+    if harness_checks is not None and hasattr(harness_checks, "verify_protected_anchor"):
+        missing = getattr(harness_checks, "BASELINE_MISSING", ".agentic/baseline.json is missing")
+        failures += [{"id": "protected-files", "reason": problem}
+                     for problem in harness_checks.verify_protected_anchor(baseline, workspace)
+                     if not (baseline_problems and problem.startswith(missing))]
+    elif record is not None and record.get("schema_version") not in (None, 1):
+        failures.append({"id": "protected-files", "reason": (
+            f"the pack's harness_checks cannot verify the anchored protected files: it has no "
+            f"verify_protected_anchor, and the external anchor (schema_version {record.get('schema_version')}) "
+            "pins them. Restore .agentic/harness_checks.py (awbp task writes it)")})
+    if (record is not None and record.get("schema_version") in (None, 1)
+            and "protected_files" not in record and "protected_sha256" not in record
+            and getattr(harness_checks, "ANCHOR_SCHEMA", 1) >= 2):
+        warnings.append(_warn("protected-files-anchor", (
+            "the external anchor pins no protected files (schema_version 1), although this pack writes "
+            "schema_version 2 records: it was written by an older awbp or edited, so the protected files "
+            "were checked only against .agentic/baseline.json")))
+    carried = (record or {}).get("changed_since_previous_pin")
+    rows = [row for row in (carried if isinstance(carried, list) else []) if isinstance(row, dict)]
+    known = [row for row in rows if row.get("commit_state") != "unknown"]
+    for row in known[:NAMED_AT_MOST]:
+        now = row.get("now")
+        done = ("this task pinned it as it is now, so a reviewer should check it. To clear this, " + CARRY_ADVICE
+                if row.get("pinned_now", True) else "this task no longer protects it, so a reviewer should check it")
+        warnings.append(_warn("protected-files-carried", (
+            f"{row.get('path')} changed after the previous awbp task pinned it and is not committed "
+            f"({'now deleted' if now is None else 'sha256 ' + str(row.get('previous_sha256'))[:12] + ' then, ' + str(now)[:12] + ' now'}); "
+            + done)))
+    if len(known) > NAMED_AT_MOST:
+        warnings.append(_warn("protected-files-carried", (
+            f"and {len(known) - NAMED_AT_MOST} more test files changed after the previous awbp task pinned them "
+            "and are not committed (the external anchor's changed_since_previous_pin lists every one)")))
+    unknown = [row for row in rows if row.get("commit_state") == "unknown"]
+    for repinned, rows_here in ((True, [row for row in unknown if row.get("pinned_now", True)]),
+                                (False, [row for row in unknown if not row.get("pinned_now", True)])):
+        if not rows_here:
+            continue
+        done = ("this task pinned them as they are now" if repinned else "this task no longer protects them")
+        warnings.append(_warn("protected-files-carried", (
+            f"the commit state could not be read when this task started ({rows_here[0].get('commit_state_reason')}); "
+            f"these test files changed after the previous awbp task pinned them, and {done}, so a reviewer should "
+            f"check them: {_named([str(row.get('path')) for row in rows_here])}. "
+            + ("Without git this cannot clear: restore each file to what the earlier task pinned, or put the "
+               "workspace under git and commit the change, then finish this task and start it again" if repinned
+               else "Without git: restore it from your copy, or rerun the task if the change is intended"))))
+    dropped = (record or {}).get("no_longer_protected")
+    dropped = [str(path) for path in (dropped if isinstance(dropped, list) else [])]
+    if dropped:
+        warnings.append(_warn("protected-files-dropped", (
+            "the previous awbp task pinned these test files and this task no longer protects them (the test "
+            "folder in .agentic/project.json changed, or the file is no longer tracked or no longer counts as "
+            f"test code): {_named(dropped)}. "
+            "A reviewer should check why")))
+    return failures, warnings
+
+
+CARRY_ADVICE = ("finish this task (awbp task --finish), restore the file or have a person commit the change, "
+                "then start the task again (awbp task)")
+NAMED_AT_MOST = 20
+
+
+def _named(paths: list[str]) -> str:
+    """At most NAMED_AT_MOST paths, then "and N more"."""
+    shown = ", ".join(paths[:NAMED_AT_MOST])
+    return shown + (f" and {len(paths) - NAMED_AT_MOST} more" if len(paths) > NAMED_AT_MOST else "")
+
+
+def _anchored_profile(evidence: dict[str, Any], workspace: Path) -> list[Finding]:
+    """evidence.json's mode and capabilities equal the ones the external anchor pinned at task
+    time. The gate takes its requirements from those capabilities (the check suite, the
+    human approval, the independent verifier), and evidence.json lives in the workspace,
+    so removing one there used to switch that requirement off with no finding."""
+    record = _anchor_record(_harness_checks(), workspace)
+    if record is None or "capabilities" not in record:
+        return []     # no anchor (_unanchored_task warns), or a record from before this pin
+    anchored = record.get("capabilities")
+    if not isinstance(anchored, list):
+        return [{"id": "evidence-capabilities", "reason": "the external anchor's capabilities list is malformed, "
+                 "so .agentic/evidence.json's capabilities cannot be verified"}]
+    recorded = evidence.get("capabilities") or []
+    removed = sorted(set(map(str, anchored)) - set(map(str, recorded)))
+    added = sorted(set(map(str, recorded)) - set(map(str, anchored)))
+    failures: list[Finding] = []
+    if removed or added:
+        parts = ([f"removed {', '.join(removed)}"] if removed else []) + ([f"added {', '.join(added)}"] if added else [])
+        failures.append({"id": "evidence-capabilities", "reason": (
+            ".agentic/evidence.json's capabilities differ from the ones the external anchor pinned at task time: "
+            + "; ".join(parts) + ". The gate's requirements come from them; restore the list awbp task wrote")})
+    if "mode" in record and evidence.get("mode") != record.get("mode"):
+        failures.append({"id": "evidence-capabilities", "reason": (
+            f".agentic/evidence.json's mode is {evidence.get('mode')!r}, but the external anchor pinned "
+            f"{record.get('mode')!r} at task time; restore the mode awbp task wrote")})
+    return failures
+
+
+def _unanchored_task(workspace: Path, freeze_anchor: dict[str, Any] | None) -> list[Finding]:
+    """One WARNING when this pack is a harness task (it has a frozen check suite) but no
+    external anchor record can be read for this folder, and the check suite's own
+    check-suite-anchor warning did not already say so (evidence.json no longer lists the
+    check suite). A copied or moved workspace, or a gate run under another home folder, has
+    no anchor, and removing verification-loop from evidence.json used to silence every
+    warning about that."""
+    if (freeze_anchor or {}).get("status") == "missing":
+        return []
+    harness_checks = _harness_checks()
+    if harness_checks is None or not hasattr(harness_checks, "anchor_path"):
+        return []
+    enforcement = HERE / "enforcement.json"
+    try:
+        frozen = (HERE / "check-suite.json").is_file() or (
+            enforcement.is_file() and bool(load(enforcement).get("check_suite_freeze_sha256")))
+    except (OSError, ValueError, AttributeError):
+        frozen = True
+    if not frozen or _anchor_record(harness_checks, workspace) is not None:
+        return []
+    return [_warn("external-anchor", (
+        f"no readable external anchor for this folder at {harness_checks.anchor_display(harness_checks.anchor_path(workspace))}, "
+        "so evidence.json's mode and capabilities, the check suite and the protected files were checked only "
+        "against the copies inside the workspace (a workspace in a new folder, or a gate run under another "
+        "home folder, has no anchor)"))]
+
+
+def _unprotected_files(baseline: Any) -> list[Finding]:
+    """One WARNING when baseline.json records files in the test folders that are not protected
+    (awbp task said so on its own output; a reviewer reading the gate result sees it here)."""
+    unprotected = baseline.get("unprotected") if isinstance(baseline, dict) else None
+    if not isinstance(unprotected, dict):
+        return []
+    words = {"untracked": ("test file not tracked by git", "test files not tracked by git"),
+             "ignored": ("file git ignores", "files git ignores"),
+             "data": ("data file (fixtures, golden files, reports, outputs)",
+                      "data files (fixtures, golden files, reports, outputs)")}
+    parts = []
+    for kind, (one, many) in words.items():
+        row = unprotected.get(kind)
+        if isinstance(row, dict) and isinstance(row.get("count"), int) and row["count"] > 0:
+            paths = [str(path) for path in (row.get("paths") or [])][:NAMED_AT_MOST] if kind == "untracked" else []
+            more = row["count"] - len(paths)
+            listed = f" ({', '.join(paths)}{f' and {more} more' if more > 0 else ''})" if paths else ""
+            parts.append(f"{row['count']} {one if row['count'] == 1 else many}{listed}")
+    if not parts:
+        return []
+    return [_warn("protected-files-unprotected", "not protected in the test folders: " + "; ".join(parts))]
+
+
+def _warn(finding_id: str, reason: str) -> Finding:
+    """A warning finding, printed as its own WARNING line on stderr too."""
+    print(f"WARNING: {reason}", file=sys.stderr, flush=True)
+    return {"id": finding_id, "reason": reason}
+
+
+def _unanchored_protected(baseline: Any, freeze_anchor: dict[str, Any] | None) -> list[Finding]:
+    """With no external anchor, name the protected files that were checked only against
+    the copy inside the workspace (a harness task with a frozen suite; the suite's own
+    check-suite-anchor warning says the same about the freeze)."""
+    if (freeze_anchor or {}).get("status") != "missing" or not isinstance(baseline, dict):
+        return []
+    rows = baseline.get("protected_files")
+    paths = [str(row.get("path")) for row in (rows if isinstance(rows, list) else []) if isinstance(row, dict)]
+    if not paths:
+        return []
+    named = ", ".join(paths[:10]) + (f" and {len(paths) - 10} more" if len(paths) > 10 else "")
+    notice = (f"WARNING: no external anchor, so baseline.json's protected files ({named}) were checked only "
+              "against the copy inside the workspace, .agentic/baseline.json, which cannot catch a protected file "
+              "edited together with its pinned sha256 there")
+    print(notice, file=sys.stderr, flush=True)
+    return [{"id": "protected-files-anchor", "reason": notice}]
+
+
+def _lean_runs_missing(evidence: dict[str, Any], check_suite: dict[str, Any]) -> list[Finding]:
+    """Lean evidence stands on the suite; a suite with nothing executable proves nothing, so
+    the classic requirement returns: at least one recorded verification run."""
+    executable_kinds = {"acceptance", "differential", "property", "finding"}
+    if any(row.get("kind") in executable_kinds for row in check_suite.get("checks", [])):
+        return []
+    if evidence.get("verification_runs"):
+        return []
+    return [{"id": "verification-runs", "reason": "lean evidence requires an executable check in the suite or at least "
+             "one recorded verification command; record one: "
+             + _awbp_hint("evidence", "run", "--command", "<the command that verifies the change>")}]
+
+
+def recorded_evidence_findings(ledger: dict[str, Any], evidence: dict[str, Any], workspace: Path,
+                               check_suite: dict[str, Any] | None, gate_dir: Path | None = None) -> list[Finding]:
+    """What the gate would fail on in the evidence the agent records (a requirement row or
+    proof, an ambiguity resolution, a verification run, the human scope approval, the
+    independent verifier's result), from the gate's own rules and without re-running any
+    command. `awbp evidence done` refuses on exactly these (owner request E1). `gate_dir` is the
+    workspace's .agentic folder, where the gate reads verifier-findings.json; a caller that imports
+    this module from the checkout passes it, since HERE is then the checkout, not the workspace."""
+    capabilities = set(evidence.get("capabilities") or [])
+    lean = "harness-evidence" in capabilities
+    cache: dict[Any, tuple] = {}
+    failures: list[Finding] = []
+    failures += _requirement_evidence(ledger, evidence, workspace, cache, False, lean)
+    failures += _ambiguities(ledger, evidence)
+    failures += _verification_runs(evidence, workspace, cache, False, lean)
+    if lean and "verification-loop" in capabilities and check_suite:
+        failures += _lean_runs_missing(evidence, check_suite)
+    failures += _scope_approval(capabilities, evidence)
+    failures += _independent_verifier(capabilities, evidence, check_suite, gate_dir or HERE)
+    _, coverage = _coverage(ledger, check_suite)
+    found, _ = _requirement_proof(ledger, evidence, coverage, workspace, cache, False, lean, check_suite)
+    return failures + found
 
 
 def _completion_claim(evidence: dict[str, Any], lean: bool) -> list[Finding]:
     """Agent-recorded evidence ends with a completion claim marked ready."""
     claim = evidence.get("completion_claim", {})
     if not lean and claim.get("status") != "ready":
-        return [{"id": "completion-claim", "reason": "completion_claim.status must be ready"}]
+        return [{"id": "completion-claim", "reason": "completion_claim.status must be ready; once the rest is "
+                 "recorded: " + _awbp_hint("evidence", "done", "--summary", "<one line: what was done>")}]
     return []
 
 
@@ -467,7 +774,8 @@ def _verification_loop(capabilities: set[str], lean: bool, evidence: dict[str, A
                              if freeze_anchor.get("suite_names_record") else "")
                     notice = (f"WARNING: no external freeze anchor at {freeze_anchor['path']}{named}; the check "
                               "suite was verified against .agentic/enforcement.json alone, which cannot catch "
-                              "admitted checks deleted together with their re-freeze record")
+                              "admitted checks deleted together with their refreeze record, and evidence.json's "
+                              "mode and capabilities were not compared either")
                     print(notice, file=sys.stderr, flush=True)
                     warnings.append({"id": "check-suite-anchor", "reason": notice})
                 # `awbp admit` and `ingest-findings` legitimately ADD harness
@@ -484,14 +792,8 @@ def _verification_loop(capabilities: set[str], lean: bool, evidence: dict[str, A
                 for problem in anchor_problems:
                     failures.append({"id": "check-suite-integrity", "reason": problem})
                 integrity_broken = any(row["id"].startswith("check-suite") for row in [*earlier_failures, *failures])
-                executable_kinds = {"acceptance", "differential", "property", "finding"}
-                if lean and not any(row.get("kind") in executable_kinds for row in check_suite.get("checks", [])):
-                    # Lean evidence stands on the suite; a suite with nothing
-                    # executable proves nothing, so the classic requirement
-                    # returns: the agent must record at least one runnable
-                    # verification.
-                    if not evidence.get("verification_runs"):
-                        failures.append({"id": "verification-runs", "reason": "lean evidence requires an executable check in the suite or at least one recorded verification command"})
+                if lean:
+                    failures += _lean_runs_missing(evidence, check_suite)
                 if reexecute and not integrity_broken:
                     report = harness_checks.run_suite(check_suite, workspace, evidence=evidence)
                     harness_evidence = {
@@ -551,24 +853,50 @@ def _scope_approval(capabilities: set[str], evidence: dict[str, Any]) -> list[Fi
     if "human-approval-boundaries" in capabilities:
         scope = evidence.get("scope_approval", {})
         if scope.get("status") != "approved" or not str(scope.get("approved_by", "")).strip():
-            return [{"id": "scope-approval", "reason": "critical mode requires recorded human scope approval"}]
+            return [{"id": "scope-approval", "reason": "critical mode requires recorded human scope approval; once a "
+                     "person has approved it, record who and what (never an approval you do not have): "
+                     + _awbp_hint("evidence", "approval", "--by", "<who approved>", "--scope", "<what they approved>")}]
     return []
 
 
 def _independent_verifier(capabilities: set[str], evidence: dict[str, Any],
-                          check_suite: dict[str, Any] | None) -> list[Finding]:
+                          check_suite: dict[str, Any] | None, gate_dir: Path = HERE) -> list[Finding]:
     """Critical mode: an independent verifier PASSed, and its findings reached the suite."""
     failures: list[Finding] = []
     if "independent-verifier" in capabilities:
         verifier = evidence.get("independent_verification", {})
         if verifier.get("status") != "PASS" or not str(verifier.get("verifier_profile", "")).strip():
-            failures.append({"id": "independent-verification", "reason": "critical mode requires an independent PASS with verifier profile"})
+            failures.append({"id": "independent-verification", "reason": "critical mode requires an independent PASS with verifier profile; "
+                             "once an independent verifier has passed the work, record its result as given (never a "
+                             "verdict you do not have): " + _awbp_hint("evidence", "verification", "--by", "<verifier>",
+                                                                        "--verdict", "PASS", "--report", "<report file>")})
         # Inert-verdict fix: verifier findings must be ingested into the check
         # suite (where they stay blocking until resolved with re-executable
         # proof). A findings file that never reached the suite is a FAIL.
-        findings_path = HERE / "verifier-findings.json"
+        findings_path = gate_dir / "verifier-findings.json"
         if findings_path.is_file():
-            finding_ids = {f"finding:{row.get('id')}" for row in load(findings_path).get("findings", [])}
+            # A malformed file is a refusal naming it, never a traceback (the gate and
+            # `awbp evidence done` both read it).
+            shape = '{"findings": [{"id": "<id>", ...}]}'
+            try:
+                document = load(findings_path)
+            except (OSError, ValueError) as error:
+                return failures + [{"id": "verifier-findings", "reason": (
+                    f".agentic/verifier-findings.json is unreadable ({_error_text(error)}); it must be {shape}, "
+                    "as the verifier wrote it")}]
+            rows = document.get("findings", []) if isinstance(document, dict) else document
+            if not isinstance(document, dict) or not isinstance(rows, list):
+                return failures + [{"id": "verifier-findings", "reason": (
+                    f".agentic/verifier-findings.json is malformed: it must be {shape}, but "
+                    + (f"the file is a {_kind(document)}" if not isinstance(document, dict)
+                       else f"findings is a {_kind(rows)}"))}]
+            skipped = [index for index, row in enumerate(rows) if not isinstance(row, dict)]
+            if skipped:
+                failures.append({"id": "verifier-findings", "reason": (
+                    ".agentic/verifier-findings.json is malformed: "
+                    + ", ".join(f"findings[{index}]" for index in skipped)
+                    + " must be objects like {\"id\": \"<id>\", ...}; those rows were skipped")})
+            finding_ids = {f"finding:{row.get('id')}" for row in rows if isinstance(row, dict)}
             suite_ids = {str(row.get("id")) for row in (check_suite or {}).get("checks", [])}
             missing_ingest = sorted(finding_ids - suite_ids)
             if missing_ingest:
@@ -776,11 +1104,16 @@ UNPROVEN = (
     "for it, and the suite re-run proves only what its checks exercise. Prove it in one of three ways: "
     "a check that exercises it and names it (\"requirement_ref\": \"{rid}\"), admitted with awbp author "
     "then awbp admit or appended to .agentic/check-suite.json (never with \"authored_by\": \"harness\": "
-    "that changes the frozen digest and fails the gate for integrity); or an entry in evidence.json \"requirements\": "
-    "{{\"requirement_id\": \"{rid}\", \"status\": \"verified\", \"evidence\": [{{\"kind\": \"test\", "
-    "\"command\": \"<a command that fails without it>\", \"exit_code\": 0}}]}} (the gate re-runs the "
-    "command); or {{\"requirement_id\": \"{rid}\", \"status\": \"not_applicable\", \"reason\": \"<why>\"}}. "
-    "The requirement: {statement}")
+    "that changes the frozen digest and fails the gate for integrity); or record it verified by a command that "
+    "fails without it, which runs now and which the gate re-runs:  {verify}  ; or record it not applicable:  "
+    "{not_applicable}  . Never edit .agentic/evidence.json by hand. The requirement: {statement}")
+
+
+def unproven_commands(rid: str) -> dict[str, str]:
+    """UNPROVEN's two `awbp evidence requirement` commands for `rid` (owner request E1),
+    runnable from awbp/, named with the checkout placeholder in a task pack's copy."""
+    return {"verify": _awbp_hint("evidence", "requirement", rid, "--command", "<a command that fails without it>"),
+            "not_applicable": _awbp_hint("evidence", "requirement", rid, "--not-applicable", "<why>")}
 
 
 def _requirement_proof(ledger: dict[str, Any], evidence: dict[str, Any], coverage: dict[str, Any] | None,
@@ -822,7 +1155,8 @@ def _requirement_proof(ledger: dict[str, Any], evidence: dict[str, Any], coverag
         if row is None:
             statement = str(req.get("statement", req.get("text", "")))
             failures.append({"id": rid, "reason": UNPROVEN.format(
-                rid=rid, statement=statement if len(statement) <= 160 else statement[:157] + "...")})
+                rid=rid, statement=statement if len(statement) <= 160 else statement[:157] + "...",
+                **unproven_commands(str(rid)))})
             section["unproven"].append(rid)
             continue
         problems = _requirement_row(req, row, workspace, cache, reexecute)
@@ -884,7 +1218,8 @@ def _awbp_hint(*args: str) -> str:
         import eg_paths
         return eg_paths.cli_command(*args)
     except (ImportError, AttributeError, RuntimeError):
-        return f"awbp {' '.join(args)} (python -B <Earned Green checkout>/awbp/awbp.py {' '.join(args)})"
+        words = " ".join(arg if re.fullmatch(r"[A-Za-z0-9_./:=+-]+", arg) else f'"{arg}"' for arg in args)
+        return f"awbp {words} (python -B <Earned Green checkout>/awbp/awbp.py {words})"
 
 
 def _change(workspace: Path, check_suite: dict[str, Any] | None
@@ -1005,7 +1340,10 @@ def validate(ledger: dict[str, Any], evidence: dict[str, Any], workspace: Path,
              checkpoint: dict[str, Any] | None = None,
              handoff: dict[str, Any] | None = None,
              spec: dict[str, Any] | None = None,
-             spec_freeze: dict[str, Any] | None = None) -> dict[str, Any]:
+             spec_freeze: dict[str, Any] | None = None,
+             baseline_problems: list[str] | None = None) -> dict[str, Any]:
+    """The gate's verdict. `baseline_problems` are protected-files failures found while
+    loading baseline.json (missing, unreadable); main() passes them."""
     workspace = Path(workspace)
     problems = _evidence_problems(evidence)
     if problems:
@@ -1021,15 +1359,27 @@ def validate(ledger: dict[str, Any], evidence: dict[str, Any], workspace: Path,
 
     capabilities = set(evidence.get("capabilities") or [])
     lean = "harness-evidence" in capabilities
+    failures += _anchored_profile(evidence, workspace)
     failures += _requirement_evidence(ledger, evidence, workspace, cache, reexecute, lean)
     failures += _ambiguities(ledger, evidence)
     failures += _verification_runs(evidence, workspace, cache, reexecute, lean)
-    failures += _protected_files(baseline, workspace)
+    failures += [{"id": "protected-files", "reason": problem} for problem in baseline_problems or []]
+    found, noted = _protected_anchor(baseline, workspace, baseline_problems)
+    # One reason per problem: a file the anchor already failed is not failed again on
+    # baseline.json's copy of its pin.
+    anchored = {row["reason"] for row in found}
+    failures += [row for row in _protected_files(baseline, workspace)
+                 if f"{row['reason']} (pinned by the external anchor)" not in anchored]
+    failures += found
+    warnings += noted
     failures += _completion_claim(evidence, lean)
 
     loop = _verification_loop(capabilities, lean, evidence, check_suite, workspace, reexecute, failures)
     failures += loop["failures"]
     warnings += loop["warnings"]
+    warnings += _unanchored_protected(baseline, loop["freeze_anchor"])
+    warnings += _unanchored_task(workspace, loop["freeze_anchor"])
+    warnings += _unprotected_files(baseline)
     check_suite = loop["check_suite"]
 
     failures += _continuity(capabilities, checkpoint, handoff)
@@ -1120,6 +1470,22 @@ def _unreadable_evidence(ledger: dict[str, Any], problems: list[str]) -> dict[st
     }
 
 
+def _load_baseline(path: Path | None) -> tuple[Any, list[str]]:
+    """(baseline.json parsed, the problems loading it). A missing or unparseable file is
+    (None, [why]): a protected-files FAIL in every mode, never a traceback and no result.
+    Its shape is judged by _protected_files."""
+    if path is None:
+        return None, []
+    if not path.is_file():
+        return None, ["baseline.json is missing: awbp task writes it into .agentic, and without it the "
+                      "protected files (the task file and the files in the test folders) cannot be checked"]
+    try:
+        return load(path), []
+    except (OSError, ValueError) as error:
+        return None, [f"baseline.json is unreadable ({_error_text(error)}), so the protected files (the task "
+                      "file and the files in the test folders) cannot be checked"]
+
+
 def _names_python3(command: Any) -> bool:
     first = command[0] if isinstance(command, tuple) and command else command
     return isinstance(first, str) and first.strip().split(" ", 1)[0] == "python3"
@@ -1145,11 +1511,13 @@ def main() -> None:
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     evidence, problems = _read_evidence(args.evidence)
+    baseline, baseline_problems = _load_baseline(args.baseline)
     result = _unreadable_evidence(load(args.ledger), problems) if problems else validate(
         load(args.ledger),
         evidence,
         args.workspace,
-        load(args.baseline) if args.baseline else None,
+        baseline,
+        baseline_problems=baseline_problems,
         task_path=args.task,
         reexecute=not args.no_reexecute,
         check_suite=load(args.check_suite) if args.check_suite else None,

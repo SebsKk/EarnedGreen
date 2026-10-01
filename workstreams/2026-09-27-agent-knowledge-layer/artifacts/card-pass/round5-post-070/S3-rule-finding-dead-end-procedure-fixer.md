@@ -6,10 +6,10 @@ first: `Runtime/stable/manifest.json`, then `Core/`, then the code for what the 
 documents. Every claim quotes its source verbatim at a locator and stores a hash of the located section.
 Read `Knowledge/AUTHORING.md` first: the lifecycle, the checklist below and the round.
 
-- Checkout: C:/Users/kaczm/Desktop/GithubRepos/EarnedGreen
-- Work list (every item of the round): C:/Users/kaczm/Desktop/GithubRepos/EarnedGreen/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070/worklist.json
+- Checkout: <earned-green>
+- Work list (every item of the round): <earned-green>/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070/worklist.json
 - Behaviour review covers: changes since git ba61178 (ba611786bd40) plus the working tree
-- Your log (write it): C:/Users/kaczm/Desktop/GithubRepos/EarnedGreen/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070/S3-rule-finding-dead-end-procedure-fixer-log.json
+- Your log (write it): <earned-green>/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070/S3-rule-finding-dead-end-procedure-fixer-log.json
 
 Card ids in backticks below are yours. Other card ids appear without backticks and are not yours to edit.
 
@@ -106,9 +106,9 @@ Card ids in backticks below are yours. Other card ids appear without backticks a
 
 - broken (a quote gone from its locator, a heading renamed, a symbol or source missing): find the text
   in the source, re-quote it or restate the claim from the new text, re-point the locator, and store the
-  hash printed by `C:/Users/kaczm/AppData/Local/Programs/Python/Python311/python.exe -B "C:\Users\kaczm\Desktop\GithubRepos\EarnedGreen\awbp\awbp.py" knowledge hash <path> "<locator>"`.
+  hash printed by `~/AppData/Local/Programs/Python/Python311/python.exe -B "<earned-green>\awbp\awbp.py" knowledge hash <path> "<locator>"`.
 - drift (the quoted section changed, the quote is still there): re-read the whole section. If the card
-  still holds, run `C:/Users/kaczm/AppData/Local/Programs/Python/Python311/python.exe -B "C:\Users\kaczm\Desktop\GithubRepos\EarnedGreen\awbp\awbp.py" knowledge ack <id>` and read every section it prints. If it no longer
+  still holds, run `~/AppData/Local/Programs/Python/Python311/python.exe -B "<earned-green>\awbp\awbp.py" knowledge ack <id>` and read every section it prints. If it no longer
   holds, correct the card to the source and the code first.
 - WARN (a code claim hashed over the whole file): give the claim a locator naming the def, class or
   assignment (.py; dotted for a method) or the function (.ps1) that holds the quote, then store its hash.
@@ -146,17 +146,17 @@ Card ids in backticks below are yours. Other card ids appear without backticks a
   your private scratch folder; a throwaway repository as the target). A command you could not run is
   marked unverified in your log, never presented as checked.
 - Never run `knowledge build`, `knowledge fmt` or `knowledge install-skill`: the lead builds after the
-  re-audit passes. You may run `C:/Users/kaczm/AppData/Local/Programs/Python/Python311/python.exe -B "C:\Users\kaczm\Desktop\GithubRepos\EarnedGreen\awbp\awbp.py" knowledge check` (read only the lines naming your cards),
-  `C:/Users/kaczm/AppData/Local/Programs/Python/Python311/python.exe -B "C:\Users\kaczm\Desktop\GithubRepos\EarnedGreen\awbp\awbp.py" knowledge hash <path> "<locator>"`, and `C:/Users/kaczm/AppData/Local/Programs/Python/Python311/python.exe -B "C:\Users\kaczm\Desktop\GithubRepos\EarnedGreen\awbp\awbp.py" knowledge ack <id>` for your own cards
+  re-audit passes. You may run `~/AppData/Local/Programs/Python/Python311/python.exe -B "<earned-green>\awbp\awbp.py" knowledge check` (read only the lines naming your cards),
+  `~/AppData/Local/Programs/Python/Python311/python.exe -B "<earned-green>\awbp\awbp.py" knowledge hash <path> "<locator>"`, and `~/AppData/Local/Programs/Python/Python311/python.exe -B "<earned-green>\awbp\awbp.py" knowledge ack <id>` for your own cards
   after re-reading the changed source.
-- After editing a card, reformat just that card: `C:/Users/kaczm/AppData/Local/Programs/Python/Python311/python.exe -B -c "import sys,json;sys.path.insert(0,r'C:/Users/kaczm/Desktop/GithubRepos/EarnedGreen/awbp');import knowledge as K;p=r'C:/Users/kaczm/Desktop/GithubRepos/EarnedGreen/Knowledge/data/cards/'+sys.argv[1]+'.json';c=json.load(open(p,encoding='utf-8-sig'));open(p,'w',encoding='utf-8',newline=chr(10)).write(K.fmt_card(c))" <card-id>`
+- After editing a card, reformat just that card: `~/AppData/Local/Programs/Python/Python311/python.exe -B -c "import sys,json;sys.path.insert(0,r'<earned-green>/awbp');import knowledge as K;p=r'<earned-green>/Knowledge/data/cards/'+sys.argv[1]+'.json';c=json.load(open(p,encoding='utf-8-sig'));open(p,'w',encoding='utf-8',newline=chr(10)).write(K.fmt_card(c))" <card-id>`
 - No git of any kind. Python always with -B. Temporary files only in your own private scratch folder
   outside the checkout. Never restore, move or bulk-rewrite a folder: other agents edit the same checkout.
 - Plain words in card text, no em dashes in new text, no links outside claim sources.
 
 ## Your log
 
-Write C:/Users/kaczm/Desktop/GithubRepos/EarnedGreen/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070/S3-rule-finding-dead-end-procedure-fixer-log.json as JSON:
+Write <earned-green>/workstreams/2026-09-27-agent-knowledge-layer/artifacts/card-pass/round5-post-070/S3-rule-finding-dead-end-procedure-fixer-log.json as JSON:
 {"slice": "S3-rule-finding-dead-end-procedure", "cards": {"<id>": {"outcome": "changed | acked_only | reviewed_no_change | not_done",
 "changes": ["<field>: what changed and why, with the source"], "commands_run": ["<command> -> <exit code,
 what it showed>"], "hints": ["<Hn>: fixed | false positive: <reason>"]}}, "proposals": ["..."],

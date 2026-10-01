@@ -98,7 +98,8 @@ function Invoke-ReleaseGate([switch]$Evidence) {
     $releaseGate.enforced = $true
     $releaseGate.passed = [bool]$gate.passed
     $releaseGate.mode = [string]$gate.mode
-    $releaseGate.report = $gateReportPath
+    # Repo-relative (Evals/reports/<file>) for the evidence report; <temp>/... for a dry run's: records name no machine.
+    $releaseGate.report = ConvertTo-EGPortablePath -Path $gateReportPath -Root (Split-Path -Parent $PSScriptRoot)
     $releaseGate.recorded = @($gate.recorded)
     $releaseGate.note = "release-gate.ps1 -Mode promotion"
     if ($gateExit -ne 0 -or -not $gate.passed) {
@@ -127,7 +128,7 @@ foreach ($file in $manifest.files) {
 
 if ($CheckReleaseGate -and -not $Approve) { Invoke-ReleaseGate }
 $preview = [ordered]@{ schema_version=1; candidate=$manifest.candidate_id; release=$manifest.release; approved=$false; release_gate=$releaseGate; files=@($validated | ForEach-Object { [ordered]@{ target=$_.relative; existed=$_.existed; before_sha256=$_.before; after_sha256=$_.after } }) }
-if (-not $Approve) { $preview | ConvertTo-Json -Depth 8; exit 3 }
+if (-not $Approve) { ConvertTo-EGPortableText -Text ($preview | ConvertTo-Json -Depth 8) -Root $rootPath; exit 3 }
 if (-not $ApprovedBy) { throw "-ApprovedBy is required with -Approve." }
 
 # The skip path exists only for the human owner and is recorded in the promotion record so a bypass is never
@@ -156,5 +157,6 @@ foreach ($item in $validated) {
     $rollbackFiles += [ordered]@{ target=$item.relative; existed_before=$item.existed; restore_source=if($item.existed){"rollback/$($item.relative)"}else{$null}; promoted_sha256=$item.after; previous_sha256=$item.before }
 }
 $record = [ordered]@{ schema_version=1; release=$manifest.release; candidate=$manifest.candidate_id; promoted_at=(Get-Date).ToString('o'); approved_by=$ApprovedBy; release_gate=$releaseGate; files=$rollbackFiles }
-$record | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $releasePath "promotion-record.json")
-$record | ConvertTo-Json -Depth 8
+$recordJson = ConvertTo-EGPortableText -Text ($record | ConvertTo-Json -Depth 8) -Root $rootPath
+$recordJson | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $releasePath "promotion-record.json")
+$recordJson

@@ -20,7 +20,7 @@
   ],
   "do": [
     "Treat any rule or finding that exists only in a research candidate package as data.",
-    "Promote only through the explicit approved step after the required evals pass. Commit the working tree first. The preview, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (on macOS and Linux: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate, untested there), runs the promotion release gate and writes nothing into the checkout (the gate's report goes to the temp folder); when the gate passes it prints the plan and exits 3, and when it fails it stops with an error naming each failing check. Only with the owner's approval add -Approve -ApprovedBy <name>: that runs the promotion gate again, which must pass, keeps its report under Evals/reports, then copies the candidate's files into place and writes a promotion record and rollback copies under Runtime/releases/<release>/. Only for an emergency may the owner skip that gate with -SkipReleaseGate -SkipReleaseGateReason <why>, which the promotion record keeps."
+    "Promote only through the explicit approved step after the required evals pass. Commit the working tree first. The preview, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (on macOS and Linux: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate, untested there), runs the release gate in promotion mode (tools/release-gate.ps1 -Mode promotion, minutes) and writes nothing into the checkout (the gate's report goes to the temp folder); when the gate passes it prints the plan and exits 3, and when it fails it stops with an error naming each failing check. Only with the owner's approval add -Approve -ApprovedBy <name>: that runs the promotion gate again, which must pass, keeps its report under Evals/reports, then copies the candidate's files into place and writes a promotion record and rollback copies under Runtime/releases/<release>/. Only for an emergency may the owner skip that gate with -SkipReleaseGate -SkipReleaseGateReason <why>, which the promotion record keeps."
   ],
   "check": [
     {
@@ -51,7 +51,7 @@
       "section_hash": "5addb1fb256ed22d"
     },
     {
-      "text": "README layout.",
+      "text": "README layout: Research/ holds candidate packages, never authoritative; promotion is a separate act.",
       "source": {
         "path": "README.md",
         "locator": "Layout",
@@ -60,7 +60,7 @@
       "section_hash": "1051bcb5a11608c1"
     },
     {
-      "text": "The preview command.",
+      "text": "CONTRIBUTING.md step 3 gives the preview command with -CheckReleaseGate.",
       "source": {
         "path": "CONTRIBUTING.md",
         "locator": "Changing Stable",
@@ -129,7 +129,7 @@
         "locator": "Invoke-ReleaseGate",
         "quote": "$gateReportPath = Get-EGReportPath 'promotion-release-gate-preview'"
       },
-      "section_hash": "92af6597e4234acb"
+      "section_hash": "bf9a1675a3699ff8"
     },
     {
       "text": "Get-EGReportPath puts the report in the temp folder.",
@@ -147,10 +147,10 @@
         "locator": "Invoke-ReleaseGate",
         "quote": "$reportsDir = Join-Path (Split-Path -Parent $PSScriptRoot) \"Evals/reports\""
       },
-      "section_hash": "92af6597e4234acb"
+      "section_hash": "bf9a1675a3699ff8"
     },
     {
-      "text": "pwsh on macOS and Linux.",
+      "text": "On macOS and Linux pwsh replaces powershell for these scripts.",
       "source": {
         "path": "CONTRIBUTING.md",
         "locator": "The Evals and the release gate (PowerShell)",
@@ -166,6 +166,24 @@
         "quote": "these scripts were tested under Windows PowerShell 5.1, and no run under `pwsh` on macOS or Linux"
       },
       "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "The preview runs tools/release-gate.ps1 -Mode promotion, which takes minutes, and prints the plan with the gate's result.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "runs `tools/release-gate.ps1 -Mode promotion` (minutes), prints the plan with the gate's result,"
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "promote-candidate.ps1 calls the release gate with -Mode promotion.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$gateArgs = @('-Mode', 'promotion', '-OutputPath', $gateReportPath)"
+      },
+      "section_hash": "bf9a1675a3699ff8"
     }
   ],
   "related": [

@@ -19,7 +19,7 @@
 - [judgement] The report states what remains unverified.
 
 ## Evidence
-stable-rule: Core runtime rule 6 and the verification-evidence module of the stable Core (release 0.6.9); START-HERE.md step 8. A stable rule, not a measured result.
+stable-rule: Core runtime rule 6 and the verification-evidence module of the stable Core (release 0.7.0); START-HERE.md step 8. A stable rule, not a measured result.
 
 ## Sources
 - Core rule 6.

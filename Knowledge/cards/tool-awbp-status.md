@@ -31,7 +31,7 @@ mechanism: START-HERE.md, If something breaks; awbp.py cmd_status reads project.
 - read_only: False
 
 ## Sources
-- status and reset.
+- awbp status shows what the repository has.
   - `START-HERE.md` > If something breaks: "`awbp status` shows what the repo has."
 - START-HERE: deleting .agentic resets the task; admitted checks under checks/ stay.
   - `START-HERE.md` > If something breaks: "resets the task and touches nothing else of the user's; admitted checks under `checks/` stay."

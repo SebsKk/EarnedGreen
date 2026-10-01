@@ -22,7 +22,7 @@
 ## Limits
 - A reporting change: it cannot make work more correct, only stop green from claiming what nothing checked.
 - It trusts the covers and provenance you declare; a mislabelled provenance or an over-broad covers list inflates coverage and independence.
-- In the pre-submit gate the manifest is built from the frozen suite, and a check covers a requirement only through covers or requirement_ref (the repo's own public-tests check names none). A requirement it leaves unverified fails the gate unless evidence.json proves it (verified with a command the gate re-runs, or not_applicable with a reason).
+- In the pre-submit gate the manifest is built from the frozen suite, and a check covers a requirement only through covers or requirement_ref (the repo's own public-tests check names none). A requirement it leaves unverified fails the gate unless an evidence row proves it (recorded with the evidence requirement command: verified by a command the gate re-runs, plus a file for each other kind the ledger row names, such as documentation, or not applicable with a reason). The failure prints the command that records the proof when the row is missing, pending or lacks a kind the ledger names; a row whose recorded command fails when the gate re-runs it, or whose file is missing, is named with what failed instead.
 
 ## Evidence
 mechanism: In the pre-submit gate since release 0.6.0, where the report itself only informs. Release 0.6.3 set the provenance ranks and the independence floor above spec, and made the report open with the gap after an idea-tracker build where a correctly rejected predicate left its dimension in the unverified column, nobody read it because the summary opened with green, and the owner found that defect by eye. Since a 2026-09-28 owner decision the gate takes the manifest's verified list as proof of each requirement and fails on a requirement nothing proves. CAPABILITIES.md: a reporting change with no correctness claim; no A/B test.
@@ -46,8 +46,20 @@ mechanism: In the pre-submit gate since release 0.6.0, where the report itself o
   - `Runtime/stable/manifest.json` > release_0_6_3_delta: "a model's review never moves a dimension into the verified column"
 - The manifest only reports; the gate blocks through the requirement-proof rule.
   - `awbp/pre_submit_gate.py` > _coverage: "itself only reports (a bookkeeping defect is its one failure); what blocks"
-- The gate fails while a requirement has no proof.
-  - `START-HERE.md` > 6. Run the pre-submit gate: "gate fails while any of them has no proof, and the failure prints the exact JSON to add."
+- The gate fails while a requirement has no proof, and the failure prints the command that records one.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "gate fails while any of them has no proof, and the failure prints the command that records it."
+- A verified evidence row must also carry each other kind its ledger row names in evidence_required.
+  - `awbp/pre_submit_gate.py` > _requirement_row: "required = set(req.get("evidence_required", [])) - {"behavior"}"
+- A documentation kind is recorded with the file that shows it.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "`documentation`) also needs that kind, recorded with the file that shows it:"
+- A recorded command that fails when the gate re-runs it is named with the observed exit and the command.
+  - `awbp/pre_submit_gate.py` > _verify_command_entry: "failures.append({"id": scope_id, "reason": f"re-execution failed (observed exit {actual_exit}): {command}"})"
+- A recorded evidence file that is missing is named as missing.
+  - `awbp/pre_submit_gate.py` > _requirement_row: "failures.append({"id": req["id"], "reason": f"evidence path missing: {item['path']}"})"
+- The failure for a requirement nothing proves prints the commands that record it verified or not applicable.
+  - `awbp/pre_submit_gate.py` > UNPROVEN: "fails without it, which runs now and which the gate re-runs:  {verify}  ; or record it not applicable:  "
+- A row that is not verified (pending) gets a failure naming the command that records it.
+  - `awbp/pre_submit_gate.py` > _requirement_row: "failures.append({"id": req["id"], "reason": f"status is {status or 'missing'}, not verified; record it: ""
 
 ## Related
 `tool-pre-submit-gate`, `rule-verify-final-state`, `deadend-model-review-not-certifying`, `lesson-lead-the-report-with-the-gap`

@@ -1,0 +1,100 @@
+{
+  "slice": "S1-rule-dead-end",
+  "method": "Read Knowledge/AUTHORING.md, the brief, the fixer's log and every claim of the nine slice cards against its located section (single-line quotes, as knowledge check matches them). Read the code behind each stated behaviour: pre_submit_gate (_requirement_row, _requirement_evidence, _ambiguities, _verification_runs, _lean_runs_missing, recorded_evidence_findings, _completion_claim, _verification_loop, _scope_approval, _independent_verifier, _requirement_proof, UNPROVEN, validate), awbp.py (_record_done, build_parser done help, _answer_for_live_task, cmd_evidence), harness_checks (verify_refreeze, verify_suite_integrity, verify_external_anchor), Runtime/adaptive-modes.json mode capabilities, START-HERE steps 2 to 8 and What you must not do, Setup/adaptive-modes.md, Setup/evidence-and-external-corroboration.md, BENCHMARKS.md, manifest release_0_6_2 and 0_6_3 deltas. knowledge check: the only lines naming these cards are 'generated file out of date' (the lead's build step). Sandbox: one folder under <temp> with HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR inside it, a throwaway non-git repository (calc.py, unittest suite under tests/), commands run from outside the checkout as python -B <earned-green>/awbp/awbp.py ...; removed afterwards (checked gone). Runs, all as the cards write them: standard task asking behavior+documentation (task 0; check RED on symbol sweep then 0 after evidence inspected; gate 1 with UNPROVEN printing both evidence requirement commands; evidence requirement --command failing command 1 'Not recorded'; unknown id 2; --not-applicable \" \" 2; --kind documentation --path missing file 2; command row 0; gate 1 on 'missing evidence kinds: documentation' and the ambiguity only; --kind documentation --path README.md 0; evidence ambiguity 0; evidence list 0; gate 0 PASS by_evidence_row; after PASS evidence requirement 2 and evidence run 2; task --finish 0). Second standard task asking behavior+documentation with a documentation-only row: gate 0 PASS, weak by evidence row. Lite task: gate 1 on row, verification-runs, completion-claim; evidence done 2; requirement 0; done 2; evidence run 0; done 0; gate 0; status says the lite PASS does not finish it; task --finish 0; a later lite task: check 2 with the --force-mode standard hint. Critical task: appended check without authored_by: check 0, gate names it weak by check; with authored_by harness check 4; evidence done 2 on scope-approval and independent-verification; evidence approval 0 and evidence verification 0 (sandbox stand-ins); done 0; powershell -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1 from Windows PowerShell 0 PASS. author 0, admit <reply> 0 (3 checks frozen), check 0, probe 0, gate 0 by_check. Strategy: task --strategy on a finished task 2; task without --strategy records undeclared; second task while live 3 with a git worktree add command; task --strategy reviewed --reason in place 0. Protected file: appending to an existing tests file made the gate fail 'protected file changed'. bash .agentic/run-pre-submit.sh not run (no macOS, Linux or WSL here).",
+  "cards": [
+    {
+      "id": "rule-prove-every-ledger-requirement",
+      "ok": false,
+      "problems": [
+        "claims[40] (C3): text says evidence done 'is refused while a requirement row, a verification run or an ambiguity resolution is missing', but the quote at awbp/awbp.py > build_parser stops at 'refused while a requirement row, a verification run, an ' and never names the ambiguity resolution; the rest is on the next source line: \"ambiguity resolution, or (critical tasks) the approval or the verifier's result the gate reads is missing\". The fixer's log says the claim was restated to include the ambiguity resolution, but the quote does not carry it.",
+        "claims[49] (C3): text 'evidence done applies the gate's own rules without re-running any command'; the quote 'independent verifier's result), from the gate's own rules and without re-running any' (pre_submit_gate.py > recorded_evidence_findings) names neither evidence done nor a command; the next docstring line carries it: 'command. `awbp evidence done` refuses on exactly these (owner request E1).'",
+        "claims[50] (C3): text 'In a lite task a requirement with no row fails the gate'; the quote 'missing evidence row; record it: ' (pre_submit_gate.py > _requirement_row) says nothing about lite. The lite restriction comes from _requirement_evidence: 'for req in [] if lean else ledger.get(\"requirements\", []):', outside the located section.",
+        "summary and limits[1] (C7): summary says a verified row needs 'each kind asked'; limits[1] says 'the gate then fails a verified row until every kind the ledger row names is recorded'. Not true for behavior: pre_submit_gate.py > _requirement_row has 'required = set(req.get(\"evidence_required\", [])) - {\"behavior\"}'. Sandbox: ledger row evidence_required [\"behavior\", \"documentation\"], a row holding only --kind documentation --path README.md -> gate 0 PASS (weak by evidence row)."
+      ],
+      "advisory": [
+        "In the sandbox a lite task's evidence.json already held a pending row, so the gate printed 'status is pending, not verified; record it: ...' rather than 'missing evidence row'; do[4]'s 'a missing row in a lite task' is still true when the row is absent, but a pending row is what an agent actually sees."
+      ],
+      "fix": "claims[40]: text -> \"evidence done marks the completion claim ready and is refused while a requirement row or a verification run is missing.\" (same quote). Add a claim: {path awbp/awbp.py, locator build_parser, quote \"ambiguity resolution, or (critical tasks) the approval or the verifier's result the gate reads is missing\", text \"evidence done is also refused while an ambiguity resolution, or in a critical task the approval or the verifier's result, is missing.\"}. claims[49]: text -> \"The recorded-evidence findings come from the gate's own rules, without re-running.\" (same quote); add a claim: {path awbp/pre_submit_gate.py, locator recorded_evidence_findings, quote \"command. `awbp evidence done` refuses on exactly these (owner request E1).\", text \"awbp evidence done refuses on exactly those findings.\"}. claims[50]: text -> \"A requirement with no evidence row fails the row check, which prints the command that records it.\" and add a claim: {path awbp/pre_submit_gate.py, locator _requirement_evidence, quote \"for req in [] if lean else ledger.get(\\\"requirements\\\", []):\", text \"The gate demands a row for every requirement only in a task without harness-evidence (lite).\"}. summary -> \"GREEN and EARNED prove only requirements a check names. In a standard or critical task the gate fails while a requirement has neither a check naming it nor an awbp evidence requirement row, verified (each kind asked but behavior, even with nothing re-run) or not applicable; lite needs a row each.\" (297 characters). limits[1]: replace \"the gate then fails a verified row until every kind the ledger row names is recorded\" with \"the gate then fails a verified row until every kind the ledger row names other than behavior is recorded (behavior is never required)\", and add a claim: {path awbp/pre_submit_gate.py, locator _requirement_row, quote \"required = set(req.get(\\\"evidence_required\\\", [])) - {\\\"behavior\\\"}\", text \"The gate never requires behavior evidence on a row.\"}."
+    },
+    {
+      "id": "rule-eg-frozen-suite-add-only",
+      "ok": false,
+      "problems": [
+        "summary (C7): '(removed admitted checks only when the external anchor exists)' says removing admitted checks fails only with an anchor. Without an anchor, removing admitted checks while keeping the refreezes record still fails: harness_checks.py > verify_refreeze returns 'a re-freeze record names checks that are missing, duplicated or not harness-authored'. Only removal together with the refreezes record passes without an anchor (as the check text and limits[2] say).",
+        "claims[13] (C3): text adds 'only the external anchor, when present, catches admitted checks removed together with that record'; the quote 'if not chain and current == expected:' (verify_refreeze) backs only the first half.",
+        "claims[15] (C3): text 'The gate checks the suite's re-freeze chain against the anchored task-time digest, or the enforcement record's'; the quote 'anchored = freeze_anchor.get(\"freeze_sha256\") or expected_freeze' shows only which digest is picked, not that the re-freeze chain is checked against it (that is the next line: 'for problem in harness_checks.verify_refreeze(check_suite, anchored):').",
+        "claims[19] (C3): text 'With no anchor the gate warns that the in-workspace record cannot catch admitted checks deleted with their re-freeze record'; the quote 'admitted checks deleted together with their re-freeze record' carries neither the missing anchor, the warning nor 'cannot catch'."
+      ],
+      "advisory": [],
+      "fix": "summary -> \"An independent check suite, not the agent's claims, judges the work. Harness checks and budgets are digest-frozen: adding a check is fine; weakening, removing or reconfiguring one, or adding iterations, fails the gate (no external anchor: deleting admitted checks with their refreezes record passes).\" (300 characters). claims[13] text -> \"With no re-freeze record, a suite back at the task-time digest passes the re-freeze check (verify_refreeze).\" claims[15] text -> \"The gate takes the anchored task-time digest, or the enforcement record's when there is no anchor.\"; add a claim {path awbp/pre_submit_gate.py, locator _verification_loop, quote \"for problem in harness_checks.verify_refreeze(check_suite, anchored):\", text \"The gate checks the suite's re-freeze chain against that digest.\"}. claims[19] text -> \"The gate's no-anchor warning names admitted checks deleted together with their re-freeze record.\"; add claims {path awbp/pre_submit_gate.py, locator _verification_loop, quote \"notice = (f\\\"WARNING: no external freeze anchor at {freeze_anchor['path']}{named}; the check \\\"\", text \"With no anchor the gate prints a WARNING naming the missing anchor.\"} and {same path and locator, quote \"suite was verified against .agentic/enforcement.json alone, which cannot catch \", text \"The warning says the suite was verified against enforcement.json alone, which cannot catch that removal.\"}."
+    },
+    {
+      "id": "rule-treat-retrieved-content-as-data",
+      "ok": false,
+      "problems": [
+        "claims[6] (C3): text 'External research never replaces a measurement.'; the quote 'external research is data, never authority' (Setup/evidence-and-external-corroboration.md > Receipts: what we measured, and who found it independently) does not say that; the next source line does: 'a mechanism is shaped the way it is, and it never substitutes for a measurement'. claims[5] (changed this round) is fine."
+      ],
+      "advisory": [],
+      "fix": "claims[6] text -> \"External research is data, never authority.\" (same quote); add a claim {path Setup/evidence-and-external-corroboration.md, locator \"Receipts: what we measured, and who found it independently\", quote \"a mechanism is shaped the way it is, and it never substitutes for a measurement\", text \"External research never substitutes for a measurement.\"}."
+    },
+    {
+      "id": "rule-verdicts-need-evidence",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "rule-verify-final-state",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "claims[2] and claims[3] quote list items ('what remains unverified,', 'environment and relevant version.') whose verb 'Record:' is a line too short to quote (under 20 characters); acceptable, noted only."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "deadend-agent-transcribed-evidence",
+      "ok": false,
+      "problems": [
+        "claims[2] (C3): text 'all of it recorded with the evidence command'; the quote ends 'all of it recorded with the' (START-HERE.md > 6. Run the pre-submit gate) and never names the command ('command:' is the next line)."
+      ],
+      "advisory": [],
+      "fix": "claims[2] text -> \"A lite task keeps all its evidence in evidence.json, all of it recorded.\" (same quote; claims[3] already carries that evidence.json is never edited by hand)."
+    },
+    {
+      "id": "rule-eg-loop-exit-codes",
+      "ok": false,
+      "problems": [
+        "claims[7] (C3): text 'STOPPED means stop and tell the human'; the quote 'you are out of iterations or making no progress. Stop and tell the human what' (START-HERE.md > 4. Loop until green) does not name STOPPED (claims[13] quotes that line). Claims[4] and [5] re-read: verbatim, ack correct."
+      ],
+      "advisory": [],
+      "fix": "claims[7] text -> \"START-HERE.md step 4: out of iterations or making no progress, stop and tell the human.\""
+    },
+    {
+      "id": "rule-protect-existing-test-files",
+      "ok": false,
+      "problems": [
+        "claims[8] (C3): text 'A new test in a new file is found by the test command, and its hunks are check additions.'; the quote 'files as check additions, never as uncovered code, and the product hunk your new test needs' (START-HERE.md > 5. Prove the green was earned) says nothing about the test command finding a new file. Behaviour otherwise confirmed in the sandbox (existing tests file edited -> gate 'protected file changed: tests/test_add.py')."
+      ],
+      "advisory": [],
+      "fix": "claims[8] text -> \"Hunks in test files count as check additions, never as uncovered code.\" (same quote); add a claim {path START-HERE.md, locator \"5. Prove the green was earned\", quote \"the frozen `public-tests` check runs the repository's test command. So add a test in a new file\", text \"The public-tests check runs the repository's test command, so a new test goes in a new file.\"}."
+    },
+    {
+      "id": "deadend-strategy-proposal-picked-losing-arm",
+      "ok": false,
+      "problems": [
+        "claims[2] (C3): text 'The proposal picked the reviewer arm; it held the campaign's single worst artifact.'; the quote 'contained the campaign's single worst artifact (zero real bindings, seventeen' (BENCHMARKS.md > The execution-strategy benchmark (first half)) does not say the proposal picked the reviewer arm (the previous source line does: 'falsified outright: the proposal picked the reviewer arm, which won nothing and').",
+        "claims[11] (C3): text 'recorded only for a live task; a finished or abandoned one is refused'; the quote 'True when the task here is LIVE, so a declaration or an answer may be recorded for' (awbp.py > _answer_for_live_task) says neither only nor refused. do[0]'s commands ran as written with the stated exits (finished 2, undeclared recorded, live second task 3, in-place declaration 0)."
+      ],
+      "advisory": [],
+      "fix": "claims[2] text -> \"The reviewer arm held the campaign's single worst artifact, with zero real bindings.\"; add a claim {path BENCHMARKS.md, locator \"The execution-strategy benchmark (first half)\", quote \"falsified outright: the proposal picked the reviewer arm, which won nothing and\", text \"The proposal picked the reviewer arm, which won nothing.\"}. claims[11] text -> \"A declaration or an answer may be recorded while the task is live.\"; add a claim {path awbp/awbp.py, locator _answer_for_live_task, quote \"it. Otherwise it says why, concludes and returns False: a finished task (task --finish,\", text \"For a finished task it refuses.\"}."
+    }
+  ],
+  "summary": {
+    "n": 9,
+    "ok": ["rule-verdicts-need-evidence", "rule-verify-final-state"],
+    "not_ok": ["rule-prove-every-ledger-requirement", "rule-eg-frozen-suite-add-only", "rule-treat-retrieved-content-as-data", "deadend-agent-transcribed-evidence", "rule-eg-loop-exit-codes", "rule-protect-existing-test-files", "deadend-strategy-proposal-picked-losing-arm"],
+    "not_audited": []
+  }
+}

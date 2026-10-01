@@ -2278,7 +2278,7 @@
    "id": "procedure-locate-awbp",
    "type": "procedure",
    "title": "Run Earned Green's awbp tool from the repository you work in",
-   "summary": "Resolve the awbp entry point once as <earned-green>/awbp/awbp.py and run every command from the repository being changed as python -B <that path> <command>; nothing is installed, and awbp writes .agentic/ there and, on admit, check files under checks/.",
+   "summary": "Resolve the awbp entry point once as <earned-green>/awbp/awbp.py and run every command from the repository being changed as python -B <that path> <command>, which needs no install; awbp writes .agentic/ there and, on admit, check files under checks/.",
    "status": "current",
    "tier": "supporting",
    "scope": "portable",
@@ -2747,7 +2747,7 @@
    "id": "rule-eg-frozen-suite-add-only",
    "type": "rule",
    "title": "Earned Green loop: the frozen check suite may only grow",
-   "summary": "In Earned Green's verification loop, work is judged by an independent check suite, not the agent's claims; its harness-authored checks and loop budgets are digest-frozen: adding checks is allowed, but weakening, removing or reconfiguring a frozen check, or granting more iterations, fails the gate.",
+   "summary": "An independent check suite, not the agent's claims, judges the work. Harness checks and budgets are digest-frozen: adding a check is fine; weakening, removing or reconfiguring one, or adding iterations, fails the gate (no external anchor: deleting admitted checks with their refreezes record passes).",
    "status": "current",
    "tier": "reference",
    "scope": "earned-green-internal",
@@ -3422,7 +3422,7 @@
    "id": "rule-protect-existing-test-files",
    "type": "rule",
    "title": "In a harness task, never change a test file that existed when the task started",
-   "summary": "awbp task pins every file under the repository's tests/ folder, and the pre-submit gate fails if one changes or disappears, even with every check green. Put new tests in a new file, keep old names importable when a refactor would break an existing test, and leave changes to old tests to the user.",
+   "summary": "awbp task pins the task file and the test files in the test folder awbp init detected and in tests/, and the pre-submit gate fails if one changes or disappears, even with every check green. Put new tests in a new file, keep old names working, and leave old tests to the user.",
    "status": "current",
    "tier": "supporting",
    "scope": "portable",
@@ -3441,7 +3441,7 @@
    "id": "rule-prove-every-ledger-requirement",
    "type": "rule",
    "title": "Prove every ledger requirement before the pre-submit gate",
-   "summary": "A GREEN check and an EARNED probe prove only the requirements a check names (the repository's own tests name none), and the pre-submit gate fails while any ledger requirement has no proof: give each a check naming it, a verified evidence row the gate re-runs, or a not_applicable row with a reason.",
+   "summary": "GREEN proves only requirements a check names. In a standard or critical task the gate fails while a requirement has neither a check naming it nor an awbp evidence requirement row, verified (each kind asked but behavior, even with nothing re-run) or not applicable; lite needs a row each.",
    "status": "current",
    "tier": "supporting",
    "scope": "portable",
@@ -3912,6 +3912,43 @@
    "strength": "mechanism"
   },
   {
+   "id": "tool-awbp-evidence",
+   "type": "tool",
+   "title": "Record evidence with awbp evidence, never by hand",
+   "summary": "awbp evidence inspected, requirement, ambiguity, run, approval, verification write .agentic/evidence.json for the live task and refuse input the gate cannot accept (empty note, failing command, missing file); a FAIL verdict, or a row short of a kind the ledger asks, is recorded with a warning.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "false-completion",
+    "evidence-provenance",
+    "change-impact"
+   ],
+   "phases": [
+    "verify",
+    "report"
+   ],
+   "strength": "mechanism"
+  },
+  {
+   "id": "tool-awbp-evidence-done",
+   "type": "tool",
+   "title": "awbp evidence done and list: what they check, and what the gate checks beyond",
+   "summary": "awbp evidence done marks the completion claim ready and refuses while the gate would fail on the requirement, ambiguity, verification-run, approval or verifier evidence recorded. It re-runs nothing and does not check consumer inspections, so the gate can still fail after it.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "false-completion",
+    "evidence-provenance"
+   ],
+   "phases": [
+    "verify",
+    "report"
+   ],
+   "strength": "mechanism"
+  },
+  {
    "id": "tool-awbp-init",
    "type": "tool",
    "title": "Check a repository's own tests are green before relying on them",
@@ -4372,7 +4409,7 @@
    "id": "tool-pre-submit-gate",
    "type": "tool",
    "title": "Let the completion gate re-run the evidence before claiming done",
-   "summary": "Before claiming a harness task done, run the pre-submit gate its task pack provides (an advisory, read-only task has none): it re-runs every recorded verification command and the frozen suite and refuses completion on a mismatch or unproven requirement, since an agent's green report is not evidence.",
+   "summary": "Before claiming a harness task done, run the pre-submit gate its task pack provides (an advisory task has none): it re-runs any frozen suite, every recorded verification run and the command of each evidence row it accepts as proof, and refuses completion on a mismatch or unproven requirement.",
    "status": "current",
    "tier": "supporting",
    "scope": "portable",

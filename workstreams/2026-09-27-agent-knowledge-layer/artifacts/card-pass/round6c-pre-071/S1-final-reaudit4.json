@@ -1,0 +1,73 @@
+{
+  "slice": "S1 final re-audit 4: rule-prove-every-ledger-requirement, rule-protect-existing-test-files, rule-eg-loop-exit-codes",
+  "auditor": "fresh independent adversarial re-auditor; did not write or fix these cards; S1-final-reaudit3.json read for context only",
+  "date": "2026-09-29",
+  "method": "Read Knowledge/AUTHORING.md C1-C13 and awbp/knowledge.py (validate_card_parts, CARD_MAX_CHARS, quote rule). knowledge check: the only lines naming these cards are the lead's 'generated file out of date'. A script located every claim's section with knowledge.located_section: all quotes verbatim at their locator, 20-400 characters, one line, no duplicate path+locator+quote. Code read: pre_submit_gate (validate, _requirement_evidence, _requirement_row, _ambiguities, _verification_runs, _lean_runs_missing, _protected_files, _protected_anchor, _completion_claim, _verification_loop, recorded_evidence_findings, _coverage, UNPROVEN, _requirement_proof, _harness_checks), harness_checks (protected_digest, verify_protected_anchor, start_anchor, verify_external_anchor, verify_suite_integrity, TEST_FILE, TEST_DIR_NAMES, is_test_path), prepare_context (compile_check_suite, _freeze_check_suite, _write_protected_inputs, _start_anchor, _completion_requires), check_admission.admit, check_authoring.parse_proposal, awbp.py (_record_requirement, _requirement_items, cmd_check, LOOP_EXIT_TO_AWBP, lite_hint, require_task_state), verification_loop (step, main), objective_compiler.evidence_types, Runtime/adaptive-modes.json (harness-evidence only in standard and critical), manifest release_0_6_2_delta and 0_6_3_delta. Sandbox: a scratch folder with HOME, USERPROFILE, APPDATA, LOCALAPPDATA, TEMP, TMP, AWBP_ANCHOR_DIR and GIT_CONFIG_GLOBAL inside it; throwaway git repositories (calc.py plus a unittest suite under tests/); every command python -B <checkout>/awbp/awbp.py ...; gate run as powershell -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1. Nothing written under the real ~/.earned-green (no file there newer than the sandbox). Sandbox removed afterwards.",
+  "sandbox_runs": [
+    "standard (Add a mul function ...): init 0, task --force-mode standard 0, anchor.json written in AWBP_ANCHOR_DIR with protected_sha256; check 0; gate 1 UNPROVEN (no verification-runs or completion-claim failure); evidence requirement --command 'python3 -m unittest tests.test_mul' 0; gate PASS 0 by_evidence_row.",
+    "standard, protected files: appended a case to tests/test_calc.py -> gate 1 'protected file changed: tests/test_calc.py'; then rewrote its sha256 in .agentic/baseline.json -> gate 1 'baseline.json's protected files differ from the ones the anchor ... pinned at task time'; dropped the entry instead -> gate 1, same reason; baseline.json deleted -> gate 1 (the gate crashed with FileNotFoundError before verify_protected_anchor ran); restored -> gate PASS 0.",
+    "critical: capabilities include harness-evidence; edited test -> gate 1 protected file changed; sha256 rewritten -> gate 1 with the anchor reason (plus the critical scope-approval and verifier failures). With protected_sha256 removed from that anchor (an anchor written before the digest existed) the protected-files failure disappeared: pins nothing, as limits[1] says.",
+    "lite (Fix a typo in a comment in calc.py): capabilities minimal-core, compact-requirement-ledger, focused-verification, pre-submit-gate; no anchor folder created; check 2, probe 2, admit 2 ('Missing: baseline-workspace ... routed lite'); evidence done 2 before rows (row + verification run named), requirement --command 'python3 -m unittest discover -s tests' 0, done 2 (verification run named), run --command 'python3 -m unittest discover -s tests' 0, done 0, gate PASS 0 (requirement_proof null). Edited tests/test_calc.py -> gate 1 protected file changed; sha256 rewritten in baseline.json -> gate PASS 0.",
+    "standard in a repository with no test command (suite holds only symbol-sweep): evidence requirement recorded; gate 1 'verification-runs: lean evidence requires an executable check in the suite or at least one recorded verification command'; evidence done 2 on the same finding.",
+    "standard: admit of checks/guard.py = sys.exit(0), expectation green-before-green-after, requirement_ref the requirement -> admitted 1 of 1, check 0, gate PASS by_check, weak [], no requirement-proof-weak warning. Appended no-op check without authored_by -> gate PASS by_check, weak names it, warning requirement-proof-weak; with authored_by harness -> check 4, gate 1 digest mismatch. harness-checks.json check with requirement_ref -> frozen with authored_by harness, gate by_check [the requirement], weak [].",
+    "loop exits (standard): green 0; checks [] -> 4; unparseable suite -> 1 printing RED; a frozen check's command changed -> 4; a red change -> 1 then 5 (STOPPED) on no progress; lite check -> 2 with the finish-then-force-mode-standard hint."
+  ],
+  "consistency_with_evidence_tool_cards": "Read only. tool-awbp-evidence do[3] and tool-awbp-evidence-done do[0] and limits[0] say a standard or critical task whose suite holds no acceptance, differential, property or finding check needs a verification run; rule-prove-every-ledger-requirement claims[29] says the gate fails for a missing run only when the task is not lean, which contradicts them (defect below; the sandbox sides with the tool cards). Otherwise consistent: re-running of rows (lite always; harness-evidence only for a requirement no certifying check covers) matches tool-awbp-evidence limits[0] and tool-awbp-evidence-done do[2]; done's exit 2 and its lite findings match; rule-protect-existing-test-files agrees with tool-awbp-evidence-done do[2] on what is protected (task file, tests/, bytecode excluded).",
+  "cards": {
+    "rule-prove-every-ledger-requirement": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "claims[29]",
+          "problem": "C3/C7: the claim text 'The gate fails for no recorded verification run only when the task is not lean.' is false. A lean (standard or critical) task whose suite has no executable check also fails for no recorded verification run, through _lean_runs_missing (called from _verification_loop and from recorded_evidence_findings). The quote 'if not runs and not lean:' carries only _verification_runs' condition, not the 'only'. It also contradicts tool-awbp-evidence do[3] and tool-awbp-evidence-done do[0] and limits[0].",
+          "evidence": "pre_submit_gate._lean_runs_missing: 'lean evidence requires an executable check in the suite or at least one recorded verification command'. Sandbox: standard task in a repository with no test command (suite = symbol-sweep only), requirement row recorded, no run -> gate 1 with id verification-runs; evidence done 2 on the same finding.",
+          "fix": "claims[29] text -> '_verification_runs fails for no recorded verification run only when the task is not lean (a lean task is held to one by _lean_runs_missing when its suite has no executable check).' Or narrow it to 'In a task that is not lean the gate fails when no verification run is recorded.' Keep the quote. Optionally add a claim quoting _lean_runs_missing's reason string."
+        }
+      ],
+      "advisories": [
+        "Previous defects fixed: do[0] now names harness-checks.json checks (claims[51], [12]; reproduced by_check, not weak); limits[0] scopes admit's vacuity gate to red-before-green-after and says a green-before-green-after check is never named weak (claims[52], [53]; reproduced); claims[31] is correct (_completion_claim is the only completion-claim check).",
+        "limits[0] and do[1] say admit's vacuity gate rejects a red-before-green-after check that passes on the old code, but no claim quotes it; check_admission.admit's 'VACUOUS: the check passes on the pre-change code, so it cannot be' would carry it.",
+        "limits[0] 'a row with no such item (a hand-written one, or one recorded with evidence requirement --path ...) passes with nothing run': a verified row with an empty evidence list fails ('verified without evidence'), a --path row fails when its file is gone, and a --path record keeps earlier test items of the row (_record_requirement keeps other kinds). 'passes when its files exist and every kind asked is recorded' would be exact.",
+        "limits[0] 'the gate still passes both but names them in requirement_proof.weak': 'both' includes the python3 -c pass check, which is not named weak when it was admitted green-before-green-after (the same limit says so a clause earlier); 'passes both, and names an appended check and such a row weak' would read cleanly.",
+        "do[1] is not scoped to standard and critical: in a lite task admit exits 2 and a check proves nothing at the gate; the summary and do[3] carry the lite rule.",
+        "do[2] '(unless a check already covers the requirement)': a reviewed-unverified check does not exempt the row; 'a certifying check' would match the tool cards.",
+        "summary 'GREEN and EARNED prove only requirements a check names': EARNED (the probe) proves no requirement.",
+        "The card does not say that a standard or critical task whose suite has no executable check needs a verification run (tool-awbp-evidence says it); do[4] covers the gate's message for it.",
+        "do[4] gate form omits -NoProfile, as START-HERE does; it ran as written.",
+        "Size 23,602 of 24,000 (398 characters of headroom); no machine paths; no em dash."
+      ]
+    },
+    "rule-protect-existing-test-files": {
+      "verdict": "PASS",
+      "defects": [],
+      "advisories": [
+        "Previous defects fixed: do[1] is now scoped (standard or critical for the public-tests path; lite: check and probe exit 2, admit has nothing to run against, record the command with evidence requirement or evidence run; claims[13], [14]; reproduced); limits[1] now states the anchor (standard, critical: rewritten or dropped sha256 fails; lite: rewritten baseline.json passes; an old anchor pins nothing), backed by claims[15] to [22] and reproduced in standard, critical and lite.",
+        "The anchor catches a rewritten baseline.json, not an agent that edits the gate's own modules: the gate imports harness_checks from beside itself in .agentic (_harness_checks), so an edited .agentic/harness_checks.py drops the anchor check. limits[1] makes no claim beyond the baseline.json rewrite, so this is context, not a defect.",
+        "A deleted baseline.json in a standard task made the gate crash (FileNotFoundError, exit 1) before verify_protected_anchor's 'baseline.json is missing' reason; the card claims nothing about deletion. Worth a lead note for the gate launcher.",
+        "summary 'the pre-submit gate fails if one changes or disappears' and check[0] ('every file baseline.json lists still has the recorded sha256') do not catch a lite task that also rewrote baseline.json; limits[1] states that case.",
+        "Title 'In a harness task' means any awbp task (the evidence says lite pins too), while limits[1] and claims[20] use 'harness task' for standard and critical; 'In a task started with awbp task' would avoid the clash.",
+        "limits[1] 'an anchor written before the anchor held this digest' reads awkwardly; 'an anchor written before anchors held this digest'.",
+        "limits[0] 'a name_test.go beside the code': true (TEST_FILE), but claims[10] quotes only TEST_DIR_NAMES.",
+        "do[1] 'otherwise no check the task froze by itself runs it': a harness-checks.json check could run the new test.",
+        "Size 11,676; no machine paths."
+      ]
+    },
+    "rule-eg-loop-exit-codes": {
+      "verdict": "PASS",
+      "defects": [],
+      "advisories": [
+        "Previous defect fixed: claims[17] and [18] quote release_0_6_2_delta for both family names, 88.7 vs 33.3, 71.3 vs 43.0 and '3 valid trials per arm' (verbatim; same wording as rule-eg-frozen-suite-add-only).",
+        "Status superseded by tool-awbp-check; not served.",
+        "evidence.detail names release 0.6.3 as a source of measured scope, but no claim quotes release_0_6_3_delta (which does restate both positive families).",
+        "do[0] 'copied into the workspace' and do[4] (empty or structurally malformed suite -> 4; unparseable -> 1; other codes UNEXPECTED EXIT, exit 1) are unquoted but match cmd_check and verify_suite_integrity; reproduced 4, 1 and 4 for a changed frozen check.",
+        "Size 9,607; no machine paths; the em dashes are inside verbatim manifest quotes only."
+      ]
+    }
+  },
+  "summary": {
+    "pass": ["rule-protect-existing-test-files", "rule-eg-loop-exit-codes"],
+    "fail": ["rule-prove-every-ledger-requirement"],
+    "not_audited": [],
+    "not_run": "bash .agentic/run-pre-submit.sh (no macOS, Linux or WSL here); UNEXPECTED EXIT read in code only."
+  }
+}

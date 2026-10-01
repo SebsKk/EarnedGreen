@@ -34,7 +34,7 @@ operational-lesson: The instruction and its reason live in Earned Green's opt-in
   - `CAPABILITIES.md` > B. Measured at zero: "The cause is diagnosed: a clean-context author writes weaker observables than the held-out oracle."
 - Authoring and admitting checks is opt-in.
   - `CAPABILITIES.md` > B. Measured at zero: "`awbp author` / `admit`, opt-in"
-- START-HERE.md has no authoring step: after the task command the agent implements against checks already frozen.
+- START-HERE.md step 3 has the agent write the code against checks already frozen, which it cannot tune.
   - `START-HERE.md` > 3. Implement: "Now write the code. The checks are already frozen, so you cannot tune them to fit what you built."
 - The provenance rank puts authored checks below repository tests and derived checks.
   - `Runtime/stable/manifest.json` > release_0_6_3_delta: "diff-derived/data/repo-tests=4, host/relation/acceptance/finding=3, spec=2, authored/council=1, model-review=0"
@@ -42,7 +42,7 @@ operational-lesson: The instruction and its reason live in Earned Green's opt-in
   - `Runtime/stable/manifest.json` > release_0_6_3_delta: "with the independence floor set ABOVE spec"
 - The author command tells the caller to use a clean-context subagent.
   - `awbp/awbp.py` > cmd_author: "Have a subagent with a CLEAN CONTEXT answer it. Clean context is the point: an author"
-- START-HERE.md step 5 calls authoring checks optional, citing their measured zero lift.
+- START-HERE.md step 5 calls authoring checks optional, citing what self-authored admitted checks measured.
   - `START-HERE.md` > 5. Prove the green was earned: "Authoring checks is optional: self-authored admitted checks measured"
 
 ## Related

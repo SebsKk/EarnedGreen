@@ -10,7 +10,7 @@
 **Concerns:** broken-instrument, unfamiliar-codebase | **Phases:** orient, verify
 
 ## Do
-- Compare the count with how it is built: files git tracks (a directory walk only outside git); patterns declared in jest, vitest, playwright, pytest or mocha config (about 20 config files); built-in test name shapes matched by token, never substring; any file under a test folder (test, tests, __tests__, spec, specs, e2e, integration-tests, unit-tests, testing, acceptance).
+- Compare the count with how it is built: files git tracks (a directory walk only outside git); patterns declared in jest, vitest, playwright, pytest or mocha config (about 20 config files); built-in test name shapes matched by token, never substring; any source-code file (.py, .js, .ts, .go, .java and the other code suffixes oracle_plan lists) under a test folder (test, tests, __tests__, spec, specs, e2e, integration-tests, unit-tests, testing, acceptance); another file there, such as a data file, counts only when its name has a test shape or a declared pattern matches it.
 - Read the repo-tests evidence line: it names an example test file and the config files whose declared patterns were read.
 - Review the near-miss list (test-adjacent files that matched no pattern); more than five are summarised, and oracle_plan.py --out writes the full list.
 - Expect paths under a nested .git or a directory named for fixtures to be excluded on purpose; a nested package manifest no longer excludes anything (reversed in release 0.6.6 because it dropped monorepo suites).
@@ -45,6 +45,16 @@ mechanism: Rebuilt across releases 0.6.5 to 0.6.7 after silent under- and over-r
   - `Runtime/stable/manifest.json` > release_0_6_4_delta: "A detector that counts vendored or generated files hands out a rank-4 oracle that does not exist."
 - Repo tests count only against the baseline awbp init recorded.
   - `awbp/oracle_plan.py` > detect: "Counted only against the baseline awbp init recorded (see read_baseline)."
+- A file under a test folder counts by folder only when its suffix is a code suffix.
+  - `awbp/oracle_plan.py` > find_tests: "elif (path.suffix.lower() in CODE_SUFFIXES"
+- The code suffixes include .py, .js, .ts and .go.
+  - `awbp/oracle_plan.py` > CODE_SUFFIXES: "CODE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".go", ".rb","
+- The code suffixes include .java.
+  - `awbp/oracle_plan.py` > CODE_SUFFIXES: "".rs", ".java", ".kt", ".kts", ".cs", ".php", ".swift", ".dart","
+- A file whose name has a test shape counts, whatever its suffix.
+  - `awbp/oracle_plan.py` > find_tests: "if TEST_FILE.match(path.name):"
+- A file a declared pattern matches counts, whatever its suffix.
+  - `awbp/oracle_plan.py` > find_tests: "elif patterns and _matches_declared(repo, path, patterns):"
 
 ## Related
 `tool-oracle-plan`, `lesson-silent-under-counting`, `lesson-yardstick-can-be-wrong`

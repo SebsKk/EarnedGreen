@@ -19,11 +19,17 @@
 - A single reported score (88, scale 0 to 100) on an unnamed task; the trial count is not recorded.
 
 ## Evidence
-operational-lesson: Setup/adaptive-modes.md, section on generated evidence: an earlier design, replaced by the release 0.4.0 architecture; the source names neither the task nor the trial count. Since the harness re-executes every check, the harness writes the evidence; the agent records only judgement (material ambiguities, what it verified at a consumer site).
+operational-lesson: Setup/adaptive-modes.md, section on generated evidence: an earlier design, replaced by the release 0.4.0 architecture; the source names neither the task nor the trial count. Since the harness re-executes every check, the harness writes the evidence and the agent owns the judgement (material ambiguities, what it verified at a consumer site). In the code today that holds for standard and critical tasks, whose gate re-runs the frozen suite and records that re-run as the evidence; a requirement no check proves still needs an evidence row, and a lite task keeps all its evidence in evidence.json in .agentic. Both record it with awbp evidence commands, never by hand (START-HERE.md step 6).
 
 ## Sources
 - Paperwork burned the budget.
   - `Setup/adaptive-modes.md` > Evidence is generated, not transcribed: "Measurement killed that design: the heavyweight scaffold burned its turn budget on paperwork and ran out mid-fix, scoring 88 with a gate that honestly refused to certify it."
+- The gate fails while any requirement has no proof, and prints the command that records it.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "gate fails while any of them has no proof, and the failure prints the command that records it."
+- A lite task keeps all its evidence in evidence.json, all of it recorded.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "A **lite** task keeps all its evidence in `.agentic/evidence.json`, all of it recorded with the"
+- evidence.json is never edited by hand: the evidence command keeps its other keys and replaces the row.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "Never edit `.agentic/evidence.json` by hand: `evidence` keeps its other keys, replaces the row for"
 
 ## Related
-`deadend-loop-77-to-100-retracted`, `deadend-scaffolding-no-correctness-lift`, `tool-pre-submit-gate`, `rule-reexecution-not-reported-green`
+`deadend-loop-77-to-100-retracted`, `deadend-scaffolding-no-correctness-lift`, `tool-pre-submit-gate`, `rule-reexecution-not-reported-green`, `tool-awbp-evidence`, `tool-awbp-evidence-done`

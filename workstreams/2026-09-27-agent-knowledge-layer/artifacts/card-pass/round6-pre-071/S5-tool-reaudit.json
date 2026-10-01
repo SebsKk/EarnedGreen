@@ -1,0 +1,112 @@
+{
+  "slice": "S5-tool",
+  "method": "Read Knowledge/AUTHORING.md, the brief and the fixer's log; judged every card against its sources and code myself. Code version read: awbp/awbp.py as saved 2026-09-29 19:35:47 (evidence subcommands inspected, requirement, ambiguity, run, done, list; requirement takes --command or --not-applicable, and --kind with --path for kinds the gate does not re-run), awbp/pre_submit_gate.py 19:36:10, START-HERE.md 19:36:40, tools/release-gate.ps1 and tools/doctor.ps1 as on disk. The code and START-HERE changed while I worked (awbp.py was at 18:18 with evidence {inspected,requirement,list} when I started); verdicts are against the later version. knowledge check run from outside the checkout at start and end (only the end result counts; generated-file FAIL lines are the lead's build step and ignored). Commands ran in a private folder under <temp> with HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR inside it, against throwaway git repositories made there, from a folder outside the checkout; folder removed afterwards. Runs: coverage_manifest (report, undeclared covers exit 1, unknown provenance ManifestError exit 1, duplicate check ids exit 0 with --output); awbp facts at root, --workspace before and after facts (exit 2 after), --close nokey exit 1 both forms, facts_store.py --store --report; doctor.ps1 -TargetRepo -Json exit 0 with scope on every row; full harness flow: init, task, gate FAIL naming the requirement with the evidence commands, evidence requirement with a failing command (exit 1, not recorded), passing (exit 0), evidence list, evidence ambiguity, evidence inspected, gate PASS with by_evidence_row and proven_by_gate, evidence requirement after PASS exit 2 'Evidence is recorded only for a live task'; a second task whose ledger row asks documentation: a --command row alone leaves the gate FAIL 'missing evidence kinds: documentation', and --kind documentation --path README.md then gives PASS; execution_strategy.py --list, --declare with 11-word and 2-word reasons, --list --out (no folder); awbp task --strategy on a live, finished and absent task, support before and after declaring; host_rules --discover (node_modules and theme-toggle.spec.js skipped, tests/tokens.json offered), --file on tokens and an empty file (usable False, exit 1), --discover with no host files (exit 1, oracle_plan command); commit_miner with all flags, a fix commit (before_ref sha^, after_ref sha, score 5), non-git folder (RuntimeError, exit 1); fixture_admission --fixture <sandbox copy of an adaptive fixture> --output adm.json (PASS, exit 0; the no --output form not run, per the rules, default path read in default_record_path); oracle_plan --repo and --out on a repo with tests/, a pytest.ini python_files pattern, a fixtures/ folder and a .txt under tests/. Read: evidence code (cmd_evidence, _record_requirement, _requirement_items, _run_now, _record_done), pre_submit_gate UNPROVEN, unproven_commands, _requirement_row, _requirement_proof, _annotate_coverage, _verification_loop, _coverage; coverage_manifest build and main; release-gate.ps1 header, Add-Gated and the doctor block; doctor.ps1 param and Get-DoctorScope; cmd_facts, build_parser, PERSISTENT, h_facts; execution_strategy propose; host_rules discover; oracle_plan find_tests, CODE_SUFFIXES, TEST_DIR_NAMES, TEST_CONFIG_FILES.",
+  "cards": [
+    {
+      "id": "tool-pre-submit-gate",
+      "ok": false,
+      "problems": [
+        "C1 (mechanical): knowledge check prints 'FAIL tool-pre-submit-gate: claims[20]: quote not found at awbp/awbp.py > _record_requirement'. The sentence moved: _record_requirement now calls _run_now(context, command, f\"proves {rid}\", ...) and the text lives in awbp/awbp.py > _run_now as \"Only a command that passes now {what}.\"",
+        "C1/C8 (mechanical): drift on claims[5], claims[8], claims[9] (awbp/pre_submit_gate.py > _verification_loop, which now also prints the evidence run command for lean evidence with no executable check) and claims[21] (awbp/awbp.py > cmd_evidence, now dispatching five recording subcommands). I re-read all four: the quotes are still there and still carry their claims, so they need a re-read and ack by the fixer, not a rewrite.",
+        "C7/C8 do[3]: says a requirement is proven by 'an evidence row recorded ... with ... evidence requirement <id> --command ...' or --not-applicable, with no word that a ledger row naming another kind in evidence_required (documentation, observability, security; objective_compiler.evidence_types adds documentation for a statement saying 'document' or 'readme') also needs that kind. Evidence: in a sandbox task whose ledger row was ['behavior', 'documentation'], the --command row alone left the gate FAIL with reason 'missing evidence kinds: documentation; record each: awbp evidence requirement <id> --kind documentation ...'; after python -B <earned-green>/awbp/awbp.py evidence requirement <id> --kind documentation --path README.md the gate passed. pre_submit_gate.py > _requirement_row: 'missing = sorted(required - observed_kinds)'. START-HERE.md > 6. Run the pre-submit gate now states it: 'A requirement whose ledger row names another evidence kind in `evidence_required` (such as `documentation`) also needs that kind, recorded with the file that shows it'."
+      ],
+      "advisory": [
+        "The card covers harness-generated evidence only; START-HERE step 6 now describes a lite task's evidence (evidence ambiguity, evidence run, evidence done). A sentence naming those, or a limit saying the card's do[3] is the harness-generated path, would help. In my harness-generated run the gate also failed on an unresolved material ambiguity, which evidence ambiguity records.",
+        "tool.cli and do[0] give the pack's gate as 'powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1' without -NoProfile; it ran as written and matches START-HERE, so not a failure.",
+        "Fixer proposal confirmed: the pack copy's failure prints '--command <a command that fails without it>' unquoted (seen in my run)."
+      ],
+      "fix": "claims[20]: {\"text\": \"evidence requirement records a command only when it passes now.\", \"source\": {\"path\": \"awbp/awbp.py\", \"locator\": \"_run_now\", \"quote\": \"Only a command that passes now {what}.\"}} (then knowledge hash for the section). Re-read and ack claims[5], [8], [9], [21]. do[3]: append after '... or with --not-applicable \"<why>\".': ' A requirement whose ledger row names another evidence kind (documentation, observability or security in evidence_required) also needs that kind, recorded with the file that shows it: python -B <earned-green>/awbp/awbp.py evidence requirement <id> --kind documentation --path <file>; until then the gate fails the row with missing evidence kinds.' Add a claim: {\"path\": \"START-HERE.md\", \"locator\": \"6. Run the pre-submit gate\", \"quote\": \"also needs that kind, recorded with the file that shows it\"}."
+    },
+    {
+      "id": "tool-coverage-manifest",
+      "ok": false,
+      "problems": [
+        "C1 (mechanical): at the end of my audit knowledge check prints 'FAIL tool-coverage-manifest: claims[6]: source section changed since it was reviewed; re-read it and run ack tool-coverage-manifest'. START-HERE.md was saved again at 19:36:40, after the fixer's ack (the section gained the lite-task and other-kind paragraphs). The quote 'gate fails while any of them has no proof, and the failure prints the command that records it.' is still verbatim and still carries claims[6].",
+        "C8 limits[2]: 'A requirement it leaves unverified fails the gate unless an evidence row proves it (recorded with the evidence requirement command: verified by a command the gate re-runs, or not applicable with a reason)'. For a requirement whose ledger row asks documentation (or observability, security), a row verified by a command is not enough: the gate fails 'missing evidence kinds: documentation' until evidence requirement <id> --kind documentation --path <file> records the file (seen in my sandbox run; pre_submit_gate.py > _requirement_row; START-HERE.md step 6)."
+      ],
+      "advisory": [],
+      "fix": "Re-read START-HERE.md > 6. Run the pre-submit gate and ack claims[6] (quote and claim hold). limits[2]: replace '(recorded with the evidence requirement command: verified by a command the gate re-runs, or not applicable with a reason)' with '(recorded with the evidence requirement command: verified by a command the gate re-runs, plus a file for each other kind the ledger row names, such as documentation, or not applicable with a reason)'."
+    },
+    {
+      "id": "tool-facts-store",
+      "ok": false,
+      "problems": [
+        "C1 (mechanical): knowledge check prints 'FAIL tool-facts-store: claims[4]: source section changed since it was reviewed; re-read it and run ack tool-facts-store'. awbp/awbp.py > build_parser changed again after the fixer's ack (the evidence parser gained ambiguity, run and done). I re-read it: 'parser.add_argument(\"--workspace\", type=Path, default=Path.cwd(),' is still verbatim and --workspace is still a top-level option; a run with --workspace after facts exits 2 'unrecognized arguments'. The card's text is correct; only the hash is stale."
+      ],
+      "advisory": [],
+      "fix": "Re-read awbp/awbp.py > build_parser and ack claims[4]; no text change."
+    },
+    {
+      "id": "tool-eg-doctor",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "The sandbox run showed no onedrive row (the source root is not under OneDrive), as doctor.ps1 adds it only then; the summary's 'OneDrive placement' is fine."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-commit-miner",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-execution-strategy",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-fixture-admission",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "The no --output form was not run (it writes into the checkout); its default path was verified by reading default_record_path. The record's fixture_dir is made portable only for paths under the checkout, the temp folder or the home folder; the card makes no claim about it."
+      ],
+      "fix": ""
+    },
+    {
+      "id": "tool-host-rules",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": ""
+    },
+    {
+      "id": "tool-oracle-plan-test-discovery",
+      "ok": false,
+      "problems": [
+        "C7 do[0]: 'any file under a test folder (test, tests, __tests__, spec, specs, e2e, integration-tests, unit-tests, testing, acceptance)'. The code counts only code files there: awbp/oracle_plan.py > find_tests matches a folder-held file only when 'path.suffix.lower() in CODE_SUFFIXES' (22 source suffixes such as .py, .js, .ts, .go, .java). Evidence: a sandbox repository with tests/test_a.py and tests/helper_data.txt reported '3 test files' that did not include helper_data.txt."
+      ],
+      "advisory": [],
+      "fix": "do[0]: replace 'any file under a test folder (test, tests, __tests__, spec, specs, e2e, integration-tests, unit-tests, testing, acceptance).' with 'any source-code file (.py, .js, .ts, .go, .java and the other code suffixes oracle_plan lists) under a test folder (test, tests, __tests__, spec, specs, e2e, integration-tests, unit-tests, testing, acceptance); data files there are not counted.' Add a claim: {\"path\": \"awbp/oracle_plan.py\", \"locator\": \"find_tests\", \"quote\": \"elif (path.suffix.lower() in CODE_SUFFIXES\"}."
+    }
+  ],
+  "summary": {
+    "n": 9,
+    "ok": [
+      "tool-eg-doctor",
+      "tool-commit-miner",
+      "tool-execution-strategy",
+      "tool-fixture-admission",
+      "tool-host-rules"
+    ],
+    "not_ok": [
+      "tool-pre-submit-gate",
+      "tool-coverage-manifest",
+      "tool-facts-store",
+      "tool-oracle-plan-test-discovery"
+    ],
+    "not_audited": [
+      "tool-instrument-hygiene: not in my sample (the brief asks for at least 4 unchanged cards; I audited 5)",
+      "tool-mcp-server: not in my sample",
+      "tool-model-route: not in my sample",
+      "tool-oracle-cli-derive: not in my sample (diff_oracle.py changed at 19:33 during the audit, after the fixer's run)",
+      "tool-oracle-cli-guards: not in my sample",
+      "tool-oracle-plan: not in my sample"
+    ]
+  }
+}

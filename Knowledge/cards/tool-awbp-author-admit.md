@@ -25,7 +25,7 @@
 - admit needs a detected test command and the baseline snapshot from a task routed to standard or critical mode: with no snapshot it exits 2 and names the command to run first, and with no test command it admits nothing. Deleting the admitted checks together with the in-suite refreezes record fails the gate when the external anchor exists; with no anchor there, the gate falls back to enforcement.json alone, prints a WARNING naming the anchor path, and cannot catch that edit. The anchor is a second copy, not a secret: anything that can write the home folder can still alter it.
 
 ## Evidence
-mechanism: Release 0.5.0 mechanism (Setup/earned-green.md), node/JS hardening in release 0.6.0; a 2026-09-28 owner decision added the external freeze anchor, so removing admitted checks with their refreezes record no longer passes the gate. BENCHMARKS.md Null 1 and release 0.6.3: agent-authored gate-admitted checks measured zero lift, 9 runs all scoring 92 on the citation-rendering report-builder family, silent_defect_rate 0.125 in every arm; the diagnosed cause is a clean-context author writing a weaker observable than the held-out oracle, so more loop iterations could not find the defect.
+mechanism: Release 0.5.0 mechanism (Setup/earned-green.md), node/JS hardening in release 0.6.0; a 2026-09-28 owner decision added the external freeze anchor, so removing admitted checks with their refreezes record no longer passes the gate. BENCHMARKS.md Null 1 and release 0.6.3: agent-authored gate-admitted checks measured zero lift, 9 runs all scoring 92 on the citation-rendering report-builder family, silent_defect_rate 0.125 in every arm; the diagnosed cause is a clean-context author writing a weaker observable than the held-out oracle, so more loop iterations could not find the defect. Run on 2026-09-29 on the final code, in a throwaway folder outside the checkout (no git; HOME, USERPROFILE, TEMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR sandboxed): author wrote the brief (exit 0); admit of a check that failed only through an import error admitted nothing, naming it suspicious (exit 1); admit of an assertion-red check and a vacuous one admitted 1 of 2, rejecting the vacuous one (exit 0); after the change the pre-submit gate passed (exit 0) with the admitted check as the requirement's only proof; with AWBP_ANCHOR_DIR pointed at an empty folder the gate's output named the missing anchor and said the suite was verified against enforcement.json alone.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/awbp.py author | admit <reply-file>
@@ -44,13 +44,15 @@ mechanism: Release 0.5.0 mechanism (Setup/earned-green.md), node/JS hardening in
   - `Runtime/stable/manifest.json` > release_0_6_3_delta: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
 - Node/JS hardening.
   - `Runtime/stable/manifest.json` > notes: "the node/JS hardening of check admission and authoring (ERR_ASSERTION vocabulary, whole-checks-subtree collection, pristine-workspace baselines)"
-- Admission is the null floor for binary checks.
+- For binary checks, check_admission applies a red-before-green-after rule.
   - `BENCHMARKS.md` > External corroboration — CodeScaleBench (2026-07-30): "**binary** checks, where `check_admission`'s red-before-green-after rule (a"
+- That rule already is the null floor, so the dev path is structurally immune.
+  - `BENCHMARKS.md` > External corroboration — CodeScaleBench (2026-07-30): "**is** the null floor. So the dev path is structurally immune and needs no"
 - admit's re-freeze step also goes to the external anchor the gate matches against.
   - `awbp/check_authoring.py` > merge: "# step also goes to the external anchor the suite points at (outside the"
 - The gate fails a suite whose re-frozen checks were removed along with their record.
   - `awbp/harness_checks.py` > verify_external_anchor: "re-frozen checks were removed or steps were added outside the harness"
-- With no external anchor the gate warns and cannot catch that deletion.
+- With no external anchor the suite is verified against .agentic/enforcement.json alone, which cannot catch that edit.
   - `awbp/pre_submit_gate.py` > _verification_loop: "suite was verified against .agentic/enforcement.json alone, which cannot catch"
 - A check that names a requirement proves it to the gate.
   - `START-HERE.md` > 6. Run the pre-submit gate: "1. A check that exercises the requirement and names it with `"requirement_ref": "<id>"`. Freeze it"

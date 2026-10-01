@@ -1,0 +1,105 @@
+{
+  "slice": "S1 final re-audit 2 (five cards after the fixer's narrowing): rule-prove-every-ledger-requirement, rule-eg-frozen-suite-add-only, rule-eg-loop-exit-codes, rule-protect-existing-test-files, deadend-strategy-proposal-picked-losing-arm",
+  "auditor": "fresh independent adversarial re-auditor; did not write or fix these cards; S1-final-reaudit.json read for context only",
+  "date": "2026-09-29",
+  "method": "Read Knowledge/AUTHORING.md C1-C13 and awbp/knowledge.py validate_card_parts (CARD_MAX_CHARS 24,000 as compact JSON, quotes one line of 20-400 characters). knowledge check: the only lines naming these five cards (and tool-awbp-evidence, tool-awbp-evidence-done) are 'generated file out of date' (the lead's build step). Printed every claim's located section line with the line before and after and judged each quote alone against its claim text. Read the code behind each behaviour: pre_submit_gate (_reexecute, _verify_command_entry, _requirement_row, _requirement_evidence, _ambiguities, _verification_runs, _protected_files, _lean_runs_missing, recorded_evidence_findings, _completion_claim, _coverage, UNPROVEN, _requirement_proof, validate, main), coverage_manifest.build, awbp.py (cmd_evidence, _record_requirement, _requirement_items, _run_now, _record_run, _record_done, _evidence_list, _answer_for_live_task, cmd_check, LOOP_EXIT_TO_AWBP), objective_compiler (evidence_types, extract_requirements), prepare_context (compile_check_suite, _write_protected_inputs, PackShape, GATE_ARGS, RUN_PRE_SUBMIT_PS1), harness_checks (TEST_FILE, TEST_DIR_NAMES, is_test_path, anchor_path), check_admission, check_authoring, Runtime/adaptive-modes.json modes, manifest release_0_6_2/0_6_3/0_7_0 deltas, BENCHMARKS.md. Sandbox: one scratch folder with HOME, USERPROFILE, APPDATA, LOCALAPPDATA, TEMP, TMP, AWBP_ANCHOR_DIR and GIT_CONFIG_GLOBAL inside it; throwaway git repositories (calc package, unittest suite under tests/, a committed rec.py that appends a tag to a run log outside the workspace and exits by a flag file, so every re-run is counted); every command python -B <checkout>/awbp/awbp.py ...; gate run as powershell -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1 (exactly as the card writes it) and with -NoProfile. Removed afterwards; only the sandbox home and anchor folder were written outside the repositories.",
+  "gate_rerun_truth": {
+    "rule": "Whether a recorded requirement command is re-run depends only on whether the gate reads that requirement's evidence row. Within a row, only items of kind test or migration are re-run (_RUN_KINDS), and only when the item carries exit_code 0 (awbp always records 0; a hand-written non-zero or missing exit_code fails without a re-run). The gate re-runs in the workspace through the shell (leading python3 rewritten to its own Python) with a 120 s timeout, each distinct command once per gate run (cache shared with verification runs), and fails on a non-zero exit, a timeout or a launch error. awbp never records output_sha256, so output is not compared.",
+    "lite": "No harness-evidence capability (lite capabilities: minimal-core, compact-requirement-ledger, focused-verification, pre-submit-gate). _requirement_evidence calls _requirement_row with re-execution for EVERY ledger requirement, so every verified row's test and migration commands are re-run at every gate run; no check suite is passed to the gate (GATE_ARGS names none and no verification-loop loads one), so no check can exempt a row. _requirement_proof returns ([], None): no requirement_proof section, no weak warning. Every recorded verification run is re-run too. Sandbox: row 'python3 rec.py literow' and run 'python3 rec.py literun' each re-run once per gate (run log grew by both on every gate, reexecuted_commands 2); flag set to fail -> gate 1 're-execution failed (observed exit 1): python3 rec.py literow'; a hand-made .agentic/check-suite.json naming the requirement changed nothing (gate still 1, coverage_manifest absent). evidence done re-ran nothing (run log unchanged).",
+    "standard_and_critical": "Both carry harness-evidence (lean). _requirement_evidence demands no rows. _requirement_proof, per requirement: if a certifying check in the frozen suite names it (covers, or requirement_ref when covers is empty; provenance not reviewed-unverified) it is proven by_check and its evidence row is never read: not re-run, not validated, a failing command is ignored. Otherwise, when a row exists, _requirement_row runs with re-execution (test and migration commands re-run; paths checked; missing kinds failed); with no row the requirement fails UNPROVEN. Recorded verification runs are always re-run. Sandbox (standard): no evidence -> gate 1 UNPROVEN; evidence requirement --command 'python3 rec.py stdrow' (ran once) -> gate 0 PASS by_evidence_row, re-ran it (reexecuted_commands 1); flag set to fail -> gate 1 're-execution failed (observed exit 1)'; appended check {kind acceptance, command python3 -c pass, requirement_ref R} -> gate 0 PASS, by_check, requirement-proof-weak warning, reexecuted_commands 0 and the run log unchanged (the failing row command was not re-run); the appended check made to exit 1 -> gate 1 'check:mine-r1 command exited 1' (the gate re-runs appended checks and needs them green).",
+    "never": "evidence done (recorded_evidence_findings, reexecute False) and awbp evidence list never re-run a command; pre_submit_gate --no-reexecute (diagnostics, not used by run-pre-submit.ps1/.sh) skips every re-run.",
+    "card_agreement": {
+      "rule-prove-every-ledger-requirement": "agrees: do[2] 'the gate re-runs it and fails when it exits non-zero (unless a check already covers the requirement)', do[3] lite 'the gate re-runs it', limits[0] 'For a verified row the gate re-runs only evidence items of kind test or migration and accepts any exit 0', evidence done 're-runs no command; the gate does'. The parenthetical exemption is vacuous in lite (no suite is read), so it is not wrong there.",
+      "tool-awbp-evidence": "agrees (read only): limits[0] 're-runs a requirement's recorded commands and checks its paths only when it reads that row: always in a lite task, and in a harness-evidence task only for a requirement no certifying check covers'. No disagreement found.",
+      "tool-awbp-evidence-done": "agrees (read only): do[2] same wording; summary 'it re-runs nothing'. No disagreement found. Wording differences only: the tool cards say 'certifying check', the rule card says 'a check' in do[2] and scopes certification in limits[0]; the tool-awbp-evidence-done gate command carries -NoProfile, the rule card uses START-HERE's form without it (both run)."
+    }
+  },
+  "size_plan": {
+    "now": "23,996 characters (compact JSON, the checker's measure); limit 24,000; target at most 22,500 with the two related links added (they cost 49 characters).",
+    "blocker_for_links": "tool-awbp-evidence and tool-awbp-evidence-done are status candidate, so adding them to related now raises hint H6; add them in the same round the lead makes them current.",
+    "cuts": [
+      {"what": "do[2] tail: 'Never edit evidence.json in .agentic by hand; python -B ... evidence list shows what is recorded and which requirements have no row. It records only for a live task (after task --finish, or after a gate PASS on a measured change with no awbp command since, it exits 2), exits 2 on an id the ledger does not hold, a blank reason or a file missing from the workspace, and exits 1, recording nothing, when the command fails.'", "to": "tool-awbp-evidence (its limits[1] and do[1] already state the live-task refusal, exit 2 inputs and exit 1; evidence list is on tool-awbp-evidence-done do[1])", "keep": "'Never edit evidence.json in .agentic by hand; tool-awbp-evidence has the command's exit codes.'", "saves": "about 380"},
+      {"what": "claims[23] (refuses an unknown id; evidence list), claims[25] (cmd_evidence live task), claims[26] (_run_now not recorded)", "to": "tool-awbp-evidence (drop here; that card carries the same facts)", "saves": "846"},
+      {"what": "claims[38] and claims[39] (build_parser evidence done help)", "to": "tool-awbp-evidence-done; claims[48] and [49] (recorded_evidence_findings) already carry 'done refuses on exactly the gate's findings' for do[3]", "saves": "712"},
+      {"what": "evidence.detail sandbox list: drop 'a failing command recorded nothing (1); an unknown id or a blank reason exited 2;' and 'after a PASS on a measured change evidence exited 2;' once do[2] no longer states them", "to": "tool-awbp-evidence evidence.detail already records these runs", "saves": "about 130"},
+      {"what": "optional, if more room is wanted: do[2] 'a new record replaces the row's items of the same kind and keeps the others' with claims[35]; limits[1] first sentence 'A command gives only evidence of kind test or migration, and a file (--path) only the other kinds.' with claims[40] and [41]", "to": "tool-awbp-evidence do[2] ('test and migration are refused as a file, and the row keeps its items of other kinds')", "saves": "about 1,050"}
+    ],
+    "result": "The first four cuts remove about 2,070 characters: 23,996 - 2,070 + 49 (links) + about 60 (do[0] fix below) = about 22,035, headroom about 1,965. With the optional cut about 20,990. No split is needed: what moves is command mechanics that already live on the two evidence tool cards; the rule keeps what must be proven, the three proofs, when the gate re-runs, and the weak-proof limits."
+  },
+  "cards": {
+    "rule-prove-every-ledger-requirement": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "do[0]",
+          "problem": "C7 overclaim: 'A GREEN python -B <earned-green>/awbp/awbp.py check proves none of them: the repository's own public-tests check names no requirement.' The reason covers only the checks awbp task freezes. Once a check naming a requirement is admitted (do[1]'s first route) or appended, or a harness-checks.json check declares covers/requirement_ref (imported verbatim by compile_check_suite), the same GREEN step runs a check that the gate counts as proof (by_check).",
+          "evidence": "Sandbox, standard task: appended check with requirement_ref -> awbp check GREEN and the gate's requirement_proof.by_check listed the requirement; _coverage takes covers or requirement_ref from every suite row; prepare_context.compile_check_suite imports workspace-declared checks verbatim.",
+          "fix": "do[0] second sentence -> 'A GREEN python -B <earned-green>/awbp/awbp.py check proves only the requirements a check in the suite names, and the checks awbp task freezes (the symbol sweep and the repository's own public-tests check) name none.'"
+        },
+        {
+          "where": "claims[10]",
+          "problem": "C3: text 'A check proves a requirement when the coverage manifest lists it as verified.'; the quote 'verified = {str(row.get(\"id\")) for row in (coverage or {}).get(\"verified\") or []}' only reads the verified set; it says nothing about proving (the next lines 'if str(rid) in verified:' and 'section[\"by_check\"].append(rid)' do). The previous re-audit listed it as advisory; the brief's standard (the quote supports every word) makes it a defect.",
+          "evidence": "awbp/pre_submit_gate.py > _requirement_proof, the quoted line and the two after it.",
+          "fix": "Re-quote from the same docstring: quote 'Harness-generated evidence: every ledger requirement is proven by a covering' (locator _requirement_proof), text 'In a harness-evidence task a covering check proves a requirement.'; keep the old quote with text 'The gate reads the coverage manifest's verified list.'"
+        }
+      ],
+      "advisories": [
+        "Size: 23,996 of 24,000 and the two evidence tool cards still missing from related; see size_plan.",
+        "summary 'GREEN and EARNED prove only requirements a check names': true as an upper bound, but EARNED (the probe) proves no requirement at all and no claim speaks of it; consider 'GREEN proves only requirements a check names'.",
+        "do[2] '(unless a check already covers the requirement)' holds in standard and critical only; in lite no suite is read, so it is vacuous there, not false. Saying 'in a standard or critical task' would make the mode explicit, as the tool cards do.",
+        "claims[36] quote is the command only; 'material ambiguity' is on the line before. claims[45] shows the call without a lean argument, which carries 'whatever the evidence model' only by inference.",
+        "limits[1] names only documentation among the kinds awbp task asks for; objective_compiler.evidence_types also adds test, migration, observability and security by other words. Not an overclaim (no 'only'), and the gate message names every missing kind.",
+        "Gate re-run truth reproduced; the card agrees with the code and with tool-awbp-evidence and tool-awbp-evidence-done (see gate_rerun_truth). Commands run as written: evidence requirement --command (0), with a failing command (1), after a gate PASS on a measured change (2), evidence run with 'python3 -m unittest discover -s tests' (0), evidence done before rows (2) and after (0), evidence list (0), the gate in the card's exact PowerShell form. No machine paths."
+      ]
+    },
+    "rule-eg-frozen-suite-add-only": {
+      "verdict": "PASS",
+      "defects": [],
+      "advisories": [
+        "claims[13]: the quote 'if not chain and current == expected:' is the condition only; the pass ('return []') is the next line. The text says 'passes'.",
+        "limits[1] '(9 runs, all 92 on a 0 to 100 scale)': the manifest says '9 runs, all 92'; 'on a 0 to 100 scale' is an inference no quote carries.",
+        "limits[0] family names and '3 valid trials per arm each' are in release_0_6_2_delta but no claim quotes them (claims[6] carries only 'TWO measured-hard families').",
+        "Sandbox: public-tests loosened with harness_freeze_sha256 recomputed -> awbp check GREEN (0), gate 1 with two check-suite-integrity failures (enforcement record, external anchor): the check line holds. No machine paths."
+      ]
+    },
+    "rule-eg-loop-exit-codes": {
+      "verdict": "PASS",
+      "defects": [],
+      "advisories": [
+        "Status superseded by tool-awbp-check (current). claims[3] now reads 'it reverts each hunk', which the quote carries.",
+        "Sandbox: unparseable suite -> check 1 (RED); empty suite -> check 4; LOOP_EXIT_TO_AWBP.get(loop, EXIT_RED) with the UNEXPECTED EXIT branch read in cmd_check. No machine paths."
+      ]
+    },
+    "rule-protect-existing-test-files": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "claims[9] and claims[13]",
+          "problem": "C3 / hint H5: two claims share path (START-HERE.md), locator ('5. Prove the green was earned') and the same quote 'the frozen `public-tests` check runs the repository's test command. So add a test in a new file'. AUTHORING C3: 'no two claims of a card share path, locator and quote'.",
+          "evidence": "Knowledge/data/cards/rule-protect-existing-test-files.json claims[9] and claims[13] are identical in source; texts differ only in scope.",
+          "fix": "Delete claims[13] (claims[9] already says the public-tests check runs the repository's test command)."
+        }
+      ],
+      "advisories": [
+        "limits[0] 'a name_test.go beside the code': true (harness_checks.TEST_FILE matches .+_test.go) but claims[10] quotes only TEST_DIR_NAMES; add a claim on TEST_FILE if the example stays.",
+        "do[1] 'otherwise no frozen check runs it': a workspace-declared check in harness-checks.json could run the repository's tests; rare, but 'no check awbp task freezes by itself runs it' would be exact.",
+        "Sandbox: appending a line to the existing tests/test_calc.py in a lite task -> gate 1 'protected file changed: tests/test_calc.py'. No machine paths."
+      ]
+    },
+    "deadend-strategy-proposal-picked-losing-arm": {
+      "verdict": "PASS",
+      "defects": [],
+      "advisories": [
+        "summary '17 invented endpoints': BENCHMARKS.md says 'seventeen invented endpoints' but claims[2]'s quote ends at 'seventeen'; 'invented endpoints' is on the next line. The number is in the named source (C5 holds).",
+        "do[0] run as written: task with --strategy and an eight-plus-word reason on an uninitialised repository ran init and exited 0 (one anchor under AWBP_ANCHOR_DIR); a second task while live exited 3 with a git worktree add command; task --strategy --reason in place 0; after task --finish the declaration exited 2 naming the finished task. Manifest item (7) says its run records were not re-examined, and #42 is in execution_strategy.py and release_0_7_0_delta (8.4). The APPDATA/TEMP hits in evidence.detail are variable names, not machine paths."
+      ]
+    }
+  },
+  "summary": {
+    "n": 5,
+    "pass": ["rule-eg-frozen-suite-add-only", "rule-eg-loop-exit-codes", "deadend-strategy-proposal-picked-losing-arm"],
+    "fail": ["rule-prove-every-ledger-requirement", "rule-protect-existing-test-files"],
+    "not_audited": [],
+    "not_run": "bash .agentic/run-pre-submit.sh (no macOS, Linux or WSL here); loop exit 5 (STOPPED) read in code only."
+  }
+}

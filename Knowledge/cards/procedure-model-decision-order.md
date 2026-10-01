@@ -39,10 +39,14 @@ stable-rule: The decision order is Models/README.md's, a repository document and
 - Soft, loud failure in the harness.
   - `Runtime/stable/manifest.json` > release_0_6_4_delta: "failure is soft and loud: an expired catalogue or an unsatisfiable profile disables automation and records why instead of guessing a model name."
 - The pack's model selection is advice: switching stays off, Claude slots name a family alias.
-  - `CAPABILITIES.md` > C. Wired, unmeasured: "Advice only: automatic switching stays off until a comparison shows it helps"
-- A Claude slot's recommendation stays its family alias, with a note when the catalogue has expired.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "Advice only: automatic switching stays off until a comparison shows it helps (`Models/README.md`); Claude slots name a family alias (haiku, sonnet, opus, fable)"
+- A Claude slot's recommendation is the provider's family alias, which always resolves to its newest version.
   - `awbp/prepare_context.py` > _recommend: "is the provider's family alias and always resolves to its newest"
-- On an expired catalogue a tier with no alias is named only as the tier, with a note to look the version up.
+- On an expired catalogue an alias slot's note says the profile-to-family mapping comes from a catalogue that expired.
+  - `awbp/prepare_context.py` > _recommend: "The profile-to-family mapping comes from a model catalogue that expired on"
+- On an expired catalogue a tier slot's note says the catalogue expired and to look up the current model.
+  - `awbp/prepare_context.py` > _recommend: "note=f"The model catalogue expired on {decision['catalog_expires_at']}: look up the current"
+- A tier slot names no version then, so an old one is never used.
   - `awbp/prepare_context.py` > _recommend: "model of the {tier} before using it. No version is named, so an old one is never used."
 
 ## Related

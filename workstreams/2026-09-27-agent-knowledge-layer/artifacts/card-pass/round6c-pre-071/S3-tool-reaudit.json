@@ -1,0 +1,89 @@
+{
+  "slice": "S3-tool",
+  "method": "Read Knowledge/AUTHORING.md, the round brief, the fixer log and both earlier re-audits of tool-awbp-evidence (round6b-pre-071 new-card-evidence-reaudit.json and new-card-evidence-reaudit2.json). python -B <earned-green>/awbp/awbp.py knowledge check from <temp>: only the lead's 'generated file out of date' lines, no broken, drift or WARN line names any card of this slice. Read every claim of tool-awbp-evidence at its locator and the code behind it: awbp.py cmd_evidence, _read_evidence, _write_evidence, _record_inspection, _record_requirement, _workspace_path, _run_now, _requirement_items, _record_ambiguity, _record_run, _record_done, _ATTESTED, _record_approval, _record_verification, _recorded, _evidence_list; pre_submit_gate.py HERE, _verify_command_entry, _requirement_row, _requirement_evidence, _ambiguities, _verification_runs, _lean_runs_missing, recorded_evidence_findings, _completion_claim, _verification_loop, _scope_approval, _independent_verifier, _coverage, UNPROVEN, unproven_commands, _requirement_proof; harness_checks.portable_command; START-HERE.md step 6. Ran every do, check and tool form as written through Git Bash in a sandbox under a private folder in <temp> (HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA, AWBP_ANCHOR_DIR inside it), on throwaway repositories without git, from folders outside the checkout: a lite task (twice, one to gate PASS), a standard task with repository tests, a standard task with no test command (suite symbol-sweep only), a critical task (capabilities harness-evidence, independent-verifier, human-approval-boundaries), plus the gate run-pre-submit.ps1 with powershell -NoProfile -ExecutionPolicy Bypass -File. For the other cards: coverage_manifest.py (gap, undeclared requirement, unknown provenance), facts (all five forms), init green, red and --no-verify, status before init and on a live task, task --strategy short and long reasons, --state-lives-in live and finished, a second task (exit 3), mcp --tools. Sandbox removed after.",
+  "cards": [
+    {
+      "id": "tool-awbp-evidence",
+      "ok": false,
+      "problems": [
+        "Earlier re-audit problems: all gone. round6b re-audit 1: summary, do[4], check[0], limits[2] and the platform sentence now match the code; claims[40] split into three; claims[0] and [27] restated; the migration detail sentence removed; reverse related links remain with the lead. Re-audit 2: limits[2] now states the lean verification-run rule (reproduced: standard task with no tests, done 2 naming verification-runs until evidence run recorded one, then done 0, gate PASS); the 14 drifted and 3 broken claims are gone (knowledge check names no line for the card); the critical-task approval and verification forms and done's refusals are stated and reproduced (done 2 naming scope-approval and independent-verification; empty --by or --scope 2; missing report 2; outside report 2; FAIL verdict recorded with the warning, done still 2; PASS then done 0, gate PASS; list shows neither record). The two C3 advisories are fixed. Three new defects remain, below.",
+        "C3, claim 'START-HERE.md step 6: on Windows and wherever python3 is missing, a leading python3 runs under awbp's own Python.' (START-HERE.md > 6. Run the pre-submit gate): the quote stops at the line break, 'On Windows, and wherever `python3` is missing, the command and the gate run a leading', so it does not carry 'python3 runs under awbp's own Python' (the next line, '`python3` with their own Python.', does). The portable_command claim that carried it was dropped for size, so nothing now backs the limits[2] words 'a leading python3 runs under awbp's Python'. Fix: restate this claim's text as \"START-HERE.md step 6 names where the command and the gate change how a leading python3 runs: on Windows, and wherever python3 is missing.\" (quote unchanged), and add the claim {\"text\": \"A command written as python3 ... runs under the interpreter running awbp.\", \"source\": {\"path\": \"awbp/harness_checks.py\", \"locator\": \"portable_command\", \"quote\": \"Run a command written as `python3 ...` under the interpreter running this code.\"}} hashed with knowledge hash.",
+        "C3 and C12, claim 'That rule asks for an executable check in the suite or at least one recorded verification run.' (awbp/pre_submit_gate.py > _lean_runs_missing): the quote 'lean evidence requires an executable check in the suite or at least ' stops before 'one recorded verification command', so it does not carry the run; and 'That rule' points at nothing (the claims before it are about _verify_command_entry). Fix: replace it with {\"text\": \"In _lean_runs_missing, with harness-evidence, a suite with nothing executable brings back the need for at least one recorded verification run.\", \"source\": {\"path\": \"awbp/pre_submit_gate.py\", \"locator\": \"_lean_runs_missing\", \"quote\": \"the classic requirement returns: at least one recorded verification run.\"}} hashed with knowledge hash.",
+        "C7, claim 'With harness-generated (lean) evidence the gate demands no requirement row from the agent.' (awbp/pre_submit_gate.py > _requirement_evidence): false for the gate as a whole. With harness-evidence, _requirement_proof fails a requirement no check covers until a row proves it: 'failures.append({\"id\": rid, \"reason\": UNPROVEN.format(' (pre_submit_gate.py > _requirement_proof); sandbox standard task with repository tests: done exit 2 with 'REQ-TASK-...: REQ-TASK-... has no proof: no check in the frozen suite covers it and .agentic/evidence.json records nothing for it', exit 0 only after evidence requirement --command. The card's own limits[2] says the opposite ('a requirement row only for a requirement no frozen check names'). Fix: restate the text as \"In _requirement_evidence, harness-generated (lean) evidence skips the per-requirement row check.\" (quote unchanged)."
+      ],
+      "advisory": [
+        "C12: claim 'Nor a completion claim marked ready.' now follows 'Its own verification-runs rule demands a recorded run only without harness-evidence.', so 'Nor' reads as nothing. Suggested text: \"With harness-evidence the gate demands no completion claim marked ready.\" (quote unchanged).",
+        "C7: limits[1] 'approval and verification check only for a non-empty --by and --scope and an existing report file' leaves out that a report outside the workspace is refused (sandbox: --report ../outside.md exit 2, '../outside.md is outside the workspace'); and _workspace_path checks exists(), so a folder also passes as the report. Suggested: \"...and a report path that exists inside the repository\".",
+        "check[0]: a check proves a requirement through covers as well as requirement_ref (pre_submit_gate.py _coverage: 'covers = row.get(\"covers\") or ([row[\"requirement_ref\"]] if row.get(\"requirement_ref\") else [])').",
+        "Code gap for the lead (not a card defect, the card does not claim it): done calls recorded_evidence_findings from the checkout's pre_submit_gate, whose HERE is the checkout's awbp folder, so _independent_verifier looks for verifier-findings.json there, not in the task's .agentic; a critical task with un-ingested verifier findings can get done exit 0 and a gate FAIL on verifier-findings.",
+        "Size: the card is near the 24,000-character limit; the first fix adds one claim. The fixer's proposal to split the critical approval and verification recording into its own card would make room.",
+        "C11: the reverse related links from tool-awbp-check, tool-pre-submit-gate, rule-prove-every-ledger-requirement and deadend-agent-transcribed-evidence are still missing; the lead's step when the card becomes current."
+      ],
+      "fix": "See the three problems: (1) restate the START-HERE python3 claim as \"START-HERE.md step 6 names where the command and the gate change how a leading python3 runs: on Windows, and wherever python3 is missing.\" and add the harness_checks.py portable_command claim quoting \"Run a command written as `python3 ...` under the interpreter running this code.\" with text \"A command written as python3 ... runs under the interpreter running awbp.\"; (2) replace the 'That rule' claim with the _lean_runs_missing claim quoting \"the classic requirement returns: at least one recorded verification run.\" and text \"In _lean_runs_missing, with harness-evidence, a suite with nothing executable brings back the need for at least one recorded verification run.\"; (3) restate the _requirement_evidence claim as \"In _requirement_evidence, harness-generated (lean) evidence skips the per-requirement row check.\". Hash new or re-quoted claims with knowledge hash; no other field needs to change."
+    },
+    {
+      "id": "tool-coverage-manifest",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": "",
+      "notes": "Claims 6 and 8 verbatim in START-HERE.md step 6 and carry their text; new claims 9 to 12 verbatim at _verify_command_entry, _requirement_row and UNPROVEN and carry their text. limits[2] matches _requirement_row (missing row, pending status and missing kinds print the recording command; a re-run failure and a missing file are named instead), reproduced: re-run failure named 're-execution failed (observed exit 1): python3 -m unittest tests.test_mul'. coverage_manifest.py --dimensions dims.json --checks checks.json exit 0 opening with NOT MECHANICALLY COVERED naming R2 by statement; an undeclared requirement exit 1 (BOOKKEEPING DEFECTS); unknown provenance stops with ManifestError."
+    },
+    {
+      "id": "tool-facts-store",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": "",
+      "notes": "claims[4] verbatim in build_parser; --workspace still top-level. facts from the repository exit 0; --workspace fx facts exit 0; facts --workspace fx exit 2 (unrecognized arguments); --close nokey exit 1 NOT FOUND: nokey; facts_store.py --store ... --report exit 0. '--report' is facts_store.py's flag, unchanged."
+    },
+    {
+      "id": "tool-awbp-init",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": "",
+      "notes": "Green init exit 0 with 'baseline run   GREEN (exit 0)'; red init exit 1 with RED, PROBLEM, NOT READY and the capitalised 'Per test:' line saying which tests still count as an oracle (the fixer's disagreement with the S2 advisory holds); --no-verify exit 0 saying the baseline was NOT verified. cmd_init unchanged; START-HERE change is in step 6 only."
+    },
+    {
+      "id": "tool-awbp-task",
+      "ok": true,
+      "problems": [],
+      "advisory": [
+        "do[1] points at tool-pre-submit-gate for the runnable evidence forms (it does give them); once tool-awbp-evidence is current it is the closer pointer."
+      ],
+      "fix": "",
+      "notes": "Lite task prints 'Prepared WITHOUT a check suite'; --strategy with a 1-word reason exit 2, an 8+ word reason exit 0; --state-lives-in with no text exit 0 on a live task and exit 2 after task --finish; a second task exit 3 printing git worktree add. _answer_for_live_task claims 27 to 29 verbatim. The lite evidence path (requirement, ambiguity, run, done) reproduced to gate PASS."
+    },
+    {
+      "id": "tool-awbp-status",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": "",
+      "notes": "status before init exit 2 'not initialised' with the runnable init command; on a live task exit 0 showing test command, task live, strategy, frozen suite and last probe and gate. Claims read at START-HERE 'If something breaks' (unchanged) and cmd_status."
+    },
+    {
+      "id": "tool-mcp-server",
+      "ok": true,
+      "problems": [],
+      "advisory": [],
+      "fix": "",
+      "notes": "mcp --tools from a folder outside the checkout exit 0: 34 eg_ tools, 9 marked 'not listed here' (25 of 34 listed). The new evidence subcommands are CLI-only writers, consistent with 'No writing tool is exposed'."
+    }
+  ],
+  "summary": {
+    "n": 7,
+    "ok": ["tool-coverage-manifest", "tool-facts-store", "tool-awbp-init", "tool-awbp-task", "tool-awbp-status", "tool-mcp-server"],
+    "not_ok": ["tool-awbp-evidence"],
+    "not_audited": [
+      "tool-awbp-probe: reviewed without change by the fixer, not in this re-audit's sample (the brief asks for at least 4 such cards)",
+      "tool-calibration-gate: reviewed without change, not sampled",
+      "tool-execution-strategy: reviewed without change, not sampled",
+      "tool-instrument-hygiene: reviewed without change, not sampled",
+      "tool-model-route: reviewed without change, not sampled",
+      "tool-oracle-cli-guards: reviewed without change, not sampled",
+      "tool-oracle-plan: reviewed without change, not sampled"
+    ]
+  }
+}

@@ -216,6 +216,24 @@ def test_planted_defects():
             mut_card("deadend-self-authored-checks", lambda c, r: c["evidence"].update(strength="stable-rule")), "cannot have evidence.strength")
     planted("candidate status needs candidate evidence",
             mut_card("rule-loop-budget", lambda c, r: c.update(status="candidate")), "must go together")
+    # A .agentic/ path names a file awbp writes into the USER's repository, never one in this checkout: the
+    # existence check must not reject it (it pushed authors to a backslash form that fails off Windows).
+    ok_repo = make_repo()
+    ok_path = ok_repo / "Knowledge/data/cards/rule-loop-budget.json"
+    ok_card = json.loads(ok_path.read_text(encoding="utf-8"))
+    ok_card["do"].append("Run bash .agentic/run-pre-submit.sh or .agentic/run-pre-submit.ps1 before you finish.")
+    ok_path.write_text(json.dumps(ok_card), encoding="utf-8")
+    ok_problems = [p for p in K.check(K.Knowledge(ok_repo)) if "does not exist in the repository" in p]
+    expect(not ok_problems, f"a .agentic/ path (the user's repository) is not held to this checkout ({ok_problems[:1]})")
+    shutil.rmtree(ok_repo)
+    planted("a path outside .agentic/ that this checkout lacks is still rejected",
+            mut_card("rule-loop-budget", lambda c, r: c["do"].append("Run tools/no-such-script.ps1 first.")),
+            "does not exist in the repository")
+    # A control character in card text breaks what it carries: "\r" in ".agentic\run-pre-submit.ps1" (a JSON escape
+    # of a backslash path) served a gate command that cannot run (card round 6b re-audit, 2026-09-29).
+    planted("a control character in card text is rejected",
+            mut_card("rule-loop-budget", lambda c, r: c["do"].append("Run .agentic\run-pre-submit.ps1 to finish.")),
+            "control character")
     # A card too large for one MCP answer is never delivered: eg_get_cards lists it in `omitted` on every call
     # (a doubled evidence paragraph on tool-awbp-task, 2026-09-29, broke the registry suite and setup's gate).
     planted("a card too large for one answer is rejected",
@@ -333,6 +351,32 @@ def test_ack_clears_a_stale_card_after_reread():
     shutil.rmtree(repo)
 
 
+def test_measured_card_may_cite_release_notes():
+    """Release 0.7.1 moved the release deltas out of the manifest into Runtime/stable/release-notes/<v>.md,
+    the authoritative record of what was measured from then on. A measured card citing only a notes file
+    is valid; one citing neither the manifest nor a notes file still fails."""
+    repo = make_repo()
+    notes = repo / "Runtime/stable/release-notes/9.9.9.md"
+    notes.parent.mkdir(parents=True, exist_ok=True)
+    notes.write_text("# Release 9.9.9\n\nAgent-authored gate-admitted checks measured ZERO lift (9 runs, all 92).\n",
+                     encoding="utf-8")
+    kb = K.Knowledge(repo)
+    path = repo / "Knowledge/data/cards/deadend-self-authored-checks.json"
+    card = json.loads(path.read_text(encoding="utf-8"))
+    card["claims"] = [claim(repo, "The null.", "Runtime/stable/release-notes/9.9.9.md", "Release 9.9.9",
+                            "Agent-authored gate-admitted checks measured ZERO lift")]
+    path.write_text(json.dumps(card), encoding="utf-8")
+    problems = [p for p in K.check(kb) if p.startswith("deadend-self-authored-checks")]
+    expect(not any("needs at least one claim" in p for p in problems),
+           f"a measured card citing a release-notes file is valid ({problems[:2]})")
+    card["claims"] = [claim(repo, "Core.", "Core/runtime.md", "Stable Runtime Core", "Record what ran and what it proved.")]
+    path.write_text(json.dumps(card), encoding="utf-8")
+    problems = [p for p in K.check(kb) if p.startswith("deadend-self-authored-checks")]
+    expect(any("needs at least one claim" in p for p in problems),
+           f"a measured card citing neither the manifest nor release notes still fails ({problems[:2]})")
+    shutil.rmtree(repo)
+
+
 def test_new_claim_without_hash_is_acked_not_crashed():
     """A claim an author adds by hand has no section_hash yet. check and ack used to raise
     KeyError on it (found 2026-09-28 adding claims after the stranger runs); check now
@@ -380,6 +424,20 @@ def test_skill_install_and_drift():
     problems = K.check(kb, installed_skills=targets)
     expect(any("installed skill out of date" in p and "home-b" in p for p in problems), f"a drifted installed skill is caught ({problems[:2]})")
     shutil.rmtree(repo)
+
+
+def test_python_file_parsed_once():
+    # Every knowledge tool call runs the check; parsing a file once per claim made each call
+    # take about ten seconds and timed out the MCP end-to-end test.
+    parse = getattr(K, "_parse_python", None)
+    expect(parse is not None and hasattr(parse, "cache_info"), "python sources are parsed through one cached parse")
+    if parse is None or not hasattr(parse, "cache_info"):
+        return
+    parse.cache_clear()
+    text = "def a():\n    return 1\n\n\ndef b():\n    return 2\n"
+    first, second = K.python_symbol(text, "a"), K.python_symbol(text, "b")
+    expect(first.startswith("def a") and second.startswith("def b"), "each symbol is still found")
+    expect(parse.cache_info().misses == 1, f"two claims on one file parse it once ({parse.cache_info()})")
 
 
 def test_code_fence_is_not_a_heading():
@@ -524,12 +582,55 @@ def test_retrieval():
     shutil.rmtree(repo)
 
 
+def test_coverage_reads_release_notes():
+    """Release 0.7.1 moves each release_X_Y_Z_delta string out of the manifest into
+    Runtime/stable/release-notes/<version>.md, named by a "release_notes" map. Coverage must read
+    the notes from that map when it is present (each notes file is a coverage unit) and from the
+    old manifest keys otherwise; both layouts are checked here."""
+    old = make_repo()
+    units = K.coverage_units(old)
+    expect(("Runtime/stable/manifest.json", "release_9_9_9_delta") in units,
+           "old layout: a release_X_Y_Z_delta key of the manifest is a coverage unit")
+    shutil.rmtree(old)
+
+    repo = make_repo()
+    rel = "Runtime/stable/release-notes/9.9.9.md"
+    delta = MANIFEST["release_9_9_9_delta"]
+    manifest = {"release": "9.9.9", "notes": MANIFEST["notes"], "release_notes": {"9.9.9": rel}}
+    (repo / "Runtime/stable/manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    (repo / "Runtime/stable/release-notes").mkdir(parents=True)
+    (repo / rel).write_bytes(f"# Release 9.9.9\r\n\r\n{delta}\r\n".encode("utf-8"))
+    units = K.coverage_units(repo)
+    expect((rel, "Release 9.9.9") in units, f"new layout: each notes file of release_notes is a coverage unit ({units[:4]})")
+    expect(not any(p == "Runtime/stable/manifest.json" and loc.startswith("release_") for p, loc in units),
+           "new layout: no manifest release key is a coverage unit")
+    expect(("Runtime/stable/manifest.json", "notes") in units, "new layout: the manifest notes stay a coverage unit")
+    card = load_card(repo, "procedure-run-twice")
+    gaps = K.coverage_gaps(repo, {"x": {"claims": []}}, [])
+    expect(f"uncovered: {rel} > Release 9.9.9" in gaps, "new layout: a notes file no card cites is reported uncovered")
+    card["claims"] = [claim(repo, "Guards.", rel, "Release 9.9.9", "run the capture twice and treat instability as a finding")]
+    write_card(repo, card)
+    K.build(K.Knowledge(repo))
+    problems = K.check(K.Knowledge(repo))
+    expect(problems == [], f"new layout: a card citing the notes file covers it and check passes ({problems})")
+
+    missing = make_repo()
+    (missing / "Runtime/stable/manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    gaps = K.coverage_gaps(missing, {}, [])
+    expect(any(rel in g for g in gaps), f"new layout: a notes file named by the map but missing is reported ({gaps[:3]})")
+    shutil.rmtree(missing)
+    shutil.rmtree(repo)
+
+
 def main():
     test_valid_fixture_builds_and_checks()
+    test_coverage_reads_release_notes()
     test_planted_defects()
     test_ack_clears_a_stale_card_after_reread()
     test_new_claim_without_hash_is_acked_not_crashed()
+    test_measured_card_may_cite_release_notes()
     test_skill_install_and_drift()
+    test_python_file_parsed_once()
     test_code_fence_is_not_a_heading()
     test_menu_file()
     test_retrieval()

@@ -1,0 +1,42 @@
+{
+  "owner": "P4 machine paths: no tracked file names a machine (writers, guard, scrub, docs)",
+  "date": "2026-09-29",
+  "rule": "Owner rule: no tracked file may contain a machine-specific path or user name. Portable forms: inside the checkout repo-relative (or <earned-green>/...), the temp folder <temp>, the home folder ~ (a Claude project slug of it <home-slug>), never the user name.",
+  "rules_followed": "Edited tools/_python.ps1, tools/release-gate.ps1, tools/promote-candidate.ps1, fourteen Evals report writers, awbp/tests/run_all.py, awbp/tests/test_org_machine_agnostic.py, the round writer of awbp/knowledge.py, CONTRIBUTING.md and the tracked record files listed under scrub. Two consumer assertions pinned the old absolute form and were updated (see consumers). No Stable file except the one promotion-record field, no card, no git, python -B, every test run through run_all.py (sandboxed HOME, USERPROFILE, TEMP, TMP, AWBP_ANCHOR_DIR), scratch in <temp>. Never read workstreams/*/artifacts/sealed or graded.",
+  "writers": [
+    {"file": "tools/_python.ps1", "change": "new ConvertTo-EGPortableText (text, JSON-escaped paths too; restores the <token> Windows PowerShell writes as \\u003c...\\u003e) and ConvertTo-EGPortablePath (repo-relative inside -Root, else portable, forward slashes)."},
+    {"file": "tools/release-gate.ps1", "change": "parts_folder via ConvertTo-EGPortablePath (<temp>/earned-green-reports/...); the whole report through ConvertTo-EGPortableText before it is written and printed."},
+    {"file": "tools/promote-candidate.ps1", "change": "release_gate.report is repo-relative (Evals/reports/<file>); the promotion record and the dry-run preview through ConvertTo-EGPortableText."},
+    {"file": "Evals/run-evals.ps1, run-model-routing.ps1, test-benchmark-safety.ps1, test-run-lifecycle.ps1, test-runtime-controls.ps1, test-security-hooks.ps1, test-windows-platform.ps1, test-wsl-isolation.ps1, validate-outcome-harness.ps1, tools/check-platform-portability.ps1, tools/summarize-benchmark-campaign.ps1, tools/summarize-complex-screen.ps1, tools/summarize-experiment.ps1, tools/summarize-real-world-battery.ps1", "change": "each report or summary (JSON and Markdown) passes through ConvertTo-EGPortableText before it is written; check-platform-portability's root is <earned-green> for the checkout."},
+    {"file": "awbp/tests/run_all.py", "change": "portable_text (Python twin); --json writes root <earned-green>, temp <temp>, and every row (suite output tails, sandbox_left) in portable form."},
+    {"file": "awbp/knowledge.py (round writer only)", "change": "portable_text; write_round writes the work list, snapshot, ROUND.md and briefs portably: checkout <earned-green>, round folder <temp>/... or <earned-green>/..., CLI python -B <earned-green>/awbp/awbp.py (skill_commands(None)), the fmt one-liner with python and <earned-green>/awbp; the briefs' Checkout line explains <temp> and ~."}
+  ],
+  "consumers": [
+    {"file": "awbp/tests/test_org_knowledge_round.py", "change": "the briefs name the log and result files by their round-folder tail (/<out>/<slice>-fixer-log.json), not out's absolute path."},
+    {"file": "awbp/tests/test_org_tests_portability.py", "change": "run_all --json in the portability copy names the checkout <earned-green>; 'the suite ran from the copy' still proves where it ran."}
+  ],
+  "guard": {
+    "file": "awbp/tests/test_org_machine_agnostic.py",
+    "change": "Part 1 runs each writer in a sandbox (the three converters on one sample, release-gate, promote-candidate, run_all --json, knowledge round, check-platform-portability) and reads the other report writers' source for ConvertTo-EGPortableText. Part 2 scans EVERY shipped file (git ls-files -co --exclude-standard; a walk without git), records included, binary files for this machine, text files for any user's home folder; vendored node_modules only for this machine. Fixture allowlist kept (bob and lukasz added: fictional names in a log and in the test's own sample), agenticbench kept; this machine's identity computed at run time, never written.",
+    "red_before": "writers: 14 failures (every writer named the checkout, temp or home; the converters did not exist); scan: 205 files named this machine, 804 foreign-home hits.",
+    "green_after": "all writer checks pass; scan fails only on the files listed under left_for_lead."
+  },
+  "scrub": {
+    "files_rewritten": 202,
+    "folders": "workstreams/2026-09-27-agent-knowledge-layer/** (107), Research/candidate-packages/** (51), Evals/reports/** (43), Runtime/releases/0.7.0/promotion-record.json (release_gate.report only)",
+    "method": "exact regex replacement of the home folder in every spelling (backslash, JSON-escaped, slash, /c/, /mnt/c/, /home/<user>): the checkout (and its former name AgenticWorkBestPractices) to <earned-green>, the temp folder to <temp>, the home to ~, the Claude slug to <home-slug>; one mangled 'C:Users<name>AppData' in P2-cli.json to <user>; five PowerShell-truncated '/mnt/c/Users/<2 letters>...' in wsl-isolation reports to ~/.... BOM, encoding and line endings kept; every JSON and JSONL line re-parsed; the PDF report (2026-09-20-154105/report.pdf) rewritten same-length (two file:/// link strings shortened to ~/..., padded with PDF whitespace, xref offsets unchanged, still parses, 11 pages).",
+    "hash_check": "before rewriting, the sha256 (raw, LF-normalised, without BOM), sha1, md5 and git blob hash of every target were searched for in every tracked and untracked-not-ignored file (16-hex prefixes): none recorded, so no rewrite breaks a recorded hash."
+  },
+  "left_for_lead": [
+    "Runtime/releases/0.7.0/promotion-record.json: release_gate.report is now Evals/reports/2026-09-29-132905-promotion-release-gate.json, but release_gate.recorded still carries three doctor summaries naming the home folder (~/.codex/AGENTS.md, two Python paths under ~/AppData). Stable: rewrite them or rule them out.",
+    "Runtime/session/context-pack.json is tracked by mistake (ignored by /Runtime/session/) and names the home folder: git rm --cached.",
+    "node_modules/ (175 files) is tracked although /node_modules/ is ignored: git rm --cached -r node_modules if unintended (the guard holds it to this machine only).",
+    "Another agent's untracked work names this machine: workstreams/2026-09-27-agent-knowledge-layer/artifacts/owner-decisions/B4-candidate-0-7-1.json (a scratch path) and Research/candidate-packages/2026-09-29-stable-0-7-1/promotion/release_evals.py (the user name in a MACHINE_PATH regex; compute it at run time).",
+    "Writers outside this brief: awbp/fixture_admission.py writes fixture_dir as an absolute path (and admission_status returns record_path absolute), the source of the paths scrubbed from the 2026-07-14 candidate evidence; Evals run state (Evals/runs, ignored) keeps absolute paths that tools read back, so evidence copied from there must go through ConvertTo-EGPortableText."
+  ],
+  "card_drift_caused": "14 drift lines (quotes still present, claims still true): procedure-maintain-earned-green claims 0-5 (CONTRIBUTING.md > The owner's rules, one bullet added) and 17, 19; procedure-clone-to-ready-setup 6; rule-research-promotion 10, 12; tool-promote-and-rollback 3, 5, 7 (tools/promote-candidate.ps1 > Invoke-ReleaseGate). The card owner re-reads and runs knowledge ack; not done here (cards are not this brief's).",
+  "tests": {
+    "suite_run": "python -B awbp/tests/run_all.py: 104 rows, 98 PASS, 3 SKIP (pytest/pygments, bash CR: host reasons), 3 FAIL: test_org_machine_agnostic (19 passed, 2 failed: only the four files under left_for_lead), awbp knowledge check (42 problems, 14 of them the drift above, the rest from other agents' edits), tracked files (other agents' untracked test_org_evidence_command.py and test_org_installable_cli.py). test_org_knowledge_round, test_org_tests_portability and test_org_promotion_gate pass.",
+    "evals_run": "run-evals, run-model-routing, test-run-lifecycle, test-windows-platform, test-runtime-controls and check-platform-portability run for real in a sandboxed HOME/TEMP: all exit 0, every report names no user, check-platform-portability's root is <earned-green>."
+  }
+}

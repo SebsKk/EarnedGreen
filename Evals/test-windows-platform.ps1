@@ -15,4 +15,4 @@ try{
     $results+=[pscustomobject]@{id='wsl-availability-recorded';passed=$true;available=[bool](Get-Command wsl -ErrorAction SilentlyContinue)}
 }finally{if(Test-Path $temp){Remove-Item $temp -Recurse -Force}}
 $failed=@($results|Where-Object{-not $_.passed}).Count;$report=[ordered]@{schema_version=1;run_at=[datetimeoffset]::Now.ToString('o');platform="$([Environment]::OSVersion)";cases=$results.Count;passed=$results.Count-$failed;failed=$failed;results=$results}
-if(-not $OutputPath){$OutputPath=Get-EGReportPath 'windows-platform'};$report|ConvertTo-Json -Depth 8|Set-Content -Encoding UTF8 $OutputPath;$report|ConvertTo-Json -Depth 8;if($failed){exit 1}
+if(-not $OutputPath){$OutputPath=Get-EGReportPath 'windows-platform'};$reportJson=ConvertTo-EGPortableText -Text ($report|ConvertTo-Json -Depth 8) -Root $root;$reportJson|Set-Content -Encoding UTF8 $OutputPath;$reportJson;if($failed){exit 1}

@@ -30,7 +30,7 @@
     },
     {
       "n": "2b",
-      "defect": "eg_validate_spec echoed the server's temp folder. refused_paths repeats each refused evidence path, and redact() replaced only the checkout (<earned-green>), the caller's repository (<repo>) and home (~). On WSL/Linux /tmp is not under home, so /tmp/... came back. On Windows the same leak was hidden twice: the default temp folder lies under the home folder (so it read ~\\AppData\\Local\\Temp\\...), and under run_all (TEMP not under HOME) the suite's leak check could not see it because a Windows path inside a JSON answer has doubled backslashes, and because refused_paths cut the path to 120 characters BEFORE redaction, so under a deep temp folder neither the whole path nor any redaction rule matched while its first 120 characters were still echoed (C:\\Users\\kaczm\\AppData\\Local\\Temp\\egpm-...).",
+      "defect": "eg_validate_spec echoed the server's temp folder. refused_paths repeats each refused evidence path, and redact() replaced only the checkout (<earned-green>), the caller's repository (<repo>) and home (~). On WSL/Linux /tmp is not under home, so /tmp/... came back. On Windows the same leak was hidden twice: the default temp folder lies under the home folder (so it read ~\\AppData\\Local\\Temp\\...), and under run_all (TEMP not under HOME) the suite's leak check could not see it because a Windows path inside a JSON answer has doubled backslashes, and because refused_paths cut the path to 120 characters BEFORE redaction, so under a deep temp folder neither the whole path nor any redaction rule matched while its first 120 characters were still echoed (<temp>\\egpm-...).",
       "files": {
         "awbp/mcp_capabilities.py": [
           "_temp_folders() (new): tempfile.gettempdir() as named and, when absolute, as resolved (8.3 short names, macOS /var -> /private/var); never a filesystem root; tempfile imported inside the function so the protocol process stays small",
@@ -53,7 +53,7 @@
     "red_before": {
       "wsl": "test_mcp_capabilities 273 passed, 1 failed (the /tmp leak; the PowerShell checks already SKIP); test_org_mcp_posix 31 passed, 13 failed",
       "windows_first": "test_mcp_capabilities 277 passed, 0 failed: the cut-short leak was still invisible to the escaped-form check, which is why leaks() gained the CUT form; test_org_mcp_posix 32 passed, 12 failed",
-      "windows_second": "test_mcp_capabilities 276 passed, 1 failed ('the outside secret's path is not echoed': C:\\\\Users\\\\kaczm\\\\AppData\\\\Local\\\\Temp\\\\egpm-4...); test_org_mcp_posix 28 passed, 17 failed"
+      "windows_second": "test_mcp_capabilities 276 passed, 1 failed ('the outside secret's path is not echoed': <temp>\\\\egpm-4...); test_org_mcp_posix 28 passed, 17 failed"
     },
     "found_during_green": "test_org_mcp_posix first came out SKIP instead of PASS: its check() kept details on passing checks, a detail held the nested suite's output, and a 'SKIP:' line from it started a line of this suite's output. check() now shows details only on failure, on one line. The first bite of the root guard did not bite (the whole-path boundary already keeps '/' from matching inside '/srv/a.txt'), so the root check gained samples where a root temp folder would rewrite text; it bites now.",
     "bite_by_revert": {

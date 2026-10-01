@@ -1,0 +1,119 @@
+{
+  "auditor": "independent final auditor (anchor cards, round 6c pre 0.7.1, after protected-files round 6 and the freeze)",
+  "date": "2026-09-30",
+  "method": "Read AUTHORING.md C1-C13, START-HERE.md intro and step 3 (and steps 2, 5, 6), owner ruling T1, verdicts anchor-cards-reaudit-E.json and -P.json, the README log tail, and the current awbp/harness_checks.py (anchor block, protected_test_selection, is_test_material, _cache_path, _commit_state, changed_since_previous_pin, _previous_record, start_anchor, verify_protected_anchor, verify_external_anchor), awbp/pre_submit_gate.py (_protected_files, _protected_anchor, _anchored_profile, _unanchored_task, _unprotected_files, _unanchored_protected, _verification_loop, recorded_evidence_findings, validate, _load_baseline, main) and awbp/prepare_context.py (prepare, _write_protected_inputs, unprotected_lines, _carried_warning, _start_anchor, GATE_ARGS, RUN_PRE_SUBMIT_PS1). Code files unchanged since 13:46 (before this audit); code-review-anchor-7.json (FREEZE OK) appeared during the audit, written by another agent. Every claim, summary, applies_when, do, check, limits and evidence line of the five cards read against its locator and the code. knowledge check: no broken, drift or warn line names any audited card; only 'generated file out of date' (build owed). Sizes as knowledge.py measures: rule-protect-existing-test-files 23,115; tool-pre-submit-gate 23,878; tool-awbp-evidence-done 23,007; tool-awbp-task 19,194; lesson-verify-refactor-by-differential 16,257; rule-prove-every-ledger-requirement 23,867; tool-instrument-hygiene 4,811; lesson-check-author-without-your-reasoning 5,532 (all under 24,000). Limits: 3, 3, 2, 3, 3. Every quote one line of 20-400 characters. No machine path in any of the eight cards; em dashes only inside verbatim locators and quotes (lesson claims 3 and 4). Sandboxes under the session scratchpad (~/AppData/Local/Temp/claude/<session>/scratchpad/final-audit): HOME, USERPROFILE, APPDATA, LOCALAPPDATA, TEMP, TMP, AWBP_ANCHOR_DIR and GIT_CONFIG_GLOBAL redirected (GIT_CONFIG_NOSYSTEM=1), the checkout's awbp/awbp.py run in place with -B, each task's own .agentic/run-pre-submit.ps1 run with powershell -NoProfile -ExecutionPolicy Bypass -File (Windows PowerShell 5.1). Results. G1 git, committed test_calc.py and golden.json, untracked test_extra.py, standard: task WARNING '1 test file is not tracked by git'; baseline and anchor (schema 3, mode standard, capabilities incl. harness-evidence, verification-loop) pinned .agentic/task.md, tests/__init__.py, tests/golden.json, tests/test_calc.py; untracked edit: no protected failure, protected-files-unprotected warning; golden.json rewritten: FAIL 'protected file changed: tests/golden.json (pinned by the external anchor)'; committed test edited: same FAIL; plus sha256 rewritten in baseline.json: that FAIL plus 'pinned sha256 rewritten for tests/test_calc.py'; harness-evidence removed: FAIL evidence-capabilities 'removed harness-evidence'; mode set to lite: FAIL evidence-capabilities 'mode is 'lite', but the external anchor pinned 'standard''. Re-task (standard, then critical) with the committed test edit uncommitted: task printed the carried WARNING, gate WARNING protected-files-carried, no protected failure (critical failures only scope-approval, independent-verification, the requirement); after a commit the next task carried nothing. G3 git: a committed test rewrites committed tests/golden.json each run: awbp check GREEN, gate FAIL 'protected file changed: tests/golden.json (pinned by the external anchor)'. G2 git init with nothing added, and N1 no git, standard (tests/__init__.py, conftest.py, test_calc.py, test_report.py, data.json, reports/last_run.txt): pinned only the task file and the four test-code files; task WARNING '2 data files ... are not protected'; test_report.py rewrote reports/last_run.txt during awbp check (GREEN) and data.json was rewritten: no protected failure, gate warning '2 data files'; conftest.py edited: FAIL pinned by the external anchor; re-task: git gives the carried WARNING, no git gives 'the commit state could not be read (the workspace is not in a git repository)', both only warnings. No anchor (same workspaces, gate under another AWBP_ANCHOR_DIR, test edited and sha256 rewritten): no protected failure, warnings check-suite-anchor and protected-files-anchor; with verification-loop also removed from evidence.json: only external-anchor; the same edits under the real anchor: FAIL evidence-capabilities, protected file changed and pinned sha256 rewritten. Lite L1 (git): no anchor record written; evidence done exit 0 after a test edit, gate FAIL 'protected file changed: tests/test_calc.py', no warnings at all; with the sha256 rewritten the lite gate PASSed with no warning. L2 lite then lite with the edit uncommitted: no carried warning at task or gate. L3 lite, lite, then standard with the same uncommitted edit: no carried warning at task or gate (no standard or critical record ever written). L4 standard, edit, lite: the lite task printed the carried WARNING, its gate none; then standard: carried again (task and gate). L5 standard, lite, edit during the lite task, standard: carried at the standard task. awbp wrote nothing to the sandbox HOME or TEMP besides the anchor folders; the checkout's git status is unchanged apart from code-review-anchor-7.json (not mine) and this file; the real ~/.earned-green has nothing newer than the audit start. No sealed set read.",
+  "cards": {
+    "rule-protect-existing-test-files": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "limits[1]: 'A test file changed without a commit between two tasks is carried into the next task as a warning for a reviewer, never a failure, in every mode (in a lite task awbp task prints it and the gate does not)'",
+          "problem": "C7, and more than START-HERE step 3: 'in every mode' with 'is carried' is false for a lite-only history. The next task compares only with a record a standard or critical task wrote (_previous_record: the current anchor.json or the newest retired one that pins protected files; start_anchor writes none for a lite task), so a test changed without a commit after one or more lite tasks, with no earlier standard or critical record, is carried nowhere: not by the next lite task, not by the next standard one. T1's 'in every mode' is about the severity (a WARNING, never a FAIL), which stays true.",
+          "evidence": "Sandbox L2 (lite then lite, edit uncommitted): no carried warning at task or gate. L3 (lite, lite, standard): no carried warning at the standard task or its gate. L4 and L5 (a standard task first): carried, printed by the lite task and by the next standard task and gate. harness_checks._previous_record docstring: 'the current anchor.json, or, when a task with no suite (lite) retired it and wrote none, the newest retired record that pins protected files'.",
+          "fix": "Write: '... is carried into the next task as a warning for a reviewer, never a failure in any mode; only a record a standard or critical task wrote is compared, so a change made when no such task ran before is not carried, and a lite task prints a carried change at start while its gate does not; it is not carried for a file inside a git submodule ...'. Back it with a claim on harness_checks._previous_record quoting 'The record the next task compares with: the current anchor.json, or, when a task with no suite (lite) retired it and wrote none, the newest retired record' (split to fit 400 characters). About 250 characters; the card has 885 to spare."
+        }
+      ],
+      "advisories": [
+        "summary 'awbp task pins the task file and the test files in the test folder awbp init detected and in tests/': the same looseness E fixed on tool-awbp-evidence-done do[2] (an untracked test beside tracked ones, data in the fallback and ignored files are not pinned); do[0] and limits[0] qualify it. Consider 'the protected test files (do[0] says which)'.",
+        "claims[34] and [36] rest on 'In that case' for the condition (git tracks nothing there), which is on the line before their quotes; the condition itself is backed by claims 41 and 43 (code), so the card's text is supported.",
+        "claims[5] says 'The probe treats ...' while its quote is the TEST_DIR_NAMES tuple alone; the probe use is in the comment above it.",
+        "limits[1] 'Changing an existing test is the user's decision, made outside the gate.' is beyond START-HERE step 3's words (P noted it); true and harmless.",
+        "Everything else reproduced exactly: git tracked set incl. data (G1, G3), untracked beside tracked named and not pinned (G1), fallback test code only with data counted and a written report not pinned (G2, N1), evidence-capabilities on a removed capability or changed mode (G1, N1), no-anchor warnings standard only (N1, L1), lite sha256 rewrite raises no protected-files failure or warning (L1), carried WARNING never a failure in standard and critical (G1)."
+      ]
+    },
+    "tool-pre-submit-gate": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "limits[2]: 'A test file changed without a commit since the previous task pinned it is carried as a WARNING, never a failure; a lite task prints it at start, and its gate, having no anchor, does not repeat it.'",
+          "problem": "C7 (mode statement): a lite task pins its test files in baseline.json, so after a lite task 'since the previous task pinned it' is not carried at all, and 'a lite task prints it at start' holds only when a standard or critical task wrote a record earlier. Same gap as the rule card; the five cards should say it the same way.",
+          "evidence": "Sandbox L2 and L3: no carried warning after a lite task; L4: the lite task printed it because a standard task came first. prepare_context._start_anchor: 'the next task with a suite compares with the newest retired record'.",
+          "fix": "Write: 'A test file changed without a commit since a standard or critical task's record pinned it is carried as a WARNING, never a failure (a lite task writes no record; it prints a carried change at start and its gate does not).' Length about neutral; back it with the _previous_record claim proposed for the rule card."
+        },
+        {
+          "where": "claims[50]: 'The no-anchor warning relies on files inside the workspace, so removing them there silences it.'",
+          "problem": "C3: the quote ('then warns that none of this was compared with it, and that warning itself relies on files inside') holds neither 'the workspace' nor 'silences it'; limits[2]'s 'so removing them silences it' rests on this claim alone.",
+          "evidence": "START-HERE.md step 3, the next line: 'the workspace, so an agent that removes them there silences it. A test file changed without a commit between two tasks is carried into' (rule-protect-existing-test-files claims[49] quotes it).",
+          "fix": "Narrow claims[50]'s text to 'The no-anchor warning itself relies on files inside the workspace.' and add a claim quoting 'the workspace, so an agent that removes them there silences it.' (locator 3. Implement). The card is 122 characters under the limit: fund the two fixes by shortening evidence.detail's sandbox list (for example drop 'lite, standard and critical tasks reached PASS with no hand edit of evidence.json; a failing recorded command failed as re-execution failed; an advisory pack had no gate;', which do[0], claims 12, 13 and 25 already carry)."
+        }
+      ],
+      "advisories": [
+        "claims[38] text ends 'carried into the next task' while its quote ends 'carried into'; claims[39] carries 'the next task'.",
+        "claims[48] 'with no mode test' is read from the code around the quoted line, not the quote.",
+        "evidence.detail 'rewriting that data file passed the gate with a protected-files-unprotected warning': in this audit's sandbox the gate verdict was FAIL on the unproven requirement; what passes is the protected-files check. Consider 'raised no protected-files failure, only a protected-files-unprotected warning' (P made the same point on the rule card).",
+        "Reproduced as stated: the anchored failures (file, list, capabilities, mode), check-suite-anchor plus protected-files-anchor without an anchor, external-anchor once verification-loop is removed, lite gate with no anchor warning comparing baseline.json only, enforcement.json's completion_commands equal to do[0]'s command, advisory statements unchanged since E.",
+        "medi-ny: see the top-level medi_ny entry; adding finding-silent-defect-rate-medi-ny to related would restore the link (about 40 characters)."
+      ]
+    },
+    "tool-awbp-evidence-done": {
+      "verdict": "PASS",
+      "defects": [],
+      "advisories": [
+        "Status is still candidate with 'Proposed strength: mechanism.': the lead sets current and the strength after this pass, per AUTHORING's lifecycle.",
+        "E's defect is closed: claims[49] now says the protected-files check covers the files baseline.json pinned, and do[2] defers to rule-protect-existing-test-files for which.",
+        "Reproduced: lite evidence done exit 0 after a test edit, then gate FAIL 'protected file changed: tests/test_calc.py' (L1); lite gate fails on the completion claim until done ran (L2); done's five parts and mode scoping match recorded_evidence_findings; nothing in the card speaks of the anchor, so it cannot contradict the other four.",
+        "claims[33] 'with no mode test' is read from the code, not the quote."
+      ]
+    },
+    "tool-awbp-task": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "claims[37]: 'A task with no suite still retires the previous anchor record.' (awbp/prepare_context.py > prepare)",
+          "problem": "C3: the quote ('# record (the previous one is kept alongside); a task with no suite still') stops before the verb; nothing in it says the record is retired. limits[0]'s 'a lite task writes none but still retires an earlier one' rests on this claim (claims[36] says only that no record is written). The same cut affects claims[35]: its text 'the pinned ones this task no longer protects' ends in the quote at '...this task no'.",
+          "evidence": "prepare_context.prepare, next line: '# retires the previous record so it is never matched against this task.'; harness_checks.start_anchor docstring line: 'the previous record is still retired, so it can never be matched against this task,'. Sandbox L4: after the lite task only anchor-<time>.json remained.",
+          "fix": "Requote claims[37] to harness_checks.start_anchor 'the previous record is still retired, so it can never be matched against this task,' (text: 'With no frozen suite (a lite task) the previous record is still retired.'), or to prepare 'retires the previous record so it is never matched against this task.'. Narrow claims[35]'s text to 'that changed without a commit since the previous task pinned them.'"
+        }
+      ],
+      "advisories": [
+        "limits[0] 'prints a WARNING naming test files changed without a commit since the previous task pinned them': true when the previous record came from a standard or critical task; after lite-only tasks nothing is named (sandbox L2, L3). Consider the same wording as the rule and gate cards once they are fixed.",
+        "limits[0] 'if the anchor cannot be written ... the gate later falls back to enforcement.json alone' repeats the code's warning text; the gate also falls back to baseline.json for the protected files (_unanchored_protected). True as far as it goes.",
+        "E's defects are closed: evidence.detail now credits the pins to code-review fixes and T1 to the carried-warning ruling; claims 33 to 35 now quote the capabilities and names-the-test-files lines.",
+        "Reproduced: lite task writes no record and retires an earlier one (L4), carried WARNING at the second task (G1), baseline-record.json 'snapshot': 'complete' and check-suite.json written for a standard task."
+      ]
+    },
+    "lesson-verify-refactor-by-differential": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "claims[14]: 'When git tracks nothing there, and when there is no git, only test code is protected: source files in the test folder.'",
+          "problem": "C3: the quote ('track), and when there is no git, only test code is protected: source files in the test folder') does not hold the condition 'When git tracks nothing there'; it is on the line before. Unlike the rule card (claims 41 and 43 on the code), no other claim on this card backs limits[2]'s 'when git tracks nothing there, or there is no git, only test code'.",
+          "evidence": "START-HERE.md step 3 line: 'When git tracks nothing there (a new repository with nothing added, or a folder git does not'. Sandbox G2 (git with nothing added) and N1 (no git): only test code pinned, data counted, conftest.py edit FAIL.",
+          "fix": "Add a claim quoting 'When git tracks nothing there (a new repository with nothing added, or a folder git does not' (locator 3. Implement) with text 'When git tracks nothing there (a new repository with nothing added, or a folder git does not track),' and narrow claims[14] to 'and when there is no git, only test code is protected: source files in the test folder.'"
+        }
+      ],
+      "advisories": [
+        "limits[2] leaves out 'that git does not ignore' in the fallback and 'when git ignores every test file there, none is protected'; it states an upper bound ('only test code ... never data files'), so nothing it says is false, and it points to rule-protect-existing-test-files.",
+        "claims[15] ('Test helpers such as conftest.py are protected in that case too') leans on the line before for 'protected'.",
+        "E's three defects are closed: limits[2] and claims 10 to 16 follow the rewritten step 3.",
+        "evidence.detail's 2026-09-30 runs reproduced in this audit: git tracked golden.json rewritten fails (G1, G3); fallback lets a data file change and fails a helper edit (G2, N1)."
+      ]
+    },
+    "rule-prove-every-ledger-requirement": {
+      "verdict": "PASS",
+      "defects": [],
+      "advisories": [
+        "Spot check only, the two claims acked on validate: [41] 'failures += _ambiguities(ledger, evidence)' is verbatim in validate and called with no mode test (_ambiguities has no lean branch), so 'The gate checks ambiguities whatever the evidence model.' holds; [48] 'lean = \"harness-evidence\" in capabilities' is verbatim and true. 23,867 characters."
+      ]
+    },
+    "tool-instrument-hygiene": {
+      "verdict": "PASS",
+      "defects": [],
+      "advisories": [
+        "Spot check only: claims[2] quote '\"instrument_hygiene.py\",' is in PACK_MODULES, and prepare copies PACK_MODULES (_copy_pack_modules) for every task that is not advisory, lite included (the g1 and l1 packs held instrument_hygiene.py); claims[3] prepare's docstring, the advisory return comes before the copies."
+      ]
+    },
+    "lesson-check-author-without-your-reasoning": {
+      "verdict": "PASS",
+      "defects": [],
+      "advisories": [
+        "Spot check only: claims[5] quote 'Now write the code. The checks are already frozen, so you cannot tune them to fit what you built.' is verbatim as step 3's opening line; claims[9] verbatim in step 5."
+      ]
+    }
+  },
+  "medi_ny": "Carried, with one small loss. The facts tool-pre-submit-gate dropped (the medi-ny silent_defect_rate 0.00 vs 0.25; CAPABILITIES.md and the manifest file it under regression protection; BENCHMARKS.md labels the 0.00 arm the harness against a bare baseline; the release 0.4.0 campaign predates today's tooling; one campaign, not differentiated on vextrum-era-v3-gen4) are all on current cards: finding-silent-defect-rate-medi-ny (measured-positive, claims quoting 'silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign', 'the envelope number rests on ONE campaign (medi-ny) ...' and '| harness | **0.00** |'), tool-oracle-cli-guards (claims quoting 'The manifest files it under regression protection: it is evidence for that regime ...' and '| harness | **0.00** |'; its evidence notes CAPABILITIES.md's pre_submit_gate row), finding-regression-guards-envelope and lesson-fixture-leak-inflates-score. Lost: the explicit caveat that the number is not a measurement of today's pre-submit gate (the cards say it is not a measurement of today's oracle_cli guards and that it came from the release 0.4.0 loop), and any link from tool-pre-submit-gate to finding-silent-defect-rate-medi-ny (neither card's related names the other). Adding that id to tool-pre-submit-gate's related restores the path.",
+  "notes_for_lead": [
+    "START-HERE.md step 3 ('A test file changed without a commit between two tasks is carried into the next task') and the stated limit in harness_checks' anchor comment have the same lite-only gap as the rule and gate cards (sandbox L2, L3). Not a card defect; for the owner to decide whether the document says it.",
+    "Sandbox left under the session scratchpad final-audit/ (drivers, throwaway workspaces, anchor folders); it is outside the repository and the real home."
+  ]
+}

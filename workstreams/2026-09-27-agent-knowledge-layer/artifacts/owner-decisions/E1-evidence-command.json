@@ -1,0 +1,84 @@
+{
+  "group": "E1-evidence-command",
+  "decision": "owner: an agent never hand-edits .agentic/evidence.json; `awbp evidence` records consumer inspections and requirement proofs, and every message that told an agent to hand-write the file points at the command",
+  "date": "2026-09-29",
+  "commands": {
+    "awbp evidence inspected <path> --note \"<what you checked in it>\"": "the path must be a file inside the workspace (stored relative, posix), the note non-empty; replaces the row for the same path; Next: awbp check",
+    "awbp evidence requirement <id> --command \"<command>\" [--kind test|migration ...]": "the id must be in .agentic/objective-ledger.json; the command runs now through harness_checks.run (the same python3 rule the gate uses) and is recorded only on exit 0, as {kind, command, exit_code: 0} per kind (default test) so the gate re-runs it; warns when the ledger asks for a kind a command cannot give; Next: the pre-submit gate",
+    "awbp evidence requirement <id> --not-applicable \"<why>\"": "non-empty reason; replaces the row for the same id",
+    "awbp evidence list": "read-only: inspections, requirement rows, ledger requirements with no row; allowed whatever the task state; Next: the first unrecorded requirement's command, else awbp check"
+  },
+  "rules": [
+    "writes only for a LIVE task: no task here -> exit 2 missing-prerequisite; finished or abandoned -> exit 2 via _answer_for_live_task (the rule --strategy and --state-lives-in use), next_command starts a task",
+    "exit codes from EXIT_CODES: 0 recorded, 1 the proving command failed (nothing recorded), 2 usage (unknown id, missing or outside path, empty note or reason, malformed evidence.json) or missing prerequisite",
+    "atomic write: tempfile.mkstemp in .agentic then os.replace; every other key kept; a row for the same path or id replaced in place (later duplicates dropped); refused when the result fails harness_checks.evidence_shape_problems",
+    "a malformed evidence.json is refused, not overwritten (its problems are printed)",
+    "--json on each subcommand; touch_task after each write"
+  ],
+  "files_changed": {
+    "awbp/awbp.py": "docstring lines for evidence and the --json list; new EVIDENCE_FILE, evidence_inspected_command, evidence_requirement_command, cmd_evidence, _read_evidence, _write_evidence, _upsert, _record_inspection, _record_requirement, _evidence_list; build_parser: `evidence` with subcommands inspected, requirement, list (--kind choices from pre_submit_gate._RUN_KINDS)",
+    "awbp/harness_checks.py": "CONSUMER_REMEDY names `awbp evidence inspected \"{path}\" --note ...` (runnable via eg_paths.cli_command from awbp/, `python -B <earned-green>/awbp/awbp.py` in a task pack's copy); helper name _INSPECTED beside it; the eg_paths import runs with sys.dont_write_bytecode set (test_fix_no_bytecode)",
+    "awbp/pre_submit_gate.py": "UNPROVEN names the two `evidence requirement` commands through {verify} and {not_applicable}; new unproven_commands(rid) beside it builds them with _awbp_hint; its one call site in _requirement_proof passes them",
+    "awbp/prepare_context.py": "_prompt_appendix text only: the lean proof sentence, the non-lean evidence sentence and the symbol-sweep sentence name the runnable evidence commands",
+    "START-HERE.md": "step 4 (record an inspection) and step 6 (proofs 2 and 3, the lite paragraph wording) use the command",
+    "awbp/mcp_exclusions.json": "new entry cli:awbp evidence (writes-files)",
+    "awbp/tests/test_org_evidence_command.py": "new, end to end on a real standard task in a sandbox plus refusals and message checks",
+    "awbp/tests/test_org_gate_proof_advice.py": "expected text: the advice names the evidence command (format call passes unproven_commands)",
+    "awbp/tests/test_org_harness_messages.py": "expected text: the sweep failure names the evidence command",
+    "awbp/tests/test_org_harness_gate_change.py": "expected text: G6 advice names `evidence requirement` and --not-applicable"
+  },
+  "tests": {
+    "red_before": "test_org_evidence_command.py: 20 passed, 26 failed (no `evidence` subcommand; messages still named hand-written JSON)",
+    "green_after": "test_org_evidence_command.py: 46 passed, 0 failed",
+    "full_suite": "run_all: test_org_evidence_command 46/0 PASS; my changes also fixed in test_org_harness_gate_change (20/0) and test_fix_no_bytecode (39/0) on rerun. Still failing, not from files E1 may edit: test_mcp_parity (1, see open), awbp knowledge check (36 drift/broken across 13 cards, part from START-HERE and pre_submit_gate edits here, part from parallel work), tracked files (new test untracked: git add is the user's), test_org_machine_agnostic (14, Evals/ and tools/ scripts in parallel work), test_org_tests_portability (failed in the parallel run, 21/0 alone)"
+  },
+  "open": [
+    "test_mcp_parity.py fails one check until knowledge.AWBP_SUBCOMMANDS (awbp/knowledge.py line 109) gains `|evidence`: knowledge.py is owned by another agent, so this edit was not made here",
+    "Knowledge cards re-read and ack after this change (card owner): rule-prove-every-ledger-requirement, procedure-awbp-harness-workflow, rule-eg-loop-exit-codes, tool-pre-submit-gate, tool-awbp-check among the drifted",
+    "git add awbp/tests/test_org_evidence_command.py (user)"
+  ],
+  "round_2": {
+    "date": "2026-09-29",
+    "request": "coordinator follow-up: cover every field the gate reads, so a lite task and a documentation-kind requirement need no hand edit; pack gate quotes placeholders; awbp check's fallback sweep remedy names the command",
+    "commands_added": {
+      "awbp evidence requirement <id> --kind <kind> --path <file>": "evidence of a kind a command cannot give (documentation, observability, security); the path must exist in the workspace; a run kind (test, migration) or behavior is refused with --path; a record replaces the row's items of the same kind and keeps the others (one row, several kinds); --kind with --command accepts only pre_submit_gate._RUN_KINDS",
+      "awbp evidence ambiguity <id> --resolution \"<...>\" --authority \"<...>\"": "the id must be a ledger ambiguity; neither field may be empty; upsert by ambiguity_id",
+      "awbp evidence run --command \"<command>\"": "verification_runs: runs now, recorded only on exit 0 (else exit 1), upsert by command",
+      "awbp evidence done --summary \"<one line>\"": "completion_claim status ready (other keys kept); refused (exit 2, each missing item with its command) while pre_submit_gate._requirement_row fails a ledger requirement, _ambiguities fails, or no verification run is recorded; in a harness-generated task it records and says the gate does not read it"
+    },
+    "files_changed": {
+      "awbp/awbp.py": "cmd_evidence dispatch table; _record_requirement merges items by kind; new _run_kinds, _kind_command, _workspace_path, _run_now, _requirement_items, _record_ambiguity, _record_run, _record_done, _recorded; _evidence_list shows ambiguities, runs, claim; parser adds ambiguity, run, done, --path, free --kind; docstring; SWEEP_REMEDY replaced by sweep_remedy(context, path) naming the runnable evidence inspected command, used by cmd_check with the row's path",
+      "awbp/pre_submit_gate.py": "_awbp_hint fallback (task-pack copy) double-quotes any argument that is not a bare word, so placeholders are one copyable argument; reasons keep their original prefix and append the recording command: missing evidence row, not_applicable without reason, status ... not verified, missing evidence kinds (per kind: --command or --path), material ambiguity, no verification command recorded, completion_claim.status must be ready, the lean no-executable-check case; import re",
+      "awbp/prepare_context.py": "_prompt_appendix: ambiguity (both models), --path, run and done commands in the agent-recorded sentence",
+      "START-HERE.md": "step 6: other evidence kinds with --path; the lite paragraph lists requirement, ambiguity, run and done commands (no JSON)",
+      "awbp/mcp_exclusions.json": "cli:awbp evidence reason covers the new fields",
+      "awbp/tests/test_org_evidence_command.py": "lite end to end to gate PASS with only the command, documentation evidence by path, merge by kind, refusals (done early, done without a run, failing run, empty summary, unknown ambiguity, missing path, path for a run kind), pack-gate quoting, fallback sweep remedy, START-HERE lite text, help"
+    },
+    "tests": {
+      "red_before": "57 passed, 18 failed (the sweep_remedy check was added after its fix: against the old SWEEP_REMEDY text it fails by construction)",
+      "green_after": "76 passed, 0 failed",
+      "full_suite": "run_all (--no-knowledge --no-tracked; card agents active): 97 PASS, 3 SKIP (pytest absent, bash CR), 2 FAIL outside E1 files: test_org_machine_agnostic (Runtime/session/context-pack.json names the home folder, written by a route run) and test_org_mcp_registry (get_cards over the knowledge cards being edited in parallel). test_mcp_parity now PASS."
+    }
+  },
+  "round_3": {
+    "date": "2026-09-29",
+    "request": "coordinator: critical tasks record scope_approval and independent_verification with the command (who and what, never decided); done refuses in exactly the gate's cases, from the gate's own code",
+    "commands_added": {
+      "awbp evidence approval --by \"<who>\" --scope \"<what>\"": "scope_approval {status approved, approved_by, scope}, other keys kept; empty values refused; help and printed line say it records a human's approval the agent must actually have and never grants it",
+      "awbp evidence verification --by \"<verifier>\" --verdict PASS|FAIL --report <file> [--profile]": "independent_verification {status = the verifier's verdict, verifier_profile (the pack's, else --profile, else --by), verified_by, evidence [report path]}; the report must exist in the workspace; empty --by refused; help and printed line say it records an independent verifier's result and never decides it"
+    },
+    "done_rule": "pre_submit_gate.recorded_evidence_findings (new) composes the gate's own _requirement_evidence, _ambiguities, _verification_runs, _lean_runs_missing (extracted from _verification_loop, which now calls it), _scope_approval, _independent_verifier, _coverage and _requirement_proof with reexecute off; awbp evidence done refuses (exit 2) on any of them and prints each reason, which names its recording command",
+    "files_changed": {
+      "awbp/awbp.py": "_record_approval, _record_verification, evidence_approval_command, evidence_verification_command, _ATTESTED; _record_done uses recorded_evidence_findings; parser approval, verification; docstring",
+      "awbp/pre_submit_gate.py": "scope-approval and independent-verification reasons append the recording command and say never record one you do not have; _lean_runs_missing extracted; recorded_evidence_findings added",
+      "START-HERE.md": "step 6: critical-task paragraph with the approval and verification commands",
+      "awbp/mcp_exclusions.json": "cli:awbp evidence reason names the approval and the verifier's result",
+      "awbp/tests/test_org_evidence_command.py": "critical_end_to_end (gate PASS with no hand edit, refusals, help wording) and no_executable_check (done refused without a run in a harness-evidence task with no executable check)"
+    },
+    "tests": {
+      "red_before": "critical: 85 passed, 11 failed; no-executable case: 101 passed, 1 failed (done exited 0)",
+      "green_after": "102 passed, 0 failed",
+      "full_suite": "run_all: 97 PASS, 3 SKIP. Not from E1 files: test_org_machine_agnostic (home paths in Runtime/session/context-pack.json and a card-pass artifact), awbp knowledge check (77 problems, cards edited in parallel and cards citing the changed gate/START-HERE text), tracked files (untracked new files incl. this test: git add is the user's). test_mcp_v2 timed out under load, 718/0 alone."
+    }
+  }
+}

@@ -9,6 +9,9 @@
 
 - `EARNED_GREEN_SERVICE_URL`: the service's loopback address on the AI Space host
   (`http://127.0.0.1:4331`), where the Space connection sends Earned Green's tool calls.
+- `ORG_GITHUB_READ_TOKEN`: the organisation's read-only GitHub token (a GitHub secret of this repository, passed
+  to the server by the deploy), which the deploy uses to download the bundle from the private EarnedGreen
+  repository. Never printed, never on a command line.
 
 The service itself reads no setting: it is started from inside a verified bundle with its port on the
 command line.

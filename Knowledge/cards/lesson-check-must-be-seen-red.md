@@ -27,13 +27,13 @@ operational-lesson: Release 0.6.4: the backspace-byte predicate matched a charac
 
 ## Sources
 - The backspace-byte predicate.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "One predicate had its word boundaries written into the source as literal backspace bytes and could therefore never fire, reporting PASS for its whole life."
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "One predicate had its word boundaries written into the source as literal backspace bytes and could therefore never fire, reporting PASS for its whole life."
 - Selftest and dead rules.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "`selftest` requires every predicate to carry an example it MUST match, and `evaluate` refuses to grade at all while any rule is dead"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "`selftest` requires every predicate to carry an example it MUST match, and `evaluate` refuses to grade at all while any rule is dead"
 - Never red, worth zero (candidate harness rule).
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "a predicate that has not been RED on something broken is worth zero (proved twice in one hour on the same defect)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "a predicate that has not been RED on something broken is worth zero (proved twice in one hour on the same defect)"
 - A check that cannot fire under its defaults.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "a check that can never fire under its own defaults reads like a guarantee and is not one"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "a check that can never fire under its own defaults reads like a guarantee and is not one"
 - A check that passes before the feature exists proves nothing about the feature.
   - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "A check that passes before the feature exists proves nothing about the feature."
 - README account of the dead predicate.

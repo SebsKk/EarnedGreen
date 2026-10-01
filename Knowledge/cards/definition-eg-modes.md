@@ -36,7 +36,7 @@ mechanism: Setup/adaptive-modes.md (the release 0.4.0 architecture, which the ma
 - Clarity and continuity attach capabilities without changing the mode.
   - `Setup/adaptive-modes.md` > The three modes: "Two axes attach capabilities without changing the mode: **clarity** (an underspecified task gets spec synthesis with a frozen requirement ledger"
 - Mode ladders measured at exactly zero.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "the three mechanisms this programme measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code) all tried to change model behaviour"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "the three mechanisms this programme measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code) all tried to change model behaviour"
 - In the router a mechanical or doc edit is lite only when its breadth is narrow and it has at most 4 requirements.
   - `awbp/adaptive_router.py` > analyze: "elif (matched["mechanical"] or doc_only) and breadth == "narrow" and reqs <= 4:"
 - prepare_context escalates a lite route to standard past the lite boundary's requirement or changed-path count (awbp task passes no changed paths).

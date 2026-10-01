@@ -31,15 +31,15 @@ operational-lesson: Setup/evidence-and-external-corroboration.md section 2, whic
 - In Stable the council only ranks below the independence floor; the provisional route is the candidate oracle_bootstrap, not promoted.
   - `Setup/evidence-and-external-corroboration.md` > 2. Tests that agree with themselves prove nothing: "`oracle_bootstrap` (not promoted), its invariants enter the suite as"
 - Provenance rank: council-derived checks rank 1, separate from model review at 0.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "diff-derived/data/repo-tests=4, host/relation/acceptance/finding=3, spec=2, authored/council=1, model-review=0"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "diff-derived/data/repo-tests=4, host/relation/acceptance/finding=3, spec=2, authored/council=1, model-review=0"
 - The independence floor sits above spec, so council-derived checks are never independent.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "with the independence floor set ABOVE spec"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "with the independence floor set ABOVE spec"
 - Only model review (reviewed-unverified) is non-certifying.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "the NON_CERTIFYING 'reviewed-unverified' provenance (a model's review never moves a dimension into the verified column"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "the NON_CERTIFYING 'reviewed-unverified' provenance (a model's review never moves a dimension into the verified column"
 - The support council remains candidate-only.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "the tiered loop and support council remain candidate-only"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the tiered loop and support council remain candidate-only"
 - oracle_bootstrap and the support council were not promoted and stay candidate-only.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "NOT PROMOTED and still candidate-only: the tiered loop, the support council (council_enabled stays FALSE — an unmeasured mechanism does not ship enabled), oracle_bootstrap and its new red-on-hollow admission route"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "NOT PROMOTED and still candidate-only: the tiered loop, the support council (council_enabled stays FALSE — an unmeasured mechanism does not ship enabled), oracle_bootstrap and its new red-on-hollow admission route"
 
 ## Related
 `deadend-model-review-not-certifying`, `lesson-unmeasured-mechanism-ships-disabled`, `rule-take-fixture-shape-from-producer`

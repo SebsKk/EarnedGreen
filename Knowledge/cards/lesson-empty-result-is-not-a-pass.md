@@ -25,13 +25,13 @@ operational-lesson: Release 0.6.6: awbp probe reported earned on an empty diff b
 
 ## Sources
 - Earned on an empty diff.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "`awbp probe` REPORTED EARNED ON AN EMPTY DIFF, because `earned = not uncovered` is vacuously true when there is nothing to probe."
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "`awbp probe` REPORTED EARNED ON AN EMPTY DIFF, because `earned = not uncovered` is vacuously true when there is nothing to probe."
 - A confident wrong answer.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "which produced a beautifully formatted report saying nothing was covered: a confident wrong answer rather than an error"
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "which produced a beautifully formatted report saying nothing was covered: a confident wrong answer rather than an error"
 - Empty derivations are failures.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "a derivation returning empty/zero/None is reported FAILED, never as the value zero (a store the run could not reach answers exactly like a store that is genuinely empty)"
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "a derivation returning empty/zero/None is reported FAILED, never as the value zero (a store the run could not reach answers exactly like a store that is genuinely empty)"
 - Zero extracted rules is unusable.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "Extraction of ZERO rules from a file that exists is reported `usable: false`, never as an empty rule set, because a document checked against no rules passes all of them."
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "Extraction of ZERO rules from a file that exists is reported `usable: false`, never as an empty rule set, because a document checked against no rules passes all of them."
 
 ## Related
 `lesson-check-must-be-seen-red`, `lesson-parser-silently-matches-nothing`, `lesson-silent-cap-disables-capability`, `tool-awbp-probe`, `tool-fact-ledger`, `lesson-error-in-check-fails-it`

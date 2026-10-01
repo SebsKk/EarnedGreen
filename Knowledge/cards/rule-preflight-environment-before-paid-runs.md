@@ -32,9 +32,9 @@ stable-rule: Step 5 of Core/runtime.md > Startup (the stable bootstraps stated i
 - What the benchmark doctor verifies before a run.
   - `Setup/README.md` > Subscription benchmark environment: "Before a benchmark, `doctor-agenticbench.ps1` verifies the dedicated user, private home, missing `sudo`, disabled Windows interop, unmounted `C:`, root-owned runner, both CLIs and both authentication booleans."
 - An unset environment variable was one of the instrument defects that earned the calibration gate.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "an unset VITE_API_BASE_URL that would have scored every arm a believable zero"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "an unset VITE_API_BASE_URL that would have scored every arm a believable zero"
 - The remedy promoted for those defects was calibration before grading.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "before grading anything, re-grade the known-good and known-hollow fixtures through the SAME path"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "before grading anything, re-grade the known-good and known-hollow fixtures through the SAME path"
 - Loss of login, drift or isolation failure stops the loop before the next run.
   - `Setup/benchmarking/benchmarking-handbook.md` > Canary rule: "Authentication loss, provider drift, isolation failure or any ceiling stops before the next run."
 

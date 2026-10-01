@@ -24,13 +24,13 @@ operational-lesson: Release 0.6.7: on Earned Green itself a naive git grep said 
 
 ## Sources
 - The yardstick was broken three times.
-  - `Runtime/stable/manifest.json` > release_0_6_7_delta: "Three times today the yardstick was the broken thing and the tool was right; trusting the yardstick would have introduced the defect it was meant to catch."
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "Three times today the yardstick was the broken thing and the tool was right; trusting the yardstick would have introduced the defect it was meant to catch."
 - A naive git grep was wrong twice.
-  - `Runtime/stable/manifest.json` > release_0_6_7_delta: "this repo (11, where a naive git grep said 9 and was WRONG twice - it missed a file living in tests/ and wrongly excluded test_fixture_admission.py by filename)"
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "this repo (11, where a naive git grep said 9 and was WRONG twice - it missed a file living in tests/ and wrongly excluded test_fixture_admission.py by filename)"
 - An 89-file yardstick was bad.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "before the real answer turned out to be 651 and the 89 turned out to be a bad yardstick of mine"
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "before the real answer turned out to be 651 and the 89 turned out to be a bad yardstick of mine"
 - Exact match on the largest repository.
-  - `Runtime/stable/manifest.json` > release_0_6_7_delta: "a 4,925-commit JS monorepo with playwright (668, exact match against an independent count, zero difference in either direction)"
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "a 4,925-commit JS monorepo with playwright (668, exact match against an independent count, zero difference in either direction)"
 
 ## Related
 `lesson-instrument-wrong-more-than-work`, `lesson-silent-under-counting`, `tool-oracle-plan-test-discovery`

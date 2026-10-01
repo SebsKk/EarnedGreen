@@ -34,15 +34,15 @@ mechanism: Rebuilt across releases 0.6.5 to 0.6.7 after silent under- and over-r
 
 ## Sources
 - Layer 1 reads declared test configuration.
-  - `Runtime/stable/manifest.json` > release_0_6_7_delta: "(1) READ WHAT THE REPOSITORY DECLARES. Test patterns are configuration, not folklore: jest/vitest testMatch and include, playwright testMatch and testDir, pytest python_files and testpaths, mocha spec, across 20 config files."
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "(1) READ WHAT THE REPOSITORY DECLARES. Test patterns are configuration, not folklore: jest/vitest testMatch and include, playwright testMatch and testDir, pytest python_files and testpaths, mocha spec, across 20 config files."
 - Near misses are printed, not filed.
-  - `Runtime/stable/manifest.json` > release_0_6_7_delta: "(3) NEAR MISSES ARE PRINTED, NOT FILED. Anything test-adjacent that matched nothing is counted and named in the report."
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "(3) NEAR MISSES ARE PRINTED, NOT FILED. Anything test-adjacent that matched nothing is counted and named in the report."
 - The walk asks git first.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "(3) THE WALK NOW ASKS GIT FIRST. `git ls-files` is the authoritative answer to what a repository's own material is"
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "(3) THE WALK NOW ASKS GIT FIRST. `git ls-files` is the authoritative answer to what a repository's own material is"
 - Only a nested .git marks a nested repository.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "`.git` is now the only nested-repository signal kept, because it is the only one that means what it says."
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "`.git` is now the only nested-repository signal kept, because it is the only one that means what it says."
 - Counting vendored files hands out a rank-4 oracle that does not exist.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "A detector that counts vendored or generated files hands out a rank-4 oracle that does not exist."
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "A detector that counts vendored or generated files hands out a rank-4 oracle that does not exist."
 - Repo tests count only against the baseline awbp init recorded.
   - `awbp/oracle_plan.py` > detect: "Counted only against the baseline awbp init recorded (see read_baseline)."
 - A file under a test folder counts by folder only when its suffix is a code suffix.

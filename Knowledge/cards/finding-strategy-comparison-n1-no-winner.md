@@ -25,9 +25,9 @@ inconclusive: Release 0.6.4: the reviewed arm produced the best-formatted docume
 
 ## Sources
 - No winner.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures, so there is no winner"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures, so there is no winner"
 - Router and declaration unmeasured.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "the cost router is WIRED but UNMEASURED (n=1), the strategy declaration has no outcome correlation yet because nothing has been correlated"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the cost router is WIRED but UNMEASURED (n=1), the strategy declaration has no outcome correlation yet because nothing has been correlated"
 - A reason to build, not to trust.
   - `BENCHMARKS.md` > Client-facing document, three arms: "That is a reason to build the cost router, not a reason to trust it."
 - Cost estimates per arm.

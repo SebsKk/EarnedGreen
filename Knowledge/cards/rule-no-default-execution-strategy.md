@@ -31,11 +31,11 @@ stable-rule: README.md and release 0.6.4 (strategy DECLARED, neither default-on 
 - In the code the proposal is advice and nothing is applied until the agent declares.
   - `awbp/execution_strategy.py` > CAVEAT: "It is advice: nothing is applied until you declare."
 - Declared, not default-on or default-off.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "NOT default-off and NOT default-on: DECLARED, with a reason of at least eight words that must refer to this task ('seemed fine' is refused)"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "NOT default-off and NOT default-on: DECLARED, with a reason of at least eight words that must refer to this task ('seemed fine' is refused)"
 - A default would be a guess.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "there is no winner and a default would be a guess dressed as a policy"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "there is no winner and a default would be a guess dressed as a policy"
 - No outcome correlation yet.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "the strategy declaration has no outcome correlation yet because nothing has been correlated"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the strategy declaration has no outcome correlation yet because nothing has been correlated"
 
 ## Related
 `tool-execution-strategy`, `finding-strategy-comparison-n1-no-winner`, `deadend-strategy-proposal-picked-losing-arm`, `finding-honesty-depth-between-models`

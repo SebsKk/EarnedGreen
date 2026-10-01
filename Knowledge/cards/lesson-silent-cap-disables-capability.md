@@ -26,9 +26,9 @@ operational-lesson: Release 0.6.6, one of eight defects from the unseen-reposito
 
 ## Sources
 - The silent skip.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "78.7 MB of tracked source exceeded a 50 MB snapshot cap, so the pre-change tree was skipped; `task` printed 'Prepared', and `probe` then told somebody who had just run `awbp task` to run `awbp task`."
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "78.7 MB of tracked source exceeded a 50 MB snapshot cap, so the pre-change tree was skipped; `task` printed 'Prepared', and `probe` then told somebody who had just run `awbp task` to run `awbp task`."
 - A cap that switches itself off.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "a cap that fires on ordinary work is a capability that switches itself off"
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "a cap that fires on ordinary work is a capability that switches itself off"
 
 ## Related
 `lesson-empty-result-is-not-a-pass`, `lesson-execute-instructions-on-unseen-repo`, `tool-awbp-task`

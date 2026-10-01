@@ -33,9 +33,9 @@ mechanism: Release 0.6.5 (provenance host, rank 3), generalised from a 2026-07-2
 
 ## Sources
 - host_rules in release 0.6.5.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "(2) host_rules.py, provenance `host`, rank 3. Mechanical extraction of house conventions from the files the product already renders from"
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "(2) host_rules.py, provenance `host`, rank 3. Mechanical extraction of house conventions from the files the product already renders from"
 - Zero rules is unusable, not empty.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "Extraction of ZERO rules from a file that exists is reported `usable: false`, never as an empty rule set, because a document checked against no rules passes all of them."
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "Extraction of ZERO rules from a file that exists is reported `usable: false`, never as an empty rule set, because a document checked against no rules passes all of them."
 - BENCHMARKS.md lists it as promoted on one task, one axis, one trial per arm, not as measured positive.
   - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "| mechanical extraction of host rules | promoted; one task, one axis, one trial per arm |"
 - The measured campaign (the client document where extracted brand rules won brand conformance) ran one trial per arm.

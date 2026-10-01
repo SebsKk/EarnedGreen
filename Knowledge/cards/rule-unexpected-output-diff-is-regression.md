@@ -19,7 +19,7 @@
 
 ## Limits
 - The source states this for Earned Green's differential check, which runs the same command on the pre-change baseline and on the workspace.
-- Updating an expected output for an intended behaviour change is not weakening a test only when all three conditions of Core rule 10 hold: named in the report, approved by the owner or requester, new value from an independent source. The rule is a documented risk reduction, not a measured benefit (release_0_7_0_delta item 6).
+- Updating an expected output for an intended behaviour change is not weakening a test only when all three conditions of Core rule 10 hold: named in the report, approved by the owner or requester, new value from an independent source. The rule is a documented risk reduction, not a measured benefit (release 0.7.0 notes, item 6).
 
 ## Evidence
 stable-rule: Differential check kind in the verification-loop module, and Core runtime rule 10, of the stable Core (release 0.7.0, which defined when updating an expected output is not weakening a test).
@@ -34,7 +34,7 @@ stable-rule: Differential check kind in the verification-loop module, and Core r
 - Rule 10's three conditions for updating an expected output.
   - `Core/runtime.md` > Stable Runtime Core: "Updating an expected output for an intended behaviour change is not weakening a test when all three hold: the change is named in the report, the owner or requester approved it, and the new expected value comes from an independent source (a spec, a reference implementation or recorded real output), never from the new code's own output."
 - The definition is a documented risk reduction, not a measured benefit.
-  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "Promoted under REQ-EVAL-003 as a documented risk reduction, not as a measured benefit"
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "Promoted under REQ-EVAL-003 as a documented risk reduction, not as a measured benefit"
 
 ## Related
 `rule-never-weaken-checks`, `finding-regression-guards-envelope`, `tool-oracle-cli-guards`

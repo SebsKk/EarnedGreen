@@ -35,15 +35,15 @@ mechanism: In the pre-submit gate since release 0.6.0, where the report itself o
 
 ## Sources
 - The report opens with the gap.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "THE REPORT OPENS WITH THE GAP (coverage_manifest.render): first line is 'NOT MECHANICALLY COVERED"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "THE REPORT OPENS WITH THE GAP (coverage_manifest.render): first line is 'NOT MECHANICALLY COVERED"
 - Why: the unverified column was not read.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "the machinery worked perfectly and nobody read it, because the summary opened with green; the owner found that exact defect by eye minutes later."
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "the machinery worked perfectly and nobody read it, because the summary opened with green; the owner found that exact defect by eye minutes later."
 - The ranks.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "host/relation/acceptance/finding=3, spec=2, authored/council=1, model-review=0"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "host/relation/acceptance/finding=3, spec=2, authored/council=1, model-review=0"
 - The independence floor sits above spec.
   - `BENCHMARKS.md` > How to read this: "The independence floor sits at 3, deliberately **above** `spec`."
 - A model's review is never verification.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "a model's review never moves a dimension into the verified column"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "a model's review never moves a dimension into the verified column"
 - The manifest only reports; the gate blocks through the requirement-proof rule.
   - `awbp/pre_submit_gate.py` > _coverage: "itself only reports (a bookkeeping defect is its one failure); what blocks"
 - The gate fails while a requirement has no proof, and the failure prints the command that records one.

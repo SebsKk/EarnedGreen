@@ -27,15 +27,15 @@ measured-positive: Release 0.6.2 on vextrum-era-v3-gen4, 3 valid trials per arm:
 
 ## Sources
 - The recipe, each ingredient necessary.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "The measured RECIPE, each ingredient necessary: hard task (easy ones saturate: hermes-etl all-100) + VALID instrument (gen-3 exact projections zeroed real work; gen-4 relational rewards partial work without pinning) + loop with frozen mechanical predicates (without it the neglected dimensions stay at zero)"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "The measured RECIPE, each ingredient necessary: hard task (easy ones saturate: hermes-etl all-100) + VALID instrument (gen-3 exact projections zeroed real work; gen-4 relational rewards partial work without pinning) + loop with frozen mechanical predicates (without it the neglected dimensions stay at zero)"
 - Neglected dimensions went green only under forcing.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "the universally-neglected dimensions (citation hygiene, block citations) going green ONLY under forcing"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "the universally-neglected dimensions (citation hygiene, block citations) going green ONLY under forcing"
 - The loop visibly iterated.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "with the loop demonstrably iterating (red-to-green at iteration 2 in one trial)"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "with the loop demonstrably iterating (red-to-green at iteration 2 in one trial)"
 - The admission trio missed over-constraint in a recording stub.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "every arm flat at 43 because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema (the over-constraint class one layer down, invisible to the before/after/alt admission trio)"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "every arm flat at 43 because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema (the over-constraint class one layer down, invisible to the before/after/alt admission trio)"
 - Difficulty is the scarce ingredient.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "difficulty - not instrument validity and not loop capability - is the scarce ingredient"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "difficulty - not instrument validity and not loop capability - is the scarce ingredient"
 
 ## Related
 `finding-forcing-loop-hard-families`, `lesson-easy-tasks-cannot-show-lift`, `deadend-single-reference-oracle-wide-rework`, `lesson-instrument-pins-reference-quirks`

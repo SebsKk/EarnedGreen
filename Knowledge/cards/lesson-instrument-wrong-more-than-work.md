@@ -29,11 +29,11 @@ operational-lesson: Release 0.6.4: 13 instrument defects and 0 work defects on 2
 
 ## Sources
 - Thirteen to zero on 2026-07-21.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "on 2026-07-21 a single day produced THIRTEEN defects in instruments and ZERO in the work they graded"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "on 2026-07-21 a single day produced THIRTEEN defects in instruments and ZERO in the work they graded"
 - Five more in release 0.6.5.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "COUNT FOR THE RECORD: five defects found in instruments during this release, none in the work they grade."
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "COUNT FOR THE RECORD: five defects found in instruments during this release, none in the work they grade."
 - Running tally.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "RUNNING TALLY: 28 instrument defects across this programme, none in the work being graded."
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "RUNNING TALLY: 28 instrument defects across this programme, none in the work being graded."
 - The meta-result.
   - `BENCHMARKS.md` > The meta-result: "**The instrument is wrong more often than the work is.**"
 - BENCHMARKS.md: the highest-value mechanism in the repository is not the loop.
@@ -43,11 +43,11 @@ operational-lesson: Release 0.6.4: 13 instrument defects and 0 work defects on 2
 - README gives thirteen instrument defects and none in the work for one day's session.
   - `README.md` > Why the honesty is the point: "One day's session produced thirteen defects in instruments and none in the work"
 - Release 0.6.3: five instrument defects in one day, three with plausible numbers.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "Earned by five instrument defects in one day, three of which produced plausible numbers"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "Earned by five instrument defects in one day, three of which produced plausible numbers"
 - Route shadowing caused a 65 to 86 swing; an unset variable would have scored every arm zero.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "playwright's last-registered-first route resolution shadowing the API stubs (the whole 65->86 swing), an unset VITE_API_BASE_URL that would have scored every arm a believable zero"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "playwright's last-registered-first route resolution shadowing the API stubs (the whole 65->86 swing), an unset VITE_API_BASE_URL that would have scored every arm a believable zero"
 - A shell rewrote a path; two layout predicates were green on a visible clipping defect.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "a shell rewriting /api into a Windows path inside the build env, and TWO successive layout predicates that came back green on a build with a visible clipping defect"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "a shell rewriting /api into a Windows path inside the build env, and TWO successive layout predicates that came back green on a build with a visible clipping defect"
 - The dangerous instrument defects were not crashes.
   - `BENCHMARKS.md` > The meta-result: "in the work they were grading.** The dangerous ones were not the crashes. They"
 - A test-runner path ran the project's public suite alongside each check.

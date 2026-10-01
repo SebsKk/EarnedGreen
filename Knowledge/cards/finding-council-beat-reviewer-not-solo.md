@@ -30,7 +30,7 @@ inconclusive: BENCHMARKS.md execution-strategy benchmark, first half: cheap + re
 - Council arm numbers.
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "| cheap + reviewer + council | 13.7 | 2.0 (0.7) | 74 | 3.5x |"
 - The candidate tiered loop's support council is not promoted and ships disabled.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "council_enabled stays FALSE — an unmeasured mechanism does not ship enabled"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "council_enabled stays FALSE — an unmeasured mechanism does not ship enabled"
 - Setup/evidence-and-external-corroboration.md: the strong-executor `council` strategy has never been run.
   - `Setup/evidence-and-external-corroboration.md` > 5. More agents is not more quality: "**Ours.** The `council` strategy (a strong executor with a support council) has"
 - External (secondhand): independent multi-agent systems amplified errors 17.2x, centralized about 4.4x.

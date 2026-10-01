@@ -37,7 +37,7 @@ mechanism: Setup/adaptive-modes.md. The coverage manifest joined the gate in rel
 - Only re-execution counts.
   - `Setup/adaptive-modes.md` > The verification loop: "The completion gate re-runs the whole suite itself, so a green report the agent wrote proves nothing"
 - Bookkeeping defects fail the gate.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "(5) BOOKKEEPING DEFECTS NOW FAIL THE GATE (pre_submit_gate)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "(5) BOOKKEEPING DEFECTS NOW FAIL THE GATE (pre_submit_gate)"
 - Coverage manifest in the gate, informational.
   - `Runtime/stable/manifest.json` > notes: "coverage manifest in the pre-submit gate (typed verdict: EARNED GREEN per named dimension with provenance + NAMED unverified; informational in 0.6.0)"
 - An admitted check passes the freeze check; a hand-edit still fails.

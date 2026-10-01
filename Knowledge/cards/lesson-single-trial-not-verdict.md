@@ -31,7 +31,7 @@ operational-lesson: Setup/adaptive-modes.md benchmark protocol (release 0.4.0 er
 - A 16-point swing.
   - `Setup/adaptive-modes.md` > What the measurements say: "the same arm has swung 16 points between runs"
 - The pre-committed band used in release 0.6.2.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "gap 28.3 > the 16-pt band (P-3V1 pre-committed rule)"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "gap 28.3 > the 16-pt band (P-3V1 pre-committed rule)"
 - CAPABILITIES.md files a one-trial-per-arm result as exploratory, not a verdict.
   - `CAPABILITIES.md` > A2. One trial per arm: exploratory, not a verdict: "A2. One trial per arm: exploratory, not a verdict"
 - Two execution-strategy measurements exist: one task with one trial per arm, then a benchmark of 4 arms x 3 trials.
@@ -41,7 +41,7 @@ operational-lesson: Setup/adaptive-modes.md benchmark protocol (release 0.4.0 er
 - The execution-strategy benchmark ran 3 trials per arm.
   - `BENCHMARKS.md` > Results: "| — | design system + data-bound spec, judgement regime | from scratch | 4 (bindings) / 1 (beauty) | 4 × 3 + canary |"
 - Non-overlapping distributions on vextrum-era-v3-gen4.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "non-overlapping distributions (worst loop trial 83 > best configured 50)"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "non-overlapping distributions (worst loop trial 83 > best configured 50)"
 - The client-document from-scratch campaign ran 3 arms x 1 trial.
   - `BENCHMARKS.md` > Results: "| — | client-facing document, built from nothing | from scratch | 4 | 3 × 1 |"
 

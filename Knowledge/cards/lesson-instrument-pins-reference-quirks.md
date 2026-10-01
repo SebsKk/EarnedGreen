@@ -26,11 +26,11 @@ operational-lesson: Release 0.6.2: the recording stub served rows in the referen
 
 ## Sources
 - The stub pinned the reference.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "every arm flat at 43 because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema (the over-constraint class one layer down, invisible to the before/after/alt admission trio)"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "every arm flat at 43 because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema (the over-constraint class one layer down, invisible to the before/after/alt admission trio)"
 - What made the instrument valid.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "after the instrument was made valid (v2.3 - alias projection, RETURNING/rowcount semantics, operator-agnostic comparisons, reference-quirk policy; admitted PASS)"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "after the instrument was made valid (v2.3 - alias projection, RETURNING/rowcount semantics, operator-agnostic comparisons, reference-quirk policy; admitted PASS)"
 - The next instrument was admitted on its first build.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "instrument admitted PASS on its FIRST build because every family-2 lesson was designed in"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "instrument admitted PASS on its FIRST build because every family-2 lesson was designed in"
 - Over-constraint appeared repeatedly.
   - `Setup/evidence-and-external-corroboration.md` > 6. Agents will satisfy the letter of a check: "**Ours.** Over-constraint and its inverse appeared repeatedly: instruments that"
 

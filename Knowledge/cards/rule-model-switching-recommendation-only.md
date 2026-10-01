@@ -24,11 +24,11 @@ stable-rule: Models/README.md decision order states the policy. Release 0.6.4 ma
 - Automatic switching stays recommendation-only.
   - `Models/README.md` > Decision order: "Automatic switching remains recommendation-only until repository A/B evals show better outcome quality after accounting for cost and latency."
 - Release 0.6.4 recorded the cost router as wired but unmeasured.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "the cost router is WIRED but UNMEASURED (n=1)"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the cost router is WIRED but UNMEASURED (n=1)"
 - Release 0.6.4 made packs carry concrete selectors.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "A pack now carries concrete selectors (lite/low -> haiku, standard/medium -> sonnet, critical/critical -> opus + opus reviewer)"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "A pack now carries concrete selectors (lite/low -> haiku, standard/medium -> sonnet, critical/critical -> opus + opus reviewer)"
 - In release 0.6.4 automation was disabled only on an expired catalogue or an unsatisfiable profile.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "an expired catalogue or an unsatisfiable profile disables automation and records why instead of guessing a model name"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "an expired catalogue or an unsatisfiable profile disables automation and records why instead of guessing a model name"
 - The pack's model selection is advice only; nothing switches a model automatically.
   - `awbp/prepare_context.py` > MODEL_ADVICE: "Advice only. These are suggested models, not settings: nothing here switches a model"
 - Every resolver gives the same reason for automation_allowed being false.

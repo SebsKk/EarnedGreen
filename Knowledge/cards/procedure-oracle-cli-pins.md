@@ -71,7 +71,7 @@ mechanism: Promoted in release 0.6.0 (user story: point oracle_cli at your own r
 - Wiring the recipe needs no benchmark: it is the measured recipe, unrun.
   - `CAPABILITIES.md` > What has to change, in order: "is not a new mechanism and needs no benchmark. It is the measured recipe, unrun."
 - The forcing loop is a necessary ingredient.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "loop with frozen mechanical predicates (without it the neglected dimensions stay at zero)"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "loop with frozen mechanical predicates (without it the neglected dimensions stay at zero)"
 
 ## Related
 `procedure-write-capture`, `tool-oracle-cli-derive`, `tool-oracle-cli-guards`, `finding-forcing-loop-hard-families`, `finding-regression-guards-envelope`

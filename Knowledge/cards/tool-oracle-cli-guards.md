@@ -39,7 +39,7 @@ mechanism: Promoted in release 0.6.0 as the everywhere-deployable regression lay
 - Runs twice; instability becomes a finding.
   - `Setup/oracle-guide.md` > Layer 2 — guards for code with NO history (`guards`): "Runs your capture twice. Instability and crashes surface as FINDINGS (somewhere"
 - The envelope advantage stands on one campaign.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "the silent-defect-rate envelope advantage was NOT differentiated on this task (0.0 both arms) and stands on the medi-ny measurement alone."
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "the silent-defect-rate envelope advantage was NOT differentiated on this task (0.0 both arms) and stands on the medi-ny measurement alone."
 - CAPABILITIES.md: the envelope number rests on one campaign (medi-ny) and was not differentiated on vextrum-era-v3-gen4.
   - `CAPABILITIES.md` > A. Measured positive: "the envelope number rests on ONE campaign (medi-ny) and was not differentiated on vextrum-era-v3-gen4 (0.0 both arms)"
 - CAPABILITIES.md, like the manifest, files the number under regression protection, not as a measurement of today's oracle_cli guards.

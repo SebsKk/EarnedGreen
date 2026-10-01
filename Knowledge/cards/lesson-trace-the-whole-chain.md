@@ -24,13 +24,13 @@ operational-lesson: Release 0.6.4: adaptive_router chose the profiles, prepare_c
 
 ## Sources
 - The missing link.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "The chain task -> mode -> profile -> model existed in full: adaptive_router chose the profiles, prepare_context wrote them into the pack, pre_submit_gate enforced their presence, and NOTHING ever resolved a profile to a model. One function call."
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "The chain task -> mode -> profile -> model existed in full: adaptive_router chose the profiles, prepare_context wrote them into the pack, pre_submit_gate enforced their presence, and NOTHING ever resolved a profile to a model. One function call."
 - Soft and loud failure.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "failure is soft and loud: an expired catalogue or an unsatisfiable profile disables automation and records why instead of guessing a model name"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "failure is soft and loud: an expired catalogue or an unsatisfiable profile disables automation and records why instead of guessing a model name"
 - Six modules existed but one router could never select them.
-  - `Runtime/stable/manifest.json` > release_0_6_9_delta: "six Core modules existed but one of the two routers could never select them"
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "six Core modules existed but one of the two routers could never select them"
 - 22 of 22 positive probes load their module, against 0 of 22 on the live catalogues.
-  - `Runtime/stable/manifest.json` > release_0_6_9_delta: "22 of 22 positive probes load their module (0 of 22 on the live catalogs)"
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "22 of 22 positive probes load their module (0 of 22 on the live catalogs)"
 - The resolved models are advice, not automation (owner decision #41, 2026-09-28).
   - `awbp/prepare_context.py` > resolve_models: "ADVICE, NOT AUTOMATION (owner decision #41, 2026-09-28). Models/README.md"
 - automation_allowed is False unless a caller opts in, since no comparison exists.

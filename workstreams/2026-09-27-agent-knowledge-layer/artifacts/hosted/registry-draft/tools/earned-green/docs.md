@@ -2,8 +2,9 @@
 
 ## What it is
 
-Earned Green is our guidance for agentic coding work: about 170 cards, each one rule, lesson, measured finding,
-dead end, procedure or tool. Every card says when it applies, what to do, how to check it was done and its
+Earned Green is our guidance for agentic coding work: the lessons learned from past agent failures, the rules
+they led to, and what we measured. About 170 cards, each one rule, lesson, measured finding, dead end,
+procedure or tool. Every card says when it applies, what to do, how to check it was done and its
 limits, and quotes its source word for word. A card becomes current only after someone who did not write it has
 audited it.
 
@@ -14,6 +15,8 @@ task, and opens the cards that apply. It then answers each opened card's checkli
 
 - Before building anything non trivial: a migration, a data job, a pipeline change, a new check, a release.
 - When an agent is about to call work done, to see what it has not yet proved.
+- When the tests pass but you are not sure the change actually works: passing tests prove only what they
+  exercise.
 - When choosing how to verify a change, so the checks come from evidence and not from habit.
 
 It is guidance. It never overrides the repository's own rules or the person's instructions.

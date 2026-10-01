@@ -27,7 +27,7 @@ stable-rule: Earned Green's opt-in author command (awbp/awbp.py) and awbp/check_
 - An author that has read your reasoning inherits your assumptions about what done means.
   - `awbp/awbp.py` > cmd_author: "that has read your reasoning inherits your assumptions about what 'done' means."
 - Admitted agent-authored checks measured zero lift.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
 - The diagnosed cause: weaker observables.
   - `CAPABILITIES.md` > B. Measured at zero: "The cause is diagnosed: a clean-context author writes weaker observables than the held-out oracle."
 

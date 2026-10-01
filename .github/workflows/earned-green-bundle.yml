@@ -1,5 +1,7 @@
 # Builds the bundle the AI platform serves (cards, serving code, release, the recorded knowledge check, every
-# file hashed) on every push to master, verifies it, and keeps it as a build artifact named by commit.
+# file hashed) on every push to master, verifies it, keeps it as a build artifact named by commit, and publishes
+# it on the rolling GitHub release `earned-green-bundle` (assets earned-green-bundle.tar.gz and its .sha256),
+# which the AI Space deploy downloads, verifies with `knowledge bundle --verify` and serves.
 # Telling the platform a new bundle exists is a separate step, off until the platform's ingest is confirmed
 # (set the repository variable EG_PLATFORM_DISPATCH to "on" and the secret EG_PLATFORM_DISPATCH_TOKEN then).
 name: earned-green-bundle
@@ -10,7 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write          # publishing the bundle on its release; nothing else is written
 
 jobs:
   bundle:
@@ -41,6 +43,21 @@ jobs:
           path: ${{ runner.temp }}/earned-green-bundle
           if-no-files-found: error
           retention-days: 90
+
+      - name: Publish the bundle on its release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          tar -czf earned-green-bundle.tar.gz -C earned-green-bundle .
+          sha256sum earned-green-bundle.tar.gz > earned-green-bundle.tar.gz.sha256
+          notes="Earned Green bundle from ${GITHUB_SHA}. Verify with: python3 -B awbp/awbp.py knowledge bundle --verify <folder>"
+          gh release view earned-green-bundle --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create earned-green-bundle --repo "$GITHUB_REPOSITORY" --title "Earned Green bundle" \
+                 --notes "$notes" --latest=false
+          gh release edit earned-green-bundle --repo "$GITHUB_REPOSITORY" --notes "$notes" --latest=false
+          gh release upload earned-green-bundle --repo "$GITHUB_REPOSITORY" --clobber \
+            earned-green-bundle.tar.gz earned-green-bundle.tar.gz.sha256
 
       - name: Tell the platform a new bundle exists
         if: ${{ vars.EG_PLATFORM_DISPATCH == 'on' }}

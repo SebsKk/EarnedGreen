@@ -46,7 +46,7 @@ stable-rule: Verification-loop module of the stable Core (it names the loop scri
 - Release 0.6.0 retraction.
   - `Runtime/stable/manifest.json` > notes: "it retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve CORRECTNESS OF NEW BEHAVIOUR for frontier models on in-context tasks"
 - Release 0.6.2 scope: two measured-hard families.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "The recipe's forcing-value claim now stands on TWO measured-hard families"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "The recipe's forcing-value claim now stands on TWO measured-hard families"
 - The loop script exits 2 on budget or no progress and 3 on an integrity failure.
   - `awbp/verification_loop.py` > main: "raise SystemExit({"green": 0, "continue": 1, "iteration-budget": 2, "no-progress": 2, "integrity-failure": 3}[result["verdict"]])"
 - Other codes are not reported as integrity failures.
@@ -62,9 +62,9 @@ stable-rule: Verification-loop module of the stable Core (it names the loop scri
 - For a suite after a lite task, finish it and start it again in standard mode.
   - `awbp/awbp.py` > lite_hint: "For both, finish it and start it again with --force-mode standard"
 - On vextrum-era-v3-gen4 the full environment beat well-configured vanilla 88.7 vs 33.3 mean over 3 valid trials per arm.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "on a hard, wide, underspecified rework (vextrum-era-v3-gen4, admitted PASS, before=17/after=100/alt=100) the FULL ENVIRONMENT — verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates — beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "on a hard, wide, underspecified rework (vextrum-era-v3-gen4, admitted PASS, before=17/after=100/alt=100) the FULL ENVIRONMENT — verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates — beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm"
 - On portal-insights-era-v1 the oracle loop's mean was 71.3 against 43.0 for well-configured vanilla, over 3 valid trials per arm.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "13 pre-registered calls on portal-insights-era-v1 - third repo, API-analytics domain, instrument admitted PASS on its FIRST build because every family-2 lesson was designed in): oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "13 pre-registered calls on portal-insights-era-v1 - third repo, API-analytics domain, instrument admitted PASS on its FIRST build because every family-2 lesson was designed in): oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm"
 
 ## Related
 `rule-eg-frozen-suite-add-only`, `rule-bound-automation`, `tool-pre-submit-gate`, `tool-awbp-probe`, `tool-awbp-check`, superseded by `tool-awbp-check`

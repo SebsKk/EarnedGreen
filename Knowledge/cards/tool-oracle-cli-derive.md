@@ -38,11 +38,11 @@ mechanism: Release 0.6.0: on narrow behavioural changes diff-derived predicates 
 - The valid-variant filter.
   - `Runtime/stable/manifest.json` > notes: "the valid-variant filter kills format-pinning (40 of 70 candidates on first use)"
 - Relational predicates for wide changes.
-  - `Runtime/stable/manifest.json` > release_0_6_1_delta: "kinds-superset (kinds the reference GAINED must be a subset of the solution's) and per-kind count-direction"
+  - `Runtime/stable/release-notes/0.6.1.md` > Release 0.6.1: "kinds-superset (kinds the reference GAINED must be a subset of the solution's) and per-kind count-direction"
 - The forcing-loop result and its scale.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm"
 - Each ingredient was necessary, including a hard task.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "hard task (easy ones saturate: hermes-etl all-100)"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "hard task (easy ones saturate: hermes-etl all-100)"
 - Write <fix>~1, not <fix>^, because cmd.exe treats ^ as an escape.
   - `Setup/oracle-guide.md` > Layer 1 — predicates from your git history (`derive`): "`~1`, not `^`, because cmd.exe treats `^` as an escape."
 - {python} in the capture command is replaced by the running interpreter.

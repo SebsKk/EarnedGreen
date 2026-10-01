@@ -29,7 +29,7 @@ operational-lesson: The instruction and its reason live in Earned Green's opt-in
 - An author that has read your reasoning inherits your assumptions about what done means.
   - `awbp/awbp.py` > cmd_author: "that has read your reasoning inherits your assumptions about what 'done' means."
 - Admitted agent-authored checks measured zero lift.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
 - The diagnosed cause: weaker observables.
   - `CAPABILITIES.md` > B. Measured at zero: "The cause is diagnosed: a clean-context author writes weaker observables than the held-out oracle."
 - Authoring and admitting checks is opt-in.
@@ -37,9 +37,9 @@ operational-lesson: The instruction and its reason live in Earned Green's opt-in
 - START-HERE.md step 3 has the agent write the code against checks already frozen, which it cannot tune.
   - `START-HERE.md` > 3. Implement: "Now write the code. The checks are already frozen, so you cannot tune them to fit what you built."
 - The provenance rank puts authored checks below repository tests and derived checks.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "diff-derived/data/repo-tests=4, host/relation/acceptance/finding=3, spec=2, authored/council=1, model-review=0"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "diff-derived/data/repo-tests=4, host/relation/acceptance/finding=3, spec=2, authored/council=1, model-review=0"
 - The independence floor sits above spec-derived checks.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "with the independence floor set ABOVE spec"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "with the independence floor set ABOVE spec"
 - The author command tells the caller to use a clean-context subagent.
   - `awbp/awbp.py` > cmd_author: "Have a subagent with a CLEAN CONTEXT answer it. Clean context is the point: an author"
 - START-HERE.md step 5 calls authoring checks optional, citing what self-authored admitted checks measured.

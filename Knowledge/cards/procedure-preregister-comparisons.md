@@ -31,9 +31,9 @@ mechanism: BENCHMARKS.md, How to read this: predictions and arm definitions were
 - Failures stay next to the prediction.
   - `BENCHMARKS.md` > How to read this: "failed, the failure is recorded next to the prediction rather than removed."
 - A registered brake stopped a campaign.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign"
 - Difficulty gates and a recorded decision.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded."
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded."
 
 ## Related
 `lesson-single-trial-not-verdict`, `lesson-easy-tasks-cannot-show-lift`, `procedure-measure-silent-defect-rate`, `lesson-keep-nulls-labelled`

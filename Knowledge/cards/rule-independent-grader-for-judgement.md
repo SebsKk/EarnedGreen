@@ -26,9 +26,9 @@ stable-rule: Loop-control module of the stable Core (release 0.6.8). The limit c
 - Loop control: grader independence.
   - `Core/knowledge-modules/loop-control.md` > Loop Control: "The generator does not grade its own subjective work for high-risk tasks. Use deterministic graders first and an independent fresh-context evaluator where judgment is required."
 - Model review is non-certifying.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "a model's review never moves a dimension into the verified column"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "a model's review never moves a dimension into the verified column"
 - Why model review is non-certifying.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "judges report 0.72-0.94 pass at 0.20 true accuracy"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "judges report 0.72-0.94 pass at 0.20 true accuracy"
 
 ## Related
 `deadend-agent-authored-checks`, `deadend-model-review-not-certifying`, `rule-bound-automation`

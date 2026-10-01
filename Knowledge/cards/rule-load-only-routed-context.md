@@ -40,15 +40,15 @@ stable-rule: Core/runtime.md preamble and Startup section (steps 1, 4 and 6) and
 - The Codex contract is not always-on law.
   - `Codex/BOOTSTRAP.md` > Codex Stable Bootstrap: "the long `Codex/OPERATING_CONTRACT.md` is reference material, not always-on law."
 - Before release 0.6.9 each router had Core modules it could never select.
-  - `Runtime/stable/manifest.json` > release_0_6_9_delta: "Router/catalog/modules.json (the classic tools/route.ps1 path) had no entry for objective-integrity, reliability-contract, verification-loop or risk-discovery; Router/catalog/adaptive-modules.json (tools/route.ps1 -Adaptive) had none for workstream-logging or frontend-runtime"
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "Router/catalog/modules.json (the classic tools/route.ps1 path) had no entry for objective-integrity, reliability-contract, verification-loop or risk-discovery; Router/catalog/adaptive-modules.json (tools/route.ps1 -Adaptive) had none for workstream-logging or frontend-runtime"
 - The classic catalogue adds four entries with phrase-level triggers.
-  - `Runtime/stable/manifest.json` > release_0_6_9_delta: "(1) modules.json adds four entries with phrase level triggers"
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "(1) modules.json adds four entries with phrase level triggers"
 - Bare words were left out of the triggers on purpose.
-  - `Runtime/stable/manifest.json` > release_0_6_9_delta: "Bare words such as requirement, cache, loop or check were left out on purpose because they match unrelated work."
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "Bare words such as requirement, cache, loop or check were left out on purpose because they match unrelated work."
 - The adaptive catalogue adds two entries.
-  - `Runtime/stable/manifest.json` > release_0_6_9_delta: "(2) adaptive-modules.json adds two entries at minimum mode standard."
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "(2) adaptive-modules.json adds two entries at minimum mode standard."
 - Both routers reserve a slot for security-boundaries when a task carries a security signal.
-  - `Runtime/stable/manifest.json` > release_0_6_9_delta: "awbp/adaptive_router.py and tools/route.ps1 now always select security-boundaries when the task carries a security signal, in every adaptive mode (policy selected or forced) and in the classic router, displacing the lowest scored non-always module when the module budget or the classic character limit is full; with no security signal nothing changes."
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "awbp/adaptive_router.py and tools/route.ps1 now always select security-boundaries when the task carries a security signal, in every adaptive mode (policy selected or forced) and in the classic router, displacing the lowest scored non-always module when the module budget or the classic character limit is full; with no security signal nothing changes."
 - The routed pack is written into the target repository.
   - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "(written to `<repo>/.agentic/context-pack.json`)."
 

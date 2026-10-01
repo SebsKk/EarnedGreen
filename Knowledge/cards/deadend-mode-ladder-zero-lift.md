@@ -26,7 +26,7 @@ measured-null: Release 0.6.3 lists mode ladders among the three mechanisms measu
 
 ## Sources
 - Mode ladders measured at exactly zero.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "the three mechanisms this programme measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "the three mechanisms this programme measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code)"
 - Zero lift across every family measured.
   - `BENCHMARKS.md` > Null 2 — the mode ladder: "**The result.** Zero correctness lift across every family it was measured on. The"
 - Retained as scoping only.

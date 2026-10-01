@@ -24,11 +24,11 @@ operational-lesson: Release 0.6.5 fact_ledger: every asserted fact is the return
 
 ## Sources
 - The audit runs backwards.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "it takes every number the output asserts and asks which derivation produced it"
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "it takes every number the output asserts and asks which derivation produced it"
 - A fact must come from a registered query.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "Every asserted fact is the RETURN VALUE OF A QUERY registered beside it; a fact with no source string is refused at registration"
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "Every asserted fact is the RETURN VALUE OF A QUERY registered beside it; a fact with no source string is refused at registration"
 - Four typed-in numbers.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "An unledgered number was typed in by whoever wrote the document, which on the source campaign happened four times."
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "An unledgered number was typed in by whoever wrote the document, which on the source campaign happened four times."
 - The fact ledger was promoted in 0.6.5 with no A/B comparison.
   - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "| data-provenance fact ledger | promoted in 0.6.5; no A/B |"
 - CAPABILITIES.md: the fact ledger was built after a client document carried four numbers no query had produced.

@@ -26,7 +26,7 @@ stable-rule: Models/README.md, Refresh and promotion.
 - Stable mappings change only after verification and evals.
   - `Models/README.md` > Refresh and promotion: "Stable mappings change only after official-source verification, routing tests and outcome evals."
 - Release 0.6.8 catalogue refresh.
-  - `Runtime/stable/manifest.json` > release_0_6_8_delta: "Models/providers.json takes the 2026-09-21-023354 catalog, re-verified against live official sources at promotion on 2026-09-26"
+  - `Runtime/stable/release-notes/0.6.8.md` > Release 0.6.8: "Models/providers.json takes the 2026-09-21-023354 catalog, re-verified against live official sources at promotion on 2026-09-26"
 
 ## Related
 `rule-research-promotion`, `tool-model-route`

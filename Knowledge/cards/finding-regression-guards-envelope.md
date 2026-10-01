@@ -32,7 +32,7 @@ measured-positive: Release 0.6.0 notes, the regression-protection layer: before-
 - Green on 11 of 11 real implementations; cannot over-constrain.
   - `Runtime/stable/manifest.json` > notes: "envelope pins green on 11/11 real implementations; over-constraint structurally impossible because the envelope is measured then pinned"
 - Guards stay the everywhere-deployable layer.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "guards remain the everywhere-deployable layer"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "guards remain the everywhere-deployable layer"
 - Captures run twice; instability becomes a finding.
   - `Setup/oracle-guide.md` > Layer 2 — guards for code with NO history (`guards`): "Runs your capture twice. Instability and crashes surface as FINDINGS (somewhere"
 

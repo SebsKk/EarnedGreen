@@ -24,4 +24,4 @@ stable-rule: The platform note of Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md, wh
 - The Codex bootstrap's platform note.
   - `Codex/BOOTSTRAP.md` > Codex Stable Bootstrap: "Use Codex-specific mechanisms only when the installed version confirms they exist"
 - Release 0.7.0 kept this note in each bootstrap.
-  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "each bootstrap keeps its platform note (use a platform mechanism only when the installed version confirms it;"
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "each bootstrap keeps its platform note (use a platform mechanism only when the installed version confirms it;"

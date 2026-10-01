@@ -46,7 +46,7 @@ mechanism: Setup/earned-green.md, The mechanism (release 0.5.0 mechanics, which 
 - The necessity probe is wired but unmeasured.
   - `CAPABILITIES.md` > C. Wired, unmeasured: "**`necessity_probe`** — revert each hunk, demand a check notices"
 - Admitted agent-authored checks measured zero lift.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
 
 ## Related
 `definition-vacuity-gate`, `definition-necessity-probe`, `tool-awbp-probe`, `tool-awbp-adversary`

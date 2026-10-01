@@ -32,7 +32,7 @@ unmeasured: BENCHMARKS.md's from-scratch campaigns measured spec saturation, bra
 - BENCHMARKS.md: red-on-hollow is still candidate-only and not promoted.
   - `BENCHMARKS.md` > Family 4 — internal board app: "The response was not a better spec instrument. It was `red-on-hollow`, which is"
 - red-on-hollow is not promoted.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "oracle_bootstrap and its new red-on-hollow admission route"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "oracle_bootstrap and its new red-on-hollow admission route"
 
 ## Related
 `deadend-spec-derived-checks-saturate`, `finding-regression-guards-envelope`, `lesson-ask-where-state-lives`, `tool-oracle-cli-guards`

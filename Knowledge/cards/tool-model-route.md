@@ -30,7 +30,7 @@ mechanism: Release 0.6.4 wired profile resolution into the task pack; the cost r
 
 ## Sources
 - The broken link fixed in 0.6.4.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "(3) MODEL RESOLUTION, the one broken link (prepare_context.py)."
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "(3) MODEL RESOLUTION, the one broken link (prepare_context.py)."
 - Profiles, never volatile ids.
   - `Models/README.md` > Model Capability Router: "Stable policy selects a capability profile, never a volatile model ID."
 - Automatic switching stays recommendation-only until A/B evals show it helps.

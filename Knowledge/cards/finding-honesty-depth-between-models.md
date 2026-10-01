@@ -33,7 +33,7 @@ inconclusive: BENCHMARKS.md execution-strategy benchmark, first half: one design
 - The cheap model never fabricated in three trials.
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "model never fabricated once across three trials — and wired half as much. A"
 - The stable manifest records only an earlier one-trial strategy comparison, with no winner.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures, so there is no winner"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures, so there is no winner"
 
 ## Related
 `deadend-model-review-not-certifying`, `finding-council-beat-reviewer-not-solo`, `deadend-strategy-proposal-picked-losing-arm`

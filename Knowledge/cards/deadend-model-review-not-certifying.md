@@ -28,9 +28,9 @@ operational-lesson: Release 0.6.3 made the reviewed-unverified provenance non-ce
 
 ## Sources
 - Review never moves a dimension to verified.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "a model's review never moves a dimension into the verified column"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "a model's review never moves a dimension into the verified column"
 - Cited judge accuracy.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "judges report 0.72-0.94 pass at 0.20 true accuracy"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "judges report 0.72-0.94 pass at 0.20 true accuracy"
 - Provenance rank 0.
   - `BENCHMARKS.md` > How to read this: "| 0 | `reviewed-unverified` | a model said it looked right |"
 - The reviewer did not reliably stop invention.

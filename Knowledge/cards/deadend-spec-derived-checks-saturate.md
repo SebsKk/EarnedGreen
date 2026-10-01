@@ -24,9 +24,9 @@ operational-lesson: Release 0.6.3 (idea-tracker, the first from-scratch campaign
 
 ## Sources
 - Spec-derived grading saturated.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "spec-derived SATURATED on family-4 (both arms near-perfect while the owner's eye found four defects none of them saw)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "spec-derived SATURATED on family-4 (both arms near-perfect while the owner's eye found four defects none of them saw)"
 - Spec-only is reported weak.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "A spec-only repo is reported WEAK with the reason stated, because a green from a spec-only instrument means the work agrees with its own description."
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "A spec-only repo is reported WEAK with the reason stated, because a green from a spec-only instrument means the work agrees with its own description."
 - Four defects found by eye.
   - `BENCHMARKS.md` > Family 4 — internal board app: "Minutes later a human found **four defects by eye** that the instrument had not"
 - CAPABILITIES.md status.

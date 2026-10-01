@@ -28,13 +28,13 @@ measured-positive: Release 0.6.2, pre-registered, scores 0 to 100. vextrum-era-v
 
 ## Sources
 - vextrum-era-v3-gen4 result.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm, non-overlapping distributions (worst loop trial 83 > best configured 50)"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm, non-overlapping distributions (worst loop trial 83 > best configured 50)"
 - portal-insights-era-v1 replication.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm, gap 28.3 > the 16-pt band (P-3V1 pre-committed rule)"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm, gap 28.3 > the 16-pt band (P-3V1 pre-committed rule)"
 - Scope registered before the first call.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "SCOPE, registered before the first call: replay paradigm (predicates derive from history via oracle_cli derive - available where history provides a before/after; guards remain the everywhere-deployable layer); one task family so far; ~2.5x token cost"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "SCOPE, registered before the first call: replay paradigm (predicates derive from history via oracle_cli derive - available where history provides a before/after; guards remain the everywhere-deployable layer); one task family so far; ~2.5x token cost"
 - It refines the release 0.6.0 null for wide reworks that have a valid relational instrument.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "This claim REFINES, not replaces, the 0.6.0 three-regime map: regime-3 wide reworks are now conquerable when a valid relational instrument exists and a loop enforces it."
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "This claim REFINES, not replaces, the 0.6.0 three-regime map: regime-3 wide reworks are now conquerable when a valid relational instrument exists and a loop enforces it."
 - The baseline was well-configured, not bare.
   - `BENCHMARKS.md` > Family 1 — edition PDF renderer rework (JS): "Note the baseline is **well-configured**, not bare. It had the same model, the"
 - Per-trial scores on portal-insights-era-v1.
@@ -44,11 +44,11 @@ measured-positive: Release 0.6.2, pre-registered, scores 0 to 100. vextrum-era-v
 - README summary of the two results.
   - `README.md` > The number: "repair history: **88.7 against 33.3**, and **71.3 against 43.0**. The baseline in"
 - The gray-zone canary on portal-insights-era-v1 was resolved by owner decision.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded."
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded."
 - The gap is not prompt quality.
   - `BENCHMARKS.md` > Family 1 — edition PDF renderer rework (JS): "same repository, the same task text and a competent prompt. The gap is not"
 - The manifest records the vextrum-dataflow-era-v1 attempt as untestable as hard; the claim stayed scoped until portal-insights-era-v1 replicated it.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "Verdict: family 2 is UNTESTABLE-AS-HARD; the decisive claim remains scoped to family 1"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "Verdict: family 2 is UNTESTABLE-AS-HARD; the decisive claim remains scoped to family 1"
 - BENCHMARKS.md names the vextrum-era-v3-gen4 fixture under its edition PDF renderer rework heading.
   - `BENCHMARKS.md` > Family 1 — edition PDF renderer rework (JS): "markers, blocks out of their declared order (fixture `vextrum-era-v3-gen4`; the"
 - The BENCHMARKS.md results table describes the 71.3 vs 43.0 win as an analytics era rework on an existing API surface of a Python service, a wide rework.

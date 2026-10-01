@@ -38,7 +38,7 @@ mechanism: Release 0.5.0 (Setup/earned-green.md); release 0.6.6 made it refuse a
 - NOT EARNED names each uncovered hunk: unneeded or untested code.
   - `START-HERE.md` > 5. Prove the green was earned: "- **NOT EARNED**, exit 1: it names each uncovered hunk and its lines. Each one is unneeded code or"
 - Release 0.6.6, item 8: awbp probe reported EARNED on an empty diff.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "(8) `awbp probe` REPORTED EARNED ON AN EMPTY DIFF"
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "(8) `awbp probe` REPORTED EARNED ON AN EMPTY DIFF"
 - Hunks in test files are check additions, never uncovered code.
   - `START-HERE.md` > 5. Prove the green was earned: "files as check additions, never as uncovered code, and the product hunk your new test needs"
 - NOTHING TO PROBE, exit 1: no hunk is substantive.

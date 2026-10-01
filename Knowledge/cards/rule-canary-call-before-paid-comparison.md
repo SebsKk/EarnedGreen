@@ -29,7 +29,7 @@ stable-rule: Benchmark protocol in Setup/adaptive-modes.md (release 0.4.0); Setu
 - The canary rule.
   - `Setup/adaptive-modes.md` > Benchmark protocol: "- **The canary rule.** A fixture with no valid paid history gets exactly one call on the cheapest arm; the main stage needs separate approval built from a validated canary record. The canary is not a trial."
 - A canary at the ceiling stopped a campaign.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign"
 - What makes a canary record valid, and the script that enforces it.
   - `Setup/benchmarking/benchmarking-handbook.md` > Canary rule: "`run-benchmark-stage.ps1` refuses every later-stage run for that fixture until the canary run-record exists with `outcome_valid=true` and at least two distinct grader check dimensions"
 - The canary record test the stage runner loads requires at least two distinct grader dimensions.

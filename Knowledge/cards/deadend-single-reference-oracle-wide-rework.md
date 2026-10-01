@@ -31,11 +31,11 @@ measured-null: Release 0.6.0 notes: measured on a real 4-commit era, exact proje
 - Such dimensions are named unverified.
   - `Runtime/stable/manifest.json` > notes: "such dimensions are NAMED as unverified by the coverage manifest and routed to per-rule predicates or human acceptance - green never quietly claims them"
 - The relational predicates.
-  - `Runtime/stable/manifest.json` > release_0_6_1_delta: "kinds-superset (kinds the reference GAINED must be a subset of the solution's) and per-kind count-direction (became-nonzero/became-zero/increased/decreased vs before)"
+  - `Runtime/stable/release-notes/0.6.1.md` > Release 0.6.1: "kinds-superset (kinds the reference GAINED must be a subset of the solution's) and per-kind count-direction (became-nonzero/became-zero/increased/decreased vs before)"
 - Exploratory validation.
-  - `Runtime/stable/manifest.json` > release_0_6_1_delta: "Exploratory validation on the era material confirmed all 5 pre-registered predictions and mechanically RECOVERED one dimension the gen-3 exact instrument had to drop as ungradeable"
+  - `Runtime/stable/release-notes/0.6.1.md` > Release 0.6.1: "Exploratory validation on the era material confirmed all 5 pre-registered predictions and mechanically RECOVERED one dimension the gen-3 exact instrument had to drop as ungradeable"
 - Text dimensions remain unverified.
-  - `Runtime/stable/manifest.json` > release_0_6_1_delta: "text-semantic dimensions without a countable observable remain NAMED unverified"
+  - `Runtime/stable/release-notes/0.6.1.md` > Release 0.6.1: "text-semantic dimensions without a countable observable remain NAMED unverified"
 - Guide: single-reference predicates over-constrain wide reworks.
   - `Setup/oracle-guide.md` > Layer 1 — predicates from your git history (`derive`): "WIDE rework, single-reference predicates over-constrain — split wide eras into"
 - Guide: give a valid-ref whenever history has one.
@@ -43,7 +43,7 @@ measured-null: Release 0.6.0 notes: measured on a real 4-commit era, exact proje
 - derive always keeps the exact predicates; --relational only adds to them.
   - `awbp/oracle_cli.py` > cmd_derive: "predicates = list(derived["admitted"])"
 - The measured suite on vextrum-era-v3-gen4 was relational.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates"
 
 ## Related
 `finding-forcing-recipe-ingredients`, `finding-diff-derived-predicates-narrow`, `lesson-lead-the-report-with-the-gap`, `tool-oracle-cli-derive`, `tool-coverage-manifest`

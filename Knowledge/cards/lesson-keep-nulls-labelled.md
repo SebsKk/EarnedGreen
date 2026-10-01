@@ -28,7 +28,7 @@ operational-lesson: BENCHMARKS.md: three popular, plausible ideas measured zero 
 - Nothing deleted.
   - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "Nothing in the "measured zero" rows was deleted. They are kept, labelled, so the"
 - Stating what is not done.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "NOT DONE, stated so it is not read as complete"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "NOT DONE, stated so it is not read as complete"
 
 ## Related
 `procedure-preregister-comparisons`, `lesson-unmeasured-mechanism-ships-disabled`

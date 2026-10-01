@@ -24,11 +24,11 @@ operational-lesson: Release 0.6.3 harness-authoring rules, recorded in the manif
 
 ## Sources
 - Stand-ins invent failures.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "a stand-in that returns live references or lets framework-injected defaults arrive unresolved INVENTS failures (both happened: a live row let a route read its own pre-update snapshot, reporting 'Moved exploring -> exploring'; an unresolved FastAPI Query(False) silently disabled a filter)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "a stand-in that returns live references or lets framework-injected defaults arrive unresolved INVENTS failures (both happened: a live row let a route read its own pre-update snapshot, reporting 'Moved exploring -> exploring'; an unresolved FastAPI Query(False) silently disabled a filter)"
 - Check a false failure before dismissing it.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "a false failure should be checked for what it points at before dismissal (the first one pointed at genuine fragility, since hardened)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "a false failure should be checked for what it points at before dismissal (the first one pointed at genuine fragility, since hardened)"
 - The harness-authoring rules are a candidate document, not code, and cannot be enforced.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "HARNESS-AUTHORING RULES (candidate doc, not code — unenforceable by construction)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "HARNESS-AUTHORING RULES (candidate doc, not code — unenforceable by construction)"
 
 ## Related
 `lesson-instrument-wrong-more-than-work`

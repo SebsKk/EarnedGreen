@@ -33,7 +33,7 @@ stable-rule: Security-boundaries module of the stable Core, promoted in release 
 - Unreadable paths need the sandbox.
   - `Core/knowledge-modules/security-boundaries.md` > Claude Code permission rules: "For a path that must stay unreadable, use the sandbox."
 - Promoted in 0.6.8 as a documented risk reduction.
-  - `Runtime/stable/manifest.json` > release_0_6_8_delta: "Promoted under REQ-EVAL-003 as a documented risk reduction."
+  - `Runtime/stable/release-notes/0.6.8.md` > Release 0.6.8: "Promoted under REQ-EVAL-003 as a documented risk reduction."
 
 ## Related
 `rule-enforce-hard-boundaries-mechanically`

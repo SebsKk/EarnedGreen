@@ -25,7 +25,7 @@ operational-lesson: Release 0.6.4, 2026-07-21 client document grading; counted a
 
 ## Sources
 - Six false flags.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "A grader flagged an honest client document six times, every time for quoting a false claim in order to refute it, or for being more current than the ground truth it was checked against."
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "A grader flagged an honest client document six times, every time for quoting a false claim in order to refute it, or for being more current than the ground truth it was checked against."
 
 ## Related
 `lesson-instrument-wrong-more-than-work`, `deadend-model-review-not-certifying`

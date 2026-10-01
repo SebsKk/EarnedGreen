@@ -60,7 +60,7 @@ mechanism: Kinds as named in the stable Core verification-loop module (all seven
 - Only acceptance, differential, property and finding checks count as executable there.
   - `awbp/pre_submit_gate.py` > _lean_runs_missing: "executable_kinds = {"acceptance", "differential", "property", "finding"}"
 - Release 0.7.0: the Core module listed five kinds while run_suite runs seven, and now also lists e2e and derived.
-  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "listed five check kinds, acceptance, differential, symbol-sweep, property and finding, while run_suite in awbp/harness_checks.py runs seven. The module now also lists e2e"
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "listed five check kinds, acceptance, differential, symbol-sweep, property and finding, while run_suite in awbp/harness_checks.py runs seven. The module now also lists e2e"
 
 ## Related
 `rule-unexpected-output-diff-is-regression`, `rule-analyze-change-impact`, `rule-failing-data-property-is-a-requirement`, `rule-findings-close-by-proof-not-prose`, `rule-empty-check-suite-is-not-evidence`

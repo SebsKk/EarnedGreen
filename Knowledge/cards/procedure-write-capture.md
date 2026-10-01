@@ -36,7 +36,7 @@ mechanism: Setup/oracle-guide.md, promoted with oracle_cli in release 0.6.0; the
 - Take inputs from the repository's documented examples and sample data.
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "* Take inputs from your repo's own documented examples and sample data."
 - A recording stub pinned the reference's schema.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema"
 - oracle_cli derive checks each ref out in a throwaway git worktree.
   - `awbp/oracle_cli.py` > Worktree: "A throwaway checkout of one ref of the USER'S repo. History is read-only;"
 - Write {python} in double quotes.

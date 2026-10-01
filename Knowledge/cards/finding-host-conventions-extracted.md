@@ -30,9 +30,9 @@ inconclusive: BENCHMARKS.md client-facing document campaign (3 arms x 1 trial) a
 - Brand conformance per arm.
   - `BENCHMARKS.md` > Client-facing document, three arms: "| brand conformance | wrong palette, tagline missing | **correct** | **correct** |"
 - The only mechanically measurable difference.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "On the source campaign this was the ONLY mechanically-measurable difference between two arms producing the same document."
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "On the source campaign this was the ONLY mechanically-measurable difference between two arms producing the same document."
 - What was measured was a per-repo reference implementation.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "(the data-fact ledger and the host-rule extractor; reference implementations live in workstreams/delta-global-alt-data-package/instrument/)"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "(the data-fact ledger and the host-rule extractor; reference implementations live in workstreams/delta-global-alt-data-package/instrument/)"
 - Thin for a rank-3 claim.
   - `CAPABILITIES.md` > A2. One trial per arm: exploratory, not a verdict: "one axis on one task is thin for a rank-3 claim"
 - BENCHMARKS.md status: promoted, one task, one axis, one trial per arm.

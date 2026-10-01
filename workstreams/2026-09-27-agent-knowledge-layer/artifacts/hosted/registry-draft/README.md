@@ -1,5 +1,19 @@
 # Earned Green on the AI Space: registry entry draft
 
+## Ready for the branch (2026-10-01)
+
+Final shape per the AI Space session (gateway built, uncommitted until Sebastian pushes) and the owner (domain
+Best Practices): `tool.json` with `"mcp": {"kind": "json-tools", "url_setting": "EARNED_GREEN_SERVICE_URL",
+"tool_prefix": "eg_"}`, code_paths on the AI Space deploy files, no connectors (with the reason), the new domain
+in `domain-addition.json` (append to registry/domains.json), five questions in `search-eval-additions.json`
+(append to registry/search-eval.json `questions`).
+
+Checked on a scratch copy of ArtificialIntelligence's working tree (the real tree untouched): `python -m
+app.space.admission --base origin/master` passes, 0 blocking, 0 to check, earned-green named as the new tool;
+`python -m app.space.searcheval` 90% top-3 on 48 questions (88% on 43 without Earned Green; all five Earned
+Green questions answered; the one remaining miss is an Evaluations question that already missed before).
+Branch name: Sebastian's call.
+
 A draft of `backend/app/space/registry/tools/earned-green/` for the ArtificialIntelligence repository, written
 from the Evaluations entry and `registry/ADMISSION.md` (rules R2 to R11), for the AI Space session to review.
 Nothing here is in ArtificialIntelligence yet: the owner opens the branch.

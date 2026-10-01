@@ -25,7 +25,7 @@ inconclusive: Release 0.6.2 calls this the sharpest regularity across campaigns.
 
 ## Sources
 - The regularity as the manifest states it.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "the loop's floor equals the bare-canary level while unforced arms fall below it (configured 29/29 vs bare 57 here)"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "the loop's floor equals the bare-canary level while unforced arms fall below it (configured 29/29 vs bare 57 here)"
 - BENCHMARKS.md wording: the floor equals the level a bare canary reaches.
   - `BENCHMARKS.md` > Family 3 — analytics era rework on an existing API surface (Python): "The sharpest regularity across both: the loop's **floor** equals the level a bare"
 - The loop refuses to let work stop early.
@@ -33,9 +33,9 @@ inconclusive: Release 0.6.2 calls this the sharpest regularity across campaigns.
 - Same regularity in the receipts page.
   - `Setup/evidence-and-external-corroboration.md` > 4. The loop's value is real, and it is bounded by difficulty: "equals the bare-canary level, while unforced arms fall below it**."
 - The canary of 57 was gray-zone, resolved by owner decision.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded."
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded."
 - Release 0.6.2 names the vextrum-era-v3-gen4 run record as its evidence.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "measured under pre-registered falsification conditions (evidence decisive-campaign-{predictions,observed}.json)"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "measured under pre-registered falsification conditions (evidence decisive-campaign-{predictions,observed}.json)"
 - The receipts page cites the vextrum-era-v3-gen4 and portal-insights-era-v1 run records for the regularity.
   - `Setup/evidence-and-external-corroboration.md` > 4. The loop's value is real, and it is bounded by difficulty: "Evidence: `decisive-campaign-observed.json`, `portal-family3-observed.json`,"
 - The vextrum-dataflow-era-v1 bare canary scored 100 on its valid instrument.

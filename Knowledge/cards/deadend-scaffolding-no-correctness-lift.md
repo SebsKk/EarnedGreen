@@ -30,7 +30,7 @@ measured-null: Release 0.6.0 notes: measured null on two independent task famili
 - Replicated at every level, including perfect predicates on a saturated task.
   - `Runtime/stable/manifest.json` > notes: "replicated at every intervention level, including a loop carrying PERFECT mechanical predicates on a saturated task"
 - Release 0.6.2 refines it.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "This claim REFINES, not replaces, the 0.6.0 three-regime map"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "This claim REFINES, not replaces, the 0.6.0 three-regime map"
 - Release history.
   - `BENCHMARKS.md` > Release history: "| 0.6.0 | correctness-lift framing **retracted** after the null replicated twice;"
 - BENCHMARKS.md results table: on the ETL runner ticket every arm scored 100 on the first attempt, including a loop carrying perfect predicates.
@@ -38,7 +38,7 @@ measured-null: Release 0.6.0 notes: measured null on two independent task famili
 - Regression protection is measured: silent_defect_rate 0.0 vs 0.25 on medi-ny, envelope pins green on 11/11.
   - `Runtime/stable/manifest.json` > notes: "silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign; envelope pins green on 11/11 real implementations"
 - The release 0.6.3 reporting and refusal mechanisms were promoted without a correctness-lift claim.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "They are therefore promoted WITHOUT a correctness-lift claim, and none is implied."
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "They are therefore promoted WITHOUT a correctness-lift claim, and none is implied."
 
 ## Related
 `finding-forcing-loop-hard-families`, `deadend-prose-instruction-inert`, `lesson-change-reporting-not-behaviour`, `deadend-mode-ladder-zero-lift`

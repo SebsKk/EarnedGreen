@@ -25,7 +25,7 @@ operational-lesson: Release 0.6.3: council_enabled stays false because an unmeas
 
 ## Sources
 - The council stays off.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "council_enabled stays FALSE — an unmeasured mechanism does not ship enabled"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "council_enabled stays FALSE — an unmeasured mechanism does not ship enabled"
 - Implemented and tested, not measured.
   - `Setup/evidence-and-external-corroboration.md` > What we still do not claim: "* The tiered loop and council are **implemented and unit-tested, not measured**,"
 - BENCHMARKS.md status table: the support council is candidate only and never shipped enabled.
@@ -37,9 +37,9 @@ operational-lesson: Release 0.6.3: council_enabled stays false because an unmeas
 - An undeclared task is recorded as undeclared.
   - `awbp/awbp.py` > _record_task_strategy: "shown with that caveat, and an undeclared task is recorded as "undeclared":"
 - The cost router is wired but unmeasured.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "the cost router is WIRED but UNMEASURED (n=1)"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the cost router is WIRED but UNMEASURED (n=1)"
 - Every pack now carries model selectors.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "A pack now carries concrete selectors (lite/low -> haiku, standard/medium -> sonnet, critical/critical -> opus + opus reviewer)"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "A pack now carries concrete selectors (lite/low -> haiku, standard/medium -> sonnet, critical/critical -> opus + opus reviewer)"
 - The mode ladder, measured at zero, runs on every task.
   - `CAPABILITIES.md` > B. Measured at zero: "| **mode ladder** (`adaptive_router` tiers) | yes | **ZERO** for correctness | **every task, automatically** | no |"
 - The strategy proposal picked the arm that won nothing.

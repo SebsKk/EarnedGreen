@@ -20,7 +20,7 @@ operational-lesson: Split from lesson-execute-instructions-on-unseen-repo (one i
 
 ## Sources
 - Ready on a red suite.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "Exit status followed whether a test command had been FOUND, not whether the oracle is usable. It now reports NOT READY, names the consequence, and exits non-zero"
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "Exit status followed whether a test command had been FOUND, not whether the oracle is usable. It now reports NOT READY, names the consequence, and exits non-zero"
 - A suite that did not run to a verdict reports NOT READY.
   - `awbp/awbp.py` > cmd_init: "NOT READY - the repository's tests did not run to a verdict"
 - That case covers a missing runner or a timed-out run.
@@ -28,9 +28,9 @@ operational-lesson: Split from lesson-execute-instructions-on-unseen-repo (one i
 - With --no-verify init says the baseline was not verified.
   - `awbp/awbp.py` > cmd_init: "Ready, but the baseline was NOT verified (--no-verify)."
 - awbp init said Ready on a repository whose own suite is red.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "SAID 'Ready' ON A REPOSITORY WHOSE OWN SUITE IS RED."
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "SAID 'Ready' ON A REPOSITORY WHOSE OWN SUITE IS RED."
 - init is usable only when a test command exists and the baseline ran green, or verification was skipped.
   - `awbp/project_detect.py` > main: "usable = bool(test.get("command")) and (run.get("green") is True or not verified)"
 
 ## Related
-`lesson-execute-instructions-on-unseen-repo`
+`lesson-execute-instructions-on-unseen-repo`, `tool-awbp-init`

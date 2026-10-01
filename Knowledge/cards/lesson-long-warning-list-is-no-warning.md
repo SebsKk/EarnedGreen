@@ -24,9 +24,9 @@ operational-lesson: Release 0.6.7, test discovery: matching moved to tokens; 'it
 
 ## Sources
 - Token matching and the 466 near misses.
-  - `Runtime/stable/manifest.json` > release_0_6_7_delta: "Matching is by TOKEN, never substring - the substring version flagged `latest-brief.ts` and `spec_synthesis.py` and produced 466 near misses on one repository, and a near-miss list that long is the same as none."
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "Matching is by TOKEN, never substring - the substring version flagged `latest-brief.ts` and `spec_synthesis.py` and produced 466 near misses on one repository, and a near-miss list that long is the same as none."
 - A two-letter token collided with a language code.
-  - `Runtime/stable/manifest.json` > release_0_6_7_delta: "`it` was dropped as a token: it is the Italian language code and flagged `locales/it.d.ts`."
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "`it` was dropped as a token: it is the Italian language code and flagged `locales/it.d.ts`."
 
 ## Related
 `lesson-silent-under-counting`

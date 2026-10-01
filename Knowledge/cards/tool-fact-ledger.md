@@ -35,11 +35,11 @@ mechanism: Release 0.6.5 (provenance data, rank 4), generalised from a 2026-07-2
 
 ## Sources
 - One query per fact.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "Every asserted fact is the RETURN VALUE OF A QUERY registered beside it; a fact with no source string is refused at registration"
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "Every asserted fact is the RETURN VALUE OF A QUERY registered beside it; a fact with no source string is refused at registration"
 - Empty is a failure, not zero.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "a derivation returning empty/zero/None is reported FAILED, never as the value zero (a store the run could not reach answers exactly like a store that is genuinely empty)"
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "a derivation returning empty/zero/None is reported FAILED, never as the value zero (a store the run could not reach answers exactly like a store that is genuinely empty)"
 - One store reported as the estate.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "the worst error of that day was reading one store, finding a small number, and reporting it as the size of the estate"
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "the worst error of that day was reading one store, finding a small number, and reporting it as the size of the estate"
 - A date filter nobody wrote down discarded 947 rows; the fact_ledger docstring is the only source.
   - `BENCHMARKS.md` > The meta-result: "filter nobody wrote down discarded 947 rows. Its only source is the"
 - Promoted in 0.6.5; no A/B.

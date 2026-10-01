@@ -36,7 +36,7 @@ stable-rule: Core runtime rule 10, which release 0.7.0 extended with the three c
 - In the differential check an owner-approved update with an independently sourced expected output is not weakening.
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "An update the owner approves, with the new expected output taken from an independent source, is not weakening (`Core/runtime.md` rule 10)."
 - The definition was promoted as a documented risk reduction, not a measured benefit.
-  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "Promoted under REQ-EVAL-003 as a documented risk reduction, not as a measured benefit"
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "Promoted under REQ-EVAL-003 as a documented risk reduction, not as a measured benefit"
 - In the loop, harness-authored checks and the loop budgets carry a digest.
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "The suite is frozen: harness-authored checks and the loop budgets carry a digest"
 

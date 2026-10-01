@@ -27,7 +27,7 @@ measured-positive: silent_defect_rate is the share of required behaviours broken
 - The medi-ny measurement.
   - `Runtime/stable/manifest.json` > notes: "silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
 - Not differentiated on vextrum-era-v3-gen4.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "the silent-defect-rate envelope advantage was NOT differentiated on this task (0.0 both arms) and stands on the medi-ny measurement alone"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "the silent-defect-rate envelope advantage was NOT differentiated on this task (0.0 both arms) and stands on the medi-ny measurement alone"
 - What the baseline did.
   - `BENCHMARKS.md` > The parser rework — the envelope measurement: "The baseline reported the task complete on every trial with **2 of 8 required"
 - The prediction on vextrum-era-v3-gen4 was falsified.

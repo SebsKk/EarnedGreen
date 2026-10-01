@@ -35,9 +35,9 @@ stable-rule: Risk-discovery module of the stable Core (release 0.6.9): seed exam
 - The silent-failure risk.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "- **silent-failure** — an external fetch/write whose failure looks like"
 - Before release 0.6.9 the classic router catalogue had no risk-discovery entry.
-  - `Runtime/stable/manifest.json` > release_0_6_9_delta: "Router/catalog/modules.json (the classic tools/route.ps1 path) had no entry for objective-integrity, reliability-contract, verification-loop or risk-discovery"
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "Router/catalog/modules.json (the classic tools/route.ps1 path) had no entry for objective-integrity, reliability-contract, verification-loop or risk-discovery"
 - Release 0.6.9 adds phrase-triggered classic entries, risk-discovery's among them.
-  - `Runtime/stable/manifest.json` > release_0_6_9_delta: "'risk register', 'failure modes', 'pre-mortem' and 'known-answer tests'"
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "'risk register', 'failure modes', 'pre-mortem' and 'known-answer tests'"
 
 ## Related
 `rule-retry-only-transient-failures`, `lesson-silent-under-counting`, `lesson-check-must-be-seen-red`, `lesson-empty-result-is-not-a-pass`

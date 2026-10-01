@@ -25,13 +25,13 @@ operational-lesson: Release 0.6.7: package.json keys are quoted, so a pattern de
 
 ## Sources
 - Three parsers believed they had succeeded.
-  - `Runtime/stable/manifest.json` > release_0_6_7_delta: "Three defects were found inside this layer while building it, each one a parser that believed it had succeeded"
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "Three defects were found inside this layer while building it, each one a parser that believed it had succeeded"
 - Quoted package.json keys.
-  - `Runtime/stable/manifest.json` > release_0_6_7_delta: "package.json keys are QUOTED, so a pattern demanding a colon straight after the word matched nothing in the commonest place a repo declares this"
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "package.json keys are QUOTED, so a pattern demanding a colon straight after the word matched nothing in the commonest place a repo declares this"
 - Extglob loosened to over-match.
-  - `Runtime/stable/manifest.json` > release_0_6_7_delta: "jest extglob (`?(...)`, `+(...)`) is not fnmatch, so each group is now loosened to `*`, which over-matches slightly and never under-matches"
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "jest extglob (`?(...)`, `+(...)`) is not fnmatch, so each group is now loosened to `*`, which over-matches slightly and never under-matches"
 - A demo written to fail passed.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "The fact ledger's own demo was written to fail and passed, because a trailing lookahead made a sentence-final number invisible to the scanner"
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "The fact ledger's own demo was written to fail and passed, because a trailing lookahead made a sentence-final number invisible to the scanner"
 
 ## Related
 `lesson-check-must-be-seen-red`, `lesson-silent-under-counting`, `lesson-empty-result-is-not-a-pass`, `tool-instrument-hygiene`

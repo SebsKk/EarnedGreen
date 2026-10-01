@@ -36,7 +36,7 @@ operational-lesson: Benchmark protocol in Setup/adaptive-modes.md and the pre-sp
 - Fixtures must not reject valid alternatives.
   - `Setup/benchmarking/benchmarking-handbook.md` > Fixture standard: "Reject fixtures that enforce undocumented implementation details, reject valid alternatives, depend on flaky services or reward memorization."
 - The admission trio missed the recording stub's over-constraint.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "invisible to the before/after/alt admission trio"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "invisible to the before/after/alt admission trio"
 
 ## Related
 `rule-canary-call-before-paid-comparison`, `tool-calibration-gate`, `rule-validate-the-validator-first`, `lesson-instrument-pins-reference-quirks`, `tool-fixture-admission`

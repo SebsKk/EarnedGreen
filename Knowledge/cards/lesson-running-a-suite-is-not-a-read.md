@@ -25,9 +25,9 @@ operational-lesson: Release 0.6.6, one open-source repository (213 MB, 4,925 com
 
 ## Sources
 - The suite rewrote tracked files.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "(6) RUNNING SOMEBODY'S SUITE IS NOT A READ. The baseline run triggered a code-generation step that rewrote four tracked files, and nothing said so."
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "(6) RUNNING SOMEBODY'S SUITE IS NOT A READ. The baseline run triggered a code-generation step that rewrote four tracked files, and nothing said so."
 - init now diffs the tree.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "`init` now diffs the working tree across the run and names every file the suite touched, stating plainly that awbp did not write them."
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "`init` now diffs the working tree across the run and names every file the suite touched, stating plainly that awbp did not write them."
 
 ## Related
 `lesson-execute-instructions-on-unseen-repo`, `lesson-evidence-write-once`, `definition-awbp-no-model-calls`

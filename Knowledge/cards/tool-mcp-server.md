@@ -34,9 +34,9 @@ mechanism: Release 0.6.6 shipped five read-only tools over JSON-RPC stdio, stand
 
 ## Sources
 - Five read-only tools in release 0.6.6, asserted by tests (renamed eg_ in server v2).
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "Five READ-ONLY tools - oracle_plan, host_rules, check_calibration, coverage_manifest, demo - and the read-only claim is asserted, not promised"
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "Five READ-ONLY tools - oracle_plan, host_rules, check_calibration, coverage_manifest, demo - and the read-only claim is asserted, not promised"
 - Writes stay in the CLI.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "The write commands stay in the CLI so an agent reaching through a socket cannot snapshot a workspace as a side effect of asking a question."
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "The write commands stay in the CLI so an agent reaching through a socket cannot snapshot a workspace as a side effect of asking a question."
 - Standard library only.
   - `README.md` > Use it from Claude Code or Codex (MCP): "The read-only half speaks MCP over stdio, standard library only."
 - Without AWBP_MCP_ROOTS, the start-up folder is the only allowed root.

@@ -33,17 +33,17 @@ mechanism: Release 0.6.4, on one task with one trial per arm: the cheap-executor
 
 ## Sources
 - The reviewed arm gave the best-formatted document at 52% of the uniform-expensive cost and dropped three of four checkable figures, so there is no winner.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures, so there is no winner"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures, so there is no winner"
 - A strategy is declared, not defaulted, with a reason of at least eight words about this task.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "NOT default-off and NOT default-on: DECLARED, with a reason of at least eight words that must refer to this task"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "NOT default-off and NOT default-on: DECLARED, with a reason of at least eight words that must refer to this task"
 - Profiles, not model names.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "Strategies name capability PROFILES, never model names, so they cannot rot when the catalogue changes."
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "Strategies name capability PROFILES, never model names, so they cannot rot when the catalogue changes."
 - The proposal picked the reviewer arm, which won nothing.
-  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "the proposal picked the reviewer arm, which won nothing and produced the campaign's worst artifact"
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "the proposal picked the reviewer arm, which won nothing and produced the campaign's worst artifact"
 - Item (7) of release 0.7.0 is the execution-strategy benchmark's first half.
-  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "THE EXECUTION-STRATEGY BENCHMARK, FIRST HALF (#43)"
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "THE EXECUTION-STRATEGY BENCHMARK, FIRST HALF (#43)"
 - Release 0.7.0 item (7): one design task, four arms, three trials each, one cheap base.
-  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "One judgement-heavy design task (a visualization vocabulary plus a machine-checkable data-binding spec), four arms, three trials each, one cheap base"
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "One judgement-heavy design task (a visualization vocabulary plus a machine-checkable data-binding spec), four arms, three trials each, one cheap base"
 - The proposal is advice; nothing is applied until a strategy is declared.
   - `START-HERE.md` > 2. Start the task: "advice, and nothing is applied. Declare a strategy before the work starts:"
 - A reason shorter than eight words exits 2.

@@ -29,7 +29,7 @@ measured-null: Release 0.6.3: agent-authored, gate-admitted checks measured zero
 
 ## Sources
 - Zero lift, 9 runs.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
 - All nine runs identical.
   - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "All nine runs scored **exactly 92**. All nine failed **exactly"
 - Task and arms.

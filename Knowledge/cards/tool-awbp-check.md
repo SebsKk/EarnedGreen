@@ -80,13 +80,13 @@ mechanism: START-HERE.md step 4, the Verification Loop module of the stable Core
 - The relation layer's corpus form needs relation_oracle, which no awbp release ships.
   - `awbp/harness_checks.py` > RELATION_CORPUS_UNSHIPPED: "a derived check of layer relation with a corpus needs relation_oracle, which this awbp release does not"
 - Release 0.7.0: the Core module, which listed five check kinds while run_suite runs seven, now also lists e2e and derived.
-  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "Core/knowledge-modules/verification-loop.md listed five check kinds, acceptance, differential, symbol-sweep, property and finding, while run_suite in awbp/harness_checks.py runs seven. The module now also lists e2e (the harness starts the app, waits for its ready_url, runs the command that drives it and always tears it down; the command must run without a model) and derived"
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "Core/knowledge-modules/verification-loop.md listed five check kinds, acceptance, differential, symbol-sweep, property and finding, while run_suite in awbp/harness_checks.py runs seven. The module now also lists e2e (the harness starts the app, waits for its ready_url, runs the command that drives it and always tears it down; the command must run without a model) and derived"
 - Release 0.7.0: the Verification Loop module now carries the 0.6.0 retraction of the loop's correctness-lift claims.
-  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "Core/knowledge-modules/verification-loop.md and loop-control.md read as unconditional quality mechanisms. Both now state that release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks"
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "Core/knowledge-modules/verification-loop.md and loop-control.md read as unconditional quality mechanisms. Both now state that release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks"
 - Default budgets: 5 iterations, no-progress limit 2.
   - `awbp/prepare_context.py` > compile_check_suite: ""config": {"max_iterations": 5, "no_progress_limit": 2}"
 - The measured exception is release 0.6.2's forcing loop on two measured-hard families.
-  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on its two measured-hard families"
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on its two measured-hard families"
 
 ## Related
 `tool-pre-submit-gate`, `rule-never-weaken-checks`, `finding-forcing-loop-hard-families`, `rule-eg-frozen-suite-add-only`, `procedure-awbp-harness-workflow`, `tool-awbp-evidence`, `tool-awbp-evidence-done`, `tool-awbp-ingest-findings`

@@ -24,7 +24,7 @@ operational-lesson: Release 0.6.5: the worst error of that campaign was reading 
 
 ## Sources
 - One store reported as the estate.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "when more than one layer is registered every fact must name its layer (the worst error of that day was reading one store, finding a small number, and reporting it as the size of the estate)"
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "when more than one layer is registered every fact must name its layer (the worst error of that day was reading one store, finding a small number, and reporting it as the size of the estate)"
 - A date filter nobody wrote down discarded 947 rows, and the figure understated a real archive by twenty-seven years.
   - `BENCHMARKS.md` > The meta-result: "filter nobody wrote down discarded 947 rows. Its only source is the"
 - BENCHMARKS.md says the figure's only source does not say whether that query belonged to the instrument or to the work.

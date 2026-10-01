@@ -33,9 +33,9 @@ mechanism: Release 0.6.4, after a 2026-07-21 checker rule whose word boundaries 
 
 ## Sources
 - selftest and evaluate.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "`selftest` requires every predicate to carry an example it MUST match, and `evaluate` refuses to grade at all while any rule is dead"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "`selftest` requires every predicate to carry an example it MUST match, and `evaluate` refuses to grade at all while any rule is dead"
 - The dead predicate that earned it.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "One predicate had its word boundaries written into the source as literal backspace bytes and could therefore never fire, reporting PASS for its whole life."
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "One predicate had its word boundaries written into the source as literal backspace bytes and could therefore never fire, reporting PASS for its whole life."
 - Every task pack with a gate copies instrument_hygiene.py beside it (one module list for every such pack).
   - `awbp/prepare_context.py` > PACK_MODULES: ""instrument_hygiene.py","
 - An advisory task stops after the routing, before the module copies, so its pack has no gate.

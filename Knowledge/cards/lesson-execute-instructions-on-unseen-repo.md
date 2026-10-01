@@ -24,23 +24,23 @@ operational-lesson: Release 0.6.6: 213 MB, 4,401 tracked files, 561 test suites;
 
 ## Sources
 - Executed rather than proofread.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "every command in the README was EXECUTED against it rather than proofread"
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "every command in the README was EXECUTED against it rather than proofread"
 - Eight defects, all in the tool.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "Eight defects surfaced, all in this environment, none in the repository being examined."
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "Eight defects surfaced, all in this environment, none in the repository being examined."
 - The repository: 213 MB, 4,401 tracked files, a clean tree, 561 test suites.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "a 213 MB, 4,925-commit open-source repository with 4,401 tracked files, a clean tree, and 561 test suites"
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "a 213 MB, 4,925-commit open-source repository with 4,401 tracked files, a clean tree, and 561 test suites"
 - It was returned bit-identical.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "The repository was returned bit-identical afterwards."
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "The repository was returned bit-identical afterwards."
 - Monorepo packages were dropped silently.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "ten first-party suites were dropped silently"
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "ten first-party suites were dropped silently"
 - *.spec.ts matched no glob.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "MATCHED NO GLOB AT ALL, hiding an entire end-to-end directory"
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "MATCHED NO GLOB AT ALL, hiding an entire end-to-end directory"
 - A suite run rewrote tracked files.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "rewrote four tracked files, and nothing said so"
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "rewrote four tracked files, and nothing said so"
 - A 50 MB snapshot cap silently skipped the baseline.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "78.7 MB of tracked source exceeded a 50 MB snapshot cap, so the pre-change tree was skipped"
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "78.7 MB of tracked source exceeded a 50 MB snapshot cap, so the pre-change tree was skipped"
 - Probe reported earned on an empty diff.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "REPORTED EARNED ON AN EMPTY DIFF, because"
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "REPORTED EARNED ON AN EMPTY DIFF, because"
 
 ## Related
 `lesson-running-a-suite-is-not-a-read`, `lesson-silent-under-counting`, `lesson-silent-cap-disables-capability`, `tool-awbp-init`, `lesson-readiness-means-usable-not-found`

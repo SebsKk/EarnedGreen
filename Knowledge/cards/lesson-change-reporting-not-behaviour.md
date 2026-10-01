@@ -26,13 +26,13 @@ operational-lesson: Release 0.6.3 promoted six reporting and refusal mechanisms 
 
 ## Sources
 - The six release 0.6.3 mechanisms change reporting and refusal, not model behaviour.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "none of them tries to change what the model does. They change WHAT GETS REPORTED and WHEN WE REFUSE TO GRADE."
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "none of them tries to change what the model does. They change WHAT GETS REPORTED and WHEN WE REFUSE TO GRADE."
 - The three zeros tried to change behaviour.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "the three mechanisms this programme measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code) all tried to change model behaviour"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "the three mechanisms this programme measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code) all tried to change model behaviour"
 - The nulls are the results the project is most confident about.
   - `BENCHMARKS.md` > The nulls: "These are the results the project is most confident about, because each one"
 - Reporting and refusal mechanisms cannot improve an output.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "These cannot improve an output; they can only stop us announcing a green we did not earn."
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "These cannot improve an output; they can only stop us announcing a green we did not earn."
 - On one client-document task a plain house-style instruction was enough.
   - `BENCHMARKS.md` > Client-facing document, three arms: "*The house-style instruction needed no loop.* Zero violations in every arm,"
 - Violations went down from 52 in the canary; telling the model was sufficient for this surface convention.

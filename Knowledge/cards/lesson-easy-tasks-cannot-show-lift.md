@@ -27,15 +27,15 @@ operational-lesson: Release 0.6.2. hermes-etl: every arm 100 (scores 0 to 100). 
 
 ## Sources
 - Easy tasks saturate.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "hard task (easy ones saturate: hermes-etl all-100)"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "hard task (easy ones saturate: hermes-etl all-100)"
 - vextrum-dataflow-era-v1 stopped by the saturation brake.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign"
 - Difficulty is the scarce ingredient.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "difficulty - not instrument validity and not loop capability - is the scarce ingredient"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "difficulty - not instrument validity and not loop capability - is the scarce ingredient"
 - Gray-zone canary resolved by the owner.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded."
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded."
 - The exploratory signal is not a verdict.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "is on record as suggestive, not a verdict"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "is on record as suggestive, not a verdict"
 - Claims axis tied on the client-document task; prediction P-2 (a 15-point win) failed.
   - `BENCHMARKS.md` > Client-facing document, three arms: "*The claims axis tied.* Pre-registered prediction P-2 said the environment"
 - Easy families added nothing.

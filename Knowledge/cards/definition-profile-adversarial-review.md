@@ -26,7 +26,7 @@ mechanism: Models/profiles.json. Profiles name capabilities, never model ids; th
 - Profiles, never model ids.
   - `Models/README.md` > Model Capability Router: "Stable policy selects a capability profile, never a volatile model ID."
 - A model's review is recorded as reviewed-unverified and never counts as verified coverage (release 0.6.3).
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "the NON_CERTIFYING 'reviewed-unverified' provenance (a model's review never moves a dimension into the verified column"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "the NON_CERTIFYING 'reviewed-unverified' provenance (a model's review never moves a dimension into the verified column"
 - resolve_capability_profile.py allows automation only when a caller opts in; its command line never does.
   - `awbp/resolve_capability_profile.py` > resolve: "blocked = [] if allow_automation else [UNMEASURED_SWITCHING]"
 

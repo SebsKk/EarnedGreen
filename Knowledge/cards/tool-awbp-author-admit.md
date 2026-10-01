@@ -41,7 +41,7 @@ mechanism: Release 0.5.0 mechanism (Setup/earned-green.md), node/JS hardening in
 - For a regression guard, admission proves only that it passes on the baseline.
   - `Setup/earned-green.md` > What this does not do, stated plainly: "new-behaviour check; for a regression guard it proves only that the guard passes on the"
 - Measured zero lift.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
 - Node/JS hardening.
   - `Runtime/stable/manifest.json` > notes: "the node/JS hardening of check admission and authoring (ERR_ASSERTION vocabulary, whole-checks-subtree collection, pristine-workspace baselines)"
 - For binary checks, check_admission applies a red-before-green-after rule.

@@ -33,7 +33,7 @@ mechanism: awbp/instrument_hygiene.py Fingerprint, added in release 0.6.4 after 
 
 ## Sources
 - Release 0.6.4: Fingerprint gives before/after read-only evidence, tolerant of live counters and write-once.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "`Fingerprint` gives before/after read-only evidence with two lessons built in, that a continuously-ingesting counter needs a tolerance and an inspection rather than an equality test, and that evidence is WRITE-ONCE"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "`Fingerprint` gives before/after read-only evidence with two lessons built in, that a continuously-ingesting counter needs a tolerance and an inspection rather than an equality test, and that evidence is WRITE-ONCE"
 - The before file is written once.
   - `awbp/instrument_hygiene.py` > Fingerprint.write: "A fingerprint is written once; move or delete"
 - A moved counter is a question, not a verdict.

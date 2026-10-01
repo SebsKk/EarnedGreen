@@ -24,11 +24,11 @@ operational-lesson: Release 0.6.3: a viewport-overflow predicate was correctly r
 
 ## Sources
 - Nobody read the unverified column.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "the machinery worked perfectly and nobody read it, because the summary opened with green; the owner found that exact defect by eye minutes later"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "the machinery worked perfectly and nobody read it, because the summary opened with green; the owner found that exact defect by eye minutes later"
 - The report now opens with the gap.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "first line is 'NOT MECHANICALLY COVERED — N behaviour(s) you asked for', by name, then the independence percentage, then green"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "first line is 'NOT MECHANICALLY COVERED — N behaviour(s) you asked for', by name, then the independence percentage, then green"
 - Bare ids withheld what was uncovered.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "The flagship report also printed bare dimension ids where no statement was supplied, telling the reader that something was uncovered while withholding what; it now says so."
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "The flagship report also printed bare dimension ids where no statement was supplied, telling the reader that something was uncovered while withholding what; it now says so."
 
 ## Related
 `deadend-single-reference-oracle-wide-rework`, `finding-silent-defect-rate-medi-ny`, `tool-coverage-manifest`

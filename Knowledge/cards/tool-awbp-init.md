@@ -37,9 +37,9 @@ mechanism: START-HERE.md step 1. Release 0.6.6 fixed init saying Ready on a red 
 - It runs the tests once.
   - `START-HERE.md` > 1. Initialise the repository (once per repo): "This detects the stack, then **runs the repo's tests once** to confirm they are green today."
 - NOT READY on a red suite.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "It now reports NOT READY, names the consequence, and exits non-zero"
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "It now reports NOT READY, names the consequence, and exits non-zero"
 - Running a suite is not a read.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "(6) RUNNING SOMEBODY'S SUITE IS NOT A READ. The baseline run triggered a code-generation step that rewrote four tracked files, and nothing said so."
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "(6) RUNNING SOMEBODY'S SUITE IS NOT A READ. The baseline run triggered a code-generation step that rewrote four tracked files, and nothing said so."
 - The baseline run adds only the flags that make the runner name each test.
   - `awbp/project_detect.py` > baseline_command: "The detected command, plus only the flags that make its runner name each test."
 - Repo tests count as an oracle only for the tests green at the init baseline.
@@ -48,4 +48,4 @@ mechanism: START-HERE.md step 1. Release 0.6.6 fixed init saying Ready on a red 
   - `awbp/oracle_plan.py` > read_baseline: "awbp init ran with --no-verify, so no baseline run was recorded"
 
 ## Related
-`lesson-running-a-suite-is-not-a-read`, `procedure-awbp-harness-workflow`, `lesson-execute-instructions-on-unseen-repo`
+`lesson-running-a-suite-is-not-a-read`, `procedure-awbp-harness-workflow`, `lesson-execute-instructions-on-unseen-repo`, `lesson-readiness-means-usable-not-found`

@@ -28,7 +28,7 @@ mechanism: Promoted in release 0.6.0 as process memory only (measured: style tra
 - Style transfers, predicate strength does not.
   - `Runtime/stable/manifest.json` > notes: "notes bank with earned persistence (PROCESS memory only - measured: style transfers, predicate strength does not; its retirement rule fired live)"
 - Release 0.6.3 counts notes-as-code among the mechanisms measured at exactly zero.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "the three mechanisms this programme measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "the three mechanisms this programme measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code)"
 - BENCHMARKS.md: the notes bank stays promoted as process memory only.
   - `BENCHMARKS.md` > Null 3 — notes as code: "The notes bank stays promoted as process memory"
 - CAPABILITIES.md: its only caller is eg_notes_bank.

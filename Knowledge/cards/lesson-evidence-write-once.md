@@ -24,7 +24,7 @@ operational-lesson: Release 0.6.4: instrument_hygiene's Fingerprint gives before
 
 ## Sources
 - Tolerance and write-once.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "a continuously-ingesting counter needs a tolerance and an inspection rather than an equality test, and that evidence is WRITE-ONCE"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "a continuously-ingesting counter needs a tolerance and an inspection rather than an equality test, and that evidence is WRITE-ONCE"
 - The overwritten fingerprint.
   - `BENCHMARKS.md` > The meta-result: "A fingerprint file overwritten by a background job eight minutes **after** the"
 

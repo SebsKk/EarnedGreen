@@ -143,6 +143,25 @@ Found during P1 (hybrid retrieval), deferred:
 
 - Claim coverage of card text (found by the v14 split re-audits, 2026-10-01): a strict re-auditor requiring every fact in a card's title, summary, limits and evidence.detail to be carried by a claim on that card found unsourced facts that predate the split in all three parents (budgets, run figures, dates, a release number). The rest of the catalogue was never audited to that standard. Next card round: apply it to every current card (re-auditor brief retrieval-095/SPLIT-REAUDIT-BRIEF.md test 3), add claims or trim.
 
+- Next Stable release (found by the 0.7.1 card round, 2026-10-01): three texts say a gate PASS finishes a task:
+  0.7.1 notes item (3), START-HERE step 2 and the awbp.py _answer_for_live_task docstring. The code
+  (gate_change_known_nonempty, _unfinishing_pass) counts only a PASS on a change it measured as not empty, so a
+  lite task (no snapshot) is never finished by its PASS; shown in a sandbox. The cards lesson-ask-where-state-lives
+  and tool-awbp-task now say so with code claims. START-HERE and the notes are Stable: correct them in the next
+  candidate; the docstring with them. Also: CAPABILITIES.md still names the manifest keys 0.7.1 moved
+  (release_0_6_2_delta, release_0_6_4_delta, "manifest 0.6.0 notes"); tool-commit-miner quotes it, re-quote when
+  it is reworded.
+
+- 0.7.1 card round lows (round-071 re-audits, all cards PASS): lesson-ask-where-state-lives claims[3] text
+  "With no task text" is not in its quote; its do[2] "leaving out .env files" (also .env.*, templates kept, over
+  the cap skipped). tool-awbp-task do[4] "no awbp command after it" means no awbp activity. tool-awbp-evidence-done
+  is 156 characters under the card limit; its 2026-10-01 note could say "among its failures". tool-commit-miner new
+  claim text says "the repository's own fixture" (quote: "a fixture"); before_ref `sha^` needs quoting in cmd.exe.
+  procedure-earned-green-startup: AGENTS.md keeps the tools/init.ps1 block. Missing backlinks (C11): rule-never-
+  weaken-checks and tool-execution-strategy to tool-awbp-task; rule-protect-existing-test-files to tool-awbp-
+  evidence-done; procedure-oracle-cli-pins and finding-diff-derived-predicates-narrow to tool-commit-miner;
+  tool-awbp-task to deadend-strategy-proposal-picked-losing-arm.
+
 - tool-mcp-server lows (eg_catalogue re-audit 2, 2026-10-01, PASS): the claim "With AWBP_MCP_ALL_TOOLS=1 it
   lists all 36." quotes a line that does not name the variable; drop ", paged" from the eg_catalogue claim
   text (the next claim carries it); add the README line "Nine more read the Earned Green checkout itself" as

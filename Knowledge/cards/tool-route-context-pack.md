@@ -42,9 +42,9 @@ mechanism: Core/runtime.md > Startup step 4 and Setup/adaptive-modes.md (in rout
 - A test forces every adaptive_router mode (lite, standard, critical) through route.ps1 -Adaptive -ForceMode.
   - `awbp/tests/test_fix_route_forcemode.py` > test_each_current_mode_is_forced: "for mode in sorted(adaptive_router.MODE_RANK):"
 - Release 0.6.9: six Core modules existed that one of the two routers could never select.
-  - `Runtime/stable/manifest.json` > release_0_6_9_delta: "six Core modules existed but one of the two routers could never select them"
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "six Core modules existed but one of the two routers could never select them"
 - Release 0.6.9: both routers always select security-boundaries when the task carries a security signal.
-  - `Runtime/stable/manifest.json` > release_0_6_9_delta: "awbp/adaptive_router.py and tools/route.ps1 now always select security-boundaries when the task carries a security signal"
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "awbp/adaptive_router.py and tools/route.ps1 now always select security-boundaries when the task carries a security signal"
 - One security vocabulary for both routers, read from awbp/risk-signals.json.
   - `awbp/risk-signals.json` > note: "'security' was identical in both routers and is one vocabulary."
 - Single-word anchors also match their plural.
@@ -60,9 +60,9 @@ mechanism: Core/runtime.md > Startup step 4 and Setup/adaptive-modes.md (in rout
 - route.ps1 -Adaptive -ForceMode takes any case: Lite gives the same routing decision as lite.
   - `awbp/tests/test_org_platform_r_small_fixes.py` > test_route: "-ForceMode Lite and -ForceMode lite give the same routing decision"
 - Release 0.7.0: the adaptive mode files are stable as operational routing, with no correctness claim.
-  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "THE ADAPTIVE MODE FILES ARE STABLE AS OPERATIONAL ROUTING, WITH NO CORRECTNESS CLAIM"
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "THE ADAPTIVE MODE FILES ARE STABLE AS OPERATIONAL ROUTING, WITH NO CORRECTNESS CLAIM"
 - Release 0.7.0 changed no mode, capability, budget or catalog entry.
-  - `Runtime/stable/manifest.json` > release_0_7_0_delta: "No mode, capability, budget or catalog entry changed, and neither router reads the status field."
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "No mode, capability, budget or catalog entry changed, and neither router reads the status field."
 
 ## Related
 `procedure-earned-green-startup`, `deadend-scaffolding-no-correctness-lift`, `deadend-mode-ladder-zero-lift`

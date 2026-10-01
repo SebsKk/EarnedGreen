@@ -38,17 +38,17 @@ stable-rule: Verification-loop module of the stable Core, START-HERE.md steps 2 
 - Release 0.6.0 retraction.
   - `Runtime/stable/manifest.json` > notes: "it retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve CORRECTNESS OF NEW BEHAVIOUR for frontier models on in-context tasks"
 - Release 0.6.2 scope: two measured-hard families.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "The recipe's forcing-value claim now stands on TWO measured-hard families"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "The recipe's forcing-value claim now stands on TWO measured-hard families"
 - Release 0.6.2 scope: replay paradigm, predicates derived from history.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "replay paradigm (predicates derive from history via oracle_cli derive"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "replay paradigm (predicates derive from history via oracle_cli derive"
 - Release 0.6.2 scope registered for the first family: about 2.5x token cost.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "one task family so far; ~2.5x token cost"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "one task family so far; ~2.5x token cost"
 - Whether the repository's tests become the frozen public-tests check depends on what awbp init recorded.
   - `START-HERE.md` > 2. Start the task: "The repository's tests become the frozen `public-tests` check only if `awbp init` recorded them"
 - Workspace-declared checks live in harness-checks.json at the workspace root.
   - `awbp/prepare_context.py` > compile_check_suite: "workspace-declared checks (harness-checks.json at the workspace root,"
 - Release 0.6.3: agent-authored gate-admitted checks measured zero lift.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
 - The digest is recomputed from the suite itself.
   - `awbp/harness_checks.py` > verify_refreeze: "digest is recomputed from the suite itself with the added checks taken"
 - verify_refreeze has its own branch for a suite with no re-freeze record back at the task-time digest.
@@ -82,9 +82,9 @@ stable-rule: Verification-loop module of the stable Core, START-HERE.md steps 2 
 - Each re-freeze record names the ids it added, and the record is not trusted.
   - `awbp/harness_checks.py` > verify_refreeze: "suite["refreezes"] naming the ids it added. The record is not trusted: the"
 - On vextrum-era-v3-gen4 the full environment beat well-configured vanilla 88.7 vs 33.3 mean over 3 valid trials per arm.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "on a hard, wide, underspecified rework (vextrum-era-v3-gen4, admitted PASS, before=17/after=100/alt=100) the FULL ENVIRONMENT — verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates — beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "on a hard, wide, underspecified rework (vextrum-era-v3-gen4, admitted PASS, before=17/after=100/alt=100) the FULL ENVIRONMENT — verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates — beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm"
 - On portal-insights-era-v1 the oracle loop's mean was 71.3 against 43.0 for well-configured vanilla, over 3 valid trials per arm.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "13 pre-registered calls on portal-insights-era-v1 - third repo, API-analytics domain, instrument admitted PASS on its FIRST build because every family-2 lesson was designed in): oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "13 pre-registered calls on portal-insights-era-v1 - third repo, API-analytics domain, instrument admitted PASS on its FIRST build because every family-2 lesson was designed in): oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm"
 
 ## Related
 `rule-never-weaken-checks`, `tool-awbp-check`, `tool-awbp-author-admit`

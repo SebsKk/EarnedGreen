@@ -29,7 +29,7 @@ mechanism: Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by
 - Error-red is suspicious-red; authors import inside the test.
   - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "`suspicious-red`: not admitted on its own. Authors are briefed to import *inside* the test and"
 - Admitted agent-authored checks measured zero lift.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
 - The gate proves discrimination, not correctness.
   - `Setup/earned-green.md` > What this does not do, stated plainly: "**The vacuity gate proves a check DISCRIMINATES, not that it is CORRECT.**"
 - For a regression guard the gate proves only that it passes on the baseline.

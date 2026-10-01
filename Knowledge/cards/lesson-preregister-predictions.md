@@ -28,7 +28,7 @@ operational-lesson: BENCHMARKS.md 'How to read this': predictions and arm defini
 - Every claim in the release 0.6.0 notes has a predictions file.
   - `Runtime/stable/manifest.json` > notes: "Every claim above has a pre-registered predictions file and an evidence file beside it in the candidate package"
 - Release 0.6.2 verdict under pre-registered falsification conditions.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "measured under pre-registered falsification conditions"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "measured under pre-registered falsification conditions"
 
 ## Related
 `lesson-single-trial-not-verdict`, `lesson-keep-nulls-labelled`, `lesson-easy-tasks-cannot-show-lift`, superseded by `procedure-preregister-comparisons`

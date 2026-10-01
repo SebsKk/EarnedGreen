@@ -37,7 +37,7 @@ stable-rule: The decision order is Models/README.md's, a repository document and
 - Never invent an id.
   - `Models/README.md` > Decision order: "6. If the catalog is expired or availability is unknown, recommend refresh or a provider-native current alias; do not invent an ID."
 - Soft, loud failure in the harness.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "failure is soft and loud: an expired catalogue or an unsatisfiable profile disables automation and records why instead of guessing a model name."
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "failure is soft and loud: an expired catalogue or an unsatisfiable profile disables automation and records why instead of guessing a model name."
 - The pack's model selection is advice: switching stays off, Claude slots name a family alias.
   - `CAPABILITIES.md` > C. Wired, unmeasured: "Advice only: automatic switching stays off until a comparison shows it helps (`Models/README.md`); Claude slots name a family alias (haiku, sonnet, opus, fable)"
 - A Claude slot's recommendation is the provider's family alias, which always resolves to its newest version.

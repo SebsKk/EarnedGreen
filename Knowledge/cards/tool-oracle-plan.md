@@ -35,11 +35,11 @@ mechanism: Release 0.6.4 (oracle_plan.py, asked before the mode); ladder from re
 
 ## Sources
 - oracle_plan was added in release 0.6.4 and ranks sources by the measured ladder.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "(1) WHERE DOES THE ORACLE COME FROM (oracle_plan.py, new; asked BEFORE the mode). It detects which oracle sources this repo can actually supply and ranks them by the measured ladder"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "(1) WHERE DOES THE ORACLE COME FROM (oracle_plan.py, new; asked BEFORE the mode). It detects which oracle sources this repo can actually supply and ranks them by the measured ladder"
 - Spec-only repositories are reported WEAK.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "A spec-only repo is reported WEAK with the reason stated, because a green from a spec-only instrument means the work agrees with its own description."
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "A spec-only repo is reported WEAK with the reason stated, because a green from a spec-only instrument means the work agrees with its own description."
 - Spec-derived grading saturated on the idea-tracker build.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "spec-derived SATURATED on family-4 (both arms near-perfect while the owner's eye found four defects none of them saw)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "spec-derived SATURATED on family-4 (both arms near-perfect while the owner's eye found four defects none of them saw)"
 - The documented command.
   - `README.md` > The four questions it asks before work starts: "python -B <earned-green>/awbp/oracle_plan.py --repo <your repository>"
 - A configured store is a hint, not a reachable oracle.

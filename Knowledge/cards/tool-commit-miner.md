@@ -22,7 +22,7 @@
 - Runs one hardened git log in the target; writes only with --output, which saves every candidate, not only the --top shown. Its closing line counts the commits git log returned. On a folder that is not a git repository the CLI dies with a RuntimeError traceback (exit 1), while eg_commit_miner answers NOT A GIT REPOSITORY.
 
 ## Evidence
-mechanism: Promoted in release 0.6.0, self-validated by surfacing the commit the repository's own fixture was hand-built from. CAPABILITIES.md files it under wired, unmeasured: no controlled comparison, and not credited with the two derive wins, which release_0_6_2_delta names as oracle_cli derive's. Scoring: fix-like subject 3 points, one or two source files 2 (otherwise 1), churn 10 to 400 lines 1; merges, commits touching more than the source-file cap and churn under 5 lines are skipped.
+mechanism: Promoted in release 0.6.0, self-validated by surfacing the commit the repository's own fixture was hand-built from. CAPABILITIES.md files it under wired, unmeasured: no controlled comparison, and not credited with the two derive wins, which the release 0.6.2 notes (Runtime/stable/release-notes/0.6.2.md) credit to predicates mined by oracle_cli derive. CAPABILITIES.md still calls those notes release_0_6_2_delta, the manifest key release 0.7.1 replaced with that file. Scoring: fix-like subject 3 points, one or two source files 2 (otherwise 1), churn 10 to 400 lines 1; merges, commits touching more than the source-file cap and churn under 5 lines are skipped.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/commit_miner.py --repo <repo> [--limit N] [--top N]
@@ -33,7 +33,7 @@ mechanism: Promoted in release 0.6.0, self-validated by surfacing the commit the
 ## Sources
 - commit_miner in the 0.6.0 promotion.
   - `Runtime/stable/manifest.json` > notes: "commit_miner (ranks history's replay-worthy fixes; self-validated by surfacing the commit our own fixture was hand-built from)"
-- Not credited with the derive wins; no controlled comparison.
+- Not credited with the derive wins.
   - `CAPABILITIES.md` > C. Wired, unmeasured: "not credited with the two wins: release_0_6_2_delta names `oracle_cli derive`"
 - It ranks; a person chooses.
   - `Setup/oracle-guide.md` > What this measurably is NOT: "`awbp/commit_miner.py` ranks candidates, you choose."
@@ -41,6 +41,8 @@ mechanism: Promoted in release 0.6.0, self-validated by surfacing the commit the
   - `awbp/commit_miner.py` > _git: "raise RuntimeError(f"git {args[0]} failed")"
 - eg_commit_miner answers NOT A GIT REPOSITORY instead.
   - `awbp/mcp_capabilities.py` > h_commit_miner: "NOT A GIT REPOSITORY: git could not read a history here (the folder"
+- No controlled comparison; self-validated on the repository's own fixture.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "no controlled comparison; self-validated by surfacing the commit a fixture was hand-built from"
 
 ## Related
 `tool-oracle-cli-derive`, `procedure-oracle-cli-pins`, `finding-diff-derived-predicates-narrow`

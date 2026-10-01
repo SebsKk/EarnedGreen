@@ -25,15 +25,15 @@ operational-lesson: Release 0.6.4: oracle_plan offered node_modules/.pnpm/core-j
 
 ## Sources
 - Found by reading evidence.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "Two detector defects were found and fixed by reading its evidence rather than its verdict"
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "Two detector defects were found and fixed by reading its evidence rather than its verdict"
 - Vendored files make a phantom oracle.
-  - `Runtime/stable/manifest.json` > release_0_6_4_delta: "A detector that counts vendored or generated files hands out a rank-4 oracle that does not exist."
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "A detector that counts vendored or generated files hands out a rank-4 oracle that does not exist."
 - Release 0.6.5 keeps fixture directories out of the repository's own source, because there they also hold deliberately broken copies of other repositories whose passing tests would be a misleading rank-4 oracle.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "deliberately-broken copies of other repos whose PASSING tests would be the most misleading rank-4 oracle this tool could offer"
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "deliberately-broken copies of other repos whose PASSING tests would be the most misleading rank-4 oracle this tool could offer"
 - Overlapping test globs made the detector's evidence line report 51 suites where 27 exist.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "overlapping test globs summed their matches, so the evidence line reported 51 suites where 27 exist"
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "overlapping test globs summed their matches, so the evidence line reported 51 suites where 27 exist"
 - A test file offered as design conventions.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "(4) A TEST FILE OFFERED AS DESIGN CONVENTIONS: `e2e/theme-toggle.spec.ts` matched a startswith('theme') probe. Host candidates now exclude anything the test matcher recognises."
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "(4) A TEST FILE OFFERED AS DESIGN CONVENTIONS: `e2e/theme-toggle.spec.ts` matched a startswith('theme') probe. Host candidates now exclude anything the test matcher recognises."
 
 ## Related
 `lesson-silent-under-counting`, `lesson-instrument-wrong-more-than-work`, `tool-oracle-plan-test-discovery`, `tool-host-rules`

@@ -30,7 +30,7 @@ stable-rule: CAPABILITIES.md capability audit (a root guide); the activation rul
 - commit_miner is not credited with the two wins; release 0.6.2 names oracle_cli derive.
   - `CAPABILITIES.md` > C. Wired, unmeasured: "not credited with the two wins: release_0_6_2_delta names `oracle_cli derive`"
 - What release 0.6.2 measured: a loop over frozen diff-derived predicates.
-  - `Runtime/stable/manifest.json` > release_0_6_2_delta: "verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates"
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates"
 - commit_miner is exposed over MCP by name.
   - `awbp/mcp_capabilities.py` > SPECS: ""name": "eg_commit_miner", "title": "Commits worth replaying""
 - oracle_cli derive, measured positive, never runs automatically.

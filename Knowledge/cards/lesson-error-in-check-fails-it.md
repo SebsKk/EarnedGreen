@@ -25,9 +25,9 @@ operational-lesson: Release 0.6.3: pre_submit_gate used to record a ValueError f
 
 ## Sources
 - Bookkeeping defects now fail the gate.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "BOOKKEEPING DEFECTS NOW FAIL THE GATE (pre_submit_gate)"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "BOOKKEEPING DEFECTS NOW FAIL THE GATE (pre_submit_gate)"
 - The gate used to swallow the error into an informational unavailable field, so the manifest vanished exactly when it had found something; it is now a gate failure.
-  - `Runtime/stable/manifest.json` > release_0_6_3_delta: "the gate used to swallow that into an informational 'unavailable' field, so the manifest vanished from the report exactly when it had found something. It is now a gate failure."
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "the gate used to swallow that into an informational 'unavailable' field, so the manifest vanished from the report exactly when it had found something. It is now a gate failure."
 - In the code, the ValueError is recorded as a gate failure naming the bookkeeping defect.
   - `awbp/pre_submit_gate.py` > _coverage: ""reason": f"coverage bookkeeping defect: {error}"})"
 - The code comment names swallowing the error into an informational unavailable field.

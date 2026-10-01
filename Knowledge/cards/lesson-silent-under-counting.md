@@ -25,25 +25,25 @@ operational-lesson: Earned Green's test discovery, releases 0.6.5 to 0.6.7: the 
 
 ## Sources
 - Under-reporting leaves nothing to notice.
-  - `Runtime/stable/manifest.json` > release_0_6_7_delta: "Under-reporting sends a run to a weaker oracle than it had and, unlike over-reporting, leaves nothing behind to notice."
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "Under-reporting sends a run to a weaker oracle than it had and, unlike over-reporting, leaves nothing behind to notice."
 - One root: a quietly incomplete list.
-  - `Runtime/stable/manifest.json` > release_0_6_7_delta: "Both misses had one root - a hardcoded list of conventions, incomplete, and incomplete QUIETLY."
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "Both misses had one root - a hardcoded list of conventions, incomplete, and incomplete QUIETLY."
 - A longer list is not the fix.
-  - `Runtime/stable/manifest.json` > release_0_6_7_delta: "A longer list is not the fix, because conventions cannot be enumerated in advance."
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "A longer list is not the fix, because conventions cannot be enumerated in advance."
 - Read what the repository declares.
-  - `Runtime/stable/manifest.json` > release_0_6_7_delta: "Test patterns are configuration, not folklore: jest/vitest testMatch and include, playwright testMatch and testDir, pytest python_files and testpaths, mocha spec, across 20 config files."
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "Test patterns are configuration, not folklore: jest/vitest testMatch and include, playwright testMatch and testDir, pytest python_files and testpaths, mocha spec, across 20 config files."
 - Nothing missed quietly.
-  - `Runtime/stable/manifest.json` > release_0_6_7_delta: "This is the promise that can actually be kept: not 'no convention is ever missed' but 'nothing is missed quietly'."
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "This is the promise that can actually be kept: not 'no convention is ever missed' but 'nothing is missed quietly'."
 - Ask git first.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "`git ls-files` is the authoritative answer to what a repository's own material is"
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "`git ls-files` is the authoritative answer to what a repository's own material is"
 - Monorepo suites dropped; only nested .git kept.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "Every package in a monorepo has one, so ten first-party suites were dropped silently, by reporting a smaller number. `.git` is now the only nested-repository signal kept, because it is the only one that means what it says."
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "Every package in a monorepo has one, so ten first-party suites were dropped silently, by reporting a smaller number. `.git` is now the only nested-repository signal kept, because it is the only one that means what it says."
 - Overlapping globs over-counted (51 suites reported where 27 exist): the opposite sign, the same failure.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "overlapping test globs summed their matches, so the evidence line reported 51 suites where 27 exist"
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "overlapping test globs summed their matches, so the evidence line reported 51 suites where 27 exist"
 - An end-to-end directory hidden.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "`*.spec.ts` MATCHED NO GLOB AT ALL, hiding an entire end-to-end directory."
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "`*.spec.ts` MATCHED NO GLOB AT ALL, hiding an entire end-to-end directory."
 - The root-only glob under-reported, and both signs are one failure.
-  - `Runtime/stable/manifest.json` > release_0_6_5_delta: "Under-reporting sends a run to a weaker oracle than it had, which is the same failure as over-reporting with the sign flipped."
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "Under-reporting sends a run to a weaker oracle than it had, which is the same failure as over-reporting with the sign flipped."
 
 ## Related
 `lesson-yardstick-can-be-wrong`, `lesson-long-warning-list-is-no-warning`, `lesson-parser-silently-matches-nothing`

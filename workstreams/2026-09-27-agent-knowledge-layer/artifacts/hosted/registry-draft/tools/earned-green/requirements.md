@@ -17,7 +17,7 @@ command line.
 
 - Python 3.11 or newer, standard library only, on the AI Space host. The service listens on loopback only.
 - A bundle the EarnedGreen repository's CI builds, verifies and publishes on its `earned-green-bundle` release
-  on every push to master. The deploy checks its sha256 and runs `knowledge bundle --verify` before serving it;
+  on every push to main. The deploy checks its sha256 and runs `knowledge bundle --verify` before serving it;
   a bundle that does not verify is refused and the previous one keeps serving.
 
 ## Cost

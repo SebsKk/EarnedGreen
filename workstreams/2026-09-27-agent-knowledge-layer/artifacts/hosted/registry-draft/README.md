@@ -43,5 +43,5 @@ Nothing here is in ArtificialIntelligence yet: the owner opens the branch.
 - `awbp/eg_service.py`, inside every bundle: the ten read-only knowledge tools over loopback HTTP
   (GET /health, GET /tools, POST /tools/<name>), no auth of its own, refuses a non-loopback address and a bundle
   that does not verify; tests in awbp/tests/test_service.py.
-- `.github/workflows/earned-green-bundle.yml`: builds and verifies the bundle on every push to master and keeps it
+- `.github/workflows/earned-green-bundle.yml`: builds and verifies the bundle on every push to main and keeps it
   as an artifact; the dispatch to the platform is off until ingest is confirmed.

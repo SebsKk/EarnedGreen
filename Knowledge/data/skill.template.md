@@ -35,7 +35,11 @@ The plan check is guidance. The harness is what checks the work: with checks the
 
 ## Set up (once per machine, by the user)
 
-If the `earned-green` MCP server is not available, the user can register it.
+At Hermes, Earned Green's knowledge tools come with the AI Space connection (`hermes-ai-space`): the user connects
+once, from a clone of ArtificialIntelligence, and signs in with their Portal account. The harness still runs from
+a local clone of Earned Green.
+
+If no Earned Green tools are available, the user can register the local server.
 
 Claude Code:
 

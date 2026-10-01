@@ -152,6 +152,10 @@ Found during P1 (hybrid retrieval), deferred:
   (release_0_6_2_delta, release_0_6_4_delta, "manifest 0.6.0 notes"); tool-commit-miner quotes it, re-quote when
   it is reworded.
 
+- When the hosted Earned Green service is live on the AI Space (deploy pushed and serving): add the
+  hermes-ai-space connection to tool-mcp-server (and a claim on README.md "Use it from Claude Code or Codex (MCP)",
+  which now says it), then re-audit. Not before: the card states what works now.
+
 - 0.7.1 card round lows (round-071 re-audits, all cards PASS): lesson-ask-where-state-lives claims[3] text
   "With no task text" is not in its quote; its do[2] "leaving out .env files" (also .env.*, templates kept, over
   the cap skipped). tool-awbp-task do[4] "no awbp command after it" means no awbp activity. tool-awbp-evidence-done

@@ -2,9 +2,8 @@
 
 ## Access
 
-- The `hermes-ai-space` connection: anyone who can sign in to the Space and connect an agent gets Earned
-  Green's tools with it. All of them only read guidance.
-- No workspace, role or grant of its own.
+- Earned Green's guidance tools come with the `hermes-ai-space` connection; there is nothing extra to request.
+- They only read the card catalogue.
 
 ## Configuration
 

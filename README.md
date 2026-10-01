@@ -179,7 +179,13 @@ and only after the user confirms the live task is theirs.
 
 ### Use it from Claude Code or Codex (MCP)
 
-The read-only half speaks MCP over stdio, standard library only. Register it once
+**At Hermes, through the AI Space.** Connect once to `hermes-ai-space` and sign in with your Portal account:
+in a clone of ArtificialIntelligence, ask your agent to connect to the AI Space (or run
+`bash scripts/agents/connect.sh` there). Earned Green's read-only knowledge tools (`eg_catalogue`,
+`eg_get_cards` and the rest) come with that connection, served from the bundle this repository's CI publishes.
+The harness and the repository tools still run from a local clone, as below.
+
+**Anywhere else, locally.** The read-only half speaks MCP over stdio, standard library only. Register it once
 per machine, with the absolute path of your clone (and `python3` where that is the
 name).
 

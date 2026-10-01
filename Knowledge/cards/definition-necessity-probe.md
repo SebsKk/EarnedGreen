@@ -3,9 +3,9 @@
 
 `definition-necessity-probe` | definition | status: current | tier: reference | scope: portable
 
-**Summary:** Earned Green's necessity probe reverts hunks of the diff instead of mutating a syntax tree as PIT, Stryker or mutmut do, on purpose: working on the diff makes it language-agnostic, dependency-free and deterministic, and its finding names the exact lines no check reaches.
+**Summary:** Showing checks reach every changed line where no mutation tool fits: Earned Green's necessity probe deliberately reverts diff hunks rather than mutating a syntax tree as PIT, Stryker or mutmut do, so it is language-agnostic, dependency-free, deterministic and names the exact lines no check reaches.
 
-**Applies when:** choosing how to test whether a change's checks reach every changed line, hunk revert or mutation testing
+**Applies when:** deciding how to show that tests actually reach every changed line of a diff, by reverting each hunk or by mutation testing, in any language or where no mutation tool fits
 
 **Concerns:** misjudging-checks, false-completion | **Phases:** verify
 

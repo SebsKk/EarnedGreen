@@ -2,7 +2,7 @@
   "id": "tool-oracle-cli-guards",
   "type": "tool",
   "title": "Pin today's behaviour before a refactor with oracle_cli guards",
-  "summary": "Before changing code that has no tests or no usable fix history, run oracle_cli guards: it runs your capture twice on the current tree, pins every input whose output is stable as the envelope later changes must not silently alter, and reports crashes and run-to-run differences as findings.",
+  "summary": "About to refactor, migrate or extend code that works today but has no tests or usable fix history: oracle_cli guards runs a capture twice on the current tree, pins every stable output as an envelope later changes must not silently alter, and reports crashes and run-to-run differences.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,19 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "changing code that works today but has no tests or no usable fix history",
+  "applies_when": "refactoring, migrating, extending or changing code that works today with no tests or usable fix history, where what users or reports get from it must not change by accident: the oracle_cli guards command",
+  "situations": [
+    "refactor the legacy billing module that has no tests and no useful fix history",
+    "pin current outputs of the export CLI before upgrading its dependencies",
+    "the guards run found two inputs whose output differs between identical runs",
+    "the capture reported an error for one input; the parser crashes on it today",
+    "after the change evaluate exits 1, listing three pins whose output moved",
+    "the change to the date format is intended; record why and regenerate the guards",
+    "modernise the report service code without changing what customers receive",
+    "random IDs in the API response make that field impossible to pin",
+    "port the ETL step to a new framework and keep every downstream table identical",
+    "a known bug in today's behaviour got pinned as expected output"
+  ],
   "concerns": [
     "regression-risk",
     "nondeterministic-output"

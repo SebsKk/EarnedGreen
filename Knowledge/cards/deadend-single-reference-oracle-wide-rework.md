@@ -3,9 +3,9 @@
 
 `deadend-single-reference-oracle-wide-rework` | dead-end | status: current | tier: supporting | scope: portable
 
-**Summary:** For wide, underspecified reworks, grading against exact projections of one reference solution scored agents' genuine work zero; relational predicates (kinds gained, count direction) are the valid middle level, and text dimensions with nothing countable stay named as unverified.
+**Summary:** Writing checks for a broad, loosely specified change against one exact reference solution: on wide reworks that scored agents' genuine work zero. Relational predicates (kinds gained, count direction) are the valid middle level; text dimensions with nothing countable stay named unverified.
 
-**Applies when:** you need checks for a broad change where many different implementations could be correct
+**Applies when:** writing checks for a broad or loosely specified change (a wide rework, a redesign, a behaviour change across many files) where many implementations could be correct, so one exact reference answer would fail good work
 
 **Concerns:** wide-rework, misjudging-checks | **Phases:** plan, verify
 

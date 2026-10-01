@@ -2,7 +2,7 @@
   "id": "finding-loop-floor-at-bare-canary",
   "type": "finding",
   "title": "On one family a forcing loop's worst trial matched the bare canary",
-  "summary": "On portal-insights-era-v1 the loop's worst trial (57) matched the bare canary (57) while two of three configured-agent trials fell to 29; the manifest calls this the sharpest regularity across campaigns, and BENCHMARKS.md reads it as the loop refusing to let work stop early.",
+  "summary": "Weighing a loop when plain runs stop early: on portal-insights-era-v1 the loop's worst trial (57) matched the bare canary (57) while two of three configured-agent trials fell to 29; the manifest calls this the sharpest regularity across campaigns, BENCHMARKS.md the loop refusing early stops.",
   "status": "current",
   "evidence": {
     "strength": "inconclusive",
@@ -10,7 +10,18 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "you are judging whether a check loop or forcing harness is worth its cost",
+  "applies_when": "deciding whether a check loop or retry harness is worth its cost when plain agent runs sometimes stop early far below their best; what it bought was a higher worst trial, not a higher best",
+  "situations": [
+    "plain agent runs sometimes stop early with half the task done, while the best run looks great",
+    "is a check loop worth the cost if its best result is no better than the plain agent's best",
+    "report the minimum trial per arm, not just the mean, when comparing the loop with the plain agent",
+    "two of three plain runs scored far below a single unaided attempt",
+    "claimed the retry harness raises the ceiling based on one excellent trial",
+    "evaluating an agent harness for a data migration where runs vary widely in completeness",
+    "the benchmark comparison only shows averages, hiding one run that gave up early",
+    "agent runs on the analytics rework range from 29 to 71 and we want to cut off the bad tail",
+    "judge the harness by its worst run against one unaided attempt, not by its best run"
+  ],
   "concerns": [
     "false-completion",
     "evaluation-validity"

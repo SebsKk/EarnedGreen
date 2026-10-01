@@ -2,7 +2,7 @@
   "id": "tool-awbp-task",
   "type": "tool",
   "title": "Freeze the baseline and check suite before changing code",
-  "summary": "At the start of a code change, awbp task claims the working copy (.agentic/task.lock), routes the task, writes an oracle plan and a strategy proposal and, unless routed lite, snapshots the pre-change workspace and digest-freezes a check suite from the repo's tests plus harness-checks.json.",
+  "summary": "Just before the first edit of a harness-checked change: awbp task claims the working copy (.agentic/task.lock), routes it, writes an oracle plan and strategy proposal and, unless lite, snapshots the workspace and digest-freezes repo tests plus harness-checks.json as the suite.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,20 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "starting a code change that will be checked by the awbp harness",
+  "applies_when": "about to make the first edit of a change the awbp harness will check, after which the old code and the checks can no longer be frozen as they were; also one task per working copy and the strategy (awbp task)",
+  "situations": [
+    "about to make the first edit of the fix and want the old code and checks frozen before I start",
+    "already edited two files before starting the task, so the baseline snapshot includes my change",
+    "task exits 3 because another agent holds a live task in this working copy",
+    "the snapshot was skipped silently because the repo is larger than the size cap",
+    "task was routed lite and printed 'Prepared WITHOUT a check suite'",
+    "add repository specific checks in harness-checks.json before freezing the suite",
+    "where does user visible state live in production: browser storage only, or the shared database",
+    "declare whether this task runs solo or with a reviewer before the work starts",
+    "advisory read only question about the code; the task pack says not to change files",
+    "the repo tests were red at init, so no public tests check was frozen",
+    "a warning says test files changed without a commit since the last task pinned them"
+  ],
   "concerns": [
     "regression-risk",
     "gaming-the-grader",
@@ -422,7 +435,8 @@
     "rule-never-weaken-checks",
     "tool-execution-strategy",
     "lesson-silent-cap-disables-capability",
-    "tool-pre-submit-gate"
+    "tool-pre-submit-gate",
+    "procedure-awbp-harness-workflow"
   ],
   "superseded_by": null,
   "covers": [

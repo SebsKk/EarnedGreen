@@ -3,9 +3,9 @@
 
 `lesson-instrument-wrong-more-than-work` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** Across Earned Green's campaigns, defects were found in instruments (graders, predicates, detectors, harness stubs) far more often than in the work they graded, and the dangerous ones returned believable numbers, such as an unset environment variable that would have scored every arm zero.
+**Summary:** About to act on a grader's verdict: across Earned Green's campaigns, instruments (graders, predicates, detectors, harness stubs) were faulty far more often than the work they graded, and the worst gave believable numbers, like an unset environment variable that would have scored every arm zero.
 
-**Applies when:** you will act on the verdict of a grader, test harness, metric, detector or query
+**Applies when:** planning to act on the verdict of a grader, test harness, metric, detector or query, where a broken setup (an unset environment variable, a wrong stub, a bad config) could return a believable wrong number
 
 **Concerns:** broken-instrument, evaluation-validity | **Phases:** verify
 
@@ -58,4 +58,4 @@ operational-lesson: Release 0.6.4: 13 instrument defects and 0 work defects on 2
   - `BENCHMARKS.md` > The meta-result: "The 2026-07-21 session alone produced **thirteen defects in instruments and none"
 
 ## Related
-`lesson-check-must-be-seen-red`, `lesson-yardstick-can-be-wrong`, `lesson-silent-under-counting`, `lesson-state-a-numbers-scope`
+`lesson-check-must-be-seen-red`, `lesson-yardstick-can-be-wrong`, `lesson-silent-under-counting`, `lesson-state-a-numbers-scope`, `lesson-test-double-invents-failures`

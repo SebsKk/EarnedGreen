@@ -2,7 +2,7 @@
   "id": "tool-pre-submit-gate",
   "type": "tool",
   "title": "Let the completion gate re-run the evidence before claiming done",
-  "summary": "Before claiming a harness task done, run the pre-submit gate its task pack provides (an advisory task has none): it re-runs any frozen suite, every recorded verification run and the command of each evidence row it accepts as proof, and refuses completion on a mismatch or unproven requirement.",
+  "summary": "About to declare an awbp harness task done: run the pre-submit gate its task pack provides (an advisory task has none). It re-runs any frozen suite, every recorded verification run and the command of each evidence row it accepts as proof, and refuses completion on a mismatch or unproven requirement.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,21 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "a task run through the awbp harness, other than an advisory (read-only) one, is about to be declared complete",
+  "applies_when": "a task run through the awbp harness, other than a read-only advisory one, is about to be declared complete and its evidence must be re-run, not trusted (pre-submit gate)",
+  "situations": [
+    "about to declare the task done; rerun all recorded evidence instead of trusting it",
+    "gate failed with re-execution failed because a recorded test command no longer passes",
+    "completion_allowed is false and the failures list names an unproven requirement id",
+    "tempted to run the gate with --no-reexecute to get a pass quickly",
+    "the gate failed with 'protected file changed' on an existing test file I edited",
+    "evidence.json has a key in the wrong shape and the gate reports only evidence-json",
+    "the gate passed but warns the necessity probe is stale and the change has no substantive hunk",
+    "spec.json exists in .agentic, so the gate demands a validated frozen spec",
+    "a registered calibration pair could not be separated and the gate blocked completion",
+    "critical task: the gate fails until a named person's approval and an independent PASS are recorded",
+    "a lite task's gate passed, but the task is not finished until task finish runs",
+    "the gate deleted __pycache__ folders across the repository before rerunning the suite"
+  ],
   "concerns": [
     "false-completion",
     "honest-reporting"
@@ -508,7 +522,9 @@
     "tool-awbp-task",
     "finding-silent-defect-rate-medi-ny",
     "tool-awbp-evidence",
-    "tool-awbp-evidence-done"
+    "tool-awbp-evidence-done",
+    "lesson-error-in-check-fails-it",
+    "procedure-awbp-harness-workflow"
   ],
   "superseded_by": null,
   "covers": [

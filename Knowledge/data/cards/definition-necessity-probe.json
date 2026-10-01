@@ -2,7 +2,7 @@
   "id": "definition-necessity-probe",
   "type": "definition",
   "title": "Necessity probe: why hunk revert on the diff rather than mutation testing",
-  "summary": "Earned Green's necessity probe reverts hunks of the diff instead of mutating a syntax tree as PIT, Stryker or mutmut do, on purpose: working on the diff makes it language-agnostic, dependency-free and deterministic, and its finding names the exact lines no check reaches.",
+  "summary": "Showing checks reach every changed line where no mutation tool fits: Earned Green's necessity probe deliberately reverts diff hunks rather than mutating a syntax tree as PIT, Stryker or mutmut do, so it is language-agnostic, dependency-free, deterministic and names the exact lines no check reaches.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,16 @@
   },
   "tier": "reference",
   "scope": "portable",
-  "applies_when": "choosing how to test whether a change's checks reach every changed line, hunk revert or mutation testing",
+  "applies_when": "deciding how to show that tests actually reach every changed line of a diff, by reverting each hunk or by mutation testing, in any language or where no mutation tool fits",
+  "situations": [
+    "show that the tests actually reach every changed line of this diff without adding a mutation tool",
+    "mutation testing is not available for this Go service; how else to prove tests cover the change",
+    "Stryker is too slow and heavy to add to this TypeScript repo just for one PR",
+    "want to know which exact lines of my change no test would notice if removed",
+    "coverage says the lines ran, but would any test fail if I undid this hunk",
+    "polyglot repo with SQL, shell and Python changes, and mutation tools support only one language",
+    "need a deterministic check of test strength that gives the same answer on every run"
+  ],
   "concerns": [
     "misjudging-checks",
     "false-completion"

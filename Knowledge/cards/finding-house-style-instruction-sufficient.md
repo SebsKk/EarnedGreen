@@ -3,9 +3,9 @@
 
 `finding-house-style-instruction-sufficient` | finding | status: current | tier: reference | scope: portable
 
-**Summary:** On one client-document task (3 arms, 1 trial each), a plain house-style instruction took style violations from 52 in the difficulty canary to 0 in every arm, with or without a loop; surface conventions may need only an instruction, while correctness did not respond to prose.
+**Summary:** Choosing between a plain instruction and a check loop for banned words, tone or formatting: on one client-document task (3 arms, 1 trial each) a plain house-style instruction took style violations from 52 in the canary to 0 in every arm, loop or not; correctness did not respond to prose.
 
-**Applies when:** you want an agent to follow surface conventions such as wording bans or formatting
+**Applies when:** an agent must follow surface conventions such as banned words, punctuation, tone or formatting in a document, UI copy or report, and you are choosing between a plain instruction and a check loop
 
 **Concerns:** process-overhead, user-facing-quality | **Phases:** plan, implement
 

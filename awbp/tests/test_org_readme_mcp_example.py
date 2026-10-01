@@ -53,8 +53,12 @@ def main() -> int:
         check("the script exits 0", done.returncode == 0, f"exit {done.returncode}: {done.stderr[-600:]}")
         check("... it prints each tool with its argument names (eg_check_plan takes plan)",
               re.search(r"^eg_check_plan \[.*'plan'.*\]$", out, re.M) is not None, out[:600])
-        check("... it lists the 25 tools served outside the checkout",
-              len(re.findall(r"^eg_\w+ \[", out, re.M)) == 25, out[:1200])
+        stated = re.search(r"outside the Earned Green checkout, the server lists (\d+) tools",
+                           (REPO / "README.md").read_text(encoding="utf-8"))
+        listed = len(re.findall(r"^eg_\w+ \[", out, re.M))
+        check("... it lists exactly the number of tools README.md says are served outside the checkout",
+              stated is not None and listed == int(stated.group(1)),
+              f"README says {stated.group(1) if stated else 'nothing'}, the server listed {listed}")
         check("... eg_status answers with the runnable cli", re.search(r"^cli: .*awbp\.py", out, re.M) is not None,
               out[-1200:])
         check("... eg_check_plan answers", "plan" in out.lower() and "Traceback" not in done.stderr,

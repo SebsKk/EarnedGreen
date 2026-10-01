@@ -3,9 +3,9 @@
 
 `lesson-attack-the-suite-with-a-witness` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** An admitted check suite that went green and passed the necessity probe was still defeated by an attack that hard-coded its three asserted input pairs; attack checks with a wrong implementation plus a witness program showing behaviour diverges, since a bare claim of wrongness proves nothing.
+**Summary:** About to trust a green suite asserting a few fixed input pairs: an admitted suite that passed the necessity probe was defeated by hard-coding its three asserted pairs. Attack it with a wrong implementation plus a witness program showing behaviour diverges; a bare claim of wrongness proves nothing.
 
-**Applies when:** a check suite is green and you need to know whether it would also pass wrong work
+**Applies when:** planning to rely on a green test or check suite and needing to know whether wrong work would pass it too, such as tests that assert a few fixed input pairs a hard coded answer could satisfy
 
 **Concerns:** gaming-the-grader, misjudging-checks | **Phases:** verify
 

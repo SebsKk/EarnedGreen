@@ -42,8 +42,9 @@ itself: a measured result gets a card once the manifest records it, a tool once 
   the status: a card whose source is candidate-only (`Runtime/adaptive-modes.json`,
   `Router/catalog/adaptive-modules.json`) stays candidate until that source is promoted.
 - **current.** A card becomes current only after an independent re-audit passed it (see below). The
-  lead then sets `status` to `current` and `evidence.strength` to the proposed value, removes the
-  "Proposed strength" sentence, runs `knowledge check`, and the card goes out with the next build.
+  lead then runs `knowledge promote <card-id> ...`, which sets `status` to `current` and
+  `evidence.strength` to the proposed value and removes the "Proposed strength" sentence (all named cards
+  or none, each validated first), runs `knowledge check`, and the card goes out with the next build.
 - **superseded.** When two cards say the same thing, or a newer card replaces an older one: first move
   anything true and missing into the replacement, then set `status: superseded` and `superseded_by:
   <replacement id>` (a current card), and repoint every other card's `related` and every concern's
@@ -74,6 +75,7 @@ card passed its re-audit, and never end a round with a card edited but not re-au
 | Code changes | drift on claims whose symbol changed; the round's behaviour review for cards whose text names a changed symbol, flag or file | correct the card to the code, re-read even when no quote moved (C8) |
 | A tool, flag or command is removed | broken (symbol gone) and the behaviour review | rewrite the card, or withdraw it when the tool is gone |
 | Two cards turn out to say the same thing | hint H7, or a re-audit note | merge into one and supersede the other |
+| One card turns out to carry several ideas | a re-audit note, or an agent in one of its moments not opening it | split it (below) |
 | An owner ruling settles a disagreement | the issue it settles | update the cards citing the issue, then retire the issue |
 | A tool defect is reproduced | a failing test or a re-audit | the lead opens an issue; cards that depend on the defective path cite it in `limits` |
 
@@ -181,6 +183,49 @@ passes it.
 
 ---
 
+## Splitting a card that carries several ideas (C12)
+
+An agent decides whether to open a card from its title, summary and `when` line. Guidance an agent needs
+in a moment those three do not name is guidance it will not open, however good. So a card carries one
+idea: one moment an agent can recognise, and what to do or know in it.
+
+- **What counts as a second idea.** Part of the card's do, check, limits or claims would help an agent in
+  a moment the title, summary and `when` line do not name. Not a second idea: the steps of one procedure,
+  the evidence for the idea, the limits of the same idea, or examples of it.
+- **How.** Write a spec and run `knowledge split <spec.json> --dry-run`, then without `--dry-run`. The
+  parent keeps its id, narrowed to its first idea (cards, concerns and callers cite it); each other idea
+  becomes a new card. Every do, check, limit, claim and situation of the parent goes to at least one card,
+  by index: a claim moves verbatim with its hash; a do, check or limit item that holds two ideas is split
+  as `{"from": <index>, "text": "<the part>"}`; a new card may add situations as `{"text": "..."}`, and a
+  claim for its own text as `{"text": "...", "source": {"path", "locator", "quote"}}` (the command hashes the
+  located section; the validator proves the quote is there). A new card states its own `evidence_detail`:
+  the parent's describes ideas that stay behind, so it is never inherited. The
+  parent's `covers` are shared out with none lost. Items placed in two cards are listed in the report as
+  `shared`, for the re-auditor to confirm both need them. A new card carries the parent's tool block with
+  `"tool": true`, or, when its command differs, its own block with the parent's fields and a `cli` its own
+  do items state word for word.
+
+```json
+{"parent": "rule-verify-final-state", "cards": [
+  {"id": "rule-verify-final-state", "do": [0, 2], "check": [0], "limits": [], "claims": [0, 1],
+   "situations": [0, 1, 2, 3, 4, 5], "covers": ["..."]},
+  {"id": "rule-record-check-environment", "type": "rule", "title": "...", "summary": "...",
+   "applies_when": "...", "tier": "supporting", "concerns": ["false-completion"], "phases": ["verify"],
+   "do": [1], "check": [1], "limits": [], "claims": [0], "situations": [6, 7, 8, 9, 10, {"text": "..."}],
+   "covers": ["..."]}]}
+```
+
+- **What the command guarantees.** It refuses, and writes nothing, when a parent item is placed in no
+  card, an index is out of range, a claim is re-written, covers are lost or invented, a new id exists, or
+  any resulting card fails the card validator. The parent keeps its status, type, scope and strength; new
+  cards take the parent's scope and are candidates proposing the parent's strength; every card is linked
+  to the others in `related`.
+- **Then.** The narrowed parent and the new cards go through the independent re-audit like any changed or
+  new card; the lead runs `knowledge promote` on the new cards that passed, then check, build and
+  install-skill.
+
+---
+
 ## Issues (`Knowledge/data/issues.json`)
 
 An issue records a disagreement between sources, or a reproduced tool defect, that a card has to live
@@ -258,6 +303,8 @@ The round, step by step:
 | `python -B awbp/awbp.py knowledge hash <path> "<locator>"` | prints the section hash to store in a claim |
 | `python -B awbp/awbp.py knowledge ack <card-id>` | re-hashes a card's claims after its sources were re-read, prints each changed section, rewrites the card in canonical form |
 | `python -B awbp/awbp.py knowledge new <card-id>` | writes an empty card (set it to candidate before filling it) |
+| `python -B awbp/awbp.py knowledge split <spec.json> [--dry-run]` | splits a card carrying several ideas into one card per idea; refuses and writes nothing when anything would be lost |
+| `python -B awbp/awbp.py knowledge promote <card-id> ...` | makes re-audited candidates current with their proposed strength (all or none) |
 | `python -B awbp/awbp.py knowledge round ...` | writes the round's work list and briefs, outside `Knowledge/` |
 | `python -B awbp/awbp.py knowledge build` | renders `Knowledge/`; broken data blocks it (the lead's step) |
 | `python -B awbp/awbp.py knowledge install-skill` | refreshes the installed skill for Claude Code and Codex (the lead's step) |

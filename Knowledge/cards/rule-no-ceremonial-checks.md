@@ -3,9 +3,9 @@
 
 `rule-no-ceremonial-checks` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Select verification from the risk and the surface the change touches; running ceremonial commands that prove nothing about this change is not verification.
+**Summary:** About to verify a change by running the usual tests, linters and builds: choose each check from the risk and the surface this change touches, since a ceremonial command that could not fail if this change were wrong proves nothing about it and is not verification.
 
-**Applies when:** planning which tests, linters or commands to run as verification
+**Applies when:** about to verify a change by running the usual tests, linters, builds or commands, though some of them could not fail even if this particular change were wrong
 
 **Concerns:** process-overhead, false-completion | **Phases:** plan, verify
 

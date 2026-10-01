@@ -3,9 +3,9 @@
 
 `rule-cache-and-shared-state-cases` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** For caches and shared state, test identity boundaries, copy isolation, equality at time boundaries, stale ceilings, tenant separation and falsy-but-valid values such as zero or an empty string.
+**Summary:** Adding or changing a cache, memoized function, session store or other shared state, where one user could see another's or stale data: test identity and tenant separation, copy isolation, equality at time boundaries, stale ceilings, and falsy but valid values such as zero or an empty string.
 
-**Applies when:** adding or changing a cache, memoization, session store or other state shared between calls, users or tenants
+**Applies when:** adding or changing anything that keeps values between calls: a cache, memoized function, session store, shared object or global, where one user or tenant could see another's data, stale data, or a valid zero lost
 
 **Concerns:** security-boundary, nondeterministic-output, data-semantics | **Phases:** implement, verify
 

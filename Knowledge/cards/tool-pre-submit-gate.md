@@ -3,9 +3,9 @@
 
 `tool-pre-submit-gate` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** Before claiming a harness task done, run the pre-submit gate its task pack provides (an advisory task has none): it re-runs any frozen suite, every recorded verification run and the command of each evidence row it accepts as proof, and refuses completion on a mismatch or unproven requirement.
+**Summary:** About to declare an awbp harness task done: run the pre-submit gate its task pack provides (an advisory task has none). It re-runs any frozen suite, every recorded verification run and the command of each evidence row it accepts as proof, and refuses completion on a mismatch or unproven requirement.
 
-**Applies when:** a task run through the awbp harness, other than an advisory (read-only) one, is about to be declared complete
+**Applies when:** a task run through the awbp harness, other than a read-only advisory one, is about to be declared complete and its evidence must be re-run, not trusted (pre-submit gate)
 
 **Concerns:** false-completion, honest-reporting | **Phases:** verify, report
 
@@ -138,4 +138,4 @@ mechanism: Setup/adaptive-modes.md. The coverage manifest joined the gate in rel
   - `START-HERE.md` > 3. Implement: "warning for a reviewer, never a failure. A lite task writes no anchor record, so a change made"
 
 ## Related
-`tool-coverage-manifest`, `tool-calibration-gate`, `rule-verify-final-state`, `deadend-agent-transcribed-evidence`, `rule-prove-every-ledger-requirement`, `rule-protect-existing-test-files`, `tool-awbp-task`, `finding-silent-defect-rate-medi-ny`, `tool-awbp-evidence`, `tool-awbp-evidence-done`
+`tool-coverage-manifest`, `tool-calibration-gate`, `rule-verify-final-state`, `deadend-agent-transcribed-evidence`, `rule-prove-every-ledger-requirement`, `rule-protect-existing-test-files`, `tool-awbp-task`, `finding-silent-defect-rate-medi-ny`, `tool-awbp-evidence`, `tool-awbp-evidence-done`, `lesson-error-in-check-fails-it`, `procedure-awbp-harness-workflow`

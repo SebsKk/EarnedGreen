@@ -3,9 +3,9 @@
 
 `rule-unexpected-output-diff-is-regression` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** In a differential check every output difference must be covered by the declared expected changes; an unexpected one is a silent regression: restore the behaviour or, if the task truly requires it, tell the owner, never widen the expectations yourself.
+**Summary:** Comparing outputs before and after a refactor, upgrade or rewrite, and a difference appears that the declared expected changes do not cover: treat it as a silent regression and restore the behaviour, or if the task truly requires it tell the owner; never widen the expectations yourself.
 
-**Applies when:** comparing output before and after a change against declared expected changes (a differential run of the pre-change baseline and the change on the same inputs)
+**Applies when:** running the code before and after a refactor, upgrade or rewrite on the same inputs and comparing outputs against declared expected changes, where an unplanned difference appears or may appear
 
 **Concerns:** regression-risk, gaming-the-grader | **Phases:** verify
 

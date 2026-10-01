@@ -3,9 +3,9 @@
 
 `procedure-write-capture` | procedure | status: current | tier: supporting | scope: portable
 
-**Summary:** The only code you write for oracle_cli is a capture: a program that runs your code over 10 to 30 documented example inputs and prints one JSON object mapping each input id to the ordered list of what the code decided (content, records, calls), never layout, coordinates or timing.
+**Summary:** Writing the capture for oracle_cli, the only code it needs: run the code over 10 to 30 documented example inputs and print one JSON object mapping each input id to the ordered list of what the code decided (content, records, calls), never layout, coordinates, timing or what a test double invents.
 
-**Applies when:** deriving mechanical checks for a repository with oracle_cli derive or guards
+**Applies when:** writing the capture script for oracle_cli derive or guards, where pins could record layout, timing or what a test double invents instead of what the code decided, or the capture fails to start in PowerShell
 
 **Concerns:** no-ground-truth, misjudging-checks, nondeterministic-output | **Phases:** implement, verify
 

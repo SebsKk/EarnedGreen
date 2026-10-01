@@ -3,9 +3,9 @@
 
 `rule-persist-signal-not-transcripts` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Checkpoint at meaningful state changes rather than logging every tool call, do not store private chain-of-thought, and treat raw transcripts as diagnostic artifacts, not the project's memory.
+**Summary:** Deciding what goes into a log, progress notes or handoff during long work: checkpoint at meaningful state changes rather than after every tool call, record conclusions and evidence but never private chain-of-thought, and treat raw transcripts as diagnostic artifacts, not the project's memory.
 
-**Applies when:** deciding what to write into logs, notes or handoffs during long work
+**Applies when:** long or multi session work that keeps a log, progress notes, checkpoints or a handoff file, and you must decide what goes in it: decisions and results, not every command, raw transcripts or reasoning
 
 **Concerns:** context-loss, long-running-work | **Phases:** implement, handoff
 

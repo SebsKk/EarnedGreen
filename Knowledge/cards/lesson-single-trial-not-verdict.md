@@ -3,9 +3,9 @@
 
 `lesson-single-trial-not-verdict` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** The same setup on identical inputs scored 73 in one run and 89 in another, so Earned Green treats single-trial comparisons as exploratory and requires at least three trials per arm, with a margin fixed in advance, before calling a result.
+**Summary:** About to call one setup better than another from one run each of a nondeterministic agent, model or prompt: the same setup on identical inputs scored 73 once and 89 the next, so a single trial is exploratory; run at least three per arm against a margin fixed in advance.
 
-**Applies when:** you will compare runs of a nondeterministic agent, model or pipeline and report which is better
+**Applies when:** planning to compare runs of a nondeterministic agent, model, prompt or pipeline and report which is better, such as an A/B test, a model swap or a prompt change judged on one run each
 
 **Concerns:** nondeterministic-output, evaluation-validity, honest-reporting | **Phases:** plan, verify, report
 

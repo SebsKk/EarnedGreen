@@ -3,9 +3,9 @@
 
 `finding-silent-defect-rate-medi-ny` | finding | status: current | tier: supporting | scope: portable
 
-**Summary:** On the medi-ny parser rework, the bare arm reported done on every trial with 2 of 8 required behaviours broken (silent_defect_rate 0.25) versus 0.00 for the release 0.4.0 standard loop, 3 trials each; this did not replicate on vextrum-era-v3-gen4, where both arms scored 0.00.
+**Summary:** About to report a change done while required behaviours may be broken unseen: on the medi-ny parser rework the bare arm said done on every trial with 2 of 8 broken (silent_defect_rate 0.25) against 0.00 for the release 0.4.0 standard loop, 3 trials each; on vextrum-era-v3-gen4 both arms scored 0.00.
 
-**Applies when:** an agent will report its own work as done and you need to know how often that report hides broken behaviour
+**Applies when:** an agent will report its own work as done on a change with several required behaviours (a parser rework, a migration, a feature) and broken ones could hide behind that report
 
 **Concerns:** false-completion, honest-reporting, evaluation-validity | **Phases:** verify, report
 

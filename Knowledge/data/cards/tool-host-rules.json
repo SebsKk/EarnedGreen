@@ -2,7 +2,7 @@
   "id": "tool-host-rules",
   "type": "tool",
   "title": "Extract a repo's conventions from its own files, not by hand",
-  "summary": "When a repository has design tokens, theme files, CSS variables or a conventions file, extract its rules mechanically with host_rules instead of transcribing them, so checks track the source file; zero rules from an existing file is reported unusable, never as an empty rule set.",
+  "summary": "About to copy a repository's design tokens, theme files, CSS variables or conventions file into checks by hand: extract the rules mechanically with host_rules so checks track the source file; zero rules from an existing file is reported unusable, never as an empty rule set.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,19 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "work must follow a repository's design tokens, theme, brand files or written conventions",
+  "applies_when": "work must follow a repo's design tokens, theme, CSS variables, brand files or written conventions, and a hand copied list could go stale or an extraction that finds no rules could pass as clean (host_rules)",
+  "situations": [
+    "the component must use the CSS variables defined in the theme file, not new hex colours",
+    "extract the design tokens from tokens.json instead of copying them into the prompt by hand",
+    "CONVENTIONS.md has MUST and NEVER rules for API naming; check the new endpoints against them",
+    "the hand copied colour list in our lint script went stale after the brand refresh",
+    "extraction found zero rules in the style guide, and the check reported clean",
+    "find which files in this unfamiliar repo hold the design system and theme",
+    "the theme stylesheet was not discovered automatically, so extract it by path",
+    "tailwind config defines the spacing scale, and the new page uses arbitrary pixel values",
+    "the brand check picked up values from a test spec file instead of the real theme",
+    "the conventions live in prose without directive words, so nothing was extracted"
+  ],
   "concerns": [
     "unfamiliar-codebase",
     "evidence-provenance",

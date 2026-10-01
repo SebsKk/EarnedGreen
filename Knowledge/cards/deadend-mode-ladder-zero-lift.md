@@ -3,9 +3,9 @@
 
 `deadend-mode-ladder-zero-lift` | dead-end | status: current | tier: supporting | scope: portable
 
-**Summary:** Routing tasks to a heavier or lighter tier of process according to risk gave zero correctness lift on every family it was measured on; Earned Green keeps its mode ladder only for scoping and governance, and task breadth (files touched) predicted nothing when a symbol sweep checked every consumer.
+**Summary:** About to give a task extra review or a heavier process because it looks risky or touches many files, expecting fewer mistakes: routing tasks to heavier or lighter tiers by risk gave zero correctness lift on every family measured, so Earned Green keeps its mode ladder only for scoping and governance.
 
-**Applies when:** you are deciding how much process, review or ceremony to apply to a task by its risk or size
+**Applies when:** deciding how much process, review or ceremony a task gets from how risky, large or wide it looks, such as extra review when many files are touched or a lighter path for small fixes
 
 **Concerns:** process-overhead | **Phases:** plan, configure
 

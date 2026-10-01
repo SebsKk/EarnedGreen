@@ -2,7 +2,7 @@
   "id": "rule-platform-features-only-when-confirmed",
   "type": "rule",
   "title": "Use a platform-specific feature only after the installed version confirms it",
-  "summary": "Depend on a Claude-specific or Codex-specific mechanism (hooks, commands, settings) only when the installed version confirms that it exists.",
+  "summary": "Work about to rely on a Claude or Codex hook, slash command or setting known from documentation: depend on such a platform-specific mechanism only once the installed version confirms it exists, through its help output, settings schema or a dry run.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,17 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "configuring or relying on agent-platform hooks, commands, settings or other platform-specific mechanisms",
+  "applies_when": "the work depends on an agent platform feature such as a Claude Code or Codex hook, slash command, setting or config key that may not exist in the version actually installed",
+  "situations": [
+    "add a PreToolUse hook to the Claude Code settings to block certain commands",
+    "use a new Codex config key I saw in the docs for the sandbox mode",
+    "write a custom slash command that relies on argument substitution",
+    "the hook never fired because the installed CLI version did not support that event",
+    "the settings key was silently ignored; it only exists in a newer release",
+    "set up a statusline script based on a blog post about Claude Code",
+    "the setup script assumes a CLI flag that the installed agent version does not have",
+    "configure MCP server permissions with a settings field from the latest changelog"
+  ],
   "concerns": [
     "environment-setup",
     "dependencies"

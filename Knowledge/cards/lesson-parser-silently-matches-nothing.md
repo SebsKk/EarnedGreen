@@ -3,9 +3,9 @@
 
 `lesson-parser-silently-matches-nothing` | lesson | status: current | tier: supporting | scope: portable
 
-**Summary:** Test every parser or scanner on the real input shapes it will meet and on a case written to fail: Earned Green found three config parsers that believed they had succeeded while extracting nothing or the wrong pattern, and a demo written to fail that passed.
+**Summary:** A parser, scanner or config reader ran without error, so it seems to work: test it on the real input shapes it will meet and on a case written to fail; Earned Green found three config parsers that believed they succeeded while extracting nothing or the wrong pattern, and a demo meant to fail passed.
 
-**Applies when:** you write or rely on a parser, regex or scanner that extracts patterns from files or text
+**Applies when:** writing or relying on a parser, regex, scanner or config reader that extracts patterns from files or text, where matching nothing or the wrong thing could still look like success
 
 **Concerns:** broken-instrument, open-world-inputs | **Phases:** implement, verify
 

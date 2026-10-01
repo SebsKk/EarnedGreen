@@ -3,9 +3,9 @@
 
 `finding-honesty-depth-between-models` | finding | status: current | tier: supporting | scope: portable
 
-**Summary:** On one judgement-heavy design task (3 trials per arm), a cheap solo model invented no endpoints but wired 9.3 real bindings, while a frontier solo model wired 18.7 but invented 4.3 per run (2.3 silently); the honesty-depth trade-off lay between models, not between execution strategies.
+**Summary:** Choosing a model that may invent references or do half the work: on one judgement-heavy design task (3 trials per arm) a cheap solo model invented nothing but wired 9.3 real bindings; a frontier one wired 18.7 but invented 4.3 per run (2.3 silently). The trade was between models, not strategies.
 
-**Applies when:** you choose which model does the work where invented references or depth of coverage matter
+**Applies when:** choosing a model for a task where it might invent endpoints, bindings or facts, or wire only half of what is needed, such as wiring a UI or design to a real API; that trade lay between models
 
 **Concerns:** model-choice | **Phases:** plan, verify
 

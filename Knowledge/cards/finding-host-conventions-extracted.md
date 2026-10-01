@@ -3,9 +3,9 @@
 
 `finding-host-conventions-extracted` | finding | status: current | tier: supporting | scope: portable
 
-**Summary:** On one client document built three ways, the arm that had the brand book in its repository but did not mine it used the wrong palette and omitted the tagline, while both arms given rules extracted mechanically from that file conformed (a per-repo extractor, later generalised); one trial per arm.
+**Summary:** A brand book sits in the repo and is assumed enough: on one client document built three ways, the arm that did not mine it used the wrong palette and omitted the tagline; both arms given rules extracted mechanically from it conformed (a per-repo extractor, later generalised). One trial per arm.
 
-**Applies when:** the repository already contains the conventions (brand book, design tokens, style rules) that your output must follow
+**Applies when:** output must follow a brand book, design tokens, palette or style guide already in the repo, and having the file there did not make the document, page or component use it (wrong palette, missing tagline)
 
 **Concerns:** unfamiliar-codebase, evidence-provenance, user-facing-quality | **Phases:** orient, implement, verify
 

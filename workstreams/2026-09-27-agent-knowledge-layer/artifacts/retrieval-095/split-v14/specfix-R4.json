@@ -1,0 +1,266 @@
+[
+ {
+  "parent": "tool-awbp-check",
+  "cards": [
+   {
+    "id": "tool-awbp-check",
+    "title": "Run the frozen check suite and fix from its feedback",
+    "summary": "The frozen awbp suite is red or keeps failing and editing a check or raising the budget looks tempting: run awbp check after each step; exit 0 leads to probe and gate, 1 means fix each failure in loop-feedback.json at its cause and rerun, 5 means stop and escalate, 4 means the suite was altered.",
+    "applies_when": "the frozen awbp check suite comes back red, or keeps failing and tempts you to edit a check or raise the budget: fixing at the cause, when to stop and escalate, what a tampering exit means (awbp check)",
+    "do": [
+     {
+      "from": 0,
+      "text": "python -B <earned-green>/awbp/awbp.py check runs the verification_loop.py step copied into .agentic (over MCP eg_verify_suite checks the suite's integrity without running it)."
+     },
+     1,
+     2,
+     3,
+     4
+    ],
+    "check": [
+     0,
+     1
+    ],
+    "limits": [
+     0,
+     1,
+     2
+    ],
+    "claims": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     {
+      "text": "Default budgets: 5 iterations, no-progress limit 2.",
+      "source": {
+       "path": "awbp/prepare_context.py",
+       "locator": "compile_check_suite",
+       "quote": "\"config\": {\"max_iterations\": 5, \"no_progress_limit\": 2}"
+      }
+     },
+     {
+      "text": "The measured exception is release 0.6.2's forcing loop on two measured-hard families.",
+      "source": {
+       "path": "Runtime/stable/manifest.json",
+       "locator": "release_0_7_0_delta",
+       "quote": "the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on its two measured-hard families"
+      }
+     }
+    ],
+    "situations": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     8,
+     9,
+     10
+    ],
+    "evidence_detail": "START-HERE.md step 4, the Verification Loop module of the stable Core (release 0.7.0, which added e2e and derived to the module's list of check kinds and the 0.6.0 retraction scope) and Setup/adaptive-modes.md; awbp check maps the loop step's own exits (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one awbp exit table (0, 1, 5, 4). Check kinds are acceptance, differential, symbol-sweep, property, e2e, finding and derived. Default budgets: 5 iterations and a no-progress limit of 2 (prepare_context.py compile_check_suite). Release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks; the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on two measured-hard families. A run in a throwaway folder outside the checkout: check GREEN (exit 0); a changed function gave a symbol-sweep RED (exit 1) naming evidence inspected, an empty note exited 2, a noted one was recorded and check went GREEN; with a failing finding check added, the fifth iteration exited STOPPED (5); a raised max_iterations in the suite exited 4; for a finished task evidence inspected exited 2. A second run on the final code, same kind of sandbox: check GREEN (0); after a changed add() the symbol sweep went RED (1) and its reason named the evidence inspected command; an empty note exited 2; a noted inspection was recorded (0) and check went GREEN (0); a max_iterations raised by hand in check-suite.json exited 4 and check on the restored file exited 0; with a failing finding check added, the next check, the fifth iteration, exited STOPPED (5, iteration budget); for a finished task evidence inspected exited 2."
+   },
+   {
+    "id": "tool-awbp-ingest-findings",
+    "type": "tool",
+    "tool": {
+     "cli": "python -B <earned-green>/awbp/verification_loop.py ingest-findings --suite <check-suite> --findings <findings>",
+     "mcp_tool": null,
+     "read_only": false,
+     "platform": "any"
+    },
+    "title": "Turn an independent verifier's findings into frozen blocking checks",
+    "summary": "An independent verifier has returned findings in an awbp task: verification_loop.py ingest-findings adds them as blocking checks and re-freezes the suite with a refreezes record and, when the suite points to this task's external freeze anchor, copies the step there; otherwise it warns or skips it.",
+    "applies_when": "an independent verifier or reviewer has returned findings in an awbp task and they must become blocking checks in the frozen suite that the pre-submit gate accepts (verification_loop.py ingest-findings)",
+    "tier": "supporting",
+    "concerns": [
+     "false-completion",
+     "misjudging-checks"
+    ],
+    "phases": [
+     "verify"
+    ],
+    "do": [
+     {
+      "from": 0,
+      "text": "python -B <earned-green>/awbp/verification_loop.py ingest-findings --suite <check-suite> --findings <findings> adds an independent verifier's findings as blocking checks and re-freezes the suite with a refreezes record, which the pre-submit gate accepts."
+     }
+    ],
+    "check": [],
+    "limits": [],
+    "claims": [
+     13,
+     {
+      "text": "ingest-findings adds verifier findings as blocking checks.",
+      "source": {
+       "path": "awbp/verification_loop.py",
+       "locator": "ingest_findings",
+       "quote": "Append independent-verifier findings to the suite as blocking checks."
+      }
+     },
+     {
+      "text": "It records the re-freeze, not just recomputing the digest the gate compares against.",
+      "source": {
+       "path": "awbp/verification_loop.py",
+       "locator": "ingest_findings",
+       "quote": "Recorded, not just recomputed: the gate compares against the digest"
+      }
+     },
+     {
+      "text": "The gate accepts this re-freeze only conditionally, against the digest enforcement.json captured at task time.",
+      "source": {
+       "path": "awbp/verification_loop.py",
+       "locator": "ingest_findings",
+       "quote": "enforcement.json captured at task time and accepts this re-freeze only"
+      }
+     },
+     {
+      "text": "The record lets the gate prove the change was an addition.",
+      "source": {
+       "path": "awbp/verification_loop.py",
+       "locator": "ingest_findings",
+       "quote": "because the record lets it prove the change was an addition."
+      }
+     },
+     {
+      "text": "It reads the rows under the findings key of the findings file.",
+      "source": {
+       "path": "awbp/verification_loop.py",
+       "locator": "ingest_findings",
+       "quote": "for row in findings.get(\"findings\", []):"
+      }
+     },
+     {
+      "text": "A finding whose id is already in the suite is skipped.",
+      "source": {
+       "path": "awbp/verification_loop.py",
+       "locator": "ingest_findings",
+       "quote": "if finding_id in existing:"
+      }
+     },
+     {
+      "text": "Severity comes from the finding row and defaults to blocking.",
+      "source": {
+       "path": "awbp/verification_loop.py",
+       "locator": "ingest_findings",
+       "quote": "\"severity\": row.get(\"severity\", \"blocking\"),"
+      }
+     },
+     {
+      "text": "A suite that fails integrity is returned unchanged as an integrity failure.",
+      "source": {
+       "path": "awbp/verification_loop.py",
+       "locator": "ingest_findings",
+       "quote": "return {\"verdict\": \"integrity-failure\", \"integrity_failures\": integrity}"
+      }
+     },
+     {
+      "text": "After the re-freeze the verdict is ingested, whatever happened to the anchor.",
+      "source": {
+       "path": "awbp/verification_loop.py",
+       "locator": "ingest_findings",
+       "quote": "return {\"verdict\": \"ingested\", \"added\": added, \"total_checks\": len(suite[\"checks\"])}"
+      }
+     },
+     {
+      "text": "ingest-findings exits 0 when ingested and 3 otherwise.",
+      "source": {
+       "path": "awbp/verification_loop.py",
+       "locator": "main",
+       "quote": "raise SystemExit(0 if result[\"verdict\"] == \"ingested\" else 3)"
+      }
+     },
+     {
+      "text": "An anchor problem is printed as a WARNING on stderr.",
+      "source": {
+       "path": "awbp/harness_checks.py",
+       "locator": "record_refreeze",
+       "quote": "print(f\"WARNING: {problem}\", file=sys.stderr, flush=True)"
+      }
+     },
+     {
+      "text": "A malformed anchor pointer leaves the external anchor not updated.",
+      "source": {
+       "path": "awbp/harness_checks.py",
+       "locator": "_append_anchor_step",
+       "quote": "the suite's anchor pointer is malformed; the external freeze anchor was not updated"
+      }
+     },
+     {
+      "text": "With no anchor file the re-freeze is recorded in the suite only.",
+      "source": {
+       "path": "awbp/harness_checks.py",
+       "locator": "_append_anchor_step",
+       "quote": "no external freeze anchor at {anchor_display(path)}; this re-freeze was recorded"
+      }
+     },
+     {
+      "text": "An unreadable anchor is not updated.",
+      "source": {
+       "path": "awbp/harness_checks.py",
+       "locator": "_append_anchor_step",
+       "quote": "external freeze anchor unreadable at {anchor_display(path)} ({error_text(error)}); not updated"
+      }
+     },
+     {
+      "text": "An anchor belonging to another awbp task is not updated.",
+      "source": {
+       "path": "awbp/harness_checks.py",
+       "locator": "_append_anchor_step",
+       "quote": "the suite belongs to another awbp task than the anchor at {anchor_display(path)};"
+      }
+     },
+     {
+      "text": "A suite with no anchor pointer, frozen before anchoring existed, is skipped with nothing extended.",
+      "source": {
+       "path": "awbp/harness_checks.py",
+       "locator": "_append_anchor_step",
+       "quote": "a suite frozen before anchoring existed: nothing to extend"
+      }
+     }
+    ],
+    "situations": [
+     7,
+     {
+      "text": "the reviewer subagent found two bugs; make them block completion in the awbp suite"
+     },
+     {
+      "text": "a QA pass on the billing change returned findings that the gate should enforce"
+     },
+     {
+      "text": "verifier findings sit in a file but the frozen suite does not know about them yet"
+     },
+     {
+      "text": "an auditor's report on the parser fix lists failing cases to pin as checks"
+     },
+     {
+      "text": "add the security reviewer's findings to the suite without editing it by hand"
+     }
+    ],
+    "evidence_detail": "awbp/verification_loop.py ingest_findings reads the rows under the findings key, skips ids already in the suite, appends each as a finding check whose severity defaults to blocking, and records the re-freeze, which the gate accepts only against the digest enforcement.json captured at task time because the record lets it prove the change was an addition; a suite that fails integrity exits 3. The step reaches the external anchor only through harness_checks._append_anchor_step: a suite with no anchor pointer, frozen before anchoring existed, is skipped silently; when the pointer is malformed or the anchor file is missing, unreadable or another task's, a WARNING on stderr says the external record was not updated, and the run still exits 0."
+   }
+  ]
+ }
+]

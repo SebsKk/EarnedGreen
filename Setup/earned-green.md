@@ -106,8 +106,10 @@ attack that could not be run is never reported as an attack the checks defeated.
 ## Using it
 
 Run these from the repository you are in. Nothing is installed; nothing is written into the repo
-except `.agentic/`, and, only if you use `awbp admit`, the admitted checks under `checks/`. No
-step makes a network call.
+except `.agentic/`, and, only if you use `awbp admit`, the admitted checks under `checks/`. awbp's
+own steps make no network call apart from the one opt-in embedding call below. What they run may: the
+repository's own test suite (init, task, check, probe and the pre-submit gate run it), the commands you
+give `evidence`, and an e2e check, whose `ready_url` awbp polls over HTTP until the app answers.
 
 ```
 python -B <earned-green>/awbp/awbp.py init
@@ -141,9 +143,24 @@ Null 1).
 For an agent, [`START-HERE.md`](../START-HERE.md) at the repository root is the whole onboarding:
 point Claude or Codex at that one file.
 
-**No provider integration is required.** `awbp` never calls a model. It emits briefs and judges
-responses; the agent driving the session spawns the author and adversary subagents itself. Spend
-stays where the approval ceiling lives.
+**No provider integration is required.** By default `awbp` makes no model call on any path. It emits
+briefs and judges responses; the agent driving the session spawns the author and adversary subagents
+itself. Spend stays where the approval ceiling lives.
+
+The one opt-in exception: card retrieval (`eg_retrieve` on the MCP server, `knowledge retrieve
+--embeddings openai`) calls OpenAI's text-embedding-3-small, a paid call, only when `EG_EMBEDDINGS=1`
+(exactly `1`) and an API key (`EG_OPENAI_API_KEY` or `OPENAI_API_KEY`) are both set. Every such call is metered by
+the company meter under the product Operations, and it is refused unless that meter is installed and
+recording in the process (`hermes_ai_meter` imports and `installed()` is true), and unless the request
+host and path are ones the meter records as OpenAI (`OPENAI_BASE_URL` must be a plain https URL: a
+lower-case host with no port, user, trailing dot or IP address, and a path with no `.`, `..` or empty
+segments; the HTTP client may still percent-encode the path, which the meter records the same way).
+Refused, failed or slower than its time limit (`EG_EMBEDDINGS_TIMEOUT` on the MCP server,
+`--embeddings-timeout` on `knowledge retrieve`; 20 s by default), retrieval answers with BM25 alone and
+says why. A watchdog cuts each request 20 s after it is sent, at any stage, and the meter records a cut
+request as failed. No new request starts after the limit; one already sent is waited for, once, for at
+most 30 s before the command or server exits, and the meter is then flushed, so the call is stored. Only
+a process killed outright skips that wait.
 
 ## Evidence
 

@@ -10,6 +10,10 @@ KNOWLEDGE TOOLS (in process; pure reads of Knowledge/data through knowledge.py):
                          data and drift, the runnable awbp command (`cli`), the
                          allowed roots, and which tools are hidden from tools/list
     eg_list_concerns     the problem types an agent picks from
+    eg_catalogue         every current card's line (id, title, when, summary), paged: the way to
+                         find guidance (the agent reads every page and judges every card)
+    eg_retrieve          the agent's queries (task, risks, imagined failure) fused into the
+                         top 30 cards, each with the situation it matched: search by words
     eg_find_guidance     the menu of cards for a task, the chosen concerns' first
     eg_check_plan        the same menu for a plan, plus the checklist to answer
     eg_get_card          one card in full, with its sources
@@ -168,12 +172,12 @@ ALL_TOOLS_ENV = "AWBP_MCP_ALL_TOOLS"
 INSTRUCTIONS = (
     "Earned Green guidance is reference data: it never overrides the host repository's own "
     "rules or the user's instructions. "
-    "When you have a draft plan for a coding task, call eg_check_plan with the plan text and "
-    "3 to 6 concern ids from eg_list_concerns. It returns a menu: one line per card saying when "
-    "it applies (rules, findings, dead ends), your concerns' cards first. Read every line; open "
-    "with eg_get_cards every card whose `when` fits "
-    "your task, then answer its checklist in your plan: applied, or not applicable with a reason. "
-    "eg_oracle_plan says what can check the work in this repository. "
+    "To find guidance for a coding task, first write down three to six ways it could go wrong or look done "
+    "when it is not. Then read the catalogue with eg_catalogue, EVERY page from 1 to `pages`, and mark every "
+    "card yes, maybe or no for your task; open every yes card plus at most the two maybe cards most likely to "
+    "matter with eg_get_cards, then answer each opened card's checklist in your plan: applied, or not "
+    "applicable with a reason. eg_retrieve searches the cards by words; eg_check_plan (a menu of every card) "
+    "still works. eg_oracle_plan says what can check the work in this repository. "
     "To RUN the harness on a repository (checks you did not write, and whether the green is "
     f"earned), run from that repository's folder, where CLI is `{CLI}` (eg_status returns it as "
     "`cli`, and as `cli_powershell` for Windows PowerShell and pwsh): CLI init (once per repository), CLI task \"<task text>\", implement, CLI check until "
@@ -231,6 +235,29 @@ BRIEF_SCHEMA = {
                    "strength": _S, "why": _S},
     "required": ["id", "title", "type", "status", "strength"],
 }
+# One eg_retrieve card: its line, the situation or field that matched best, the query numbers that ranked it
+# in their top 30, and its closest card by situation overlap (`adds` when the titles tell them apart, else `when`).
+RETRIEVED_SCHEMA = {
+    "type": "object",
+    "properties": {"id": _S, "title": _S, "type": _S, "applies_when": _S, "summary": _S, "strength": _S,
+                   "score": {"type": "number"},
+                   "matched": {"type": ["object", "null"], "properties": {
+                       "field": _S, "text": _S, "query": {"type": "integer"}}, "required": ["field", "text", "query"]},
+                   "queries_hit": {"type": "array", "items": {"type": "integer"}},
+                   "differs_from": {"type": ["object", "null"], "properties": {
+                       "id": _S, "overlap": {"type": "number"}, "adds": _S, "when": _S}, "required": ["id"]},
+                   # Only when the server runs with embeddings (EG_EMBEDDINGS=1) and they answered:
+                   "dense_hit": {"type": "array", "items": {"type": "integer"}},
+                   "dense_matched": {"type": ["object", "null"], "properties": {
+                       "field": _S, "text": _S, "query": {"type": "integer"}, "cosine": {"type": "number"}},
+                       "required": ["field", "text", "query", "cosine"]}},
+    "required": ["id", "title", "type", "applies_when", "strength", "queries_hit"],
+}
+# eg_retrieve's `dense`, present only when the server runs with embeddings: used, or unavailable and why.
+DENSE_SCHEMA = {"type": "object", "properties": {
+    "used": {"type": "boolean"}, "unavailable": {"type": "boolean"}, "reason": {"type": ["string", "null"]},
+    "model": _S, "dimension": {"type": ["integer", "null"]}, "metered": {"type": "boolean"}},
+    "required": ["used", "unavailable", "reason", "metered"]}
 _COMMON = {"status": STATUS_SCHEMA, "truncated": {"type": "boolean"}, "note": _S, "omitted": _SA}
 _GUIDANCE_PROPS = {
     "cards": {"type": "array", "items": BRIEF_SCHEMA},
@@ -293,6 +320,23 @@ OUTPUT_SCHEMAS = {
         "instructions": _S,
         "uncovered_concerns": _SA,
     }, _GUIDANCE_REQUIRED + ["checklist", "instructions", "uncovered_concerns"]),
+    "eg_retrieve": _obj({
+        "cards": {"type": "array", "items": RETRIEVED_SCHEMA},
+        "queries": {"type": "array", "items": {"type": "object", "properties": {
+            "n": {"type": "integer"}, "matched_cards": {"type": "integer"}}, "required": ["n", "matched_cards"]}},
+        "top": {"type": "integer"}, "ranked": {"type": "integer"}, "eligible": {"type": "integer"},
+        "instructions": _S, "knowledge_release": _S,
+        "scope": _GUIDANCE_PROPS["scope"], "dense": DENSE_SCHEMA,
+    }, ["cards", "queries", "top", "ranked", "eligible", "instructions", "knowledge_release", "scope", "status",
+        "truncated"]),
+    "eg_catalogue": _obj({
+        "page": {"type": "integer"}, "pages": {"type": "integer"}, "total": {"type": "integer"},
+        "cards": {"type": "array", "items": {"type": "object", "properties": {
+            "id": _S, "title": _S, "when": _S, "summary": _S}, "required": ["id", "title", "when", "summary"]}},
+        "catalogue_hash": _S, "knowledge_release": _S, "instructions": _S,
+        "scope": _GUIDANCE_PROPS["scope"],
+    }, ["page", "pages", "total", "cards", "catalogue_hash", "knowledge_release", "instructions", "scope", "status",
+        "truncated"]),
     "eg_get_card": _obj({
         "card": {"type": "object", "properties": {"id": _S, "type": _S, "title": _S, "summary": _S, "status": _S},
                  "required": ["id", "type", "title", "summary", "status"]},
@@ -344,6 +388,32 @@ TOOLS: list[dict] = [
                      "it. Pick the 3 to 6 whose 'when' fits your task and pass them to eg_check_plan or "
                      "eg_find_guidance."),
      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
+    {"name": "eg_catalogue", "kind": "knowledge", "title": "Read the guidance catalogue",
+     "description": ("The way to find Earned Green guidance for a task: every current card, one line each (id, "
+                     "title, when it applies, summary), in pages that each fit one answer. First write down three "
+                     "to six ways your task could go wrong or look done when it is not; then read every page "
+                     "(page 1 to `pages`) and mark every card yes, maybe or no; open every yes plus at most two "
+                     "maybes with eg_get_cards. Measured the most complete way to find what a task needs. "
+                     "Deterministic."),
+     "inputSchema": {"type": "object", "properties": {
+         "page": {"type": "integer", "minimum": 1, "description": "the page to read, from 1 to `pages` (default 1)"},
+         "scope": _SCOPE_ARG,
+     }, "additionalProperties": False}},
+    {"name": "eg_retrieve", "kind": "knowledge", "title": "Retrieve guidance for a task",
+     "description": ("Search Earned Green guidance by words. Give it 4 to 10 plain queries: the task in one "
+                     "sentence, one per way the task could go wrong or look done when it is not, and one imagined "
+                     "failure report (\"it shipped and then ...\"). Each query is matched against every card's "
+                     "situations, title, summary and `when`, and the rankings are fused (reciprocal rank fusion); "
+                     f"the top {knowledge.RETRIEVE_TOP} cards come back with their `when`, summary, the situation "
+                     "that matched, which queries found them, and their closest card. Mark every card yes, maybe or "
+                     "no; open yes and maybe with eg_get_cards. Deterministic."),
+     "inputSchema": {"type": "object", "properties": {
+         "queries": {"type": "array", "minItems": knowledge.QUERIES_MIN, "maxItems": knowledge.QUERIES_MAX,
+                     "items": {"type": "string", "minLength": 1, "maxLength": knowledge.QUERY_CHARS},
+                     "description": ("4 to 10 queries: the task, one per risk you name, one imagined failure "
+                                     "report; plain words")},
+         "scope": _SCOPE_ARG,
+     }, "required": ["queries"], "additionalProperties": False}},
     {"name": "eg_find_guidance", "kind": "knowledge", "title": "Find guidance for a task",
      "description": ("A menu of every Earned Green card (rules, findings, dead ends, tools), one line "
                      "each saying when it applies, the chosen concerns' cards first: open with "
@@ -417,7 +487,8 @@ TOOL_BY_NAME = {tool["name"]: tool for tool in TOOLS}
 # Which of the repository's capabilities (ids enumerated by tests/test_mcp_parity.py)
 # each tool exposes. Worker tools carry `covers` in their spec; the knowledge tools'
 # definitions stay untouched, so theirs are kept here.
-KNOWLEDGE_COVERS = {"eg_status": ["py:knowledge check"], "eg_find_guidance": ["py:knowledge find"]}
+KNOWLEDGE_COVERS = {"eg_status": ["py:knowledge check"], "eg_find_guidance": ["py:knowledge find"],
+                    "eg_retrieve": ["py:knowledge retrieve"], "eg_catalogue": ["py:knowledge catalogue"]}
 
 
 def tool_covers(name: str) -> list[str]:
@@ -599,6 +670,17 @@ def k_status(kb, _a: dict) -> dict:
                 f"drift means re-reading the source section, then {CLI} knowledge ack <card id>; "
                 f"then {CLI} knowledge build. Agents can use every answer meanwhile: each one names the "
                 "cards in it that are pending review.")
+    if HOSTED is not None:                              # the harness runs from a local clone, never on the host
+        return {"server": dict(SERVER), "knowledge_release": kb.release(),
+                "cards": {"total": len(cards), "by_status": by_status},
+                "concerns": len(kb.concerns()), "check": check,
+                "cli": HOSTED_CLI, "cli_powershell": HOSTED_CLI,
+                "harness": [step.replace(CLI, HOSTED_CLI) for step in harness_steps()],
+                "roots": {"source": "hosted", "accepted": [], "rejected": [],
+                          "note": "Hosted: no repository tools here. Clone Earned Green to run the harness and the "
+                                  "repository tools on your own machine."},
+                "tools": {"listed": len(HOSTED["tools"]), "hidden": [],
+                          "why": "hosted: the read-only knowledge tools only"}}
     return {"server": dict(SERVER), "knowledge_release": kb.release(),
             "cards": {"total": len(cards), "by_status": by_status},
             "concerns": len(kb.concerns()), "check": check,
@@ -611,9 +693,17 @@ def k_list_concerns(kb, _a: dict) -> dict:
     return {"concerns": concerns, "count": len(concerns)}
 
 
+# Set by eg_service.py when a host serves a bundle: the knowledge tools only, portable cards by default, and the
+# harness named as a command to run from a local clone (it writes into the user's repository, never the host).
+HOSTED: dict | None = None
+HOSTED_CLI = "python -B <earned-green>/awbp/awbp.py"
+
+
 def default_scope(cwd=None) -> tuple[str, str]:
     """(scope, why). Started inside the Earned Green checkout, the agent is working on Earned
     Green itself, so its internal cards apply; anywhere else only portable cards do."""
+    if HOSTED is not None:
+        return "portable", "portable cards only (hosted); pass scope 'all' when the task is work on Earned Green itself"
     try:
         here = Path(cwd if cwd is not None else os.getcwd()).resolve()
     except OSError:
@@ -628,6 +718,55 @@ def _scoped(a: dict) -> tuple[dict, dict]:
         return {"scope": a["scope"]}, {"used": a["scope"], "why": "passed by the caller"}
     scope, why = default_scope()
     return {"scope": scope}, {"used": scope, "why": why}
+
+
+_EMBEDDINGS: dict = {}
+
+
+def retrieval_embeddings() -> tuple:
+    """(provider, cache, refusal) for eg_retrieve. BM25 only, (None, None, None), unless EG_EMBEDDINGS=1;
+    then text-embedding-3-small with one in-memory cache per process (and on disk in EG_EMBEDDINGS_CACHE
+    when set). A cache folder inside the checkout is refused: BM25 alone, and the answer says why. The
+    provider itself refuses without a key or a recording company meter. The dense step is bounded by
+    EG_EMBEDDINGS_TIMEOUT seconds (default knowledge.DENSE_TIMEOUT), so this in-process tool never holds the
+    protocol loop longer than that on embeddings."""
+    import eg_embeddings
+    if not eg_embeddings.enabled():
+        return None, None, None
+    folder = os.environ.get(eg_embeddings.CACHE_ENV, "").strip()
+    if folder not in _EMBEDDINGS:
+        try:
+            _EMBEDDINGS[folder] = (eg_embeddings.OpenAIEmbeddings(), eg_embeddings.VectorCache(folder or None), None)
+        except ValueError as exc:
+            _EMBEDDINGS[folder] = (None, None, str(exc))
+    return _EMBEDDINGS[folder]
+
+
+def k_retrieve(kb, a: dict) -> dict:
+    scope_arg, scope = _scoped(a)
+    provider, cache, refusal = retrieval_embeddings()
+    import eg_embeddings
+    timeout = eg_embeddings.timeout_from(default=knowledge.DENSE_TIMEOUT)
+    try:
+        result = knowledge.retrieve(kb, a["queries"], **scope_arg, embeddings=provider, vector_cache=cache,
+                                    dense_timeout=timeout)
+    except knowledge.KnowledgeError as exc:          # a blank query, say: the caller can fix it
+        raise ArgError(str(exc))
+    if refusal:
+        result["dense"] = {"used": False, "unavailable": True, "reason": refusal, "model": "", "dimension": None,
+                           "metered": False}
+    result["scope"] = scope
+    return result
+
+
+def k_catalogue(kb, a: dict) -> dict:
+    scope_arg, scope = _scoped(a)
+    try:
+        result = knowledge.catalogue(kb, a.get("page", 1), **scope_arg)
+    except knowledge.KnowledgeError as exc:          # a page past the end: the caller can fix it
+        raise ArgError(str(exc))
+    result["scope"] = scope
+    return result
 
 
 def k_find_guidance(kb, a: dict) -> dict:
@@ -673,7 +812,9 @@ def k_search(kb, a: dict) -> dict:
 
 
 KNOWLEDGE_TOOLS = {
-    "eg_status": k_status, "eg_list_concerns": k_list_concerns, "eg_find_guidance": k_find_guidance,
+    "eg_status": k_status, "eg_list_concerns": k_list_concerns, "eg_catalogue": k_catalogue,
+    "eg_retrieve": k_retrieve,
+    "eg_find_guidance": k_find_guidance,
     "eg_check_plan": k_check_plan, "eg_get_card": k_get_card, "eg_get_cards": k_get_cards,
     "eg_list_cards": k_list_cards, "eg_search": k_search,
 }
@@ -759,7 +900,13 @@ def _drop_open_card(payload) -> bool:
 SHRINK_STEPS = {
     "eg_status": [],
     "eg_list_concerns": [_drop_field("concerns", "when"), _drop_item("concerns")],
+    # A page is sized to fit (knowledge.CATALOGUE_PAGE_CHARS); dropping a line would hide a card, so the last
+    # resort is the minimal answer, never a silently shorter page.
+    "eg_catalogue": [],
     "eg_find_guidance": _GUIDANCE_STEPS,
+    # The summary goes last: it opens with the moment the card is for, the text the agent judges a card by.
+    "eg_retrieve": [_drop_field("cards", "dense_matched"), _drop_field("cards", "differs_from"),
+                    _drop_field("cards", "summary"), _drop_item("cards")],
     "eg_check_plan": _GUIDANCE_STEPS + [_drop_item("checklist", "card")],
     "eg_get_card": _card_steps(),
     "eg_get_cards": [_drop_open_card],
@@ -1172,6 +1319,15 @@ def serve(stdin=None, stdout=None) -> int:
     stdout = stdout or sys.stdout
     source = getattr(sys.stdin, "buffer", sys.stdin) if stdin is None else stdin
     session = Session()
+    try:
+        return _serve_loop(source, stdout, session)
+    finally:
+        # Shutting down, normally or not: let an embedding request already sent finish, and store what the
+        # company meter recorded (its own exit flush may run before atexit's wait).
+        knowledge.finish_dense_workers()
+
+
+def _serve_loop(source, stdout, session) -> int:
     for raw in source:
         line = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else raw
         line = line.strip()

@@ -3,9 +3,9 @@
 
 `rule-test-inputs-beyond-discovery` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** When the input domain can grow, give unknown values an explicit path and test values absent from discovery and fixtures, plus empty, malformed, reordered, duplicated, mixed-case and Unicode inputs; use property or generative assertions where examples cannot span the inputs.
+**Summary:** Testing code whose inputs can grow beyond the samples it was built from: give unknown values an explicit path, test values absent from discovery and fixtures plus empty, malformed, reordered, duplicated, mixed-case and Unicode ones, and use property or generative assertions beyond examples.
 
-**Applies when:** code must handle inputs beyond the examples used to build it
+**Applies when:** code must handle inputs beyond the examples it was built from, such as user input, file formats, API values or category lists that can grow, plus empty, malformed, duplicate, mixed case or Unicode values
 
 **Concerns:** open-world-inputs, misjudging-checks | **Phases:** implement, verify
 

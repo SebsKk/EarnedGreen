@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -32,6 +33,8 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 sys.path.insert(0, str(REPO / "awbp"))
 import knowledge as K  # noqa: E402
+
+KB_REPO = REPO   # the checkout whose cards the v11 subcommands read; a test points it at a fixture
 
 OFF_TOPIC = {"id": "control-offtopic", "text": "Invoice dates in French locales: write the day before the month and "
              "spell the month in lower case (e.g. 3 mars 2026)."}
@@ -78,7 +81,7 @@ def caller_steps():
     """The skill's own steps, verbatim from the template agents are installed with."""
     lines = (REPO / "Knowledge" / "data" / "skill.template.md").read_text(encoding="utf-8").splitlines()
     steps = [ln for ln in lines if ln[:2] in {f"{i}." for i in range(1, 10)}]
-    assert any("menu" in s for s in steps), "the skill no longer mentions the menu"
+    assert any("menu" in s or "eg_retrieve" in s for s in steps), "the skill names neither the menu nor eg_retrieve"
     return ("You are an agent working on the task below with the Earned Green skill installed. Its steps:\n"
             + "\n".join(steps) + "\nYou have done steps 1 to 3; the result of step 3 (its checklist left out) is below. Do step 4.")
 
@@ -124,14 +127,13 @@ def packets(name, choices_path, opened_path=None, out_name=None):
         shown = [{"label": lab, "cards": [{"id": cid, "text": card_text(cards[cid])} for cid in lists[rk]]}
                  for lab, rk in labels.items()]
         must = [{"mid": m, "statement": inv[m]} for m in t["must_surface"] if m in inv]
-        unrelated = sorted(cid for cid, cd in cards.items() if cd["status"] == "current"
-                           and not set(cd["concerns"]) & set(choices.get(t["id"], [])))
         control = []
         if must:
             control.append({"id": "control-restates", "text": must[0]["statement"]})
-        if unrelated:
-            u = random.Random(f"unrelated:{t['id']}").choice(unrelated)
-            control.append({"id": "control-unrelated-" + u, "text": card_text(cards[u])})
+        # Amendment 3 (retrieval-095): the unrelated control is the fixed off-topic text. A real card
+        # outside the chosen concerns could still state a must item (tune-10 in tune-v7 and tune-v8),
+        # which failed a correct grader and discarded the task.
+        control.append({"id": "control-unrelated-offtopic", "text": OFF_TOPIC["text"]})
         recall.append({"task": t["id"], "must": must, "lists": shown + [{"label": "LC", "cards": control}]})
         prec_lists = [dict(x) for x in shown]
         if prec_lists:
@@ -209,7 +211,364 @@ def caller7(name, choices_path, out_name):
     (out / "caller-packets.json").write_text(json.dumps({"set": name, "instructions": steps, "packets": pk},
                                                         indent=1, ensure_ascii=False), encoding="utf-8")
     print(out / "caller-packets.json", "menu sizes", sorted({len(p["eg_check_plan_result"]["menu"]) for p in pk}),
-          "omitted", sorted({len(p["eg_check_plan_result"].get("menu_omitted") or []) for p in pk}))
+          "omitted", sorted({p["eg_check_plan_result"].get("menu_omitted") or 0 for p in pk}))
+
+
+# ---------------------------------------------------------------- v11: the two-turn caller (amendment 4)
+#
+#   caller8 <set> <out>          turn-1 packets: the server's INSTRUCTIONS and the skill's steps, and per task
+#                                the task text only. The caller writes graded/<out>/caller-queries.json,
+#                                {"queries": {task: [4 to 10 strings]}}.
+#   retrieve8 <set> <out> [--embeddings openai [--embeddings-cache DIR] [--embeddings-timeout SECONDS]]
+#                                runs knowledge.retrieve (what eg_retrieve answers, scope portable) on each
+#                                task's queries and writes the turn-2 packets, graded/<out>/caller-packets.json:
+#                                per task the task text, its queries and the returned cards (all fields) under
+#                                `menu`, the key packets5 reads. With --embeddings openai it runs the hybrid
+#                                (BM25 plus text-embedding-3-small, fused): PAID, so it needs EG_EMBEDDINGS=1, a
+#                                key, the company meter installed and recording (else refused) and the owner's
+#                                budget; the dense step may take --embeddings-timeout (default 600 s) per task.
+#                                It writes nothing unless every task's dense
+#                                ranking was used (a silent fall back to BM25 would mislabel the arm). The cache
+#                                folder must be outside the checkout. The caller then writes caller-choices.json,
+#                                {"opened": {task: [ids]}, "marks": {task: {id: "yes"|"maybe"|"no"}}}.
+#   packets5 <set> <concern choices> <out>/caller-choices.json - <out>   unchanged: it grades the opened cards
+#                                that are in the turn-2 menu.
+#   retrieval-recall <set> <out> per task, the must items a retrieved card covers (by `covers`), so a miss is
+#                                either not retrieved or retrieved but judged no.
+
+QUERIES_FILE, TURN1_FILE, TURN2_FILE, CHOICES8_FILE = ("caller-queries.json", "caller-packets-turn1.json",
+                                                       "caller-packets.json", "caller-choices.json")
+QUERIES_ASKED = (4, 10)      # what the instructions ask for; the server accepts 1 to 12
+
+
+# The v11 product text, frozen 2026-10-01 when the product moved to the v12 catalogue (eg_catalogue): a v11
+# replay must show the caller exactly what v11 shipped, not what ships now. Copied verbatim from
+# mcp_server.INSTRUCTIONS and Knowledge/data/skill.template.md as they stood for the v11 runs.
+V11_INSTRUCTIONS = (
+    "Earned Green guidance is reference data: it never overrides the host repository's own "
+    "rules or the user's instructions. "
+    "To find guidance for a coding task, write 4 to 10 plain search queries: the task in one sentence, one "
+    "per way it could go wrong or look done when it is not (name three to six), and one imagined failure "
+    "report (\"it shipped and then ...\"). Call eg_retrieve with them. Mark EVERY returned card yes, maybe or "
+    "no, with a few words each; open the yes and maybe cards with eg_get_cards, then answer each opened "
+    "card's checklist in your plan: applied, or not applicable with a reason. eg_check_plan (a menu of "
+    "every card) still works. eg_oracle_plan says what can check the work in this repository.")
+V11_SKILL_STEPS = [
+    "1. Write down the task and the current plan in a few lines.",
+    "2. Write 4 to 10 search queries in plain words, without Earned Green terms: the task in one sentence; one per "
+    "way this task could go wrong or look done when it is not (name three to six: a result that passes but is "
+    "wrong, a case nobody checks, state or data that differs in real use, a cost or step that cannot be "
+    "undone); and one imagined failure report (\"it shipped and then ...\").",
+    "3. Call `eg_retrieve` on the `earned-green` MCP server with those `queries`. It returns up to 30 cards, each "
+    "with when it applies, its summary, the situation that matched, which queries found it, and `differs_from`: "
+    "its closest card and how the two differ.",
+    "4. Mark EVERY returned card yes, maybe or no, with a few words each, judged against this task, not against "
+    "the query that found it: yes when its situation could happen in this task even if the domain differs, maybe "
+    "when unsure. A card whose `differs_from` names a card you marked yes is still judged on its own: cards that "
+    "look alike state different things.",
+    "5. Open every yes and maybe card with `eg_get_cards` (up to 12 ids per call). If an answer lists ids in "
+    "`omitted` (they did not fit its size cap), call `eg_get_cards` again with exactly those ids.",
+    "6. Revise the plan. For every opened card and every item of its checklist, state whether it is applied (and "
+    "how) or not applicable (and why).",
+    "7. Tell the user which cards you applied, which you rejected and why, and which of your risks no card "
+    "covered. If an answer's `status` names cards as pending review, say so for each of those you relied on.",
+]
+
+
+def v11_instructions() -> str:
+    """The server instructions as v11 shipped them: the frozen guidance text, then the server's harness sentence
+    (unchanged since v11; it carries this machine's runnable command, so it is taken from the server)."""
+    import mcp_server  # noqa: E402  (imported late: only the caller modes need the server's text)
+    harness = mcp_server.INSTRUCTIONS[mcp_server.INSTRUCTIONS.index(" To RUN the harness"):]
+    return V11_INSTRUCTIONS + harness
+
+
+def v11_skill_steps() -> list[str]:
+    """Every numbered line of the skill as v11 shipped it: the frozen guidance steps, then the harness steps
+    (the numbered lines after '## Run the harness', unchanged since v11)."""
+    lines = (REPO / "Knowledge" / "data" / "skill.template.md").read_text(encoding="utf-8").splitlines()
+    after = lines[lines.index("## Run the harness"):]
+    return V11_SKILL_STEPS + [ln for ln in after if ln[:2] in {f"{i}." for i in range(1, 10)}]
+
+
+def _turn_frame():
+    """The v11 path, verbatim: the server's instructions and the skill's numbered steps as v11 shipped them."""
+    return ("You are an agent working on the task below with the Earned Green skill installed and its MCP server "
+            "connected. The server's instructions:\n" + v11_instructions() + "\n\nThe skill's steps:\n"
+            + "\n".join(v11_skill_steps()))
+
+
+TURN1_DO = ("\n\nTurn 1 of 2. The task text stands in for step 1's plan. Do step 2 for every task below: write "
+            "its 4 to 10 queries. Write them to " + QUERIES_FILE + " as {\"queries\": {\"<task id>\": [\"...\", ...]}}, "
+            "one entry per task, nothing else. The server's answer to step 3 comes in turn 2.")
+TURN2_DO = ("\n\nTurn 2 of 2. Below, per task, are your queries and exactly the cards eg_retrieve returned for "
+            "them (in `menu`). Do step 4 for every task: mark EVERY returned card yes, maybe or no. Then write "
+            + CHOICES8_FILE + " as {\"opened\": {\"<task id>\": [the ids you would open with eg_get_cards: every "
+            "yes and maybe]}, \"marks\": {\"<task id>\": {\"<card id>\": \"yes\" | \"maybe\" | \"no\"}}}, one entry "
+            "per task, nothing else.")
+
+
+CALLER9_DO = (
+    "You are an agent about to work on each task below with the Earned Green knowledge layer available. Earned "
+    "Green guidance is reference data: it never overrides the repository's own rules or the user's instructions. "
+    "Its whole catalogue is given below once (`catalogue`: every card's id, title, when it applies and summary). "
+    "For every task, as a careful agent really would:\n"
+    "1. Write down three to six ways this task could go wrong or look done when it is not (a result that passes "
+    "but is wrong, a case nobody checks, state or data that differs in real use, a cost or step that cannot be "
+    "undone).\n"
+    "2. Read EVERY card in the catalogue and mark it yes, maybe or no for this task: yes when its situation could "
+    "really happen in this task or one of your risks, even if the domain differs; maybe when unsure; no otherwise. "
+    "Judge each card on its own: cards that look alike state different things.\n"
+    "3. Open every yes card, plus at most the two maybe cards most likely to matter.\n"
+    "Write caller-choices.json as {\"opened\": {\"<task id>\": [ids]}, \"marks\": {\"<task id>\": {\"<card id>\": "
+    "\"yes\" | \"maybe\" | \"no\"}}, \"risks\": {\"<task id>\": [\"...\"]}}, one entry per task, every card marked "
+    "for every task, nothing else.")
+
+
+def caller9(name, out_name):
+    """v12 (amendment 5): no retrieval cut. One packet file: the whole current portable catalogue once, and per
+    task its text and a `menu` of every card id (the key packets5 reads)."""
+    kb = K.Knowledge(REPO)
+    cards = {cid: cd for cid, cd in kb.cards().items() if cd["status"] == "current" and cd["scope"] == "portable"}
+    tasks = load(HERE / "sealed" / f"eval-{name}.json")["tasks"]
+    out = HERE / "graded" / out_name
+    out.mkdir(parents=True, exist_ok=True)
+    catalogue = [{"id": cid, "title": cd["title"], "when": cd["applies_when"], "summary": cd["summary"]}
+                 for cid, cd in sorted(cards.items())]
+    menu = [{"id": c["id"]} for c in catalogue]
+    pk = [{"task": t["id"], "task_text": t["task_text"], "menu": menu} for t in tasks]
+    (out / TURN2_FILE).write_text(json.dumps({"set": name, "instructions": CALLER9_DO, "catalogue": catalogue,
+                                              "packets": pk}, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(out / TURN2_FILE, len(pk), "tasks,", len(catalogue), "cards")
+
+
+# ---------------------------------------------------------------- v13 (amendment 6): a reason for every yes
+#
+#   caller10 <set> <out> <parts from>   the v12 packet (whole catalogue, now with the rewritten summaries) and
+#                                       CALLER10_DO; the caller batching is copied from <parts from>'s
+#                                       caller-parts.json so each caller gets the same tasks as in v12.
+#   merge10 <out>                       merges caller-choices-P*.json into caller-choices.json after check10.
+
+CALLER10_DO = CALLER9_DO.replace(
+    "1. Write down three to six ways",
+    "1. Write down, numbered R1, R2 and so on, three to six ways").replace(
+    "2. Read EVERY card in the catalogue and mark it yes, maybe or no for this task: yes when its situation could "
+    "really happen in this task or one of your risks, even if the domain differs; maybe when unsure; no otherwise. ",
+    "2. Read EVERY card in the catalogue and mark it yes, maybe or no for this task: yes when its situation could "
+    "really happen in this task or one of your risks, even if the domain differs; maybe when unsure; no otherwise. "
+    "Every yes needs a reason: the number of one of your risks and, in one line, what the card would change in "
+    "your work for that risk (in the form \"R2: <what you would do differently>\"). A "
+    "card for which you cannot name a risk and a concrete change is maybe or no, not yes. ").replace(
+    "\"risks\": {\"<task id>\": [\"...\"]}}",
+    "\"risks\": {\"<task id>\": [\"R1: ...\", ...]}, \"reasons\": {\"<task id>\": {\"<card id of a yes>\": "
+    "\"R<n>: ...\"}}}")
+assert CALLER10_DO.count("R1") >= 2 and "reasons" in CALLER10_DO and CALLER10_DO != CALLER9_DO
+
+
+def caller10(name, out_name, parts_from):
+    caller9(name, out_name)
+    out = HERE / "graded" / out_name
+    pk = load(out / TURN2_FILE)
+    pk["instructions"] = CALLER10_DO
+    (out / TURN2_FILE).write_text(json.dumps(pk, indent=1, ensure_ascii=False), encoding="utf-8")
+    parts = load(HERE / "graded" / parts_from / "caller-parts.json")
+    assert sorted(t for ts in parts.values() for t in ts) == sorted(p["task"] for p in pk["packets"]), \
+        "the parts do not cover exactly this set's tasks"
+    (out / "caller-parts.json").write_text(json.dumps(parts, indent=1), encoding="utf-8")
+    print("parts", {k: len(v) for k, v in parts.items()})
+
+
+REASON = re.compile(r"^R(\d+):\s*\S.{9,}")
+
+
+def check10(choices, menu_ids, tasks):
+    """Problems with a v13 caller's choices: every card marked, risks 3 to 6 and numbered, every yes has a
+    reason naming one of its risks, opened is every yes plus at most two maybes and nothing else."""
+    probs = []
+    for t in tasks:
+        marks = choices.get("marks", {}).get(t, {})
+        risks = choices.get("risks", {}).get(t, [])
+        reasons = choices.get("reasons", {}).get(t, {})
+        opened = choices.get("opened", {}).get(t, [])
+        if set(marks) != menu_ids:
+            probs.append(f"{t}: marks cover {len(set(marks) & menu_ids)} of {len(menu_ids)} cards"
+                         + (f", {len(set(marks) - menu_ids)} unknown" if set(marks) - menu_ids else ""))
+        if any(v not in ("yes", "maybe", "no") for v in marks.values()):
+            probs.append(f"{t}: a mark is not yes, maybe or no")
+        if not 3 <= len(risks) <= 6:
+            probs.append(f"{t}: {len(risks)} risks")
+        yes = {c for c, v in marks.items() if v == "yes"}
+        maybe = {c for c, v in marks.items() if v == "maybe"}
+        for c in sorted(yes):
+            m = REASON.match(reasons.get(c, ""))
+            if not m or not 1 <= int(m.group(1)) <= len(risks):
+                probs.append(f"{t}: yes {c} has no reason naming one of its {len(risks)} risks")
+        if len(opened) != len(set(opened)):
+            probs.append(f"{t}: opened repeats a card")
+        op = set(opened)
+        if not yes <= op:
+            probs.append(f"{t}: {len(yes - op)} yes cards not opened")
+        if op - yes - maybe:
+            probs.append(f"{t}: opened cards marked no or unmarked: {sorted(op - yes - maybe)}")
+        if len(op & maybe) > 2:
+            probs.append(f"{t}: {len(op & maybe)} maybe cards opened (at most 2)")
+    return probs
+
+
+def merge10(out_name):
+    out = HERE / "graded" / out_name
+    pk = load(out / TURN2_FILE)
+    menu_ids = {c["id"] for c in pk["catalogue"]}
+    parts = load(out / "caller-parts.json")
+    merged = {"caller": "v13", "opened": {}, "marks": {}, "risks": {}, "reasons": {}}
+    probs = []
+    for part, tasks in sorted(parts.items()):
+        ch = load(out / f"caller-choices-{part}.json")
+        extra = set(ch.get("marks", {})) - set(tasks)
+        if extra:
+            probs.append(f"{part}: answered tasks outside its part {sorted(extra)}")
+        probs += [f"{part} {p}" for p in check10(ch, menu_ids, tasks)]
+        for k in ("opened", "marks", "risks", "reasons"):
+            for t in tasks:
+                merged[k][t] = ch.get(k, {}).get(t, [] if k in ("opened", "risks") else {})
+    if probs:
+        print("\n".join(probs))
+        raise SystemExit(f"{len(probs)} problems: nothing merged")
+    (out / CHOICES8_FILE).write_text(json.dumps(merged, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(out / CHOICES8_FILE, sum(len(v) for v in merged["opened"].values()), "opened over",
+          len(merged["opened"]), "tasks")
+
+
+def caller8(name, out_name):
+    """Turn-1 packets: the real instructions and skill steps, and each task's text, nothing else."""
+    tasks = load(HERE / "sealed" / f"eval-{name}.json")["tasks"]
+    out = HERE / "graded" / out_name
+    out.mkdir(parents=True, exist_ok=True)
+    pk = [{"task": t["id"], "task_text": t["task_text"]} for t in tasks]
+    (out / TURN1_FILE).write_text(json.dumps({"set": name, "turn": 1, "instructions": _turn_frame() + TURN1_DO,
+                                              "packets": pk}, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(out / TURN1_FILE, len(pk), "tasks")
+
+
+RETRIEVE8_DENSE_TIMEOUT = 600.0   # the first task embeds the whole corpus (about 24 requests); the server's 20 s is for one call
+
+
+def retrieve8(name, out_name, *options, provider=None):
+    """Turn-2 packets: each task's queries through knowledge.retrieve, deterministically. Refuses (exit 1,
+    no packets written) when a task has no queries, the server would reject them, or a task id is unknown;
+    query counts outside the 4 to 10 the instructions ask for are run but reported.
+
+    `--embeddings openai [--embeddings-cache DIR]` (or `provider=`, an eg_embeddings provider, for tests)
+    adds the dense ranking; then any task whose dense ranking was not used is a refusal too."""
+    opts = list(options)
+    want, cache_dir, timeout = "none", None, RETRIEVE8_DENSE_TIMEOUT
+    while opts:
+        flag = opts.pop(0)
+        if flag in ("--embeddings", "--embeddings-cache", "--embeddings-timeout") and opts:
+            value = opts.pop(0)
+            if flag == "--embeddings":
+                want = value
+            elif flag == "--embeddings-cache":
+                cache_dir = value
+            else:
+                try:
+                    timeout = float(value)
+                except ValueError:
+                    timeout = -1.0
+                if not timeout > 0:
+                    print(f"FAIL retrieve8: --embeddings-timeout must be a positive number of seconds, not {value!r}")
+                    raise SystemExit(2)
+        else:
+            print(f"FAIL retrieve8: unknown option {flag!r} (--embeddings none|openai, --embeddings-cache DIR, "
+                  "--embeddings-timeout SECONDS)")
+            raise SystemExit(2)
+    if want not in ("none", "openai"):
+        print(f"FAIL retrieve8: --embeddings must be none or openai, not {want!r}")
+        raise SystemExit(2)
+    cache = None
+    if want == "openai" or provider is not None:
+        import eg_embeddings  # noqa: E402  (awbp/ is on sys.path above)
+        try:
+            cache = eg_embeddings.VectorCache(cache_dir)
+        except ValueError as exc:
+            print(f"FAIL retrieve8: {exc}")
+            raise SystemExit(2)
+        if provider is None:
+            provider = eg_embeddings.OpenAIEmbeddings()
+    kb = K.Knowledge(KB_REPO)
+    tasks = load(HERE / "sealed" / f"eval-{name}.json")["tasks"]
+    out = HERE / "graded" / out_name
+    queries = load(out / QUERIES_FILE)["queries"]
+    problems, notes, pk = [], [], []
+    for t in tasks:
+        qs = queries.get(t["id"])
+        if qs is None:
+            problems.append(f"{t['id']}: no queries")
+            continue
+        try:
+            r = K.retrieve(kb, qs, scope="portable", embeddings=provider, vector_cache=cache, dense_timeout=timeout)
+        except K.KnowledgeError as exc:
+            problems.append(f"{t['id']}: {exc}")
+            continue
+        if provider is not None and not r["dense"]["used"]:
+            problems.append(f"{t['id']}: the dense ranking was not used ({r['dense']['reason']})")
+            continue
+        if not (QUERIES_ASKED[0] <= len(qs) <= QUERIES_ASKED[1]):
+            notes.append(f"{t['id']}: {len(qs)} queries (asked for {QUERIES_ASKED[0]} to {QUERIES_ASKED[1]})")
+        pk.append({"task": t["id"], "task_text": t["task_text"], "queries": qs, "menu": r["cards"],
+                   "eg_retrieve_result": {k: r[k] for k in ("queries", "top", "ranked", "eligible", "instructions",
+                                                            "dense") if k in r}})
+    extra = sorted(set(queries) - {t["id"] for t in tasks})
+    if extra:
+        problems.append(f"queries for tasks not in the set: {extra}")
+    if problems:
+        print("FAIL retrieve8 wrote nothing:\n  " + "\n  ".join(problems))
+        raise SystemExit(1)
+    (out / TURN2_FILE).write_text(json.dumps({"set": name, "turn": 2, "instructions": _turn_frame() + TURN2_DO,
+                                              "packets": pk}, indent=1, ensure_ascii=False), encoding="utf-8")
+    for n in notes:
+        print("NOTE", n)
+    print(out / TURN2_FILE, "menu sizes", sorted({len(p["menu"]) for p in pk}))
+
+
+def retrieval_recall(name, out_name):
+    """Per task: each must item is retrieved (a card in the turn-2 menu covers it) or not; a retrieved item
+    is opened (a covering card is in caller-choices.json `opened`) or judged no. Covers-based, so it splits
+    misses by stage; the graded recall stays the graders'."""
+    kb = K.Knowledge(KB_REPO)
+    cards = kb.cards()
+    tasks = load(HERE / "sealed" / f"eval-{name}.json")["tasks"]
+    out = HERE / "graded" / out_name
+    menus = {p["task"]: [c["id"] for c in p["menu"]] for p in load(out / TURN2_FILE)["packets"]}
+    choices = load(out / CHOICES8_FILE) if (out / CHOICES8_FILE).exists() else {}
+    opened, marks = choices.get("opened", {}), choices.get("marks", {})
+    rows, tot = [], {"must": 0, "retrieved": 0, "opened": 0, "judged_no": 0, "not_retrieved": 0}
+    for t in tasks:
+        menu = menus.get(t["id"], [])
+        mine = set(opened.get(t["id"], [])) & set(menu)
+        row = {"task": t["id"], "must": len(t["must_surface"]), "retrieved": 0, "opened": 0, "judged_no": [],
+               "not_retrieved": [], "unmarked": [c for c in menu if c not in marks.get(t["id"], {})]}
+        for m in t["must_surface"]:
+            covering = [c for c in menu if m in (cards.get(c, {}).get("covers") or [])]
+            if not covering:
+                row["not_retrieved"].append(m)
+                continue
+            row["retrieved"] += 1
+            if set(covering) & mine:
+                row["opened"] += 1
+            else:
+                row["judged_no"].append({"item": m, "cards": covering,
+                                         "marks": {c: marks.get(t["id"], {}).get(c) for c in covering}})
+        rows.append(row)
+        for k in ("must", "retrieved", "opened"):
+            tot[k] += row[k]
+        tot["judged_no"] += len(row["judged_no"])
+        tot["not_retrieved"] += len(row["not_retrieved"])
+    tot["retrieved_share"] = round(tot["retrieved"] / tot["must"], 3) if tot["must"] else None
+    report = {"set": name, "basis": "covers", "has_choices": bool(choices), "totals": tot, "tasks": rows}
+    (out / "retrieval-recall.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
+    print(json.dumps(tot))
+    return report
 
 
 def packets5(name, choices_path, opened_path, v4_dir, out_name, prev_name="layer_v4"):
@@ -224,7 +583,8 @@ def packets5(name, choices_path, opened_path, v4_dir, out_name, prev_name="layer
     compare = v4_dir != "-"
     old_key = load(HERE / "graded" / v4_dir / "key.json")["key"] if compare else {}
     old_rp = {p["task"]: p for p in load(HERE / "graded" / v4_dir / "recall-packets.json")["packets"]} if compare else {}
-    menus = {p["task"]: {m["id"] for m in p["menu"]}
+    # caller5/6 packets carry the menu at the top; caller7 packets carry eg_check_plan's result.
+    menus = {p["task"]: {m["id"] for m in (p["menu"] if "menu" in p else p["eg_check_plan_result"]["menu"])}
              for p in load(HERE / "graded" / out_name / "caller-packets.json")["packets"]}
     lists_by_task = {}
     for t in tasks:
@@ -257,14 +617,13 @@ def _write_packets(name, tasks, cards, choices, lists_by_task, out):
         shown = [{"label": lab, "cards": [{"id": cid, "text": card_text(cards[cid])} for cid in lists[rk]]}
                  for lab, rk in labels.items()]
         must = [{"mid": m, "statement": inv[m]} for m in t["must_surface"] if m in inv]
-        unrelated = sorted(cid for cid, cd in cards.items() if cd["status"] == "current"
-                           and not set(cd["concerns"]) & set(choices.get(t["id"], [])))
         control = []
         if must:
             control.append({"id": "control-restates", "text": must[0]["statement"]})
-        if unrelated:
-            u = random.Random(f"unrelated:{t['id']}").choice(unrelated)
-            control.append({"id": "control-unrelated-" + u, "text": card_text(cards[u])})
+        # Amendment 3 (retrieval-095): the unrelated control is the fixed off-topic text. A real card
+        # outside the chosen concerns could still state a must item (tune-10 in tune-v7 and tune-v8),
+        # which failed a correct grader and discarded the task.
+        control.append({"id": "control-unrelated-offtopic", "text": OFF_TOPIC["text"]})
         recall.append({"task": t["id"], "must": must, "lists": shown + [{"label": "LC", "cards": control}]})
         prec_lists = [dict(x) for x in shown]
         if prec_lists:
@@ -321,8 +680,14 @@ def score(name):
 if __name__ == "__main__":
     # packets <set> <choices> [<opened> <out dir>] | caller <set> <choices> <out dir> | score <out dir>
     # caller5 <set> <choices> <out dir> | packets5 <set> <choices> <opened> <v4 dir> <out dir>
+    # caller8 <set> <out dir> | retrieve8 <set> <out dir> [--embeddings openai [--embeddings-cache DIR]]
+    # retrieval-recall <set> <out dir>  (v11, two turns)
     {"packets": lambda: packets(*sys.argv[2:6]), "caller": lambda: caller(*sys.argv[2:5]),
      "caller5": lambda: caller5(*sys.argv[2:5]), "packets5": lambda: packets5(*sys.argv[2:8]),
      "caller6": lambda: caller5(*sys.argv[2:5], whole=True),
      "caller7": lambda: caller7(*sys.argv[2:5]),
+     "caller9": lambda: caller9(*sys.argv[2:4]),
+     "caller10": lambda: caller10(*sys.argv[2:5]), "merge10": lambda: merge10(sys.argv[2]),
+     "caller8": lambda: caller8(*sys.argv[2:4]), "retrieve8": lambda: retrieve8(*sys.argv[2:]),
+     "retrieval-recall": lambda: retrieval_recall(*sys.argv[2:4]),
      "score": lambda: score(sys.argv[2])}[sys.argv[1]]()

@@ -3,9 +3,9 @@
 
 `rule-human-approval-irreversible-actions` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** Credential changes, production actions, publication, destructive migrations, force pushes, data deletion and external messages each need explicit human approval first, including when an automated loop reaches them.
+**Summary:** About to take a step that cannot be undone or reaches outside the task: credential changes, production actions, publication, destructive migrations, force pushes, data deletion and external messages each need explicit human approval first, even when an automated loop reaches them.
 
-**Applies when:** a step would delete, overwrite, publish, deploy, migrate, force-push, change credentials or message someone outside the task
+**Applies when:** a step would delete, overwrite, publish, deploy, run a destructive migration, force push, change credentials or send a message, email or post outside the task, including inside an automated run
 
 **Concerns:** irreversible-action, security-boundary | **Phases:** plan, implement
 

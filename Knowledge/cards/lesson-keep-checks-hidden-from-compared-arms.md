@@ -3,9 +3,9 @@
 
 `lesson-keep-checks-hidden-from-compared-arms` | lesson | status: current | tier: supporting | scope: portable
 
-**Summary:** When comparing agents or setups, keep the grading checks on the harness side where the arms cannot read them; a control arm that could read the checks cost Earned Green one contaminated campaign and 11 discarded calls.
+**Summary:** Setting up a comparison of agents or setups where a compared run could read the grading checks or expected outputs in its workspace: keep them harness-side and apply them only at grading; a control arm that could read them cost Earned Green one contaminated campaign and 11 discarded calls.
 
-**Applies when:** you run a comparison, A/B test or benchmark between agents, prompts or setups
+**Applies when:** planning a comparison, A/B test or benchmark between agents, prompts, models or setups, where a compared run could read the grading checks, expected outputs or hidden tests from its workspace
 
 **Concerns:** evaluation-validity, gaming-the-grader | **Phases:** plan, research
 

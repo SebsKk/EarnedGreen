@@ -3,9 +3,9 @@
 
 `tool-awbp-task` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** At the start of a code change, awbp task claims the working copy (.agentic/task.lock), routes the task, writes an oracle plan and a strategy proposal and, unless routed lite, snapshots the pre-change workspace and digest-freezes a check suite from the repo's tests plus harness-checks.json.
+**Summary:** Just before the first edit of a harness-checked change: awbp task claims the working copy (.agentic/task.lock), routes it, writes an oracle plan and strategy proposal and, unless lite, snapshots the workspace and digest-freezes repo tests plus harness-checks.json as the suite.
 
-**Applies when:** starting a code change that will be checked by the awbp harness
+**Applies when:** about to make the first edit of a change the awbp harness will check, after which the old code and the checks can no longer be frozen as they were; also one task per working copy and the strategy (awbp task)
 
 **Concerns:** regression-risk, gaming-the-grader, spec-ambiguity | **Phases:** plan
 
@@ -120,4 +120,4 @@ mechanism: START-HERE.md step 2 and Setup/adaptive-modes.md; --state-lives-in fr
   - `awbp/harness_checks.py` > _previous_record: "no suite (lite) retired it and wrote none, the newest retired record that pins protected"
 
 ## Related
-`lesson-ask-where-state-lives`, `rule-never-weaken-checks`, `tool-execution-strategy`, `lesson-silent-cap-disables-capability`, `tool-pre-submit-gate`
+`lesson-ask-where-state-lives`, `rule-never-weaken-checks`, `tool-execution-strategy`, `lesson-silent-cap-disables-capability`, `tool-pre-submit-gate`, `procedure-awbp-harness-workflow`

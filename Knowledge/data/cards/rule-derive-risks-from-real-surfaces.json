@@ -2,7 +2,7 @@
   "id": "rule-derive-risks-from-real-surfaces",
   "type": "rule",
   "title": "Derive risks from the surfaces in the code, not from a checklist",
-  "summary": "Enumerate the task's actual surfaces from the code and derive risks per surface; a list of past failure modes is a seed for thinking, never a rubric or coverage checklist, and the key question is what failure this task enables that no list describes.",
+  "summary": "Unsure what could go wrong in a change, or about to tick off a list of past failures: enumerate the surfaces the code actually touches and derive risks per surface. Past failure modes seed the thinking, never a rubric or coverage checklist; ask what failure this task enables that no list describes.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,20 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "planning a change and deciding what could go wrong",
+  "applies_when": "planning a change and unsure what could go wrong or what to test, or tempted to tick off a list of past failures, especially in unfamiliar code with I/O, data stores, parsers, deploy steps or shared files",
+  "situations": [
+    "plan a change in an unfamiliar service and work out what could break",
+    "not sure what to test for this new import feature",
+    "I went through a generic risk checklist but the bug was in something it never mentioned",
+    "list the files, queues and tables this change reads and writes before writing tests",
+    "the change touches a parser, a database write and a deploy script",
+    "we tested the usual edge cases but missed that the job writes to a shared folder",
+    "write a test plan for a new CLI command that edits user config files",
+    "what failure modes does adding this webhook endpoint introduce",
+    "the postmortem found a failure no one listed because nobody read the deploy path",
+    "risk review for a migration of the reporting pipeline to a new warehouse",
+    "threat model a mobile app feature that caches files on the device"
+  ],
   "concerns": [
     "unfamiliar-codebase",
     "regression-risk"

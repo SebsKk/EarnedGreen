@@ -3,9 +3,9 @@
 
 `lesson-silent-under-counting` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** When a detector or discovery step under-counts (missed test files, dropped monorepo packages), the run silently falls back to weaker evidence and, unlike over-counting, leaves nothing to notice; read what the project declares, ask git, and print near misses instead of dropping them.
+**Summary:** A discovery step finds fewer tests, packages or files than exist and raises no error: the run quietly falls back to weaker evidence and, unlike over-counting, leaves nothing to notice, as with missed test files and dropped monorepo packages; read declarations, ask git, print near misses.
 
-**Applies when:** code must discover or count files, tests, records or other items in a project whose conventions you did not choose
+**Applies when:** a discovery or count could miss items with no error and quietly fall back to weaker evidence, such as finding tests, monorepo packages, records or files in a project whose conventions you did not choose
 
 **Concerns:** observability, open-world-inputs, broken-instrument | **Phases:** implement, verify
 

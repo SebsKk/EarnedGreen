@@ -1,0 +1,172 @@
+[
+ {
+  "card": {
+   "id": "lesson-execute-instructions-on-unseen-repo",
+   "type": "lesson",
+   "title": "Run your instructions on an unseen repository: doing so found eight defects",
+   "summary": "Setup steps, a README or a command line tool only tried where it was built: run every documented command on a repository it has never seen instead of proofreading; on a 4,925-commit open-source repository that surfaced eight defects in Earned Green's own tooling, including 'Ready' for a red suite.",
+   "status": "current",
+   "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.6: 213 MB, 4,401 tracked files, 561 test suites; the repository was returned bit-identical, and all eight defects were in Earned Green, none in the repository examined. Examples: monorepo packages dropped silently, *.spec.ts matching no glob, a suite run rewriting tracked files, a 50 MB snapshot cap silently skipping the baseline, probe reporting earned on an empty diff, and init printing Ready because a test command was found rather than because the suite was usable (release 0.6.6 made a suite classified red report NOT READY and exit non-zero)."
+   },
+   "tier": "headline",
+   "scope": "portable",
+   "applies_when": "writing setup, install or usage instructions, a README or a command line tool that other people will run on their own repositories, when it was only ever tried where it was built",
+   "situations": [
+    "write the README setup steps for our CLI tool that other teams run on their repositories",
+    "proofread the install instructions before publishing the package",
+    "the tool says Ready on a repo whose own test suite is red",
+    "it only ever ran in the repo it was built in; try it on an unfamiliar monorepo",
+    "the glob matched no spec.ts files on a different project and nobody noticed",
+    "run every documented command in order on a real repository unlike ours",
+    "monorepo packages were dropped silently when the tool ran outside our repo",
+    "check the target repo is byte identical after running the tool's commands",
+    "the onboarding docs work on my machine; will they work for a new hire",
+    "the setup script assumes our folder layout and fails on a Python repo",
+    "readiness was reported because a test command was found, not because it worked",
+    "release the developer tool after testing it only on its own source tree"
+   ],
+   "concerns": [
+    "environment-setup",
+    "false-completion"
+   ],
+   "phases": [
+    "verify",
+    "configure"
+   ],
+   "do": [
+    "Pick a real repository unlike the one the tool was built in and run every documented command in order.",
+    "Verify the repository is unchanged afterwards with a content fingerprint (path and hash of every file, ignored files included); git status alone misses further edits to already-modified files and git-ignored output.",
+    "Make readiness depend on the thing being usable (for example a green baseline), not on it being found."
+   ],
+   "check": [
+    {
+     "text": "Every command in the README was executed on an unseen repository, with its output kept.",
+     "kind": "mechanical"
+    }
+   ],
+   "limits": [
+    "One repository; eight defects is that run's count, not a rate.",
+    "Release 0.6.6 fixed init for a red suite only; since 2026-09-27 init is ready only when the baseline run came back green (or verification was skipped with --no-verify), and a missing runner or a timed-out run reports NOT READY with the reason."
+   ],
+   "claims": [
+    {
+     "text": "Executed rather than proofread.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_6_6_delta",
+      "quote": "every command in the README was EXECUTED against it rather than proofread"
+     },
+     "section_hash": "8e2ba383d13ff7f3"
+    },
+    {
+     "text": "Eight defects, all in the tool.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_6_6_delta",
+      "quote": "Eight defects surfaced, all in this environment, none in the repository being examined."
+     },
+     "section_hash": "8e2ba383d13ff7f3"
+    },
+    {
+     "text": "Ready on a red suite.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_6_6_delta",
+      "quote": "Exit status followed whether a test command had been FOUND, not whether the oracle is usable. It now reports NOT READY, names the consequence, and exits non-zero"
+     },
+     "section_hash": "8e2ba383d13ff7f3"
+    }
+   ],
+   "related": [
+    "lesson-running-a-suite-is-not-a-read",
+    "lesson-silent-under-counting",
+    "lesson-silent-cap-disables-capability",
+    "tool-awbp-init"
+   ],
+   "superseded_by": null,
+   "tool": null
+  },
+  "decisions": [
+   {
+    "id": "lesson-execute-instructions-on-unseen-repo",
+    "verdict": "split",
+    "why": "do[2] is a design rule for any tool's ready or status signal (readiness must follow whether the thing is usable, not whether it was found), a moment the title, summary and when line, about running documented commands on an unseen repository, do not name; claims[2] and limits[1] are its evidence.",
+    "ideas": [
+     {
+      "name": "Execute instructions on an unseen repo",
+      "moment": "Setup steps, a README or a CLI tool have only been tried where they were built, and others will run them on their own repositories.",
+      "do": [
+       0,
+       1
+      ],
+      "check": [
+       0
+      ],
+      "limits": [
+       0
+      ],
+      "claims": [
+       0,
+       1
+      ]
+     },
+     {
+      "name": "Readiness means usable, not found",
+      "moment": "Writing a tool's ready, status or exit code signal, where it could report Ready because a test command or resource was found while it is not actually usable (for example a red baseline).",
+      "do": [
+       2
+      ],
+      "check": [],
+      "limits": [
+       1
+      ],
+      "claims": [
+       2
+      ]
+     }
+    ]
+   },
+   {
+    "id": "lesson-execute-instructions-on-unseen-repo",
+    "verdict": "split",
+    "why": "do[2], limits[1] and claims[2] give a design rule for a tool's own readiness or exit status (report ready only when the thing is usable, not merely found), a moment the title, summary and when line, which are about executing documented commands on an unseen repository, do not name.",
+    "ideas": [
+     {
+      "name": "Execute instructions on an unseen repository",
+      "moment": "About to publish setup steps, a README or a CLI that has only been run where it was built, and deciding how to test them.",
+      "do": [
+       0,
+       1
+      ],
+      "check": [
+       0
+      ],
+      "limits": [
+       0
+      ],
+      "claims": [
+       0,
+       1
+      ]
+     },
+     {
+      "name": "Readiness means usable, not found",
+      "moment": "Writing the readiness, health or exit status of a tool or setup step, where it could say Ready because a dependency (a test command, a runner, a config) was found even though it does not work, such as a red test suite.",
+      "do": [
+       2
+      ],
+      "check": [],
+      "limits": [
+       1
+      ],
+      "claims": [
+       2
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]

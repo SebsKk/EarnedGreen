@@ -3,9 +3,9 @@
 
 `lesson-check-author-without-your-reasoning` | lesson | status: current | tier: supporting | scope: portable
 
-**Summary:** When an agent writes acceptance checks for your work, give it only the brief, not your reasoning: an author that has read your reasoning inherits your idea of what done means. This is an instruction, not a measured result; Earned Green's clean-context checks measured zero lift and are opt-in.
+**Summary:** Handing check writing to a subagent or second model: give it the brief and pre-change state, not your reasoning, since an author that read your reasoning inherits your idea of done. An instruction, not a measured result; Earned Green's opt-in clean-context checks measured zero lift.
 
-**Applies when:** choosing who writes the acceptance checks for work you are doing
+**Applies when:** deciding who writes the acceptance tests or checks for your own work, such as handing test writing to a subagent, reviewer or second model that might see your plan and reasoning
 
 **Concerns:** self-grading, misjudging-checks | **Phases:** plan, verify
 

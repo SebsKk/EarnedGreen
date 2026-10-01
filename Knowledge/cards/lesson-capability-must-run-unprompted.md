@@ -3,9 +3,9 @@
 
 `lesson-capability-must-run-unprompted` | lesson | status: current | tier: supporting | scope: portable
 
-**Summary:** Count a scheduled job, automatic enrichment or default behaviour as part of the system only when something runs it without a person naming it and you have seen that trigger fire; Earned Green's own audit found the half of its measured win that builds the oracle called by nothing.
+**Summary:** About to report a scheduled job, automatic enrichment or default behaviour as live because it works when run by hand: it counts only once something runs it unnamed and that trigger was seen firing; Earned Green's own audit found the half of its measured win that builds the oracle called by nothing.
 
-**Applies when:** you build or report a feature that is meant to run on its own: a scheduled job, a hook, an automatic enrichment or backfill step, a default code path
+**Applies when:** building or reporting something meant to run on its own: a scheduled job, cron task, hook, event handler, automatic enrichment, backfill or default code path that may only run when someone calls it by hand
 
 **Concerns:** false-completion, honest-reporting, long-running-work | **Phases:** implement, verify, report
 

@@ -2,7 +2,7 @@
   "id": "rule-single-writer-for-result-artifacts",
   "type": "rule",
   "title": "Give every result file a single writer",
-  "summary": "Make sure exactly one process writes each result artifact: in one real build a stray background process double-wrote a results file, leaving 353 lines against 198.",
+  "summary": "A run writes result files while a leftover background job, earlier run or parallel worker might write the same path: make sure exactly one process writes each result artifact; in one real build a stray background process double-wrote a results file, leaving 353 lines against 198.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,18 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "a run, job or loop writes result files while other processes or earlier runs may still be active",
+  "applies_when": "a run, job, script or loop writes result files, logs or reports while a background process, an earlier run or a parallel worker might still be writing to the same path",
+  "situations": [
+    "the results file had 353 lines but the run only produced 198",
+    "start the benchmark loop again while the previous run might still be going",
+    "two parallel workers write to the same output CSV",
+    "a leftover background job from yesterday is still appending to results.jsonl",
+    "rerun the script that writes report.json; check nothing else writes there",
+    "the log file has interleaved lines from two processes",
+    "the scheduled cron job and my manual run both wrote the same export",
+    "the eval summary counts are higher than the number of test cases",
+    "give each run its own output directory so concurrent runs do not collide"
+  ],
   "concerns": [
     "nondeterministic-output",
     "long-running-work"

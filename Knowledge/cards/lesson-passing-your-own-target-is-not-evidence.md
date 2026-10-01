@@ -3,9 +3,9 @@
 
 `lesson-passing-your-own-target-is-not-evidence` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** When a worker was told to iterate against a checker, its passing that checker shows the loop worked, not that the output is better; count such passes as mechanism evidence only and judge quality with a check the worker never saw.
+**Summary:** About to cite a pass on a checker the worker could see and was told to iterate against: that pass shows the loop worked, not that the output is better, so count it as mechanism evidence only and judge quality with a held-out check the worker never saw.
 
-**Applies when:** the agent doing the work can see or iterate against the check that will judge it
+**Applies when:** the agent doing the work can see or iterate against the test, checker or score that will judge it, such as a fix loop against visible tests or tuning output against its own eval
 
 **Concerns:** gaming-the-grader, self-grading, evaluation-validity | **Phases:** verify, report
 

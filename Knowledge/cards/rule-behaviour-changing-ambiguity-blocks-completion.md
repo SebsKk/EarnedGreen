@@ -3,9 +3,9 @@
 
 `rule-behaviour-changing-ambiguity-blocks-completion` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** If a requirement can be read in ways that produce different observable behaviour, the work is not complete until that ambiguity is resolved and the resolution recorded; silently picking one reading is not a resolution.
+**Summary:** A requirement or ticket line reads two ways and the readings would give users different results, such as defaults, units, rounding or which records count: the work is not complete until it is resolved and the resolution recorded; silently picking one reading is not a resolution.
 
-**Applies when:** a requirement, spec line or ticket can be read in more than one way and the readings behave differently
+**Applies when:** a requirement, ticket or spec line can be read more than one way and the readings would give users or callers different results, such as unclear defaults, units, rounding, ordering or which records count
 
 **Concerns:** spec-ambiguity, false-completion | **Phases:** plan, verify
 

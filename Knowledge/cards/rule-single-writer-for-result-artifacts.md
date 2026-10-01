@@ -3,9 +3,9 @@
 
 `rule-single-writer-for-result-artifacts` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Make sure exactly one process writes each result artifact: in one real build a stray background process double-wrote a results file, leaving 353 lines against 198.
+**Summary:** A run writes result files while a leftover background job, earlier run or parallel worker might write the same path: make sure exactly one process writes each result artifact; in one real build a stray background process double-wrote a results file, leaving 353 lines against 198.
 
-**Applies when:** a run, job or loop writes result files while other processes or earlier runs may still be active
+**Applies when:** a run, job, script or loop writes result files, logs or reports while a background process, an earlier run or a parallel worker might still be writing to the same path
 
 **Concerns:** nondeterministic-output, long-running-work | **Phases:** implement, verify
 

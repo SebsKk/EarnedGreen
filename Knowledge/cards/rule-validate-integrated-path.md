@@ -3,9 +3,9 @@
 
 `rule-validate-integrated-path` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** Verify a change with the narrow check on the edited unit and the widest affordable integration check through the path its callers actually use; a passing test of the edited file alone does not show the change works.
+**Summary:** About to report a change as working because the edited file's own test passes: keep that narrow check and add the widest affordable integration check through the path its callers actually use, since a test of the edited file alone does not show the change works.
 
-**Applies when:** a change will be reported as working and it sits inside a larger flow (callers, services, jobs, UI)
+**Applies when:** a change will be reported as working, but the users, reports or downstream jobs that rely on it reach it through callers, services or UI that a test of the edited file alone never exercises
 
 **Concerns:** false-completion, regression-risk, change-impact | **Phases:** verify
 

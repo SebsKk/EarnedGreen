@@ -2,7 +2,7 @@
   "id": "rule-analyze-change-impact",
   "type": "rule",
   "title": "Map every consumer before changing a symbol, schema or contract",
-  "summary": "When a signature, public symbol, schema, API, event, config key, database contract or serialization format changes, record its definitions, call sites, consumers, generated artifacts, tests and compatibility obligations, and inspect every referencing file.",
+  "summary": "About to rename, remove or reshape a signature, public symbol, schema, API, event, config key, database contract or serialization format: first record its definitions, call sites, consumers, generated artifacts, tests and compatibility obligations, and read every file that references it.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,25 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "changing anything that other code, jobs, clients or data depend on",
+  "applies_when": "about to rename, remove, reshape or add to anything others rely on, so callers, jobs, clients or generated files could break or miss it: a function signature, API field, flag, event, config key, table column or file format",
+  "situations": [
+    "rename the user_id field to account_id in the orders API response",
+    "change the signature of parse_config to take a path instead of a dict",
+    "drop the legacy status column from the invoices table",
+    "add a required currency field to the payment event schema",
+    "rename the --output flag of the CLI to --out",
+    "the nightly export job broke after we renamed a column in the source view",
+    "the mobile app crashed because the backend removed a JSON field it still read",
+    "I changed a shared helper but have not searched for every caller yet",
+    "other services might still read the old config key after this refactor",
+    "generated TypeScript client types will be stale after the OpenAPI change",
+    "change the Parquet file layout written by the ingestion pipeline",
+    "a downstream dashboard query failed silently after the table was reshaped",
+    "tests passed but a script in another folder still imported the removed function",
+    "rename a Terraform module output that other stacks reference",
+    "change the prompt template variables used by several evaluation scripts",
+    "the docs and the metrics labels still mention the old event name after the rename"
+  ],
   "concerns": [
     "change-impact",
     "regression-risk"

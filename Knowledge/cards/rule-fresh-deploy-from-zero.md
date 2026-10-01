@@ -3,9 +3,9 @@
 
 `rule-fresh-deploy-from-zero` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Treat a deploy from zero (empty database, fresh environment, first start) as an acceptance test: in one real build a fresh deploy failed because no entrypoint applied the schema.
+**Summary:** A change adds schema, migrations, seed data, startup scripts or config a new environment needs: treat a deploy from zero (empty database, fresh environment, first start) as an acceptance test; in one real build a fresh deploy failed because no entrypoint applied the schema.
 
-**Applies when:** the change alters what a new environment must set up: schema, migrations, seeds, entrypoints or required configuration
+**Applies when:** the change adds or alters what a new environment needs: schema, migrations, seed data, startup scripts, containers, env variables or required config, so a first start from empty could fail
 
 **Concerns:** environment-setup, false-completion | **Phases:** verify
 

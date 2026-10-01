@@ -2,7 +2,7 @@
   "id": "tool-coverage-manifest",
   "type": "tool",
   "title": "Open every report with what the checks did not cover",
-  "summary": "coverage_manifest turns your requirements and checks into a report whose first line names every requirement no certifying check covers, then the share of checks from sources the agent could not have invented (rank 3 or above; spec-derived excluded), and only then what is green.",
+  "summary": "Reporting on work whose requirements may lack checks: coverage_manifest builds the report from requirements and checks, opening with every requirement no certifying check covers, then the share of checks from sources the agent could not invent (rank 3 or above, spec excluded), then what is green.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,19 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "writing a completion report, status update or test summary for work with several requirements",
+  "applies_when": "writing a completion report, status update or test summary for work with several requirements, where some requirements may have no check behind them (coverage_manifest)",
+  "situations": [
+    "write the status update for a feature with eight requirements where two have no test behind them",
+    "the test summary opens with all green and nobody reads the unverified column below",
+    "list which requirements no independent check covers before reporting what passed",
+    "half the checks were written by the agent that wrote the code; how independent is the green",
+    "a reviewer's opinion was counted as verification for the accessibility requirement",
+    "release report for the migration: show the uncovered requirements first, by name",
+    "the gate fails on a requirement that no check covers and no evidence row proves",
+    "a check claims to cover a requirement id that is not in the requirement list",
+    "QA sign off summary for the mobile release lists passed tests but hides untested flows",
+    "the covers list on one broad test inflates coverage across five requirements"
+  ],
   "concerns": [
     "honest-reporting",
     "false-completion"
@@ -163,7 +175,9 @@
     "tool-pre-submit-gate",
     "rule-verify-final-state",
     "deadend-model-review-not-certifying",
-    "lesson-lead-the-report-with-the-gap"
+    "lesson-lead-the-report-with-the-gap",
+    "lesson-error-in-check-fails-it",
+    "tool-mcp-server"
   ],
   "superseded_by": null,
   "covers": [

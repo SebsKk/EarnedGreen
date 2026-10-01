@@ -3,9 +3,9 @@
 
 `tool-awbp-evidence` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** awbp evidence inspected, requirement, ambiguity, run, approval, verification write .agentic/evidence.json for the live task and refuse input the gate cannot accept (empty note, failing command, missing file); a FAIL verdict, or a row short of a kind the ledger asks, is recorded with a warning.
+**Summary:** About to hand-edit .agentic/evidence.json for an awbp task: awbp evidence inspected, requirement, ambiguity, run, approval and verification write it for the live task, refuse an empty note, failing command or missing file, and record a FAIL verdict or a row short of a kind with a warning.
 
-**Applies when:** recording evidence (an inspection, a requirement's proof, a material ambiguity's resolution in any mode, a verification run in a lite task or in a standard or critical task whose suite has no executable check, a critical task's approval or verifier result) for a task started by awbp task
+**Applies when:** proof must be recorded in an awbp task (a file inspected, a requirement's test command, an ambiguity, a run, an approval, a verifier result); hand edits do not count, and a command passing on old code still records
 
 **Concerns:** false-completion, evidence-provenance, change-impact | **Phases:** verify, report
 

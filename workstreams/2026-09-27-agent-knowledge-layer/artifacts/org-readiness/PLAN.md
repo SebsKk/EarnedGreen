@@ -127,6 +127,40 @@ Deferred low items (code-review-anchor-7.json), for a later round, none blocking
 - tools/test-wsl-isolation.ps1 fails on this machine: Docker Desktop's WSL integration exposes /Docker/host
   (machine setting, not code; blocks the release gate's isolation proof here).
 
+Found by the v10 content re-audit (retrieval-095/content-v10-reaudit.json), deferred, none blocking:
+- awbp/pre_submit_gate.py `_coverage`: its comment says coverage_manifest.build raises ONLY on a duplicate
+  id or an id-less check; build also raises on an id-less dimension, an off-ladder provenance and a non-list
+  covers (stale comment).
+- `recorded_evidence_findings` (what `awbp evidence done` uses) drops the coverage bookkeeping-defect
+  failure; only the full gate shows it.
+- The gate silently drops ledger requirements that have no id.
+
+Found during P1 (hybrid retrieval), deferred:
+- A paid embedding call cut at the wall-time limit is stored by HermesAIMeter as an error row with no tokens,
+  even when the provider had answered, so its cost is missing from the meter (cost-tracking owner).
+- The adaptive router routes "write a plan to deploy to production ..." as critical: the non-executing
+  vocabulary does not catch "write a plan" (safe direction, but over-escalates).
+
+- Claim coverage of card text (found by the v14 split re-audits, 2026-10-01): a strict re-auditor requiring every fact in a card's title, summary, limits and evidence.detail to be carried by a claim on that card found unsourced facts that predate the split in all three parents (budgets, run figures, dates, a release number). The rest of the catalogue was never audited to that standard. Next card round: apply it to every current card (re-auditor brief retrieval-095/SPLIT-REAUDIT-BRIEF.md test 3), add claims or trim.
+
+- tool-mcp-server lows (eg_catalogue re-audit 2, 2026-10-01, PASS): the claim "With AWBP_MCP_ALL_TOOLS=1 it
+  lists all 36." quotes a line that does not name the variable; drop ", paged" from the eg_catalogue claim
+  text (the next claim carries it); add the README line "Nine more read the Earned Green checkout itself" as
+  the claim for "nine"; the summary has two colons in a row.
+
+- v14 split lows (retrieval-095/split-v14/verdicts-R5.json, 2026-10-01; no high or medium remained):
+  tool-awbp-ingest-findings: the re-freeze happens only when at least one finding is added; severity comes
+  from the row and only defaults to blocking; add claims for `"kind": "finding",` and for
+  `problem = _append_anchor_step(suite, step)`; with an external anchor the gate starts from the anchored
+  digest (pre_submit_gate.py), so say "the task-time digest (the anchored copy when there is one)".
+  tool-awbp-check: unchanged parent do and limits items carry no claim though true in the code (MCP
+  integrity check, exit 5 after the budget, UNEXPECTED EXIT, bytecode removal, diff_oracle in every pack,
+  exit 2 with no suite, task.lock activity); the run dates were dropped in the split.
+
+- eg_retrieve worst case (measured 2026-10-01 after v13): the 30 largest retrieve entries sum to about 40,000 characters, over RESPONSE_CAP 36,000, so a query that ranks them all trims (the server now drops dense_matched, then differs_from, then summaries, from the tail). It was over before v13 too. If eg_retrieve stays the product path: page it (offset and next_offset, as eg_list_cards does) instead of trimming.
+
+- Card sourcing (found by the v13 summary verifier A3, 2026-10-01): lesson-run-artifacts-can-leak-credentials says "eight retained run workspaces", but no claim, do, check or limit supports the number. Source it from its run record or drop it. (Corrected the same day: "4,925-commit" on lesson-execute-instructions-on-unseen-repo is in the manifest, release_0_6_6_delta, and the v14 split adds that claim.)
+
 ## Deferred to the owner (Stable or product decisions)
 
 - Release deltas out of the manifest into Runtime/releases/<v>/ (manifest 36.6 KB read at every bootstrap).

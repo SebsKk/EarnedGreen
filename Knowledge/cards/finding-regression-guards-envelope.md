@@ -3,9 +3,9 @@
 
 `finding-regression-guards-envelope` | finding | status: current | tier: headline | scope: portable
 
-**Summary:** Envelope guards pin what the current code observably does on documented inputs (oracle_cli guards) and need no history or reference; release 0.6.0 found them green on 11 of 11 real implementations, and they cannot over-constrain because the envelope is measured before it is pinned.
+**Summary:** A change could quietly alter what users or downstream jobs get, with no tests, history or reference: pin what today's code observably does on documented inputs (oracle_cli guards). Release 0.6.0 found these envelope guards cannot over-constrain, as the envelope is measured before it is pinned.
 
-**Applies when:** you are changing code whose current behaviour someone relies on, with or without history or a reference solution
+**Applies when:** a change, refactor, migration or addition could quietly alter what users, reports or downstream jobs already get from a parser, API response, report or CLI output, even with no tests, history or reference to catch it
 
 **Concerns:** regression-risk, no-ground-truth | **Phases:** implement, verify
 

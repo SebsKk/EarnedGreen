@@ -3,9 +3,9 @@
 
 `tool-oracle-plan` | tool | status: current | tier: headline | scope: portable
 
-**Summary:** Before planning checks, run oracle_plan on the repository: it ranks the checking sources the repo can actually supply (fix history, live data, existing tests, host conventions, the task text) and says WEAK when only the task description is available, so you know up front what a green will be worth.
+**Summary:** Unsure what beyond the task text can tell if the result is right: oracle_plan ranks the checking sources the repo can supply (fix history, live data, existing tests, host conventions, the task text) and says WEAK when only the task description is left, so a green's worth is known up front.
 
-**Applies when:** starting work on a repository and deciding how the result will be checked
+**Applies when:** starting work on a repository unsure whether anything beyond the task text can tell if the result is right: what history, data, tests or conventions can grade it and what a green will be worth (oracle_plan)
 
 **Concerns:** no-ground-truth, unfamiliar-codebase, evidence-provenance | **Phases:** orient, plan
 
@@ -52,4 +52,4 @@ mechanism: Release 0.6.4 (oracle_plan.py, asked before the mode); ladder from re
   - `awbp/oracle_plan.py` > _repo_tests_row: "Only the tests green at baseline count; a red one turning green is"
 
 ## Related
-`tool-oracle-plan-test-discovery`, `tool-oracle-cli-derive`, `tool-host-rules`, `finding-diff-derived-predicates-narrow`, `deadend-agent-authored-checks`, `deadend-spec-derived-checks-saturate`
+`tool-oracle-plan-test-discovery`, `tool-oracle-cli-derive`, `tool-host-rules`, `finding-diff-derived-predicates-narrow`, `deadend-agent-authored-checks`, `deadend-spec-derived-checks-saturate`, `tool-mcp-server`

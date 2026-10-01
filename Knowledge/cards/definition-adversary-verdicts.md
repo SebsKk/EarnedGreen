@@ -3,9 +3,9 @@
 
 `definition-adversary-verdicts` | definition | status: current | tier: reference | scope: portable
 
-**Summary:** Earned Green's adversary step judges an attack on the frozen checks with one of four verdicts: checks-held (the attack failed a check), suite-defeated (the suite stays green while a witness shows different behaviour), no-divergence (green attack, nothing observable separates it) or inconclusive.
+**Summary:** Reading the verdict of an attack on the frozen checks: in Earned Green's adversary step only suite-defeated (suite green, a witness shows different behaviour) shows a hole; checks-held (attack failed a check), no-divergence (green attack, nothing observable separates it) and inconclusive prove less.
 
-**Applies when:** reading the verdict of Earned Green's adversary step
+**Applies when:** an adversary attack on the tests came back and it is unclear whether it showed a hole: only suite defeated does, while checks held, no divergence and inconclusive prove less (Earned Green adversary verdicts)
 
 **Concerns:** misjudging-checks, honest-reporting | **Phases:** verify, report
 

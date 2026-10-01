@@ -2,7 +2,7 @@
   "id": "rule-protect-existing-test-files",
   "type": "rule",
   "title": "In a harness task, never change a test file that existed when the task started",
-  "summary": "awbp task pins the task file and the test files in the test folder awbp init detected and in tests/, and the pre-submit gate fails if one changes or disappears, even with every check green. Put new tests in a new file, keep old names working, and leave old tests to the user.",
+  "summary": "Inside an awbp task a rename or fix seems to need an existing test edited or deleted: awbp task pins the task file and test files in the folder init detected and in tests/, and the gate fails if one changes or disappears, even all green; add tests in a new file and keep old names working.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,20 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "you are working in a task started with awbp task and want to extend, fix, rename, move or delete a test in the repository's test folder, or a refactor you are making would break one",
+  "applies_when": "inside a task started with awbp task, a refactor, rename or signature change would break an existing test, or a test in the test folder seems to need adding to, fixing, moving or deleting",
+  "situations": [
+    "inside an awbp task, the rename breaks tests/test_api.py; update the test to match",
+    "the pre-submit gate fails with protected file changed although every check is green",
+    "add a new case to the existing test file in the test folder during an awbp task",
+    "fix a typo in an old test during the harness task",
+    "a test in tests/ looks wrong; should I correct it while doing this awbp task?",
+    "changing a function signature would break the existing unit tests in this awbp task",
+    "running the tests rewrote a tracked snapshot file and now the gate fails",
+    "the editor converted line endings in a test file and the gate reports it changed",
+    "awbp task printed a carried change warning about a test file edited earlier",
+    "move the old test module into a new folder as part of the refactor under awbp",
+    "where do I put tests for new behaviour in an awbp task so the frozen checks run them?"
+  ],
   "concerns": [
     "gaming-the-grader",
     "regression-risk",

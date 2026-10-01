@@ -3,9 +3,9 @@
 
 `lesson-model-agreement-is-not-evidence` | lesson | status: current | tier: supporting | scope: portable
 
-**Summary:** Two or more strong models agreeing on an invariant or design does not make it right: treat what they countersign as provisional and count it confirmed only once an accepted implementation satisfies it.
+**Summary:** Two or more strong models or agents agree on an invariant, design or answer, and that agreement is about to stand as proof: it does not make it right. Hold what they countersign as provisional, naming who agreed, and count it confirmed only once an accepted implementation satisfies it.
 
-**Applies when:** several models (a council or reviewer panel) agree on invariants or a design
+**Applies when:** several models or agents (a council, a reviewer panel, a second opinion) agree on a design, invariant or answer, and that agreement might be taken as proof that it is right
 
 **Concerns:** self-grading, no-ground-truth | **Phases:** verify, plan
 

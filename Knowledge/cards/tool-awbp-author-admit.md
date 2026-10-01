@@ -3,9 +3,9 @@
 
 `tool-awbp-author-admit` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** awbp author briefs a clean-context subagent, and awbp admit runs each proposed check on a copy of the pre-change snapshot: red-before-green-after checks are frozen only if they fail there through an assertion, green-before-green-after ones only if they pass; admitted checks measured zero lift.
+**Summary:** The repo's tests miss the changed behaviour and new checks are wanted as proof: awbp author briefs a clean-context subagent, and awbp admit freezes a new-behaviour check only if it fails on the pre-change snapshot by assertion, a regression guard only if it passes there; they measured zero lift.
 
-**Applies when:** the repository's tests do not pin the requested behaviour and new checks are being written for it
+**Applies when:** the repo's tests do not cover the behaviour being added or changed, and new checks written by a clean context subagent should count as a requirement's proof only if they fail on the old code (awbp author and admit)
 
 **Concerns:** self-grading, misjudging-checks | **Phases:** plan, verify
 

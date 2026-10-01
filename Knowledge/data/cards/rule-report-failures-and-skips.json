@@ -2,7 +2,7 @@
   "id": "rule-report-failures-and-skips",
   "type": "rule",
   "title": "Report pre-existing failures and skipped checks, never hide them",
-  "summary": "Report every failing check, including failures that existed before the change, and every skipped check, even ones unrelated to the change; a report that leaves them out overstates what was verified.",
+  "summary": "Writing up test, CI or lint results when some checks already failed before the change or were skipped, disabled or never run: report every one, even if unrelated, old failures apart from new and each skip with its reason; leaving them out overstates what was verified.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,19 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "reporting test or check results",
+  "applies_when": "reporting test, CI, lint or check results, especially when some checks already failed before the change, or were skipped, disabled or not run",
+  "situations": [
+    "write the PR summary; three tests were already failing on main before my change",
+    "the report says all tests passed but twelve were skipped",
+    "some integration tests are disabled in CI; mention them in the release notes?",
+    "summarize the lint results; there are old warnings unrelated to this change",
+    "the e2e suite did not run because the browser was missing, yet I reported green",
+    "the summary hid a failing test because it was flaky before my change",
+    "report the eval results; five benchmark items errored and were dropped",
+    "the test runner says 2 failed, 140 passed, 8 skipped; my report only mentions the passes",
+    "the data validation step was skipped for the archive partitions in this run",
+    "the mobile UI tests were not run on iOS; only Android ran"
+  ],
   "concerns": [
     "honest-reporting"
   ],

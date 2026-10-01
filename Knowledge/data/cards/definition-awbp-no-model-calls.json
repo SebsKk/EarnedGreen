@@ -1,16 +1,27 @@
 {
   "id": "definition-awbp-no-model-calls",
   "type": "definition",
-  "title": "awbp makes no model or network calls; subagents are your spend",
-  "summary": "Earned Green's awbp harness never calls a model or the network: it writes briefs and judges replies, and the only model calls are subagents the driving agent spawns for its author, adversary and support (reviewer or council) briefs, so spend stays under that agent's approval.",
+  "title": "awbp calls no model unless embeddings are on; subagents are your spend",
+  "summary": "Budgeting keys, spend or network for an awbp run: by default awbp calls no model on any path, and the model calls are the subagents the driving agent spawns. Only opt-in card retrieval calls OpenAI's text-embedding-3-small, when EG_EMBEDDINGS is exactly 1, a key is set and the company meter records.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "START-HERE.md and Setup/earned-green.md. START-HERE.md says no step makes a network or model call and that the only model call is the subagent the agent chooses to spawn in step 5, where the optional author brief and the optional adversary brief are named; awbp.py support emits briefs for a declared reviewer or council strategy and refuses an undeclared one. None of them makes a provider call. A design property of the tool, not a measurement."
+    "detail": "START-HERE.md, Setup/earned-green.md and the code. START-HERE.md says no step of the harness sequence makes a network or model call and that the only model call is the subagent the agent chooses to spawn in step 5, where the optional author brief and the optional adversary brief are named; awbp.py support emits briefs for a declared reviewer or council strategy and refuses an undeclared one. None of them makes a provider call. Since retrieval P1, knowledge.retrieve accepts an embedding provider (awbp/eg_embeddings.py); the only one that calls a model, OpenAIEmbeddings, refuses before every request and every retry unless EG_EMBEDDINGS is exactly 1 (true or yes leave it off), EG_OPENAI_API_KEY or OPENAI_API_KEY is set, hermes_ai_meter imports with installed() true, and the request URL passes host_refusal exactly as the meter will see it (https, a plain lower-case host with no port, user, trailing dot or IP address, a canonical path, and the meter's map says openai; without the map only api.openai.com). There is no override. It is reached from eg_retrieve on an MCP server started with EG_EMBEDDINGS=1, and from python -B <earned-green>/awbp/awbp.py knowledge retrieve when also passed --embeddings openai (default none). Every request runs inside hermes_ai_meter.scope with product Operations, and the answer's dense.metered is true only when a request would pass every check. The watchdog, the stop flag and the one exit wait are stated in limits[1] from the code. On 2026-10-01, run from a sandboxed folder outside the checkout with EG_EMBEDDINGS and both key variables unset, knowledge retrieve --embeddings openai exited 0 with dense.used false and the reason 'ProviderUnavailable: EG_EMBEDDINGS is not set to 1: embedding calls are paid and off by default', and made no request. A design property of the tool, not a measurement."
   },
   "tier": "reference",
   "scope": "portable",
-  "applies_when": "planning cost, credentials or network access for a task that uses Earned Green's awbp harness",
+  "applies_when": "planning the cost, API keys or network access of a task run through Earned Green's awbp harness: by default only subagents you spawn call a model, card retrieval calls a paid embedding model only when EG_EMBEDDINGS is exactly 1, a key and a recording company meter are all present, and the repo's own tests it runs may call out",
+  "situations": [
+    "budget the API spend for running the verification harness on a client repo",
+    "the CI runner has no network and no API key; can the verification harness still run there",
+    "worried the harness will send our source code to a model provider without approval",
+    "the repo's integration tests hit a live payment sandbox when the harness reruns them",
+    "estimate token cost of spawning a reviewer subagent and an attacker subagent for one task",
+    "the e2e check polls localhost until the dev server answers, and the firewall blocked it",
+    "security review asks which steps of the test harness can reach the internet",
+    "the gate reran a recorded migration command that wrote to the shared staging database",
+    "air gapped build machine: which parts of the verification workflow need outbound access"
+  ],
   "concerns": [
     "cost-control",
     "security-boundary"
@@ -21,15 +32,22 @@
   ],
   "do": [
     "Run awbp without an API key or provider setup; budget and approve only the subagents you spawn for the briefs that python -B <earned-green>/awbp/awbp.py author, adversary and support write.",
+    "Leave EG_EMBEDDINGS unset to keep awbp free of model calls. Set EG_EMBEDDINGS=1 (exactly 1) and EG_OPENAI_API_KEY or OPENAI_API_KEY only when paid embedding calls are approved and the company meter (hermes_ai_meter, installed() true) runs in that Python: then eg_retrieve, and python -B <earned-green>/awbp/awbp.py knowledge retrieve with --embeddings openai, send the queries and the card texts to OpenAI's text-embedding-3-small, metered under the product Operations.",
     "Treat the repository's own test suite, which awbp runs, as able to make whatever calls it makes; awbp does not sandbox it."
   ],
-  "check": [],
+  "check": [
+    {
+      "text": "With EG_EMBEDDINGS unset, python -B <earned-green>/awbp/awbp.py knowledge retrieve \"budget the API spend\" --embeddings openai exits 0 and its JSON shows dense.used false with the reason 'ProviderUnavailable: EG_EMBEDDINGS is not set to 1: embedding calls are paid and off by default'.",
+      "kind": "mechanical"
+    }
+  ],
   "limits": [
-    "The no-network property covers awbp's own steps. init, task, check and probe run the repository's test suite; admit runs each proposed check on the pre-change snapshot of the repository; adversary <reply-file> runs the attack's witness and the frozen suite in a scratch copy of the repository; evidence requirement --command and evidence run run the command they are given in the repository; and the pre-submit gate re-runs the frozen suite and the recorded commands. Those may call the network or write files, and while an e2e check runs awbp itself polls the check's ready_url over HTTP until the app answers."
+    "The no-network property covers awbp's own steps. init, task, check and probe run the repository's test suite; admit runs each proposed check on the pre-change snapshot of the repository; adversary <reply-file> runs the attack's witness and the frozen suite in a scratch copy of the repository; evidence requirement --command and evidence run run the command they are given in the repository; and the pre-submit gate re-runs the frozen suite and the recorded commands. Those may call the network or write files, and while an e2e check runs awbp itself polls the check's ready_url over HTTP until the app answers.",
+    "The no-model-call property holds by default, not unconditionally. With EG_EMBEDDINGS=1, a key and a recording meter, eg_retrieve on the MCP server calls OpenAI's /embeddings for the texts not yet cached, and knowledge retrieve does so when passed --embeddings openai; 429 and 5xx answers are retried up to 3 attempts in all. Before every request and retry the provider refuses without the meter module, with installed() false, or for a URL the meter would not record as OpenAI (OPENAI_BASE_URL included; httpx may percent-encode the path or lower-case the scheme, which the meter records the same way). A watchdog shuts down a request's sockets 20 s after it is sent, at any stage (TLS, upload, headers, body), and the meter records a cut one as failed; a connection that completes only after the cut (a slow lookup or connect) is closed before anything is sent. So nothing is sent after 20 s and no request is on the wire past 22 s; a slow lookup or connect can hold the worker longer, but that request never sends, so nothing is billed for it. Past the dense deadline (20 s by default; --embeddings-timeout, or EG_EMBEDDINGS_TIMEOUT on the server) no new request or retry starts; at exit the process waits once, up to 30 s, for a request already sent (knowledge retrieve after printing, the MCP server when its loop ends, else the atexit hook), then flushes the meter, so the call is stored. A process killed outright skips that wait. Refused, failed or late, retrieval answers BM25 alone and says why; in the long-lived MCP server a failed provider is not asked again for 60 s."
   ],
   "claims": [
     {
-      "text": "No step makes a network or model call; the only model call START-HERE.md names is a subagent the agent chooses to spawn.",
+      "text": "START-HERE.md: no step of the harness sequence makes a network or model call; the only model call it names is a subagent the agent chooses to spawn.",
       "source": {
         "path": "START-HERE.md",
         "locator": "If something breaks",
@@ -38,13 +56,13 @@
       "section_hash": "ec8938a36148b13c"
     },
     {
-      "text": "No provider integration is required.",
+      "text": "No provider integration is required; by default awbp makes no model call on any path.",
       "source": {
         "path": "Setup/earned-green.md",
         "locator": "Using it",
-        "quote": "**No provider integration is required.** `awbp` never calls a model. It emits briefs and judges"
+        "quote": "**No provider integration is required.** By default `awbp` makes no model call on any path. It emits"
       },
-      "section_hash": "d919aba845c7884d"
+      "section_hash": "1470369542c42e17"
     },
     {
       "text": "The evidence command runs the command it is given in the workspace.",
@@ -144,11 +162,435 @@
         "quote": "with urllib.request.urlopen(url, timeout=2) as response:"
       },
       "section_hash": "bb65de69cc3f6835"
+    },
+    {
+      "text": "OpenAIEmbeddings refuses unless EG_EMBEDDINGS is set to 1: embedding calls are paid and off by default.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "OpenAIEmbeddings.refusal",
+        "quote": "return f\"{ENABLE_ENV} is not set to 1: embedding calls are paid and off by default\""
+      },
+      "section_hash": "64537384953d2bc2"
+    },
+    {
+      "text": "OpenAIEmbeddings also refuses when no API key is set.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "OpenAIEmbeddings.refusal",
+        "quote": "return f\"no API key: set {' or '.join(KEY_ENVS)}\""
+      },
+      "section_hash": "64537384953d2bc2"
+    },
+    {
+      "text": "The key is read from EG_OPENAI_API_KEY, else OPENAI_API_KEY.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "KEY_ENVS",
+        "quote": "KEY_ENVS = (\"EG_OPENAI_API_KEY\", \"OPENAI_API_KEY\")"
+      },
+      "section_hash": "a2ad626b2a460e73"
+    },
+    {
+      "text": "The model it calls is text-embedding-3-small.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "OPENAI_MODEL",
+        "quote": "OPENAI_MODEL = \"text-embedding-3-small\""
+      },
+      "section_hash": "36c7575c1c59f762"
+    },
+    {
+      "text": "It posts each batch to an /embeddings endpoint over HTTP.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "OpenAIEmbeddings.embed",
+        "quote": "answer = self._post(client, httpx, f\"{base}/embeddings\", body, sockets)"
+      },
+      "section_hash": "8a8a321e8d1eecbc"
+    },
+    {
+      "text": "Every attempt, retries included, is checked before it is sent.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "OpenAIEmbeddings._post",
+        "quote": "retried on 429 and 5xx, its parsed JSON answer. Every attempt is checked against the"
+      },
+      "section_hash": "4afad3f49564d898"
+    },
+    {
+      "text": "meter_scope opens a hermes_ai_meter scope with the product Operations.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "meter_scope",
+        "quote": "hermes_ai_meter.scope(product=\"Operations\", stage=\"earned-green-retrieval\")"
+      },
+      "section_hash": "ce32be0d46063bc6"
+    },
+    {
+      "text": "After the switch and the key, the provider refuses whatever the meter check or the host check refuses.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "OpenAIEmbeddings.refusal",
+        "quote": "return meter_refusal() or host_refusal(self.base_url() + \"/embeddings\")"
+      },
+      "section_hash": "64537384953d2bc2"
+    },
+    {
+      "text": "A refused or failed provider leaves retrieve on BM25 alone, saying why.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "ProviderUnavailable",
+        "quote": "knowledge.retrieve treats it like any provider error: BM25 alone, and `dense` says why."
+      },
+      "section_hash": "eb5236bd4df5b90d"
+    },
+    {
+      "text": "retrieve calls an embedding provider only when one is passed.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "retrieve",
+        "quote": "if embeddings is not None:"
+      },
+      "section_hash": "c9028ff3105e5ee7"
+    },
+    {
+      "text": "Without a provider, retrieve is unchanged.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "retrieve",
+        "quote": "Without a provider nothing changes."
+      },
+      "section_hash": "c9028ff3105e5ee7"
+    },
+    {
+      "text": "knowledge retrieve defaults to --embeddings none.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "main",
+        "quote": "rv.add_argument(\"--embeddings\", default=\"none\", choices=(\"none\", \"openai\"),"
+      },
+      "section_hash": "b99276f304aff59d"
+    },
+    {
+      "text": "knowledge retrieve --embeddings openai builds the OpenAI provider.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "_run",
+        "quote": "provider = eg_embeddings.OpenAIEmbeddings()"
+      },
+      "section_hash": "9234b456d857168f"
+    },
+    {
+      "text": "eg_retrieve on the MCP server is BM25 only unless EG_EMBEDDINGS=1.",
+      "source": {
+        "path": "awbp/mcp_server.py",
+        "locator": "retrieval_embeddings",
+        "quote": "\"\"\"(provider, cache, refusal) for eg_retrieve. BM25 only, (None, None, None), unless EG_EMBEDDINGS=1;"
+      },
+      "section_hash": "6f3c94cd4087b10e"
+    },
+    {
+      "text": "Without the hermes_ai_meter module the meter refuses, since the call would go unrecorded.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "meter_refusal",
+        "quote": "the company meter (hermes_ai_meter) is not installed in this Python, so a paid call would go unrecorded"
+      },
+      "section_hash": "e6cb90eacf09fba0"
+    },
+    {
+      "text": "With hermes_ai_meter.installed() false the meter refuses too.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "meter_refusal",
+        "quote": "the company meter is not recording in this process (hermes_ai_meter.installed() is false;"
+      },
+      "section_hash": "e6cb90eacf09fba0"
+    },
+    {
+      "text": "A request answered 429 or 5xx is tried up to 3 times, the first included.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "ATTEMPTS",
+        "quote": "ATTEMPTS = 3                     # tries per request on 429 or 5xx, the first included"
+      },
+      "section_hash": "febccb0b53beb846"
+    },
+    {
+      "text": "The dense result carries a metered field.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "_dense_rankings",
+        "quote": "\"dimension\": dimension if isinstance(dimension, int) else None, \"metered\": metered}"
+      },
+      "section_hash": "79ce92594a91d363"
+    },
+    {
+      "text": "One retrieve spends at most 20 s on its dense step by default.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "DENSE_TIMEOUT",
+        "quote": "DENSE_TIMEOUT = 20.0                 # seconds one retrieve may spend on its dense step, provider calls included"
+      },
+      "section_hash": "30dc3ced9f7cd0f9"
+    },
+    {
+      "text": "A provider that failed or timed out is not asked again for 60 s.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "DENSE_COOLDOWN",
+        "quote": "DENSE_COOLDOWN = 60.0                # seconds a provider that failed or timed out is not asked again"
+      },
+      "section_hash": "0029f901a9cec478"
+    },
+    {
+      "text": "host_refusal refuses a request host the company meter does not record as OpenAI.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "host_refusal",
+        "quote": "return (f\"the host {host} (from {BASE_URL_ENV}) is not one the company meter records as OpenAI, \""
+      },
+      "section_hash": "111a14e5aa2530ee"
+    },
+    {
+      "text": "The meter's own host map decides: provider_for(host) must say openai.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "host_refusal",
+        "quote": "host map decides (hermes_ai_meter.providers.provider_for(host) == \"openai\", and endpoint_for, when it"
+      },
+      "section_hash": "111a14e5aa2530ee"
+    },
+    {
+      "text": "Without the meter's host map, only api.openai.com passes.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "host_refusal",
+        "quote": "known = host == \"api.openai.com\""
+      },
+      "section_hash": "111a14e5aa2530ee"
+    },
+    {
+      "text": "The switch is EG_EMBEDDINGS set to exactly 1.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "enabled",
+        "quote": "return env.get(ENABLE_ENV, \"\") == \"1\""
+      },
+      "section_hash": "2ea2f8ad8c495ecf"
+    },
+    {
+      "text": "host_refusal requires an https URL whose host is a plain lower-case DNS name, with no port.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "host_refusal",
+        "quote": "the URL must be https, its host part a plain lower-case DNS name and nothing else (no port, no"
+      },
+      "section_hash": "111a14e5aa2530ee"
+    },
+    {
+      "text": "Nor may the host carry a user, a trailing dot, an IP address or upper case.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "host_refusal",
+        "quote": "user, no trailing dot, no IP address, no upper case, no query or fragment)"
+      },
+      "section_hash": "111a14e5aa2530ee"
+    },
+    {
+      "text": "Past the dense deadline, no new request or retry is sent.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "OpenAIEmbeddings._post",
+        "quote": "raise ProviderUnavailable(\"stopped: the dense deadline passed, so no new request or retry is sent\")"
+      },
+      "section_hash": "4afad3f49564d898"
+    },
+    {
+      "text": "Past the deadline the dense step sets the stop flag: no new request, retry or batch.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "_dense_rankings",
+        "quote": "stop.set()                                   # past the deadline: no new request, retry or batch"
+      },
+      "section_hash": "79ce92594a91d363"
+    },
+    {
+      "text": "finish_dense_workers stops every worker, then waits for a request each may have in flight.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "finish_dense_workers",
+        "quote": "\"\"\"Stop every dense worker from starting a new request or retry, wait (at most `wait` seconds in all)"
+      },
+      "section_hash": "321fbfaa07d78b83"
+    },
+    {
+      "text": "After the wait it flushes the company meter, so a call that finished during the wait is stored.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "finish_dense_workers",
+        "quote": "for the request each may have in flight, then flush the company meter, so a call that finished during"
+      },
+      "section_hash": "321fbfaa07d78b83"
+    },
+    {
+      "text": "knowledge retrieve runs it explicitly after printing, before exiting.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "finish_dense_workers",
+        "quote": "wait: callers therefore run this explicitly before exiting (knowledge retrieve after printing, the MCP"
+      },
+      "section_hash": "321fbfaa07d78b83"
+    },
+    {
+      "text": "The exit wait is 30 s, once per process exit, above the 22 s a request can last.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "DENSE_EXIT_WAIT",
+        "quote": "DENSE_EXIT_WAIT = 30.0               # the one wait, per process exit, for a request already sent: eg_embeddings.REQUEST_WALL_MAX (22 s) and a margin"
+      },
+      "section_hash": "7589aa962f52460d"
+    },
+    {
+      "text": "The MCP server runs it when its loop ends, normally or not.",
+      "source": {
+        "path": "awbp/mcp_server.py",
+        "locator": "serve",
+        "quote": "# Shutting down, normally or not: let an embedding request already sent finish, and store what the"
+      },
+      "section_hash": "f146c64fbdd563da"
+    },
+    {
+      "text": "A watchdog cuts each request 20 s after it is sent, at any stage.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "REQUEST_MAX_SECONDS",
+        "quote": "REQUEST_MAX_SECONDS = 20.0       # a watchdog cuts each request this long after it is sent, at any stage"
+      },
+      "section_hash": "4cd9a53ecba2b6db"
+    },
+    {
+      "text": "The longest a request can take is the watchdog limit plus a grace.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "REQUEST_WALL_MAX",
+        "quote": "REQUEST_WALL_MAX = REQUEST_MAX_SECONDS + WATCHDOG_GRACE"
+      },
+      "section_hash": "9055c95a8ddd591f"
+    },
+    {
+      "text": "The cut works at any stage: TLS, upload, waiting for headers, reading the body.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "OpenAIEmbeddings._post",
+        "quote": "the request is at (TLS, upload, waiting for headers, reading the body), so the blocked call fails at"
+      },
+      "section_hash": "4afad3f49564d898"
+    },
+    {
+      "text": "host_refusal refuses a path with '.', '..' or empty segments.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "host_refusal",
+        "quote": "return (f\"{BASE_URL_ENV} has a path with '.', '..' or empty segments, which the HTTP client rewrites \""
+      },
+      "section_hash": "111a14e5aa2530ee"
+    },
+    {
+      "text": "host_refusal refuses a URL httpx would send differently from how it is written.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "host_refusal",
+        "quote": "return (f\"{BASE_URL_ENV} would be sent as {sent.host}{sent.path}, not as written; give the canonical \""
+      },
+      "section_hash": "111a14e5aa2530ee"
+    },
+    {
+      "text": "dense.metered is true only when a request would pass every check.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "OpenAIEmbeddings.metered",
+        "quote": "\"\"\"True only when a request would pass every check: switch, key, meter and host.\"\"\""
+      },
+      "section_hash": "7bb86110b46495ad"
+    },
+    {
+      "text": "The grace is 2 s, for the cut socket to fail the call and the meter to finish it.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "WATCHDOG_GRACE",
+        "quote": "WATCHDOG_GRACE = 2.0             # time for a cut socket to fail the blocked call and the meter to finish it"
+      },
+      "section_hash": "c79529b70962be72"
+    },
+    {
+      "text": "The meter records a cut call as failed, and a connection that completes after the cut is closed.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "OpenAIEmbeddings._post",
+        "quote": "once and the meter records the call as failed. A connection that completes after the cut is closed"
+      },
+      "section_hash": "4afad3f49564d898"
+    },
+    {
+      "text": "On Windows, where shutdown does not wake a blocked read, the socket is closed too.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "_shut",
+        "quote": "blocked read on Linux and macOS) and, on Windows, where shutdown does not wake it, close it too."
+      },
+      "section_hash": "27a48e3c6754b221"
+    },
+    {
+      "text": "The atexit hook waits only when no explicit call covered every worker, so the wait runs once.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "_finish_dense_workers_at_exit",
+        "quote": "\"\"\"The atexit last resort: wait only when no explicit finish_dense_workers call has covered every"
+      },
+      "section_hash": "54ebf2201a2a282a"
+    },
+    {
+      "text": "httpx may percent-encode the path or lower-case the scheme; the meter records either form as OpenAI.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "host_refusal",
+        "quote": "percent-encode the path or lower-case the scheme as it sends; the meter's patterns record either form"
+      },
+      "section_hash": "111a14e5aa2530ee"
+    },
+    {
+      "text": "Nothing is sent after REQUEST_MAX_SECONDS, and no request is on the wire past REQUEST_WALL_MAX.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "OpenAIEmbeddings._post",
+        "quote": "before anything is sent. So nothing is sent after REQUEST_MAX_SECONDS and no request is on the wire"
+      },
+      "section_hash": "4afad3f49564d898"
+    },
+    {
+      "text": "A new connection's socket is registered first and then checked against the watchdog's flag.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "_WatchedBackend._watch",
+        "quote": "first registered, then checked: the watchdog sets its"
+      },
+      "section_hash": "db977c0fcf33a25c"
+    },
+    {
+      "text": "A connection completed after the cut is closed and fails before anything was sent.",
+      "source": {
+        "path": "awbp/eg_embeddings.py",
+        "locator": "_WatchedBackend._watch",
+        "quote": "raise httpcore.ConnectError(f\"cut by the watchdog at {REQUEST_MAX_SECONDS:g} s before anything was sent\")"
+      },
+      "section_hash": "db977c0fcf33a25c"
     }
   ],
   "related": [
     "procedure-locate-awbp",
-    "lesson-running-a-suite-is-not-a-read"
+    "lesson-running-a-suite-is-not-a-read",
+    "tool-mcp-server"
   ],
   "superseded_by": null,
   "covers": [

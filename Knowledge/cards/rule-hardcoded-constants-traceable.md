@@ -3,9 +3,9 @@
 
 `rule-hardcoded-constants-traceable` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Hardcoding a genuine constant is allowed when it is named, isolated in one place, traceable to an authoritative source and tested for the invariant it encodes; values copied from discovery samples do not qualify.
+**Summary:** About to type a threshold, rate, allowed-values list or mapping table into code: a genuine constant may be hardcoded when it is named, isolated in one place, traceable to an authoritative source and tested for the invariant it encodes; values copied from discovery samples do not qualify.
 
-**Applies when:** adding a literal value, list or threshold to code
+**Applies when:** adding a fixed value to code or config: a threshold, limit, rate, list of allowed values, magic number or mapping table, which should trace to a real source and not to examples seen
 
 **Concerns:** open-world-inputs, evidence-provenance | **Phases:** implement
 

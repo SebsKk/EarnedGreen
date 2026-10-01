@@ -3,9 +3,9 @@
 
 `finding-from-scratch-has-no-measured-oracle` | finding | status: current | tier: supporting | scope: portable
 
-**Summary:** For a feature built from scratch there is no prior version to derive checks from, and Earned Green has no measured correctness method there: such work gets regression guards on what exists, a named list of unverified behaviours and a human; red-on-hollow admission is still a candidate.
+**Summary:** Building something new with nothing earlier to compare it against: with no prior version there are no checks to derive and no measured correctness method, so it gets regression guards on what exists, a named list of unverified behaviours and a human; red-on-hollow admission is only a candidate.
 
-**Applies when:** you build a new feature or app with no earlier version of the behaviour in history
+**Applies when:** nothing earlier exists to compare a new feature, app, endpoint or service against, so it is unclear how anyone will judge it correct; no measured method exists there, only guards, a named unverified list and a human
 
 **Concerns:** no-ground-truth, spec-ambiguity | **Phases:** plan
 

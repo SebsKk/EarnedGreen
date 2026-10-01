@@ -426,6 +426,24 @@ def test_skill_install_and_drift():
     shutil.rmtree(repo)
 
 
+def test_every_card_retrievable():
+    # Retrieval, not the menu, is how an agent finds cards at any catalogue size: every current portable
+    # card must come back in eg_retrieve's top results for each of its own situations.
+    real = Path(__file__).resolve().parents[2]
+    if not (real / "Knowledge" / "data" / "cards").is_dir():
+        return
+    kb = K.Knowledge(real)
+    portable = {cid: cd for cid, cd in kb.cards().items() if cd["status"] == "current" and cd["scope"] == "portable"}
+    expect(all(cd.get("situations") for cd in portable.values()),
+           f"every current portable card has situations ({[c for c, cd in portable.items() if not cd.get('situations')][:5]})")
+    lost = []
+    for cid, cd in portable.items():
+        for situation in cd.get("situations", []):
+            if cid not in {c["id"] for c in K.retrieve(kb, [situation])["cards"]}:
+                lost.append((cid, situation))
+    expect(not lost, f"each card is retrieved by each of its own situations ({len(lost)} lost, e.g. {lost[:3]})")
+
+
 def test_python_file_parsed_once():
     # Every knowledge tool call runs the check; parsing a file once per claim made each call
     # take about ten seconds and timed out the MCP end-to-end test.
@@ -622,6 +640,176 @@ def test_coverage_reads_release_notes():
     shutil.rmtree(repo)
 
 
+# ---------------------------------------------------------------- v11: situations and retrieve
+
+def sits(*words, n=6):
+    """n distinct situations of 40+ characters, the first ones carrying `words` (one word each)."""
+    out = [f"the {w} step went wrong in the nightly batch job again" for w in words]
+    i = 0
+    while len(out) < n:
+        out.append(f"an ordinary moment number {i} in an unrelated web app task")
+        i += 1
+    return out
+
+
+def test_situations_validation():
+    ok_repo = make_repo()
+    card = load_card(ok_repo, "rule-loop-budget")
+    card["situations"] = sits(n=6)
+    write_card(ok_repo, card)
+    K.build(K.Knowledge(ok_repo))
+    expect(K.check(K.Knowledge(ok_repo)) == [], "a card with 6 valid situations passes check")
+    card["situations"] = sits(n=20) + []
+    write_card(ok_repo, card)
+    expect(K.check(K.Knowledge(ok_repo)) == [], "20 situations pass")
+    shutil.rmtree(ok_repo)
+    planted("situations must be a list", mut_card("rule-loop-budget", lambda c, r: c.update(situations="x" * 50)),
+            "situations has wrong type")
+    planted("fewer than 6 situations are rejected",
+            mut_card("rule-loop-budget", lambda c, r: c.update(situations=sits(n=5))), "situations must have 6 to 20")
+    planted("more than 20 situations are rejected",
+            mut_card("rule-loop-budget", lambda c, r: c.update(situations=sits(n=21))), "situations must have 6 to 20")
+    planted("a situation under 40 characters is rejected",
+            mut_card("rule-loop-budget", lambda c, r: c.update(situations=sits(n=5) + ["x" * 39])),
+            "situations[5] must be 40 to 160")
+    planted("a situation over 160 characters is rejected",
+            mut_card("rule-loop-budget", lambda c, r: c.update(situations=sits(n=5) + ["x" * 161])),
+            "situations[5] must be 40 to 160")
+    planted("a situation that is not a string is rejected",
+            mut_card("rule-loop-budget", lambda c, r: c.update(situations=sits(n=5) + [7])),
+            "situations[5] must be a string")
+    planted("a repeated situation is rejected",
+            mut_card("rule-loop-budget", lambda c, r: c.update(situations=sits(n=5) + [sits(n=1)[0].upper()])),
+            "repeats an earlier situation")
+    planted("a situation carrying a link is rejected like any card text",
+            mut_card("rule-loop-budget", lambda c, r: c.update(situations=sits(n=5) + ["see https://example.com for "
+                                                                                       "the whole story here"])),
+            "situations[5]: URLs and links")
+    # Situations are index material: they do not count toward CARD_MAX_CHARS, which bounds what an answer holds.
+    tmp = make_repo()
+    card = base_cards(tmp)["rule-loop-budget"]
+    shutil.rmtree(tmp)
+    bare = len(json.dumps(card, ensure_ascii=False))
+    saved = K.CARD_MAX_CHARS
+    try:
+        K.CARD_MAX_CHARS = bare + 20
+        card["situations"] = sits(n=20)                # about 1,000 characters more
+        broken, _d, _w = K.validate_card_parts({**card, "_file": card["id"]}, {"false-completion"}, set(),
+                                               Path(tempfile.gettempdir()))
+        expect(not any("characters, over" in p for p in broken),
+               f"situations do not count toward the card size limit ({[p for p in broken if 'over' in p]})")
+        card["do"] = card["do"] + ["x" * 40]
+        broken, _d, _w = K.validate_card_parts({**card, "_file": card["id"]}, {"false-completion"}, set(),
+                                               Path(tempfile.gettempdir()))
+        expect(any("characters, over" in p for p in broken), "the rest of the card still counts toward the limit")
+    finally:
+        K.CARD_MAX_CHARS = saved
+    # ... and the agent never reads them: not in the rendered card, eg_get_cards' working form or get_card.
+    repo = make_repo()
+    card = load_card(repo, "rule-loop-budget")
+    card["situations"] = sits("marmot", n=6)
+    write_card(repo, card)
+    kb = K.Knowledge(repo)
+    K.build(kb)
+    expect("marmot" not in (repo / "Knowledge/cards/rule-loop-budget.md").read_text(encoding="utf-8"),
+           "the rendered card .md leaves situations out")
+    opened = K.open_cards(kb, ["rule-loop-budget"])["cards"][0]
+    expect("situations" not in opened, "eg_get_cards' working form leaves situations out")
+    expect("situations" not in K.get_card(kb, "rule-loop-budget"), "get_card leaves situations out")
+    expect(list(K.CARD_FIELDS).index("situations") == list(K.CARD_FIELDS).index("applies_when") + 1,
+           "fmt keeps situations right after applies_when, where the authors put it")
+    shutil.rmtree(repo)
+
+
+def retrieval_repo():
+    """The base fixture with hand-made situations: `zebra` only in rule-verify-final-state, `quokka` only in
+    procedure-run-twice, `narwhal` three times in rule-verify-final-state and once in procedure-run-twice,
+    `ocelot` in an internal card, a withdrawn card and a candidate card only."""
+    repo = make_repo()
+    plan = {"rule-verify-final-state": sits("zebra", "narwhal", "narwhal", "narwhal"),
+            "procedure-run-twice": sits("quokka", "narwhal"),
+            "definition-internal-hunk": sits("ocelot"),
+            "rule-loop-budget": sits("ocelot"),
+            "rule-retry-transient": sits("ocelot")}
+    for cid, situations in plan.items():
+        card = load_card(repo, cid)
+        card["situations"] = situations
+        if cid == "rule-loop-budget":
+            card["status"] = "withdrawn"
+        if cid == "rule-retry-transient":
+            card["status"], card["evidence"]["strength"] = "candidate", "candidate"
+        write_card(repo, card)
+    return repo
+
+
+def test_retrieve():
+    repo = retrieval_repo()
+    kb = K.Knowledge(repo)
+    A, B = "rule-verify-final-state", "procedure-run-twice"
+    r = K.retrieve(kb, ["zebra", "quokka", "narwhal"])
+    got = {c["id"]: c for c in r["cards"]}
+    # Hand computation, k = 60: zebra ranks A first; quokka ranks B first; narwhal ranks A (3 times) then B.
+    expect(round(got[A]["score"], 6) == round(1 / 61 + 1 / 61, 6) and round(got[B]["score"], 6) == round(1 / 61 + 1 / 62, 6),
+           f"fused score is the sum of 1/(60 + rank) over queries ({got.get(A, {}).get('score')}, "
+           f"{got.get(B, {}).get('score')})")
+    expect([c["id"] for c in r["cards"]] == [A, B], f"cards come in fused order ({[c['id'] for c in r['cards']]})")
+    expect(got[A]["queries_hit"] == [1, 3] and got[B]["queries_hit"] == [2, 3],
+           f"queries_hit names the queries that ranked each card ({got[A]['queries_hit']}, {got[B]['queries_hit']})")
+    expect(got[A]["matched"]["field"].startswith("situations[")
+           and any(w in got[A]["matched"]["text"] for w in ("zebra", "narwhal")),
+           f"matched quotes the situation that matched ({got[A]['matched']})")
+    expect(all("situations" not in c for c in r["cards"]), "no card in the answer carries its situations list")
+    tie = K.retrieve(kb, ["zebra", "quokka"])["cards"]
+    expect([c["id"] for c in tie] == sorted([A, B]) and tie[0]["score"] == tie[1]["score"],
+           f"equal fused scores break ties by card id ({[(c['id'], c['score']) for c in tie]})")
+    expect(K.retrieve(kb, ["zebra", "quokka", "narwhal"]) == r, "the same queries give the same answer")
+    again = K.retrieve(K.Knowledge(repo), ["narwhal", "quokka", "zebra"])
+    expect({c["id"]: c["score"] for c in again["cards"]} == {c["id"]: c["score"] for c in r["cards"]},
+           "query order does not change the fused scores (exact fusion)")
+    one = K.retrieve(kb, ["narwhal"], top=1)
+    expect([c["id"] for c in one["cards"]] == [A] and one["top"] == 1, "top cuts the list")
+    expect(K.retrieve(kb, ["narwhal"], top=1)["ranked"] == 2, "ranked counts every card any query matched")
+    hit = K.retrieve(kb, ["narwhal", "quokka"], top=1)["cards"]
+    expect([c["id"] for c in hit] == [B] and hit[0]["queries_hit"] == [2],
+           f"queries_hit counts only ranks within top ({[(c['id'], c['queries_hit']) for c in hit]})")
+    many = K.retrieve(kb, ["verify check run tests loop budget retry review"], top=30)
+    expect(len(many["cards"]) <= 30 and len(many["cards"]) == min(30, many["ranked"]), "top 30 is the default cut")
+    portable = {c["id"] for c in K.retrieve(kb, ["ocelot"])["cards"]}
+    every = {c["id"] for c in K.retrieve(kb, ["ocelot"], scope="all")["cards"]}
+    expect(portable == set(), f"portable scope: internal, withdrawn and candidate cards never come back ({portable})")
+    expect(every == {"definition-internal-hunk"}, f"scope all adds internal cards, never withdrawn or candidates ({every})")
+    d = got[A]["differs_from"]
+    expect(d and d["id"] != A and d["id"] in {cid for cid, cd in kb.cards().items() if cd["status"] == "current"},
+           f"differs_from names another current card ({d})")
+    expect(d and ("adds" in d) != ("when" in d), f"differs_from carries a sentence or the neighbour's when ({d})")
+    nb_title = kb.cards()[d["id"]]["title"].rstrip(".") if d else ""
+    expect(d and "adds" in d and nb_title in d["adds"] and d["id"] in d["adds"],
+           f"the sentence comes from card fields: the closest card's id and title ({d})")
+    expect(d and "adds" in d and kb.cards()[A]["title"].rstrip(".") not in d["adds"],
+           f"the sentence does not repeat the card's own title, which is beside it in the answer ({d})")
+    alike = K._differs_from({"title": "Verify the final state", "applies_when": "x"},
+                            {"id": "rule-x", "title": "Verify final state now", "applies_when": "before done"}, 0.5)
+    expect(alike == {"id": "rule-x", "overlap": 0.5, "when": "before done"},
+           f"near-identical titles: no sentence, the neighbour's id and when ({alike})")
+    for bad, label in (([], "no queries"), (["q"] * 13, "13 queries"), (["fine", "   "], "a blank query"),
+                       (["x" * 501], "a 501-character query"), ("zebra", "a string, not a list"), ([3], "a number"),
+                       (None, "None")):
+        try:
+            K.retrieve(kb, bad)
+            expect(False, f"query validation refuses {label}")
+        except K.KnowledgeError:
+            expect(True, f"query validation refuses {label}")
+    expect(len(K.retrieve(kb, ["x" * 500])["cards"]) >= 0 and len(K.retrieve(kb, ["zebra"] * 12)["cards"]) == 1,
+           "500 characters and 12 queries are accepted")
+    for kwargs, label in (({"scope": "internal"}, "an unknown scope"), ({"top": 0}, "top 0"), ({"top": 51}, "top 51")):
+        try:
+            K.retrieve(kb, ["zebra"], **kwargs)
+            expect(False, f"retrieve refuses {label}")
+        except K.KnowledgeError:
+            expect(True, f"retrieve refuses {label}")
+    shutil.rmtree(repo)
+
+
 def main():
     test_valid_fixture_builds_and_checks()
     test_coverage_reads_release_notes()
@@ -631,9 +819,12 @@ def main():
     test_measured_card_may_cite_release_notes()
     test_skill_install_and_drift()
     test_python_file_parsed_once()
+    test_every_card_retrievable()
     test_code_fence_is_not_a_heading()
     test_menu_file()
     test_retrieval()
+    test_situations_validation()
+    test_retrieve()
     for line in PASS:
         print(f"  ok    {line}")
     for line in FAIL:

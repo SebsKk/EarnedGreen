@@ -3,9 +3,9 @@
 
 `lesson-change-reporting-not-behaviour` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** The three mechanisms measured at zero for correctness targeted model behaviour, while the six promoted in release 0.6.3 only change reporting and refusal; the gains came from independent material: a forcing loop over derived predicates on two hard tasks, and extracted host rules on one (no verdict).
+**Summary:** Expecting a new gate to improve outputs: three mechanisms measured zero for correctness and targeted model behaviour; six promoted in 0.6.3 change only reporting and refusal. Gains came from independent material: a derived-predicate loop on two hard tasks, extracted host rules on one (no verdict).
 
-**Applies when:** you are choosing what kind of mechanism to add to an agent workflow
+**Applies when:** expecting a new gate, refusal, report field, prompt rule or loop to make an agent's outputs better, when it may only change what gets reported or refused, and choosing what result to promise from it
 
 **Concerns:** process-overhead | **Phases:** plan, configure
 

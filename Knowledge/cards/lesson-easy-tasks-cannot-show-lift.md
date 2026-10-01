@@ -3,9 +3,9 @@
 
 `lesson-easy-tasks-cannot-show-lift` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** Run a cheap bare canary before comparing methods: in Earned Green, hermes-etl scored 100 in every arm and vextrum-dataflow-era-v1 reached 100 with a bare canary once its instrument was valid, so both could only be reported as saturated or untestable, never as a null.
+**Summary:** Choosing tasks to compare methods, prompts or models on, where the plain baseline may succeed: run a cheap bare canary first. In Earned Green, hermes-etl scored 100 in every arm and vextrum-dataflow-era-v1 hit 100 bare once its instrument was valid; both are saturated or untestable, never a null.
 
-**Applies when:** you are about to compare two methods, prompts or harnesses and must pick a task to compare them on
+**Applies when:** planning a comparison of two methods, prompts, models, harnesses or configurations and choosing the tasks to run it on, where a task the plain baseline already solves would show no difference
 
 **Concerns:** evaluation-validity, cost-control | **Phases:** plan, research
 

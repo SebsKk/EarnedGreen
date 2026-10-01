@@ -3,9 +3,9 @@
 
 `rule-failing-data-property-is-a-requirement` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** If an invariant checked over real data samples fails, the requirement it encodes is real even when the task text never mentioned it: the data is part of the specification.
+**Summary:** About to call a failing check on real records out of scope because the task never asked for that rule, such as totals adding up or unique keys: an invariant that fails on real data samples is a real requirement, because the data is part of the specification.
 
-**Applies when:** an invariant check over real data (totals, uniqueness, ranges, referential integrity) fails on a change
+**Applies when:** a check on real records fails, or could, on a rule the task never stated, such as totals that add up, unique keys, valid ranges or links between tables, and it is tempting to call it out of scope
 
 **Concerns:** data-semantics, spec-ambiguity | **Phases:** verify
 

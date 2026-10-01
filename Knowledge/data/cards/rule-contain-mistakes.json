@@ -2,7 +2,7 @@
   "id": "rule-contain-mistakes",
   "type": "rule",
   "title": "Contain mistakes: reversible changes, least privilege, isolated worktrees",
-  "summary": "Prefer reversible changes, least privilege, isolated worktrees and narrow filesystem and network access, so that a mistake stays small and can be undone.",
+  "summary": "Planning work near credentials, production, shared folders or bulk file changes, where one wrong command could do lasting damage: keep any mistake small and undoable with reversible changes, least privilege, an isolated worktree and narrow filesystem and network access.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,21 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "a task touches credentials, production systems, shared folders or anything that is hard to roll back",
+  "applies_when": "planning work that touches credentials, production data or services, shared folders or bulk file changes, where one wrong command could do damage that is hard to undo",
+  "situations": [
+    "run a bulk rename across the shared drive folder",
+    "apply a schema change directly to the production database",
+    "the script was given admin credentials when it only needed read access",
+    "a cleanup command deleted files outside the intended directory",
+    "work on the fix directly in the main checkout used by other agents",
+    "give the agent network access to the whole internet for one download",
+    "rotate secrets in the live environment with a one off script",
+    "the batch job overwrote hundreds of files in the synced OneDrive folder",
+    "run a data backfill against the production warehouse",
+    "the deploy token had write access to every repository in the org",
+    "try an experimental refactor in a separate worktree first",
+    "delete old S3 objects with a lifecycle script"
+  ],
   "concerns": [
     "security-boundary",
     "irreversible-action"
@@ -54,7 +68,8 @@
   "related": [
     "rule-human-approval-irreversible-actions",
     "rule-enforce-hard-boundaries-mechanically",
-    "rule-never-expose-secrets"
+    "rule-never-expose-secrets",
+    "tool-mcp-server"
   ],
   "superseded_by": null,
   "covers": [

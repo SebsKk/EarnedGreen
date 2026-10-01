@@ -2,7 +2,7 @@
   "id": "rule-fresh-deploy-from-zero",
   "type": "rule",
   "title": "Test a cold start from nothing as an acceptance check",
-  "summary": "Treat a deploy from zero (empty database, fresh environment, first start) as an acceptance test: in one real build a fresh deploy failed because no entrypoint applied the schema.",
+  "summary": "A change adds schema, migrations, seed data, startup scripts or config a new environment needs: treat a deploy from zero (empty database, fresh environment, first start) as an acceptance test; in one real build a fresh deploy failed because no entrypoint applied the schema.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,21 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "the change alters what a new environment must set up: schema, migrations, seeds, entrypoints or required configuration",
+  "applies_when": "the change adds or alters what a new environment needs: schema, migrations, seed data, startup scripts, containers, env variables or required config, so a first start from empty could fail",
+  "situations": [
+    "add a new table and migration to the service",
+    "the app works locally but a fresh deploy failed because the schema was never applied",
+    "new environment variable is required at startup",
+    "the docker compose stack fails on first start with an empty volume",
+    "seed data is missing when a new developer sets up the project",
+    "the staging rebuild crashed because a migration assumed an existing row",
+    "add a startup script to the container image",
+    "the CLI tool fails on first run because the config directory does not exist",
+    "new tenant provisioning fails because a default settings row is missing",
+    "bring up the Airflow stack on a new machine from nothing",
+    "the mobile app crashes on first launch with no local database yet",
+    "terraform apply on a clean account fails on a resource created by hand before"
+  ],
   "concerns": [
     "environment-setup",
     "false-completion"

@@ -3,9 +3,9 @@
 
 `rule-frontend-real-browser-flow` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** For a frontend change, verify the production build as well as focused tests, and exercise the real browser flow with loading, empty, error and responsive states and real API integration instead of mocking the whole path.
+**Summary:** A changed screen, form or component passes its focused tests: also build it with the production configuration and drive the real browser flow through loading, empty, error and narrow-screen states against the real API, instead of mocking the whole path.
 
-**Applies when:** changing a web or app user interface
+**Applies when:** a new or changed screen, page, form or component could pass its tests yet break in the built app: with real API data, while loading, when empty, on error or on a small screen
 
 **Concerns:** user-facing-quality, false-completion | **Phases:** verify
 

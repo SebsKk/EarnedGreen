@@ -2,7 +2,7 @@
   "id": "rule-human-approval-irreversible-actions",
   "type": "rule",
   "title": "Get explicit human approval before irreversible or outward-facing actions",
-  "summary": "Credential changes, production actions, publication, destructive migrations, force pushes, data deletion and external messages each need explicit human approval first, including when an automated loop reaches them.",
+  "summary": "About to take a step that cannot be undone or reaches outside the task: credential changes, production actions, publication, destructive migrations, force pushes, data deletion and external messages each need explicit human approval first, even when an automated loop reaches them.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,22 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "a step would delete, overwrite, publish, deploy, migrate, force-push, change credentials or message someone outside the task",
+  "applies_when": "a step would delete, overwrite, publish, deploy, run a destructive migration, force push, change credentials or send a message, email or post outside the task, including inside an automated run",
+  "situations": [
+    "drop the old customer table now that the new one is live",
+    "force push the rebased branch to the shared remote",
+    "deploy the hotfix straight to production",
+    "send the weekly report email to the client list",
+    "the agent deleted the staging bucket without asking anyone",
+    "rotate the database password used by the live API",
+    "publish the new package version to the public npm registry",
+    "post the release notes to the public Slack channel",
+    "the automated cleanup job wiped user uploads it thought were orphaned",
+    "run the destructive migration that rewrites all order rows",
+    "overwrite the production config with the generated one",
+    "submit the release build of the mobile app to the App Store",
+    "the batch script was about to email every user a password reset"
+  ],
   "concerns": [
     "irreversible-action",
     "security-boundary"

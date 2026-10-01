@@ -3,9 +3,9 @@
 
 `rule-make-io-failures-loud` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** For each external fetch or write, work out what failure looks like and make it fail loudly; in one real build an error payload returned with HTTP 200 loaded zero rows silently, so add zero-row guards, error sentinels and output-exists checks.
+**Summary:** An outside fetch or write could fail while looking like success (an error at status 200, zero rows, a missing output): work out each failure and make it loud. In one real build an error payload with HTTP 200 loaded zero rows silently; add zero-row guards, error sentinels and output-exists checks.
 
-**Applies when:** code fetches from or writes to an API, file, database, bucket or queue
+**Applies when:** an error, empty result or missing output from an outside read or write could pass as success, such as an API error at status 200, zero rows from a database or scraped page, or a file, bucket or queue write that never landed
 
 **Concerns:** observability, data-semantics | **Phases:** plan, implement, verify
 

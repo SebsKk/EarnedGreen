@@ -2,7 +2,7 @@
   "id": "rule-migration-compatibility-plan",
   "type": "rule",
   "title": "Plan a live schema migration: risk class, expand/migrate/contract, recovery",
-  "summary": "Before editing a database migration, classify its compatibility and data-loss risk, prefer expand/migrate/contract on live systems, define rollback or forward recovery, and test old and new application versions where rollout is staged.",
+  "summary": "About to add, rename, drop or backfill a column, table or index on a database still in use: first classify compatibility and data-loss risk, prefer expand/migrate/contract, write the rollback or forward recovery, and test old and new app versions when rollout is staged.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,20 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "changing a database schema or its data on a system that is in use",
+  "applies_when": "changing a database schema or its stored data on a system in use: adding, renaming or dropping a column, table or index, backfilling or reshaping data, while the app keeps running",
+  "situations": [
+    "rename a column in the users table while the app is running",
+    "drop an unused index on the orders table in production",
+    "backfill a new non null column on a large table",
+    "the deploy broke because old pods still read the dropped column",
+    "split the address column into street and city",
+    "there is no way back if this migration fails halfway",
+    "change a column type from text to integer in the live database",
+    "the new app version and the old one will both run during rollout",
+    "the migration deleted data that the rollback could not restore",
+    "move user settings from a JSON blob into their own table",
+    "Alembic migration to merge two tables on the reporting database"
+  ],
   "concerns": [
     "irreversible-action",
     "change-impact"

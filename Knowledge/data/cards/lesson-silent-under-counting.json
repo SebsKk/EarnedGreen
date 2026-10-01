@@ -2,7 +2,7 @@
   "id": "lesson-silent-under-counting",
   "type": "lesson",
   "title": "Under-counting fails silently; read declarations, ask git, print near misses",
-  "summary": "When a detector or discovery step under-counts (missed test files, dropped monorepo packages), the run silently falls back to weaker evidence and, unlike over-counting, leaves nothing to notice; read what the project declares, ask git, and print near misses instead of dropping them.",
+  "summary": "A discovery step finds fewer tests, packages or files than exist and raises no error: the run quietly falls back to weaker evidence and, unlike over-counting, leaves nothing to notice, as with missed test files and dropped monorepo packages; read declarations, ask git, print near misses.",
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
@@ -10,7 +10,20 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "code must discover or count files, tests, records or other items in a project whose conventions you did not choose",
+  "applies_when": "a discovery or count could miss items with no error and quietly fall back to weaker evidence, such as finding tests, monorepo packages, records or files in a project whose conventions you did not choose",
+  "situations": [
+    "find all the test files in a monorepo with its own conventions",
+    "discovery missed the suites under tools/area/tests and reported weak coverage",
+    "monorepo packages with their own package.json were dropped silently",
+    "read the jest and pytest config before guessing test file patterns",
+    "ask git ls-files instead of guessing from directory names",
+    "print near misses that looked like tests but matched nothing",
+    "the record count from the sync job is lower than the source and nobody noticed",
+    "the file scanner relies on a hardcoded list of naming conventions",
+    "spec.ts files matched no glob, so the end to end tests were hidden",
+    "the inventory script missed half the services and fell back to defaults",
+    "the crawler counted fewer pages than the sitemap with no warning"
+  ],
   "concerns": [
     "observability",
     "open-world-inputs",

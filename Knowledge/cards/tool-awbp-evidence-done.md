@@ -3,9 +3,9 @@
 
 `tool-awbp-evidence-done` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** awbp evidence done marks the completion claim ready and refuses while the gate would fail on the requirement, ambiguity, verification-run, approval or verifier evidence recorded. It re-runs nothing and does not check consumer inspections, so the gate can still fail after it.
+**Summary:** An accepted awbp evidence done looks final: done marks the completion claim ready, refusing while the gate would fail on recorded requirement, ambiguity, verification-run, approval or verifier evidence. It re-runs nothing and does not check consumer inspections, so the gate can still fail after it.
 
-**Applies when:** marking a task's evidence complete, or reading what evidence.json holds, before the pre-submit gate
+**Applies when:** about to mark an awbp task's evidence done, where an accepted done could pass as success while the pre-submit gate still fails on a consumer, a protected file or a failing command; also listing evidence.json
 
 **Concerns:** false-completion, evidence-provenance | **Phases:** verify, report
 

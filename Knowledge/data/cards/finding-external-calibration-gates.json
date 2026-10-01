@@ -2,7 +2,7 @@
   "id": "finding-external-calibration-gates",
   "type": "finding",
   "title": "Another benchmark team also calibrates verifiers on empty and gold answers",
-  "summary": "Sourcegraph's CodeScaleBench independently requires each task verifier to score an empty answer at the floor and the canonical answer high before release, the principle behind Earned Green's calibration gate; its implemented gate is two checks, narrower than a reported three-part triad.",
+  "summary": "About to use a scorer, grader or LLM judge: Sourcegraph's CodeScaleBench independently requires a verifier to score an empty answer at the floor and the canonical one high before release, the principle of Earned Green's calibration gate; its gate is two checks, narrower than a reported triad.",
   "status": "current",
   "evidence": {
     "strength": "external",
@@ -10,7 +10,17 @@
   },
   "tier": "reference",
   "scope": "portable",
-  "applies_when": "you build a scored verifier or grader for a benchmark",
+  "applies_when": "a scorer, grader, LLM judge or verifier you built could reward an empty answer or score a known good one low; outside practice that also tests both before any score is used",
+  "situations": [
+    "built an LLM judge for summaries and never checked what score an empty answer gets",
+    "the grader gave the reference solution a low score, and we had already published the results",
+    "before using a new eval scorer, confirm blank output scores zero and the gold answer scores high",
+    "the benchmark task verifier passes an empty patch, so every model looks like it solved it",
+    "set up a scoring rubric for the support bot evaluation; how do we know the rubric works",
+    "automated grading for the coding exercise platform needs floor and ceiling sanity checks",
+    "our metric gave 40 percent to a model that returned nothing at all",
+    "retrieval eval scorer gave full marks to a run that returned no documents"
+  ],
   "concerns": [
     "broken-instrument",
     "evaluation-validity"

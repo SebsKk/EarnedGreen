@@ -3,9 +3,9 @@
 
 `lesson-independent-audit-finds-defects` | lesson | status: current | tier: reference | scope: portable
 
-**Summary:** Have a different model or person audit a mechanism adversarially before relying on it: an independent audit of Earned Green's tiered-review package found eight defects, two critical (a block verdict that unblocked done, and mechanisms with no production caller).
+**Summary:** About to rely on a gate, grader or approval mechanism only its author has tested: have a different model or person try to break it; one audit of Earned Green's tiered-review package found eight defects, two critical (a block verdict that unblocked done, mechanisms with no production caller).
 
-**Applies when:** you have built a checking or gating mechanism and tested it yourself
+**Applies when:** you built a checking, gating, approval or validation mechanism (a CI gate, a review rule, a permission check, a grader) and have only tested it yourself before relying on it
 
 **Concerns:** self-grading, broken-instrument | **Phases:** verify
 

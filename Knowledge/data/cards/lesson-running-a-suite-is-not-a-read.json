@@ -2,7 +2,7 @@
   "id": "lesson-running-a-suite-is-not-a-read",
   "type": "lesson",
   "title": "Running another project's test suite can modify its files",
-  "summary": "Running another project's test suite is not read-only: on an unfamiliar repository the baseline run triggered code generation that rewrote four tracked files without notice, so diff the working tree across every run and name each file it touched.",
+  "summary": "About to run another project's test suite, build or generator assuming it only reads: on an unfamiliar repository the baseline run triggered code generation that rewrote four tracked files without notice. Compare the files across every run, ignored ones included, and name each file the run touched.",
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
@@ -10,7 +10,19 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "you run a test suite, build or generator in a repository you do not own",
+  "applies_when": "running a test suite, build or code generator in a repository you do not own or know well, assuming it only reads, when it may rewrite tracked or ignored files",
+  "situations": [
+    "run the test suite of an unfamiliar repo to get a baseline",
+    "the baseline test run rewrote four tracked files without notice",
+    "running the build regenerated code in the repo I was only inspecting",
+    "fingerprint every file before and after running someone else's tests",
+    "git status looked clean, but the test run changed ignored files",
+    "the snapshot tests updated their own snapshots when I ran them",
+    "run the code generator in a repo we do not own and report what changed",
+    "we assumed npm test is read only on the client's codebase",
+    "after running pytest the golden files had changed",
+    "the migration dry run modified the local database file"
+  ],
   "concerns": [
     "observability",
     "irreversible-action",
@@ -56,7 +68,8 @@
   ],
   "related": [
     "lesson-execute-instructions-on-unseen-repo",
-    "lesson-evidence-write-once"
+    "lesson-evidence-write-once",
+    "definition-awbp-no-model-calls"
   ],
   "superseded_by": null,
   "covers": [

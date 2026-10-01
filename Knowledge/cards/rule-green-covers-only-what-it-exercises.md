@@ -3,9 +3,9 @@
 
 `rule-green-covers-only-what-it-exercises` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Passing tests cover only the requirements they actually exercise; a public suite that runs only the happy path is not completion evidence, so add focused boundary and failure-injection checks derived from the public contract.
+**Summary:** About to treat a passing suite as proof a change works when it may run only the normal path: green covers only the requirements it exercises, so a happy-path public suite is not completion evidence; add boundary and failure-injection checks derived from the public contract.
 
-**Applies when:** an existing or public test suite passes and you are about to treat that as proof
+**Applies when:** planning to rely on existing or passing tests as proof that a change, fix or feature works, when the suite may cover only the normal path and not the edge cases or failures you touched
 
 **Concerns:** false-completion, misjudging-checks | **Phases:** verify
 

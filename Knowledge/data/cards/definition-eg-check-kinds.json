@@ -2,7 +2,7 @@
   "id": "definition-eg-check-kinds",
   "type": "definition",
   "title": "The seven check kinds in an Earned Green check suite",
-  "summary": "An Earned Green suite mixes seven check kinds: acceptance (a command that must exit 0), differential (undeclared output change against the baseline), symbol sweep, property (an invariant over real data), finding (an open verifier finding), e2e (drives the running app) and derived (oracle_cli pins).",
+  "summary": "Unsure the existing tests would catch what a change could break, and choosing what to add to an Earned Green check suite: it mixes seven kinds, acceptance, differential against the baseline, symbol sweep, property over real data, verifier finding, e2e on the running app and derived oracle_cli pins.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,21 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "declaring or reading the checks of an Earned Green suite, or deciding which kinds of check a change needs",
+  "applies_when": "unsure existing tests would catch what a change could break, and choosing a check for an Earned Green suite: a command that must pass, an output diff with the old version, a caller sweep, a data invariant, an end to end run",
+  "situations": [
+    "renamed a function used across the codebase and I am not sure every caller was updated",
+    "refactoring the report generator; output must stay identical except for the new column",
+    "pick a check that catches a silent change in CLI output compared with the previous release",
+    "the ETL job should never produce negative balances on real customer data samples",
+    "existing unit tests would not notice if the checkout page stopped loading after my change",
+    "need an end to end check that starts the web app, waits for the health URL and drives it",
+    "a code reviewer flagged a bug and I want it to block until a command proves it fixed",
+    "the migration changed output for rows nobody declared, and nothing flagged it",
+    "touched a shared config parser used by twenty modules; how do I record which consumers I read",
+    "the pinned capture script was edited by hand and the derived check still passed",
+    "the suite has only a symbol sweep and an e2e check, and the gate demands a verification command",
+    "a data invariant failed that the ticket never mentioned; is it a real requirement"
+  ],
   "concerns": [
     "misjudging-checks",
     "regression-risk",

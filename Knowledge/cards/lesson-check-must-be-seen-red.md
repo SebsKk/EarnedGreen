@@ -3,9 +3,9 @@
 
 `lesson-check-must-be-seen-red` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** Keep a check only after it has failed, by assertion, on code where the behaviour is missing or broken; a predicate that cannot fire reports PASS forever, as one whose word boundaries were literal backspace bytes did for its whole life.
+**Summary:** A new test, lint rule, regex check or alert that has never failed: keep it only after it fails, by assertion, on code where the behaviour is missing or broken, since a predicate that cannot fire reports PASS forever, as one whose word boundaries were literal backspace bytes did for its whole life.
 
-**Applies when:** you write or accept a new test, predicate, rule or grader
+**Applies when:** writing or accepting a new test, assertion, lint rule, regex check, alert or grader that might never be able to fail, because it was never run against broken or missing behaviour
 
 **Concerns:** misjudging-checks, broken-instrument | **Phases:** implement, verify
 

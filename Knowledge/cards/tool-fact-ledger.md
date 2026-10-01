@@ -3,9 +3,9 @@
 
 `tool-fact-ledger` | tool | status: current | tier: headline | scope: portable
 
-**Summary:** fact_ledger registers each fact as the return value of a named query with its source and data layer, then audits a document backwards, flagging every number no query produced; a derivation returning None, zero, an empty string, [] or {} is reported as a failure, never as the value zero.
+**Summary:** A report, dashboard or slide states counts or totals drawn from data: fact_ledger registers each as the return value of a named query with its source and data layer, audits the document for numbers no query produced, and fails a derivation returning None, zero, an empty string, [] or {}.
 
-**Applies when:** a document, dashboard or report states counts, totals or other numbers drawn from data
+**Applies when:** a document, dashboard, report or slide states counts, totals or other figures drawn from data, each must trace to the query that produced it, and an empty result must not show as zero (fact_ledger)
 
 **Concerns:** evidence-provenance, data-semantics, honest-reporting | **Phases:** implement, report
 

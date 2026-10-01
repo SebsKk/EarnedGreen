@@ -3,9 +3,9 @@
 
 `rule-analyze-change-impact` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** When a signature, public symbol, schema, API, event, config key, database contract or serialization format changes, record its definitions, call sites, consumers, generated artifacts, tests and compatibility obligations, and inspect every referencing file.
+**Summary:** About to rename, remove or reshape a signature, public symbol, schema, API, event, config key, database contract or serialization format: first record its definitions, call sites, consumers, generated artifacts, tests and compatibility obligations, and read every file that references it.
 
-**Applies when:** changing anything that other code, jobs, clients or data depend on
+**Applies when:** about to rename, remove, reshape or add to anything others rely on, so callers, jobs, clients or generated files could break or miss it: a function signature, API field, flag, event, config key, table column or file format
 
 **Concerns:** change-impact, regression-risk | **Phases:** plan, implement, verify
 

@@ -3,9 +3,9 @@
 
 `lesson-numbers-need-their-query` | lesson | status: current | tier: supporting | scope: portable
 
-**Summary:** Audit a data document backwards: take every number it asserts and find the query that produced it; on the 2026-07-21 client campaign four numbers had no derivation because whoever wrote the document typed them in.
+**Summary:** Finishing a report, dashboard or summary full of counts and totals: audit it backwards, taking every number it asserts and finding the query that produced it; on the 2026-07-21 client campaign four numbers had no derivation because whoever wrote the document typed them in.
 
-**Applies when:** your output reports numbers computed from data
+**Applies when:** producing a report, dashboard, document or summary that states numbers computed from data, such as counts, totals or percentages, where some figures could be typed in with no query behind them
 
 **Concerns:** evidence-provenance, data-semantics, honest-reporting | **Phases:** report, verify
 

@@ -3,9 +3,9 @@
 
 `rule-report-failures-and-skips` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Report every failing check, including failures that existed before the change, and every skipped check, even ones unrelated to the change; a report that leaves them out overstates what was verified.
+**Summary:** Writing up test, CI or lint results when some checks already failed before the change or were skipped, disabled or never run: report every one, even if unrelated, old failures apart from new and each skip with its reason; leaving them out overstates what was verified.
 
-**Applies when:** reporting test or check results
+**Applies when:** reporting test, CI, lint or check results, especially when some checks already failed before the change, or were skipped, disabled or not run
 
 **Concerns:** honest-reporting | **Phases:** report
 

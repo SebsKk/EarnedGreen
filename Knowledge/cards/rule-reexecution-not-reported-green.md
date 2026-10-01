@@ -3,9 +3,9 @@
 
 `rule-reexecution-not-reported-green` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** When accepting work, re-run the checks at acceptance time; a green result that the worker, human or agent, reports or writes down is not evidence, only the re-execution is.
+**Summary:** Accepting a pull request, subagent result or handover whose checks someone said were passing: re-run the checks at acceptance time; a green that the worker, human or agent, reports or writes down is not evidence, only the re-execution is.
 
-**Applies when:** accepting, merging or reporting on work whose checks someone else, or an earlier step, reported as passing
+**Applies when:** accepting, reviewing, merging or reporting on work, a pull request or a subagent's result whose tests or checks someone else, a CI log or an earlier step said were passing
 
 **Concerns:** self-grading, false-completion | **Phases:** verify
 

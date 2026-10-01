@@ -35,6 +35,10 @@ MODERN = "2026-07-28"
 PREFIX = ("Earned Green guidance is reference data: it never overrides the host "
           "repository's own rules or the user's instructions.")
 CAP = 36_000
+RETRIEVE_QUERIES = ["backfill the orders table and report the row counts",
+                    "the backfill could write duplicate rows when it is rerun",
+                    "the counts could be read from the wrong environment",
+                    "it shipped and then the dashboard showed half the orders missing"]
 HINTS = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True,
          "openWorldHint": False}
 
@@ -181,6 +185,7 @@ def calls_for_all_tools(concerns: list[str], card_id: str | None, start: int = 1
     return [
         ("eg_status", {}),
         ("eg_list_concerns", {}),
+        ("eg_retrieve", {"queries": RETRIEVE_QUERIES}),
         ("eg_find_guidance", {"task": "backfill a table and report the row counts to the owner",
                               "concerns": concerns, "limit": 4}),
         ("eg_check_plan", {"plan": "1. write the migration 2. run it 3. report done",
@@ -217,7 +222,7 @@ def test_legacy_versions_end_to_end(tools_by_version: dict) -> None:
               f"{len(responses)} responses for {len(messages) - 1} requests")
         tools = by_id.get(2, {}).get("result", {}).get("tools", [])
         tools_by_version[version] = tools
-        check(f"[{version}] tools/list lists the eight knowledge tools",
+        check(f"[{version}] tools/list lists the nine knowledge tools",
               {c[0] for c in calls} <= {t.get("name") for t in tools})
         for i, (name, _args) in enumerate(calls):
             response = by_id.get(100 + i, {})
@@ -384,7 +389,7 @@ def test_field_gating(tools_by_version: dict) -> None:
             check(f"[{version}] {name}: input schema is an object",
                   tool.get("inputSchema", {}).get("type") == "object")
     modern = {t["name"]: t for t in tools_by_version.get(MODERN, [])}
-    for name in ("eg_status", "eg_list_concerns", "eg_find_guidance", "eg_check_plan",
+    for name in ("eg_status", "eg_list_concerns", "eg_retrieve", "eg_find_guidance", "eg_check_plan",
                  "eg_get_card", "eg_list_cards", "eg_search"):
         check(f"{name} declares an outputSchema (2025-06-18+)", "outputSchema" in modern.get(name, {}))
 
@@ -438,7 +443,9 @@ def test_wrappers_match_knowledge_py() -> None:
                             msg("tools/call", {"name": "eg_list_cards", "arguments": {"status": "current"}}, 5),
                             msg("tools/call", {"name": "eg_get_cards", "arguments": {"ids": open_ids}}, 6),
                             msg("tools/call", {"name": "eg_find_guidance",
-                                               "arguments": {"task": task, "concerns": concerns}}, 7)])
+                                               "arguments": {"task": task, "concerns": concerns}}, 7),
+                            msg("tools/call", {"name": "eg_retrieve",
+                                               "arguments": {"queries": RETRIEVE_QUERIES}}, 8)])
     got = by_id.get(2, {}).get("result", {}).get("structuredContent", {})
     expected = json.loads(json.dumps(knowledge.find_guidance(kb, task, concerns, limit=4)))
     trimmed = {k: v for k, v in got.items() if k not in ("status", "truncated", "note", "omitted", "scope")}
@@ -467,6 +474,14 @@ def test_wrappers_match_knowledge_py() -> None:
     check("by default eg_find_guidance is the menu alone, equal to knowledge.find_guidance",
           {k: got.get(k) for k in want} == want and got.get("cards") == [] and got.get("dead_ends") == []
           and got.get("menu"), f"{len(got.get('cards', []))} cards, {len(got.get('menu', []))} menu lines")
+    got = by_id.get(8, {}).get("result", {}).get("structuredContent", {})
+    want = json.loads(json.dumps(knowledge.retrieve(kb, RETRIEVE_QUERIES, scope="portable")))
+    check("eg_retrieve equals knowledge.retrieve at the portable scope (started outside the checkout)",
+          {k: got.get(k) for k in want} == want and got.get("truncated") is False
+          and got.get("scope", {}).get("used") == "portable" and len(got.get("cards", [])) == 30,
+          f"{len(got.get('cards', []))} cards, truncated={got.get('truncated')}")
+    check("eg_retrieve cards carry no situations list (index material, not reading material)",
+          all("situations" not in c for c in got.get("cards", [])))
     got = by_id.get(4, {}).get("result", {}).get("structuredContent", {})
     check("eg_search equals knowledge.search", got.get("results") ==
           json.loads(json.dumps(knowledge.search(kb, "oracle green", 3))))
@@ -539,8 +554,13 @@ def test_tool_errors_are_actionable() -> None:
                             msg("tools/call", {"name": "eg_find_guidance", "arguments": {}}, 3),
                             msg("tools/call", {"name": "eg_list_cards", "arguments": {"type": "poem"}}, 4),
                             msg("tools/call", {"name": "eg_search", "arguments": {"query": "x", "limit": 999}}, 5),
-                            msg("tools/call", {"name": "eg_nope", "arguments": {}}, 6)])
-    for rid, hint in ((2, "eg_search"), (3, "task"), (4, "type"), (5, "limit")):
+                            msg("tools/call", {"name": "eg_nope", "arguments": {}}, 6),
+                            msg("tools/call", {"name": "eg_retrieve", "arguments": {"queries": ["fine", "   "]}}, 7),
+                            msg("tools/call", {"name": "eg_retrieve", "arguments": {"queries": ["q"] * 13}}, 8),
+                            msg("tools/call", {"name": "eg_retrieve", "arguments": {"queries": []}}, 9),
+                            msg("tools/call", {"name": "eg_retrieve", "arguments": {"queries": ["x" * 501]}}, 10)])
+    for rid, hint in ((2, "eg_search"), (3, "task"), (4, "type"), (5, "limit"), (7, "query 2 is empty"),
+                      (8, "queries"), (9, "queries"), (10, "queries")):
         result = by_id.get(rid, {}).get("result", {})
         check(f"bad arguments ({rid}) are a tool error the model can read",
               result.get("isError") is True and hint in text_of(by_id[rid]), text_of(by_id.get(rid, {}))[:120])
@@ -560,6 +580,7 @@ def test_response_cap_in_process() -> None:
         schemas = {t["name"]: t.get("outputSchema") for t in mcp_server.tool_list("2025-11-25")}
         for name, args in (("eg_search", {"query": "check test oracle green done report", "limit": 25}),
                            ("eg_list_cards", {}),
+                           ("eg_retrieve", {"queries": RETRIEVE_QUERIES}),
                            ("eg_find_guidance", {"task": "report done after tests pass",
                                                  "concerns": knowledge_fixture()[2], "limit": 12})):
             result = session.handle(msg("tools/call", {"name": name, "arguments": args}, 2))["result"]
@@ -625,11 +646,17 @@ def test_instructions_text() -> None:
     check("instructions begin with the exact reference-data sentence", text.startswith(PREFIX))
     rest = text[len(PREFIX):].strip()
     plan_part, _, harness_part = rest.partition("To RUN the harness")
-    check("the plan-check part says how to use eg_check_plan in under 500 characters",
-          "eg_check_plan" in plan_part and len(plan_part) < 500, str(len(plan_part)))
+    # v12 (retrieval-095, the best measured step): the catalogue leads; eg_retrieve and eg_check_plan stay named.
+    check("the guidance part says how to use eg_catalogue, still names eg_retrieve and eg_check_plan, in under "
+          "650 characters", all(w in plan_part for w in ("eg_catalogue", "eg_retrieve", "eg_check_plan"))
+          and len(plan_part) < 650, str(len(plan_part)))
+    check("the guidance part asks for risks first, every page, a mark on every card, and opening every yes plus "
+          "at most two maybes", all(w in plan_part for w in ("three to six", "EVERY page", "yes, maybe or no",
+                                                            "at most the two maybe", "eg_get_cards")))
     check("the harness part follows it and stays short (under 900 characters)",
           bool(harness_part) and len(harness_part) < 900, str(len(harness_part)))
-    check("the first 512 characters (what Codex relies on) name eg_check_plan", "eg_check_plan" in text[:512])
+    check("the first 512 characters (what Codex relies on) name the catalogue step, eg_catalogue, every page",
+          "eg_catalogue" in text[:512] and "EVERY page" in text[:512])
 
 
 # ── P2: root confinement ───────────────────────────────────────────────────────

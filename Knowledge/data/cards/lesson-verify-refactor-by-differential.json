@@ -2,7 +2,7 @@
   "id": "lesson-verify-refactor-by-differential",
   "type": "lesson",
   "title": "Verify a pure refactor by comparing old and new behaviour on the same inputs",
-  "summary": "A behaviour-preserving refactor has no test that fails before and passes after, so verify it by running old and new code on the same inputs and accounting for every output difference, then revert each changed hunk alone to see whether any behavioural check notices it.",
+  "summary": "A refactor, rename or extraction where no test can fail before and pass after: run old and new code on the same inputs that reach the change and account for every output difference, then revert each changed hunk alone to see whether any behavioural check notices it.",
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
@@ -10,7 +10,22 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "the task is a refactor, rename, extraction or restructuring that must not change observable behaviour",
+  "applies_when": "the task is a refactor, rename, extraction, cleanup or restructuring that must not change observable behaviour, so no test fails before the change and passes after it",
+  "situations": [
+    "refactor the billing module without changing behaviour",
+    "extract a helper function from the long request handler",
+    "rename the internal API across the whole codebase",
+    "no test fails before and passes after this cleanup",
+    "capture the old code's outputs on recorded inputs and diff them after the change",
+    "the test passes before and after the refactor, so it proves nothing",
+    "the refactor changed rounding and nobody noticed",
+    "revert each hunk alone and see whether any check notices",
+    "restructure the data pipeline transforms while keeping outputs identical",
+    "the inputs never reach the branch I rewrote",
+    "migrate the date utility to a new library and keep every output the same",
+    "the restructured CLI output differs only in whitespace",
+    "a rename broke an import that the existing tests use"
+  ],
   "concerns": [
     "regression-risk",
     "misjudging-checks"

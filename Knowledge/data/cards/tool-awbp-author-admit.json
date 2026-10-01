@@ -2,7 +2,7 @@
   "id": "tool-awbp-author-admit",
   "type": "tool",
   "title": "Admit authored checks only when the pre-change code shows they discriminate",
-  "summary": "awbp author briefs a clean-context subagent, and awbp admit runs each proposed check on a copy of the pre-change snapshot: red-before-green-after checks are frozen only if they fail there through an assertion, green-before-green-after ones only if they pass; admitted checks measured zero lift.",
+  "summary": "The repo's tests miss the changed behaviour and new checks are wanted as proof: awbp author briefs a clean-context subagent, and awbp admit freezes a new-behaviour check only if it fails on the pre-change snapshot by assertion, a regression guard only if it passes there; they measured zero lift.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,19 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "the repository's tests do not pin the requested behaviour and new checks are being written for it",
+  "applies_when": "the repo's tests do not cover the behaviour being added or changed, and new checks written by a clean context subagent should count as a requirement's proof only if they fail on the old code (awbp author and admit)",
+  "situations": [
+    "the repo's tests do not cover the new discount rule and I need checks I did not write myself",
+    "hand the spec to a fresh subagent to write tests without seeing my implementation",
+    "the proposed check failed on the old code only through an import error and was not admitted",
+    "nothing was admitted, so I am tempted to write the checks myself and freeze them",
+    "a new test passes on the pre change snapshot, so it cannot show the feature works",
+    "mark each new test as new behaviour that must fail before or as a guard that must pass before",
+    "removed the admitted checks together with their refreeze record, and the gate still caught it",
+    "Jest test with an assertion error on the baseline: does it count as a real red",
+    "an admitted check names the requirement and becomes its only proof for the gate",
+    "the gate warns that the external freeze anchor is missing and checks the suite alone"
+  ],
   "concerns": [
     "self-grading",
     "misjudging-checks"

@@ -2,7 +2,7 @@
   "id": "tool-read-only-fingerprint",
   "type": "tool",
   "title": "Prove a run only read a store with before/after Fingerprint counters",
-  "summary": "To show a run only read a database or store, capture named counters before and after it with instrument_hygiene's Fingerprint: the before file is written once, counters fed by a live pipeline are compared within a tolerance, and any other counter that moved is reported as drift to inspect.",
+  "summary": "A run or agent should only read a database or store, and proof it wrote nothing is needed: instrument_hygiene's Fingerprint captures named counters before and after, writes the before file once, compares live-fed counters within a tolerance and reports any other moved counter as drift to inspect.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,17 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "a run, agent or tool is supposed to only read a database, table or store and you need evidence it wrote nothing",
+  "applies_when": "a run, agent, dry run or tool is supposed to only read a database, table or store, and you need evidence it wrote nothing (instrument_hygiene Fingerprint)",
+  "situations": [
+    "prove the analytics agent only read the production database and wrote nothing",
+    "dry run of the migration should not touch any table; capture row counts before and after",
+    "a background job overwrote the before snapshot file after the comparison used it",
+    "the live ingestion feed added a record mid run and the strict check blamed the agent",
+    "the read only audit missed an in place update because row counts did not change",
+    "a counter missing from the after capture was silently skipped in the comparison",
+    "evidence that the scraper's validation mode left the documents collection untouched",
+    "a dashboard query tool is supposed to be read only; verify that after a test session"
+  ],
   "concerns": [
     "evidence-provenance",
     "observability"

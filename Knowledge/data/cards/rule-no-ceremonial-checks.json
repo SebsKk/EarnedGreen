@@ -2,7 +2,7 @@
   "id": "rule-no-ceremonial-checks",
   "type": "rule",
   "title": "Choose checks from the risk and changed surface, not by ritual",
-  "summary": "Select verification from the risk and the surface the change touches; running ceremonial commands that prove nothing about this change is not verification.",
+  "summary": "About to verify a change by running the usual tests, linters and builds: choose each check from the risk and the surface this change touches, since a ceremonial command that could not fail if this change were wrong proves nothing about it and is not verification.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,19 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "planning which tests, linters or commands to run as verification",
+  "applies_when": "about to verify a change by running the usual tests, linters, builds or commands, though some of them could not fail even if this particular change were wrong",
+  "situations": [
+    "run the full test suite to verify a change to the README wording",
+    "plan to run lint, build and all unit tests, though none of them touch the changed SQL",
+    "the tests passed, but none of them import the module I changed",
+    "verified the CSS fix by running the backend test suite",
+    "list the usual checks for the PR, though which of them could catch this bug?",
+    "the pipeline is green but the changed config path is never loaded by any test",
+    "verify the data transform by checking that the script exits zero",
+    "typecheck passed, but the bug is a wrong value at runtime that typing cannot see",
+    "check the infra change with terraform validate, which never looks at the IAM policy logic",
+    "for the prompt change I ran the smoke eval, which only checks the output parses"
+  ],
   "concerns": [
     "process-overhead",
     "false-completion"

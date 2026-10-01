@@ -3,9 +3,9 @@
 
 `procedure-locate-awbp` | procedure | status: current | tier: supporting | scope: portable
 
-**Summary:** Resolve the awbp entry point once as <earned-green>/awbp/awbp.py and run every command from the repository being changed as python -B <that path> <command>, which needs no install; awbp writes .agentic/ there and, on admit, check files under checks/.
+**Summary:** Running Earned Green's awbp first in a session, on a new machine or from another repository: resolve <earned-green>/awbp/awbp.py once and run python -B <that path> <command> from the repository being changed, no install needed; awbp writes .agentic/ there and, on admit, check files under checks/.
 
-**Applies when:** using the awbp commands for the first time in a session or on a new machine
+**Applies when:** running Earned Green's awbp commands for the first time in a session, on a new machine or from another repository: where the entry point is, which Python, Windows shell quirks
 
 **Concerns:** environment-setup | **Phases:** orient, configure
 
@@ -58,4 +58,4 @@ stable-rule: START-HERE.md step 0 and README.md. Every Next: line awbp prints, a
   - `START-HERE.md` > 0. Find the tool (once): "editable install from this clone), those lines print the short form `awbp <command>` instead;"
 
 ## Related
-`procedure-awbp-harness-workflow`, `tool-awbp-init`
+`procedure-awbp-harness-workflow`, `tool-awbp-init`, `definition-awbp-no-model-calls`

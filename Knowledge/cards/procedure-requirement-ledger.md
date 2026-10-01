@@ -3,9 +3,9 @@
 
 `procedure-requirement-ledger` | procedure | status: current | tier: supporting | scope: portable
 
-**Summary:** Earned Green's objective_compiler turns task text into a draft requirement ledger (stable ids, evidence types, material ambiguities) to review before implementing; it takes list items, a '# Task:' objective line and normative prose, so requirements stated implicitly must be added by hand.
+**Summary:** A ticket holds requirements that could be dropped: Earned Green's objective_compiler drafts a requirement ledger (stable ids, evidence types, material ambiguities) from task text to review before coding. It reads list items, a '# Task:' line and normative prose; implicit ones are added by hand.
 
-**Applies when:** a task has several requirements and a draft ledger would save writing the rows by hand
+**Applies when:** a spec, ticket or multi part request holds several requirements and one could be dropped or left unproven, including ones stated only implicitly; drafts numbered ledger rows (Earned Green objective_compiler)
 
 **Concerns:** false-completion, spec-ambiguity | **Phases:** plan, report
 

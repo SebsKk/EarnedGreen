@@ -8,8 +8,8 @@ and SKILL.md covered plan checking only. These checks demand:
   eg_status        a `cli` field that is eg_paths.cli_command() and actually runs, and
                    which allowed roots were accepted or rejected, and why
   INSTRUCTIONS     the harness steps (init, task, check, probe, the pre-submit gate,
-                   task --finish) with the runnable command, and eg_check_plan still in
-                   the first 512 characters
+                   task --finish) with the runnable command, and the guidance step
+                   (eg_retrieve since v11) still in the first 512 characters
   the skill        a "Run the harness" section: the same steps with the command rendered
                    at install time, the MCP registration lines for Claude Code and Codex,
                    and install-skill; the in-repo render stays machine-free
@@ -116,7 +116,10 @@ def test_instructions_name_the_harness() -> None:
     for step in STEPS:
         check(f"INSTRUCTIONS: name the harness step `{step}`", step in text)
     check("INSTRUCTIONS: point at eg_status `cli` too", "eg_status" in text and "`cli`" in text)
-    check("INSTRUCTIONS: eg_check_plan is still in the first 512 characters", "eg_check_plan" in text[:512])
+    # v12 (retrieval-095, the best measured step): the guidance step in the first 512 characters is eg_catalogue;
+    # eg_retrieve and eg_check_plan stay named (compatibility), and the harness steps above are unchanged.
+    check("INSTRUCTIONS: the catalogue step (eg_catalogue) is in the first 512 characters", "eg_catalogue" in text[:512])
+    check("INSTRUCTIONS: eg_retrieve and eg_check_plan are still named", "eg_retrieve" in text and "eg_check_plan" in text)
     init = session().handle({"jsonrpc": "2.0", "id": 1, "method": "initialize",
                              "params": {"protocolVersion": "2025-11-25"}})
     check("initialize: returns those INSTRUCTIONS", init["result"]["instructions"] == text)

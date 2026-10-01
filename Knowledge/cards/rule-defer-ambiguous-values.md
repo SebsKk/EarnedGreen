@@ -3,9 +3,9 @@
 
 `rule-defer-ambiguous-values` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** When a source value is genuinely ambiguous (for example a dual rating such as 2,500 ekW with 2,250 standby), pin the behaviour as defer or flag for review, never a guess: in one real build guessing gave results that depended on the tier and were unstable.
+**Summary:** Importing or parsing a source value that can be read more than one way (for example a dual rating such as 2,500 ekW with 2,250 standby): pin the behaviour as defer or flag for review, never a guess. In one real build, guessing gave results that depended on the tier and were unstable.
 
-**Applies when:** extracted or ingested values can be read more than one way (dual figures, conflicting units, unclear qualifiers)
+**Applies when:** a single source value can be read more than one way and picking one would be a guess, such as dual ratings, mixed units, ranges or unclear qualifiers met while importing or parsing specs, documents or spreadsheets
 
 **Concerns:** data-semantics, spec-ambiguity | **Phases:** plan, implement
 

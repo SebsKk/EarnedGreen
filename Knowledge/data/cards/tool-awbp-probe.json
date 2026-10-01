@@ -2,7 +2,7 @@
   "id": "tool-awbp-probe",
   "type": "tool",
   "title": "Revert each hunk to test whether a green was earned",
-  "summary": "After the suite is green, run awbp probe: it reverts each substantive hunk of your change in a temporary copy and re-runs the acceptance, differential and property checks; a hunk whose revert breaks none of them is unnecessary or untested code, and the verdict is NOT EARNED.",
+  "summary": "Inside an awbp task the frozen suite is green, but some changed lines may be untested or unneeded: awbp probe reverts each substantive hunk in a temporary copy and reruns the acceptance, differential and property checks; a hunk whose revert breaks none is unnecessary or untested, verdict NOT EARNED.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,19 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "a frozen suite has gone green and the work is about to be reported done",
+  "applies_when": "inside an awbp task started before the first edit, the frozen suite has gone green and the work is about to be reported done, but some changed lines may be untested or unneeded (awbp probe)",
+  "situations": [
+    "the suite went green; before reporting done, check whether every changed line is needed",
+    "probe said NOT EARNED and named src/api.py lines 40 to 48 as uncovered",
+    "a helper I added is never reached by any test; delete it or cover it",
+    "probe says NOTHING TO PROBE because my change only touched comments and imports",
+    "probe printed CANNOT PROBE since the suite has no acceptance or property check",
+    "large change with 90 hunks, and the probe only covered the first 40",
+    "reverting the hunk breaks Python syntax, so the probe calls it inconclusive",
+    "added defensive code to the handler, and nothing in the test suite would notice its removal",
+    "my change touched only test files and the probe reports nothing substantive",
+    "green CI on the payment change, but would a test fail if this branch condition were undone"
+  ],
   "concerns": [
     "false-completion",
     "misjudging-checks"
@@ -94,7 +106,8 @@
   "related": [
     "procedure-report-from-harness",
     "tool-awbp-check",
-    "lesson-empty-result-is-not-a-pass"
+    "lesson-empty-result-is-not-a-pass",
+    "procedure-awbp-harness-workflow"
   ],
   "superseded_by": null,
   "covers": [

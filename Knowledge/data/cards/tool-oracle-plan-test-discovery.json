@@ -2,7 +2,7 @@
   "id": "tool-oracle-plan-test-discovery",
   "type": "tool",
   "title": "How oracle_plan decides which files are the repo's own tests",
-  "summary": "oracle_plan counts a repo's tests from git-tracked files matched against declared test configs, name shapes and test folders, and prints unmatched test-looking files as near misses; read those lines before trusting the count. The count alone earns no rank 4: only tests green at the init baseline do.",
+  "summary": "About to trust oracle_plan's count of a repo's own tests, which vendored copies or unmatched spec files could skew: it counts git-tracked files matched by declared test configs, name shapes and test folders and prints near misses to read first; only tests green at the init baseline earn rank 4.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,19 @@
   },
   "tier": "reference",
   "scope": "portable",
-  "applies_when": "an oracle_plan result will decide whether a repository's own tests can serve as the oracle",
+  "applies_when": "oracle_plan's count of a repo's own tests could be silently too low or too high (vendored copies, monorepo packages, unmatched spec files): which files it counted as tests and the near misses to review",
+  "situations": [
+    "the plan says this monorepo has 3 tests, but I can see hundreds of spec files",
+    "vendored node_modules tests were counted as the repo's own test suite",
+    "*.spec.ts files under packages were not matched as tests",
+    "review near miss files that look like tests but matched no declared pattern",
+    "jest config declares a custom testMatch pattern; did the count pick it up",
+    "a benchmark run copy of the repo inside the tree inflated the test count",
+    "a data fixture under tests/ was counted as a test file",
+    "the test file count looks right, but none of those tests were green at baseline",
+    "the pytest files live in an integration-tests folder; check they were counted",
+    "a vendored copy of a library with its own tests sits in a third_party folder without .git"
+  ],
   "concerns": [
     "broken-instrument",
     "unfamiliar-codebase"

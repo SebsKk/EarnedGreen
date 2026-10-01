@@ -3,9 +3,9 @@
 
 `rule-design-references-with-consumer` | rule | status: current | tier: reference | scope: portable
 
-**Summary:** Mocks, specs and other design references belong with the tool or component that consumes them, not inside the workstream log, which is a journal of the work; the log links to them where they inform a decision.
+**Summary:** A feature produced mocks, specs or wireframes and they are about to be filed in the workstream log: keep each beside the tool or component that consumes it, since the log is a journal of the work, and link to it from the log where it informs a decision.
 
-**Applies when:** deciding where to store mocks, specs or design references produced during a feature
+**Applies when:** a feature produces mocks, specs, wireframes or other design references and you must decide where to keep them relative to the code that uses them and the work log
 
 **Concerns:** context-loss | **Phases:** implement, handoff
 

@@ -2,7 +2,7 @@
   "id": "rule-regex-challenge-tests",
   "type": "rule",
   "title": "Challenge every regex with long, multiline, escaped and near-miss input",
-  "summary": "For a regular expression, test long inputs, multiline behaviour, escaping, false positives and catastrophic backtracking risk, not only the examples it was written to match.",
+  "summary": "A regular expression passes the examples it was written to match: also test it on long input, timed for catastrophic backtracking, on multiline text, on characters that need escaping and on near misses that must not match, to catch false positives.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,20 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "writing or changing a regular expression used for parsing, validation, matching or detection",
+  "applies_when": "a regular expression you write or change could match too much, too little or hang on long input while it parses, validates, extracts or detects text such as log lines, emails, ids, numbers or file names",
+  "situations": [
+    "write a regex to validate email addresses in the signup form",
+    "parse nginx log lines with a regular expression",
+    "the regex took forty seconds on a long line and froze the request",
+    "extract invoice numbers from free text with a pattern",
+    "the pattern matched across lines and swallowed half the file",
+    "the id regex also matched near misses like ORD-12A that are not valid ids",
+    "detect secrets in commit diffs with a set of regular expressions",
+    "the file name filter broke on names with dots and parentheses that need escaping",
+    "change the regex for phone numbers to accept international formats",
+    "the validation regex let through numbers with thousands separators it should reject",
+    "a user's long input triggered catastrophic backtracking in our route matcher"
+  ],
   "concerns": [
     "open-world-inputs",
     "performance",

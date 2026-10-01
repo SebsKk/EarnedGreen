@@ -3,9 +3,9 @@
 
 `rule-derive-risks-from-real-surfaces` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Enumerate the task's actual surfaces from the code and derive risks per surface; a list of past failure modes is a seed for thinking, never a rubric or coverage checklist, and the key question is what failure this task enables that no list describes.
+**Summary:** Unsure what could go wrong in a change, or about to tick off a list of past failures: enumerate the surfaces the code actually touches and derive risks per surface. Past failure modes seed the thinking, never a rubric or coverage checklist; ask what failure this task enables that no list describes.
 
-**Applies when:** planning a change and deciding what could go wrong
+**Applies when:** planning a change and unsure what could go wrong or what to test, or tempted to tick off a list of past failures, especially in unfamiliar code with I/O, data stores, parsers, deploy steps or shared files
 
 **Concerns:** unfamiliar-codebase, regression-risk | **Phases:** plan
 

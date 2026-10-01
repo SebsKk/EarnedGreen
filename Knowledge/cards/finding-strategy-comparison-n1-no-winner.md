@@ -3,9 +3,9 @@
 
 `finding-strategy-comparison-n1-no-winner` | finding | status: current | tier: reference | scope: portable
 
-**Summary:** On one client document built with one trial per arm, a cheaper configuration produced the best-formatted document at 52% of the expensive arm's estimated cost but lost three of four checkable figures: a reason to build a cost router, not to trust one; the router is unmeasured.
+**Summary:** Switching to a cheaper setup on one comparison: on one client document, one trial per arm, the cheaper configuration formatted best at 52% of the expensive arm's estimated cost but lost three of four checkable figures; a reason to build a cost router, not trust one. The router is unmeasured.
 
-**Applies when:** you are tempted to switch to a cheaper model or configuration on the strength of one comparison
+**Applies when:** deciding to switch to a cheaper model, setup or pipeline on the strength of one comparison or one trial; the output may look better formatted while figures and facts are lost
 
 **Concerns:** cost-control, model-choice, evaluation-validity | **Phases:** plan
 

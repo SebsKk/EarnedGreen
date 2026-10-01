@@ -3,9 +3,9 @@
 
 `tool-awbp-status` | tool | status: current | tier: reference | scope: portable
 
-**Summary:** awbp status prints what the harness holds for the current repository: test command and evidence, the task (live, finished or abandoned) and its strategy, the frozen checks, and the last check, probe and gate verdicts; deleting .agentic resets the task but leaves check files awbp admit wrote.
+**Summary:** Resuming in a repository awbp already touched, where another agent may hold a live task or a task is broken: awbp status shows the test command and evidence, the task's state and strategy, frozen checks and last check, probe and gate verdicts; deleting .agentic resets but keeps admit's check files.
 
-**Applies when:** resuming work in a repository the awbp harness has already touched, or recovering from a broken task
+**Applies when:** resuming work in a repository the awbp harness already touched, another agent may hold a live task there, or a task is broken and needs a reset (awbp status)
 
 **Concerns:** context-loss, environment-setup | **Phases:** orient, handoff
 

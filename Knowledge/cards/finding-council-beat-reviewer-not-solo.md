@@ -3,9 +3,9 @@
 
 `finding-council-beat-reviewer-not-solo` | finding | status: current | tier: reference | scope: portable
 
-**Summary:** On one design task (3 trials per arm), a cheap executor with reviewer and council (the `full` strategy) consistently beat the reviewer-only arm and made the best single artifact at 3.5x solo cost, but beat neither solo arm on its strongest axis; it is never proposed automatically.
+**Summary:** Planning a council to beat one good model alone: on one design task (3 trials per arm) the full strategy (cheap executor, reviewer, council) consistently beat the reviewer-only arm and made the best single artifact, but beat neither solo arm on its strongest axis; never proposed automatically.
 
-**Applies when:** you are considering adding reviewer, council or multi-agent roles to a task
+**Applies when:** planning to add a reviewer, a council or several agents to a task (a design, code, a document) expecting them to beat one good model working alone; they cost several times more
 
 **Concerns:** model-choice, cost-control, process-overhead | **Phases:** plan
 

@@ -3,9 +3,9 @@
 
 `rule-preserve-design-system` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Preserve the repository's design system: reuse its tokens and components rather than introducing ad hoc styles.
+**Summary:** About to add colours, spacing or a widget while building or restyling UI in a product that already has a design system: preserve it, reusing its tokens and components rather than introducing ad hoc styles.
 
-**Applies when:** adding or restyling interface elements in a product that has a design system
+**Applies when:** adding, restyling or building a page, component, form or screen in a product that already has a design system, theme tokens or a component library, where one off colours, spacing or widgets could creep in
 
 **Concerns:** user-facing-quality, unfamiliar-codebase | **Phases:** implement
 

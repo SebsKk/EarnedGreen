@@ -2,7 +2,7 @@
   "id": "rule-never-weaken-checks",
   "type": "rule",
   "title": "Never weaken or hide a check to reach green",
-  "summary": "Never weaken tests or hide failed checks to reach green; fix the cause or raise it with the owner. Updating an expected output for an intended behaviour change is not weakening when the report names the change, the owner or requester approved it, and its new value comes from an independent source.",
+  "summary": "A failing check looks quicker to edit, skip or loosen than to fix: fix the cause or raise it with the owner, never hide it. Updating an expected output for an intended change is not weakening when the report names it, the owner or requester approved it and the new value has an independent source.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,22 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "a check, test or grader fails and the quickest route to green would change the check instead of the work",
+  "applies_when": "a test, check, snapshot or grader fails or may fail, or the task changes behaviour an existing expected output pins, and editing, skipping, loosening or deleting the check looks quicker than fixing the code",
+  "situations": [
+    "the snapshot test fails after my UI change, so I could just update the snapshot",
+    "this flaky test keeps failing in CI; mark it skip so the pipeline goes green",
+    "loosen the tolerance on the numerical test so the new algorithm passes",
+    "the grader rejects my output; edit the expected file to match what the code produces",
+    "the reviewer found I deleted an assertion that was failing after the refactor",
+    "comment out the lint rule that blocks the merge instead of fixing the warnings",
+    "the task changes the date format, and an existing test pins the old format",
+    "wrap the failing test body in try/except so it no longer reports a failure",
+    "lower the coverage threshold in the CI config so this PR can merge",
+    "the eval score went up only because I removed the hard cases from the benchmark set",
+    "change the type check from strict to lenient so the build passes",
+    "the migration test fails on the new schema; drop it since the schema changed anyway",
+    "mark the failing contract test as expected failure and move on"
+  ],
   "concerns": [
     "gaming-the-grader",
     "honest-reporting"

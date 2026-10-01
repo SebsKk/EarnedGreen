@@ -3,9 +3,9 @@
 
 `procedure-preregister-comparisons` | procedure | status: current | tier: supporting | scope: portable
 
-**Summary:** Before spending on a benchmark, A/B test or model comparison, write the predictions, arm definitions and stopping rules to a file, and when a prediction fails record the failure next to it instead of removing it.
+**Summary:** Planning a paid benchmark, A/B test or model comparison where results could tempt moving the goalposts: before any spend, write the predictions, arm definitions and stopping rules to a file, and record a failed prediction beside its original text instead of removing it.
 
-**Applies when:** about to run a benchmark, experiment or comparison that costs money or time
+**Applies when:** planning a benchmark, A/B test, model comparison or experiment that costs money or time, where after seeing results it would be easy to move the goalposts or drop a prediction that failed
 
 **Concerns:** evaluation-validity, honest-reporting | **Phases:** plan, report
 

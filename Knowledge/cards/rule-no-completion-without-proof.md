@@ -3,9 +3,9 @@
 
 `rule-no-completion-without-proof` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Work is not complete while any applicable requirement is still pending or its claimed evidence cannot be reproduced; name the unproven requirements instead of reporting done.
+**Summary:** About to say a task is done while some requirement is untested, still open or backed by evidence nobody could rerun: it is not complete; mark each requirement proven, not applicable with a reason, or open, and name the unproven ones instead of reporting done.
 
-**Applies when:** about to report a task as done, fixed or complete
+**Applies when:** about to say a task, fix, feature or migration is done while some stated requirement may be untested, still open, or backed only by evidence nobody could rerun
 
 **Concerns:** false-completion, honest-reporting | **Phases:** verify, report
 

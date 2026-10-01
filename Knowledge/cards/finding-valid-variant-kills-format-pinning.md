@@ -3,9 +3,9 @@
 
 `finding-valid-variant-kills-format-pinning` | finding | status: current | tier: supporting | scope: portable
 
-**Summary:** When deriving predicates from one reference fix, also require them to pass on an independent valid implementation: on the first fixture this filter removed 40 of 70 candidate predicates that pinned incidental formatting, and without a valid variant nothing guards against such pins.
+**Summary:** Checks derived from one reference fix may fail correct work that differs only in formatting or ordering: requiring each to also pass on an independent valid implementation removed 40 of 70 format-pinning candidates on the first fixture, and with no valid variant nothing guards against such pins.
 
-**Applies when:** you derive checks from one reference solution and other correct solutions could differ in incidental details
+**Applies when:** checks derived from one reference solution or past fix could fail correct work that differs only in formatting, ordering or other incidental details; a second valid implementation filters those out
 
 **Concerns:** misjudging-checks, no-ground-truth | **Phases:** verify
 

@@ -3,9 +3,9 @@
 
 `lesson-dollar-figures-are-estimates` | lesson | status: current | tier: reference | scope: portable
 
-**Summary:** When runs execute through a subscription CLI, the dollar amounts it reports are token-value estimates, useful for comparing arms and useless as an invoice; label them as estimates and track quota and wall-clock time as the real budget.
+**Summary:** About to report or budget the cost of runs made through a subscription CLI from the dollar figures it prints: they are token-value estimates, fine for comparing arms and useless as an invoice, so label them estimates and treat quota and wall-clock time as the real budget.
 
-**Applies when:** you report the cost of agent runs made through a subscription command-line tool
+**Applies when:** reporting or budgeting the cost of agent or model runs made through a subscription command line tool, where the dollar figures it prints are estimates rather than billed amounts
 
 **Concerns:** honest-reporting, cost-control | **Phases:** report
 

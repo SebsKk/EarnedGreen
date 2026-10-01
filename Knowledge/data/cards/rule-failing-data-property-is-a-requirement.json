@@ -2,7 +2,7 @@
   "id": "rule-failing-data-property-is-a-requirement",
   "type": "rule",
   "title": "A property that fails on real data is a real requirement",
-  "summary": "If an invariant checked over real data samples fails, the requirement it encodes is real even when the task text never mentioned it: the data is part of the specification.",
+  "summary": "About to call a failing check on real records out of scope because the task never asked for that rule, such as totals adding up or unique keys: an invariant that fails on real data samples is a real requirement, because the data is part of the specification.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,19 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "an invariant check over real data (totals, uniqueness, ranges, referential integrity) fails on a change",
+  "applies_when": "a check on real records fails, or could, on a rule the task never stated, such as totals that add up, unique keys, valid ranges or links between tables, and it is tempting to call it out of scope",
+  "situations": [
+    "order line totals do not add up to the invoice total in the real data",
+    "the primary key turned out not to be unique in the production extract",
+    "some foreign keys point at customers that do not exist, but the ticket did not mention it",
+    "the spec never said ages must be positive but negative ages show up in the output",
+    "a check on sample rows found percentages above 100, is that in scope",
+    "report totals differ from the source system, tempted to call it a known issue",
+    "after the migration some rows have end dates before start dates",
+    "the model eval outputs include labels outside the allowed set",
+    "dedup check on the real feed found duplicate event ids",
+    "the scraped prices include zero and negative values the task description ignored"
+  ],
   "concerns": [
     "data-semantics",
     "spec-ambiguity"

@@ -2,7 +2,7 @@
   "id": "tool-calibration-gate",
   "type": "tool",
   "title": "Refuse to grade until the grader separates good from hollow",
-  "summary": "Before trusting any score, grade a known-good and a known-hollow fixture through the exact grading path and run calibration_gate: it refuses to grade (exit 2) when either score leaves its band or the two sit too close, because a score from an uncalibrated instrument is no score.",
+  "summary": "About to trust or compare scores from a grader, benchmark or judge never shown to tell good work from hollow: score a known-good and a known-hollow fixture through the exact grading path and run calibration_gate, which refuses to grade (exit 2) when either leaves its band or the two sit too close.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,19 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "any score, test harness, benchmark or LLM judge is about to be used to accept or compare work",
+  "applies_when": "a score, test harness, benchmark, eval or LLM judge is about to accept or compare work, and nobody has shown it scores a known good answer high and a hollow stub low (calibration_gate)",
+  "situations": [
+    "the LLM judge gave a stub that returns empty strings a score of 0.6",
+    "before grading the agent runs, score a known good fixture and a hollow stub with the same grader",
+    "benchmark harness bug: every submission got the same score, including the empty one",
+    "the eval pipeline reported plausible numbers for a week before we noticed the scorer was broken",
+    "new rubric for grading migration scripts; check that it separates a real solution from a fake",
+    "the test harness passes a placeholder implementation that just returns hard coded values",
+    "convert the 0 to 100 grader scores to fractions and check them against the calibration bands",
+    "the grader scored the reference answer only 0.5, so its scores cannot be trusted",
+    "comparing two prompt versions with an LLM grader nobody has calibrated",
+    "a hollow mock service scored almost the same as the real service in the grading harness"
+  ],
   "concerns": [
     "broken-instrument",
     "evaluation-validity"
@@ -109,7 +121,8 @@
     "lesson-check-must-be-seen-red",
     "tool-instrument-hygiene",
     "finding-external-calibration-gates",
-    "rule-validate-the-validator-first"
+    "rule-validate-the-validator-first",
+    "tool-mcp-server"
   ],
   "superseded_by": null,
   "covers": [

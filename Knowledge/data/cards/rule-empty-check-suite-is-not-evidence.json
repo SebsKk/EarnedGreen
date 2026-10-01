@@ -2,7 +2,7 @@
   "id": "rule-empty-check-suite-is-not-evidence",
   "type": "rule",
   "title": "A check suite with nothing executable is not completion evidence",
-  "summary": "Do not accept completion on a check suite that contains nothing executable: require at least one runnable check or a recorded, re-runnable verification command, as Earned Green's pre-submit gate does instead of ever accepting nothing.",
+  "summary": "About to accept work as done when its checks are only reviews, file inspections, searches or an empty test list, so nothing runs the changed code: require at least one runnable check or a recorded, re-runnable verification command, as Earned Green's pre-submit gate does rather than accept nothing.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,18 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "accepting work whose check suite may hold only inspections, sweeps or nothing at all",
+  "applies_when": "deciding whether work is done when its checks may be only reviews, file inspections, searches or an empty test list, with nothing that actually runs the changed code",
+  "situations": [
+    "the test command passed but it collected zero tests",
+    "CI was green because the test folder pattern matched nothing",
+    "the verification plan is only a code review and a grep, nothing runs the code",
+    "marked the task done after reading the files, no command was executed",
+    "the eval harness reported success with an empty list of cases",
+    "all checks are manual inspections, is that enough to call the migration done",
+    "the data pipeline check suite has no queries that actually run against the output",
+    "the release gate passed with every check skipped",
+    "what command proves the doc generator still works after this change"
+  ],
   "concerns": [
     "false-completion",
     "misjudging-checks"

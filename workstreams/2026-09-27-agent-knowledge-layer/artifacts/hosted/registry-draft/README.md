@@ -1,0 +1,33 @@
+# Earned Green on the AI Space: registry entry draft
+
+A draft of `backend/app/space/registry/tools/earned-green/` for the ArtificialIntelligence repository, written
+from the Evaluations entry and `registry/ADMISSION.md` (rules R2 to R11), for the AI Space session to review.
+Nothing here is in ArtificialIntelligence yet: the owner opens the branch.
+
+## Connection, as of 2026-10-01 (AI Space session; uncommitted until Sebastian pushes)
+
+- The Space MCP address: `https://ai-api.hermesintelligence.com/v0/mcp` (backend/app/routes/mcp.py). Today it
+  serves only Evaluations' tools; listing and forwarding other services' tools by name is not built yet.
+- The repo connector: `hermes-ai-space`, shipped in ArtificialIntelligence (.mcp.json, .codex/config.toml,
+  .claude/settings.json with a SessionStart hook, scripts/agents/connect.sh adding it user-wide for Claude Code
+  and Codex). Earned Green's tools keep their `eg_` names, which cannot collide with Evaluations'.
+- The AI Space session sends the exact contract the loopback service must answer once forwarding is built;
+  `awbp/eg_service.py` is adapted to it then.
+
+## Open until the connection is confirmed (AI Space session with Sebastian)
+
+- `code_paths`: where the platform keeps the Earned Green service and its bundle. Shown as
+  `TODO` entries; admission requires each pattern to match a file, so they are filled in on the branch.
+- `connectors`: the Space MCP connector's id (one endpoint for the whole Space, tools named
+  `earned_green__<tool>`), not yet created. Shown as `TODO-space-mcp`.
+- Search questions: the five in `search-eval-additions.json` go into `registry/search-eval.json`.
+
+## What EarnedGreen already provides for it
+
+- `knowledge bundle --out DIR` and `--verify DIR` (awbp/knowledge.py): the served bundle, every file hashed,
+  built only from a clean knowledge check; tests in awbp/tests/test_bundle.py.
+- `awbp/eg_service.py`, inside every bundle: the ten read-only knowledge tools over loopback HTTP
+  (GET /health, GET /tools, POST /tools/<name>), no auth of its own, refuses a non-loopback address and a bundle
+  that does not verify; tests in awbp/tests/test_service.py.
+- `.github/workflows/earned-green-bundle.yml`: builds and verifies the bundle on every push to master and keeps it
+  as an artifact; the dispatch to the platform is off until ingest is confirmed.

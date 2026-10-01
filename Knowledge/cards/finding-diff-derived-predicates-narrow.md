@@ -3,9 +3,9 @@
 
 `finding-diff-derived-predicates-narrow` | finding | status: current | tier: headline | scope: portable
 
-**Summary:** For a narrow behavioural change, predicates derived from a real fix commit's before/after behaviour (oracle_cli derive) turned 9 of 9 defective solutions red while the reference and a valid variant stayed green, with zero model calls, where three generations of hand-written predicates had missed.
+**Summary:** Nothing trusted tells right from wrong on a narrow behaviour change: predicates derived from a real fix commit's before and after (oracle_cli derive) turned 9 of 9 defective solutions red, reference and valid variant green, zero model calls, where three generations of hand-written ones missed.
 
-**Applies when:** a behaviour you are changing was fixed or changed before in the repository's history
+**Applies when:** no check you trust can tell a right fix from a wrong one on a narrow behaviour change, and repo history already holds a past fix of that behaviour (a parser rule, a calculation, an API response) to derive checks from
 
 **Concerns:** no-ground-truth, misjudging-checks | **Phases:** plan, verify
 

@@ -3,9 +3,9 @@
 
 `tool-host-rules` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** When a repository has design tokens, theme files, CSS variables or a conventions file, extract its rules mechanically with host_rules instead of transcribing them, so checks track the source file; zero rules from an existing file is reported unusable, never as an empty rule set.
+**Summary:** About to copy a repository's design tokens, theme files, CSS variables or conventions file into checks by hand: extract the rules mechanically with host_rules so checks track the source file; zero rules from an existing file is reported unusable, never as an empty rule set.
 
-**Applies when:** work must follow a repository's design tokens, theme, brand files or written conventions
+**Applies when:** work must follow a repo's design tokens, theme, CSS variables, brand files or written conventions, and a hand copied list could go stale or an extraction that finds no rules could pass as clean (host_rules)
 
 **Concerns:** unfamiliar-codebase, evidence-provenance, user-facing-quality | **Phases:** orient, implement, verify
 

@@ -3,9 +3,9 @@
 
 `rule-model-switching-recommendation-only` | rule | status: current | tier: reference | scope: portable
 
-**Summary:** Let automation recommend a model, not switch it, until A/B evals on the repository's own tasks show better outcome quality net of cost and latency (Models/README.md). Since owner decision #41 Earned Green's own packs follow it: their model selectors are advice, automation off by default.
+**Summary:** A router or default that would switch the AI model on its own: let it only recommend until A/B evals on the repository's own tasks show better quality net of cost and latency (Models/README.md); since owner decision #41 Earned Green's packs give model selectors as advice, automation off by default.
 
-**Applies when:** building or configuring automation that picks a model or reasoning effort for a task
+**Applies when:** building automation, a router or a config default that picks which AI model or reasoning effort a task uses, so that it would switch models on its own instead of the user choosing
 
 **Concerns:** model-choice, cost-control | **Phases:** configure, plan
 

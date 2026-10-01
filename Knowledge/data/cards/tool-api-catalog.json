@@ -2,7 +2,7 @@
   "id": "tool-api-catalog",
   "type": "tool",
   "title": "Read which endpoints a FastAPI service actually mounts",
-  "summary": "Before reporting an endpoint as missing or wiring a client to a FastAPI service, extract the live mount table with api_catalog (include_router prefixes joined with route decorators) instead of trusting docs or a saved catalogue that rots as endpoints land.",
+  "summary": "About to report an endpoint missing, or wire a client to a FastAPI service, from docs or a saved list: extract the live mount table with api_catalog (include_router prefixes joined with route decorators), since docs and a saved catalogue rot as endpoints land. FastAPI only.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,19 @@
   },
   "tier": "reference",
   "scope": "portable",
-  "applies_when": "a task depends on which endpoints a FastAPI backend really serves",
+  "applies_when": "a task depends on which HTTP endpoints a FastAPI backend really serves: wiring a client or frontend, reporting a route as missing, or checking docs against code (api_catalog)",
+  "situations": [
+    "wire the new frontend page to the backend; which FastAPI routes actually exist",
+    "about to report that the accounts export endpoint is missing from the API",
+    "the API docs list endpoints that were removed months ago",
+    "the generated client calls a route the FastAPI service never mounted",
+    "check the endpoint list in the wiki against the routers the service really includes",
+    "a saved endpoint catalogue JSON from last sprint says the route does not exist",
+    "the mobile app needs the analytics endpoints; confirm their exact paths and methods",
+    "router prefix comes from settings, so the path in the catalogue lacks the /api/v1 part",
+    "a new router file not yet added to git does not show up in the endpoint list",
+    "audit which POST and DELETE routes the backend exposes before a security review"
+  ],
   "concerns": [
     "dependencies",
     "evidence-provenance"

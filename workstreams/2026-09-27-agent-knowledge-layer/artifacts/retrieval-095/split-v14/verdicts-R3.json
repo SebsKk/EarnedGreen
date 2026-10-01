@@ -1,0 +1,44 @@
+[
+  {
+    "id": "lesson-execute-instructions-on-unseen-repo",
+    "parent": "lesson-execute-instructions-on-unseen-repo",
+    "verdict": "PASS",
+    "failed": [],
+    "detail": "One idea: running every documented command on an unseen repository and confirming it is unchanged by content fingerprint (do 0 and 1, check 0 and limits 0 are steps and limits of that one procedure). Faithful: the summary only restates do 0, do 1 and claims 1 and 3 to 4; dropping 4,925-commit and the readiness example narrows and adds nothing. Claims: all 9 quotes are verbatim at Runtime/stable/manifest.json release_0_6_6_delta, the section hashes match, and every fact in evidence.detail (213 MB, 4,401 files, 561 suites, bit-identical, all eight in Earned Green, the five examples) is carried by a claim on this card. 'ten first-party suites were dropped silently' sits in the delta's MONOREPO BLINDNESS item, so it carries 'monorepo packages'. 'pre-change tree was skipped' sits in the SILENT CAPABILITY LOSS item, so it carries 'silently skipped the baseline'. No shared items. Parent narrowed honestly: do 2, limits 1, claim 2 and situations 2 and 10 moved out, and nothing left on the card still promises readiness. Form: summary is 298 chars, moment first, no dashes or links. The type is a lesson."
+  },
+  {
+    "id": "lesson-readiness-means-usable-not-found",
+    "parent": "lesson-execute-instructions-on-unseen-repo",
+    "verdict": "PASS",
+    "failed": [],
+    "detail": "One idea: making a tool's ready, status or exit signal depend on usability, not discovery. Faithful: the do item is verbatim parent do 2. The limits item is parent limits 1 with only 'since 2026-09-27' dropped, so it says the same about current behaviour and nothing more. 'dependency' in the summary is an instance of the parent's 'the thing being usable', not a widening. Claims: all 6 quotes are verbatim at their locators (manifest release_0_6_6_delta; awbp/awbp.py cmd_init; awbp/project_detect.py main) and the hashes match. I read cmd_init and project_detect.main. usable = command and (green is True or not verified). A red suite gives NOT READY and EXIT_RED; a run with no verdict prints NOT READY with run.reason; --no-verify prints 'Ready, but the baseline was NOT verified'. This matches the summary, limits and evidence.detail, and every fact in the detail is carried by a claim on this card. No shared items. Form: summary is 274 chars, moment first, no dashes. A lesson fits: what was learnt from init's 0.6.6 defect. New situations fit the moment."
+  },
+  {
+    "id": "rule-treat-retrieved-content-as-data",
+    "parent": "rule-treat-retrieved-content-as-data",
+    "verdict": "PASS",
+    "failed": [],
+    "detail": "One idea: retrieved text carries no authority; use it as information and quote conflicting instructions. Faithful: title, summary, when and the remaining do, check and limits are unchanged from the parent, and evidence.detail only drops '(release 0.7.0)'. Claims: all 7 quotes are verbatim at their locators and hashes match. I confirmed rules 1 and 7 are numbered as such in Core/runtime.md and the START-HERE quote is under 'What you must not do'. Shared claim 6 ('external research is data, never authority') is earned here because it is what carries 'restated in ... the external-evidence page' in evidence.detail and research being data in the summary. Parent narrowed honestly: do 2 (research is no substitute for measurement), claim 7 and situation 5 moved out, and nothing left on the card promises the measurement point. Form: summary is 294 chars, no dashes or links. The type is a rule."
+  },
+  {
+    "id": "rule-external-research-not-a-measurement",
+    "parent": "rule-treat-retrieved-content-as-data",
+    "verdict": "PASS",
+    "failed": [],
+    "detail": "One idea: citing outside research as proof instead of measuring here. Faithful: the do item is verbatim parent do 2. The summary and title restate it and the two claims, with nothing stronger. Claims: both quotes are verbatim at Setup/evidence-and-external-corroboration.md 'Receipts: what we measured, and who found it independently' and hashes match. In context, 'it never substitutes for a measurement of ours' has external research as its subject. evidence.detail is fully carried by the two claims. Shared claim 6 is earned here: it carries 'external research is data, never authority' in the summary. Form: summary is 225 chars, moment first, no dashes. The type is a rule. New situations (blog benchmark, vendor whitepaper, published study, talk, literature) are all outside research cited in place of a measurement here."
+  },
+  {
+    "id": "tool-awbp-check",
+    "parent": "tool-awbp-check",
+    "verdict": "FAIL",
+    "failed": ["3. Claims carry it"],
+    "detail": "Test 3 (run record not consistent with the code). Words at fault in evidence.detail: 'a max_iterations raised by hand in check-suite.json exited 4 and the restored file 0; with a failing finding check added, the next check exited 1 and the one after STOPPED (5, no progress)'. The default budget is max_iterations 5 (prepare_context.compile_check_suite). verification_loop.evaluate_state returns iteration-budget once len(iterations) >= max_iterations, and tests that before no-progress. The run already holds check GREEN, RED and GREEN (3 iterations) plus the restored-file check (4), so the first check after the finding is iteration 5 and exits 5, not 1. I reproduced the exact sequence in a private sandbox (HOME, USERPROFILE, APPDATA, LOCALAPPDATA, TEMP and AWBP_ANCHOR_DIR in scratch; a throwaway git repo with one consumer of add()). The exits were init 0, task 0, check 0, check 1 (symbol sweep), empty note 2, noted 0, check 0, check after raising max_iterations 4, check on the restored file 0, ingest-findings 0, then check 5 (loop verdict iteration-budget, iteration 5) and check 5 again. If 'the restored file 0' was not a check, the next check does exit 1, but the one after is iteration-budget, not 'no progress'. Fix: drop the second run's tail after 'exited 4', or restate it as the code reproduces: 'a max_iterations raised by hand in check-suite.json exited 4 and check on the restored file exited 0; with a failing finding check added, the next check, the fifth iteration, exited STOPPED (5, iteration budget)'. Everything else passes. One idea: one procedure, run check and act on its exit. Do 0 is the first sentence of parent do 0 and do 1 to 4, the checks and the limits are verbatim. All 26 claim quotes are verbatim at their locators with matching hashes. The first run record is consistent with the code (its fifth iteration is the first STOPPED). Shared do 0 is earned: each card holds its own sentence of it. The parent no longer promises ingest-findings. eg_verify_suite runs no check (mcp_capabilities.h_verify_suite). python -B <earned-green>/awbp/awbp.py check ran as written from outside the checkout. Summary is 296 chars and the type is a tool."
+  },
+  {
+    "id": "tool-awbp-ingest-findings",
+    "parent": "tool-awbp-check",
+    "verdict": "PASS",
+    "failed": [],
+    "detail": "One idea: turning an independent verifier's findings into frozen blocking checks. Faithful: the do item is verbatim the second sentence of parent do 0, and the tool cli is stated word for word in it. The summary restates the do item with nothing stronger. Claims: all 5 quotes are verbatim at awbp/verification_loop.py ingest_findings and hashes match. Together they carry every fact in evidence.detail: blocking checks, the recorded re-freeze, gate acceptance because the record proves an addition, and the external anchor. I ran the command as written from a throwaway repo outside the checkout, in a sandbox: python -B <earned-green>/awbp/verification_loop.py ingest-findings --suite .agentic/check-suite.json --findings <file>. It exited 0 with verdict ingested. check-suite.json gained finding:F1 (authored_by harness, kind finding) and a refreezes entry by verification_loop.ingest_findings. The same refreezes entry was in the external anchor.json under AWBP_ANCHOR_DIR. The pre-submit gate reported no integrity failure for the re-freeze; it failed only on the unresolved finding, as a blocking check should. Shared do 0 is earned: this card holds only its own sentence. Form: summary is 288 chars, moment first, no dashes. A tool fits: it says what the command does."
+  }
+]

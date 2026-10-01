@@ -2,7 +2,7 @@
   "id": "lesson-parser-silently-matches-nothing",
   "type": "lesson",
   "title": "A parser that matches nothing reports success; test it on real input shapes",
-  "summary": "Test every parser or scanner on the real input shapes it will meet and on a case written to fail: Earned Green found three config parsers that believed they had succeeded while extracting nothing or the wrong pattern, and a demo written to fail that passed.",
+  "summary": "A parser, scanner or config reader ran without error, so it seems to work: test it on the real input shapes it will meet and on a case written to fail; Earned Green found three config parsers that believed they succeeded while extracting nothing or the wrong pattern, and a demo meant to fail passed.",
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
@@ -10,7 +10,19 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "you write or rely on a parser, regex or scanner that extracts patterns from files or text",
+  "applies_when": "writing or relying on a parser, regex, scanner or config reader that extracts patterns from files or text, where matching nothing or the wrong thing could still look like success",
+  "situations": [
+    "parse the test globs out of package.json and the jest config",
+    "the regex expects a colon right after the key, but the JSON keys are quoted",
+    "the config reader extracted nothing and reported success",
+    "the array capture stops at the first closing bracket and cuts the glob",
+    "a demo written to fail passed because the scanner missed the last number",
+    "write a parser for the log files and assert on what it extracts",
+    "the CSV importer skipped every row with a quoted comma and said done",
+    "translating jest globs to fnmatch breaks on the extended syntax",
+    "the scraper's selector matched nothing after the site changed and the job succeeded",
+    "test the YAML scanner on real config files, not toy examples"
+  ],
   "concerns": [
     "broken-instrument",
     "open-world-inputs"

@@ -2,7 +2,7 @@
   "id": "tool-commit-miner",
   "type": "tool",
   "title": "Find fix commits worth turning into checks",
-  "summary": "commit_miner ranks a repository's recent commits by how well each would replay as a check (fix-like message, one or a few focused source files, a single parent) and gives the before and after refs for oracle_cli derive; which commits matter stays your judgement.",
+  "summary": "Searching history for past bug fixes to turn into checks: commit_miner ranks recent commits by how well each would replay as a check (fix-like message, one or a few focused source files, a single parent) and gives before and after refs for oracle_cli derive; which commits matter stays judgement.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,17 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "looking for past repairs in a repository's history to derive checks from",
+  "applies_when": "looking through a repository's git history for past bug fixes that could become checks for a change to the same behaviour (commit_miner)",
+  "situations": [
+    "find past bug fixes in git history that touched the tax calculation module",
+    "need the before and after refs of a focused fix commit to derive checks from",
+    "the repo has thousands of commits; which fix commits are small enough to replay as checks",
+    "the miner ranked a dependency bump as a top candidate, which is not observable behaviour",
+    "history search returned zero candidates because the repo is written in Kotlin",
+    "running the miner on a folder that is not a git repository crashed with a traceback",
+    "choose which mined fix commit really covers the parser behaviour I am changing",
+    "mine the history of the data pipeline for earlier fixes to the dedup logic"
+  ],
   "concerns": [
     "no-ground-truth",
     "regression-risk"

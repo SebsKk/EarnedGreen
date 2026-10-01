@@ -3,9 +3,9 @@
 
 `lesson-instrument-pins-reference-quirks` | lesson | status: current | tier: supporting | scope: portable
 
-**Summary:** When grading replays against a reference fix, check that the instrument and any recording stub under it do not pin the reference's incidental choices (column aliases, write verbs, invented schema); on vextrum-dataflow-era-v1 one did, and every arm scored a flat 43.
+**Summary:** Replaying work against a reference fix and every arm gets the same middling score: suspect the instrument and its recording stub, which can pin the reference's incidental choices (column aliases, write verbs, invented schema). On vextrum-dataflow-era-v1 one did, and every arm scored a flat 43.
 
-**Applies when:** you grade work by replaying it against a reference solution, recording or stub
+**Applies when:** grading work by replaying it against a reference solution, a recorded run or a stub, such as SQL output compared with a reference fix, where the grader could pin the reference's incidental choices
 
 **Concerns:** misjudging-checks, broken-instrument, evaluation-validity | **Phases:** verify, research
 

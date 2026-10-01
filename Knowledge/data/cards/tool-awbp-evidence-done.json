@@ -2,7 +2,7 @@
   "id": "tool-awbp-evidence-done",
   "type": "tool",
   "title": "awbp evidence done and list: what they check, and what the gate checks beyond",
-  "summary": "awbp evidence done marks the completion claim ready and refuses while the gate would fail on the requirement, ambiguity, verification-run, approval or verifier evidence recorded. It re-runs nothing and does not check consumer inspections, so the gate can still fail after it.",
+  "summary": "An accepted awbp evidence done looks final: done marks the completion claim ready, refusing while the gate would fail on recorded requirement, ambiguity, verification-run, approval or verifier evidence. It re-runs nothing and does not check consumer inspections, so the gate can still fail after it.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,19 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "marking a task's evidence complete, or reading what evidence.json holds, before the pre-submit gate",
+  "applies_when": "about to mark an awbp task's evidence done, where an accepted done could pass as success while the pre-submit gate still fails on a consumer, a protected file or a failing command; also listing evidence.json",
+  "situations": [
+    "about to mark the task's evidence done, but the pre submit gate has not run yet",
+    "evidence done accepted my claim, then the gate failed on an uninspected consumer file",
+    "done refused, listing an unresolved ambiguity and a missing verification run",
+    "the gate failed with 'protected file changed' on a test file after done exited 0",
+    "list what evidence has been recorded for this task and which requirements have no row",
+    "I broke the code after recording its test command, and done still accepted the claim",
+    "critical task: done keeps refusing until scope approval and a verifier PASS are recorded",
+    "the verifier findings file in .agentic was never ingested and done names it",
+    "a documentation file recorded as evidence was deleted before done",
+    "lite task gate keeps failing on the completion claim because done was never run"
+  ],
   "concerns": [
     "false-completion",
     "evidence-provenance"

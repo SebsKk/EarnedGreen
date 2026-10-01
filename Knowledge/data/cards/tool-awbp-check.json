@@ -2,15 +2,27 @@
   "id": "tool-awbp-check",
   "type": "tool",
   "title": "Run the frozen check suite and fix from its feedback",
-  "summary": "Run awbp check after each implementation step: exit 0 means every independent check passes, so go on to the probe and the pre-submit gate; 1 means fix each failure in loop-feedback.json at its cause and rerun; 5 means stop and escalate to the owner; 4 means the frozen suite itself was altered.",
+  "summary": "The frozen awbp suite is red or keeps failing and editing a check or raising the budget looks tempting: run awbp check after each step; exit 0 leads to probe and gate, 1 means fix each failure in loop-feedback.json at its cause and rerun, 5 means stop and escalate, 4 means the suite was altered.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "START-HERE.md step 4, the Verification Loop module of the stable Core (release 0.7.0, which added e2e and derived to the module's list of check kinds and the 0.6.0 retraction scope) and Setup/adaptive-modes.md; since the 2026-09-28 org-readiness round awbp check maps the loop step's own exits (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one awbp exit table (0, 1, 5, 4). Check kinds are acceptance, differential, symbol-sweep, property, e2e, finding and derived. Default budgets: 5 iterations and a no-progress limit of 2 (prepare_context.py). Release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks; the measured positive (release 0.6.2) is a loop forcing a frozen suite of diff-derived predicates on two hard families. Run on 2026-09-29 on a throwaway folder outside the checkout: check GREEN (exit 0); a changed function gave a symbol-sweep RED (exit 1) naming evidence inspected, an empty note exited 2, a noted one was recorded and check went GREEN; ingest-findings added a finding check and the fifth iteration exited STOPPED (5); a raised max_iterations in the suite exited 4; for a finished task evidence inspected exited 2. Run again on 2026-09-29 on the final code, same kind of sandbox: check GREEN (0); after a changed add() the symbol sweep went RED (1) and its reason named the evidence inspected command; an empty note exited 2; a noted inspection was recorded (0) and check went GREEN (0); a max_iterations raised by hand in check-suite.json exited 4 and the restored file 0; ingest-findings added a finding check (0), the next check exited 1 and the one after STOPPED (5, no progress); for a finished task evidence inspected exited 2."
+    "detail": "START-HERE.md step 4, the Verification Loop module of the stable Core (release 0.7.0, which added e2e and derived to the module's list of check kinds and the 0.6.0 retraction scope) and Setup/adaptive-modes.md; awbp check maps the loop step's own exits (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one awbp exit table (0, 1, 5, 4). Check kinds are acceptance, differential, symbol-sweep, property, e2e, finding and derived. Default budgets: 5 iterations and a no-progress limit of 2 (prepare_context.py compile_check_suite). Release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks; the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on two measured-hard families. A run in a throwaway folder outside the checkout: check GREEN (exit 0); a changed function gave a symbol-sweep RED (exit 1) naming evidence inspected, an empty note exited 2, a noted one was recorded and check went GREEN; with a failing finding check added, the fifth iteration exited STOPPED (5); a raised max_iterations in the suite exited 4; for a finished task evidence inspected exited 2. A second run on the final code, same kind of sandbox: check GREEN (0); after a changed add() the symbol sweep went RED (1) and its reason named the evidence inspected command; an empty note exited 2; a noted inspection was recorded (0) and check went GREEN (0); a max_iterations raised by hand in check-suite.json exited 4 and check on the restored file exited 0; with a failing finding check added, the next check, the fifth iteration, exited STOPPED (5, iteration budget); for a finished task evidence inspected exited 2."
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "implementing against a suite frozen by awbp task",
+  "applies_when": "the frozen awbp check suite comes back red, or keeps failing and tempts you to edit a check or raise the budget: fixing at the cause, when to stop and escalate, what a tampering exit means (awbp check)",
+  "situations": [
+    "the frozen check suite came back red and loop-feedback lists three failures",
+    "tempted to raise max_iterations in the suite file because the loop keeps failing",
+    "check exits 5 after the budget ran out; stop and tell the owner what is blocking",
+    "check exits 4 because the frozen suite file was edited by hand",
+    "the symbol sweep names a file that uses the changed function but still works unchanged",
+    "a failing assertion in the legacy test; easier to loosen it than fix the date logic",
+    "check said 'check script was modified after freeze' after I tweaked the test helper",
+    "no progress for two iterations and the same failures keep repeating",
+    "check passed, so what comes next before I can call the task finished",
+    "the RED output shows stale failures from an earlier run after a Python crash"
+  ],
   "concerns": [
     "false-completion",
     "gaming-the-grader",
@@ -21,7 +33,7 @@
     "verify"
   ],
   "do": [
-    "python -B <earned-green>/awbp/awbp.py check runs the verification_loop.py step copied into .agentic (over MCP eg_verify_suite checks the suite's integrity without running it). python -B <earned-green>/awbp/verification_loop.py ingest-findings --suite <check-suite> --findings <findings> adds an independent verifier's findings as blocking checks and re-freezes the suite with a refreezes record (the same step is appended to the task's external freeze anchor outside the repository), which the pre-submit gate accepts.",
+    "python -B <earned-green>/awbp/awbp.py check runs the verification_loop.py step copied into .agentic (over MCP eg_verify_suite checks the suite's integrity without running it).",
     "GREEN (exit 0): proceed. Run python -B <earned-green>/awbp/awbp.py probe to test whether the green was earned, then, from the repository root, the pre-submit gate the task wrote into .agentic (run-pre-submit.ps1 with powershell -ExecutionPolicy Bypass -File on Windows, run-pre-submit.sh with bash elsewhere); the gate re-runs the suite itself.",
     "RED (exit 1): read loop-feedback.json in .agentic, fix each listed failure at its cause (the failing check's guidance names the direction), and run check again. When the symbol sweep names a file that uses what changed and that file still works as it is, record it with python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note \"<what you checked in it>\" and run check again; an empty note exits 2 and does not count, the command records only for a live task (exit 2 otherwise), and evidence.json is never edited by hand.",
     "STOPPED (exit 5): stop editing, write a checkpoint, and tell the owner what is blocking, with the remaining failures from loop-feedback.json; do not raise the budget or weaken a check. Once the budget is spent, every later run that is not green exits 5. Compare iteration with max_iterations in loop-feedback.json and give both in the escalation.",
@@ -161,15 +173,6 @@
       "section_hash": "757335cf4817427e"
     },
     {
-      "text": "ingest-findings also appends its re-freeze step to the external anchor.",
-      "source": {
-        "path": "awbp/verification_loop.py",
-        "locator": "ingest_findings",
-        "quote": "is appended to the external anchor outside the workspace (record_refreeze)."
-      },
-      "section_hash": "0f354cd7effd9370"
-    },
-    {
       "text": "The mapping in code: loop 2 is STOPPED (5), loop 3 is integrity (4).",
       "source": {
         "path": "awbp/awbp.py",
@@ -267,6 +270,24 @@
         "quote": "Core/knowledge-modules/verification-loop.md and loop-control.md read as unconditional quality mechanisms. Both now state that release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks"
       },
       "section_hash": "10b35cfbc79dc144"
+    },
+    {
+      "text": "Default budgets: 5 iterations, no-progress limit 2.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "compile_check_suite",
+        "quote": "\"config\": {\"max_iterations\": 5, \"no_progress_limit\": 2}"
+      },
+      "section_hash": "b828d559a7d8beda"
+    },
+    {
+      "text": "The measured exception is release 0.6.2's forcing loop on two measured-hard families.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_7_0_delta",
+        "quote": "the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on its two measured-hard families"
+      },
+      "section_hash": "10b35cfbc79dc144"
     }
   ],
   "related": [
@@ -276,7 +297,8 @@
     "rule-eg-frozen-suite-add-only",
     "procedure-awbp-harness-workflow",
     "tool-awbp-evidence",
-    "tool-awbp-evidence-done"
+    "tool-awbp-evidence-done",
+    "tool-awbp-ingest-findings"
   ],
   "superseded_by": null,
   "covers": [
@@ -284,7 +306,6 @@
     "tool-harness-run",
     "tool-harness-verify-integrity",
     "tool-verification-loop-step",
-    "tool-verification-loop-ingest",
     "procedure-check-loop-red-feedback",
     "procedure-run-verification-loop-step",
     "procedure-verification-loop-step",

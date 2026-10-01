@@ -2,7 +2,7 @@
   "id": "finding-diff-derived-predicates-narrow",
   "type": "finding",
   "title": "History-derived predicates caught 9 of 9 defective solutions on a narrow change",
-  "summary": "For a narrow behavioural change, predicates derived from a real fix commit's before/after behaviour (oracle_cli derive) turned 9 of 9 defective solutions red while the reference and a valid variant stayed green, with zero model calls, where three generations of hand-written predicates had missed.",
+  "summary": "Nothing trusted tells right from wrong on a narrow behaviour change: predicates derived from a real fix commit's before and after (oracle_cli derive) turned 9 of 9 defective solutions red, reference and valid variant green, zero model calls, where three generations of hand-written ones missed.",
   "status": "current",
   "evidence": {
     "strength": "measured-positive",
@@ -10,7 +10,19 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "a behaviour you are changing was fixed or changed before in the repository's history",
+  "applies_when": "no check you trust can tell a right fix from a wrong one on a narrow behaviour change, and repo history already holds a past fix of that behaviour (a parser rule, a calculation, an API response) to derive checks from",
+  "situations": [
+    "no test I trust can tell a correct fix of the date parser from a subtly wrong one",
+    "the repo history has an earlier commit that fixed this same rounding rule in the invoice calculator",
+    "hand written assertions keep passing broken implementations of the tokenizer change",
+    "derive checks from a past fix's before and after outputs instead of writing them from my head",
+    "change how the API formats currency fields; a previous commit already changed that response once",
+    "LLM generated candidate fixes all pass my tests, but I suspect several are wrong",
+    "the capture script path was relative and derive could not find it in the temporary checkout",
+    "the derived pins file has no valid variant, so it may pin incidental formatting choices",
+    "grade several agent patches for a CSV parser bug without writing any new tests",
+    "the shipping fee rule fix needs an oracle, and git log shows a similar fix last quarter"
+  ],
   "concerns": [
     "no-ground-truth",
     "misjudging-checks"

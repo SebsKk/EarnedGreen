@@ -3,9 +3,9 @@
 
 `lesson-evidence-write-once` | lesson | status: current | tier: supporting | scope: portable
 
-**Summary:** Store before/after evidence write-once: a background job overwrote a fingerprint file eight minutes after a comparison used it; and on a continuously ingesting table, compare counts with a tolerance and inspect changed rows, because ingestion moves the count whether or not the run wrote anything.
+**Summary:** Proving a run changed nothing with before and after counts: write evidence once, as a background job overwrote a fingerprint file eight minutes after a comparison used it; on a live ingesting table compare within a tolerance and inspect changed rows, since ingestion moves the count anyway.
 
-**Applies when:** you capture before/after evidence that a run changed (or did not change) a system
+**Applies when:** proving a run, migration, job or deploy changed nothing (or something) with before and after snapshots, fingerprints or row counts, where a later job could overwrite the file or live ingestion moves the count
 
 **Concerns:** broken-instrument, evidence-provenance | **Phases:** verify
 

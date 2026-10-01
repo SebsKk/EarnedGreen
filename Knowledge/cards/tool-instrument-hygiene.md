@@ -3,9 +3,9 @@
 
 `tool-instrument-hygiene` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** Before trusting a regex or rule-based checker, give each rule an example it must match and run instrument_hygiene's selftest: a rule that cannot fire on its own example is reported DEAD and evaluate refuses to grade, because a predicate that never goes red makes everything look checked.
+**Summary:** A regex, keyword list or rule-based checker will grade: give each rule an example it must match and run instrument_hygiene's selftest. A rule that cannot fire on its own example is reported DEAD and evaluate refuses to grade, as a predicate that never goes red makes everything look checked.
 
-**Applies when:** a regex, keyword or rule-based checker is about to grade documents or outputs
+**Applies when:** a regex, keyword list or rule based checker is about to grade documents, logs, code or model outputs, and a rule that can never match would make everything look clean (instrument_hygiene)
 
 **Concerns:** broken-instrument, misjudging-checks | **Phases:** verify
 

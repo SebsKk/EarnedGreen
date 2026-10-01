@@ -2,7 +2,7 @@
   "id": "lesson-silent-cap-disables-capability",
   "type": "lesson",
   "title": "A size cap that fires on ordinary work silently switches a capability off",
-  "summary": "Size limits must announce themselves: Earned Green's 50 MB snapshot cap silently skipped the pre-change tree on a repository with 78.7 MB of tracked source, the task still printed 'Prepared', and the next command gave a misleading error; the cap is now 512 MB, overridable, and the skip is announced.",
+  "summary": "A size or count limit that can skip work on ordinary inputs: Earned Green's 50 MB snapshot cap silently skipped the pre-change tree of a repository with 78.7 MB of tracked source, the task still printed 'Prepared', the next error misled. Announce every skip; the cap is now 512 MB and overridable.",
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
@@ -10,7 +10,18 @@
   },
   "tier": "reference",
   "scope": "portable",
-  "applies_when": "your code applies a size, time or count limit that can skip work",
+  "applies_when": "your code applies a size, time or count limit (a file size cap, a timeout, a row or page limit) that can skip work on ordinary inputs without saying so",
+  "situations": [
+    "the snapshot was skipped because the repo was over the 50 MB cap, with no message",
+    "a timeout silently drops the slow pages from the crawl",
+    "the API page limit cut the export at 1000 rows and said nothing",
+    "the task printed Prepared, then the next command gave a confusing error",
+    "add a file size limit to the upload processor",
+    "make the default file size cap overridable and print when it skips",
+    "the downstream error should name the upstream skip as the cause",
+    "the batch job ignores files over the limit and still reports success",
+    "the log ingestion truncates large messages without saying so"
+  ],
   "concerns": [
     "observability",
     "performance"

@@ -2,7 +2,7 @@
   "id": "lesson-empty-result-is-not-a-pass",
   "type": "lesson",
   "title": "Treat an empty result as a failure, never as a pass or a zero",
-  "summary": "Make empty inputs and empty results fail loudly: Earned Green's probe reported EARNED on an empty diff, a mismatched field name produced a polished report saying nothing was covered, and an unreachable store answers like an empty one; such empties are now refusals.",
+  "summary": "A check or report over an empty diff, zero rows or an unknown field is about to read as a pass: Earned Green's probe said EARNED on an empty diff, a mismatched field name gave a polished report saying nothing was covered, and an unreachable store answers like an empty one; these now refuse.",
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
@@ -10,7 +10,22 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "a check, audit or report is computed over a set that could be empty or missing",
+  "applies_when": "an empty or missing input could come back as a pass, a zero or nothing found: a check, report, query or metric over an empty diff, zero rows, no matching files, an unknown field name or an unreachable store",
+  "situations": [
+    "the check passed on an empty diff because nothing was uncovered",
+    "the job reported success but wrote zero rows",
+    "the query returned no rows, and the dashboard shows the metric as zero",
+    "a misspelled field name made the report say nothing was covered",
+    "the database was unreachable and the scan reported no issues found",
+    "no files matched the glob, so the linter reported zero errors",
+    "we extracted zero rules from the style guide and every document passed",
+    "distinguish no data from a value of zero in the API response",
+    "an unknown config key was silently ignored and the feature looked fine",
+    "the test runner found zero tests and exited successfully",
+    "the migration validation compared two empty tables and called them equal",
+    "the alerting query hits the wrong index and returns nothing, so no alerts fire",
+    "the eval grader got an empty answer file and returned a perfect score"
+  ],
   "concerns": [
     "false-completion",
     "broken-instrument",
@@ -77,7 +92,8 @@
     "lesson-parser-silently-matches-nothing",
     "lesson-silent-cap-disables-capability",
     "tool-awbp-probe",
-    "tool-fact-ledger"
+    "tool-fact-ledger",
+    "lesson-error-in-check-fails-it"
   ],
   "superseded_by": null,
   "covers": [

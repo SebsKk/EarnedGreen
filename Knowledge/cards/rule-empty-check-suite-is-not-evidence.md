@@ -3,9 +3,9 @@
 
 `rule-empty-check-suite-is-not-evidence` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Do not accept completion on a check suite that contains nothing executable: require at least one runnable check or a recorded, re-runnable verification command, as Earned Green's pre-submit gate does instead of ever accepting nothing.
+**Summary:** About to accept work as done when its checks are only reviews, file inspections, searches or an empty test list, so nothing runs the changed code: require at least one runnable check or a recorded, re-runnable verification command, as Earned Green's pre-submit gate does rather than accept nothing.
 
-**Applies when:** accepting work whose check suite may hold only inspections, sweeps or nothing at all
+**Applies when:** deciding whether work is done when its checks may be only reviews, file inspections, searches or an empty test list, with nothing that actually runs the changed code
 
 **Concerns:** false-completion, misjudging-checks | **Phases:** verify
 

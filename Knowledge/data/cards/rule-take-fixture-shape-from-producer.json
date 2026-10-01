@@ -2,7 +2,7 @@
   "id": "rule-take-fixture-shape-from-producer",
   "type": "rule",
   "title": "Take fixture shapes from the real producer, not from your own code",
-  "summary": "When you write both an implementation and the fixtures that test it, the tests only certify your own consistency; take each fixture's shape from the real producer of that data and run the path for real.",
+  "summary": "Writing fixtures, mocks or stubs for code you also wrote, such as an API client, parser or event handler: such tests only certify your own consistency, so take each fixture's shape from a real sample of the producer's data and run the path for real.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,20 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "you write the fixtures, stubs or sample data for code you also wrote",
+  "applies_when": "tests could pass only because the sample data mirrors your own assumptions: writing fixtures, mocks or stubs for code you also wrote, such as an API client, file parser, query or event handler, never run against the real producer",
+  "situations": [
+    "write unit tests for the API client using a mocked JSON response",
+    "the tests passed but production broke because the real API nests the data field",
+    "make a fixture CSV for the parser I just wrote",
+    "stub the Kafka event payload for the handler tests",
+    "my fixtures match what my code expects, but I never saw a real response",
+    "the real file uses semicolons as delimiters; my sample used commas",
+    "capture a real webhook payload from the provider before writing the test",
+    "the mocked SQL result had ints where the database returns strings",
+    "the mobile app's tests mock the backend response shape from memory",
+    "the integration broke on null fields our hand written fixtures never had",
+    "record an actual S3 event and use it as the test fixture"
+  ],
   "concerns": [
     "self-grading",
     "misjudging-checks"

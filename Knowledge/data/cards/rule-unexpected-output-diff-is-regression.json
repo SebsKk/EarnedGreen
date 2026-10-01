@@ -2,7 +2,7 @@
   "id": "rule-unexpected-output-diff-is-regression",
   "type": "rule",
   "title": "Treat an unexpected output difference as a regression",
-  "summary": "In a differential check every output difference must be covered by the declared expected changes; an unexpected one is a silent regression: restore the behaviour or, if the task truly requires it, tell the owner, never widen the expectations yourself.",
+  "summary": "Comparing outputs before and after a refactor, upgrade or rewrite, and a difference appears that the declared expected changes do not cover: treat it as a silent regression and restore the behaviour, or if the task truly requires it tell the owner; never widen the expectations yourself.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,20 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "comparing output before and after a change against declared expected changes (a differential run of the pre-change baseline and the change on the same inputs)",
+  "applies_when": "running the code before and after a refactor, upgrade or rewrite on the same inputs and comparing outputs against declared expected changes, where an unplanned difference appears or may appear",
+  "situations": [
+    "compare outputs of the old and new parser on the same inputs after the refactor",
+    "after upgrading the library, three report values changed that we did not plan for",
+    "the rewrite changed the CSV column order; add that to the expected changes",
+    "a golden master test shows differences in rows the change should not touch",
+    "the new version of the pipeline produces different totals for last year",
+    "the refactor was supposed to be behaviour preserving, but one API response differs",
+    "widen the allowed differences so the comparison passes",
+    "declare the expected output changes before running the before and after diff",
+    "after the compiler upgrade the binary's output differs on two test inputs",
+    "the migration to the new rendering engine changed whitespace in every email",
+    "the model upgrade changed some eval answers we did not expect to change"
+  ],
   "concerns": [
     "regression-risk",
     "gaming-the-grader"

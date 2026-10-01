@@ -1,0 +1,125 @@
+{
+  "id": "lesson-error-in-check-fails-it",
+  "type": "lesson",
+  "title": "An error inside a report, gate or check fails it, not just marks it unavailable",
+  "summary": "A report, gate or check catches an error from one of its parts and shows that part as unavailable, empty or skipped while the whole can still pass: make the overall result fail and name the error. Earned Green's gate once recorded a coverage bookkeeping defect only as unavailable; it now also fails.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.3: pre_submit_gate used to record a ValueError from coverage_manifest.build, its refusal of a bookkeeping defect such as a duplicate dimension id, only as an informational 'unavailable' field; it still sets that field and now also records a gate failure. One incident, one code path."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a report, gate or check catches an error from one of its parts and shows that section as unavailable, empty or skipped while the overall result can still pass",
+  "situations": [
+    "the coverage section errored and showed unavailable, and the gate still passed",
+    "catch exceptions in the report generator so one failing section does not break it",
+    "a check raised an error and was marked skipped, so CI went green",
+    "the health check swallowed the database error and returned OK",
+    "the data validation step threw and the pipeline continued",
+    "make the gate fail and name the error when one of its parts raises",
+    "the report shows an empty section where a query failed",
+    "a try except around the grader marks the dimension unavailable instead of failing",
+    "the monitoring dashboard shows no data when the collector crashes",
+    "the deploy check script ignores a failing subcommand"
+  ],
+  "concerns": [
+    "broken-instrument",
+    "honest-reporting",
+    "false-completion"
+  ],
+  "phases": [
+    "implement",
+    "verify",
+    "report"
+  ],
+  "do": [
+    "When a part of a report, gate or check raises an error, record a failure that names the part and the error, so the overall result cannot pass.",
+    "Keep the error text visible in the output as well, beside the failure, not instead of it."
+  ],
+  "check": [
+    {
+      "text": "A test makes one part of the report or gate raise and asserts the overall result fails and names the error, not only that the part is marked unavailable, empty or skipped.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Earned Green fixed one path: in pre_submit_gate._coverage a ValueError from coverage_manifest.build adds a gate failure beside the unavailable field, while an ImportError of coverage_manifest is still recorded as unavailable without a failure.",
+    "One recorded incident; no measurement of how often swallowed errors hide defects."
+  ],
+  "claims": [
+    {
+      "text": "Bookkeeping defects now fail the gate.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "BOOKKEEPING DEFECTS NOW FAIL THE GATE (pre_submit_gate)"
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "The gate used to swallow the error into an informational unavailable field, so the manifest vanished exactly when it had found something; it is now a gate failure.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "release_0_6_3_delta",
+        "quote": "the gate used to swallow that into an informational 'unavailable' field, so the manifest vanished from the report exactly when it had found something. It is now a gate failure."
+      },
+      "section_hash": "e11735545eceef41"
+    },
+    {
+      "text": "In the code, the ValueError is recorded as a gate failure naming the bookkeeping defect.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_coverage",
+        "quote": "\"reason\": f\"coverage bookkeeping defect: {error}\"})"
+      },
+      "section_hash": "1a8563416ad41879"
+    },
+    {
+      "text": "The code comment names swallowing the error into an informational unavailable field.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_coverage",
+        "quote": "Swallowing that into an informational \"unavailable\" field makes the"
+      },
+      "section_hash": "1a8563416ad41879"
+    },
+    {
+      "text": "The comment states that the error is a failure and that the gate says so.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_coverage",
+        "quote": "something. It is a failure, and it says so."
+      },
+      "section_hash": "1a8563416ad41879"
+    },
+    {
+      "text": "coverage_manifest.build refuses a duplicate dimension id.",
+      "source": {
+        "path": "awbp/coverage_manifest.py",
+        "locator": "build",
+        "quote": "raise ManifestError(f\"duplicate dimension ids: {duplicates}."
+      },
+      "section_hash": "cdd1b0f5d04cb87b"
+    },
+    {
+      "text": "Its refusal is a ValueError.",
+      "source": {
+        "path": "awbp/coverage_manifest.py",
+        "locator": "ManifestError",
+        "quote": "class ManifestError(ValueError):"
+      },
+      "section_hash": "e8f39d543c17a0ec"
+    }
+  ],
+  "related": [
+    "lesson-empty-result-is-not-a-pass",
+    "tool-pre-submit-gate",
+    "tool-coverage-manifest"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-error-shown-as-unavailable"
+  ],
+  "tool": null
+}

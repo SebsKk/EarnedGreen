@@ -3,9 +3,9 @@
 
 `lesson-run-artifacts-can-leak-credentials` | lesson | status: current | tier: reference | scope: portable
 
-**Summary:** Treat copies of real repository workspaces kept for benchmarks or runs as sensitive: Earned Green found eight retained run workspaces containing copied production credentials inside a cloud-synced folder, pruned them, and kept per-file sha256 fingerprints so claims stay checkable.
+**Summary:** Keeping copies of real repositories or run workspaces for benchmarks or debugging: treat them as sensitive; Earned Green found eight retained run workspaces holding copied production credentials in a cloud-synced folder, pruned them and kept per-file sha256 fingerprints so claims stay checkable.
 
-**Applies when:** you keep copies of real repositories or their run outputs for benchmarking, replay or debugging
+**Applies when:** keeping copies of real repositories, workspaces or run outputs for benchmarks, replay or debugging, where .env files, keys or production credentials could end up in a synced or shared folder
 
 **Concerns:** security-boundary | **Phases:** handoff, configure
 

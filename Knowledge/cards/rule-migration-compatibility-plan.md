@@ -3,9 +3,9 @@
 
 `rule-migration-compatibility-plan` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Before editing a database migration, classify its compatibility and data-loss risk, prefer expand/migrate/contract on live systems, define rollback or forward recovery, and test old and new application versions where rollout is staged.
+**Summary:** About to add, rename, drop or backfill a column, table or index on a database still in use: first classify compatibility and data-loss risk, prefer expand/migrate/contract, write the rollback or forward recovery, and test old and new app versions when rollout is staged.
 
-**Applies when:** changing a database schema or its data on a system that is in use
+**Applies when:** changing a database schema or its stored data on a system in use: adding, renaming or dropping a column, table or index, backfilling or reshaping data, while the app keeps running
 
 **Concerns:** irreversible-action, change-impact | **Phases:** plan, implement
 

@@ -3,9 +3,9 @@
 
 `lesson-ask-where-state-lives` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** A spec line saying local-first was fine, correct as scope, produced a polished team board that kept the whole team's data in one person's browser, unnoticed until someone asked whether it worked in production; decide at task start where state lives and who else must see it.
+**Summary:** Building something others must see or share, with a spec line like local-first, correct as scope: a polished team board kept the whole team's data in one person's browser, unnoticed until someone asked if it worked in production; settle at task start where state lives and who else must see it.
 
-**Applies when:** you build something whose data other people are expected to see or share
+**Applies when:** building an app, tool, board or form whose data other people must see or share, where the state could end up in one browser, a local file or one machine instead of a shared store in production
 
 **Concerns:** spec-ambiguity, user-facing-quality, false-completion | **Phases:** plan
 

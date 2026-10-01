@@ -3,9 +3,9 @@
 
 `procedure-loop-manifest` | procedure | status: current | tier: supporting | scope: portable
 
-**Summary:** Earned Green's tools/loop-checkpoint.ps1 enforces a loop manifest's budgets and kill switch: call it at start, on each progress and failure with a fingerprint of the observable state, and at completion. It exits 4 on the call that stops the loop and on later status or start calls; 1 means refused.
+**Summary:** An unattended loop could burn budget: Earned Green's tools/loop-checkpoint.ps1 enforces a loop manifest's budgets and kill switch. Call it on start, each progress and failure (with an observable-state fingerprint) and completion; exit 4 means stopped (also on later status or start), 1 refused.
 
-**Applies when:** an agent loop or unattended automation needs its loop-manifest budgets enforced mechanically
+**Applies when:** an agent loop, retry loop or unattended automation could keep going with no progress, burn time or money, or have no way to be stopped; hard limits and a kill switch enforced by Earned Green's loop-checkpoint.ps1
 
 **Concerns:** long-running-work, cost-control | **Phases:** plan, implement
 

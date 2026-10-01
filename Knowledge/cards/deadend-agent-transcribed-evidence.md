@@ -3,9 +3,9 @@
 
 `deadend-agent-transcribed-evidence` | dead-end | status: current | tier: reference | scope: portable
 
-**Summary:** Let the harness generate evidence rather than asking the agent to write evidence rows and completion claims: in an earlier Earned Green design, measured before release 0.4.0, the heavyweight scaffold spent its turn budget on paperwork, ran out mid-fix and scored 88.
+**Summary:** Designing a workflow where the agent writes evidence rows, checklists or completion claims by hand: let the harness record check runs instead. In an earlier Earned Green design, measured before release 0.4.0, the heavyweight scaffold spent its turn budget on paperwork, ran out mid-fix and scored 88.
 
-**Applies when:** you are designing what an agent must write down to prove its work is done
+**Applies when:** designing a workflow where an agent must write down proof that its work is done: evidence rows, completion claims, checklists or status logs it fills in by hand while doing the task
 
 **Concerns:** process-overhead, cost-control | **Phases:** plan
 

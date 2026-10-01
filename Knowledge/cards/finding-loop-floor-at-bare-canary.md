@@ -3,9 +3,9 @@
 
 `finding-loop-floor-at-bare-canary` | finding | status: current | tier: supporting | scope: portable
 
-**Summary:** On portal-insights-era-v1 the loop's worst trial (57) matched the bare canary (57) while two of three configured-agent trials fell to 29; the manifest calls this the sharpest regularity across campaigns, and BENCHMARKS.md reads it as the loop refusing to let work stop early.
+**Summary:** Weighing a loop when plain runs stop early: on portal-insights-era-v1 the loop's worst trial (57) matched the bare canary (57) while two of three configured-agent trials fell to 29; the manifest calls this the sharpest regularity across campaigns, BENCHMARKS.md the loop refusing early stops.
 
-**Applies when:** you are judging whether a check loop or forcing harness is worth its cost
+**Applies when:** deciding whether a check loop or retry harness is worth its cost when plain agent runs sometimes stop early far below their best; what it bought was a higher worst trial, not a higher best
 
 **Concerns:** false-completion, evaluation-validity | **Phases:** plan, verify, report
 

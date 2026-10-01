@@ -2,7 +2,7 @@
   "id": "rule-claude-code-permission-rules-use-edit-read",
   "type": "rule",
   "title": "Write Claude Code file rules as Edit and Read; other tool names protect nothing",
-  "summary": "Claude Code checks file access only against Read and Edit path rules; a rule written for Write, NotebookEdit, Glob or MultiEdit is accepted and then ignored, so a deny rule written that way protects nothing. Paths that must stay unreadable also need the sandbox.",
+  "summary": "Writing Claude Code allow or deny rules to keep secrets, env files or folders from being read or changed: only Read and Edit path rules are checked, so a rule naming Write, NotebookEdit, Glob or MultiEdit is accepted, then ignored and protects nothing; unreadable paths also need the sandbox.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,19 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "writing or reviewing Claude Code permission rules (allow, deny, sandbox) meant to protect files",
+  "applies_when": "writing or reviewing Claude Code permission settings (allow and deny rules, sandbox) meant to keep files from being read or changed, such as secrets, env files or folders an agent must not touch",
+  "situations": [
+    "add a deny rule so the agent cannot change the .env file",
+    "block Claude Code from reading the secrets folder",
+    "I added a deny rule for Write on the config folder but the agent still edited it",
+    "review the settings.json permissions for the project before giving the agent access",
+    "the agent read a credentials file through a recursive grep despite the Read deny",
+    "a script the agent ran opened the protected key file directly",
+    "the deny rule path with one leading slash did not match the absolute path",
+    "protect notebooks from being edited by the agent",
+    "set up the sandbox so private keys stay unreadable",
+    "lock down which folders the coding agent may modify in this repo"
+  ],
   "concerns": [
     "security-boundary",
     "environment-setup"

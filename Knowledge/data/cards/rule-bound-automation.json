@@ -2,7 +2,7 @@
   "id": "rule-bound-automation",
   "type": "rule",
   "title": "Bound every loop: end condition, progress signal, budget, kill switch",
-  "summary": "Before starting an autonomous loop, write a loop manifest: objective and non-goals, a measurable completion check, a progress signal, maximum turns, and time and cost where available, failure and no-progress limits, a kill switch, allowed actions, escalation rules and checkpoint paths.",
+  "summary": "About to start a loop, retry script, polling job or overnight run: write a loop manifest: objective and non-goals, completion check, progress signal, maximum turns, and time and cost where available, failure and no-progress limits, kill switch, allowed actions, escalation rules, checkpoint paths.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,22 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "starting an agent loop, retry-until-done automation or unattended run",
+  "applies_when": "planning anything that repeats without a person watching each step: an agent loop, retry until done script, polling job, batch fix or overnight run, where it could spin, burn budget or act beyond its remit",
+  "situations": [
+    "write a script that retries the deploy until the health check passes",
+    "set up an agent loop that keeps fixing failing tests until the suite is green",
+    "run an overnight batch that rewrites every config file in the monorepo",
+    "add a polling job that waits for the export to finish",
+    "the retry loop ran all night and burned through the API budget",
+    "the agent kept editing the same file for 200 turns without making progress",
+    "an autonomous fix loop could start pushing commits or sending emails on its own",
+    "no stop condition on the crawler, it might run forever on a cyclic link graph",
+    "launch a long hyperparameter sweep that runs unattended over the weekend",
+    "build a self-healing job that reruns failed pipeline tasks automatically",
+    "the background worker spun on the same failing record and filled the logs",
+    "need a way to kill the batch evaluation run if costs pass a limit",
+    "loop through thousands of tickets and auto triage them with a model"
+  ],
   "concerns": [
     "long-running-work",
     "irreversible-action",

@@ -3,9 +3,9 @@
 
 `tool-coverage-manifest` | tool | status: current | tier: headline | scope: portable
 
-**Summary:** coverage_manifest turns your requirements and checks into a report whose first line names every requirement no certifying check covers, then the share of checks from sources the agent could not have invented (rank 3 or above; spec-derived excluded), and only then what is green.
+**Summary:** Reporting on work whose requirements may lack checks: coverage_manifest builds the report from requirements and checks, opening with every requirement no certifying check covers, then the share of checks from sources the agent could not invent (rank 3 or above, spec excluded), then what is green.
 
-**Applies when:** writing a completion report, status update or test summary for work with several requirements
+**Applies when:** writing a completion report, status update or test summary for work with several requirements, where some requirements may have no check behind them (coverage_manifest)
 
 **Concerns:** honest-reporting, false-completion | **Phases:** report, verify
 
@@ -62,4 +62,4 @@ mechanism: In the pre-submit gate since release 0.6.0, where the report itself o
   - `awbp/pre_submit_gate.py` > _requirement_row: "failures.append({"id": req["id"], "reason": f"status is {status or 'missing'}, not verified; record it: ""
 
 ## Related
-`tool-pre-submit-gate`, `rule-verify-final-state`, `deadend-model-review-not-certifying`, `lesson-lead-the-report-with-the-gap`
+`tool-pre-submit-gate`, `rule-verify-final-state`, `deadend-model-review-not-certifying`, `lesson-lead-the-report-with-the-gap`, `lesson-error-in-check-fails-it`, `tool-mcp-server`

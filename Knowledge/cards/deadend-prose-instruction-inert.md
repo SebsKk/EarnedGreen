@@ -3,9 +3,9 @@
 
 `deadend-prose-instruction-inert` | dead-end | status: current | tier: headline | scope: portable
 
-**Summary:** Prompt-text scaffolding matched a bare prompt across five levels and six fixtures (17 calls in three campaigns; on the one real task the fullest level matched bare at 10.7x the cost) and was null again on two further families; the stable position: prose instruction is inert for correctness.
+**Summary:** Adding rules, checklists or a longer system prompt to make an agent's output more correct: prompt-text scaffolding matched a bare prompt across five levels in three campaigns, the fullest at 10.7x the cost on the one real task, and was null on two further families; prose is inert for correctness.
 
-**Applies when:** you are adding instructions, rules, checklists or templates to a prompt to make the agent's work more correct
+**Applies when:** trying to make an agent's output more correct by adding prompt text: rules, instructions, checklists, templates, longer system prompts or more entries in an instruction file
 
 **Concerns:** process-overhead, cost-control | **Phases:** plan, configure
 

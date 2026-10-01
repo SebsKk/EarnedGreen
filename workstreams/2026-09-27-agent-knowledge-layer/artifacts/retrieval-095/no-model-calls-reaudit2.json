@@ -1,0 +1,91 @@
+{
+  "audited": "2026-10-01",
+  "method": "Read-only re-audit per Knowledge/AUTHORING.md (C1 to C13, verdict rules). knowledge check: 211 cards, 0 problems. Code read in full: awbp/eg_embeddings.py; awbp/knowledge.py DENSE_*, _dense_compute, finish_dense_workers, _dense_rankings, retrieve, main/_run; awbp/mcp_server.py docstring, show_all_tools, hidden_tools, retrieval_embeddings, k_retrieve, serve, main; Setup/earned-green.md 'Using it'; START-HERE.md 'If something breaks'. Company meter read (read-only, <meter-repo>/src/hermes_ai_meter): __init__ (install, installed, flush), hooks (begin, Call.finish, _patch_httpx), providers (provider_for, endpoint_for), writer (submit registers its atexit flush at the process's first call; flush; _spool), stop. Sandbox: a scratch folder outside the checkout, HOME, USERPROFILE, LOCALAPPDATA, APPDATA, TEMP, TMP and AWBP_ANCHOR_DIR private, EG_EMBEDDINGS, both key variables, OPENAI_BASE_URL, AWBP_MCP_ALL_TOOLS and the meter DSN variables unset, proxies at a dead port, and a sitecustomize audit hook raising on socket.connect (non-loopback), getaddrinfo, gethostbyname and urllib.Request; the hook log stayed empty for every audited run. Metering runs used the real meter (installed with no DSN, rows spooled to a scratch folder) and a stand-in httpx.HTTPTransport.handle_request answering offline with a set delay; the API key was a fake string. No paid or network call was made. sealed/ and graded/ were not opened. No repo file other than this one was written (a copy of awbp/ in the scratch folder was used for the bytecode test).",
+  "cards": {
+    "definition-awbp-no-model-calls": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "limits[1] ('A paid call never runs unrecorded ... a request already sent is waited for, up to 30 s, at exit'), evidence.detail ('finish_dense_workers, at interpreter exit ..., waits up to 30 s for a request already sent, so the meter ... records it'), do[1] ('metered under the product Operations')",
+          "problem": "C7/C8: false on the knowledge retrieve CLI path. The meter stores a call through Writer: its exit flush (_flush_at_exit) is registered with atexit at the process's FIRST recorded call, and atexit runs handlers last-in first-out. finish_dense_workers is registered when the first dense worker starts, i.e. before the first call, so at exit the meter's flush runs BEFORE the wait. A late call then reaches Call.finish during the wait, its row is queued after the flush, and the process ends with it unwritten (neither database nor spool). When the late call is the process's first, the meter's flush is registered during atexit and never runs at all. The MCP server's normal EOF shutdown is not affected, because serve() calls finish_dense_workers before atexit; an MCP loop ended by an exception falls back to atexit and has the same gap. The repo's exit test uses a stand-in meter that logs begin and finish but has no Writer, so it cannot see this.",
+          "evidence": "Real meter, offline, from a folder outside the checkout: EG_EMBEDDINGS=1 OPENAI_API_KEY=<fake> python -B <earned-green>/awbp/awbp.py knowledge retrieve \"budget the API spend\" --embeddings openai --embeddings-timeout 2.5, transport delays 0.1 s then 4 s: exit 0, dense.reason 'timed out after 2.5 s', metered true; log: request 1 sent, Call.finish 1, request 2 sent, 'writer spooled 1 row(s)' (the meter's exit flush), Call.finish 2 three seconds later, process ends; rows on disk: 1 of 2. Same with --embeddings-timeout 1 and one 3 s request: Call.finish ran during the wait, rows on disk: 0 of 1. Control, MCP stdio session with EG_EMBEDDINGS_TIMEOUT=1 (one 3 s request) and 2.5 (0.1 s then 4 s), stdin closed after eg_retrieve: rows on disk 1 of 1 and 2 of 2.",
+          "fix": "Code (lead): in the CLI retrieve branch call knowledge.finish_dense_workers() after printing and before returning (as serve() does), and/or have finish_dense_workers call hermes_ai_meter.flush() after its joins when the meter is installed; test first with the real meter's Writer (no DSN, a scratch spool) counting stored rows, not begin/finish lines, and see it fail on the current code. Card: until then limits[1], evidence.detail and do[1] must not say a paid call never runs unrecorded on knowledge retrieve; name the gap and cite an issue."
+        },
+        {
+          "where": "limits[1] ('Only a process killed outright, which runs no exit handler, escapes that wait'); claim 'At exit it waits up to 30 s, longer than the httpx timeouts.'",
+          "problem": "C7: the wait is capped at 30 s in all, but a request is not: httpx.Timeout(20.0, connect=5.0) is connect=5, read=20, write=20, pool=20 per operation (read is per chunk received), so a slow upload or a trickling response can outlast 30 s, after which the daemon worker dies with the call unfinished. A process killed outright is not the only escape.",
+          "evidence": "awbp/eg_embeddings.py OpenAIEmbeddings.embed 'httpx.Timeout(TIMEOUT_SECONDS, connect=CONNECT_SECONDS)'; httpx prints it as 'Timeout(connect=5.0, read=20.0, write=20.0, pool=20.0)'; knowledge.finish_dense_workers joins with 'max(0.0, end - time.monotonic())' and returns the workers still alive.",
+          "fix": "Say a request still running after the 30 s wait also goes unrecorded, or bound the request's total time (for example a whole-request deadline below DENSE_EXIT_WAIT), test first."
+        },
+        {
+          "where": "evidence.detail ('the request URL passes host_refusal exactly as the meter will see it'); the same wording in the host_refusal docstring and Setup/earned-green.md",
+          "problem": "C7, minor: the host part is checked exactly, but the path is not. host_refusal asks endpoint_for about the raw path, while httpx removes dot segments before sending and the meter sees the normalised path. OPENAI_BASE_URL=https://api.openai.com/v1/files/x/.. (or /v1/./files/. or /v1/files/x/../) passes host_refusal and is sent as /v1/files/embeddings, for which the meter's begin() returns None. No billed endpoint was shown to answer that path, so this is a gap in 'exactly', not a proven unrecorded charge.",
+          "evidence": "Offline, the real meter's hooks.begin on httpx.Request('POST', base + '/embeddings').url for 26 base URLs: 3 mismatches (host_refusal None, begin None), all dot-segment paths; the trailing dot, port, user, IP, upper case, query, fragment and control cases agree.",
+          "fix": "Code: refuse '.' and '..' path segments (and their %2e forms), or run endpoint_for on str(httpx.URL(url)).path; test first. Card: narrow 'exactly' to the host."
+        },
+        {
+          "where": "evidence.detail ('the answer's dense.metered says whether the meter records the provider')",
+          "problem": "C7, minor: OpenAIEmbeddings.metered() is 'meter_refusal() is None'; it ignores the host check, so with an OPENAI_BASE_URL host the meter does not record, dense.metered is true while every request is refused.",
+          "evidence": "awbp/eg_embeddings.py OpenAIEmbeddings.metered: 'return meter_refusal() is None'.",
+          "fix": "Say dense.metered says whether the meter is recording in the process, or include host_refusal in metered()."
+        },
+        {
+          "where": "claims 'Every attempt is checked against the meter and sent inside its scope.' and 'No port, user, trailing dot, IP address or upper case is allowed in the host.'",
+          "problem": "C3: each quote alone carries only part of the claim. The first quote stops at 'and sent' (the words 'inside its scope' are on the next docstring line); the second quote begins at 'user, ...', so 'no port' is not in it.",
+          "evidence": "awbp/eg_embeddings.py OpenAIEmbeddings._post docstring and host_refusal docstring, line breaks as quoted.",
+          "fix": "Drop 'inside its scope' from the first claim (the meter_scope claim carries the product) and 'port' from the second, or re-quote; knowledge ack."
+        }
+      ],
+      "notes": [
+        "Held: the switch (exactly '1'), key, meter and host checks run in refusal() before embed imports httpx and again in _post before every attempt, retries included; the stop flag is checked before every attempt in _post and before every batch in VectorCache.vectors; no other module of awbp reaches eg_embeddings or a provider (only knowledge.py retrieve and mcp_server.py eg_retrieve).",
+        "check[0] run as written from a folder outside the checkout: exit 0, dense = {used: false, unavailable: true, reason: 'ProviderUnavailable: EG_EMBEDDINGS is not set to 1: embedding calls are paid and off by default', model: text-embedding-3-small, dimension: 1536, metered: false}; no network attempt.",
+        "Related links run both ways (procedure-locate-awbp, lesson-running-a-suite-is-not-a-read, tool-mcp-server); size 18,843 counted characters; no machine path; no dash outside quotes; 46 claims, none duplicated."
+      ]
+    },
+    "tool-mcp-server": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "tool.read_only (true), against limits[0] ('The exception: with embeddings on and EG_EMBEDDINGS_CACHE set, eg_retrieve writes vector files into that folder')",
+          "problem": "C7: the structured field says the tool is read-only while the card's own limit names a write path (VectorCache._save, mkstemp then os.replace into EG_EMBEDDINGS_CACHE, which may be any folder outside the Earned Green checkout, a target repository included). The workstream log leaves this open for the lead.",
+          "evidence": "awbp/eg_embeddings.py VectorCache._save; VectorCache.__init__ refuses only a folder inside the checkout; awbp/mcp_server.py retrieval_embeddings builds VectorCache(folder) from EG_EMBEDDINGS_CACHE.",
+          "fix": "Lead: set read_only false, or record the ruling that read_only means 'writes nothing unless the operator opts in' and say so in limits[0]."
+        }
+      ],
+      "notes": [
+        "Counts verified: python -B <earned-green>/awbp/awbp.py mcp --tools exit 0, 35 lines, 9 marked not listed, the first nine the knowledge tools in the order do[1] gives; stdio initialize (2025-06-18) then tools/list from a folder outside the checkout: 26 tools; with AWBP_MCP_ALL_TOOLS=1: 35.",
+        "check[0] and do[2]: eg_repo_status and eg_oracle_plan on a scratch repository under the start-up folder answered without error (UNTRUSTED CONTENT first line); a folder outside the roots was refused with '`repo` is not a directory inside the allowed roots: ...'; the home directory with 'must not be a drive or filesystem root, or the home directory itself'.",
+        "limits[2] on a copy of awbp/ in the scratch folder: the script form without -B (mcp --tools and a tools/call) wrote no __pycache__; python -m awbp mcp --tools from the copy's root wrote awbp/__pycache__/__main__.cpython-311.pyc; from another folder it failed with 'No module named awbp'.",
+        "limits[0] otherwise holds: exact switch, key, meter, httpx and host refusals answer BM25 with the reason. On a normal MCP shutdown the late embedding call is stored by the meter (see the definition card's control runs). 'bounded by EG_EMBEDDINGS_TIMEOUT' bounds the answer, not a request already sent.",
+        "Related both ways (six cards); size 12,023; no machine path; 20 claims, none duplicated."
+      ]
+    },
+    "procedure-awbp-harness-workflow": {
+      "verdict": "not_audited",
+      "defects": [],
+      "notes": [
+        "Not finished: the sandbox run of every do command (standard, lite, critical, advisory tasks; exits 3, 4, 2) was still running when this result was due, so the card cannot be passed (AUTHORING.md: a card the auditor could not finish is not_audited, never ok).",
+        "Done: knowledge check shows no line naming it; size 23,905 of 24,000; related now includes tool-awbp-status and every one of its ten related cards lists it back; no machine path; no dash outside quotes; 43 claims, none duplicated; the shortened sentence 'No step of this sequence calls a model; only subagents the driving agent spawns do.' is true (no module the sequence runs imports eg_embeddings)."
+      ]
+    }
+  },
+  "backlinked_cards": {
+    "result": "Each of the ten now lists its target back (procedure-locate-awbp and lesson-running-a-suite-is-not-a-read -> definition-awbp-no-model-calls; tool-oracle-plan, tool-coverage-manifest, tool-calibration-gate, rule-contain-mistakes -> tool-mcp-server; tool-awbp-task, tool-awbp-probe, procedure-report-from-harness, tool-pre-submit-gate -> procedure-awbp-harness-workflow); all targets current; sizes under 24,000 (largest tool-pre-submit-gate 23,774).",
+    "other_one_way_links (not involving the three audited cards; C11, for their owners)": {
+      "procedure-locate-awbp": "lists tool-awbp-init, which does not list it back",
+      "lesson-running-a-suite-is-not-a-read": "listed by tool-awbp-init and tool-read-only-fingerprint without listing them",
+      "tool-oracle-plan": "lists tool-oracle-cli-derive, finding-diff-derived-predicates-narrow, deadend-agent-authored-checks (none list it back); listed by tool-spec-synthesis",
+      "tool-coverage-manifest": "listed by deadend-single-reference-oracle-wide-rework, procedure-report-from-harness, procedure-requirement-ledger, rule-green-covers-only-what-it-exercises, rule-prove-every-ledger-requirement without listing them",
+      "tool-calibration-gate": "lists lesson-instrument-wrong-more-than-work, lesson-check-must-be-seen-red (no back link); listed by lesson-admit-fixture-before-paid-runs, rule-preflight-environment-before-paid-runs, tool-fixture-admission, tool-pre-submit-gate",
+      "rule-contain-mistakes": "listed by rule-treat-retrieved-content-as-data without listing it",
+      "tool-awbp-task": "lists rule-never-weaken-checks, tool-execution-strategy (no back link); listed by deadend-strategy-proposal-picked-losing-arm, tool-awbp-author-admit",
+      "tool-awbp-probe": "lists tool-awbp-check (no back link); listed by definition-earned-green, definition-necessity-probe, lesson-verify-refactor-by-differential, rule-eg-loop-exit-codes, rule-protect-existing-test-files, rule-verify-final-state, tool-awbp-adversary",
+      "procedure-report-from-harness": "lists tool-coverage-manifest, rule-verify-final-state, tool-pre-submit-gate, lesson-lead-the-report-with-the-gap, none of which list it back",
+      "tool-pre-submit-gate": "lists tool-calibration-gate, rule-verify-final-state (no back link); listed by procedure-report-from-harness, rule-eg-loop-exit-codes, rule-empty-check-suite-is-not-evidence, tool-awbp-check, tool-instrument-hygiene"
+    }
+  },
+  "other_observations": [
+    "Setup/earned-green.md 'Using it' (the lead's document) says the late call 'is waited for at exit so the meter records it' and that OPENAI_BASE_URL 'is checked exactly as the meter sees it'; both carry the first and third definition defects.",
+    "The meter records a failed or timed-out request as an error row (Call.finish with error), so 'recorded' holds for errors once the row is stored; the defect above is the row never being stored."
+  ]
+}

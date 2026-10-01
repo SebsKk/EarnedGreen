@@ -3,9 +3,9 @@
 
 `definition-earned-green` | definition | status: current | tier: reference | scope: portable
 
-**Summary:** In Earned Green a green is earned when awbp probe prints EARNED: at least one substantive hunk is necessary for a frozen behavioural check and none is uncovered; anything else is claimed green. EARNED is worth what the frozen suite is worth.
+**Summary:** About to report an Earned Green awbp task as passing because its tests are green: the green is earned only when awbp probe prints plain EARNED, at least one substantive hunk necessary for a frozen behavioural check and none uncovered; any other verdict is claimed green.
 
-**Applies when:** reading an awbp probe or adversary verdict, or explaining what Earned Green means by an earned green
+**Applies when:** tests will pass at the end of an Earned Green awbp task, but that green could pass as success while no check needs the change; the report must say whether it is earned (probe EARNED) or only claimed
 
 **Concerns:** false-completion, misjudging-checks | **Phases:** verify, report
 

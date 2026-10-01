@@ -2,7 +2,7 @@
   "id": "rule-green-covers-only-what-it-exercises",
   "type": "rule",
   "title": "A green suite proves only the requirements and paths it exercises",
-  "summary": "Passing tests cover only the requirements they actually exercise; a public suite that runs only the happy path is not completion evidence, so add focused boundary and failure-injection checks derived from the public contract.",
+  "summary": "About to treat a passing suite as proof a change works when it may run only the normal path: green covers only the requirements it exercises, so a happy-path public suite is not completion evidence; add boundary and failure-injection checks derived from the public contract.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,20 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "an existing or public test suite passes and you are about to treat that as proof",
+  "applies_when": "planning to rely on existing or passing tests as proof that a change, fix or feature works, when the suite may cover only the normal path and not the edge cases or failures you touched",
+  "situations": [
+    "all existing tests pass so the refactor must be fine",
+    "the suite only checks valid input, I changed how errors are handled",
+    "CI is green but no test covers the new retry branch",
+    "the bug shipped even though tests passed, they never hit the empty input case",
+    "rely on the existing integration tests to prove the timeout fix",
+    "the test suite never simulates the database going down",
+    "add tests for the boundary at exactly the rate limit",
+    "the API tests only call the endpoint with a logged in admin",
+    "the eval set only has easy examples so passing it says little about the change",
+    "which test covers the requirement that duplicates are rejected",
+    "coverage is high but the changed branch is never executed"
+  ],
   "concerns": [
     "false-completion",
     "misjudging-checks"

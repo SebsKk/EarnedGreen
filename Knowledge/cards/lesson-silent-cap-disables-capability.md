@@ -3,9 +3,9 @@
 
 `lesson-silent-cap-disables-capability` | lesson | status: current | tier: reference | scope: portable
 
-**Summary:** Size limits must announce themselves: Earned Green's 50 MB snapshot cap silently skipped the pre-change tree on a repository with 78.7 MB of tracked source, the task still printed 'Prepared', and the next command gave a misleading error; the cap is now 512 MB, overridable, and the skip is announced.
+**Summary:** A size or count limit that can skip work on ordinary inputs: Earned Green's 50 MB snapshot cap silently skipped the pre-change tree of a repository with 78.7 MB of tracked source, the task still printed 'Prepared', the next error misled. Announce every skip; the cap is now 512 MB and overridable.
 
-**Applies when:** your code applies a size, time or count limit that can skip work
+**Applies when:** your code applies a size, time or count limit (a file size cap, a timeout, a row or page limit) that can skip work on ordinary inputs without saying so
 
 **Concerns:** observability, performance | **Phases:** implement
 

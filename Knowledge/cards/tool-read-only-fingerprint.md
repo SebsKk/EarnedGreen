@@ -3,9 +3,9 @@
 
 `tool-read-only-fingerprint` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** To show a run only read a database or store, capture named counters before and after it with instrument_hygiene's Fingerprint: the before file is written once, counters fed by a live pipeline are compared within a tolerance, and any other counter that moved is reported as drift to inspect.
+**Summary:** A run or agent should only read a database or store, and proof it wrote nothing is needed: instrument_hygiene's Fingerprint captures named counters before and after, writes the before file once, compares live-fed counters within a tolerance and reports any other moved counter as drift to inspect.
 
-**Applies when:** a run, agent or tool is supposed to only read a database, table or store and you need evidence it wrote nothing
+**Applies when:** a run, agent, dry run or tool is supposed to only read a database, table or store, and you need evidence it wrote nothing (instrument_hygiene Fingerprint)
 
 **Concerns:** evidence-provenance, observability | **Phases:** implement, verify
 

@@ -3,9 +3,9 @@
 
 `rule-keep-state-resumable` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** At meaningful checkpoints, persist the objective and active requirement IDs, completed changes, decisions and rejected approaches, evidence and failed checks, blockers and unresolved risks, and exactly one concrete next action.
+**Summary:** Work that may stop part way and be picked up by a fresh session, agent or person with no transcript: at each meaningful checkpoint save the objective and active requirement IDs, completed changes, decisions and rejected approaches, evidence, blockers and risks, and exactly one concrete next action.
 
-**Applies when:** work spans sessions, agents or people, or will be resumed later
+**Applies when:** work may stop part way and be resumed by a fresh session, agent or person without the transcript, such as long tasks, migrations in several steps, investigations or runs; it says what to save at each checkpoint
 
 **Concerns:** context-loss, long-running-work | **Phases:** handoff, implement
 

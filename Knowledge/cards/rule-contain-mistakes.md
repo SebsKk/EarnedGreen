@@ -3,9 +3,9 @@
 
 `rule-contain-mistakes` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** Prefer reversible changes, least privilege, isolated worktrees and narrow filesystem and network access, so that a mistake stays small and can be undone.
+**Summary:** Planning work near credentials, production, shared folders or bulk file changes, where one wrong command could do lasting damage: keep any mistake small and undoable with reversible changes, least privilege, an isolated worktree and narrow filesystem and network access.
 
-**Applies when:** a task touches credentials, production systems, shared folders or anything that is hard to roll back
+**Applies when:** planning work that touches credentials, production data or services, shared folders or bulk file changes, where one wrong command could do damage that is hard to undo
 
 **Concerns:** security-boundary, irreversible-action | **Phases:** plan, implement, configure
 
@@ -26,4 +26,4 @@ stable-rule: Core runtime rule 7 and the security-boundaries module of the stabl
   - `Core/knowledge-modules/security-boundaries.md` > Security Boundaries: "Keep filesystem and network access narrow."
 
 ## Related
-`rule-human-approval-irreversible-actions`, `rule-enforce-hard-boundaries-mechanically`, `rule-never-expose-secrets`
+`rule-human-approval-irreversible-actions`, `rule-enforce-hard-boundaries-mechanically`, `rule-never-expose-secrets`, `tool-mcp-server`

@@ -3,9 +3,9 @@
 
 `lesson-yardstick-can-be-wrong` | lesson | status: current | tier: supporting | scope: portable
 
-**Summary:** A reference count used to check a tool can itself be wrong: while verifying Earned Green's test discovery, three times in one day the yardstick was the broken thing and the tool was right, and trusting the yardstick would have introduced the defect it was meant to catch.
+**Summary:** A tool's output disagrees with a reference count, expected list or golden file: check the yardstick too; verifying Earned Green's test discovery, three times in one day the reference was broken and the tool right, and trusting it would have added the defect it was meant to catch.
 
-**Applies when:** you check a tool's output against a reference count, expected list or golden file
+**Applies when:** checking a tool's output against a reference count, expected list, golden file or snapshot, especially when the two disagree
 
 **Concerns:** broken-instrument, evaluation-validity | **Phases:** verify
 

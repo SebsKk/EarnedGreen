@@ -3,9 +3,9 @@
 
 `tool-awbp-init` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** Before using a repository's tests as the acceptance check, run awbp init: it detects the stack and test command, runs the suite once, reports NOT READY with a non-zero exit unless the run comes back green, and lists files that newly appear as changed in git status after the run.
+**Summary:** About to count a repository's own tests as proof before anyone has seen them pass: awbp init detects the stack and test command, runs the suite once, reports NOT READY with a non-zero exit unless that run comes back green, and lists files that newly appear as changed in git status after the run.
 
-**Applies when:** a repository's existing test suite is about to serve as the acceptance check
+**Applies when:** a repository's existing tests are about to count as proof of a change, and nobody has confirmed they run and pass before any edit (awbp init)
 
 **Concerns:** environment-setup, misjudging-checks, observability | **Phases:** orient, configure
 

@@ -3,9 +3,9 @@
 
 `lesson-verify-refactor-by-differential` | lesson | status: current | tier: supporting | scope: portable
 
-**Summary:** A behaviour-preserving refactor has no test that fails before and passes after, so verify it by running old and new code on the same inputs and accounting for every output difference, then revert each changed hunk alone to see whether any behavioural check notices it.
+**Summary:** A refactor, rename or extraction where no test can fail before and pass after: run old and new code on the same inputs that reach the change and account for every output difference, then revert each changed hunk alone to see whether any behavioural check notices it.
 
-**Applies when:** the task is a refactor, rename, extraction or restructuring that must not change observable behaviour
+**Applies when:** the task is a refactor, rename, extraction, cleanup or restructuring that must not change observable behaviour, so no test fails before the change and passes after it
 
 **Concerns:** regression-risk, misjudging-checks | **Phases:** implement, verify
 

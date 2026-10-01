@@ -2,7 +2,7 @@
   "id": "rule-model-switching-recommendation-only",
   "type": "rule",
   "title": "Keep automatic model switching a recommendation until evals back it",
-  "summary": "Let automation recommend a model, not switch it, until A/B evals on the repository's own tasks show better outcome quality net of cost and latency (Models/README.md). Since owner decision #41 Earned Green's own packs follow it: their model selectors are advice, automation off by default.",
+  "summary": "A router or default that would switch the AI model on its own: let it only recommend until A/B evals on the repository's own tasks show better quality net of cost and latency (Models/README.md); since owner decision #41 Earned Green's packs give model selectors as advice, automation off by default.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,20 @@
   },
   "tier": "reference",
   "scope": "portable",
-  "applies_when": "building or configuring automation that picks a model or reasoning effort for a task",
+  "applies_when": "building automation, a router or a config default that picks which AI model or reasoning effort a task uses, so that it would switch models on its own instead of the user choosing",
+  "situations": [
+    "add a router that sends easy prompts to a cheaper model automatically",
+    "make the agent pick between a small and a large model based on task size",
+    "set the default reasoning effort per task type in the config file",
+    "the router switched our support bot to the cheap model and answer quality dropped",
+    "we have no A/B data showing the cheaper model does as well on our own tasks",
+    "build a cost optimizer that downgrades the model when the monthly budget runs low",
+    "the user chose a model explicitly but the automation overrode it with its own pick",
+    "wire a fallback so the pipeline switches to a different provider model on its own",
+    "auto escalate to the most expensive model when the first attempt fails a check",
+    "add model selection logic to the CLI so it no longer asks the user which model to use",
+    "the eval harness should choose the model per benchmark item without a human deciding"
+  ],
   "concerns": [
     "model-choice",
     "cost-control"

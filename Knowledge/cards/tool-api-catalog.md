@@ -3,9 +3,9 @@
 
 `tool-api-catalog` | tool | status: current | tier: reference | scope: portable
 
-**Summary:** Before reporting an endpoint as missing or wiring a client to a FastAPI service, extract the live mount table with api_catalog (include_router prefixes joined with route decorators) instead of trusting docs or a saved catalogue that rots as endpoints land.
+**Summary:** About to report an endpoint missing, or wire a client to a FastAPI service, from docs or a saved list: extract the live mount table with api_catalog (include_router prefixes joined with route decorators), since docs and a saved catalogue rot as endpoints land. FastAPI only.
 
-**Applies when:** a task depends on which endpoints a FastAPI backend really serves
+**Applies when:** a task depends on which HTTP endpoints a FastAPI backend really serves: wiring a client or frontend, reporting a route as missing, or checking docs against code (api_catalog)
 
 **Concerns:** dependencies, evidence-provenance | **Phases:** orient, verify
 

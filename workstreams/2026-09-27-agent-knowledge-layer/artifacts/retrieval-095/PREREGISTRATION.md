@@ -106,6 +106,61 @@ never contents.
    bars.py's recall (21/36; recorded 12/20, transposed 9/16), irrelevant counts, covers and discards exactly.
    The v7 baseline on TUNE runs after the post-batch-2 card re-sync, on a build with `knowledge check` at 0.
 
+3. (2026-10-01, after tune-v7 and tune-v8, before any later TUNE run and before CONFIRM.) The recall
+   grader's unrelated control is the fixed off-topic text (the one the precision control already uses)
+   instead of a random current card outside the chosen concerns. In tune-v7 and tune-v8 that random card
+   (definition-profile-deep-implementation) stated a tune-10 must item about model resolution, so a correct
+   grader failed the control and tune-10 was discarded twice. The restating control and the discard rule
+   are unchanged. tune-v7 and tune-v8 stand as scored (tune-10 discarded in both).
+
+4. (2026-10-01, after tune-v10, before any v11 run.) Owner decision: redesign the retrieval step to the
+   state of the art (retrieval-095/SOTA-RESEARCH.md, verified in SOTA-RESEARCH-verification.json), one lever
+   under "the retrieval step". v11: every current portable card carries 10 to 20 situations (moments before its
+   failure, in several domains), written blind to every eval set and filtered by an independent check; a new
+   eg_retrieve tool takes the agent's queries (the task, one per named risk, one imagined failure report),
+   runs BM25 over every card's situations and text per query, fuses the rankings with reciprocal rank fusion
+   (k = 60) and returns the top 30; the agent marks every returned card yes, maybe or no and opens yes and
+   maybe. The caller becomes two-turn (queries, then judgement over what the server returned); the server step
+   between the turns is run by script, deterministic. Misses are reported as not retrieved or retrieved but
+   judged no. Graders, controls, bars, sets and the go rule are unchanged; CONFIRM is still opened once.
+
+5. (2026-10-01, after v11 and the P2 offline check, before any v12 run.) v12 changes the retrieval step once
+   more: no retrieval cut. The caller sees every current portable card (id, title, applies_when and summary),
+   writes down three to six ways the task could go wrong first, then marks EVERY card yes, maybe or no and
+   opens every yes plus at most two maybes. Reason: the offline check measured every retrieval variant here
+   at a recall ceiling near 0.76 to 0.79 of covered items (BM25 top 30 42/63, top 50 50/63; embeddings alone
+   30/63; hybrid 38/63), while v11's per-card judging lost no retrieved item. v12 is the third version under
+   the stop rule (v10 no gain, v11 one item). Graders, controls, bars, sets and the go rule are unchanged;
+   CONFIRM is still opened once.
+
+6. (2026-10-01, after v12, before any v13 work.) Owner decision: v13 changes two things together, both named
+   before the run. (a) Content: every current portable card's summary is rewritten to open with the moment
+   before the failure (what an agent notices while planning or before calling work done, in general words),
+   then what the card adds over its closest neighbour, keeping the card's point. Writers are blind to every
+   eval set, every graded run and every diagnosis file (they read only the cards and retrieval-095/SUMMARY-BRIEF.md);
+   an independent verifier checks each summary against its own card (no claim the card does not support, no
+   fact of the old summary lost unless the card's do, check or limits state it, the brief's form) and failures
+   are rewritten and re-verified. `knowledge check` stays at 0 problems. Because the summary is also part of the
+   text the graders read, fidelity is the verifier's first test. (b) Selection: the v12 caller step, with one
+   added rule: every yes names one of the task's written risks and, in one line, what the card would change in
+   the work for that risk; a card with no such reason is maybe or no. Opening stays every yes plus at most two
+   maybes, the caller batching stays as in v12 (same tasks per caller), graders, controls, bars, sets and the go
+   rule are unchanged; CONFIRM is still opened once. Misses are reported as judged no, maybe not opened, or
+   opened but not stated.
+
+7. (2026-10-01, after v13, before any v14 work.) Owner decision: v14 changes one thing, the unit of
+   guidance. Every current portable card that carries more than one idea (Knowledge/AUTHORING.md, "Splitting
+   a card that carries several ideas") is split into one card per idea with the new `knowledge split`
+   command, which moves the parent's items by index and refuses any loss. Which cards split is decided by
+   two independent auditors per card (split only when both say so; a third breaks a disagreement), all blind
+   to every eval set, graded run and diagnosis file, and to `covers`; writers of the new cards are blind the
+   same way; `covers` are shared out afterwards by a separate agent that sees only the cards and the
+   inventory statements; every resulting card passes an independent re-audit before `knowledge promote`.
+   The split is applied to every multi-idea card, not only those behind a TUNE miss. Caller step, batching,
+   graders, controls, bars, sets and the go rule are as in v13 (the caller and grader briefs also require
+   reading every card in full). CONFIRM is still opened once. This is the last lever: if v14 does not raise
+   TUNE recall over v12's 52/62, the push stops and the measured ceiling is reported.
+
 ## Stop rule
 
 If three lever versions in a row fail to raise TUNE recall, or TUNE reaches its ceiling below 0.95, the push

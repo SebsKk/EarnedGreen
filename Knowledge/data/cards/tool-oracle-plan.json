@@ -2,7 +2,7 @@
   "id": "tool-oracle-plan",
   "type": "tool",
   "title": "Ask where the oracle comes from before starting work",
-  "summary": "Before planning checks, run oracle_plan on the repository: it ranks the checking sources the repo can actually supply (fix history, live data, existing tests, host conventions, the task text) and says WEAK when only the task description is available, so you know up front what a green will be worth.",
+  "summary": "Unsure what beyond the task text can tell if the result is right: oracle_plan ranks the checking sources the repo can supply (fix history, live data, existing tests, host conventions, the task text) and says WEAK when only the task description is left, so a green's worth is known up front.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,18 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "starting work on a repository and deciding how the result will be checked",
+  "applies_when": "starting work on a repository unsure whether anything beyond the task text can tell if the result is right: what history, data, tests or conventions can grade it and what a green will be worth (oracle_plan)",
+  "situations": [
+    "new to this repo and unsure whether anything beyond the ticket text can tell if my change is right",
+    "before planning checks, find out whether git history has fix commits for this behaviour",
+    "the only source of truth for this feature is the task description itself",
+    "the repo has a docker-compose and migrations, but no reachable database to check data against",
+    "the repo's tests were never run at baseline, so they cannot count toward a strong oracle",
+    "decide up front what a green test run on this client repo will be worth",
+    "weak oracle: say in the final report that green only means the work matches its own description",
+    "which tests in this repo were red at baseline and so cannot vouch for my change",
+    "pick the strongest grading source for a data pipeline change: history, live data or tests"
+  ],
   "concerns": [
     "no-ground-truth",
     "unfamiliar-codebase",
@@ -118,7 +129,8 @@
     "tool-host-rules",
     "finding-diff-derived-predicates-narrow",
     "deadend-agent-authored-checks",
-    "deadend-spec-derived-checks-saturate"
+    "deadend-spec-derived-checks-saturate",
+    "tool-mcp-server"
   ],
   "superseded_by": null,
   "covers": [

@@ -2,7 +2,7 @@
   "id": "lesson-check-must-be-seen-red",
   "type": "lesson",
   "title": "Trust a check only after seeing it fail on broken code",
-  "summary": "Keep a check only after it has failed, by assertion, on code where the behaviour is missing or broken; a predicate that cannot fire reports PASS forever, as one whose word boundaries were literal backspace bytes did for its whole life.",
+  "summary": "A new test, lint rule, regex check or alert that has never failed: keep it only after it fails, by assertion, on code where the behaviour is missing or broken, since a predicate that cannot fire reports PASS forever, as one whose word boundaries were literal backspace bytes did for its whole life.",
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
@@ -10,7 +10,21 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "you write or accept a new test, predicate, rule or grader",
+  "applies_when": "writing or accepting a new test, assertion, lint rule, regex check, alert or grader that might never be able to fail, because it was never run against broken or missing behaviour",
+  "situations": [
+    "add a regex check for banned words in the docs and ship it",
+    "this alert has never fired; does it actually work",
+    "the new test passes before and after my change, so it proves nothing about the fix",
+    "the lint rule matched a character no file contains and passed for months",
+    "run the new test against the old code first and confirm it fails by assertion",
+    "the test only failed because of an import error, not because the behaviour was missing",
+    "write a grader rule for the eval and give it an example it must catch",
+    "the threshold in the monitoring rule can never trigger under its default settings",
+    "the data quality check on the pipeline has passed every day since it was written",
+    "the snapshot test stayed green even with the feature commented out",
+    "verify the new assertion catches a deliberately broken version of the function",
+    "the mobile UI test passes whether or not the button is rendered"
+  ],
   "concerns": [
     "misjudging-checks",
     "broken-instrument"

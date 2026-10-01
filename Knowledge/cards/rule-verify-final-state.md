@@ -3,9 +3,9 @@
 
 `rule-verify-final-state` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** Before claiming done, verify the final state with checks suited to the change and record for each what ran, its verdict, what it proved and what stays unverified; a claim or a green status is not evidence by itself.
+**Summary:** About to call a change done on the strength of a green status or someone's claim, which is not evidence by itself: verify the final state with checks suited to the change and record for each what ran, its verdict, what it proved and what stays unverified.
 
-**Applies when:** before reporting any change as complete, fixed or passing
+**Applies when:** about to report a change, fix, feature or migration as complete or passing, where a green status or a claim could pass as proof; this card records what each check ran, proved and left unverified
 
 **Concerns:** false-completion, honest-reporting | **Phases:** verify, report
 

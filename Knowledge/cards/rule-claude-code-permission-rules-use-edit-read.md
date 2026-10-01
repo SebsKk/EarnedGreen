@@ -3,9 +3,9 @@
 
 `rule-claude-code-permission-rules-use-edit-read` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Claude Code checks file access only against Read and Edit path rules; a rule written for Write, NotebookEdit, Glob or MultiEdit is accepted and then ignored, so a deny rule written that way protects nothing. Paths that must stay unreadable also need the sandbox.
+**Summary:** Writing Claude Code allow or deny rules to keep secrets, env files or folders from being read or changed: only Read and Edit path rules are checked, so a rule naming Write, NotebookEdit, Glob or MultiEdit is accepted, then ignored and protects nothing; unreadable paths also need the sandbox.
 
-**Applies when:** writing or reviewing Claude Code permission rules (allow, deny, sandbox) meant to protect files
+**Applies when:** writing or reviewing Claude Code permission settings (allow and deny rules, sandbox) meant to keep files from being read or changed, such as secrets, env files or folders an agent must not touch
 
 **Concerns:** security-boundary, environment-setup | **Phases:** implement
 

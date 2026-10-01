@@ -219,10 +219,10 @@ agent host launches it there), or inside the `;`-separated folders in
 `AWBP_MCP_ROOTS`. Drive roots, system folders, the home folder itself and hidden
 home folders are never accepted.
 
-Started outside the Earned Green checkout, the server lists 25 tools:
+Started outside the Earned Green checkout, the server lists 27 tools:
 
-- knowledge: `eg_status`, `eg_list_concerns`, `eg_find_guidance`, `eg_check_plan`,
-  `eg_get_card`, `eg_get_cards`, `eg_list_cards`, `eg_search`;
+- knowledge: `eg_status`, `eg_list_concerns`, `eg_catalogue`, `eg_retrieve`, `eg_find_guidance`,
+  `eg_check_plan`, `eg_get_card`, `eg_get_cards`, `eg_list_cards`, `eg_search`;
 - capabilities: `eg_oracle_plan`, `eg_host_rules`, `eg_check_calibration`,
   `eg_coverage_manifest`, `eg_demo`, `eg_repo_status`, `eg_facts`, `eg_api_catalog`,
   `eg_predicate_selftest`, `eg_commit_miner`, `eg_route_task`, `eg_compile_objective`,
@@ -231,7 +231,7 @@ Started outside the Earned Green checkout, the server lists 25 tools:
 
 Nine more read the Earned Green checkout itself, not your project, so they are
 listed only inside the checkout or with `AWBP_MCP_ALL_TOOLS=1` in the server's
-environment, which lists all 34. They stay callable by name either way:
+environment, which lists all 36. They stay callable by name either way:
 `eg_claims_ledger`, `eg_resolve_model`, `eg_notes_bank`, `eg_vault_hygiene`,
 `eg_doctor`, `eg_handoff_check`, `eg_model_refresh_plan`, `eg_objective_check`,
 `eg_route_classic`. `python -B awbp/awbp.py mcp --tools` prints the list with a

@@ -3,9 +3,9 @@
 
 `rule-resumable-job-checks` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** For work that can be interrupted and resumed, including backfills, verify idempotency keys, atomic checkpoints, behaviour on corrupt state and on input that no longer matches the checkpoint, and cleanup; a backfill must also run in batches and report its progress.
+**Summary:** Building a job, backfill, import or sync that can stop partway and be resumed or rerun: verify idempotency keys, atomic checkpoints, behaviour on corrupt state and on input that no longer matches the checkpoint, and cleanup; a backfill must also run in batches and report its progress.
 
-**Applies when:** building a job, pipeline, migration, backfill or loop that can stop partway and resume
+**Applies when:** building or changing a job, pipeline, migration, backfill, import, sync or loop that can stop partway and resume or rerun, where duplicates, lost records or a stale checkpoint could result
 
 **Concerns:** long-running-work, data-semantics, irreversible-action | **Phases:** implement, verify
 

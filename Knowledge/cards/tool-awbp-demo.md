@@ -3,9 +3,9 @@
 
 `tool-awbp-demo` | tool | status: current | tier: reference | scope: portable
 
-**Summary:** To explain why an agent's own tests are not proof, run the shipped demo: one frozen change passes its self-written suite 7 of 7 while two predicates derived from the module's repair history fail, in under a second with no install, key or network.
+**Summary:** Someone needs convincing that tests an agent wrote for its own change prove nothing: run the shipped awbp demo. One frozen change passes its self-written suite 7 of 7 while two predicates derived from the module's repair history fail, in under a second with no install, key or network.
 
-**Applies when:** explaining to a person why tests an agent wrote for its own change do not prove the change
+**Applies when:** explaining to a person why tests an agent wrote for its own change do not prove the change, with a short runnable example (awbp demo)
 
 **Concerns:** self-grading | **Phases:** orient, report
 

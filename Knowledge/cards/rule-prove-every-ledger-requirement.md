@@ -3,9 +3,9 @@
 
 `rule-prove-every-ledger-requirement` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** GREEN proves only requirements a check names. In a standard or critical task the gate fails while a requirement has neither a check naming it nor an awbp evidence requirement row, verified (each kind asked but behavior, even with nothing re-run) or not applicable; lite needs a row each.
+**Summary:** awbp check is GREEN before the gate or a done claim, but GREEN proves only requirements a check names: in standard or critical tasks the gate fails while a requirement has neither a check naming it nor an awbp evidence requirement row, verified or not applicable; lite needs a row each.
 
-**Applies when:** you are finishing a task run through the awbp harness and are about to run the pre-submit gate or report the task done
+**Applies when:** inside an awbp harness task, check is GREEN but a ledger requirement may have no check naming it, no recorded command and no not applicable reason, so the pre-submit gate or a done claim would fail
 
 **Concerns:** false-completion, misjudging-checks | **Phases:** verify, report
 

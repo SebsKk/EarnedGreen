@@ -2,7 +2,7 @@
   "id": "rule-make-io-failures-loud",
   "type": "rule",
   "title": "Make I/O failures loud: zero rows, error payloads, missing outputs",
-  "summary": "For each external fetch or write, work out what failure looks like and make it fail loudly; in one real build an error payload returned with HTTP 200 loaded zero rows silently, so add zero-row guards, error sentinels and output-exists checks.",
+  "summary": "An outside fetch or write could fail while looking like success (an error at status 200, zero rows, a missing output): work out each failure and make it loud. In one real build an error payload with HTTP 200 loaded zero rows silently; add zero-row guards, error sentinels and output-exists checks.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,22 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "code fetches from or writes to an API, file, database, bucket or queue",
+  "applies_when": "an error, empty result or missing output from an outside read or write could pass as success, such as an API error at status 200, zero rows from a database or scraped page, or a file, bucket or queue write that never landed",
+  "situations": [
+    "the job reported success but wrote zero rows",
+    "the API returned an error object with status 200 and we loaded nothing",
+    "the scraper got an empty page and the pipeline carried on",
+    "the upload function returned without error but the file never appeared in the bucket",
+    "add a fetch from the partner API into the nightly sync",
+    "the database query returned no rows and the report showed zeros",
+    "write results to S3 at the end of the batch",
+    "messages published to the queue were silently dropped",
+    "the export ran fine but the output file was missing",
+    "swapped arguments meant the snapshot was never saved and nothing complained",
+    "the CLI exits zero even when the remote call failed",
+    "the mobile app shows an empty list when the request actually failed",
+    "the model API returned a refusal and we stored it as the answer"
+  ],
   "concerns": [
     "observability",
     "data-semantics"

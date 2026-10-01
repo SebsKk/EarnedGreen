@@ -3,9 +3,9 @@
 
 `lesson-fixture-leak-inflates-score` | lesson | status: current | tier: supporting | scope: portable
 
-**Summary:** Before trusting an evaluation score, check whether what the evaluated agent can see (the fixture's inputs, samples or prompts) reveals the shape of the intended answer: Earned Green's medi-ny fixture's sample builder did, so its 100/100/100 loop score is not published as clean.
+**Summary:** About to trust an eval or benchmark score when the inputs, samples or prompts the agent sees might reveal the expected answer: Earned Green's medi-ny sample builder leaked the fix's shape, so its 100/100/100 loop score is not published as clean; audit fixtures for such leaks.
 
-**Applies when:** you build, run or report an evaluation, held-out check set or benchmark fixture from material related to what is being evaluated: a real past change replayed as a task, samples or inputs produced by a builder that knows the intended answer, or a public benchmark that may be contaminated
+**Applies when:** building or scoring an evaluation, benchmark, held out test set or replayed past change where the inputs, samples or prompts the agent sees may reveal the expected answer, or the benchmark may be contaminated
 
 **Concerns:** evaluation-validity, honest-reporting | **Phases:** research, verify
 

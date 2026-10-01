@@ -2,7 +2,7 @@
   "id": "rule-defer-ambiguous-values",
   "type": "rule",
   "title": "Flag a genuinely ambiguous value for review instead of guessing",
-  "summary": "When a source value is genuinely ambiguous (for example a dual rating such as 2,500 ekW with 2,250 standby), pin the behaviour as defer or flag for review, never a guess: in one real build guessing gave results that depended on the tier and were unstable.",
+  "summary": "Importing or parsing a source value that can be read more than one way (for example a dual rating such as 2,500 ekW with 2,250 standby): pin the behaviour as defer or flag for review, never a guess. In one real build, guessing gave results that depended on the tier and were unstable.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,20 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "extracted or ingested values can be read more than one way (dual figures, conflicting units, unclear qualifiers)",
+  "applies_when": "a single source value can be read more than one way and picking one would be a guess, such as dual ratings, mixed units, ranges or unclear qualifiers met while importing or parsing specs, documents or spreadsheets",
+  "situations": [
+    "import generator specs where some rows list two power ratings in one cell",
+    "a spreadsheet column mixes kW and hp with no unit marker on some rows",
+    "the parser picked the first number from a range like 10 to 15 kg",
+    "extracted ratings changed between runs because the model guessed which value was meant",
+    "a datasheet says 2,500 ekW with 2,250 standby and we need one capacity value",
+    "some contract dates are written so day and month could be swapped",
+    "a product weight field says approx or up to and the importer takes it as exact",
+    "normalize prices from supplier PDFs where some values are per unit and some per pack",
+    "results differed between the cheap and expensive model tiers on the same messy spec row",
+    "need a review queue for values the importer cannot resolve with confidence",
+    "medical dosage text can be read as daily or per dose and we must store one number"
+  ],
   "concerns": [
     "data-semantics",
     "spec-ambiguity"

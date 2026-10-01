@@ -3,9 +3,9 @@
 
 `finding-external-calibration-gates` | finding | status: current | tier: reference | scope: portable
 
-**Summary:** Sourcegraph's CodeScaleBench independently requires each task verifier to score an empty answer at the floor and the canonical answer high before release, the principle behind Earned Green's calibration gate; its implemented gate is two checks, narrower than a reported three-part triad.
+**Summary:** About to use a scorer, grader or LLM judge: Sourcegraph's CodeScaleBench independently requires a verifier to score an empty answer at the floor and the canonical one high before release, the principle of Earned Green's calibration gate; its gate is two checks, narrower than a reported triad.
 
-**Applies when:** you build a scored verifier or grader for a benchmark
+**Applies when:** a scorer, grader, LLM judge or verifier you built could reward an empty answer or score a known good one low; outside practice that also tests both before any score is used
 
 **Concerns:** broken-instrument, evaluation-validity | **Phases:** verify
 

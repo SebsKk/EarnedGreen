@@ -3,9 +3,9 @@
 
 `rule-completion-checklist` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Call work complete only when applicable requirements are covered, any routed gates are satisfied, the final diff has been reviewed, the relevant checks are recorded, and a resumable handoff is written if the work continues.
+**Summary:** About to say done, hand over or stop a session, even on a small fix: call it complete only once applicable requirements are covered, routed gates are satisfied, the final diff has been reviewed for stray edits, the relevant checks are recorded, and a resumable handoff exists if the work continues.
 
-**Applies when:** finishing a task or ending a session
+**Applies when:** about to report a task done, hand it over or stop a session, including small fixes, where stray edits, unmet requirements or checks nobody recorded could slip through
 
 **Concerns:** false-completion, context-loss | **Phases:** verify, report, handoff
 

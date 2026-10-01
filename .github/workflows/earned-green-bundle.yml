@@ -1,0 +1,53 @@
+# Builds the bundle the AI platform serves (cards, serving code, release, the recorded knowledge check, every
+# file hashed) on every push to master, verifies it, and keeps it as a build artifact named by commit.
+# Telling the platform a new bundle exists is a separate step, off until the platform's ingest is confirmed
+# (set the repository variable EG_PLATFORM_DISPATCH to "on" and the secret EG_PLATFORM_DISPATCH_TOKEN then).
+name: earned-green-bundle
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Knowledge check (a bundle is only built from a clean check)
+        run: python -B awbp/awbp.py knowledge check
+
+      - name: Build the bundle
+        run: python -B awbp/awbp.py knowledge bundle --out "$RUNNER_TEMP/earned-green-bundle"
+
+      - name: Verify the bundle
+        run: python -B awbp/awbp.py knowledge bundle --verify "$RUNNER_TEMP/earned-green-bundle"
+
+      - name: Keep the bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: earned-green-bundle-${{ github.sha }}
+          path: ${{ runner.temp }}/earned-green-bundle
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Tell the platform a new bundle exists
+        if: ${{ vars.EG_PLATFORM_DISPATCH == 'on' }}
+        env:
+          GH_TOKEN: ${{ secrets.EG_PLATFORM_DISPATCH_TOKEN }}
+        run: |
+          gh api repos/Hermes-Intelligence/ArtificialIntelligence/dispatches \
+            -f event_type=earned-green-bundle \
+            -F client_payload[commit]="${{ github.sha }}" \
+            -F client_payload[artifact]="earned-green-bundle-${{ github.sha }}"

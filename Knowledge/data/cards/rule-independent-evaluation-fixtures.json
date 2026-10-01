@@ -2,7 +2,7 @@
   "id": "rule-independent-evaluation-fixtures",
   "type": "rule",
   "title": "Keep evaluation fixtures independent of the implementation's examples",
-  "summary": "Tests built from the same examples as the implementation do not prove it generalizes; keep evaluation fixtures separate from implementation fixtures, and treat tests whose values mirror the production list as no evidence of generalization.",
+  "summary": "Tests are about to prove that code built from examples works on new inputs, yet reuse those examples: they prove no generalization. Keep evaluation fixtures separate from implementation fixtures, and treat tests whose values mirror the production list as no evidence of generalization.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,20 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "writing tests for code that was itself built from example data",
+  "applies_when": "tests could pass as proof that code built from examples works on new inputs, when their inputs came from the same examples, samples or fixtures, such as for parsers, mappings, prompts or classifiers",
+  "situations": [
+    "write tests for the address parser using the same sample addresses I built it from",
+    "the classifier scores perfectly on the examples used to write its prompt",
+    "the test expects exactly the same list of categories hardcoded in the mapping",
+    "the extractor passed its tests but failed on the next batch of real documents",
+    "hold out some invoices to test the new extraction rules",
+    "the prompt was tuned on the eval questions themselves",
+    "the regex was written from the fixtures and tested on the same fixtures",
+    "build an evaluation set for the new ticket router",
+    "the benchmark tasks leaked into the few shot examples",
+    "tests copied the production allowlist so they can never fail on a new value",
+    "validate the scraper on pages it was not developed against"
+  ],
   "concerns": [
     "misjudging-checks",
     "self-grading"

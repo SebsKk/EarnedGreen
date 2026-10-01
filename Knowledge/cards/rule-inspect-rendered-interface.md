@@ -3,9 +3,9 @@
 
 `rule-inspect-rendered-interface` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Judge visual quality from screenshots or inspection of the rendered interface, not from reading the source.
+**Summary:** About to sign off a change to layout, styles, charts, copy or icons after reading its code: judge visual quality from screenshots or inspection of the rendered interface, compared with the previous version, because the source does not show how it looks.
 
-**Applies when:** a change affects what a user sees on screen
+**Applies when:** a change affects what users see: layout, styles, charts, copy, icons or themes in a page, app screen or rendered report, where reading the code cannot show how it looks
 
 **Concerns:** user-facing-quality, false-completion | **Phases:** verify
 

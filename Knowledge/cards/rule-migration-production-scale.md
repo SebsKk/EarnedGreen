@@ -3,9 +3,9 @@
 
 `rule-migration-production-scale` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Check constraints, indexes, locks and execution cost at production scale, and never infer the production data shape only from local fixtures.
+**Summary:** A migration, backfill, index or constraint ran fine on local fixtures and is about to meet a large live database: check constraints, indexes, locks and execution cost at production scale, and never infer the production data shape only from local fixtures; profile the real data.
 
-**Applies when:** a migration or data change will run against a production-sized database
+**Applies when:** worried a migration, backfill, new index or constraint that ran fine on local fixtures could lock for long, run for hours or fail on the real row counts, nulls or duplicates of a large live database
 
 **Concerns:** performance, data-semantics | **Phases:** plan, verify
 

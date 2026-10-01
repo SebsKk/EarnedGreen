@@ -2,7 +2,7 @@
   "id": "rule-retry-only-transient-failures",
   "type": "rule",
   "title": "Retry only explicitly transient failures; propagate the rest",
-  "summary": "Retry or fall back only for failures known to be transient, and let unexpected failures propagate so they are seen, instead of catching everything and carrying on.",
+  "summary": "Deciding what to retry, fall back on or catch around a network call, query or external service: retry or fall back only on failures known to be transient, and let unexpected ones propagate so they are seen, instead of catching everything and carrying on.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,21 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "adding retries, fallbacks or error handling around calls that can fail",
+  "applies_when": "an unexpected failure could be swallowed and passed off as success, empty or a default value: deciding what to retry, fall back on or catch around network calls, queries, file reads or external services",
+  "situations": [
+    "add retries to the HTTP client that calls the payment service",
+    "wrap the database query in a try/except so the endpoint never returns 500",
+    "the job reported success but wrote zero rows because the read error was swallowed",
+    "the fallback returned an empty list when the API key was invalid",
+    "retry on every exception, including validation errors that will never succeed",
+    "the parser returns None on any error and the report showed blanks",
+    "add a fallback to cached data when the upstream service fails",
+    "catch all exceptions in the worker loop so it keeps running",
+    "the script retried a 401 Unauthorized ten times instead of failing",
+    "the mobile app shows default prices when the pricing call fails",
+    "which S3 errors should the uploader retry and which should it raise?",
+    "the eval harness scored a crashed model call as an empty answer"
+  ],
   "concerns": [
     "observability",
     "root-cause"

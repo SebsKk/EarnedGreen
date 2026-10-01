@@ -3,9 +3,9 @@
 
 `lesson-lead-the-report-with-the-gap` | lesson | status: current | tier: supporting | scope: portable
 
-**Summary:** Put what was not mechanically verified first in any report, named in words: on the idea-tracker build the viewport-overflow requirement sat correctly in the unverified column, but the summary opened with green, nobody read it, and the owner found the defect by eye.
+**Summary:** Writing a report or PR description that opens with green while some went unchecked: lead with what was not mechanically verified, named in words. On the idea-tracker build the viewport-overflow gap sat correctly in the unverified column, nobody read past the green and the owner found it by eye.
 
-**Applies when:** you will report the result of checks or verification to someone who may only read the first lines
+**Applies when:** reporting the result of tests, checks or verification to someone who may read only the first lines, such as a PR description, status update or handover, while some requirements were not checked
 
 **Concerns:** honest-reporting, false-completion | **Phases:** report
 

@@ -3,9 +3,9 @@
 
 `rule-findings-close-by-proof-not-prose` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** An independent reviewer's finding stays open until a command that proves the fix has been re-executed, or the owner explicitly waives it; an explanation that it is fixed does not close it.
+**Summary:** About to mark an independent reviewer's, auditor's or verifier's finding closed with an explanation that it is fixed: prose does not close it. It stays open until a command that proves the fix has been re-executed, or the owner explicitly waives it.
 
-**Applies when:** a reviewer, auditor or verifier has raised a finding against the work
+**Applies when:** work has open findings from a reviewer, auditor, QA or verifier, such as review comments, audit items or reported bugs, that must be closed before the work counts as done
 
 **Concerns:** false-completion, self-grading, honest-reporting | **Phases:** verify, report
 

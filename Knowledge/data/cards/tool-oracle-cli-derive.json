@@ -2,7 +2,7 @@
   "id": "tool-oracle-cli-derive",
   "type": "tool",
   "title": "Turn a real fix commit into checks with oracle_cli derive",
-  "summary": "When history holds a real repair of the behaviour you are changing, oracle_cli derive replays your capture before and after the fix and keeps only predicates that are red before, green after and green on every --valid-ref, giving checks that no model wrote.",
+  "summary": "The behaviour being changed was once repaired in a real commit and checks no model wrote are wanted: oracle_cli derive replays the capture before and after that fix and keeps only predicates red before, green after and green on every --valid-ref, a correct alternative implementation.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,19 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "history holds a real before/after repair of the behaviour being changed",
+  "applies_when": "a past fix of the behaviour being changed should become checks no model wrote, but pins from one fix could fail correct work or the capture may not start in PowerShell: oracle_cli derive, --valid-ref, --relational",
+  "situations": [
+    "turn last year's fix of the VAT rounding bug into checks for my change to the same code",
+    "derive exited with FileNotFoundError because {python} was unquoted in PowerShell",
+    "cmd.exe swallowed the caret in fix^ and derive picked the wrong ref",
+    "pins from a single reference fix fail a correct solution that formats output differently",
+    "the change is a wide rework, so exact pins over constrain; use relational predicates",
+    "read the derive summary: admitted, rejected as format pinning, driver errors",
+    "no other valid implementation exists in history, so the pins carry a warning",
+    "derive ran the repo's checkout hooks while creating temporary worktrees",
+    "dimensions like report wording have no countable observable and stay unverified",
+    "build checks for a parser fix without asking any model to write them"
+  ],
   "concerns": [
     "no-ground-truth",
     "regression-risk",

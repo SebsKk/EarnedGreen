@@ -3,9 +3,9 @@
 
 `rule-map-failure-behaviour-separately` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Map what should happen on success and on failure as separate behaviours, and test fresh, boundary, expired, duplicate, interrupted and recovery states rather than only the normal path.
+**Summary:** Only the normal path has been thought through: map what should happen on success and on each failure as separate behaviours, and test fresh, boundary, expired, duplicate, interrupted and recovery states rather than the normal path alone.
 
-**Applies when:** building or changing code that handles I/O, state, time, retries or external services
+**Applies when:** only the normal path has been thought through, and failure, timeout, expiry, duplicates or a rerun after interruption have no behaviour of their own, in code with I/O, saved state, time, retries or external services
 
 **Concerns:** misjudging-checks, false-completion | **Phases:** plan, verify
 

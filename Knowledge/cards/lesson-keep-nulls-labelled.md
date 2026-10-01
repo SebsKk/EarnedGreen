@@ -3,9 +3,9 @@
 
 `lesson-keep-nulls-labelled` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** Record failed and null results beside the wins instead of deleting them: Earned Green lists its three measured-zero mechanisms at the same length as its wins and keeps them labelled so the next person does not spend two months rediscovering them.
+**Summary:** Writing up results or a release note where some methods failed or showed no effect, and tempted to drop them: keep nulls beside the wins, labelled; Earned Green lists its three measured-zero mechanisms at the same length as its wins so the next person does not spend two months rediscovering them.
 
-**Applies when:** you write up results, a release note or a status summary for a set of methods or mechanisms
+**Applies when:** writing up results, a release note, changelog or status summary for a set of methods, mechanisms or experiments, some of which failed or showed no effect
 
 **Concerns:** honest-reporting, research-governance | **Phases:** report, research
 

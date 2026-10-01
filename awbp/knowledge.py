@@ -35,6 +35,10 @@ concerns and never rank (design v2, section 5).
   python awbp/knowledge.py ack <card-id>          # exit 1 when the card or a quote is missing
   python awbp/knowledge.py new <card-id>
   python awbp/knowledge.py fmt
+  python awbp/knowledge.py split <spec.json> [--dry-run]   # one card per idea; new cards are candidates
+  python awbp/knowledge.py promote <card-id> ...           # candidates to current after their re-audit
+  python awbp/knowledge.py catalogue [--page N] [--scope portable|all]   # every card's line, paged
+  python awbp/knowledge.py bundle --out DIR | --verify DIR    # what a host serves, hashed; verify before swapping
   python awbp/knowledge.py find "<task>" --concerns a,b [--limit 6]
   python awbp/knowledge.py hash <path> <locator>
   python awbp/knowledge.py install-skill [--target DIR ...]
@@ -86,7 +90,7 @@ CHECK_KINDS = {"mechanical", "judgement"}
 
 CARD_FIELDS = {
     "id": str, "type": str, "title": str, "summary": str, "status": str, "evidence": dict, "tier": str,
-    "scope": str, "applies_when": str, "concerns": list, "phases": list, "do": list, "check": list,
+    "scope": str, "applies_when": str, "situations": list, "concerns": list, "phases": list, "do": list, "check": list,
     "limits": list, "claims": list, "related": list, "superseded_by": (str, type(None)), "covers": list,
     "tool": (dict, type(None)),
 }
@@ -345,6 +349,11 @@ class Knowledge:
     def release(self) -> str:
         return json.loads((self.repo / "Runtime/stable/manifest.json").read_text(encoding="utf-8-sig"))["release"]
 
+    def bundle_manifest(self) -> dict | None:
+        """The manifest of a served bundle (`knowledge bundle`), or None for a checkout."""
+        p = self.repo / BUNDLE_MANIFEST
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
 
 # ---------------------------------------------------------------- validation
 
@@ -352,6 +361,10 @@ def _authored_texts(card: dict):
     yield "title", card.get("title", "")
     yield "summary", card.get("summary", "")
     yield "applies_when", card.get("applies_when", "")
+    situations = card.get("situations")
+    for i, s in enumerate(situations if isinstance(situations, list) else []):
+        if isinstance(s, str):
+            yield f"situations[{i}]", s
     for i, s in enumerate(card.get("do", [])):
         yield f"do[{i}]", s
     for i, c in enumerate(card.get("check", [])):
@@ -373,6 +386,40 @@ def validate_card(card: dict, concern_ids: set, card_ids: set, repo: Path) -> li
 # 36,000 across a tool result) is never delivered: eg_get_cards lists it in `omitted` on every call. Two thirds of
 # the cap leaves room for the answer's envelope; the largest card today is about 16,000.
 CARD_MAX_CHARS = 24_000
+
+
+# v11 retrieval (workstream 2026-09-27-agent-knowledge-layer, retrieval-095 amendment 4): each card may carry
+# `situations`, short moments an agent could be in before the card's failure, in several domains. They are the
+# card's retrieval index (knowledge.retrieve), optional, and bounded here.
+SITUATIONS_MIN, SITUATIONS_MAX = 6, 20
+SITUATION_CHARS = (40, 160)
+
+
+def situation_problems(situations) -> list[str]:
+    """Type and bounds of a card's optional `situations`: a list of SITUATIONS_MIN to SITUATIONS_MAX
+    strings of SITUATION_CHARS characters each, no two alike."""
+    if situations is None:
+        return []
+    if not isinstance(situations, list):
+        return ["situations must be a list of strings"]
+    e = []
+    if not (SITUATIONS_MIN <= len(situations) <= SITUATIONS_MAX):
+        e.append(f"situations must have {SITUATIONS_MIN} to {SITUATIONS_MAX} entries (has {len(situations)})")
+    seen = set()
+    lo, hi = SITUATION_CHARS
+    for i, s in enumerate(situations):
+        if not isinstance(s, str):
+            e.append(f"situations[{i}] must be a string")
+            continue
+        if not (lo <= len(s) <= hi):
+            e.append(f"situations[{i}] must be {lo} to {hi} characters (has {len(s)})")
+        if "\n" in s:
+            e.append(f"situations[{i}] must be one line")
+        key = " ".join(s.lower().split())
+        if key in seen:
+            e.append(f"situations[{i}] repeats an earlier situation")
+        seen.add(key)
+    return e
 
 
 def validate_card_parts(card: dict, concern_ids: set, card_ids: set,
@@ -400,7 +447,10 @@ def validate_card_parts(card: dict, concern_ids: set, card_ids: set,
         if bad:
             e.append(f"{where} holds a control character ({', '.join(bad)}): write a path with forward slashes, "
                      "or escape the backslash (\\\\) in the JSON")
-    size = len(json.dumps({k: v for k, v in card.items() if k != "_file"}, ensure_ascii=False))
+    # `situations` is retrieval index material, never reading material (eg_get_card, eg_get_cards and the
+    # rendered card leave it out), so it does not count toward the size an answer must hold; it has its own
+    # bound (SITUATIONS_MAX entries of SITUATION_CHARS each).
+    size = len(json.dumps({k: v for k, v in card.items() if k not in ("_file", "situations")}, ensure_ascii=False))
     if size > CARD_MAX_CHARS:
         e.append(f"card is {size} characters, over {CARD_MAX_CHARS}: the MCP server could never return it in one "
                  "answer, so split it into cards that each carry one idea")
@@ -415,6 +465,7 @@ def validate_card_parts(card: dict, concern_ids: set, card_ids: set,
             e.append(f"{k} has wrong type")
     if e:
         return e, drift, warnings
+    e += situation_problems(card.get("situations"))
     if card.get("_file") != cid:
         e.append(f"file name {card.get('_file')!r} differs from id")
     t = card["type"]
@@ -811,7 +862,13 @@ def check_report(kb: Knowledge, coverage: bool = True, installed_skills: list[Pa
         warnings                                        claims hashed over a whole code file
 
     Generated files are compared whenever no data is broken: drift and coverage gaps
-    do not change what build renders, broken data can."""
+    do not change what build renders, broken data can.
+
+    In a served bundle the quoted sources are not there, so the report is the one recorded when the bundle was
+    built (a bundle is only built from a checkout whose check found nothing)."""
+    recorded = kb.bundle_manifest()
+    if recorded is not None and not installed_skills:
+        return json.loads(json.dumps(recorded["check_report"]))
     report: dict = {kind: [] for kind in PROBLEM_KINDS}
     report.update(warnings=[], broken_cards=[], drift_cards=[])
     expected_skill = installed_skill_text(kb) if installed_skills else None
@@ -923,6 +980,342 @@ def new_card(kb: Knowledge, card_id: str) -> Path:
     return path
 
 
+# ---------------------------------------------------------------- the served bundle
+#
+# What a host (the AI platform) serves: the card data, the standard-library code that answers the knowledge
+# tools, the release, and the check report recorded at build time, each file hashed. Built only from a checkout
+# whose `knowledge check` found nothing; `--verify` recomputes every hash, so a host refuses a damaged or edited
+# bundle and keeps serving the one it has.
+
+BUNDLE_MANIFEST = "earned-green-bundle.json"
+BUNDLE_SCHEMA = 1
+BUNDLE_CODE = "awbp"                 # the top-level .py and .json files of this folder (not tests/)
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _bundle_sources(kb: Knowledge) -> list[tuple[Path, str]]:
+    """(source file, path inside the bundle) for every file the bundle carries except the manifests."""
+    out = [(f, f.relative_to(kb.repo).as_posix()) for f in sorted((kb.data).rglob("*")) if f.is_file()]
+    code = kb.repo / BUNDLE_CODE
+    out += [(f, f.relative_to(kb.repo).as_posix()) for f in sorted(code.iterdir())
+            if f.is_file() and f.suffix in (".py", ".json")]
+    return out
+
+
+def _source_commit(kb: Knowledge) -> dict:
+    """The checkout's commit and whether its tree had changes (read-only git); unknown outside a git checkout."""
+    try:
+        import safe_git
+        head = safe_git.run(kb.repo, "rev-parse", "HEAD")
+        status = safe_git.run(kb.repo, "status", "--porcelain")
+        sha = head.stdout.strip()
+        if head.returncode != 0 or status.returncode != 0 or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", sha):
+            return {"commit": None, "dirty": None}
+        return {"commit": sha, "dirty": bool(status.stdout.strip())}
+    except Exception:                                   # noqa: BLE001  not a git checkout, git missing
+        return {"commit": None, "dirty": None}
+
+
+def build_bundle(kb: Knowledge, out: Path) -> dict:
+    """Write the bundle into `out` (a new or empty folder outside the checkout) and return its manifest."""
+    out = Path(out).resolve()
+    repo = kb.repo.resolve()
+    if out == repo or repo in out.parents:
+        raise KnowledgeError(f"bundle: --out must be outside the checkout ({out})")
+    if out.exists() and any(out.iterdir()):
+        raise KnowledgeError(f"bundle: {out} is not empty")
+    if kb.bundle_manifest() is not None:
+        raise KnowledgeError("bundle: build from a checkout, not from a bundle")
+    report = check_report(kb)
+    if report["problems"]:
+        raise KnowledgeError(f"bundle: knowledge check found {len(report['problems'])} problems; fix them first "
+                             f"({report['problems'][0][:160]})")
+    files = {}
+    for src, rel in _bundle_sources(kb):
+        dst = out / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(src.read_bytes())
+        files[rel] = _sha256(dst)
+    release = kb.release()
+    stub = out / "Runtime/stable/manifest.json"            # the release is all the served code reads from it
+    stub.parent.mkdir(parents=True, exist_ok=True)
+    stub.write_text(json.dumps({"release": release}, indent=2) + "\n", encoding="utf-8", newline="\n")
+    files["Runtime/stable/manifest.json"] = _sha256(stub)
+    cards = kb.cards()
+    manifest = {
+        "schema": BUNDLE_SCHEMA, "knowledge_release": release, **_source_commit(kb),
+        "cards": {"total": len(cards),
+                  "current": sum(1 for c in cards.values() if c["status"] == "current"),
+                  "portable": sum(1 for c in cards.values() if c["status"] == "current" and c["scope"] == "portable")},
+        "check_report": report,
+        "files": dict(sorted(files.items())),
+        "content_hash": hashlib.sha256(json.dumps(dict(sorted(files.items()))).encode("utf-8")).hexdigest(),
+    }
+    (out / BUNDLE_MANIFEST).write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8",
+                                       newline="\n")
+    return manifest
+
+
+def verify_bundle(folder: Path) -> list[str]:
+    """Problems with a bundle: a missing or unreadable manifest, another schema, a file missing, changed or
+    extra, a content hash that does not match, or a recorded check with problems. Empty means servable."""
+    folder = Path(folder)
+    try:
+        manifest = json.loads((folder / BUNDLE_MANIFEST).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"no readable {BUNDLE_MANIFEST}: {exc}"]
+    e = []
+    if manifest.get("schema") != BUNDLE_SCHEMA:
+        e.append(f"schema {manifest.get('schema')!r}, expected {BUNDLE_SCHEMA}")
+    files = manifest.get("files") or {}
+    for rel, digest in files.items():
+        p = folder / rel
+        if not p.is_file():
+            e.append(f"missing {rel}")
+        elif _sha256(p) != digest:
+            e.append(f"changed {rel}")
+    present = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()
+               and "__pycache__" not in p.parts} - {BUNDLE_MANIFEST}
+    e += [f"extra {rel}" for rel in sorted(present - set(files))]
+    if hashlib.sha256(json.dumps(dict(sorted(files.items()))).encode("utf-8")).hexdigest() != manifest.get("content_hash"):
+        e.append("content_hash does not match the file list")
+    if (manifest.get("check_report") or {}).get("problems"):
+        e.append("the recorded knowledge check has problems")
+    return e
+
+
+# ---------------------------------------------------------------- split and promote (Knowledge/AUTHORING.md)
+#
+# A split turns a card that carries several ideas into one card per idea (checklist C12), moving the parent's
+# own text: every do, check, limit, claim and situation of the parent goes to at least one resulting card, by
+# index, so nothing is lost or invented (a claim moves verbatim, with its hash; a do, check or limit may be
+# re-worded only as a named part of one parent item). The parent keeps its id, narrowed to its first idea; the
+# new cards are candidates until an independent re-audit passes them, then `promote` makes them current.
+
+SPLIT_LISTS = ("do", "check", "limits", "claims", "situations")
+SPLIT_TEXT_FIELDS = ("title", "summary", "applies_when")
+SPLIT_KEYS = {"id", "type", "title", "summary", "applies_when", "tier", "concerns", "phases", "related", "covers",
+              "tool", "evidence_detail"} | set(SPLIT_LISTS)
+PROPOSED_STRENGTH = re.compile(r"Proposed strength: ([a-z-]+)\.\s*")
+
+
+def _split_item(kb: Knowledge, parent: dict, field: str, ref, where: str, e: list[str]):
+    """One resulting item and the parent index it comes from (None for a new situation)."""
+    items = parent.get(field) or []
+    if isinstance(ref, bool) or not isinstance(ref, (int, dict)):
+        e.append(f"{where}: an index into the parent's {field} or an object, not {ref!r}")
+        return None, None
+    if isinstance(ref, int):
+        if not 0 <= ref < len(items):
+            e.append(f"{where}: index {ref} is outside the parent's {field} (0 to {len(items) - 1})")
+            return None, None
+        return items[ref], ref
+    if field == "situations":
+        if set(ref) != {"text"} or not isinstance(ref["text"], str) or not ref["text"].strip():
+            e.append(f"{where}: a new situation is {{\"text\": \"...\"}}")
+            return None, None
+        return ref["text"], None
+    if field == "claims":
+        # A new claim for the new card's own text: {"text", "source": {"path", "locator", "quote"}}. Its hash is
+        # computed here from the located section; the card validator then proves the quote is at its locator.
+        src = ref.get("source")
+        if set(ref) != {"text", "source"} or not isinstance(src, dict) or set(src) != {"path", "locator", "quote"} \
+                or not isinstance(ref.get("text"), str) or not ref["text"].strip():
+            e.append(f"{where}: claims move by index, or a new claim is {{\"text\", \"source\": {{\"path\", "
+                     "\"locator\", \"quote\"}}}} (re-writing a parent claim is not allowed)")
+            return None, None
+        try:
+            return {"text": ref["text"], "source": dict(src), "section_hash": hash_for(kb, src["path"], src["locator"])}, None
+        except (KnowledgeError, OSError, json.JSONDecodeError) as exc:
+            e.append(f"{where}: {exc}")
+            return None, None
+    if set(ref) != {"from", "text"} or not isinstance(ref.get("text"), str) or not ref["text"].strip() \
+            or isinstance(ref.get("from"), bool) or not isinstance(ref.get("from"), int):
+        e.append(f"{where}: a re-worded part is {{\"from\": <parent index>, \"text\": \"...\"}}")
+        return None, None
+    if not 0 <= ref["from"] < len(items):
+        e.append(f"{where}: from {ref['from']} is outside the parent's {field} (0 to {len(items) - 1})")
+        return None, None
+    if field == "check":
+        return {"text": ref["text"], "kind": items[ref["from"]]["kind"]}, ref["from"]
+    return ref["text"], ref["from"]
+
+
+def split_plan(kb: Knowledge, spec: dict) -> tuple[list[dict], dict]:
+    """The cards a split spec would write (the narrowed parent first) and a report of where each parent item
+    went. Raises KnowledgeError naming every problem; writes nothing."""
+    cards = kb.cards()
+    e: list[str] = []
+    pid = spec.get("parent") if isinstance(spec, dict) else None
+    parent = cards.get(pid) if isinstance(pid, str) else None
+    if parent is None:
+        raise KnowledgeError(f"split: parent {pid!r} is not a card")
+    if parent["status"] != "current":
+        raise KnowledgeError(f"split: parent {pid} is {parent['status']}; only a current card is split")
+    rows = spec.get("cards")
+    if not isinstance(rows, list) or len(rows) < 2 or not all(isinstance(r, dict) for r in rows):
+        raise KnowledgeError("split: `cards` lists the narrowed parent first, then at least one new card")
+    if rows[0].get("id") != pid:
+        e.append(f"split: the first card keeps the parent's id {pid}")
+    ids = [r.get("id") for r in rows]
+    if len(set(map(str, ids))) != len(ids):
+        e.append("split: card ids repeat")
+    for r in rows[1:]:
+        if r.get("id") in cards:
+            e.append(f"split: {r.get('id')} already exists")
+    for i, r in enumerate(rows):
+        unknown = set(r) - SPLIT_KEYS
+        if unknown:
+            e.append(f"split cards[{i}]: unknown keys {sorted(unknown)}")
+        if i and r.get("type") not in TYPES:
+            e.append(f"split cards[{i}]: type must be one of {TYPES}")
+        if i == 0 and r.get("type", parent["type"]) != parent["type"]:
+            e.append("split cards[0]: the parent keeps its type (its id carries it)")
+    used = {f: {} for f in SPLIT_LISTS}
+    out = []
+    new_ids = [r.get("id") for r in rows[1:]]
+    for i, r in enumerate(rows):
+        card = {"id": r.get("id"), "type": parent["type"] if i == 0 else r.get("type")}
+        for f in SPLIT_TEXT_FIELDS:
+            card[f] = r.get(f, parent[f] if i == 0 else "")
+        if i == 0:
+            card["status"] = parent["status"]
+            card["evidence"] = {"strength": parent["evidence"]["strength"],
+                                "detail": r.get("evidence_detail", parent["evidence"]["detail"])}
+        else:
+            # The parent's detail describes the parent's evidence, ideas that stay behind included, so a new card
+            # never inherits it: it states the evidence for its own idea, which its own claims must carry.
+            if not isinstance(r.get("evidence_detail"), str) or not r["evidence_detail"].strip():
+                e.append(f"split cards[{i}]: evidence_detail is required on a new card (its own idea's evidence; "
+                         "the parent's detail covers ideas that stay behind)")
+            card["status"] = "candidate"
+            card["evidence"] = {"strength": "candidate",
+                                "detail": f"Proposed strength: {parent['evidence']['strength']}. Split from {pid} "
+                                          f"(one idea per card). " + str(r.get("evidence_detail") or "").strip()}
+        card["tier"] = r.get("tier", parent["tier"])
+        card["scope"] = parent["scope"]
+        for f in SPLIT_LISTS:
+            if f == "situations" and f not in r and i == 0 and "situations" not in parent:
+                continue
+            refs = r.get(f, [] if i else None)
+            if refs is None:
+                e.append(f"split cards[0]: give the parent's {f} too (indices it keeps), so each item is placed once")
+                refs = []
+            if not isinstance(refs, list):
+                e.append(f"split cards[{i}].{f}: a list")
+                continue
+            vals = []
+            for j, ref in enumerate(refs):
+                val, src = _split_item(kb, parent, f, ref, f"split cards[{i}].{f}[{j}]", e)
+                if val is None:
+                    continue
+                vals.append(val)
+                if src is not None:
+                    used[f].setdefault(src, []).append(card["id"])
+            if f != "situations" or vals:
+                card[f] = vals
+        card["concerns"] = r.get("concerns", parent["concerns"] if i == 0 else [])
+        card["phases"] = r.get("phases", parent["phases"] if i == 0 else [])
+        siblings = [x for x in [pid] + new_ids if x != card["id"]]
+        own = r.get("related", parent.get("related", []) if i == 0 else [])
+        card["related"] = list(dict.fromkeys([x for x in own if x != card["id"]] + siblings))
+        card["superseded_by"] = None
+        card["covers"] = r.get("covers", [])
+        wants_tool = r.get("tool", i == 0)
+        if isinstance(wants_tool, dict) and i:
+            # A new card's own block (its command differs from the parent's): the same fields as the parent's
+            # block, and a cli that the card's own do items state word for word, so no command is invented.
+            pt = parent.get("tool") or {}
+            if not pt or set(wants_tool) != set(pt):
+                e.append(f"split cards[{i}].tool: a new tool block has the parent's fields {sorted(pt)}")
+            elif not isinstance(wants_tool.get("cli"), str) or not any(
+                    wants_tool["cli"] in d for d in card.get("do", []) if isinstance(d, str)):
+                e.append(f"split cards[{i}].tool: its cli must appear word for word in the card's own do items")
+            card["tool"] = wants_tool
+        elif not isinstance(wants_tool, bool):
+            e.append(f"split cards[{i}].tool: true to carry the parent's tool block, false not to, or (a new "
+                     "card) its own block")
+            card["tool"] = None
+        else:
+            card["tool"] = parent.get("tool") if wants_tool is True else None
+        card["_file"] = card["id"]
+        out.append(card)
+    for f in SPLIT_LISTS:
+        missing = [k for k in range(len(parent.get(f) or [])) if k not in used[f]]
+        if missing:
+            e.append(f"split: parent {f} {missing} placed in no card (every item goes somewhere; nothing is dropped)")
+    pcovers = parent.get("covers") or []
+    if pcovers:
+        for i, r in enumerate(rows):
+            if "covers" not in r:
+                e.append(f"split cards[{i}]: covers is required (the parent has covers to share out)")
+        given = [c for r in rows for c in (r.get("covers") or [])]
+        if set(given) - set(pcovers):
+            e.append(f"split: covers not on the parent {sorted(set(given) - set(pcovers))}")
+        if set(pcovers) - set(given):
+            e.append(f"split: parent covers given to no card {sorted(set(pcovers) - set(given))}")
+    elif any(r.get("covers") for r in rows):
+        e.append("split: the parent has no covers, so no card gets any")
+    concern_ids = {c["id"] for c in kb.concerns()}
+    card_ids = set(cards) | set(new_ids)
+    for card in out:
+        broken, _drift, _warn = validate_card_parts(card, concern_ids, card_ids, kb.repo)
+        e += [f"split {card['id']}: {p}" for p in broken]
+    if e:
+        raise KnowledgeError("split refused:\n  " + "\n  ".join(e))
+    shared = {f: {k: v for k, v in used[f].items() if len(v) > 1} for f in SPLIT_LISTS}
+    report = {"parent": pid, "cards": [c["id"] for c in out],
+              "placed": {f: {str(k): v for k, v in sorted(used[f].items())} for f in SPLIT_LISTS},
+              "shared": {f: {str(k): v for k, v in sorted(s.items())} for f, s in shared.items() if s}}
+    return out, report
+
+
+def split_card(kb: Knowledge, spec: dict, dry_run: bool = False) -> dict:
+    """Apply a split spec (see split_plan): write the narrowed parent and the new candidate cards."""
+    out, report = split_plan(kb, spec)
+    if not dry_run:
+        for card in out:
+            (kb.data / "cards" / f"{card['id']}.json").write_text(fmt_card(card), encoding="utf-8", newline="\n")
+    report["written"] = not dry_run
+    return report
+
+
+def promote(kb: Knowledge, ids: list[str]) -> list[str]:
+    """Candidate cards to current, after their independent re-audit passed: the strength named in their
+    'Proposed strength: <strength>.' sentence, that sentence removed. Checks every card first and writes none
+    unless all pass."""
+    cards = kb.cards()
+    concern_ids = {c["id"] for c in kb.concerns()}
+    e, ready = [], []
+    for cid in ids:
+        card = cards.get(cid)
+        if card is None:
+            e.append(f"{cid}: no such card")
+            continue
+        if card["status"] != "candidate":
+            e.append(f"{cid}: is {card['status']}, not candidate")
+            continue
+        m = PROPOSED_STRENGTH.search(card["evidence"].get("detail", ""))
+        if not m:
+            e.append(f"{cid}: evidence.detail names no 'Proposed strength: <strength>.'")
+            continue
+        new = json.loads(json.dumps(card))
+        new["status"] = "current"
+        new["evidence"] = {"strength": m.group(1),
+                           "detail": PROPOSED_STRENGTH.sub("", card["evidence"]["detail"], count=1).strip()}
+        broken, _drift, _warn = validate_card_parts(new, concern_ids, set(cards), kb.repo)
+        e += [f"{cid}: {p}" for p in broken]
+        ready.append(new)
+    if e:
+        raise KnowledgeError("promote refused, nothing written:\n  " + "\n  ".join(e))
+    for card in ready:
+        (kb.data / "cards" / f"{card['id']}.json").write_text(fmt_card(card), encoding="utf-8", newline="\n")
+    return [c["id"] for c in ready]
+
+
 def hash_for(kb: Knowledge, path: str, locator: str) -> str:
     return section_hash(located_section(kb.repo, path, locator))
 
@@ -1020,7 +1413,11 @@ def _brief(card: dict, why: str) -> dict:
             "status": card["status"], "strength": card["evidence"]["strength"], "why": why}
 
 
-MENU_BUDGET = 30_000   # characters of `menu` entries; every portable card (162) is about 23k, every card (198, scope all) about 28k
+MENU_BUDGET = 30_000   # characters of `menu` entries, so an eg_check_plan answer fits one MCP answer (RESPONSE_CAP).
+                       # The menu is the fallback for an older server: with symptom-first lines every portable card is
+                       # about 39k, so the chosen concerns' cards come first and the rest are counted in menu_omitted.
+                       # Finding cards at any catalogue size is eg_retrieve's job; test_knowledge holds every current
+                       # portable card retrievable by its own situations.
 MENU_SCOPES = ("concerns", "all")
 
 
@@ -1203,7 +1600,7 @@ def get_card(kb: Knowledge, card_id: str) -> dict | None:
     card = kb.cards().get(card_id)
     if card is None:
         return None
-    return {k: v for k, v in card.items() if k != "_file"}
+    return {k: v for k, v in card.items() if k not in ("_file", "situations")}   # situations: index, not reading
 
 
 def list_cards(kb: Knowledge, type_: str | None = None, concern: str | None = None, status: str | None = None) -> list[dict]:
@@ -1225,6 +1622,400 @@ def search(kb: Knowledge, query: str, limit: int = 10) -> list[dict]:
         if hit:
             scored.append((-hit, TIER_ORDER[cd["tier"]], cd["id"]))
     return [_brief(cards[cid], f"{-h} matching terms") for h, _t, cid in sorted(scored)[:max(1, min(limit, 25))]]
+
+
+# ---------------------------------------------------------------- v11 retrieval: the agent's queries, fused
+#
+# Design: workstreams/2026-09-27-agent-knowledge-layer/artifacts/retrieval-095/SOTA-RESEARCH.md, fixed by
+# amendment 4 of retrieval-095/PREREGISTRATION.md. The agent writes several queries (the task, one per risk it
+# names, one imagined failure report); each runs BM25 over every eligible card's situations, title, summary and
+# applies_when; the per-query rankings are fused by reciprocal rank fusion (Cormack, Clarke and Buettcher 2009,
+# k = 60), ties broken by card id. Deterministic, standard library only, no model call.
+#
+# Hybrid (retrieval P1, HOSTED-DESIGN.md): a caller may pass an embedding provider (awbp/eg_embeddings.py). Then
+# each query also gets a dense ranking (a card's best cosine over its situations, title, summary and applies_when,
+# rounded to DENSE_ROUND places, ties by id), fused with the BM25 rankings by the same RRF. With no provider the
+# answer is exactly the BM25 answer; when the provider fails, it is the BM25 answer plus `dense` saying why.
+
+RRF_K = 60
+DENSE_ROUND = 6                      # cosine places kept before ranking, so float noise cannot reorder cards
+DENSE_TIMEOUT = 20.0                 # seconds one retrieve may spend on its dense step, provider calls included
+DENSE_COOLDOWN = 60.0                # seconds a provider that failed or timed out is not asked again
+DENSE_EXIT_WAIT = 30.0               # the one wait, per process exit, for a request already sent: eg_embeddings.REQUEST_WALL_MAX (22 s) and a margin
+RETRIEVE_TOP = 30
+RETRIEVE_TOP_MAX = 50
+# The catalogue (retrieval-095 v12, the best measured way for an agent to find guidance: TUNE recall 0.839, dev
+# 0.903, against 0.758 for search and 0.73 for a concern menu). Every current card in scope, one line each (id,
+# title, when, summary), in pages that each fit one MCP answer; the agent reads every page and judges every card.
+CATALOGUE_PAGE_CHARS = 24_000        # JSON characters of card lines per page: mcp_server.RESPONSE_CAP is 36,000
+CATALOGUE_INSTRUCTIONS = (
+    "Before opening any card, write down three to six ways this task could go wrong or look done when it is not "
+    "(a result that passes but is wrong, a case nobody checks, state or data that differs in real use, a cost or "
+    "step that cannot be undone). Then read EVERY page of the catalogue, from page 1 to `pages`, and mark every "
+    "card yes, maybe or no for this task: yes when its situation could really happen in this task or one of "
+    "your risks, even if the domain differs; maybe when unsure; no otherwise. Judge each card on its own: cards "
+    "that look alike state different things. Open every yes card, plus at most the two maybe cards most likely "
+    "to matter, with eg_get_cards, and answer each opened card's checklist in your plan: applied, or not "
+    "applicable with a reason. If `catalogue_hash` differs between pages, the cards changed: start again from "
+    "page 1.")
+
+
+def catalogue_lines(kb: Knowledge, scope: str = "portable") -> list[dict]:
+    """One line per current card in scope, in id order: id, title, when it applies, summary."""
+    if scope not in RETRIEVE_SCOPES:
+        raise KnowledgeError(f"scope must be one of {RETRIEVE_SCOPES}")
+    return [{"id": cid, "title": cd["title"], "when": cd["applies_when"], "summary": cd["summary"]}
+            for cid, cd in sorted(kb.cards().items())
+            if cd["status"] == "current" and (scope == "all" or cd["scope"] == "portable")]
+
+
+def catalogue_pages(lines: list[dict], page_chars: int = CATALOGUE_PAGE_CHARS) -> list[list[dict]]:
+    """The lines packed in order into pages of at most page_chars JSON characters (a line longer than a page
+    gets a page of its own)."""
+    pages, page, size = [], [], 0
+    for line in lines:
+        n = len(json.dumps(line, ensure_ascii=False)) + 1
+        if page and size + n > page_chars:
+            pages.append(page)
+            page, size = [], 0
+        page.append(line)
+        size += n
+    if page:
+        pages.append(page)
+    return pages
+
+
+def catalogue(kb: Knowledge, page: int = 1, scope: str = "portable",
+              page_chars: int = CATALOGUE_PAGE_CHARS) -> dict:
+    """One page of the catalogue, with how many pages there are and a hash of the whole catalogue."""
+    lines = catalogue_lines(kb, scope)
+    pages = catalogue_pages(lines, page_chars) or [[]]
+    if isinstance(page, bool) or not isinstance(page, int) or not 1 <= page <= len(pages):
+        raise KnowledgeError(f"page must be from 1 to {len(pages)}")
+    digest = hashlib.sha256(json.dumps(lines, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+    return {"page": page, "pages": len(pages), "total": len(lines), "cards": pages[page - 1],
+            "catalogue_hash": digest, "knowledge_release": kb.release(), "instructions": CATALOGUE_INSTRUCTIONS}
+
+
+QUERIES_MIN, QUERIES_MAX, QUERY_CHARS = 1, 12, 500
+RETRIEVE_SCOPES = ("portable", "all")
+ADDS_MAX_TITLE_OVERLAP = 0.5         # titles sharing this share of words or more: no `adds`, the neighbour's `when`
+RETRIEVE_INSTRUCTIONS = (
+    "Mark EVERY card in `cards` yes, maybe or no, with a few words each, judged against your task, not against "
+    "the query that found it: yes when its situation could happen in your task even if the domain differs, maybe "
+    "when unsure. Open every yes and maybe card with eg_get_cards and answer each opened card's checklist in your "
+    "plan: applied, or not applicable with a reason. A card's `differs_from` names its closest card: judge each "
+    "on its own. Nothing here judges your plan for you.")
+
+
+def validate_queries(queries) -> list[str]:
+    """The queries as given, or KnowledgeError: QUERIES_MIN to QUERIES_MAX strings, each non-empty after
+    trimming and at most QUERY_CHARS characters."""
+    if not isinstance(queries, list):
+        raise KnowledgeError("queries must be a list of strings")
+    if not (QUERIES_MIN <= len(queries) <= QUERIES_MAX):
+        raise KnowledgeError(f"queries must hold {QUERIES_MIN} to {QUERIES_MAX} strings (got {len(queries)})")
+    for i, q in enumerate(queries, 1):
+        if not isinstance(q, str):
+            raise KnowledgeError(f"query {i} is not a string")
+        if not q.strip():
+            raise KnowledgeError(f"query {i} is empty")
+        if len(q) > QUERY_CHARS:
+            raise KnowledgeError(f"query {i} is {len(q)} characters, over {QUERY_CHARS}")
+    return list(queries)
+
+
+def _retrieval_fields(card: dict) -> list[tuple[str, str]]:
+    """(field, text) a card is indexed under: each situation, then title, summary and applies_when."""
+    out = [(f"situations[{i}]", s) for i, s in enumerate(card.get("situations") or []) if isinstance(s, str)]
+    return out + [("title", card["title"]), ("summary", card["summary"]), ("applies_when", card["applies_when"])]
+
+
+def _situation_terms(card: dict) -> set[str]:
+    """The terms a card's situations use, or, for a card without situations, its title, summary and when."""
+    sits = [s for s in card.get("situations") or [] if isinstance(s, str)]
+    return _terms(" ".join(sits) if sits else " ".join([card["title"], card["summary"], card["applies_when"]]))
+
+
+def _neighbour(cid: str, cards: dict, eligible_ids: list[str], terms: dict) -> tuple[str | None, float]:
+    """The eligible card whose situation terms overlap this card's most (Jaccard), ties by id."""
+    mine, best, best_j = terms[cid], None, 0.0
+    for other in eligible_ids:
+        if other == cid:
+            continue
+        theirs = terms[other]
+        union = len(mine | theirs)
+        j = len(mine & theirs) / union if union else 0.0
+        if j > best_j:                               # eligible_ids is in id order, so the first maximum wins ties
+            best, best_j = other, j
+    return best, best_j
+
+
+def _differs_from(card: dict, nb: dict, overlap: float) -> dict:
+    """What this card adds over its closest card, from card fields only. A card's title states its claim, so
+    `adds` gives the neighbour's title, to read against this card's own `title` beside it (not repeated here:
+    the answer must fit the server's cap with 30 cards). When the two titles share half their words or more,
+    the titles would not tell them apart: no `adds`, and the neighbour's applies_when instead."""
+    out = {"id": nb["id"], "overlap": round(overlap, 3)}
+    mine, theirs = _terms(card["title"]), _terms(nb["title"])
+    union = mine | theirs
+    if union and len(mine & theirs) / len(union) < ADDS_MAX_TITLE_OVERLAP:
+        out["adds"] = f"Its closest card, {nb['id']}, says: {nb['title'].rstrip('.')}."
+    else:
+        out["when"] = nb["applies_when"]
+    return out
+
+
+def _unit(vector: list[float]) -> list[float]:
+    norm = sum(x * x for x in vector) ** 0.5
+    return [x / norm for x in vector] if norm else [0.0] * len(vector)
+
+
+def _dense_compute(embeddings, vector_cache, queries: list[str], ids: list[str], cards: dict, deadline: float):
+    """The dense step itself: (rankings, best). Raises on any provider, cache or vector error."""
+    import time
+    dimension = getattr(embeddings, "dimension", None)
+    docs = [(cid, fi, field, text) for cid in ids for fi, (field, text) in enumerate(_retrieval_fields(cards[cid]))]
+    texts = sorted({text for _c, _i, _f, text in docs} | set(queries))
+    vecs = (vector_cache.vectors(embeddings, texts, deadline=deadline) if vector_cache is not None
+            else embeddings.embed(texts))
+    if not isinstance(vecs, (list, tuple)) or len(vecs) != len(texts):
+        raise ValueError(f"the provider returned {len(vecs) if isinstance(vecs, (list, tuple)) else 'no'} "
+                         f"vectors for {len(texts)} texts")
+    unit = {}
+    for t, v in zip(texts, vecs):
+        if not isinstance(v, (list, tuple)) or (isinstance(dimension, int) and len(v) != dimension):
+            raise ValueError(f"a vector is not of the provider's dimension {dimension}")
+        v = [float(x) for x in v]
+        if not all(x == x and abs(x) != float("inf") for x in v):
+            raise ValueError("a vector holds a value that is not a finite number")
+        unit[t] = _unit(v)
+    rankings, best = [], {}
+    for n, q in enumerate(queries, 1):
+        if time.monotonic() >= deadline:
+            raise TimeoutError("the dense step ran past its time limit")
+        qv = unit[q]
+        per: dict[str, tuple] = {}                   # cid -> (-cosine, field order, field, text)
+        for cid, fi, field, text in docs:
+            c = round(sum(a * b for a, b in zip(qv, unit[text])), DENSE_ROUND)
+            if cid not in per or (-c, fi) < per[cid][:2]:
+                per[cid] = (-c, fi, field, text)
+        ranking = sorted(((cid, -k[0]) for cid, k in per.items()), key=lambda x: (-x[1], x[0]))
+        rankings.append(ranking)
+        for cid, k in per.items():
+            cand = (k[0], n, k[1], k[2], k[3])       # higher cosine, then the earlier query, then field order
+            if cid not in best or cand[:3] < best[cid][:3]:
+                best[cid] = cand
+    return rankings, best
+
+
+_DENSE_DOWN: dict = {}                               # id(provider) -> (monotonic time it may be asked again, reason)
+_DENSE_WORKERS: dict = {}                            # live dense worker thread -> its stop event
+_DENSE_ATEXIT: list = []
+_DENSE_STARTED = [0]                                 # dense workers started in this process
+_DENSE_FINISHED = [0]                                # ... of which a finish_dense_workers call has covered
+
+
+def finish_dense_workers(wait: float = DENSE_EXIT_WAIT) -> list:
+    """Stop every dense worker from starting a new request or retry, wait (at most `wait` seconds in all)
+    for the request each may have in flight, then flush the company meter, so a call that finished during
+    the wait is stored, not left queued. The meter registers its own exit flush at a process's first call,
+    after this module's atexit hook, and atexit runs last-in first-out, so its flush would run BEFORE this
+    wait: callers therefore run this explicitly before exiting (knowledge retrieve after printing, the MCP
+    server when its loop ends, normally or not); the atexit registration is a last resort. Returns the
+    workers still alive after the wait."""
+    import time
+    end = time.monotonic() + wait
+    _DENSE_FINISHED[0] = _DENSE_STARTED[0]
+    for worker, stop in list(_DENSE_WORKERS.items()):
+        stop.set()
+    for worker in list(_DENSE_WORKERS):
+        worker.join(max(0.0, end - time.monotonic()))
+    left = [w for w in _DENSE_WORKERS if w.is_alive()]
+    if _DENSE_ATEXIT:                                # a dense worker ran in this process: store what it metered
+        meter = sys.modules.get("hermes_ai_meter")
+        try:
+            if meter is not None and callable(getattr(meter, "installed", None)) and meter.installed():
+                meter.flush()
+        except Exception:                            # noqa: BLE001  the meter never fails its caller; nor do we
+            pass
+    return left
+
+
+def _finish_dense_workers_at_exit() -> None:
+    """The atexit last resort: wait only when no explicit finish_dense_workers call has covered every
+    worker started, so DENSE_EXIT_WAIT is the one wait a process makes at exit."""
+    if _DENSE_FINISHED[0] != _DENSE_STARTED[0]:
+        finish_dense_workers()
+
+
+def _dense_rankings(embeddings, vector_cache, queries: list[str], ids: list[str], cards: dict,
+                    timeout: float = DENSE_TIMEOUT, cooldown: float = DENSE_COOLDOWN):
+    """Per query, every eligible card ranked by its best cosine over its retrieval fields.
+
+    Returns (rankings, best, info). rankings[n - 1] is [(cid, cosine)] in rank order (cosine rounded to
+    DENSE_ROUND places, ties by id); best[cid] is the card's best (cosine, query number, field, text) over all
+    queries. The step runs in a worker thread and the caller waits at most `timeout` seconds; then, or on any
+    error from the provider or its vectors, it gives ([], {}, info) with info saying why, and the provider is
+    not asked again for `cooldown` seconds. A late worker may still finish and fill the cache; its answer is
+    not used."""
+    import threading
+    import time
+    model = str(getattr(embeddings, "model", "") or "")
+    dimension = getattr(embeddings, "dimension", None)
+    try:
+        metered = bool(embeddings.metered()) if callable(getattr(embeddings, "metered", None)) else False
+    except Exception:                                # noqa: BLE001
+        metered = False
+
+    def info(used, reason):
+        return {"used": used, "unavailable": not used, "reason": reason, "model": model,
+                "dimension": dimension if isinstance(dimension, int) else None, "metered": metered}
+
+    now = time.monotonic()
+    for key in [k for k, v in _DENSE_DOWN.items() if v[0] <= now]:
+        del _DENSE_DOWN[key]                         # expired cool-downs
+    down = _DENSE_DOWN.get(id(embeddings))
+    if down and down[0] > now and down[2] is embeddings:
+        return [], {}, info(False, f"cooling down after a failure {round(now - down[3], 1)} s ago: {down[1]}"[:300])
+    box: dict = {}
+    deadline = now + timeout
+
+    stop = threading.Event()
+
+    def work():
+        try:
+            box["result"] = _dense_compute(embeddings, vector_cache, queries, ids, cards, deadline)
+        except BaseException as exc:                 # noqa: BLE001  reported to the caller below
+            box["error"] = exc
+        finally:
+            _DENSE_WORKERS.pop(threading.current_thread(), None)
+
+    if not _DENSE_ATEXIT:
+        import atexit
+        atexit.register(_finish_dense_workers_at_exit)
+        _DENSE_ATEXIT.append(True)
+    # Daemon, so a hung provider cannot hold the process forever; finish_dense_workers (atexit) waits for a
+    # request already sent. `eg_stop` is read by eg_embeddings before every request, retry and batch.
+    worker = threading.Thread(target=work, name="eg-dense", daemon=True)
+    worker.eg_stop = stop
+    _DENSE_WORKERS[worker] = stop
+    _DENSE_STARTED[0] += 1
+    worker.start()
+    worker.join(max(0.0, deadline - time.monotonic()))
+    if worker.is_alive():
+        stop.set()                                   # past the deadline: no new request, retry or batch
+    if "result" in box:
+        _DENSE_DOWN.pop(id(embeddings), None)
+        rankings, best = box["result"]
+        return rankings, best, info(True, None)
+    if "error" in box:
+        exc = box["error"]
+        reason = f"{type(exc).__name__}: {exc}"[:300]
+    else:
+        reason = f"timed out after {timeout:g} s"
+    try:                                             # a refusal (switch, key, meter) is cheap and may be fixed
+        refused = "error" in box and bool(embeddings.refusal())
+    except Exception:                                # noqa: BLE001  no refusal() of its own
+        refused = False
+    if not refused:
+        _DENSE_DOWN[id(embeddings)] = (time.monotonic() + cooldown, reason, embeddings, time.monotonic())
+    return [], {}, info(False, reason)
+
+
+def retrieve(kb: Knowledge, queries: list[str], scope: str = "portable", top: int = RETRIEVE_TOP,
+             embeddings=None, vector_cache=None, dense_timeout: float = DENSE_TIMEOUT) -> dict:
+    """The agent's queries -> the top cards by reciprocal rank fusion of one BM25 ranking per query.
+
+    Index: one document per eligible card (status current; scope portable, or every scope with "all";
+    candidates, superseded and withdrawn cards never), its situations plus title, summary and applies_when.
+    Per query, cards with a positive BM25 score are ranked by score (rounded to 9 places, so a last-bit float
+    difference cannot reorder them), ties by id; a card's fused score is the sum over queries of
+    1 / (RRF_K + rank), computed exactly, ties by id. Each returned card says which query numbers ranked it
+    in their top `top` (`queries_hit`), the situation or field that matched best (`matched`), and its closest
+    card by situation overlap with what it adds (`differs_from`).
+
+    `embeddings` (an eg_embeddings provider: model, dimension, embed(texts)) adds one dense ranking per query
+    to the fusion: every eligible card by its best cosine over the same fields, rounded to DENSE_ROUND places,
+    ties by id. `vector_cache` (eg_embeddings.VectorCache) keeps vectors by content hash. With a provider the
+    answer carries `dense` (used, unavailable, reason, model) and each card `dense_hit` (queries whose dense
+    ranking put it in the top `top`) and `dense_matched` (its best cosine field). If the provider fails, the
+    answer is the BM25 answer plus `dense` saying why. `dense_timeout` bounds the whole dense step (provider
+    calls and cosines) in seconds; past it, or for DENSE_COOLDOWN seconds after a failure of the same
+    provider, the answer is BM25's and `dense` says so. `dense.metered` says whether the company meter
+    records the provider's calls. Without a provider nothing changes."""
+    from fractions import Fraction
+    queries = validate_queries(queries)
+    if scope not in RETRIEVE_SCOPES:
+        raise KnowledgeError(f"scope must be one of {', '.join(RETRIEVE_SCOPES)}")
+    if isinstance(top, bool) or not isinstance(top, int) or not (1 <= top <= RETRIEVE_TOP_MAX):
+        raise KnowledgeError(f"top must be an integer from 1 to {RETRIEVE_TOP_MAX}")
+    cards = kb.cards()
+
+    def eligible(cd):
+        return cd.get("status") == "current" and (scope == "all" or cd.get("scope") == "portable")
+
+    ids = sorted(cid for cid, cd in cards.items() if eligible(cd))
+    index = _BM25({cid: _tokens(" ".join(text for _f, text in _retrieval_fields(cards[cid]))) for cid in ids})
+    fused: dict[str, Fraction] = {}
+    hits: dict[str, list[int]] = {}
+    per_query = []
+    for n, q in enumerate(queries, 1):
+        scored = []
+        for cid in ids:
+            s = round(index.score(q, cid)[0], 9)
+            if s > 0:
+                scored.append((-s, cid))
+        scored.sort()
+        per_query.append({"n": n, "matched_cards": len(scored)})
+        for rank, (_s, cid) in enumerate(scored, 1):
+            fused[cid] = fused.get(cid, Fraction(0)) + Fraction(1, RRF_K + rank)
+            if rank <= top:
+                hits.setdefault(cid, []).append(n)
+    dense = None
+    dense_hits: dict[str, list[int]] = {}
+    dense_best: dict = {}
+    if embeddings is not None:
+        if isinstance(dense_timeout, bool) or not isinstance(dense_timeout, (int, float)) or not dense_timeout > 0:
+            raise KnowledgeError("dense_timeout must be a positive number of seconds")
+        rankings, dense_best, dense = _dense_rankings(embeddings, vector_cache, queries, ids, cards,
+                                                      timeout=float(dense_timeout))
+        for n, ranking in enumerate(rankings, 1):
+            for rank, (cid, _c) in enumerate(ranking, 1):
+                fused[cid] = fused.get(cid, Fraction(0)) + Fraction(1, RRF_K + rank)
+                if rank <= top:
+                    dense_hits.setdefault(cid, []).append(n)
+    order = sorted(fused, key=lambda cid: (-fused[cid], cid))[:top]
+    q_terms = [set(_tokens(q)) for q in queries]
+    terms = {cid: _situation_terms(cards[cid]) for cid in ids}
+    out = []
+    for cid in order:
+        cd = cards[cid]
+        best = None                                  # (-weight, field order, query number, field, text)
+        for fi, (field, text) in enumerate(_retrieval_fields(cd)):
+            ft = set(_tokens(text))
+            for n, qt in enumerate(q_terms, 1):
+                w = round(sum(index.idf.get(t, 0.0) for t in qt & ft), 9)
+                if w > 0 and (best is None or (-w, fi, n) < best[:3]):
+                    best = (-w, fi, n, field, text)
+        nb, overlap = _neighbour(cid, cards, ids, terms)
+        item = {"id": cid, "title": cd["title"], "type": cd["type"], "applies_when": cd["applies_when"],
+                "summary": cd["summary"], "strength": cd["evidence"]["strength"],
+                "score": round(float(fused[cid]), 6),
+                "matched": ({"field": best[3], "text": best[4], "query": best[2]} if best else None),
+                "queries_hit": hits.get(cid, []),
+                "differs_from": _differs_from(cd, cards[nb], overlap) if nb else None}
+        if dense is not None and dense["used"]:
+            db = dense_best.get(cid)
+            item["dense_hit"] = dense_hits.get(cid, [])
+            item["dense_matched"] = ({"field": db[3], "text": db[4], "query": db[1], "cosine": -db[0]}
+                                     if db else None)
+        out.append(item)
+    result = {"cards": out, "queries": per_query, "top": top, "ranked": len(fused), "eligible": len(ids),
+              "instructions": RETRIEVE_INSTRUCTIONS, "knowledge_release": kb.release()}
+    if dense is not None:
+        result["dense"] = dense
+    return result
 
 
 # ---------------------------------------------------------------- maintenance round
@@ -2086,10 +2877,39 @@ def main(argv=None, repo: Path | None = None) -> int:
     n = sub.add_parser("new", help="create an empty card file")
     n.add_argument("card")
     sub.add_parser("fmt", help="rewrite every card file in canonical key order")
+    sp = sub.add_parser("split", help="split a card carrying several ideas into one card per idea, from a JSON "
+                                      "spec (the narrowed parent first, then new candidate cards)")
+    sp.add_argument("spec", type=Path)
+    sp.add_argument("--dry-run", action="store_true", help="check the spec and print the report; write nothing")
+    pr = sub.add_parser("promote", help="make candidate cards current after their re-audit passed (the strength "
+                                        "their 'Proposed strength' sentence names)")
+    pr.add_argument("cards", nargs="+")
     f = sub.add_parser("find", help="the guidance menu for a task, as JSON")
     f.add_argument("text")
     f.add_argument("--concerns", default="")
     f.add_argument("--limit", type=int, default=8)
+    rv = sub.add_parser("retrieve", help="the v11 retrieval: the top cards for several queries, fused, as JSON")
+    rv.add_argument("queries", nargs="+", help="1 to 12 queries: the task, one per risk, one imagined failure report")
+    rv.add_argument("--scope", default="portable", choices=RETRIEVE_SCOPES)
+    rv.add_argument("--top", type=int, default=RETRIEVE_TOP)
+    rv.add_argument("--embeddings", default="none", choices=("none", "openai"),
+                    help="none (default): BM25 only. openai: add a dense ranking per query with "
+                         "text-embedding-3-small; a paid call, refused unless EG_EMBEDDINGS=1, a key and the "
+                         "company meter (hermes_ai_meter, installed) are all present (then the answer is BM25 "
+                         "only and `dense` says why)")
+    rv.add_argument("--embeddings-cache", default=None, metavar="DIR",
+                    help="a folder outside this checkout to keep embedding vectors in, by content hash")
+    rv.add_argument("--embeddings-timeout", type=float, default=DENSE_TIMEOUT, metavar="SECONDS",
+                    help=f"the most one retrieve spends on its dense step (default {DENSE_TIMEOUT:g}); then BM25 only")
+    bd = sub.add_parser("bundle", help="build the bundle a host serves (cards, serving code, release, the recorded "
+                                       "check, every file hashed) into a new folder, or --verify one")
+    bdx = bd.add_mutually_exclusive_group(required=True)
+    bdx.add_argument("--out", type=Path, metavar="DIR", help="a new or empty folder outside the checkout")
+    bdx.add_argument("--verify", type=Path, metavar="DIR", help="check a bundle's files against its manifest")
+    cg = sub.add_parser("catalogue", help="one page of the catalogue (every current card's id, title, when and "
+                                          "summary), as JSON: the way an agent finds guidance")
+    cg.add_argument("--page", type=int, default=1)
+    cg.add_argument("--scope", default="portable", choices=RETRIEVE_SCOPES)
     h = sub.add_parser("hash", help="print the section hash for a claim at <path> <locator>")
     h.add_argument("path")
     h.add_argument("locator")
@@ -2160,9 +2980,51 @@ def _run(kb: Knowledge, args: argparse.Namespace) -> int:
     if args.cmd == "hash":
         print(hash_for(kb, args.path, args.locator))
         return 0
+    if args.cmd == "bundle":
+        if args.verify is not None:
+            problems = verify_bundle(args.verify)
+            for p in problems:
+                print(f"FAIL {p}")
+            print("bundle ok" if not problems else f"bundle refused: {len(problems)} problems")
+            return 1 if problems else 0
+        m = build_bundle(kb, args.out)
+        print(json.dumps({k: m[k] for k in ("knowledge_release", "commit", "dirty", "cards", "content_hash")},
+                         indent=2))
+        return 0
+    if args.cmd == "catalogue":
+        print(json.dumps(catalogue(kb, args.page, args.scope), indent=2, ensure_ascii=False))
+        return 0
+    if args.cmd == "split":
+        try:
+            spec = json.loads(args.spec.read_text(encoding="utf-8-sig"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise KnowledgeError(f"split: cannot read {args.spec}: {exc}")
+        print(json.dumps(split_card(kb, spec, dry_run=args.dry_run), indent=2, ensure_ascii=False))
+        return 0
+    if args.cmd == "promote":
+        for cid in promote(kb, args.cards):
+            print(f"current {cid}")
+        return 0
     if args.cmd == "find":
         res = find_guidance(kb, args.text, [x for x in args.concerns.split(",") if x], limit=args.limit)
         print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+    if args.cmd == "retrieve":
+        provider = cache = None
+        if args.embeddings == "openai":
+            import eg_embeddings                     # awbp/ is on sys.path wherever knowledge.py runs
+            try:
+                cache = eg_embeddings.VectorCache(args.embeddings_cache)
+            except ValueError as exc:
+                raise KnowledgeError(str(exc))
+            provider = eg_embeddings.OpenAIEmbeddings()
+        try:
+            print(json.dumps(retrieve(kb, args.queries, scope=args.scope, top=args.top, embeddings=provider,
+                                      vector_cache=cache, dense_timeout=args.embeddings_timeout),
+                             indent=2, ensure_ascii=False), flush=True)
+        finally:
+            if provider is not None:                 # a request still in flight finishes and is stored first
+                finish_dense_workers()
         return 0
     if args.cmd == "round":
         return _run_round(kb, args)

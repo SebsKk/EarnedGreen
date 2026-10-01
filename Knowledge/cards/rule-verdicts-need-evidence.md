@@ -3,9 +3,9 @@
 
 `rule-verdicts-need-evidence` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Give each requirement or check one of four verdicts, PASS, FAIL, BLOCKED or NOT_APPLICABLE; a PASS needs evidence and a NOT_APPLICABLE needs a stated reason (in a ledger file it is the status value not_applicable).
+**Summary:** About to report requirements or checks as done, fine or skipped: give each one of four verdicts, PASS, FAIL, BLOCKED or NOT_APPLICABLE, where a PASS carries its evidence and a NOT_APPLICABLE its stated reason (in a ledger file, the status value not_applicable).
 
-**Applies when:** reporting the status of requirements, checks or tasks
+**Applies when:** reporting the status of requirements, checks, tasks or review items, where a loose word like done or fine could hide missing evidence, a blocker or an unstated reason; this card fixes four verdicts
 
 **Concerns:** honest-reporting, false-completion | **Phases:** report
 

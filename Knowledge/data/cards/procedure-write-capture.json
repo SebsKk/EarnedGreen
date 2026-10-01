@@ -2,7 +2,7 @@
   "id": "procedure-write-capture",
   "type": "procedure",
   "title": "Write the capture script that oracle_cli needs",
-  "summary": "The only code you write for oracle_cli is a capture: a program that runs your code over 10 to 30 documented example inputs and prints one JSON object mapping each input id to the ordered list of what the code decided (content, records, calls), never layout, coordinates or timing.",
+  "summary": "Writing the capture for oracle_cli, the only code it needs: run the code over 10 to 30 documented example inputs and print one JSON object mapping each input id to the ordered list of what the code decided (content, records, calls), never layout, coordinates, timing or what a test double invents.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,19 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "deriving mechanical checks for a repository with oracle_cli derive or guards",
+  "applies_when": "writing the capture script for oracle_cli derive or guards, where pins could record layout, timing or what a test double invents instead of what the code decided, or the capture fails to start in PowerShell",
+  "situations": [
+    "write a small script that runs the parser over the documented examples and prints JSON results",
+    "the capture recorded timestamps and the pins broke on every run",
+    "my snapshot includes pixel coordinates from the PDF layout, so any valid change fails it",
+    "the recording stub invents column aliases and the pins locked onto those instead of the code",
+    "pick 10 to 30 sample inputs from the repo's examples instead of inventing edge cases",
+    "in PowerShell the capture never started because {python} was not quoted",
+    "derive could not find capture.py because the path was relative to the temporary checkout",
+    "capture for a CLI tool: run it on fixed inputs and collect the stdout lines as JSON",
+    "ran the capture twice on the unchanged tree and the outputs differ",
+    "capture for a service that writes rows: record the rows written, not the log formatting"
+  ],
   "concerns": [
     "no-ground-truth",
     "misjudging-checks",

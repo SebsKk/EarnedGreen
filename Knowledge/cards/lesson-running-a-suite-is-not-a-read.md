@@ -3,9 +3,9 @@
 
 `lesson-running-a-suite-is-not-a-read` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** Running another project's test suite is not read-only: on an unfamiliar repository the baseline run triggered code generation that rewrote four tracked files without notice, so diff the working tree across every run and name each file it touched.
+**Summary:** About to run another project's test suite, build or generator assuming it only reads: on an unfamiliar repository the baseline run triggered code generation that rewrote four tracked files without notice. Compare the files across every run, ignored ones included, and name each file the run touched.
 
-**Applies when:** you run a test suite, build or generator in a repository you do not own
+**Applies when:** running a test suite, build or code generator in a repository you do not own or know well, assuming it only reads, when it may rewrite tracked or ignored files
 
 **Concerns:** observability, irreversible-action, environment-setup | **Phases:** orient, verify
 
@@ -30,4 +30,4 @@ operational-lesson: Release 0.6.6, one open-source repository (213 MB, 4,925 com
   - `Runtime/stable/manifest.json` > release_0_6_6_delta: "`init` now diffs the working tree across the run and names every file the suite touched, stating plainly that awbp did not write them."
 
 ## Related
-`lesson-execute-instructions-on-unseen-repo`, `lesson-evidence-write-once`
+`lesson-execute-instructions-on-unseen-repo`, `lesson-evidence-write-once`, `definition-awbp-no-model-calls`

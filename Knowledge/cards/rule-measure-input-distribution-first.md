@@ -3,9 +3,9 @@
 
 `rule-measure-input-distribution-first` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Before designing a parser or extractor, measure the distribution of formats on a representative sample; in one real build the original parser targeted the rarest format, about 8% of the corpus.
+**Summary:** Planning a parser or extractor from the first few files that turned up: measure how often each format occurs on a representative sample before designing it; in one real build the original parser targeted the rarest format, about 8% of the corpus.
 
-**Applies when:** building a parser, extractor or classifier over documents or records of varying shape
+**Applies when:** the inputs come in more than one format or layout and the first files seen may not be typical, while planning a parser, extractor, scraper or classifier over documents, files, pages or records
 
 **Concerns:** open-world-inputs, data-semantics | **Phases:** plan
 

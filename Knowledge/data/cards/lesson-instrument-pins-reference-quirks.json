@@ -2,7 +2,7 @@
   "id": "lesson-instrument-pins-reference-quirks",
   "type": "lesson",
   "title": "A replay instrument can pin a reference's incidental choices and zero real work",
-  "summary": "When grading replays against a reference fix, check that the instrument and any recording stub under it do not pin the reference's incidental choices (column aliases, write verbs, invented schema); on vextrum-dataflow-era-v1 one did, and every arm scored a flat 43.",
+  "summary": "Replaying work against a reference fix and every arm gets the same middling score: suspect the instrument and its recording stub, which can pin the reference's incidental choices (column aliases, write verbs, invented schema). On vextrum-dataflow-era-v1 one did, and every arm scored a flat 43.",
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
@@ -10,7 +10,20 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "you grade work by replaying it against a reference solution, recording or stub",
+  "applies_when": "grading work by replaying it against a reference solution, a recorded run or a stub, such as SQL output compared with a reference fix, where the grader could pin the reference's incidental choices",
+  "situations": [
+    "grade agent SQL against the reference fix's output, column names included",
+    "every arm scored a flat 43 against the replay",
+    "the recording stub serves rows in the reference's column aliases",
+    "the grader requires UPDATE where an INSERT ON CONFLICT is also correct",
+    "the replay test pins a schema the reference fix invented",
+    "a valid alternative implementation fails because it names fields differently",
+    "compare behaviour, not spelling, when grading against the recorded run",
+    "inspect the stubs and recordings under the grader, not only its predicates",
+    "all three agents got the same middling score; suspect the grader first",
+    "the mock API returns exactly what the reference client expected and nothing else",
+    "the snapshot test locks in incidental ordering from the original implementation"
+  ],
   "concerns": [
     "misjudging-checks",
     "broken-instrument",

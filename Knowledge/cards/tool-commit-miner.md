@@ -3,9 +3,9 @@
 
 `tool-commit-miner` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** commit_miner ranks a repository's recent commits by how well each would replay as a check (fix-like message, one or a few focused source files, a single parent) and gives the before and after refs for oracle_cli derive; which commits matter stays your judgement.
+**Summary:** Searching history for past bug fixes to turn into checks: commit_miner ranks recent commits by how well each would replay as a check (fix-like message, one or a few focused source files, a single parent) and gives before and after refs for oracle_cli derive; which commits matter stays judgement.
 
-**Applies when:** looking for past repairs in a repository's history to derive checks from
+**Applies when:** looking through a repository's git history for past bug fixes that could become checks for a change to the same behaviour (commit_miner)
 
 **Concerns:** no-ground-truth, regression-risk | **Phases:** orient, plan
 

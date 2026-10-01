@@ -2,7 +2,7 @@
   "id": "tool-awbp-init",
   "type": "tool",
   "title": "Check a repository's own tests are green before relying on them",
-  "summary": "Before using a repository's tests as the acceptance check, run awbp init: it detects the stack and test command, runs the suite once, reports NOT READY with a non-zero exit unless the run comes back green, and lists files that newly appear as changed in git status after the run.",
+  "summary": "About to count a repository's own tests as proof before anyone has seen them pass: awbp init detects the stack and test command, runs the suite once, reports NOT READY with a non-zero exit unless that run comes back green, and lists files that newly appear as changed in git status after the run.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,19 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "a repository's existing test suite is about to serve as the acceptance check",
+  "applies_when": "a repository's existing tests are about to count as proof of a change, and nobody has confirmed they run and pass before any edit (awbp init)",
+  "situations": [
+    "about to cite the repo's existing test suite as proof of my change without having run it",
+    "the repo's tests fail on main before I touch anything",
+    "first run of the tests on a new repo; the runner is not installed and nothing executed",
+    "the test suite takes more than five minutes and init timed out",
+    "running the test suite regenerated four tracked files through code generation",
+    "no test command can be found in this repo; should I invent one",
+    "onboarding a legacy Django project; is its test suite green at baseline",
+    "init printed Ready with --no-verify and I treated it as a verified baseline",
+    "some tests are red at baseline; which of them can still count as an oracle",
+    "detect the stack and test command of an unfamiliar repo without running anything"
+  ],
   "concerns": [
     "environment-setup",
     "misjudging-checks",

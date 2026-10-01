@@ -2,7 +2,7 @@
   "id": "rule-map-failure-behaviour-separately",
   "type": "rule",
   "title": "Specify and test failure behaviour separately from success",
-  "summary": "Map what should happen on success and on failure as separate behaviours, and test fresh, boundary, expired, duplicate, interrupted and recovery states rather than only the normal path.",
+  "summary": "Only the normal path has been thought through: map what should happen on success and on each failure as separate behaviours, and test fresh, boundary, expired, duplicate, interrupted and recovery states rather than the normal path alone.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,21 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "building or changing code that handles I/O, state, time, retries or external services",
+  "applies_when": "only the normal path has been thought through, and failure, timeout, expiry, duplicates or a rerun after interruption have no behaviour of their own, in code with I/O, saved state, time, retries or external services",
+  "situations": [
+    "implement token refresh for the API client",
+    "what happens if the job is killed halfway through the import",
+    "the same webhook from the payment provider can be delivered twice",
+    "we never decided what the service does when the cache is expired",
+    "add a payment retry after a network timeout",
+    "the resumed batch processed half the records a second time",
+    "design the file sync to recover after the laptop goes offline",
+    "tests only cover the first run, not a rerun on existing data",
+    "the subscription renewal at exactly the expiry time behaves oddly",
+    "the CLI leaves a half written file when interrupted",
+    "what should the scheduler do when the upstream service is down",
+    "the eval harness crashed mid run and restarting double counted results"
+  ],
   "concerns": [
     "misjudging-checks",
     "false-completion"

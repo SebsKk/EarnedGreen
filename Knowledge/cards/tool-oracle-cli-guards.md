@@ -3,9 +3,9 @@
 
 `tool-oracle-cli-guards` | tool | status: current | tier: headline | scope: portable
 
-**Summary:** Before changing code that has no tests or no usable fix history, run oracle_cli guards: it runs your capture twice on the current tree, pins every input whose output is stable as the envelope later changes must not silently alter, and reports crashes and run-to-run differences as findings.
+**Summary:** About to refactor, migrate or extend code that works today but has no tests or usable fix history: oracle_cli guards runs a capture twice on the current tree, pins every stable output as an envelope later changes must not silently alter, and reports crashes and run-to-run differences.
 
-**Applies when:** changing code that works today but has no tests or no usable fix history
+**Applies when:** refactoring, migrating, extending or changing code that works today with no tests or usable fix history, where what users or reports get from it must not change by accident: the oracle_cli guards command
 
 **Concerns:** regression-risk, nondeterministic-output | **Phases:** plan, verify
 

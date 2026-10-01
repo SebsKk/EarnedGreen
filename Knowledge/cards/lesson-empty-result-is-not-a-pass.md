@@ -3,9 +3,9 @@
 
 `lesson-empty-result-is-not-a-pass` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** Make empty inputs and empty results fail loudly: Earned Green's probe reported EARNED on an empty diff, a mismatched field name produced a polished report saying nothing was covered, and an unreachable store answers like an empty one; such empties are now refusals.
+**Summary:** A check or report over an empty diff, zero rows or an unknown field is about to read as a pass: Earned Green's probe said EARNED on an empty diff, a mismatched field name gave a polished report saying nothing was covered, and an unreachable store answers like an empty one; these now refuse.
 
-**Applies when:** a check, audit or report is computed over a set that could be empty or missing
+**Applies when:** an empty or missing input could come back as a pass, a zero or nothing found: a check, report, query or metric over an empty diff, zero rows, no matching files, an unknown field name or an unreachable store
 
 **Concerns:** false-completion, broken-instrument, observability | **Phases:** implement, verify
 
@@ -34,4 +34,4 @@ operational-lesson: Release 0.6.6: awbp probe reported earned on an empty diff b
   - `Runtime/stable/manifest.json` > release_0_6_5_delta: "Extraction of ZERO rules from a file that exists is reported `usable: false`, never as an empty rule set, because a document checked against no rules passes all of them."
 
 ## Related
-`lesson-check-must-be-seen-red`, `lesson-parser-silently-matches-nothing`, `lesson-silent-cap-disables-capability`, `tool-awbp-probe`, `tool-fact-ledger`
+`lesson-check-must-be-seen-red`, `lesson-parser-silently-matches-nothing`, `lesson-silent-cap-disables-capability`, `tool-awbp-probe`, `tool-fact-ledger`, `lesson-error-in-check-fails-it`

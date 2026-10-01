@@ -2,7 +2,7 @@
   "id": "rule-preflight-environment-before-paid-runs",
   "type": "rule",
   "title": "Preflight the run environment immediately before provider-backed or paid runs",
-  "summary": "Immediately before provider-backed or paid runs, run a preflight that proves the environment those runs will use: the commands they call resolve, required environment variables are set, provider logins are live and isolation holds; start nothing while any check fails.",
+  "summary": "About to start paid model calls, a benchmark or a long unattended run: immediately before, prove the environment those runs will use, that commands resolve, required variables are set, provider logins are live and isolation holds, and start nothing while any check fails.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,21 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "you are about to start model-provider calls, paid API calls or a long unattended run whose results or cost depend on the environment it runs in",
+  "applies_when": "about to start paid API or model provider calls, a benchmark, or a long unattended run whose cost or results depend on CLIs, environment variables, logins or sandbox isolation being in place",
+  "situations": [
+    "start the benchmark run that makes about 300 paid model calls overnight",
+    "kick off a batch of API calls to the LLM provider for the eval set",
+    "the whole run scored zero because an environment variable was unset",
+    "half the paid calls failed because the provider login had expired mid run",
+    "the script called python3 but only py existed on the machine, after we paid for setup calls",
+    "launch an unattended loop that calls the provider CLI every few minutes",
+    "make sure the sandbox cannot read the graders or host drives before the run",
+    "the agent under test could read the answer files because isolation was not checked",
+    "before the fine tuning job, check the API key variable is set and the CLI resolves",
+    "the run kept spending credits after authentication was lost on the third iteration",
+    "the preflight log should hold only versions and true or false values, not tokens",
+    "run the cloud GPU training job that bills by the hour; dependencies may be missing"
+  ],
   "concerns": [
     "cost-control",
     "environment-setup",

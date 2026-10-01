@@ -2,7 +2,7 @@
   "id": "tool-fact-ledger",
   "type": "tool",
   "title": "Tie every reported number to the query that produced it",
-  "summary": "fact_ledger registers each fact as the return value of a named query with its source and data layer, then audits a document backwards, flagging every number no query produced; a derivation returning None, zero, an empty string, [] or {} is reported as a failure, never as the value zero.",
+  "summary": "A report, dashboard or slide states counts or totals drawn from data: fact_ledger registers each as the return value of a named query with its source and data layer, audits the document for numbers no query produced, and fails a derivation returning None, zero, an empty string, [] or {}.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,18 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "a document, dashboard or report states counts, totals or other numbers drawn from data",
+  "applies_when": "a document, dashboard, report or slide states counts, totals or other figures drawn from data, each must trace to the query that produced it, and an empty result must not show as zero (fact_ledger)",
+  "situations": [
+    "the client report says 1,240 stores, but nobody can find the query that produced that number",
+    "every figure on the dashboard slide must trace back to the SQL that computed it",
+    "the count query returned nothing and the report printed zero sites",
+    "one store's record count was reported as the size of the whole estate",
+    "audit the board deck for numbers that were typed in by hand",
+    "two data layers are involved; label whether each figure comes from raw collection or the curated store",
+    "the metric derivation raised an exception and the report fell back to a default value",
+    "investor memo cites totals copied from an old spreadsheet with no source",
+    "check that each number in the generated PDF matches a registered fact before sending it"
+  ],
   "concerns": [
     "evidence-provenance",
     "data-semantics",

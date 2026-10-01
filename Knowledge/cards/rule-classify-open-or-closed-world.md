@@ -3,9 +3,9 @@
 
 `rule-classify-open-or-closed-world` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** For parsers, extractors, classifiers, mappings, regexes and integrations, decide whether the set of values is closed (fixed by an authoritative protocol, schema or invariant) or open, and never turn discovery samples into production allowlists.
+**Summary:** Writing a parser, extractor, classifier, mapping, regex or integration from values seen in samples: first decide whether the value set is closed (fixed by an authoritative protocol, schema or invariant) or open, and never turn discovery samples into a production allowlist.
 
-**Applies when:** writing or changing code that parses, maps, classifies or matches values learned from examples or sample data, or adding a new kind to a set that will keep growing (types, categories, block kinds, currencies)
+**Applies when:** the known values came from samples or the set may keep growing, so an unseen value could be dropped or misfiled: code that parses, maps, matches or classifies types, statuses, categories, currencies or file formats
 
 **Concerns:** open-world-inputs, misjudging-checks | **Phases:** plan, implement
 

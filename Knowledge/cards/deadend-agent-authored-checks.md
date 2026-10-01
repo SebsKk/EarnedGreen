@@ -3,9 +3,9 @@
 
 `deadend-agent-authored-checks` | dead-end | status: current | tier: headline | scope: portable
 
-**Summary:** Having the agent write its own checks in a clean context, admitting only those that fail on the pre-change code, bought nothing on a citation-rendering task: all nine runs across bare, well-configured and full-loop arms (3 trials each) scored exactly 92 and missed the same dimension.
+**Summary:** About to let the agent that builds something write the checks that judge it, even in a clean context and admitted only if red on the old code: all nine runs across bare, well-configured and full-loop arms scored exactly 92 and missed the same dimension, as the author checked a weaker observable.
 
-**Applies when:** the same agent (or model) that does the work would also write the checks that grade it
+**Applies when:** planning work where the same agent or model that builds something also writes the tests, checks or graders that will judge it, such as a feature with self written unit tests or a migration with its own validation
 
 **Concerns:** self-grading, misjudging-checks | **Phases:** plan, verify
 

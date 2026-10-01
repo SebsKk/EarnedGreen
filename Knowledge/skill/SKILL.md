@@ -6,11 +6,14 @@ description: Check a task or plan against Earned Green, the owner's measured rul
 # Check a plan with Earned Green
 
 1. Write down the task and the current plan in a few lines.
-2. From the concerns below, pick the 3 to 6 whose "pick it when" situation applies to this task.
-3. Call `eg_check_plan` on the `earned-green` MCP server with `plan`, `task` and `concerns`.
-4. Read every line of the returned `menu`, including those after your concerns' cards. Open with `eg_get_cards` (up to 12 ids per call) each card whose `when` fits this task, even when the task's words differ from the card's. If an answer lists ids in `omitted` (they did not fit its size cap), call `eg_get_cards` again with exactly those ids.
-5. Revise the plan. For every opened card and every item of its checklist, state whether it is applied (and how) or not applicable (and why).
-6. Tell the user which cards you applied, which you rejected and why, which concerns have little or no Earned Green guidance, and which suggested concerns you considered. If an answer's `status` names cards as pending review, say so for each of those you relied on.
+2. Write down three to six ways this task could go wrong or look done when it is not: a result that passes but is wrong, a case nobody checks, state or data that differs in real use, a cost or step that cannot be undone.
+3. Call `eg_catalogue` on the `earned-green` MCP server, then again for every page up to `pages`. Each page lists cards one line each: id, title, when it applies, summary. Read every line of every page in full; do not skim.
+4. Mark EVERY card yes, maybe or no for this task: yes when its situation could really happen in this task or one of your risks, even if the domain differs; maybe when unsure; no otherwise. Judge each card on its own: cards that look alike state different things.
+5. Open every yes card, plus at most the two maybe cards most likely to matter, with `eg_get_cards` (up to 12 ids per call). If an answer lists ids in `omitted` (they did not fit its size cap), call `eg_get_cards` again with exactly those ids.
+6. Revise the plan. For every opened card and every item of its checklist, state whether it is applied (and how) or not applicable (and why).
+7. Tell the user which cards you applied, which you rejected and why, and which of your risks no card covered. If an answer's `status` names cards as pending review, say so for each of those you relied on.
+
+If the server has no `eg_catalogue` (an older install), call `eg_check_plan` with `plan`, `task` and the 3 to 6 concerns below whose "pick it when" applies, read every line of its `menu`, and open each card whose `when` fits this task or one of your risks. `eg_retrieve` searches the cards by words when you need one quickly.
 
 If the MCP server is not available, read every line of `<earned-green>/Knowledge/MENU.md` (one line per card: when it applies) and open from `<earned-green>/Knowledge/cards/` each card whose situation fits this task; answer each card's checks in your plan.
 

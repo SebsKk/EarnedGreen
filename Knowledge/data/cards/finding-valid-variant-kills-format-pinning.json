@@ -2,7 +2,7 @@
   "id": "finding-valid-variant-kills-format-pinning",
   "type": "finding",
   "title": "A second valid implementation filters out format-pinning predicates",
-  "summary": "When deriving predicates from one reference fix, also require them to pass on an independent valid implementation: on the first fixture this filter removed 40 of 70 candidate predicates that pinned incidental formatting, and without a valid variant nothing guards against such pins.",
+  "summary": "Checks derived from one reference fix may fail correct work that differs only in formatting or ordering: requiring each to also pass on an independent valid implementation removed 40 of 70 format-pinning candidates on the first fixture, and with no valid variant nothing guards against such pins.",
   "status": "current",
   "evidence": {
     "strength": "measured-positive",
@@ -10,7 +10,17 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "you derive checks from one reference solution and other correct solutions could differ in incidental details",
+  "applies_when": "checks derived from one reference solution or past fix could fail correct work that differs only in formatting, ordering or other incidental details; a second valid implementation filters those out",
+  "situations": [
+    "checks derived from the reference fix fail a correct solution that only orders the keys differently",
+    "snapshot assertions taken from one implementation reject valid output with different whitespace",
+    "derived tests pin incidental formatting of the reference, such as decimal places in a log line",
+    "another engineer fixed the same bug differently; use their version to filter over strict checks",
+    "no second valid implementation exists in history, so the derived pins may be over constrained",
+    "the grader marks a correct answer wrong because it differs in capitalization from the gold output",
+    "review each failing derived pin on correct looking code before calling it a defect",
+    "tests derived from last year's fix pin the exact error message text, not the behaviour"
+  ],
   "concerns": [
     "misjudging-checks",
     "no-ground-truth"

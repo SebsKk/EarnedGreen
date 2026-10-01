@@ -2,7 +2,7 @@
   "id": "tool-awbp-status",
   "type": "tool",
   "title": "See or reset what the awbp harness holds for a repository",
-  "summary": "awbp status prints what the harness holds for the current repository: test command and evidence, the task (live, finished or abandoned) and its strategy, the frozen checks, and the last check, probe and gate verdicts; deleting .agentic resets the task but leaves check files awbp admit wrote.",
+  "summary": "Resuming in a repository awbp already touched, where another agent may hold a live task or a task is broken: awbp status shows the test command and evidence, the task's state and strategy, frozen checks and last check, probe and gate verdicts; deleting .agentic resets but keeps admit's check files.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,18 @@
   },
   "tier": "reference",
   "scope": "portable",
-  "applies_when": "resuming work in a repository the awbp harness has already touched, or recovering from a broken task",
+  "applies_when": "resuming work in a repository the awbp harness already touched, another agent may hold a live task there, or a task is broken and needs a reset (awbp status)",
+  "situations": [
+    "resuming yesterday's task in this repo; what state did the harness leave it in",
+    "another agent may hold a live task in this working copy, and mine was refused with exit 3",
+    "the task is broken and I want to reset the harness state for this repository",
+    "deleted the .agentic folder and lost the baseline snapshot and the facts recorded earlier",
+    "after a reset the admitted check files under checks/ are still there",
+    "what were the last check, probe and gate verdicts before the session crashed",
+    "pick up a handoff from another session and find the next command to run",
+    "status says not initialised in a repo I thought was already set up",
+    "want the next command for the current task as JSON for an orchestration script"
+  ],
   "concerns": [
     "context-loss",
     "environment-setup"

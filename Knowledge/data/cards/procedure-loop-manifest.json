@@ -2,7 +2,7 @@
   "id": "procedure-loop-manifest",
   "type": "procedure",
   "title": "Enforce a loop manifest's budgets and kill switch with loop-checkpoint.ps1",
-  "summary": "Earned Green's tools/loop-checkpoint.ps1 enforces a loop manifest's budgets and kill switch: call it at start, on each progress and failure with a fingerprint of the observable state, and at completion. It exits 4 on the call that stops the loop and on later status or start calls; 1 means refused.",
+  "summary": "An unattended loop could burn budget: Earned Green's tools/loop-checkpoint.ps1 enforces a loop manifest's budgets and kill switch. Call it on start, each progress and failure (with an observable-state fingerprint) and completion; exit 4 means stopped (also on later status or start), 1 refused.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,18 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "an agent loop or unattended automation needs its loop-manifest budgets enforced mechanically",
+  "applies_when": "an agent loop, retry loop or unattended automation could keep going with no progress, burn time or money, or have no way to be stopped; hard limits and a kill switch enforced by Earned Green's loop-checkpoint.ps1",
+  "situations": [
+    "the overnight agent loop kept retrying the same failing step for six hours",
+    "set an iteration budget, a cost cap and a kill switch before starting an autonomous refactor loop",
+    "unattended scraper retry loop has no way to stop it except killing the machine",
+    "the agent loop made no progress for twenty iterations because the state never changed",
+    "cap the spend of a self improving prompt loop at a fixed dollar amount",
+    "a CI auto fix bot keeps pushing commits after the failure budget should have stopped it",
+    "the checkpoint call returned exit 4 and the loop needs to stop and escalate",
+    "max_seconds was left at zero and the loop stopped on its very first call",
+    "agent hit the token budget mid migration and nothing recorded why it stopped"
+  ],
   "concerns": [
     "long-running-work",
     "cost-control"

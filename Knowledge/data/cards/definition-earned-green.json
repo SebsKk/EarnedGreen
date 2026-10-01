@@ -2,7 +2,7 @@
   "id": "definition-earned-green",
   "type": "definition",
   "title": "Earned green versus claimed green",
-  "summary": "In Earned Green a green is earned when awbp probe prints EARNED: at least one substantive hunk is necessary for a frozen behavioural check and none is uncovered; anything else is claimed green. EARNED is worth what the frozen suite is worth.",
+  "summary": "About to report an Earned Green awbp task as passing because its tests are green: the green is earned only when awbp probe prints plain EARNED, at least one substantive hunk necessary for a frozen behavioural check and none uncovered; any other verdict is claimed green.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,20 @@
   },
   "tier": "reference",
   "scope": "portable",
-  "applies_when": "reading an awbp probe or adversary verdict, or explaining what Earned Green means by an earned green",
+  "applies_when": "tests will pass at the end of an Earned Green awbp task, but that green could pass as success while no check needs the change; the report must say whether it is earned (probe EARNED) or only claimed",
+  "situations": [
+    "all tests pass after the refactor, but none of them would fail if I reverted my change",
+    "write the completion report and say whether the green test run actually proves the fix",
+    "the PR is green but the new code path is never exercised by any test",
+    "claimed the bug fix was verified because CI passed; later the tests never touched that function",
+    "the probe printed EARNED FOR THE PROBED HUNKS ONLY and I need to know if I can call it done",
+    "probe says CANNOT PROBE because the repo's tests were already failing before my change",
+    "data pipeline change passes the suite, yet reverting the transform still leaves every check green",
+    "the reviewer asks how we know the tests check the new pricing rule and do not just run it",
+    "the repo had no green test run at init, so nothing frozen can judge the change",
+    "high risk auth change; should I run an adversarial attack on the tests before reporting green",
+    "a hunk in a Python file cannot be reverted cleanly, and the summary still says verified"
+  ],
   "concerns": [
     "false-completion",
     "misjudging-checks"

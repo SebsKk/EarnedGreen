@@ -3,9 +3,9 @@
 
 `tool-spec-synthesis` | tool | status: current | tier: reference | scope: portable
 
-**Summary:** spec_synthesis compile scaffolds a spec for an underspecified task (surfaces, conventions, decisions, risks, tests); validate checks it fail-closed and --freeze freezes it (rows may be added, not removed), which a task pack's gate requires once spec.json is in .agentic. It saturated when measured.
+**Summary:** A vague ticket leaves surfaces and decisions open: spec_synthesis compile scaffolds a spec (surfaces, conventions, decisions, risks, tests), validate checks it fail-closed and --freeze freezes it, rows added, never removed, which a task pack's gate then needs; it saturated when measured.
 
-**Applies when:** a task is underspecified and its surfaces, conventions and decisions must be pinned before coding
+**Applies when:** a vague ticket or loose request leaves surfaces, conventions and decisions open, so scope could quietly shrink or a guess stand in for a decision; a frozen spec, though green against it only means self agreement
 
 **Concerns:** spec-ambiguity | **Phases:** plan
 

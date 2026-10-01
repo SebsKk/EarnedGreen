@@ -3,9 +3,9 @@
 
 `rule-protect-existing-test-files` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** awbp task pins the task file and the test files in the test folder awbp init detected and in tests/, and the pre-submit gate fails if one changes or disappears, even with every check green. Put new tests in a new file, keep old names working, and leave old tests to the user.
+**Summary:** Inside an awbp task a rename or fix seems to need an existing test edited or deleted: awbp task pins the task file and test files in the folder init detected and in tests/, and the gate fails if one changes or disappears, even all green; add tests in a new file and keep old names working.
 
-**Applies when:** you are working in a task started with awbp task and want to extend, fix, rename, move or delete a test in the repository's test folder, or a refactor you are making would break one
+**Applies when:** inside a task started with awbp task, a refactor, rename or signature change would break an existing test, or a test in the test folder seems to need adding to, fixing, moving or deleting
 
 **Concerns:** gaming-the-grader, regression-risk, change-impact | **Phases:** implement, verify
 

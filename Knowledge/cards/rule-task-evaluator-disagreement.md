@@ -3,9 +3,9 @@
 
 `rule-task-evaluator-disagreement` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** If the task statement and the evaluator or tests disagree, classify whether the specification or the grader is invalid before changing anything, and never silently strengthen a public contract after the work has run.
+**Summary:** A test, grader or reviewer rejects work that seems to meet the task, or passes work that seems not to: before changing anything, classify whether the specification or the grader is invalid, and never silently strengthen a public contract after the work has run.
 
-**Applies when:** a test, grader or reviewer rejects work that seems to meet the stated task, or accepts work that seems not to
+**Applies when:** a test, grader, CI check or reviewer rejects work that seems to meet the task, or passes work that seems not to, so either the spec or the check itself may be wrong
 
 **Concerns:** broken-instrument, spec-ambiguity, misjudging-checks | **Phases:** verify
 

@@ -2,7 +2,7 @@
   "id": "tool-instrument-hygiene",
   "type": "tool",
   "title": "Make every predicate prove it can fire before it grades",
-  "summary": "Before trusting a regex or rule-based checker, give each rule an example it must match and run instrument_hygiene's selftest: a rule that cannot fire on its own example is reported DEAD and evaluate refuses to grade, because a predicate that never goes red makes everything look checked.",
+  "summary": "A regex, keyword list or rule-based checker will grade: give each rule an example it must match and run instrument_hygiene's selftest. A rule that cannot fire on its own example is reported DEAD and evaluate refuses to grade, as a predicate that never goes red makes everything look checked.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,19 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "a regex, keyword or rule-based checker is about to grade documents or outputs",
+  "applies_when": "a regex, keyword list or rule based checker is about to grade documents, logs, code or model outputs, and a rule that can never match would make everything look clean (instrument_hygiene)",
+  "situations": [
+    "the regex checker for banned phrases has reported PASS on every document for months",
+    "word boundary in the lint pattern was written as a literal backspace and matched nothing",
+    "give each rule in the log scanner an example line it must match before trusting results",
+    "the secret scanner found zero hits across the repo, which seems too clean",
+    "keyword list for flagging unsafe model outputs never fires on the test set",
+    "build a rule based checker for the style guide and confirm every rule can go red",
+    "a frozen check carries a pattern but no example, so the gate skips its self test",
+    "the custom lint rule we added never reports anything, even on code that breaks it",
+    "the alerting regex on the error logs has not matched since the log format changed",
+    "the PII redaction check reports no matches in the model transcripts; can its patterns even fire"
+  ],
   "concerns": [
     "broken-instrument",
     "misjudging-checks"

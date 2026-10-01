@@ -3,9 +3,9 @@
 
 `rule-keep-a-workstream-log` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** For work that spans more than a trivial edit, more than one repository or more than one session, keep one per-feature workstream current as the work happens: status, decisions, open questions, the exact files and contracts touched per repository, and its artifacts.
+**Summary:** Work that will outlast a trivial edit, span more than one repository or session, or be picked up later: keep one per-feature workstream current as it happens, with status, decisions, open questions, the exact files and contracts touched per repository, and its artifacts.
 
-**Applies when:** developing a feature, process or product that spans more than a trivial edit or several repositories, or will be resumed later or by another agent
+**Applies when:** a feature, migration or process will outlast one edit, spread over several repositories or sessions, or be picked up later, and needs one running log of what was done, decided and touched per repository
 
 **Concerns:** context-loss | **Phases:** implement, handoff
 

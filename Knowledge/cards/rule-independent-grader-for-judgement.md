@@ -3,9 +3,9 @@
 
 `rule-independent-grader-for-judgement` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** On high-risk tasks the agent that produced the work does not grade its own subjective output: use deterministic graders first, and a fresh-context independent evaluator only where judgement cannot be avoided.
+**Summary:** The agent that made high-risk work is about to judge its own subjective output: grade with deterministic checks first, and use a fresh-context independent evaluator only for what remains a judgement call. Even then a model's review does not certify the work.
 
-**Applies when:** on high-risk work, the same agent or model would both produce the work and judge whether it is good
+**Applies when:** planning how output will be judged when the same agent or model would both make the work and decide if it is good, such as its own code, report, labels or answers, on work where mistakes are costly
 
 **Concerns:** self-grading, misjudging-checks | **Phases:** plan, verify
 

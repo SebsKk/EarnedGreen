@@ -3,9 +3,9 @@
 
 `rule-retry-only-transient-failures` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Retry or fall back only for failures known to be transient, and let unexpected failures propagate so they are seen, instead of catching everything and carrying on.
+**Summary:** Deciding what to retry, fall back on or catch around a network call, query or external service: retry or fall back only on failures known to be transient, and let unexpected ones propagate so they are seen, instead of catching everything and carrying on.
 
-**Applies when:** adding retries, fallbacks or error handling around calls that can fail
+**Applies when:** an unexpected failure could be swallowed and passed off as success, empty or a default value: deciding what to retry, fall back on or catch around network calls, queries, file reads or external services
 
 **Concerns:** observability, root-cause | **Phases:** implement
 

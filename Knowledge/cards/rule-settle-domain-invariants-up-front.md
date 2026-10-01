@@ -3,9 +3,9 @@
 
 `rule-settle-domain-invariants-up-front` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Decide data semantics such as cumulative versus per-period values, deduplication and restatement before building on them; found mid-flight they destabilize everything built earlier, as when amendments double-counted about 3% in one real build.
+**Summary:** Building on records whose meaning is unsettled: decide first whether each quantity is cumulative or per period, how duplicates are found and how restatements replace values; found mid-flight these destabilize everything built earlier, as when amendments double-counted about 3% in one real build.
 
-**Applies when:** the result depends on what records mean: running totals, re-listed items, amendments, restatements or duplicates
+**Applies when:** numbers could double count or mix running totals with per period values unless what records mean is settled first: code, reports or pipelines with duplicates, re-listed items, amendments or restated figures
 
 **Concerns:** data-semantics, spec-ambiguity | **Phases:** plan
 

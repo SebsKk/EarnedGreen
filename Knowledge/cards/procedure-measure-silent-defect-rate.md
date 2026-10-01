@@ -3,9 +3,9 @@
 
 `procedure-measure-silent-defect-rate` | procedure | status: current | tier: supporting | scope: portable
 
-**Summary:** When comparing agents, harnesses or setups, record silent_defect_rate (the share of required behaviours broken at the moment the agent reports done) beside the score; it is the axis that saturates last, and so far it separated arms on one campaign (medi-ny) only.
+**Summary:** Comparing agent setups, harnesses or models by score alone: also record silent_defect_rate, the share of required behaviours broken at the moment the agent reports done, beside the score. It is the axis that saturates last, and so far it separated arms on one campaign (medi-ny) only.
 
-**Applies when:** comparing agent setups, harnesses or models on the same tasks
+**Applies when:** planning a comparison of agent setups, harnesses, prompts or models on the same tasks, where a score alone can hide behaviours that are broken when the agent says done
 
 **Concerns:** evaluation-validity, false-completion | **Phases:** plan, verify, report
 

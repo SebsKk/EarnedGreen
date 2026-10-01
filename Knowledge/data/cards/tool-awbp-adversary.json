@@ -2,7 +2,7 @@
   "id": "tool-awbp-adversary",
   "type": "tool",
   "title": "Attack your own checks with a divergent implementation",
-  "summary": "Optional, highly recommended for complex or high-risk tasks: awbp adversary briefs a subagent to pass the acceptance, differential and property checks with a wrong implementation and a deterministic witness; green checks plus a diverging witness mean they cannot tell right from wrong there.",
+  "summary": "Green checks on complex or high-risk work: awbp adversary (optional, highly recommended there) briefs a subagent to pass acceptance, differential and property checks with a wrong implementation and a deterministic witness; green with a diverging witness means they cannot tell right from wrong there.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -10,7 +10,18 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "a green suite must be trusted on a complex or high-risk task, where a wrong implementation would be costly",
+  "applies_when": "a passing test suite must be trusted on a complex change (a pricing rule, a parser, a permission check) where a wrong implementation that still passes would be costly (awbp adversary)",
+  "situations": [
+    "the pricing rule change passes all tests, but would a wrong implementation pass them too",
+    "ask a subagent to write a broken version of the permission check that still passes the suite",
+    "high risk parser rewrite; attack our own tests before trusting the green build",
+    "the attack was caught, but only by an unrelated smoke test",
+    "an attacker found a version that passes every check and gives different output on one input",
+    "add a test pinning the difference the attack exposed, then rerun the checks",
+    "the suite only has symbol sweep and derived checks, so any attack looks green",
+    "the witness command failed to run and the result is inconclusive",
+    "the adversary command exits 2 because no frozen suite exists for a lite task"
+  ],
   "concerns": [
     "misjudging-checks",
     "self-grading"

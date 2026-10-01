@@ -3,9 +3,9 @@
 
 `rule-enforce-hard-boundaries-mechanically` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** Instructions are guidance, not enforcement: put hard boundaries in sandboxes, permissions, CI or hooks that fail closed for the exact protected action and are tested against malformed payloads and bypass variants, never in a generic deny regex alone.
+**Summary:** Trusting a written rule to guard secrets or production: instructions are guidance, not enforcement. Put hard boundaries in sandboxes, permissions, CI or hooks that fail closed for the exact protected action, tested on malformed payloads and bypass variants, never a generic deny regex alone.
 
-**Applies when:** a rule must hold even if an agent or person ignores it (protected files, production access, destructive commands)
+**Applies when:** a rule must hold even if an agent, script or person ignores it: protected files, secrets, production access, destructive commands or branches nobody may push to
 
 **Concerns:** security-boundary, process-overhead | **Phases:** configure, implement
 

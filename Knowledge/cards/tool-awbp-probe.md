@@ -3,9 +3,9 @@
 
 `tool-awbp-probe` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** After the suite is green, run awbp probe: it reverts each substantive hunk of your change in a temporary copy and re-runs the acceptance, differential and property checks; a hunk whose revert breaks none of them is unnecessary or untested code, and the verdict is NOT EARNED.
+**Summary:** Inside an awbp task the frozen suite is green, but some changed lines may be untested or unneeded: awbp probe reverts each substantive hunk in a temporary copy and reruns the acceptance, differential and property checks; a hunk whose revert breaks none is unnecessary or untested, verdict NOT EARNED.
 
-**Applies when:** a frozen suite has gone green and the work is about to be reported done
+**Applies when:** inside an awbp task started before the first edit, the frozen suite has gone green and the work is about to be reported done, but some changed lines may be untested or unneeded (awbp probe)
 
 **Concerns:** false-completion, misjudging-checks | **Phases:** verify
 
@@ -47,4 +47,4 @@ mechanism: Release 0.5.0 (Setup/earned-green.md); release 0.6.6 made it refuse a
   - `awbp/awbp.py` > cmd_probe: "This is not a pass. 'Is the green earned' has no answer when nothing a check could"
 
 ## Related
-`procedure-report-from-harness`, `tool-awbp-check`, `lesson-empty-result-is-not-a-pass`
+`procedure-report-from-harness`, `tool-awbp-check`, `lesson-empty-result-is-not-a-pass`, `procedure-awbp-harness-workflow`

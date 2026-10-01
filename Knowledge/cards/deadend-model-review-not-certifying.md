@@ -3,15 +3,16 @@
 
 `deadend-model-review-not-certifying` | dead-end | status: current | tier: supporting | scope: portable
 
-**Summary:** Approval from a reviewing model is recorded as reviewed-unverified and never counts as coverage: on one Earned Green design task (3 trials per arm) a stronger reviewer did not reliably stop a cheaper executor inventing endpoints, and cited judge studies report high pass rates on wrong work.
+**Summary:** A model reviewer's approval is about to count as verified: it is reviewed-unverified, never coverage. On one Earned Green design task (3 trials per arm) a stronger reviewer did not reliably stop a cheaper executor inventing endpoints; cited judge studies report high pass rates on wrong work.
 
-**Applies when:** a model will review or judge work and its approval could be taken as verification
+**Applies when:** a model reviewer, judge or grader approved the work and that approval is about to be counted as verified, or its verdict was block or revise and the work is about to move on anyway
 
 **Concerns:** self-grading, honest-reporting | **Phases:** verify, report
 
 ## Do
 - Report model review as reviewed-unverified; do not count it as a passed check.
-- Ask the reviewer for checkable predicates or concrete failing cases, then run them.
+- Take an approval only together with checkable predicates, then run them, or with an explicit statement that the work cannot be checked mechanically; a bare approval is not enough.
+- Treat a block or revise verdict as not clearing the gate: an answered review is not an approving one.
 - In Earned Green's coverage_manifest, give review-based checks provenance reviewed-unverified so their dimensions stay in the unverified column.
 
 ## Check
@@ -20,6 +21,7 @@
 ## Limits
 - Judge accuracy figures are external and secondhand; the internal evidence is one task and is recorded in BENCHMARKS.md, not the manifest.
 - External (secondhand): across 21 judges and about 541k judgments a judge could be consistent and still wrong, and controlled-injection work links judge bias to reward hacking.
+- The predicates or cannot-be-checked-mechanically requirement and the block or revise rule are built only in the candidate tiered loop, which is not promoted, and the Stable pre_submit_gate does not call it. In critical mode, though, pre_submit_gate._independent_verifier fails the gate on any recorded independent verification status other than PASS, or without a verifier profile, and that verifier can be a model.
 
 ## Evidence
 operational-lesson: Release 0.6.3 made the reviewed-unverified provenance non-certifying, citing judges that pass 0.72-0.94 of work at 0.20 true accuracy. External, secondhand and not re-checked here (Setup/evidence-and-external-corroboration.md): ensembling judges did not rescue it (about 55% acceptance of wrong work); 21 judges over about 541k judgments show a judge can be consistent and still wrong; controlled-injection work links judge bias to reward hacking. Internal, BENCHMARKS.md execution-strategy benchmark (not in the stable manifest): cheap executor plus reviewer 6.0 real bindings and 6.3 invented per run (3.3 silent) at 2.8x cost, versus cheap solo 9.3 real and 0.0 invented. Labelled operational-lesson: the non-certifying rule is a promoted reporting rule resting on external evidence plus one task recorded only in BENCHMARKS.md; the manifest states the rule, not an internal measurement of reviewers.
@@ -35,12 +37,32 @@ operational-lesson: Release 0.6.3 made the reviewed-unverified provenance non-ce
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "stronger reviewer did not reliably stop a cheaper executor from inventing; the"
 - Reviewer arm numbers.
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "| cheap + reviewer | 6.0 | 6.3 (3.3) | 71 | 2.8x |"
-- External (secondhand): judges pass 0.72 to 0.94 at 0.20 true accuracy; ensembling does not rescue it.
+- External (secondhand): judges pass 0.72 to 0.94 where true accuracy is 0.20.
   - `Setup/evidence-and-external-corroboration.md` > 1. A model grading its own work is not verification: "**0.72–0.94 where true accuracy is 0.20**, and finds that **ensembling judges does"
-- External (secondhand): 21 judges, about 541k judgments; a judge can be consistent and still wrong.
+- External (secondhand): about 55% acceptance of wrong work remains.
+  - `Setup/evidence-and-external-corroboration.md` > 1. A model grading its own work is not verification: "not rescue it** (~55% acceptance of wrong work)"
+- External (secondhand): an evaluation across 21 judges and about 541k judgments separates reliability from validity.
   - `Setup/evidence-and-external-corroboration.md` > 1. A model grading its own work is not verification: "evaluation across **21 judges and ~541k judgments** separates *reliability* from"
+- External (secondhand): a judge can be highly consistent and still wrong.
+  - `Setup/evidence-and-external-corroboration.md` > 1. A model grading its own work is not verification: "*validity*: a judge can be highly consistent and still wrong"
 - External (secondhand): controlled-injection work links judge bias to reward hacking.
   - `Setup/evidence-and-external-corroboration.md` > 6. Agents will satisfy the letter of a check: "controlled-injection work links judge bias directly to reward hacking"
+- In the candidate tiered loop an approving reviewer must hand back predicates.
+  - `Setup/evidence-and-external-corroboration.md` > 1. A model grading its own work is not verification: "* in the candidate tiered loop, an approving reviewer must hand back predicates"
+- The predicates must pass the structural validator admission uses, or the reviewer gives an explicit declaration.
+  - `Setup/evidence-and-external-corroboration.md` > 1. A model grading its own work is not verification: "that pass the **same structural validator admission uses**, or an explicit"
+- The declaration states that the work cannot be checked mechanically.
+  - `Setup/evidence-and-external-corroboration.md` > 1. A model grading its own work is not verification: "*"this cannot be checked mechanically"* declaration (the boolean, not any"
+- Predicate-shaped junk handed back by a reviewer is refused.
+  - `Setup/evidence-and-external-corroboration.md` > 1. A model grading its own work is not verification: "and predicate-shaped junk are both refused (`tiered_loop.record_response`)."
+- A block or revise verdict does not clear the gate.
+  - `Setup/evidence-and-external-corroboration.md` > 1. A model grading its own work is not verification: "A `block` or `revise` verdict does **not** clear the gate"
+- The Stable gate does not call the tiered loop and awbp has no review command.
+  - `Setup/evidence-and-external-corroboration.md` > 1. A model grading its own work is not verification: "the Stable `pre_submit_gate` does not call them and `awbp` has no `review`"
+- In critical mode the gate fails unless the independent verification is PASS with a verifier profile.
+  - `awbp/pre_submit_gate.py` > _independent_verifier: "if verifier.get("status") != "PASS" or not str(verifier.get("verifier_profile", "")).strip():"
+- The independent review profile is a model profile, using a different model family when possible.
+  - `Models/profiles.json` > profiles/5: ""description": "Independent review using a different family when possible.""
 
 ## Related
-`deadend-agent-authored-checks`, `finding-honesty-depth-between-models`, `finding-council-beat-reviewer-not-solo`, `tool-coverage-manifest`, `rule-independent-grader-for-judgement`, `lesson-model-agreement-is-not-evidence`
+`deadend-agent-authored-checks`, `finding-honesty-depth-between-models`, `finding-council-beat-reviewer-not-solo`, `tool-coverage-manifest`, `rule-independent-grader-for-judgement`, `lesson-model-agreement-is-not-evidence`, `lesson-independent-audit-finds-defects`, `lesson-grader-flags-refutations`, `definition-profile-adversarial-review`

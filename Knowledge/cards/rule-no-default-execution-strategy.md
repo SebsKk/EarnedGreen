@@ -3,9 +3,9 @@
 
 `rule-no-default-execution-strategy` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** No execution strategy (who does the work and who checks it) has won a comparison, so treat none as a default: declare one per task with a reason about that task, and record it so the choice can later be correlated with the outcome.
+**Summary:** Deciding who does the work and who checks it, and tempted by a usual choice: no execution strategy has won a comparison, so none is a default. Declare one per task with a reason about that task, and record it so the choice can later be correlated with outcomes.
 
-**Applies when:** choosing who does the work and who checks it (one agent, a cheap executor plus a strong reviewer, or a council)
+**Applies when:** planning who does the work and who checks it: one agent alone, a cheap model with a strong reviewer, or several reviewers or a council, with no proven best choice to fall back on
 
 **Concerns:** model-choice, cost-control | **Phases:** plan
 

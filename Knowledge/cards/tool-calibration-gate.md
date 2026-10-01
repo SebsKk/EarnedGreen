@@ -3,9 +3,9 @@
 
 `tool-calibration-gate` | tool | status: current | tier: headline | scope: portable
 
-**Summary:** Before trusting any score, grade a known-good and a known-hollow fixture through the exact grading path and run calibration_gate: it refuses to grade (exit 2) when either score leaves its band or the two sit too close, because a score from an uncalibrated instrument is no score.
+**Summary:** About to trust or compare scores from a grader, benchmark or judge never shown to tell good work from hollow: score a known-good and a known-hollow fixture through the exact grading path and run calibration_gate, which refuses to grade (exit 2) when either leaves its band or the two sit too close.
 
-**Applies when:** any score, test harness, benchmark or LLM judge is about to be used to accept or compare work
+**Applies when:** a score, test harness, benchmark, eval or LLM judge is about to accept or compare work, and nobody has shown it scores a known good answer high and a hollow stub low (calibration_gate)
 
 **Concerns:** broken-instrument, evaluation-validity | **Phases:** verify
 
@@ -50,4 +50,4 @@ mechanism: Promoted in release 0.6.3, earned by five instrument defects in one d
   - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "| refusal to grade without calibration | measured by construction; earned by 5 instrument defects in one day |"
 
 ## Related
-`lesson-instrument-wrong-more-than-work`, `lesson-check-must-be-seen-red`, `tool-instrument-hygiene`, `finding-external-calibration-gates`, `rule-validate-the-validator-first`
+`lesson-instrument-wrong-more-than-work`, `lesson-check-must-be-seen-red`, `tool-instrument-hygiene`, `finding-external-calibration-gates`, `rule-validate-the-validator-first`, `tool-mcp-server`

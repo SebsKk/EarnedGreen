@@ -3,9 +3,9 @@
 
 `finding-forcing-recipe-ingredients` | finding | status: current | tier: supporting | scope: portable
 
-**Summary:** Release 0.6.2 names three ingredients of the loop lift, each necessary: a task hard enough that unaided agents fail, a valid instrument (relational predicates, not exact projections) and a loop over frozen mechanical predicates; dimensions every arm neglected went green only under that loop.
+**Summary:** Expecting a loop to lift work: release 0.6.2 names three necessary ingredients: a task hard enough that unaided agents fail, a valid instrument (relational predicates, not exact projections) and a loop over frozen mechanical predicates; dimensions every other arm neglected went green only under it.
 
-**Applies when:** you plan to use a check loop to raise the quality of agent work and must decide whether the task and the checks are suitable
+**Applies when:** a check or retry loop around agent work might cost more and change nothing; what it needed to help: a task hard enough that agents fail, checks not pinned to one exact output, and checks frozen first
 
 **Concerns:** wide-rework, evaluation-validity, process-overhead | **Phases:** plan, verify
 

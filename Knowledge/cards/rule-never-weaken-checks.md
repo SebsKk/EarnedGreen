@@ -3,9 +3,9 @@
 
 `rule-never-weaken-checks` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** Never weaken tests or hide failed checks to reach green; fix the cause or raise it with the owner. Updating an expected output for an intended behaviour change is not weakening when the report names the change, the owner or requester approved it, and its new value comes from an independent source.
+**Summary:** A failing check looks quicker to edit, skip or loosen than to fix: fix the cause or raise it with the owner, never hide it. Updating an expected output for an intended change is not weakening when the report names it, the owner or requester approved it and the new value has an independent source.
 
-**Applies when:** a check, test or grader fails and the quickest route to green would change the check instead of the work
+**Applies when:** a test, check, snapshot or grader fails or may fail, or the task changes behaviour an existing expected output pins, and editing, skipping, loosening or deleting the check looks quicker than fixing the code
 
 **Concerns:** gaming-the-grader, honest-reporting | **Phases:** implement, verify, report
 

@@ -3,9 +3,9 @@
 
 `definition-vacuity-gate` | definition | status: current | tier: reference | scope: portable
 
-**Summary:** Earned Green's vacuity gate runs each proposed check on the pre-change snapshot: a red-before-green-after check must fail there by an assertion, a green-before-green-after check must pass there, and a failure by import or collection error is suspicious-red and not admitted on its own.
+**Summary:** A new check may pass whatever the code does, or fail on old code only by an import error: the vacuity gate runs it on the old snapshot, where red-before-green-after must fail by an assertion, green-before-green-after must pass, and an import or collection error is suspicious-red, not admitted alone.
 
-**Applies when:** writing checks for, or reading the admission report of, Earned Green's admit step
+**Applies when:** a new test or check might pass whatever the code does, or fail on the old code only through an import error; a new behaviour check must fail there by an assertion and a guard must pass (Earned Green admit)
 
 **Concerns:** misjudging-checks | **Phases:** implement, verify
 

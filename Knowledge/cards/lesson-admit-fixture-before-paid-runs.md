@@ -3,9 +3,9 @@
 
 `lesson-admit-fixture-before-paid-runs` | lesson | status: current | tier: supporting | scope: portable
 
-**Summary:** Before a new or edited benchmark or evaluation fixture costs money, prove it discriminates through the real grading path: a known-bad control must fail, the reference must pass, and the grader must keep scoring every dimension of hostile candidates instead of crashing.
+**Summary:** Built or edited a benchmark fixture or grader and about to spend paid runs on it: first prove through the real grading path that a known-bad control fails, the reference passes, and hostile candidates are scored on every dimension without crashing the grader; only then spend the canary call.
 
-**Applies when:** you built or edited a benchmark, evaluation fixture or grader and are about to spend paid model calls or compute on it
+**Applies when:** building or editing a benchmark, evaluation set, test fixture or grader before spending paid model calls or compute on it, where a broken grader would waste the runs or score bad work as good
 
 **Concerns:** evaluation-validity, cost-control, broken-instrument | **Phases:** research, verify
 

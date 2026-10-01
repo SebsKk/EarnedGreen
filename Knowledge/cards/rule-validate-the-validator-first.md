@@ -3,9 +3,9 @@
 
 `rule-validate-the-validator-first` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Before a cross-check, confidence gate or QA instrument decides anything, test it on inputs with known answers; in one real build a broken regex cross-check misread 1,332 as 332 and false-flagged 48 of 57 records.
+**Summary:** About to let a cross-check, confidence gate, regex or QA script decide whether work or data is correct: first test it on inputs with known answers; in one real build a broken regex cross-check misread 1,332 as 332 and false-flagged 48 of 57 records.
 
-**Applies when:** a script, regex, query, detector or grader will decide whether work or data is correct
+**Applies when:** planning to let a script, regex, query, detector, test or grader decide whether work or data is correct, before its own verdicts have been checked against inputs with known answers
 
 **Concerns:** broken-instrument, misjudging-checks | **Phases:** plan, verify
 

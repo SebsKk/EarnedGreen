@@ -2,7 +2,7 @@
   "id": "rule-frontend-real-browser-flow",
   "type": "rule",
   "title": "Verify a UI change through the production build and the real browser flow",
-  "summary": "For a frontend change, verify the production build as well as focused tests, and exercise the real browser flow with loading, empty, error and responsive states and real API integration instead of mocking the whole path.",
+  "summary": "A changed screen, form or component passes its focused tests: also build it with the production configuration and drive the real browser flow through loading, empty, error and narrow-screen states against the real API, instead of mocking the whole path.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,21 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "changing a web or app user interface",
+  "applies_when": "a new or changed screen, page, form or component could pass its tests yet break in the built app: with real API data, while loading, when empty, on error or on a small screen",
+  "situations": [
+    "add a new settings page to the React app",
+    "the component tests pass but the production build fails on a type error",
+    "the page shows a blank screen while the API is loading",
+    "the list view breaks when the API returns an empty array",
+    "no error message appears when the save request returns 500",
+    "the layout overflows on a phone width screen",
+    "the form works with mocked fetch but fails against the real backend",
+    "change the checkout form validation and submission",
+    "the feature worked in the dev server but not after vite build",
+    "add pagination to the orders table in the dashboard",
+    "the new chart crashes when one field is null in real API data",
+    "the modal state is wrong after navigating back in the browser"
+  ],
   "concerns": [
     "user-facing-quality",
     "false-completion"

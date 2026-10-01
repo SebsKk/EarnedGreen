@@ -3,9 +3,9 @@
 
 `tool-awbp-adversary` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** Optional, highly recommended for complex or high-risk tasks: awbp adversary briefs a subagent to pass the acceptance, differential and property checks with a wrong implementation and a deterministic witness; green checks plus a diverging witness mean they cannot tell right from wrong there.
+**Summary:** Green checks on complex or high-risk work: awbp adversary (optional, highly recommended there) briefs a subagent to pass acceptance, differential and property checks with a wrong implementation and a deterministic witness; green with a diverging witness means they cannot tell right from wrong there.
 
-**Applies when:** a green suite must be trusted on a complex or high-risk task, where a wrong implementation would be costly
+**Applies when:** a passing test suite must be trusted on a complex change (a pricing rule, a parser, a permission check) where a wrong implementation that still passes would be costly (awbp adversary)
 
 **Concerns:** misjudging-checks, self-grading | **Phases:** verify
 

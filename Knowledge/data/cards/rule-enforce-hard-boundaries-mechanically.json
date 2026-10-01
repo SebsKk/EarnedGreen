@@ -2,7 +2,7 @@
   "id": "rule-enforce-hard-boundaries-mechanically",
   "type": "rule",
   "title": "Enforce hard boundaries with sandbox, permissions, CI or tested hooks",
-  "summary": "Instructions are guidance, not enforcement: put hard boundaries in sandboxes, permissions, CI or hooks that fail closed for the exact protected action and are tested against malformed payloads and bypass variants, never in a generic deny regex alone.",
+  "summary": "Trusting a written rule to guard secrets or production: instructions are guidance, not enforcement. Put hard boundaries in sandboxes, permissions, CI or hooks that fail closed for the exact protected action, tested on malformed payloads and bypass variants, never a generic deny regex alone.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,20 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "a rule must hold even if an agent or person ignores it (protected files, production access, destructive commands)",
+  "applies_when": "a rule must hold even if an agent, script or person ignores it: protected files, secrets, production access, destructive commands or branches nobody may push to",
+  "situations": [
+    "stop the agent from ever pushing to the main branch",
+    "the instructions say never touch production, but nothing actually prevents it",
+    "write a pre tool hook that blocks rm on the data folder",
+    "the deny regex blocked rm -rf but not a PowerShell Remove-Item",
+    "the hook crashed on a malformed payload and let the command through",
+    "the hook worked on Linux but did nothing on Windows",
+    "protect the secrets file even if the model ignores the prompt",
+    "add a CI check that fails if migrations drop a table",
+    "branch protection so no one can force push to release",
+    "the agent bypassed the blocked command by calling it through a different shell",
+    "make sure the production database credentials are unreachable from the dev container"
+  ],
   "concerns": [
     "security-boundary",
     "process-overhead"

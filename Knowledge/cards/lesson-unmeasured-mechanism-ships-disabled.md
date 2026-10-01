@@ -3,9 +3,9 @@
 
 `lesson-unmeasured-mechanism-ships-disabled` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** Ship a new, unmeasured mechanism disabled or opt-in and say so in its output: Earned Green keeps its support council off and its tiered loop candidate-only, and gives its cost router's model choices and its strategy proposal as advice that nothing applies, until measured.
+**Summary:** About to switch on a new gate, router or loop for everyone before it is measured: ship it off or opt-in and say so in its output. Earned Green keeps its support council off and its tiered loop candidate-only, and gives its cost router's model choices and strategy proposal as advice nothing applies.
 
-**Applies when:** you are about to turn on a new mechanism, rule or automation for everyone by default
+**Applies when:** about to turn on a new workflow mechanism, gate, rule, router or automation for everyone by default, before it has been measured against the current behaviour
 
 **Concerns:** process-overhead, research-governance | **Phases:** configure
 

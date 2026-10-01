@@ -3,9 +3,9 @@
 
 `tool-facts-store` | tool | status: current | tier: reference | scope: portable
 
-**Summary:** awbp facts prints the repository's facts store: repo facts earlier tool runs recorded (today only the snapshot-cap fact is written automatically), human preferences and open gaps, with a rediscovery count showing how often a session re-learned something already recorded.
+**Summary:** Resuming in a repository where earlier awbp sessions ran: awbp facts prints its facts store, the repo facts earlier tool runs recorded (today only the snapshot-cap fact is written automatically), human preferences and open gaps, plus a rediscovery count of sessions re-learning recorded facts.
 
-**Applies when:** resuming work in a repository where earlier awbp sessions ran
+**Applies when:** resuming work in a repository where earlier awbp sessions ran and may have recorded facts, preferences or open gaps about it (awbp facts)
 
 **Concerns:** context-loss | **Phases:** orient, handoff
 

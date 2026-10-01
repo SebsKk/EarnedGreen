@@ -3,9 +3,9 @@
 
 `tool-oracle-plan-test-discovery` | tool | status: current | tier: reference | scope: portable
 
-**Summary:** oracle_plan counts a repo's tests from git-tracked files matched against declared test configs, name shapes and test folders, and prints unmatched test-looking files as near misses; read those lines before trusting the count. The count alone earns no rank 4: only tests green at the init baseline do.
+**Summary:** About to trust oracle_plan's count of a repo's own tests, which vendored copies or unmatched spec files could skew: it counts git-tracked files matched by declared test configs, name shapes and test folders and prints near misses to read first; only tests green at the init baseline earn rank 4.
 
-**Applies when:** an oracle_plan result will decide whether a repository's own tests can serve as the oracle
+**Applies when:** oracle_plan's count of a repo's own tests could be silently too low or too high (vendored copies, monorepo packages, unmatched spec files): which files it counted as tests and the near misses to review
 
 **Concerns:** broken-instrument, unfamiliar-codebase | **Phases:** orient, verify
 

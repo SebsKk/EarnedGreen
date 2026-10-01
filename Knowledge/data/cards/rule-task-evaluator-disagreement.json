@@ -2,7 +2,7 @@
   "id": "rule-task-evaluator-disagreement",
   "type": "rule",
   "title": "When the task and its grader disagree, decide which one is wrong",
-  "summary": "If the task statement and the evaluator or tests disagree, classify whether the specification or the grader is invalid before changing anything, and never silently strengthen a public contract after the work has run.",
+  "summary": "A test, grader or reviewer rejects work that seems to meet the task, or passes work that seems not to: before changing anything, classify whether the specification or the grader is invalid, and never silently strengthen a public contract after the work has run.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,19 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "a test, grader or reviewer rejects work that seems to meet the stated task, or accepts work that seems not to",
+  "applies_when": "a test, grader, CI check or reviewer rejects work that seems to meet the task, or passes work that seems not to, so either the spec or the check itself may be wrong",
+  "situations": [
+    "the grader fails my output, but it seems to meet the task description",
+    "the test expects a different rounding than the spec says",
+    "CI rejects the change because of a check the ticket never mentioned",
+    "the hidden test seems to require behaviour the task statement contradicts",
+    "the eval marks correct answers wrong because of formatting",
+    "the reviewer passed work that clearly does not do what the issue asked",
+    "add a stricter validation to the API after the work already shipped",
+    "is the spec ambiguous here, or is the test asserting the wrong thing?",
+    "the benchmark's reference answer looks wrong for this item",
+    "the acceptance test asserts the old field name though the task said to rename it"
+  ],
   "concerns": [
     "broken-instrument",
     "spec-ambiguity",

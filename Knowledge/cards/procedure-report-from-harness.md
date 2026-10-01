@@ -3,9 +3,9 @@
 
 `procedure-report-from-harness` | procedure | status: current | tier: supporting | scope: portable
 
-**Summary:** When reporting a harness-checked task, state the frozen suite's verdict from the last check run, the probe verdict as printed, the pre-submit gate verdict and every requirement the checks could not pin, and call anything unproven unproven.
+**Summary:** About to report an awbp task done from how the work felt, though a verdict may disagree: quote the frozen suite's verdict from the last check run, the probe verdict as printed, the pre-submit gate verdict and every requirement the checks could not pin; call the unproven unproven.
 
-**Applies when:** reporting the result of a task run through the awbp harness
+**Applies when:** writing the final report of an awbp task, where done could pass as success while the probe, the gate or an unchecked requirement says otherwise: which verdicts to quote and what nothing checked
 
 **Concerns:** honest-reporting, false-completion | **Phases:** report
 
@@ -43,4 +43,4 @@ stable-rule: START-HERE.md step 8 (Report honestly), step 7 (task --finish print
   - `CAPABILITIES.md` > C. Wired, unmeasured: "the gate warns when the probe never ran, is stale, or found uncovered hunks, and does not fail for it"
 
 ## Related
-`tool-coverage-manifest`, `tool-awbp-probe`, `rule-verify-final-state`, `tool-pre-submit-gate`, `lesson-lead-the-report-with-the-gap`
+`tool-coverage-manifest`, `tool-awbp-probe`, `rule-verify-final-state`, `tool-pre-submit-gate`, `lesson-lead-the-report-with-the-gap`, `procedure-awbp-harness-workflow`

@@ -1,0 +1,437 @@
+[
+ {
+  "card": {
+   "id": "tool-awbp-check",
+   "type": "tool",
+   "title": "Run the frozen check suite and fix from its feedback",
+   "summary": "The frozen awbp suite is red or keeps failing and editing a check or raising the budget looks tempting: run awbp check after each step; exit 0 leads to probe and gate, 1 means fix each failure in loop-feedback.json at its cause and rerun, 5 means stop and escalate, 4 means the suite was altered.",
+   "status": "current",
+   "evidence": {
+    "strength": "mechanism",
+    "detail": "START-HERE.md step 4, the Verification Loop module of the stable Core (release 0.7.0, which added e2e and derived to the module's list of check kinds and the 0.6.0 retraction scope) and Setup/adaptive-modes.md; since the 2026-09-28 org-readiness round awbp check maps the loop step's own exits (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one awbp exit table (0, 1, 5, 4). Check kinds are acceptance, differential, symbol-sweep, property, e2e, finding and derived. Default budgets: 5 iterations and a no-progress limit of 2 (prepare_context.py). Release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks; the measured positive (release 0.6.2) is a loop forcing a frozen suite of diff-derived predicates on two hard families. Run on 2026-09-29 on a throwaway folder outside the checkout: check GREEN (exit 0); a changed function gave a symbol-sweep RED (exit 1) naming evidence inspected, an empty note exited 2, a noted one was recorded and check went GREEN; ingest-findings added a finding check and the fifth iteration exited STOPPED (5); a raised max_iterations in the suite exited 4; for a finished task evidence inspected exited 2. Run again on 2026-09-29 on the final code, same kind of sandbox: check GREEN (0); after a changed add() the symbol sweep went RED (1) and its reason named the evidence inspected command; an empty note exited 2; a noted inspection was recorded (0) and check went GREEN (0); a max_iterations raised by hand in check-suite.json exited 4 and the restored file 0; ingest-findings added a finding check (0), the next check exited 1 and the one after STOPPED (5, no progress); for a finished task evidence inspected exited 2."
+   },
+   "tier": "supporting",
+   "scope": "portable",
+   "applies_when": "the frozen awbp check suite comes back red, or keeps failing and tempts you to edit a check or raise the budget: fixing at the cause, when to stop and escalate, what a tampering exit means (awbp check)",
+   "situations": [
+    "the frozen check suite came back red and loop-feedback lists three failures",
+    "tempted to raise max_iterations in the suite file because the loop keeps failing",
+    "check exits 5 after the budget ran out; stop and tell the owner what is blocking",
+    "check exits 4 because the frozen suite file was edited by hand",
+    "the symbol sweep names a file that uses the changed function but still works unchanged",
+    "a failing assertion in the legacy test; easier to loosen it than fix the date logic",
+    "check said 'check script was modified after freeze' after I tweaked the test helper",
+    "an independent reviewer's findings should become blocking checks in the suite",
+    "no progress for two iterations and the same failures keep repeating",
+    "check passed, so what comes next before I can call the task finished",
+    "the RED output shows stale failures from an earlier run after a Python crash"
+   ],
+   "concerns": [
+    "false-completion",
+    "gaming-the-grader",
+    "regression-risk"
+   ],
+   "phases": [
+    "implement",
+    "verify"
+   ],
+   "do": [
+    "python -B <earned-green>/awbp/awbp.py check runs the verification_loop.py step copied into .agentic (over MCP eg_verify_suite checks the suite's integrity without running it). python -B <earned-green>/awbp/verification_loop.py ingest-findings --suite <check-suite> --findings <findings> adds an independent verifier's findings as blocking checks and re-freezes the suite with a refreezes record (the same step is appended to the task's external freeze anchor outside the repository), which the pre-submit gate accepts.",
+    "GREEN (exit 0): proceed. Run python -B <earned-green>/awbp/awbp.py probe to test whether the green was earned, then, from the repository root, the pre-submit gate the task wrote into .agentic (run-pre-submit.ps1 with powershell -ExecutionPolicy Bypass -File on Windows, run-pre-submit.sh with bash elsewhere); the gate re-runs the suite itself.",
+    "RED (exit 1): read loop-feedback.json in .agentic, fix each listed failure at its cause (the failing check's guidance names the direction), and run check again. When the symbol sweep names a file that uses what changed and that file still works as it is, record it with python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note \"<what you checked in it>\" and run check again; an empty note exits 2 and does not count, the command records only for a live task (exit 2 otherwise), and evidence.json is never edited by hand.",
+    "STOPPED (exit 5): stop editing, write a checkpoint, and tell the owner what is blocking, with the remaining failures from loop-feedback.json; do not raise the budget or weaken a check. Once the budget is spent, every later run that is not green exits 5. Compare iteration with max_iterations in loop-feedback.json and give both in the escalation.",
+    "Exit 4: the suite file itself was altered (a harness row or budget edited, an id duplicated or removed, the suite emptied; harness_checks.verify_suite_integrity compares the freeze digest); restore it. A check added by hand without authored_by harness is outside the digest. An edited or deleted pinned file (a check script, a derived check's pins file or corpus, or a capture file its capture command names) is caught differently: that check fails with 'check script was modified after freeze: <path>' or 'check script missing: <path>' (for a capture, followed by a note that it is tampering) and the run exits 1; restore the file. Any other exit of the loop step is printed as UNEXPECTED EXIT and exits 1, a crash, not tampering."
+   ],
+   "check": [
+    {
+     "text": "The last check run before reporting exited 0, and that output is what the report quotes.",
+     "kind": "mechanical"
+    },
+    {
+     "text": "No code change was made after an exit 5 without the owner's go-ahead.",
+     "kind": "judgement"
+    }
+   ],
+   "limits": [
+    "Runs every check command (shell commands, and the app itself for e2e checks) after deleting __pycache__ folders and .pyc files across the workspace (by design: stale bytecode would mask source changes); green covers only what the frozen checks exercise. A derived check with self-describing pins runs under either layer, diff or relation (every task pack carries diff_oracle); only the relation layer's corpus form fails closed, saying it needs relation_oracle, which no awbp release ships.",
+    "An uncaught Python exception in the loop also exits 1 and prints RED with whatever loop-feedback.json holds, which may be an earlier run's failures; read the output above it. With no frozen suite it exits 2 before any run ('Missing: check-suite.json'); in a live lite-routed task the message names task --finish, then task again with --force-mode standard.",
+    "The iteration count and no-progress history live in loop-state.json in .agentic for the current task; the next awbp task moves them into .agentic/archive/ with the rest of a finished or abandoned task, so each task starts its budget at zero. The loop step also records activity in .agentic/task.lock."
+   ],
+   "claims": [
+    {
+     "text": "awbp check exit 5 means stop and escalate.",
+     "source": {
+      "path": "Setup/adaptive-modes.md",
+      "locator": "The verification loop",
+      "quote": "| 5 | Stopped: iteration budget or no progress | Stop. Escalate to a human with the remaining failures |"
+     },
+     "section_hash": "3a5c048dfd24b895"
+    },
+    {
+     "text": "awbp check maps the loop step's codes onto the one awbp exit table.",
+     "source": {
+      "path": "Setup/adaptive-modes.md",
+      "locator": "The verification loop",
+      "quote": "`awbp check` runs `.agentic/verification_loop.py step` underneath and maps its own exit codes (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one table every awbp subcommand uses."
+     },
+     "section_hash": "3a5c048dfd24b895"
+    },
+    {
+     "text": "The freeze.",
+     "source": {
+      "path": "Setup/adaptive-modes.md",
+      "locator": "The verification loop",
+      "quote": "The suite and its budgets are digest-frozen. Weakening a check, deleting one, or granting yourself more iterations fails the gate."
+     },
+     "section_hash": "3a5c048dfd24b895"
+    },
+    {
+     "text": "Never edit a frozen check.",
+     "source": {
+      "path": "START-HERE.md",
+      "locator": "4. Loop until green",
+      "quote": "**Never edit a frozen check to make it pass.** The suite is digest-pinned and the gate re-runs it"
+     },
+     "section_hash": "8dea37b9737747cd"
+    },
+    {
+     "text": "If it still works, record that (never editing .agentic/evidence.json by hand).",
+     "source": {
+      "path": "START-HERE.md",
+      "locator": "4. Loop until green",
+      "quote": "change too, change it. If it still works, record that (never edit `.agentic/evidence.json` by"
+     },
+     "section_hash": "8dea37b9737747cd"
+    },
+    {
+     "text": "A file the sweep names that still works is recorded with awbp evidence inspected and a note.",
+     "source": {
+      "path": "START-HERE.md",
+      "locator": "4. Loop until green",
+      "quote": "python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note \"<what you checked in it>\""
+     },
+     "section_hash": "8dea37b9737747cd"
+    },
+    {
+     "text": "The loop step command.",
+     "source": {
+      "path": "Core/knowledge-modules/verification-loop.md",
+      "locator": "Verification Loop",
+      "quote": "python .agentic/verification_loop.py step --suite .agentic/check-suite.json --workspace ."
+     },
+     "section_hash": "9fd4034614abe586"
+    },
+    {
+     "text": "Exit 0 and exit 1.",
+     "source": {
+      "path": "Core/knowledge-modules/verification-loop.md",
+      "locator": "Verification Loop",
+      "quote": "Exit 0 means every independent check passes: proceed to the pre-submit gate. Exit 1 means failures remain: read `.agentic/loop-feedback.json`, fix the listed failures at their cause, and run the step again."
+     },
+     "section_hash": "9fd4034614abe586"
+    },
+    {
+     "text": "The loop step's own exit 2 (awbp check exit 5): stop, checkpoint, escalate.",
+     "source": {
+      "path": "Core/knowledge-modules/verification-loop.md",
+      "locator": "Verification Loop",
+      "quote": "Exit 2 means the loop terminated (iteration budget or no progress): stop mutating, checkpoint, and escalate to the owner with the remaining structured failures"
+     },
+     "section_hash": "9fd4034614abe586"
+    },
+    {
+     "text": "START-HERE.md step 4: out of iterations or making no progress, stop and tell the human.",
+     "source": {
+      "path": "START-HERE.md",
+      "locator": "4. Loop until green",
+      "quote": "you are out of iterations or making no progress. Stop and tell the human what"
+     },
+     "section_hash": "8dea37b9737747cd"
+    },
+    {
+     "text": "Evidence is recorded only for a live task.",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "cmd_evidence",
+      "quote": "say(\"Evidence is recorded only for a live task: recording it for this one would make it live again.\", DIM)"
+     },
+     "section_hash": "a1bca0d7be686f89"
+    },
+    {
+     "text": "evidence inspected refuses an empty note.",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "_record_inspection",
+      "quote": "say(f\"Say what you checked in {rel}: an empty note does not count.  \""
+     },
+     "section_hash": "437b05c96473b69e"
+    },
+    {
+     "text": "Loop state persists in .agentic/loop-state.json and is loaded if present.",
+     "source": {
+      "path": "awbp/verification_loop.py",
+      "locator": "step",
+      "quote": "state = load(state_path) if state_path.is_file() else {\"schema_version\": 1, \"iterations\": []}"
+     },
+     "section_hash": "757335cf4817427e"
+    },
+    {
+     "text": "ingest-findings also appends its re-freeze step to the external anchor.",
+     "source": {
+      "path": "awbp/verification_loop.py",
+      "locator": "ingest_findings",
+      "quote": "is appended to the external anchor outside the workspace (record_refreeze)."
+     },
+     "section_hash": "0f354cd7effd9370"
+    },
+    {
+     "text": "The mapping in code: loop 2 is STOPPED (5), loop 3 is integrity (4).",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "LOOP_EXIT_TO_AWBP",
+      "quote": "LOOP_EXIT_TO_AWBP = {0: EXIT_OK, 1: EXIT_RED, 2: EXIT_STOPPED, 3: EXIT_INTEGRITY}"
+     },
+     "section_hash": "1e6d7cd41744e213"
+    },
+    {
+     "text": "The .agentic entries that belong to the task are everything it added.",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "_task_entries",
+      "quote": "The .agentic entries that belong to the task: everything it added since it"
+     },
+     "section_hash": "fa9c592614ada741"
+    },
+    {
+     "text": "On a loop exit 1 awbp check reads loop-feedback.json as it finds it.",
+     "source": {
+      "path": "awbp/awbp.py",
+      "locator": "cmd_check",
+      "quote": "feedback = load(feedback_path) if loop in (0, 1, 2) else {}"
+     },
+     "section_hash": "fe5f521118f8faed"
+    },
+    {
+     "text": "A pinned file that changed after the freeze fails its check.",
+     "source": {
+      "path": "awbp/harness_checks.py",
+      "locator": "_verify_check_files",
+      "quote": "check script was modified after freeze: {row.get('path')}"
+     },
+     "section_hash": "b117e6e6720ae304"
+    },
+    {
+     "text": "A changed or deleted capture file says it is tampering.",
+     "source": {
+      "path": "awbp/harness_checks.py",
+      "locator": "_verify_check_files",
+      "quote": "(the capture this derived check runs: tampering)"
+     },
+     "section_hash": "b117e6e6720ae304"
+    },
+    {
+     "text": "The freeze pins a derived check's pins file and the files inside the repository its capture command names.",
+     "source": {
+      "path": "Setup/adaptive-modes.md",
+      "locator": "Entry points",
+      "quote": "So are a derived check's pins file and the files inside the repository that its capture command names."
+     },
+     "section_hash": "601fe79c73d9ab0c"
+    },
+    {
+     "text": "Only diff_oracle is imported, and it runs self-describing pins.",
+     "source": {
+      "path": "awbp/harness_checks.py",
+      "locator": "_check_derived",
+      "quote": "Only diff_oracle is imported: it runs self-describing pins (what oracle_cli"
+     },
+     "section_hash": "7217bb13459dc298"
+    },
+    {
+     "text": "It runs them, relational predicates included, under either layer.",
+     "source": {
+      "path": "awbp/harness_checks.py",
+      "locator": "_check_derived",
+      "quote": "writes, relational predicates included) under either layer, where the layer"
+     },
+     "section_hash": "7217bb13459dc298"
+    },
+    {
+     "text": "The relation layer's corpus form needs relation_oracle, which no awbp release ships.",
+     "source": {
+      "path": "awbp/harness_checks.py",
+      "locator": "RELATION_CORPUS_UNSHIPPED",
+      "quote": "a derived check of layer relation with a corpus needs relation_oracle, which this awbp release does not"
+     },
+     "section_hash": "f4d8119bd3845336"
+    },
+    {
+     "text": "Release 0.7.0: the Core module, which listed five check kinds while run_suite runs seven, now also lists e2e and derived.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_7_0_delta",
+      "quote": "Core/knowledge-modules/verification-loop.md listed five check kinds, acceptance, differential, symbol-sweep, property and finding, while run_suite in awbp/harness_checks.py runs seven. The module now also lists e2e (the harness starts the app, waits for its ready_url, runs the command that drives it and always tears it down; the command must run without a model) and derived"
+     },
+     "section_hash": "10b35cfbc79dc144"
+    },
+    {
+     "text": "Release 0.7.0: the Verification Loop module now carries the 0.6.0 retraction of the loop's correctness-lift claims.",
+     "source": {
+      "path": "Runtime/stable/manifest.json",
+      "locator": "release_0_7_0_delta",
+      "quote": "Core/knowledge-modules/verification-loop.md and loop-control.md read as unconditional quality mechanisms. Both now state that release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks"
+     },
+     "section_hash": "10b35cfbc79dc144"
+    }
+   ],
+   "related": [
+    "tool-pre-submit-gate",
+    "rule-never-weaken-checks",
+    "finding-forcing-loop-hard-families",
+    "rule-eg-frozen-suite-add-only",
+    "procedure-awbp-harness-workflow",
+    "tool-awbp-evidence",
+    "tool-awbp-evidence-done"
+   ],
+   "superseded_by": null,
+   "tool": {
+    "cli": "python -B <earned-green>/awbp/awbp.py check",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "any"
+   }
+  },
+  "decisions": [
+   {
+    "id": "tool-awbp-check",
+    "verdict": "split",
+    "why": "do[0] also documents verification_loop ingest-findings, which turns an independent verifier's findings into blocking checks and re-freezes the suite; an agent holding verifier findings in an awbp task (not facing a red suite) would not open a card about running the frozen suite and fixing from its feedback; do[0] holds both ideas in one item and is listed in both.",
+    "ideas": [
+     {
+      "name": "Run awbp check and act on its exit",
+      "moment": "the frozen awbp suite is red, stopped or reports tampering and the agent must fix at the cause, escalate or restore",
+      "do": [
+       0,
+       1,
+       2,
+       3,
+       4
+      ],
+      "check": [
+       0,
+       1
+      ],
+      "limits": [
+       0,
+       1,
+       2
+      ],
+      "claims": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23,
+       24
+      ]
+     },
+     {
+      "name": "Ingest verifier findings into the suite",
+      "moment": "an independent verifier has returned findings in an awbp task and they must become blocking checks the pre-submit gate accepts",
+      "do": [
+       0
+      ],
+      "check": [],
+      "limits": [],
+      "claims": [
+       13
+      ]
+     }
+    ]
+   },
+   {
+    "id": "tool-awbp-check",
+    "verdict": "split",
+    "why": "An agent holding an independent verifier's findings (for example a critical task whose gate fails on un-ingested verifier findings) would not open a card about a red suite and fixing from loop feedback, yet do[0] also carries the verification_loop.py ingest-findings command; do[0] holds both ideas in one sentence and is listed in both.",
+    "ideas": [
+     {
+      "name": "Run the frozen suite and fix from feedback",
+      "moment": "the frozen awbp check suite is red or keeps failing and the agent must fix at the cause, stop and escalate on exit 5, or restore a tampered suite on exit 4",
+      "do": [
+       0,
+       1,
+       2,
+       3,
+       4
+      ],
+      "check": [
+       0,
+       1
+      ],
+      "limits": [
+       0,
+       1,
+       2
+      ],
+      "claims": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23,
+       24
+      ]
+     },
+     {
+      "name": "Ingest verifier findings into the suite",
+      "moment": "an independent verifier has returned findings and they must become blocking checks in the frozen suite so the pre-submit gate accepts them",
+      "do": [
+       0
+      ],
+      "check": [],
+      "limits": [],
+      "claims": [
+       13
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]

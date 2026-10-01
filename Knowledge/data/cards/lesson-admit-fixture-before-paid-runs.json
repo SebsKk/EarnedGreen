@@ -2,7 +2,7 @@
   "id": "lesson-admit-fixture-before-paid-runs",
   "type": "lesson",
   "title": "Prove a new benchmark fixture discriminates before any paid run",
-  "summary": "Before a new or edited benchmark or evaluation fixture costs money, prove it discriminates through the real grading path: a known-bad control must fail, the reference must pass, and the grader must keep scoring every dimension of hostile candidates instead of crashing.",
+  "summary": "Built or edited a benchmark fixture or grader and about to spend paid runs on it: first prove through the real grading path that a known-bad control fails, the reference passes, and hostile candidates are scored on every dimension without crashing the grader; only then spend the canary call.",
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
@@ -10,7 +10,21 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "you built or edited a benchmark, evaluation fixture or grader and are about to spend paid model calls or compute on it",
+  "applies_when": "building or editing a benchmark, evaluation set, test fixture or grader before spending paid model calls or compute on it, where a broken grader would waste the runs or score bad work as good",
+  "situations": [
+    "build a new benchmark fixture and start the paid model runs tonight",
+    "I edited the hidden grader and want to launch the comparison campaign",
+    "the grader crashed on the first exception and scored every dimension zero",
+    "every arm scored a flat 43, which turned out to be a broken stub",
+    "check that a known wrong solution fails the hidden tests before spending on runs",
+    "make sure the reference and an alternative correct solution both pass the grader",
+    "write an eval set for the code model and run it on three providers",
+    "the eval harness rejects a valid alternative implementation that uses different names",
+    "a candidate fails at import and the scorer throws instead of reporting each dimension",
+    "six paid calls were wasted on a fixture with ambiguous task text",
+    "validate the new test fixture through the real grading path before the GPU job",
+    "the starter code fails the public tests, so it says nothing about the hidden grading"
+  ],
   "concerns": [
     "evaluation-validity",
     "cost-control",

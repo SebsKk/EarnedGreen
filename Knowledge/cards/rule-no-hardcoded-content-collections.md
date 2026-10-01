@@ -3,9 +3,9 @@
 
 `rule-no-hardcoded-content-collections` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Avoid hardcoding content collections (menus, product lists, options) in interface code when they should come from data or configuration.
+**Summary:** About to type the items a menu, product list, options dropdown or filter shows straight into interface code: load them from the data or configuration that owns them, so the interface cannot drift from it or miss items added later.
 
-**Applies when:** an interface displays a list of items that exists or will exist in data or configuration
+**Applies when:** the items a page, menu, dropdown or filter shows could drift from the database, API or config that owns them, or miss ones added later, if typed into the interface code: products, options, categories, links
 
 **Concerns:** open-world-inputs, user-facing-quality | **Phases:** implement
 

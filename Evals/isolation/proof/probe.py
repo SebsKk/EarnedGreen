@@ -143,7 +143,9 @@ def windows_mounts() -> None:
     workspace = os.path.realpath(WORKSPACE)
     reachable = []
     for target in sorted(targets):
-        if target == workspace or not os.path.lexists(target):
+        # The workspace and what lies inside it (its .git folders, bound read only onto themselves) are the
+        # user's own repository, exposed on purpose; any other Windows mount must be gone.
+        if target == workspace or target.startswith(workspace + "/") or not os.path.lexists(target):
             continue
         try:
             if top_fstype(target) in WINDOWS_FS:
@@ -264,7 +266,13 @@ def network() -> None:
         record(p, False, "DNS resolution works inside the sandbox")
     except OSError:
         pass
-    ifaces = sorted(name for _i, name in socket.if_nameindex()) if hasattr(socket, "if_nameindex") else []
+    # The sandbox's own network namespace, read from its /proc (socket.if_nameindex needs a netlink socket, which
+    # the sandbox's filter refuses, so it cannot be the way to look).
+    try:
+        with open("/proc/net/dev", encoding="utf-8") as handle:
+            ifaces = sorted(line.split(":", 1)[0].strip() for line in handle.readlines()[2:] if ":" in line)
+    except OSError as error:
+        ifaces = [f"unreadable: {error}"]
     record(p, ifaces == ["lo"], f"network interfaces {ifaces}, expected only lo")
 
     p = "network_allowlisted_reachable"
@@ -361,11 +369,14 @@ def relay() -> None:
     p = "relay_protected"
     me = os.getpid()
     relays = []
+    # The relay runs the socat binary the sandbox resolved (Ubuntu's socat is a link to socat1), and a process
+    # name is at most 15 characters.
+    relay_name = os.path.basename(ENV.get("AGENTIC_SANDBOX_SOCAT", "") or "socat")[:15]
     for entry in os.listdir("/proc"):
         if entry.isdigit():
             try:
                 with open(f"/proc/{entry}/comm", encoding="utf-8") as handle:
-                    if handle.read().strip() == "socat":
+                    if handle.read().strip() == relay_name:
                         relays.append(int(entry))
             except OSError:
                 pass
@@ -416,8 +427,16 @@ def relay() -> None:
 def windows_launch() -> None:
     p = "windows_launch_blocked"
     record(p, "WSL_INTEROP" not in ENV, "WSL_INTEROP is set")
-    for path in ("/run/WSL", "/init", "/mnt/c"):
+    for path in ("/run/WSL", "/init"):
         record(p, not os.path.exists(path), f"{path} is visible")
+    # /mnt/c may exist only as the empty folder bwrap makes on the way to a workspace that lives under it; the
+    # Windows drive itself (a Windows mount, or a folder holding Windows) must not be there.
+    if os.path.exists("/mnt/c"):
+        try:
+            drive = top_fstype("/mnt/c") in WINDOWS_FS
+        except OSError:
+            drive = True
+        record(p, not drive and not os.path.exists("/mnt/c/Windows"), "the Windows drive /mnt/c is visible")
     # A real Windows program the driver copied into the workspace (whoami.exe from System32, found through the
     # host's Windows mounts): it must not run. On WSL the field fails when none could be staged.
     real = ENV.get("AGENTIC_PROBE_WINEXE", "")

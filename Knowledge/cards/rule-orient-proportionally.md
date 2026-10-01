@@ -3,9 +3,9 @@
 
 `rule-orient-proportionally` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Before editing, confirm the goal, the repository state, the relevant architecture and how the change will be verified; scale that discovery to the risk, and skip heavyweight ritual on trivial or read-only work.
+**Summary:** About to make the first edit in a repository, perhaps an unfamiliar one: first confirm the goal, the repository state, the architecture around the change and how it will be verified, scaling that discovery to the risk and skipping heavyweight ritual on trivial or read-only work.
 
-**Applies when:** starting a change in a repository, especially one you do not know well
+**Applies when:** starting a code change, bug fix or feature in a repository, especially an unfamiliar one, before the first edit, while the goal, branch state, nearby architecture and how to verify the result are not yet clear
 
 **Concerns:** unfamiliar-codebase, process-overhead | **Phases:** orient, plan
 

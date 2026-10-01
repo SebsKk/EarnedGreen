@@ -3,9 +3,9 @@
 
 `deadend-notes-transfer-style-only` | dead-end | status: current | tier: supporting | scope: portable
 
-**Summary:** Carrying written lessons forward to the next author so an agent stops repeating mistakes transferred the form of the lesson but not its strength: the author applied the note's style and still wrote a predicate weaker than the rule the note encoded.
+**Summary:** Writing a lesson, memory note or handoff so the next agent stops repeating a mistake: the note carried its form but not its strength, and the author it briefed applied its style but still wrote a predicate weaker than the rule it encoded. Make the lesson an executable check instead.
 
-**Applies when:** you want lessons from past tasks or sessions to prevent the same mistakes next time
+**Applies when:** wanting past mistakes not to repeat in later tasks or sessions by writing lessons, notes, memory files or handoff docs for the next agent to read
 
 **Concerns:** process-overhead, context-loss | **Phases:** handoff, plan
 

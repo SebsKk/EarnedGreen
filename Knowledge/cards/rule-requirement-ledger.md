@@ -3,9 +3,9 @@
 
 `rule-requirement-ledger` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** Turn each material requirement into a small ledger row with a stable ID, its source and the evidence that satisfies it, keeping behaviour, compatibility, security, documentation, migration and observability requirements and skipping prose that cannot change the outcome.
+**Summary:** A task gathers requirements from a ticket, spec, chat or review comments and one could be forgotten or end without evidence: turn each material one into a small ledger row with a stable ID, its source and the evidence that satisfies it, skipping prose that cannot change the outcome.
 
-**Applies when:** a task has several requirements, or they arrive from several places (ticket, spec, conversation, data)
+**Applies when:** planning a task with several requirements, or ones gathered from a ticket, spec, conversation, data or review comments, which could be forgotten or left without evidence by the end
 
 **Concerns:** false-completion, spec-ambiguity | **Phases:** plan, verify
 

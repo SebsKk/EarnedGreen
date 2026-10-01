@@ -3,9 +3,9 @@
 
 `deadend-scaffolding-no-correctness-lift` | dead-end | status: current | tier: headline | scope: portable
 
-**Summary:** Release 0.6.0 retracted every claim that scaffolding, verification loops, check authoring, notes or admission gates improve the correctness of new behaviour for frontier models on in-context tasks; a lift was later measured only on two hard tasks with a loop over frozen history-derived predicates.
+**Summary:** Adding process to make an agent's work more correct on a task it sees whole (scaffolding, verification loops, check authoring, notes, admission gates): release 0.6.0 retracted every such claim for frontier models; lift came only on two hard tasks, from a loop over frozen history-derived predicates.
 
-**Applies when:** you are adding process, scaffolding, check-writing steps or a verification loop to make an agent's work more correct
+**Applies when:** planning extra process to make an agent's work more correct: added planning steps, check writing, notes, gates or a verification or retry loop, on tasks the agent can see whole in context
 
 **Concerns:** process-overhead, evaluation-validity | **Phases:** plan, configure
 

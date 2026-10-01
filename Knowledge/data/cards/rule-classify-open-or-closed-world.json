@@ -2,7 +2,7 @@
   "id": "rule-classify-open-or-closed-world",
   "type": "rule",
   "title": "Classify the value universe before generalizing from examples",
-  "summary": "For parsers, extractors, classifiers, mappings, regexes and integrations, decide whether the set of values is closed (fixed by an authoritative protocol, schema or invariant) or open, and never turn discovery samples into production allowlists.",
+  "summary": "Writing a parser, extractor, classifier, mapping, regex or integration from values seen in samples: first decide whether the value set is closed (fixed by an authoritative protocol, schema or invariant) or open, and never turn discovery samples into a production allowlist.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,22 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "writing or changing code that parses, maps, classifies or matches values learned from examples or sample data, or adding a new kind to a set that will keep growing (types, categories, block kinds, currencies)",
+  "applies_when": "the known values came from samples or the set may keep growing, so an unseen value could be dropped or misfiled: code that parses, maps, matches or classifies types, statuses, categories, currencies or file formats",
+  "situations": [
+    "map the vendor status strings we saw in the sample files to our enum",
+    "write a regex that matches the document types found in the test folder",
+    "classify incoming transactions by currency code",
+    "the parser dropped records with a file format it had never seen",
+    "a new category from the upstream API was silently filed under other",
+    "the list of event types was copied from last week's logs",
+    "build a classifier for support ticket topics from a sample of tickets",
+    "add a mapping from country names to ISO codes",
+    "payment provider added a new status and our switch statement threw",
+    "long if value equals chains built from whatever showed up in discovery",
+    "the spider only extracts the page layouts it saw during exploration",
+    "model eval labels might include classes not present in the training sample",
+    "unknown values arrive with no log or metric so nobody notices them"
+  ],
   "concerns": [
     "open-world-inputs",
     "misjudging-checks"

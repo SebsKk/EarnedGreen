@@ -3,9 +3,9 @@
 
 `lesson-long-warning-list-is-no-warning` | lesson | status: current | tier: reference | scope: portable
 
-**Summary:** Flag near misses by matching whole tokens, not substrings: Earned Green's substring matcher flagged files such as latest-brief.ts and spec_synthesis.py and produced 466 near misses on one repository, and a list that long is the same as none.
+**Summary:** Adding a warning or near-miss list to a tool's output: match names by whole token, not substring, and check its length on a real repository; Earned Green's substring matcher flagged files such as latest-brief.ts and spec_synthesis.py and gave 466 near misses on one repository, as good as no list.
 
-**Applies when:** you add warnings, near-miss lists or fuzzy matches to a tool's output
+**Applies when:** adding warnings, near miss lists, fuzzy or substring matches to a tool's output, where too many false hits on a real repository would make people stop reading them
 
 **Concerns:** observability | **Phases:** implement, verify
 

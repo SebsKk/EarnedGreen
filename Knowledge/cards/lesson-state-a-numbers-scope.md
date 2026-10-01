@@ -3,9 +3,9 @@
 
 `lesson-state-a-numbers-scope` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** State the scope of every reported number (which store, layer and filter produced it): on the 2026-07-21 client campaign one store's small count was reported as the size of the estate, and an unwritten date filter discarded 947 rows and understated an archive by twenty-seven years.
+**Summary:** Reporting a total from data across stores, layers or time ranges: name the store, layer and filter behind it. On the 2026-07-21 client campaign one store's small count was reported as the estate's size, and an unwritten date filter discarded 947 rows, understating an archive by twenty-seven years.
 
-**Applies when:** you report totals or counts from data spread over several stores, layers or time ranges
+**Applies when:** reporting totals or counts from data spread over several databases, stores, layers, tables or time ranges, where one source or an unwritten filter could be taken for the whole
 
 **Concerns:** data-semantics, evidence-provenance | **Phases:** implement, report
 

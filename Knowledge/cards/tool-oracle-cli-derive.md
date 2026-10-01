@@ -3,9 +3,9 @@
 
 `tool-oracle-cli-derive` | tool | status: current | tier: headline | scope: portable
 
-**Summary:** When history holds a real repair of the behaviour you are changing, oracle_cli derive replays your capture before and after the fix and keeps only predicates that are red before, green after and green on every --valid-ref, giving checks that no model wrote.
+**Summary:** The behaviour being changed was once repaired in a real commit and checks no model wrote are wanted: oracle_cli derive replays the capture before and after that fix and keeps only predicates red before, green after and green on every --valid-ref, a correct alternative implementation.
 
-**Applies when:** history holds a real before/after repair of the behaviour being changed
+**Applies when:** a past fix of the behaviour being changed should become checks no model wrote, but pins from one fix could fail correct work or the capture may not start in PowerShell: oracle_cli derive, --valid-ref, --relational
 
 **Concerns:** no-ground-truth, regression-risk, wide-rework | **Phases:** plan, verify
 

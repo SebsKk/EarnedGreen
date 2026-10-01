@@ -3,9 +3,9 @@
 
 `rule-regex-challenge-tests` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** For a regular expression, test long inputs, multiline behaviour, escaping, false positives and catastrophic backtracking risk, not only the examples it was written to match.
+**Summary:** A regular expression passes the examples it was written to match: also test it on long input, timed for catastrophic backtracking, on multiline text, on characters that need escaping and on near misses that must not match, to catch false positives.
 
-**Applies when:** writing or changing a regular expression used for parsing, validation, matching or detection
+**Applies when:** a regular expression you write or change could match too much, too little or hang on long input while it parses, validates, extracts or detects text such as log lines, emails, ids, numbers or file names
 
 **Concerns:** open-world-inputs, performance, misjudging-checks | **Phases:** implement, verify
 

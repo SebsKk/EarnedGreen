@@ -3,9 +3,9 @@
 
 `lesson-trace-the-whole-chain` | lesson | status: current | tier: reference | scope: portable
 
-**Summary:** Trace a configured pipeline end to end with a real input: Earned Green's task to mode to profile to model chain had every stage built and enforced, yet nothing ever resolved a profile to a model until one missing function call was added.
+**Summary:** Every pipeline stage exists and passes its tests, yet the first decision may never reach the output: trace it end to end with a real input. Earned Green's task to mode to profile to model chain had every stage enforced, yet no profile resolved to a model until one missing function call was added.
 
-**Applies when:** you build or change a multi-stage pipeline where each stage is tested on its own
+**Applies when:** every stage of a pipeline or chain exists and passes its own tests, yet a real input may never carry the first stage's decision to the final output: routing, ETL stages, config passed between components
 
 **Concerns:** false-completion, change-impact | **Phases:** verify
 

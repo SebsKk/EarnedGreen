@@ -3,9 +3,9 @@
 
 `deadend-spec-derived-checks-saturate` | dead-end | status: current | tier: supporting | scope: portable
 
-**Summary:** Grading a from-scratch build only with checks derived from its own spec saturated: on the idea-tracker board app both builds scored near-perfect while the owner found four defects by eye minutes later; a green from spec-only checks means the work agrees with its own description.
+**Summary:** Planning to judge a new build only with checks taken from its own spec or task text: on the idea-tracker board app both builds scored near-perfect on such checks while the owner found four defects by eye minutes later, because a spec-only green means the work agrees with its own description.
 
-**Applies when:** the only checks available come from the task description or spec itself
+**Applies when:** planning to verify a new build, feature or document only with tests or criteria taken from its own task description or spec, with no real data, existing conventions or human review to check it against
 
 **Concerns:** self-grading, no-ground-truth, misjudging-checks | **Phases:** plan, verify
 

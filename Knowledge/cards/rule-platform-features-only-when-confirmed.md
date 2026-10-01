@@ -3,9 +3,9 @@
 
 `rule-platform-features-only-when-confirmed` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Depend on a Claude-specific or Codex-specific mechanism (hooks, commands, settings) only when the installed version confirms that it exists.
+**Summary:** Work about to rely on a Claude or Codex hook, slash command or setting known from documentation: depend on such a platform-specific mechanism only once the installed version confirms it exists, through its help output, settings schema or a dry run.
 
-**Applies when:** configuring or relying on agent-platform hooks, commands, settings or other platform-specific mechanisms
+**Applies when:** the work depends on an agent platform feature such as a Claude Code or Codex hook, slash command, setting or config key that may not exist in the version actually installed
 
 **Concerns:** environment-setup, dependencies | **Phases:** configure, implement
 

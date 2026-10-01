@@ -3,9 +3,9 @@
 
 `rule-independent-evaluation-fixtures` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Tests built from the same examples as the implementation do not prove it generalizes; keep evaluation fixtures separate from implementation fixtures, and treat tests whose values mirror the production list as no evidence of generalization.
+**Summary:** Tests are about to prove that code built from examples works on new inputs, yet reuse those examples: they prove no generalization. Keep evaluation fixtures separate from implementation fixtures, and treat tests whose values mirror the production list as no evidence of generalization.
 
-**Applies when:** writing tests for code that was itself built from example data
+**Applies when:** tests could pass as proof that code built from examples works on new inputs, when their inputs came from the same examples, samples or fixtures, such as for parsers, mappings, prompts or classifiers
 
 **Concerns:** misjudging-checks, self-grading | **Phases:** implement, verify
 

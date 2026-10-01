@@ -3,9 +3,9 @@
 
 `procedure-oracle-cli-pins` | procedure | status: current | tier: headline | scope: portable
 
-**Summary:** To get checks no model wrote for your own repository, write a capture script, then use oracle_cli derive (from a real fix commit) or guards (from today's behaviour) to produce pins, and oracle_cli evaluate to grade any working tree against them.
+**Summary:** The only checks on a parser, CLI, report or service change would be ones the implementing agent wrote: the oracle_cli route gives checks no model wrote, a capture script, then pins from derive on a real fix commit or guards on today's behaviour, then evaluate to grade any working tree.
 
-**Applies when:** checks are needed that the implementing agent did not write, from history (derive) or from current behaviour (guards)
+**Applies when:** the only checks on a parser, CLI, report or service change would be ones the implementing agent wrote, which could just agree with its own code; mechanical pins from a past fix or today's behaviour (oracle_cli)
 
 **Concerns:** regression-risk, nondeterministic-output, no-ground-truth | **Phases:** implement, verify
 

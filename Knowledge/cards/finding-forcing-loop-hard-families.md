@@ -3,9 +3,9 @@
 
 `finding-forcing-loop-hard-families` | finding | status: current | tier: headline | scope: portable
 
-**Summary:** On two hard tasks with usable repository history, a loop iterating against a frozen suite of history-derived predicates beat a well-configured agent: 88.7 vs 33.3 (vextrum-era-v3-gen4, an edition PDF renderer rework, JS) and 71.3 vs 43.0 (portal-insights-era-v1, an analytics era rework, Python).
+**Summary:** An agent likely to stop with parts of a hard rework missing, where history holds a before and after: looping against a frozen suite of history-derived predicates beat a well-configured agent, 88.7 vs 33.3 on an edition PDF renderer rework in JS and 71.3 vs 43.0 on an analytics era rework in Python.
 
-**Applies when:** a hard change where history supplies before/after examples for the behaviour at stake and an agent is likely to stop early
+**Applies when:** an agent is likely to stop early with parts of a hard rework missing (a renderer, an analytics layer, a parser), and repo history holds before and after examples of the behaviour to loop against
 
 **Concerns:** wide-rework, false-completion, process-overhead | **Phases:** plan, implement, verify
 

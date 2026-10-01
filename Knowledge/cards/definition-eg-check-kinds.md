@@ -3,9 +3,9 @@
 
 `definition-eg-check-kinds` | definition | status: current | tier: supporting | scope: portable
 
-**Summary:** An Earned Green suite mixes seven check kinds: acceptance (a command that must exit 0), differential (undeclared output change against the baseline), symbol sweep, property (an invariant over real data), finding (an open verifier finding), e2e (drives the running app) and derived (oracle_cli pins).
+**Summary:** Unsure the existing tests would catch what a change could break, and choosing what to add to an Earned Green check suite: it mixes seven kinds, acceptance, differential against the baseline, symbol sweep, property over real data, verifier finding, e2e on the running app and derived oracle_cli pins.
 
-**Applies when:** declaring or reading the checks of an Earned Green suite, or deciding which kinds of check a change needs
+**Applies when:** unsure existing tests would catch what a change could break, and choosing a check for an Earned Green suite: a command that must pass, an output diff with the old version, a caller sweep, a data invariant, an end to end run
 
 **Concerns:** misjudging-checks, regression-risk, change-impact | **Phases:** plan, verify
 

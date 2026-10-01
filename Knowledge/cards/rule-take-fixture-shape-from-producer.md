@@ -3,9 +3,9 @@
 
 `rule-take-fixture-shape-from-producer` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** When you write both an implementation and the fixtures that test it, the tests only certify your own consistency; take each fixture's shape from the real producer of that data and run the path for real.
+**Summary:** Writing fixtures, mocks or stubs for code you also wrote, such as an API client, parser or event handler: such tests only certify your own consistency, so take each fixture's shape from a real sample of the producer's data and run the path for real.
 
-**Applies when:** you write the fixtures, stubs or sample data for code you also wrote
+**Applies when:** tests could pass only because the sample data mirrors your own assumptions: writing fixtures, mocks or stubs for code you also wrote, such as an API client, file parser, query or event handler, never run against the real producer
 
 **Concerns:** self-grading, misjudging-checks | **Phases:** implement, verify
 

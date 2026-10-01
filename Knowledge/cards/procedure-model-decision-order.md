@@ -3,9 +3,9 @@
 
 `procedure-model-decision-order` | procedure | status: current | tier: headline | scope: portable
 
-**Summary:** When choosing a model or effort level, keep an explicit user choice first, then enforce the task's risk floor, pick a capability profile, resolve it against the provider's current catalogue and record what was resolved and when; never invent a model id.
+**Summary:** Picking a model or effort level for a task, subagent or pipeline step: keep the user's explicit choice first, then enforce the task's risk floor, pick a capability profile, resolve it against the provider's current catalogue and record what was resolved and when; never invent a model id.
 
-**Applies when:** choosing a model, effort level or provider for a task or subagent
+**Applies when:** choosing a model, effort level or provider for a task, subagent or pipeline step, where a guessed model id, an out of date catalogue or overriding the model the user named could slip in
 
 **Concerns:** model-choice | **Phases:** plan, configure
 

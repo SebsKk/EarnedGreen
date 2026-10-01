@@ -3,34 +3,44 @@
 
 `lesson-execute-instructions-on-unseen-repo` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** Execute every setup and usage command against a repository the tool has never seen rather than proofreading the instructions: doing so on a 4,925-commit open-source repository surfaced eight defects in Earned Green's own tooling, including 'Ready' printed for a repository whose own suite was red.
+**Summary:** Setup steps, a README or a command line tool only tried where it was built: run every documented command on a repository it has never seen instead of proofreading, then confirm by content fingerprint that repository is unchanged; one such run found eight defects, all in Earned Green's own tooling.
 
-**Applies when:** you write setup or usage instructions, or ship a tool other people will run on their own repositories
+**Applies when:** writing setup, install or usage instructions, a README or a command line tool that other people will run on their own repositories, when it was only ever tried where it was built
 
 **Concerns:** environment-setup, false-completion | **Phases:** verify, configure
 
 ## Do
 - Pick a real repository unlike the one the tool was built in and run every documented command in order.
 - Verify the repository is unchanged afterwards with a content fingerprint (path and hash of every file, ignored files included); git status alone misses further edits to already-modified files and git-ignored output.
-- Make readiness depend on the thing being usable (for example a green baseline), not on it being found.
 
 ## Check
 - [mechanical] Every command in the README was executed on an unseen repository, with its output kept.
 
 ## Limits
 - One repository; eight defects is that run's count, not a rate.
-- Release 0.6.6 fixed init for a red suite only; since 2026-09-27 init is ready only when the baseline run came back green (or verification was skipped with --no-verify), and a missing runner or a timed-out run reports NOT READY with the reason.
 
 ## Evidence
-operational-lesson: Release 0.6.6: 213 MB, 4,401 tracked files, 561 test suites; the repository was returned bit-identical, and all eight defects were in Earned Green, none in the repository examined. Examples: monorepo packages dropped silently, *.spec.ts matching no glob, a suite run rewriting tracked files, a 50 MB snapshot cap silently skipping the baseline, probe reporting earned on an empty diff, and init printing Ready because a test command was found rather than because the suite was usable (release 0.6.6 made a suite classified red report NOT READY and exit non-zero).
+operational-lesson: Release 0.6.6: 213 MB, 4,401 tracked files, 561 test suites; the repository was returned bit-identical, and all eight defects were in Earned Green, none in the repository examined. Examples: monorepo packages dropped silently, *.spec.ts matching no glob, a suite run rewriting tracked files, a 50 MB snapshot cap silently skipping the baseline and probe reporting earned on an empty diff.
 
 ## Sources
 - Executed rather than proofread.
   - `Runtime/stable/manifest.json` > release_0_6_6_delta: "every command in the README was EXECUTED against it rather than proofread"
 - Eight defects, all in the tool.
   - `Runtime/stable/manifest.json` > release_0_6_6_delta: "Eight defects surfaced, all in this environment, none in the repository being examined."
-- Ready on a red suite.
-  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "Exit status followed whether a test command had been FOUND, not whether the oracle is usable. It now reports NOT READY, names the consequence, and exits non-zero"
+- The repository: 213 MB, 4,401 tracked files, a clean tree, 561 test suites.
+  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "a 213 MB, 4,925-commit open-source repository with 4,401 tracked files, a clean tree, and 561 test suites"
+- It was returned bit-identical.
+  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "The repository was returned bit-identical afterwards."
+- Monorepo packages were dropped silently.
+  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "ten first-party suites were dropped silently"
+- *.spec.ts matched no glob.
+  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "MATCHED NO GLOB AT ALL, hiding an entire end-to-end directory"
+- A suite run rewrote tracked files.
+  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "rewrote four tracked files, and nothing said so"
+- A 50 MB snapshot cap silently skipped the baseline.
+  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "78.7 MB of tracked source exceeded a 50 MB snapshot cap, so the pre-change tree was skipped"
+- Probe reported earned on an empty diff.
+  - `Runtime/stable/manifest.json` > release_0_6_6_delta: "REPORTED EARNED ON AN EMPTY DIFF, because"
 
 ## Related
-`lesson-running-a-suite-is-not-a-read`, `lesson-silent-under-counting`, `lesson-silent-cap-disables-capability`, `tool-awbp-init`
+`lesson-running-a-suite-is-not-a-read`, `lesson-silent-under-counting`, `lesson-silent-cap-disables-capability`, `tool-awbp-init`, `lesson-readiness-means-usable-not-found`

@@ -3,9 +3,9 @@
 
 `rule-check-accessibility-keyboard` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** When interface behaviour changes, check accessibility semantics (roles, names, labels) and that the flow works with the keyboard alone.
+**Summary:** Adding or changing an interactive control, form, dialog or page flow: check the accessibility semantics (roles, names, labels) of what changed and complete the changed flow with the keyboard alone, watching focus order.
 
-**Applies when:** changing how an interface behaves or responds to input
+**Applies when:** adding or changing an interactive control, form, dialog, menu or page flow in a web or app interface, where keyboard use, focus order or screen reader labels could break
 
 **Concerns:** user-facing-quality | **Phases:** verify
 

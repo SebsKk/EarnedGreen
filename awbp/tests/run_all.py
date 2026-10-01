@@ -141,11 +141,32 @@ def sandbox_env(box: Path, base: dict | None = None) -> dict:
     replaced = {fold(name) for name in updates}
     env = {k: v for k, v in (os.environ if base is None else base).items() if fold(k) not in replaced}
     env.update(updates)
+    # Moving APPDATA/HOME hides this interpreter's per-user site folder (pip install --user), so packages
+    # installed there (httpx's certifi, say) would vanish and their suites would SKIP. Keep that folder
+    # importable, read-only and by its real path, after any PYTHONPATH already set; home and app data stay
+    # sandboxed. Its .pth files are not run (a PYTHONPATH entry is not a site folder).
+    user_site = _user_site()
+    if user_site:
+        parts = [p for p in env.get("PYTHONPATH", "").split(os.pathsep) if p]
+        if user_site not in parts:
+            env["PYTHONPATH"] = os.pathsep.join(parts + [user_site])
     if os.name == "nt":
         drive, rest = os.path.splitdrive(str(home))
         if drive:
             env.update(HOMEDRIVE=drive, HOMEPATH=rest)
     return env
+
+
+def _user_site() -> str | None:
+    """This interpreter's per-user site-packages folder, when user site is enabled and the folder exists."""
+    import site
+    if not site.ENABLE_USER_SITE:
+        return None
+    try:
+        folder = site.getusersitepackages()
+    except Exception:                                 # noqa: BLE001  an odd interpreter: no user site
+        return None
+    return folder if folder and os.path.isdir(folder) else None
 
 
 def _remove(path: Path) -> bool:

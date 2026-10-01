@@ -3,9 +3,9 @@
 
 `lesson-grader-flags-refutations` | lesson | status: current | tier: reference | scope: portable
 
-**Summary:** Check a text-matching grader on honest documents before trusting its flags: on one client document a grader flagged the honest text six times, each time for quoting a false claim in order to refute it or for being more current than the ground truth it was checked against.
+**Summary:** About to count a claims grader's or fact checker's flags against a document: check them by hand on honest text first. One honest client document was flagged six times, each for quoting a false claim in order to refute it or for being more current than the ground truth it was checked against.
 
-**Applies when:** a grader or checker scores documents by matching claims, keywords or facts
+**Applies when:** a grader, fact checker, keyword matcher or claims checker will score documents, reports or answers by matching claims or facts against ground truth, where quotes, negations or newer facts can be misread
 
 **Concerns:** misjudging-checks, broken-instrument | **Phases:** verify
 

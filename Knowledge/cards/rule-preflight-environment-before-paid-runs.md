@@ -3,9 +3,9 @@
 
 `rule-preflight-environment-before-paid-runs` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Immediately before provider-backed or paid runs, run a preflight that proves the environment those runs will use: the commands they call resolve, required environment variables are set, provider logins are live and isolation holds; start nothing while any check fails.
+**Summary:** About to start paid model calls, a benchmark or a long unattended run: immediately before, prove the environment those runs will use, that commands resolve, required variables are set, provider logins are live and isolation holds, and start nothing while any check fails.
 
-**Applies when:** you are about to start model-provider calls, paid API calls or a long unattended run whose results or cost depend on the environment it runs in
+**Applies when:** about to start paid API or model provider calls, a benchmark, or a long unattended run whose cost or results depend on CLIs, environment variables, logins or sandbox isolation being in place
 
 **Concerns:** cost-control, environment-setup, security-boundary | **Phases:** configure, research
 

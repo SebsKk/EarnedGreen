@@ -2,7 +2,7 @@
   "id": "rule-validate-the-validator-first",
   "type": "rule",
   "title": "Test a cross-check or QA instrument on known answers before trusting it",
-  "summary": "Before a cross-check, confidence gate or QA instrument decides anything, test it on inputs with known answers; in one real build a broken regex cross-check misread 1,332 as 332 and false-flagged 48 of 57 records.",
+  "summary": "About to let a cross-check, confidence gate, regex or QA script decide whether work or data is correct: first test it on inputs with known answers; in one real build a broken regex cross-check misread 1,332 as 332 and false-flagged 48 of 57 records.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,20 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "a script, regex, query, detector or grader will decide whether work or data is correct",
+  "applies_when": "planning to let a script, regex, query, detector, test or grader decide whether work or data is correct, before its own verdicts have been checked against inputs with known answers",
+  "situations": [
+    "write a script that flags records whose totals do not match the source",
+    "the cross check flagged 48 of 57 records, which seems too many",
+    "the regex check read 1,332 as 332 and raised false alarms",
+    "use an LLM judge to grade the answers; check it on known answers first",
+    "the QA query says the data is clean, but has it ever caught a bad row?",
+    "a case sensitive check nearly made us fix something that was not broken",
+    "build a detector for duplicate invoices and use it to clean the data",
+    "the grader passes every submission, including an empty one",
+    "test the anomaly detector on a day we know had an outage",
+    "the confidence gate drops most results; is the gate itself wrong?",
+    "validate the new lint rule on a file with a known violation before enforcing it"
+  ],
   "concerns": [
     "broken-instrument",
     "misjudging-checks"

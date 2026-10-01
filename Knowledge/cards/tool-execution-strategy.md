@@ -3,9 +3,9 @@
 
 `tool-execution-strategy` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** awbp task shows a proposal (solo or reviewed; council and full never proposed) as advice and applies nothing: the strategy stays undeclared until you declare one with a reason of at least eight words, so the choice can later be correlated with outcomes; it does not make the choice better.
+**Summary:** Deciding if a task runs solo or with a reviewer or council, and tempted to take awbp's proposal: awbp task proposes solo or reviewed, never council or full, as advice it never applies; the strategy stays undeclared until declared with a reason, so the choice can later be correlated with outcomes.
 
-**Applies when:** deciding whether a task runs on one model or with a reviewer or council
+**Applies when:** deciding whether a task runs on one model alone or with a reviewer or council, and tempted to take awbp's printed proposal as the answer; it is advice, and the choice is declared with a reason (awbp task --strategy)
 
 **Concerns:** model-choice, cost-control | **Phases:** plan
 

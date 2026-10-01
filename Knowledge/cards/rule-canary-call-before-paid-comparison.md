@@ -3,9 +3,9 @@
 
 `rule-canary-call-before-paid-comparison` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** Before paying for a comparison on a fixture with no valid paid history, spend exactly one call on the cheapest arm, approve the main stage separately from that validated canary record, and never count the canary as a trial.
+**Summary:** About to approve a paid batch comparing agents, models or prompts on a fixture never run for money: spend exactly one call on the cheapest arm first, approve the main stage separately on that validated canary record, and never count the canary as a trial.
 
-**Applies when:** you are about to spend paid model calls comparing agents, models or setups on a new fixture
+**Applies when:** planning a paid comparison of agents, models, prompts or setups on a task or fixture that has never been run for money before, before any main batch of calls is approved
 
 **Concerns:** evaluation-validity, cost-control | **Phases:** plan, research
 

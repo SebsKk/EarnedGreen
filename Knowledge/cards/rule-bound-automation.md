@@ -3,9 +3,9 @@
 
 `rule-bound-automation` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** Before starting an autonomous loop, write a loop manifest: objective and non-goals, a measurable completion check, a progress signal, maximum turns, and time and cost where available, failure and no-progress limits, a kill switch, allowed actions, escalation rules and checkpoint paths.
+**Summary:** About to start a loop, retry script, polling job or overnight run: write a loop manifest: objective and non-goals, completion check, progress signal, maximum turns, and time and cost where available, failure and no-progress limits, kill switch, allowed actions, escalation rules, checkpoint paths.
 
-**Applies when:** starting an agent loop, retry-until-done automation or unattended run
+**Applies when:** planning anything that repeats without a person watching each step: an agent loop, retry until done script, polling job, batch fix or overnight run, where it could spin, burn budget or act beyond its remit
 
 **Concerns:** long-running-work, irreversible-action, cost-control | **Phases:** plan, implement
 

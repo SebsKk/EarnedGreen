@@ -2,7 +2,7 @@
   "id": "rule-reexecution-not-reported-green",
   "type": "rule",
   "title": "Only a re-execution of the checks counts, not a reported green",
-  "summary": "When accepting work, re-run the checks at acceptance time; a green result that the worker, human or agent, reports or writes down is not evidence, only the re-execution is.",
+  "summary": "Accepting a pull request, subagent result or handover whose checks someone said were passing: re-run the checks at acceptance time; a green that the worker, human or agent, reports or writes down is not evidence, only the re-execution is.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,20 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "accepting, merging or reporting on work whose checks someone else, or an earlier step, reported as passing",
+  "applies_when": "accepting, reviewing, merging or reporting on work, a pull request or a subagent's result whose tests or checks someone else, a CI log or an earlier step said were passing",
+  "situations": [
+    "merge the pull request; the author says all tests pass",
+    "the subagent reported its tests green, so accept its patch",
+    "review a contractor's delivery that came with a pasted CI log",
+    "accepted the PR on the green badge, and the tests failed on main right after",
+    "the agent's summary claimed 100 percent passing but nobody re-ran anything",
+    "the CI run was against an older commit than the one being merged",
+    "sign off on the data pipeline release based on last week's test report",
+    "the worker wrote green in the status file but the suite was never executed",
+    "verify the model eval numbers the vendor sent before we publish them",
+    "the migration was reported verified in the ticket; check it before the release",
+    "the mobile build was marked passing in the chat but the device tests never ran"
+  ],
   "concerns": [
     "self-grading",
     "false-completion"

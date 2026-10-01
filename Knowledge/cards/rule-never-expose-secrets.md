@@ -3,9 +3,9 @@
 
 `rule-never-expose-secrets` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Never expose credentials or tokens in prompts, logs, workstream notes, reports or committed files; reference them by name, and scan copies and artifacts before sharing or syncing them.
+**Summary:** Work touches keys, tokens or login output, or will log, copy, sync, share or commit files that could carry one: keep credentials and tokens out of prompts, logs, workstream notes, reports and committed files, reference them by name, and scan copies and artifacts before sharing or syncing them.
 
-**Applies when:** the task touches credentials, tokens, account identifiers or authentication output, or copies or syncs workspaces
+**Applies when:** a credential could end up where others can read it: the work touches API keys, passwords, tokens or login output, or will copy, log, sync, share or commit files, reports or notes that might carry one
 
 **Concerns:** security-boundary, privacy | **Phases:** implement, report, handoff
 

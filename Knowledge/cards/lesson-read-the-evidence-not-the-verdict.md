@@ -3,9 +3,9 @@
 
 `lesson-read-the-evidence-not-the-verdict` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** Inspect the items behind a detector's verdict: Earned Green's oracle detector offered node_modules test files and copies of another repository inside run artifacts as the repository's own tests; reading its evidence, not its verdict, found them.
+**Summary:** A detector or scan says a repository has tests, conventions or data to rely on: read the items it counted, not just its verdict. Earned Green's oracle detector offered node_modules test files and copies of another repository in run artifacts as the repo's own tests; its evidence showed it.
 
-**Applies when:** a tool reports that a repository has tests, conventions or data sources you are about to rely on
+**Applies when:** a tool, detector or scan reports that a repository has tests, conventions or data sources you will rely on, where vendored, generated or copied files such as node_modules could count as its own
 
 **Concerns:** broken-instrument, unfamiliar-codebase | **Phases:** orient, verify
 

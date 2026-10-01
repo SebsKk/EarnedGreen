@@ -2,7 +2,7 @@
   "id": "rule-settle-domain-invariants-up-front",
   "type": "rule",
   "title": "Settle domain invariants (cumulative vs flow, dedup, restatement) up front",
-  "summary": "Decide data semantics such as cumulative versus per-period values, deduplication and restatement before building on them; found mid-flight they destabilize everything built earlier, as when amendments double-counted about 3% in one real build.",
+  "summary": "Building on records whose meaning is unsettled: decide first whether each quantity is cumulative or per period, how duplicates are found and how restatements replace values; found mid-flight these destabilize everything built earlier, as when amendments double-counted about 3% in one real build.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,20 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "the result depends on what records mean: running totals, re-listed items, amendments, restatements or duplicates",
+  "applies_when": "numbers could double count or mix running totals with per period values unless what records mean is settled first: code, reports or pipelines with duplicates, re-listed items, amendments or restated figures",
+  "situations": [
+    "build a revenue report from monthly filings that sometimes restate earlier months",
+    "the totals came out about 3 percent too high because amendments were counted twice",
+    "summing the year to date column per month double counts everything",
+    "decide whether the CSV values are running totals or per period amounts",
+    "the same listing reappears with a new id after it is relisted",
+    "the dashboard mixes cumulative installs with daily installs",
+    "how should a corrected invoice replace the original in the ledger?",
+    "a deduplication rule changed halfway through and earlier aggregates were wrong",
+    "aggregate inventory snapshots, which are stock levels, not movements",
+    "the analytics pipeline gets late corrections to event counts days later",
+    "the KPI went negative because deltas were computed across restated documents"
+  ],
   "concerns": [
     "data-semantics",
     "spec-ambiguity"

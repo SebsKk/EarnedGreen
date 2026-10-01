@@ -1,0 +1,98 @@
+{
+  "audited": "2026-10-01",
+  "method": "Read-only re-audit per Knowledge/AUTHORING.md (C1 to C13, re-audit verdict rules). knowledge check: 211 cards, 0 problems, no line names these cards (C1, C2 mechanically pass). Code read: awbp/eg_embeddings.py (whole), awbp/knowledge.py retrieve, _dense_rankings, _dense_compute, DENSE_TIMEOUT, DENSE_COOLDOWN, main/_run retrieve branch; awbp/mcp_server.py retrieval_embeddings, k_retrieve; Setup/earned-green.md 'Using it'; the company meter source (HermesAIMeter src/hermes_ai_meter: __init__.installed, hooks.begin/Call.finish/_patch_httpx, providers.provider_for) to test the central promise. Sandbox: a scratch folder outside the checkout with HOME, USERPROFILE, LOCALAPPDATA, APPDATA, TEMP, TMP and AWBP_ANCHOR_DIR private, EG_EMBEDDINGS, EG_OPENAI_API_KEY, OPENAI_API_KEY and OPENAI_BASE_URL unset, HTTP(S)_PROXY pointed at a dead port, and a sitecustomize audit hook that raises on every socket.connect (non-loopback), getaddrinfo and urllib.Request; the hook log stayed empty for every run. No paid or network call was made. sealed/ and graded/ were not opened. No repo file other than this one was written.",
+  "cards": {
+    "definition-awbp-no-model-calls": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "limits[1] ('A paid call never runs unrecorded'), do[1] ('metered under the product Operations'), evidence.detail ('Every request runs inside hermes_ai_meter.scope')",
+          "problem": "C7/C8: the central promise is false on the CLI path. The dense step runs in a daemon thread (knowledge._dense_rankings, threading.Thread(..., daemon=True)); when the deadline passes, retrieve returns BM25 and knowledge retrieve prints and exits, killing the worker with its request in flight. The company meter records a call only in Call.finish, after the response (hooks._patch_httpx: begin() creates the Call, rows reach the sink only in finish), so a request already sent to OpenAI when the process exits is never recorded. The default deadline (20 s) equals the httpx read timeout, and without --embeddings-cache the CLI embeds the whole card corpus each run in batches of 96, so this can happen at default settings, not only with a short --embeddings-timeout. The same holds for the MCP server when it shuts down with a worker in flight.",
+          "evidence": "Sandbox run with a stand-in meter module that, like the real hooks.py, records only at finish and whose patched Client.send waits 5 s instead of touching the network: EG_EMBEDDINGS=1 OPENAI_API_KEY=sk-fake python -B <earned-green>/awbp/awbp.py knowledge retrieve \"budget the API spend\" --embeddings openai --embeddings-timeout 1 exited after 1.6 s with dense.reason 'timed out after 1 s'; the meter log shows 'eg-dense scope-enter {product: Operations, stage: earned-green-retrieval}' and 'eg-dense begin POST https://api.openai.com/v1/embeddings' and no finish line, even 6 s later. Real meter: HermesAIMeter src/hermes_ai_meter/hooks.py Call.finish ('_sink(make_rows(...))') is the only recording point.",
+          "fix": "Code (lead): make the CLI wait for an in-flight provider request before exiting (join the worker after printing, or make the worker non-daemon, or stop starting requests the deadline cannot cover), and add a test that fails first. Card: until then, narrow limits[1] to what holds ('every request is checked against the meter before it is sent'), and state that a request in flight when knowledge retrieve exits after its deadline goes unrecorded; cite an issue."
+        },
+        {
+          "where": "limits[1] ('or for a request host (OPENAI_BASE_URL) the meter does not record as OpenAI'), evidence.detail ('so OPENAI_BASE_URL cannot send a call around the meter'), claim 'host_refusal refuses a request host the company meter does not record as OpenAI'",
+          "problem": "C7: host_refusal normalises the host with .lower().rstrip('.') before asking provider_for, but the meter's begin() does not strip the trailing dot. OPENAI_BASE_URL=https://api.openai.com./v1 (and https://api.openai.com../v1) pass the host check while the meter's begin() returns None, so such a call would not be recorded. Whether OpenAI answers a trailing-dot Host was not tested (no network), so this is a gap in the check, not a proven unrecorded charge.",
+          "evidence": "Offline, with the real meter's providers and hooks imported (not installed): host_refusal('https://api.openai.com./v1') is None (PASSES); httpx.Request('POST', 'https://api.openai.com./v1/embeddings').url.host is 'api.openai.com.'; hermes_ai_meter.hooks.begin('POST', that url, body) is None (not recorded). providers.provider_for does host.lower().split(':')[0] with no dot strip, and 'api.openai.com.' neither equals nor ends with '.api.openai.com'. Other variants tried (userinfo, backslash, '#', '?', percent-encoding, full-width, control characters, port) either were refused or parsed to the same host in both.",
+          "fix": "Code (lead): pass the host exactly as httpx/the meter will see it (no rstrip('.')), or refuse a trailing dot; test first. Card: until fixed, drop 'cannot send a call around the meter' or name the trailing-dot exception."
+        },
+        {
+          "where": "summary, applies_when, evidence.detail ('refuses before any request unless EG_EMBEDDINGS is 1'), do[1], limits[1], claim 'eg_retrieve on the MCP server is BM25 only unless EG_EMBEDDINGS=1'",
+          "problem": "C7 'only': eg_embeddings.enabled() accepts 1, true or yes, case-insensitive and trimmed, so paid calls are switched on by EG_EMBEDDINGS=true, yes, Yes, TRUE, not only by EG_EMBEDDINGS=1. On a cost-control card, 'only when EG_EMBEDDINGS=1' is an overclaim (a scan for =1 misses =yes).",
+          "evidence": "awbp/eg_embeddings.py enabled: 'return env.get(ENABLE_ENV, \"\").strip().lower() in (\"1\", \"true\", \"yes\")' and its docstring 'EG_EMBEDDINGS=1 (or true/yes)'. Sandbox: EG_EMBEDDINGS=Yes OPENAI_API_KEY=sk-fake knowledge retrieve --embeddings openai passed the switch and the key and was refused only by the meter check.",
+          "fix": "Say 'EG_EMBEDDINGS=1 (or true or yes)' wherever the card names the switch, and quote enabled() for it."
+        },
+        {
+          "where": "check[0] and evidence.detail ('the reason 'EG_EMBEDDINGS is not set to 1: embedding calls are paid and off by default'')",
+          "problem": "C4: the command runs (exit 0, dense.used false), but the JSON reason is 'ProviderUnavailable: EG_EMBEDDINGS is not set to 1: embedding calls are paid and off by default' (_dense_rankings formats f'{type(exc).__name__}: {exc}'), not the string the card quotes. A reader comparing the reason to the card's text sees a mismatch.",
+          "evidence": "Sandbox, from a folder outside the checkout: python -B <earned-green>/awbp/awbp.py knowledge retrieve \"budget the API spend\" --embeddings openai -> exit 0, dense = {used: false, unavailable: true, reason: 'ProviderUnavailable: EG_EMBEDDINGS is not set to 1: embedding calls are paid and off by default', model: text-embedding-3-small, dimension: 1536, metered: false}; no network attempt logged.",
+          "fix": "Quote the reason exactly as printed, or write 'a reason ending in ...'."
+        },
+        {
+          "where": "claims: 'A request answered 429 or 5xx is tried up to 3 times, the first included.'",
+          "problem": "C3: the quote '# tries per request on 429 or 5xx, the first included' does not carry the number 3; read alone it supports only half the claim.",
+          "evidence": "awbp/eg_embeddings.py ATTEMPTS: the line is 'ATTEMPTS = 3                     # tries per request on 429 or 5xx, the first included'.",
+          "fix": "Quote 'ATTEMPTS = 3' together with the comment (the whole line), then knowledge ack."
+        },
+        {
+          "where": "related",
+          "problem": "C11 / brief: related links do not run both ways. procedure-locate-awbp and lesson-running-a-suite-is-not-a-read are listed but neither lists definition-awbp-no-model-calls back (tool-mcp-server does).",
+          "evidence": "Scan of Knowledge/data/cards/*.json: cards whose related names definition-awbp-no-model-calls: only tool-mcp-server.",
+          "fix": "Add definition-awbp-no-model-calls to the related of procedure-locate-awbp and lesson-running-a-suite-is-not-a-read (their fixer), or drop them here if they are not close."
+        }
+      ]
+    },
+    "tool-mcp-server": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "summary ('eight knowledge tools'), do[1] (the list of eight), evidence.detail ('added eight knowledge tools (the mcp_server.py docstring and README.md list all eight)')",
+          "problem": "C8: there are nine knowledge tools now; eg_retrieve is one, and the card never names it in summary or do although limits[0] describes it.",
+          "evidence": "Sandbox: python -B <earned-green>/awbp/awbp.py mcp --tools (exit 0) lists eg_status, eg_list_concerns, eg_retrieve, eg_find_guidance, eg_check_plan, eg_get_card, eg_get_cards, eg_list_cards, eg_search first. awbp/mcp_server.py module docstring 'KNOWLEDGE TOOLS' includes eg_retrieve; README.md line 224 lists eg_retrieve among the knowledge tools.",
+          "fix": "Say nine knowledge tools and add eg_retrieve to the do[1] list (and to evidence.detail)."
+        },
+        {
+          "where": "do[1] ('25 of 34 listed; AWBP_MCP_ALL_TOOLS=1 lists all 34'), evidence.detail ('34 tools; ... tools/list shows 25'), situations[3] ('tools/list shows 25 tools, and the ones I need are missing in this client')",
+          "problem": "C5/C8 and the situations check: the counts are stale. There are 35 tools; started outside the checkout tools/list shows 26 (nine hidden). The situation naming 25 no longer happens.",
+          "evidence": "Sandbox stdio session from a folder outside the checkout: initialize (2025-06-18), tools/list returned 26 tools; with AWBP_MCP_ALL_TOOLS=1 it returned 35; mcp --tools printed 35 lines.",
+          "fix": "26 of 35 and all 35; reword the situation to 26, or drop the number from it."
+        },
+        {
+          "where": "limits[0] ('No writing tool is exposed' ... 'Started with EG_EMBEDDINGS=1, EG_OPENAI_API_KEY or OPENAI_API_KEY, and a recording company meter ... eg_retrieve ... calls OpenAI')",
+          "problem": "C7: (a) with EG_EMBEDDINGS on and EG_EMBEDDINGS_CACHE set, eg_retrieve writes vectors-<model>-<dimension>.json into that folder (VectorCache._save), so 'No writing tool is exposed' is not true on every path; (b) the three conditions are stated as sufficient, but the provider also refuses a request host the meter does not record (host_refusal) and refuses without httpx; (c) the switch also accepts true or yes, not only 1.",
+          "evidence": "awbp/eg_embeddings.py VectorCache._save (tempfile.mkstemp + os.replace into the cache folder), OpenAIEmbeddings.refusal ('return meter_refusal() or host_refusal(self.base_url())'), enabled ('in (\"1\", \"true\", \"yes\")'); awbp/mcp_server.py retrieval_embeddings builds VectorCache(folder) from EG_EMBEDDINGS_CACHE.",
+          "fix": "Say no tool writes to a repository, apart from the opt-in embedding cache eg_retrieve keeps in EG_EMBEDDINGS_CACHE; name the host condition and httpx among the refusals; write EG_EMBEDDINGS=1 (or true or yes)."
+        },
+        {
+          "where": "related",
+          "problem": "C11 / brief: one-way links. tool-oracle-plan, tool-coverage-manifest, tool-calibration-gate and rule-contain-mistakes do not list tool-mcp-server back (rule-treat-retrieved-content-as-data and definition-awbp-no-model-calls do).",
+          "evidence": "Scan of Knowledge/data/cards/*.json: cards whose related names tool-mcp-server: definition-awbp-no-model-calls, rule-treat-retrieved-content-as-data.",
+          "fix": "Add tool-mcp-server to those four cards' related (their fixer), or drop the ones that are not close."
+        }
+      ]
+    },
+    "procedure-awbp-harness-workflow": {
+      "verdict": "FAIL",
+      "defects": [
+        {
+          "where": "related",
+          "problem": "C11 / brief: one-way links. tool-awbp-task, tool-awbp-probe, procedure-report-from-harness and tool-pre-submit-gate are listed but do not list this card back; tool-awbp-status lists this card but this card does not list it.",
+          "evidence": "Scan of Knowledge/data/cards/*.json: cards whose related names procedure-awbp-harness-workflow: procedure-locate-awbp, rule-protect-existing-test-files, rule-prove-every-ledger-requirement, tool-awbp-check, tool-awbp-init, tool-awbp-status.",
+          "fix": "Add tool-awbp-status here; add procedure-awbp-harness-workflow to the related of tool-awbp-task, tool-awbp-probe, procedure-report-from-harness and tool-pre-submit-gate (their fixer)."
+        }
+      ],
+      "notes": [
+        "The narrowed sentence 'No step of this sequence calls a model; the only model calls in it are subagents the driving agent chooses to spawn.' is exactly true: no module the sequence runs (init, task, check, probe, the gate, evidence, task --finish) imports eg_embeddings; only knowledge.py retrieve (--embeddings openai) and mcp_server.py eg_retrieve reach it.",
+        "Commands run as written in the sandbox (no git, outside the checkout): init 0 (Ready.), task 0 (standard), second task 3 with a git worktree add line, task --strategy solo 0, check 0 GREEN, probe 0 EARNED, .ps1 gate 1 and .sh gate 1 naming the unproven requirement, evidence requirement <id> --command 0, evidence list 0, .sh gate PASS 0 with no requirement-proof-weak, task --finish 0, task --strategy after finish 2; lite task: check 2, probe 2, early evidence done 2 listing what is missing, requirement --command 0, --kind documentation --path 0, evidence run 0, evidence done 0, gate PASS 0; task ... --force-mode standard 0; critical: evidence done 2 naming scope-approval and independent-verification, evidence approval 0, evidence verification --report <file inside the repository> 0. evidence ambiguity with an id the ledger does not hold exits 2 (correct; this ledger had none). evidence verification --report with a file outside the workspace exits 2; the card's placeholder does not say the report must be inside the repository (not counted as a defect).",
+        "Size: 23,918 counted characters of the 24,000 CARD_MAX_CHARS cap (82 to spare): any addition must be offset."
+      ]
+    }
+  },
+  "other_observations": [
+    "Setup/earned-green.md 'Using it' (not a card; the lead's document) says 'No step makes a network call, except the one opt-in embedding call below', but e2e checks poll ready_url and the repository's suite runs; it says 'Every such call is metered by the company meter', which the in-flight-at-exit gap contradicts; and it names only EG_EMBEDDINGS_TIMEOUT, while knowledge retrieve uses --embeddings-timeout.",
+    "On the CLI each process builds a new OpenAIEmbeddings, so the 60 s cool-down (keyed by the provider object) never spans two knowledge retrieve runs; it is effective only in the long-lived MCP server.",
+    "A late worker keeps retrying its in-flight batch after the deadline (OpenAIEmbeddings._post ignores the deadline; each retry is still checked against the meter), so spend can continue up to ATTEMPTS requests plus waits after BM25 was already returned.",
+    "Checked and holding: the switch, key, meter and host checks run before every attempt including retries (offline test: meter switched off after a 429 -> the retry was refused, 1 request sent); httpx does not follow redirects (a 307 to another host produced no second request); no machine paths in the three cards; definition 15,305 and tool 11,062 counted characters."
+  ]
+}

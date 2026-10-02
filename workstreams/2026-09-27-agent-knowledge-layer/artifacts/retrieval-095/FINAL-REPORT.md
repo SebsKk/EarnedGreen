@@ -159,3 +159,107 @@ So growth must be managed on three fronts, not one:
   (summary_v13.py, split_v14.py; test_split_v14.py).
 - 168 summaries rewritten moment first, each verified independently against its card.
 - eg_retrieve kept under the answer cap (the card's own title no longer repeated; summaries trimmed last).
+
+## 8. Scaling run v15: the when only catalogue line (amendment 8, 2026-10-02)
+
+Question: can the catalogue an agent reads drop to id and when only (41,513 characters instead of 105,878)
+without losing recall? Same step as v12, same batching, fresh blind picker, callers and graders; all six
+callers and all four graders read everything in full.
+
+| Run | TUNE recall (same 62 items) | dev recall | Irrelevant opened, TUNE | Irrelevant opened, dev |
+|---|---|---|---|---|
+| v12 (full line) | 52/62 | 28/31 | 62 of 304 (20 percent) | 59 of 225 (26 percent) |
+| v13 | 50/62 | 24/31 | 91 of 331 | 29 of 176 |
+| v15 (when only) | 51/62 | 27/31 | 92 of 375 (25 percent) | 94 of 252 (37 percent) |
+
+TUNE-05 was discarded in v12 and v13 (recall control failed) and graded in v15 (3 of 3 found, 54/65 with it);
+the table compares the same 62 items. Most irrelevant cards in one task: 11 (v12: 5).
+
+Decision by the rule fixed before the run: recall passes (TUNE 51 at least 50, dev 27 at least 26), but
+irrelevant cards rose by 48 percent on TUNE and 59 percent on dev, more than the third allowed. The full
+line stays the default. Reading: without the title and summary the agent cannot tell close cards apart, so
+it opens more of them; recall holds, precision and reading cost per opened card get worse. The two stage
+switch (shortlist, then judging) stays the route for when the catalogue passes its reading budget.
+Files: graded/tune-v15, graded/dev-v15 (score.json, bars095.json), choices-*-v15.json.
+
+## 9. Scaling run v16: cards placed outside the catalogue (amendment 9, 2026-10-02)
+
+Owner rulings applied before the run: 26 harness manual cards moved to the harness section (two blind
+classifiers, 26 of 26 agreed), two basics delivered whole on page 1 (rule-verify-final-state,
+rule-no-completion-without-proof). No card was placed gate: two independent code auditors found all 20
+candidates only partly enforced (catalogue-placement/gate-audit-A.json, -B.json). The catalogue an agent reads
+went from 105,878 to 89,991 characters (143 task cards plus the basics). Fresh blind picker, six callers and
+four graders, all of whom read everything in full.
+
+| Run | TUNE recall (v12's 62 items) | dev recall | Irrelevant cards chosen, TUNE | Irrelevant cards chosen, dev |
+|---|---|---|---|---|
+| v12 | 52/62 | 28/31 | 62 (52 plus 10 basics cards it opened) | 59 (49 plus 10) |
+| v16 | 49/62 (52/65 with tune-05) | 26/31 | 68 (plus the basics, always given) | 64 (plus the basics) |
+
+Against the rule fixed before the run: dev passes (26, at least 26), irrelevant chosen cards (correction
+written after v17: the first version of this line compared v16 without basics with v12 with them; like for like,
+both without the basics, TUNE 52 to 68 and dev 49 to 64, each up 31 percent, still inside the third allowed), but TUNE recall is 49, one item under the bar of 50. The rule's
+remedy is to return to the catalogue each card that alone states a missed item: there is none. Every new miss,
+five on TUNE and five on dev, is stated by a card still in the catalogue (by its covers), which the caller
+marked no or maybe (seven) or opened while the grader judged the item not stated (two on dev). v16 also found
+two items v12 missed (tune-10 model resolution, tune-14 environment version). So the miss is run-to-run caller
+variation on unplaced cards (v12 52, v13 50, v15 51, v16 49 on the same items), not something the placements
+removed; but the bar was not met and this run does not show the smaller catalogue keeps recall at 50.
+The graders judged the two basics irrelevant in 41 of 44 TUNE slots and 23 of 24 dev slots: they apply to every
+task, but the graders do not count them as task guidance.
+Files: graded/tune-v16, graded/dev-v16, choices-*-v16.json, catalogue-placement/.
+
+## 10. Isolation runs v17a and v17b (amendment 10, 2026-10-02)
+
+Two arms at the same time, fresh blind callers and graders, one shared picker. Arm A: harness out, the two basics
+back in the catalogue as ordinary lines. Arm B: v16 unchanged, a replicate. All callers and graders read in full.
+
+| Run | Setup | TUNE (v12's 62 items) | dev | Cards chosen, TUNE |
+|---|---|---|---|---|
+| v12 | full catalogue | 52 | 28 | 314 |
+| v13 | summaries plus reasons | 50 | 24 | 349 |
+| v15 | when only lines | 51 | 27 | 377 |
+| v16 | harness out, basics block | 49 | 26 | 277 |
+| v17b | v16 again | 51 | 26 | 274 |
+| v17a | harness out, basics as cards | 46 | 24 | 255 |
+
+Decision by amendment 10: (a) arm A failed (46), so the harness card that alone covers a missed item returns:
+definition-eg-check-kinds (tune-18 definition-check-kind-differential; v12 missed that item too). 25 harness cards
+stay out. (b) Arm B passes (51, 26) and v16 plus v17b pooled (100/124 = 0.81) is above arm A (46/62 = 0.74), so the
+basics block stays. Arm A also missed tune-14's environment-version item, which a basics card covers: as an
+ordinary line the caller did not open it, while the block delivers it to every agent.
+
+What the runs show about noise: the same setup scored 49 and 51 on TUNE (and chose 277 and 274 cards). Graders vary
+too: dev irrelevant counts for comparable lists ranged from 17 to 64. Since v16 every run chose fewer cards (277,
+274, 255 against 314 to 377 before), arm A included, which had no basics block; the one text all three share and v12
+lacked is the caller sentence on enforced cards ("open an enforced card only when its title fits one of your risks"),
+present although no card is enforced. The product's catalogue instructions carried the same kind of sentence, so they
+now name basics and enforced only when there are any (section 11). A one or two item difference between single runs is inside this spread; only the pooled comparison and the
+per item attribution (which card covers each miss) carry the decisions above.
+
+Final configuration: 144 task cards in the catalogue, 25 in the harness section, two basics on page 1, no gate
+placement; 90,641 characters read per task (was 105,878).
+
+## 11. Final configuration confirmed: v18 (amendment 11, 2026-10-02)
+
+The product as now served: 144 task cards, 25 in the harness section, two basics on page 1, and instructions that
+name basics and enforced cards only when there are any. Fresh blind picker, six callers and four graders, all
+reading in full.
+
+| Run | TUNE (v12's 62 items) | dev | Irrelevant chosen, without basics (TUNE / dev) | Cards chosen, TUNE |
+|---|---|---|---|---|
+| v12 (before any of this) | 52 | 28 | 52 / 49 | 314 |
+| v18 (final) | **53** | 26 | 38 / 21 | 292 |
+
+By the rule fixed before the run: confirmed (TUNE 53, at least 50; dev 26, at least 26; irrelevant cards fell).
+Every miss is on a current catalogue card the caller marked no or maybe, none on a moved card. Callers chose more
+cards again (292 against 274 to 277 while the empty enforced sentence was in the text). Pooled over every run of
+this configuration: TUNE 49, 51, 53 (153/186 = 0.82, v12 0.84), dev 26, 26, 26 (78/93 = 0.84, v12 0.90 from one
+run). So the smaller catalogue keeps recall within run to run variation, with fewer irrelevant cards and 15
+percent less to read. One caller wrote that it marked two general completion cards maybe because "the basics
+already cover them": the basics can crowd out near neighbours; no measured item was lost to it in v18.
+
+Shipped with it: two pre-submit gate checks (secret scan of the change, the run records and subagent workspaces,
+with every gate output redacted; new tests must fail on the old code), both reviewed independently (10 findings,
+all fixed, each proved by putting the bug back). Full suite: 5,303 checks passed, 0 failed (the only red row is
+three new test files not yet tracked by git).

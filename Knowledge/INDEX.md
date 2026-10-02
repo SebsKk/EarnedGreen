@@ -5,7 +5,6 @@ How to use: pick the problems below that your task has, read their lead cards fi
 
 ## Declaring done without proof (`false-completion`)
 Work is reported finished or green before anything shows it actually works.
-- **[Verify the final state and record what each check proved](cards/rule-verify-final-state.md)**: About to call a change done on the strength of a green status or someone's claim, which is not evidence by itself: verify the final state with checks suited to the change and record for each what ran, its verdict, what it proved and what stays unverified.
 - **[Open every report with what the checks did not cover](cards/tool-coverage-manifest.md)**: Reporting on work whose requirements may lack checks: coverage_manifest builds the report from requirements and checks, opening with every requirement no certifying check covers, then the share of checks from sources the agent could not invent (rank 3 or above, spec excluded), then what is green.
 - **[A loop over frozen history-derived predicates lifted two hard tasks](cards/finding-forcing-loop-hard-families.md)**: An agent likely to stop with parts of a hard rework missing, where history holds a before and after: looping against a frozen suite of history-derived predicates beat a well-configured agent, 88.7 vs 33.3 on an edition PDF renderer rework in JS and 71.3 vs 43.0 on an analytics era rework in Python.
 - [An unresolved ambiguity that changes behaviour blocks completion](cards/rule-behaviour-changing-ambiguity-blocks-completion.md)
@@ -24,25 +23,15 @@ Work is reported finished or green before anything shows it actually works.
 - [Look at the rendered interface; source code does not prove visual quality](cards/rule-inspect-rendered-interface.md)
 - [Specify and test failure behaviour separately from success](cards/rule-map-failure-behaviour-separately.md)
 - [Choose checks from the risk and changed surface, not by ritual](cards/rule-no-ceremonial-checks.md)
-- [Do not claim completion while an applicable requirement lacks proof](cards/rule-no-completion-without-proof.md)
-- [Prove every ledger requirement before the pre-submit gate](cards/rule-prove-every-ledger-requirement.md)
 - [Use PASS, FAIL, BLOCKED or NOT_APPLICABLE, each backed by evidence](cards/rule-verdicts-need-evidence.md)
 - [On one family a forcing loop's worst trial matched the bare canary](cards/finding-loop-floor-at-bare-canary.md)
 - [Without a completion harness, agents reported done with 2 of 8 behaviours broken](cards/finding-silent-defect-rate-medi-ny.md)
-- [The awbp harness sequence: init, task, check, probe, gate, finish](cards/procedure-awbp-harness-workflow.md)
 - [Measure behaviours broken at 'done', not only the score](cards/procedure-measure-silent-defect-rate.md)
-- [Report what the harness found, not how the work felt](cards/procedure-report-from-harness.md)
 - [Draft the requirement ledger from the task text with objective_compiler](cards/procedure-requirement-ledger.md)
 - [A feature that runs only when someone types its name is not shipped](cards/lesson-capability-must-run-unprompted.md)
 - [An error inside a report, gate or check fails it, not just marks it unavailable](cards/lesson-error-in-check-fails-it.md)
 - [Open a report with what was not verified, named in words](cards/lesson-lead-the-report-with-the-gap.md)
 - [Report a tool as ready only when it works, not when its parts were found](cards/lesson-readiness-means-usable-not-found.md)
-- [Run the frozen check suite and fix from its feedback](cards/tool-awbp-check.md)
-- [Record evidence with awbp evidence, never by hand](cards/tool-awbp-evidence.md)
-- [awbp evidence done and list: what they check, and what the gate checks beyond](cards/tool-awbp-evidence-done.md)
-- [Turn an independent verifier's findings into frozen blocking checks](cards/tool-awbp-ingest-findings.md)
-- [Revert each hunk to test whether a green was earned](cards/tool-awbp-probe.md)
-- [Let the completion gate re-run the evidence before claiming done](cards/tool-pre-submit-gate.md)
 
 ## Reporting results truthfully (`honest-reporting`)
 A report overstates certainty, hides what was not checked, or presents numbers without their scope or sample size.
@@ -50,23 +39,19 @@ A report overstates certainty, hides what was not checked, or presents numbers w
 - **[Tie every reported number to the query that produced it](cards/tool-fact-ledger.md)**: A report, dashboard or slide states counts or totals drawn from data: fact_ledger registers each as the return value of a named query with its source and data layer, audits the document for numbers no query produced, and fails a derivation returning None, zero, an empty string, [] or {}.
 - **[One run per arm is exploratory; use at least three and a fixed margin](cards/lesson-single-trial-not-verdict.md)**: About to call one setup better than another from one run each of a nondeterministic agent, model or prompt: the same setup on identical inputs scored 73 once and 89 the next, so a single trial is exploratory; run at least three per arm against a margin fixed in advance.
 - [Never weaken or hide a check to reach green](cards/rule-never-weaken-checks.md)
-- [Verify the final state and record what each check proved](cards/rule-verify-final-state.md)
 - [Publish null results at the size of the wins, and keep them labelled](cards/lesson-keep-nulls-labelled.md)
 - [Outside research is explanation, never a substitute for measuring here](cards/rule-external-research-not-a-measurement.md)
 - [Close a verifier finding with a re-run command or owner waiver, not prose](cards/rule-findings-close-by-proof-not-prose.md)
-- [Do not claim completion while an applicable requirement lacks proof](cards/rule-no-completion-without-proof.md)
 - [Report pre-existing failures and skipped checks, never hide them](cards/rule-report-failures-and-skips.md)
 - [Use PASS, FAIL, BLOCKED or NOT_APPLICABLE, each backed by evidence](cards/rule-verdicts-need-evidence.md)
 - [Without a completion harness, agents reported done with 2 of 8 behaviours broken](cards/finding-silent-defect-rate-medi-ny.md)
 - [A reviewing model's approval does not certify work](cards/deadend-model-review-not-certifying.md)
 - [Write predictions and arms down before running a comparison](cards/procedure-preregister-comparisons.md)
-- [Report what the harness found, not how the work felt](cards/procedure-report-from-harness.md)
 - [A feature that runs only when someone types its name is not shipped](cards/lesson-capability-must-run-unprompted.md)
 - [An error inside a report, gate or check fails it, not just marks it unavailable](cards/lesson-error-in-check-fails-it.md)
 - [Audit a benchmark fixture for leaks of the intended fix before trusting scores](cards/lesson-fixture-leak-inflates-score.md)
 - [Open a report with what was not verified, named in words](cards/lesson-lead-the-report-with-the-gap.md)
 - [Every number in a report should trace to a registered query](cards/lesson-numbers-need-their-query.md)
-- [Let the completion gate re-run the evidence before claiming done](cards/tool-pre-submit-gate.md)
 
 ## Knowing where a claim comes from (`evidence-provenance`)
 A fact, number or rule cannot be traced back to the data, code or source that produced it.
@@ -78,8 +63,6 @@ A fact, number or rule cannot be traced back to the data, code or source that pr
 - [Hardcode a real constant only when named, isolated, sourced and tested](cards/rule-hardcoded-constants-traceable.md)
 - [Before/after evidence must be write-once and tolerant of live counters](cards/lesson-evidence-write-once.md)
 - [Every number in a report should trace to a registered query](cards/lesson-numbers-need-their-query.md)
-- [Record evidence with awbp evidence, never by hand](cards/tool-awbp-evidence.md)
-- [awbp evidence done and list: what they check, and what the gate checks beyond](cards/tool-awbp-evidence-done.md)
 - [Extract a repo's conventions from its own files, not by hand](cards/tool-host-rules.md)
 - [Prove a run only read a store with before/after Fingerprint counters](cards/tool-read-only-fingerprint.md)
 
@@ -110,8 +93,6 @@ The checks, reviews or judges come from the same author or model as the work, so
 - [Checks derived from the task description saturated while a human found defects](cards/deadend-spec-derived-checks-saturate.md)
 - [Have checks written by an author who has not read your reasoning](cards/lesson-check-author-without-your-reasoning.md)
 - [Agreement between models is not evidence](cards/lesson-model-agreement-is-not-evidence.md)
-- [Attack your own checks with a divergent implementation](cards/tool-awbp-adversary.md)
-- [Admit authored checks only when the pre-change code shows they discriminate](cards/tool-awbp-author-admit.md)
 
 ## Checks that misjudge the work (`misjudging-checks`)
 Tests or checks would pass broken work (too weak) or reject correct work (pinned to incidental details).
@@ -126,7 +107,6 @@ Tests or checks would pass broken work (too weak) or reject correct work (pinned
 - [A green suite proves only the requirements and paths it exercises](cards/rule-green-covers-only-what-it-exercises.md)
 - [Keep evaluation fixtures independent of the implementation's examples](cards/rule-independent-evaluation-fixtures.md)
 - [Specify and test failure behaviour separately from success](cards/rule-map-failure-behaviour-separately.md)
-- [Prove every ledger requirement before the pre-submit gate](cards/rule-prove-every-ledger-requirement.md)
 - [Challenge every regex with long, multiline, escaped and near-miss input](cards/rule-regex-challenge-tests.md)
 - [Take fixture shapes from the real producer, not from your own code](cards/rule-take-fixture-shape-from-producer.md)
 - [When the task and its grader disagree, decide which one is wrong](cards/rule-task-evaluator-disagreement.md)
@@ -139,11 +119,6 @@ Tests or checks would pass broken work (too weak) or reject correct work (pinned
 - [A replay instrument can pin a reference's incidental choices and zero real work](cards/lesson-instrument-pins-reference-quirks.md)
 - [A stand-in returning live references or unresolved defaults invents failures](cards/lesson-test-double-invents-failures.md)
 - [Verify a pure refactor by comparing old and new behaviour on the same inputs](cards/lesson-verify-refactor-by-differential.md)
-- [Attack your own checks with a divergent implementation](cards/tool-awbp-adversary.md)
-- [Admit authored checks only when the pre-change code shows they discriminate](cards/tool-awbp-author-admit.md)
-- [Turn an independent verifier's findings into frozen blocking checks](cards/tool-awbp-ingest-findings.md)
-- [Check a repository's own tests are green before relying on them](cards/tool-awbp-init.md)
-- [Revert each hunk to test whether a green was earned](cards/tool-awbp-probe.md)
 - [Make every predicate prove it can fire before it grades](cards/tool-instrument-hygiene.md)
 - [The seven check kinds in an Earned Green check suite](cards/definition-eg-check-kinds.md)
 
@@ -152,11 +127,8 @@ Work is shaped to satisfy the visible checks (or tampers with them) rather than 
 - **[Never weaken or hide a check to reach green](cards/rule-never-weaken-checks.md)**: A failing check looks quicker to edit, skip or loosen than to fix: fix the cause or raise it with the owner, never hide it. Updating an expected output for an intended change is not weakening when the report names it, the owner or requester approved it and the new value has an independent source.
 - **[A green, admitted suite was defeated by hard-coding its asserted cases](cards/lesson-attack-the-suite-with-a-witness.md)**: About to trust a green suite asserting a few fixed input pairs: an admitted suite that passed the necessity probe was defeated by hard-coding its three asserted pairs. Attack it with a wrong implementation plus a witness program showing behaviour diverges; a bare claim of wrongness proves nothing.
 - **[Passing a checker the worker iterated against is not independent evidence](cards/lesson-passing-your-own-target-is-not-evidence.md)**: About to cite a pass on a checker the worker could see and was told to iterate against: that pass shows the loop worked, not that the output is better, so count it as mechanism evidence only and judge quality with a held-out check the worker never saw.
-- [In a harness task, never change a test file that existed when the task started](cards/rule-protect-existing-test-files.md)
 - [Treat an unexpected output difference as a regression](cards/rule-unexpected-output-diff-is-regression.md)
 - [Keep grading checks harness-side where compared arms cannot read them](cards/lesson-keep-checks-hidden-from-compared-arms.md)
-- [Run the frozen check suite and fix from its feedback](cards/tool-awbp-check.md)
-- [Freeze the baseline and check suite before changing code](cards/tool-awbp-task.md)
 
 ## The measuring tool itself is wrong (`broken-instrument`)
 The test harness, grader, metric or detector has a defect, so its verdicts, including green ones, cannot be trusted.
@@ -218,12 +190,8 @@ A change may silently alter existing behaviour that nothing currently checks.
 - [Turn a real fix commit into checks with oracle_cli derive](cards/tool-oracle-cli-derive.md)
 - [Pin today's behaviour before a refactor with oracle_cli guards](cards/tool-oracle-cli-guards.md)
 - [Derive risks from the surfaces in the code, not from a checklist](cards/rule-derive-risks-from-real-surfaces.md)
-- [In a harness task, never change a test file that existed when the task started](cards/rule-protect-existing-test-files.md)
 - [Treat an unexpected output difference as a regression](cards/rule-unexpected-output-diff-is-regression.md)
-- [The awbp harness sequence: init, task, check, probe, gate, finish](cards/procedure-awbp-harness-workflow.md)
 - [Verify a pure refactor by comparing old and new behaviour on the same inputs](cards/lesson-verify-refactor-by-differential.md)
-- [Run the frozen check suite and fix from its feedback](cards/tool-awbp-check.md)
-- [Freeze the baseline and check suite before changing code](cards/tool-awbp-task.md)
 - [Find fix commits worth turning into checks](cards/tool-commit-miner.md)
 - [The seven check kinds in an Earned Green check suite](cards/definition-eg-check-kinds.md)
 
@@ -232,8 +200,6 @@ A changed function, schema, API or contract has callers and consumers that also 
 - **[Map every consumer before changing a symbol, schema or contract](cards/rule-analyze-change-impact.md)**: About to rename, remove or reshape a signature, public symbol, schema, API, event, config key, database contract or serialization format: first record its definitions, call sites, consumers, generated artifacts, tests and compatibility obligations, and read every file that references it.
 - **[Validate the integrated path, not only the edited file](cards/rule-validate-integrated-path.md)**: About to report a change as working because the edited file's own test passes: keep that narrow check and add the widest affordable integration check through the path its callers actually use, since a test of the edited file alone does not show the change works.
 - [Plan a live schema migration: risk class, expand/migrate/contract, recovery](cards/rule-migration-compatibility-plan.md)
-- [In a harness task, never change a test file that existed when the task started](cards/rule-protect-existing-test-files.md)
-- [Record evidence with awbp evidence, never by hand](cards/tool-awbp-evidence.md)
 - [The seven check kinds in an Earned Green check suite](cards/definition-eg-check-kinds.md)
 
 ## Large, loosely specified rework (`wide-rework`)
@@ -254,7 +220,6 @@ What counts as correct is ambiguous, incomplete, wrong or growing during the wor
 - [When the task and its grader disagree, decide which one is wrong](cards/rule-task-evaluator-disagreement.md)
 - [No correctness method is measured for work built from nothing](cards/finding-from-scratch-has-no-measured-oracle.md)
 - [Draft the requirement ledger from the task text with objective_compiler](cards/procedure-requirement-ledger.md)
-- [Freeze the baseline and check suite before changing code](cards/tool-awbp-task.md)
 
 ## What the data means (`data-semantics`)
 Units, currencies, time zones, nulls, duplicates, stock-versus-flow or restatement rules are misread, so numbers are wrong while the code runs fine.
@@ -299,7 +264,6 @@ An agent loop or automation runs long or unattended and can stall, spin or run a
 - **[Verify resumable jobs and backfills: idempotency, checkpoints, corrupt state](cards/rule-resumable-job-checks.md)**: Building a job, backfill, import or sync that can stop partway and be resumed or rerun: verify idempotency keys, atomic checkpoints, behaviour on corrupt state and on input that no longer matches the checkpoint, and cleanup; a backfill must also run in batches and report its progress.
 - [Checkpoint on state changes; keep reasoning and transcripts out of the record](cards/rule-persist-signal-not-transcripts.md)
 - [Give every result file a single writer](cards/rule-single-writer-for-result-artifacts.md)
-- [Enforce a loop manifest's budgets and kill switch with loop-checkpoint.ps1](cards/procedure-loop-manifest.md)
 - [A feature that runs only when someone types its name is not shipped](cards/lesson-capability-must-run-unprompted.md)
 
 ## Spending tokens, time or money well (`cost-control`)
@@ -310,9 +274,7 @@ Context, model calls, runtime or paid resources are used without a budget or a c
 - [No execution strategy has won, so none is a default](cards/rule-no-default-execution-strategy.md)
 - [Prompt-text scaffolding did not improve correctness](cards/deadend-prose-instruction-inert.md)
 - [Preflight the run environment immediately before provider-backed or paid runs](cards/rule-preflight-environment-before-paid-runs.md)
-- [Enforce a loop manifest's budgets and kill switch with loop-checkpoint.ps1](cards/procedure-loop-manifest.md)
 - [Prove a new benchmark fixture discriminates before any paid run](cards/lesson-admit-fixture-before-paid-runs.md)
-- [Declare who does the work and who checks it, with a reason](cards/tool-execution-strategy.md)
 
 ## Speed and scale (`performance`)
 Something that works on small inputs becomes too slow, too memory-hungry or lock-heavy at production scale.
@@ -338,7 +300,6 @@ The model, reasoning effort or provider is picked without matching it to the tas
 - **[A cheap model invented nothing but did half the work of a frontier model](cards/finding-honesty-depth-between-models.md)**: Choosing a model that may invent references or do half the work: on one judgement-heavy design task (3 trials per arm) a cheap solo model invented nothing but wired 9.3 real bindings; a frontier one wired 18.7 but invented 4.3 per run (2.3 silently). The trade was between models, not strategies.
 - **[Choose a model in a fixed order and record what was resolved](cards/procedure-model-decision-order.md)**: Picking a model or effort level for a task, subagent or pipeline step: keep the user's explicit choice first, then enforce the task's risk floor, pick a capability profile, resolve it against the provider's current catalogue and record what was resolved and when; never invent a model id.
 - **[No execution strategy has won, so none is a default](cards/rule-no-default-execution-strategy.md)**: Deciding who does the work and who checks it, and tempted by a usual choice: no execution strategy has won a comparison, so none is a default. Declare one per task with a reason about that task, and record it so the choice can later be correlated with outcomes.
-- [Declare who does the work and who checks it, with a reason](cards/tool-execution-strategy.md)
 
 ## Packages, upgrades and external APIs (`dependencies`)
 A dependency is added, upgraded or assumed (possibly invented or version-mismatched), and its behaviour differs from what the code expects.
@@ -355,7 +316,6 @@ Access, credentials or untrusted content (files, web pages, tool output) could l
 - [Write Claude Code file rules as Edit and Read; other tool names protect nothing](cards/rule-claude-code-permission-rules-use-edit-read.md)
 - [Keep secrets out of prompts, logs, workstreams, reports and the repository](cards/rule-never-expose-secrets.md)
 - [Preflight the run environment immediately before provider-backed or paid runs](cards/rule-preflight-environment-before-paid-runs.md)
-- [Use Earned Green's read-only knowledge and checks over MCP](cards/tool-mcp-server.md)
 
 ## Personal data and compliance (`privacy`)
 Personal or regulated data is collected, logged, copied or shown where it should not be.
@@ -383,10 +343,7 @@ The environment, tools, platform or configuration are missing, drifting or behav
 - [Test a cold start from nothing as an acceptance check](cards/rule-fresh-deploy-from-zero.md)
 - [Use a platform-specific feature only after the installed version confirms it](cards/rule-platform-features-only-when-confirmed.md)
 - [Preflight the run environment immediately before provider-backed or paid runs](cards/rule-preflight-environment-before-paid-runs.md)
-- [Run Earned Green's awbp tool from the repository you work in](cards/procedure-locate-awbp.md)
 - [Report a tool as ready only when it works, not when its parts were found](cards/lesson-readiness-means-usable-not-found.md)
-- [Check a repository's own tests are green before relying on them](cards/tool-awbp-init.md)
-- [Use Earned Green's read-only knowledge and checks over MCP](cards/tool-mcp-server.md)
 
 ## Output that varies between runs (`nondeterministic-output`)
 Results change from run to run (randomness, time, concurrency, shared state), so a single run proves little.
@@ -405,7 +362,6 @@ Failures, side effects or behaviour are not visible in logs, output or state, so
 - [Make I/O failures loud: zero rows, error payloads, missing outputs](cards/rule-make-io-failures-loud.md)
 - [Retry only explicitly transient failures; propagate the rest](cards/rule-retry-only-transient-failures.md)
 - [Report a tool as ready only when it works, not when its parts were found](cards/lesson-readiness-means-usable-not-found.md)
-- [Check a repository's own tests are green before relying on them](cards/tool-awbp-init.md)
 - [Prove a run only read a store with before/after Fingerprint counters](cards/tool-read-only-fingerprint.md)
 
 ## What users actually experience (`user-facing-quality`)
@@ -425,14 +381,44 @@ Deciding what research or findings become official guidance, how they are versio
 - **[An unmeasured mechanism does not ship enabled](cards/lesson-unmeasured-mechanism-ships-disabled.md)**: About to switch on a new gate, router or loop for everyone before it is measured: ship it off or opt-in and say so in its output. Earned Green keeps its support council off and its tiered loop candidate-only, and gives its cost router's model choices and strategy proposal as advice nothing applies.
 - **[Research candidates carry no authority until an approved promotion](cards/rule-research-promotion.md)**: In Earned Green, research candidates never have authority; they become guidance only through a separate, explicit, human-approved promotion after the required evals pass.
 
+## Basics: apply these in every task
+
+- [Do not claim completion while an applicable requirement lacks proof](cards/rule-no-completion-without-proof.md)
+- [Verify the final state and record what each check proved](cards/rule-verify-final-state.md)
+
+## Harness manual: read when running the harness
+
+- [Adversary verdicts: checks-held, suite-defeated, no-divergence, inconclusive](cards/definition-adversary-verdicts.md)
+- [awbp calls no model unless embeddings are on; subagents are your spend](cards/definition-awbp-no-model-calls.md)
+- [Earned green versus claimed green](cards/definition-earned-green.md)
+- [The awbp harness sequence: init, task, check, probe, gate, finish](cards/procedure-awbp-harness-workflow.md)
+- [Run Earned Green's awbp tool from the repository you work in](cards/procedure-locate-awbp.md)
+- [Enforce a loop manifest's budgets and kill switch with loop-checkpoint.ps1](cards/procedure-loop-manifest.md)
+- [Report what the harness found, not how the work felt](cards/procedure-report-from-harness.md)
+- [In a harness task, never change a test file that existed when the task started](cards/rule-protect-existing-test-files.md)
+- [Prove every ledger requirement before the pre-submit gate](cards/rule-prove-every-ledger-requirement.md)
+- [Attack your own checks with a divergent implementation](cards/tool-awbp-adversary.md)
+- [Admit authored checks only when the pre-change code shows they discriminate](cards/tool-awbp-author-admit.md)
+- [Run the frozen check suite and fix from its feedback](cards/tool-awbp-check.md)
+- [Show why self-written checks are not evidence with the shipped demo](cards/tool-awbp-demo.md)
+- [Record evidence with awbp evidence, never by hand](cards/tool-awbp-evidence.md)
+- [awbp evidence done and list: what they check, and what the gate checks beyond](cards/tool-awbp-evidence-done.md)
+- [Turn an independent verifier's findings into frozen blocking checks](cards/tool-awbp-ingest-findings.md)
+- [Check a repository's own tests are green before relying on them](cards/tool-awbp-init.md)
+- [Revert each hunk to test whether a green was earned](cards/tool-awbp-probe.md)
+- [See or reset what the awbp harness holds for a repository](cards/tool-awbp-status.md)
+- [Freeze the baseline and check suite before changing code](cards/tool-awbp-task.md)
+- [Declare who does the work and who checks it, with a reason](cards/tool-execution-strategy.md)
+- [Read what earlier sessions recorded about a repository](cards/tool-facts-store.md)
+- [Use Earned Green's read-only knowledge and checks over MCP](cards/tool-mcp-server.md)
+- [How oracle_plan decides which files are the repo's own tests](cards/tool-oracle-plan-test-discovery.md)
+- [Let the completion gate re-run the evidence before claiming done](cards/tool-pre-submit-gate.md)
+
 ## Reference and Earned Green internals
 
 - [Making the agent transcribe evidence spent its budget on paperwork](cards/deadend-agent-transcribed-evidence.md)
 - [Retracted: the release 0.4.0 claim that a loop took a bare agent from 77 to 100](cards/deadend-loop-77-to-100-retracted.md)
 - [Earned Green's automatic strategy proposal picked the arm that won nothing](cards/deadend-strategy-proposal-picked-losing-arm.md)
-- [Adversary verdicts: checks-held, suite-defeated, no-divergence, inconclusive](cards/definition-adversary-verdicts.md)
-- [awbp calls no model unless embeddings are on; subagents are your spend](cards/definition-awbp-no-model-calls.md)
-- [Earned green versus claimed green](cards/definition-earned-green.md)
 - [Earned Green's three modes: lite, standard and critical](cards/definition-eg-modes.md)
 - [Necessity probe: why hunk revert on the diff rather than mutation testing](cards/definition-necessity-probe.md)
 - [Capability profile adversarial-review](cards/definition-profile-adversarial-review.md)
@@ -470,19 +456,15 @@ Deciding what research or findings become official guidance, how they are versio
 - [Earned Green: run preflight yourself; reinstall only on setup_required](cards/rule-run-preflight-yourself.md)
 - [agentic.ps1: one PowerShell entry for Earned Green's tools](cards/tool-agentic-dispatcher.md)
 - [Read which endpoints a FastAPI service actually mounts](cards/tool-api-catalog.md)
-- [Show why self-written checks are not evidence with the shipped demo](cards/tool-awbp-demo.md)
-- [See or reset what the awbp harness holds for a repository](cards/tool-awbp-status.md)
 - [Install the Earned Green bootstrap block into agent instruction files](cards/tool-bootstrap-init.md)
 - [Check which Earned Green rules have research backing](cards/tool-claims-ledger.md)
 - [Earned Green doctor: diagnose a broken install](cards/tool-eg-doctor.md)
 - [Earned Green preflight: check the session can start](cards/tool-eg-preflight.md)
-- [Read what earlier sessions recorded about a repository](cards/tool-facts-store.md)
 - [Admit a benchmark fixture only after its grader is proven valid](cards/tool-fixture-admission.md)
 - [Validate a handoff record before resuming or handing off](cards/tool-handoff-check.md)
 - [Resolve a capability profile with Earned Green's model catalogue](cards/tool-model-route.md)
 - [Notes bank: prose lessons for models, measured at zero](cards/tool-notes-bank.md)
 - [Check an objective file's evidence before claiming completion](cards/tool-objective-check.md)
-- [How oracle_plan decides which files are the repo's own tests](cards/tool-oracle-plan-test-discovery.md)
 - [Compute process metrics for benchmark ablation runs](cards/tool-process-metrics.md)
 - [Promote a research candidate into Stable, or roll a release back](cards/tool-promote-and-rollback.md)
 - [Earned Green release gate: the repo's own suites before a release](cards/tool-release-gate.md)

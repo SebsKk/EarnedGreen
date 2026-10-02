@@ -96,6 +96,34 @@ def test_fixture():
     shutil.rmtree(repo)
 
 
+def test_reading_budget():
+    """check warns when the catalogue agents read passes CATALOGUE_BUDGET_CHARS, and only then; a warning never
+    counts as a problem."""
+    repo = TK.make_repo()
+    kb = K.Knowledge(repo)
+    K.build(kb)
+    size = K.catalogue_size(kb)
+    expect(size == sum(len(json.dumps(x, ensure_ascii=False)) + 1 for x in K.catalogue_lines(kb))
+           + len(json.dumps(K.catalogue_basics(kb), ensure_ascii=False))
+           + len(json.dumps(K.catalogue_enforced(kb), ensure_ascii=False)),
+           "catalogue_size measures the portable lines, the basics and the enforced list as JSON characters")
+    saved = K.CATALOGUE_BUDGET_CHARS
+    try:
+        K.CATALOGUE_BUDGET_CHARS = size
+        rep = K.check_report(kb)
+        expect(not any("reading budget" in w for w in rep["warnings"]), "at the budget exactly, no warning")
+        K.CATALOGUE_BUDGET_CHARS = size - 1
+        rep = K.check_report(kb)
+        expect(any("reading budget" in w and f"{size:,}" in w for w in rep["warnings"]),
+               "one character over the budget, check warns and names the size")
+        expect(rep["problems"] == [], "the budget warning is a warning, not a problem")
+    finally:
+        K.CATALOGUE_BUDGET_CHARS = saved
+    expect(K.catalogue_size(K.Knowledge(K.REPO)) <= K.CATALOGUE_BUDGET_CHARS,
+           f"this checkout's catalogue is within the reading budget ({K.catalogue_size(K.Knowledge(K.REPO)):,})")
+    shutil.rmtree(repo)
+
+
 def test_real_catalogue_fits_one_answer():
     """On this checkout's real cards: every page fits mcp_server's response cap whole, at both scopes."""
     import mcp_server
@@ -114,6 +142,7 @@ def test_real_catalogue_fits_one_answer():
 
 def main():
     test_fixture()
+    test_reading_budget()
     test_real_catalogue_fits_one_answer()
     for line in PASS:
         print(f"  ok    {line}")

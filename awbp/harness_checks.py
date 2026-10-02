@@ -1336,17 +1336,20 @@ def portable_command(command: Any, *, everywhere: bool = False) -> Any:
     return command
 
 
-def run(command: Any, cwd: Path, extra_env: dict[str, str] | None = None) -> tuple[int | None, str, str]:
-    """Run one check command in `cwd`: (exit code or None, stdout, stderr), never raising."""
+def run(command: Any, cwd: Path, extra_env: dict[str, str] | None = None,
+        timeout: int | None = None) -> tuple[int | None, str, str]:
+    """Run one check command in `cwd`: (exit code or None, stdout, stderr), never raising.
+    `timeout` defaults to CHECK_TIMEOUT; the gate's old code run passes its own limit."""
     executable_command = portable_command(command)
+    limit = CHECK_TIMEOUT if timeout is None else timeout
     try:
         completed = subprocess.run(
             executable_command, cwd=cwd, shell=isinstance(executable_command, str),
-            text=True, capture_output=True, encoding="utf-8", errors="replace", timeout=CHECK_TIMEOUT,
+            text=True, capture_output=True, encoding="utf-8", errors="replace", timeout=limit,
             env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", **(extra_env or {})})
         return completed.returncode, completed.stdout or "", completed.stderr or ""
     except subprocess.TimeoutExpired:
-        return None, "", f"timed out after {CHECK_TIMEOUT}s"
+        return None, "", f"timed out after {limit}s"
     except (FileNotFoundError, OSError) as exc:
         return None, "", f"{type(exc).__name__}: {exc}"
 

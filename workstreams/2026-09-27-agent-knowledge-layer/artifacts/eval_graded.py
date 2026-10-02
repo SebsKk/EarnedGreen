@@ -380,8 +380,142 @@ def caller10(name, out_name, parts_from):
 
 REASON = re.compile(r"^R(\d+):\s*\S.{9,}")
 
+# ---------------------------------------------------------------- v15 (amendment 8): shorter catalogue lines
+#
+#   caller11 <set> <out> <parts from>   v12's step (CALLER9_DO) over a catalogue of id and `when` only.
+#   merge11 <out>                       merges caller-choices-P*.json after check10 without the reason rule.
 
-def check10(choices, menu_ids, tasks):
+CALLER11_DO = CALLER9_DO.replace(
+    "(`catalogue`: every card's id, title, when it applies and summary)",
+    "(`catalogue`: every card's id and when it applies)")
+assert CALLER11_DO != CALLER9_DO
+
+
+def caller11(name, out_name, parts_from):
+    caller9(name, out_name)
+    out = HERE / "graded" / out_name
+    pk = load(out / TURN2_FILE)
+    pk["catalogue"] = [{"id": c["id"], "when": c["when"]} for c in pk["catalogue"]]
+    pk["instructions"] = CALLER11_DO
+    (out / TURN2_FILE).write_text(json.dumps(pk, indent=1, ensure_ascii=False), encoding="utf-8")
+    parts = load(HERE / "graded" / parts_from / "caller-parts.json")
+    assert sorted(t for ts in parts.values() for t in ts) == sorted(p["task"] for p in pk["packets"])
+    (out / "caller-parts.json").write_text(json.dumps(parts, indent=1), encoding="utf-8")
+    print("catalogue characters", sum(len(json.dumps(c, ensure_ascii=False)) + 1 for c in pk["catalogue"]))
+
+
+def merge11(out_name):
+    merge10(out_name, require_reasons=False)
+
+
+# ---------------------------------------------------------------- v16 (amendment 9): placed cards
+#
+#   caller12 <set> <out> <parts from>   v12's step on the catalogue as the product now serves it: the task
+#                                       catalogue lines (no harness, basics or gate card), plus `basics` whole and
+#                                       `enforced` (id, title, gate findings) exactly as page 1 carries them.
+#   merge12 <out>                       check10 on the catalogue marks; opened_enforced must name enforced ids;
+#                                       the merged opened list is the caller's picks, its enforced opens, then
+#                                       every basics card (delivered whole to every agent, so read in every task).
+
+CALLER12_DO = CALLER9_DO.replace(
+    "3. Open every yes card, plus at most the two maybe cards most likely to matter.\n",
+    "3. Open every yes card, plus at most the two maybe cards most likely to matter.\n"
+    "Also given once: `basics`, cards that hold in every task, already in full (apply them; do not mark or open "
+    "them), and `enforced`, cards the pre-submit gate checks (id, title and the gate findings). Open an enforced "
+    "card only when its title fits one of your risks, and list those under opened_enforced.\n").replace(
+    "\"risks\": {\"<task id>\": [\"...\"]}}",
+    "\"risks\": {\"<task id>\": [\"...\"]}, \"opened_enforced\": {\"<task id>\": [ids]}}")
+assert CALLER12_DO.count("opened_enforced") == 2
+
+
+def caller12(name, out_name, parts_from):
+    kb = K.Knowledge(REPO)
+    tasks = load(HERE / "sealed" / f"eval-{name}.json")["tasks"]
+    out = HERE / "graded" / out_name
+    out.mkdir(parents=True, exist_ok=True)
+    catalogue, basics, enforced = K.catalogue_lines(kb), K.catalogue_basics(kb), K.catalogue_enforced(kb)
+    menu = [{"id": c["id"]} for c in catalogue + basics + enforced]
+    pk = [{"task": t["id"], "task_text": t["task_text"], "menu": menu} for t in tasks]
+    (out / TURN2_FILE).write_text(json.dumps({"set": name, "instructions": CALLER12_DO, "catalogue": catalogue,
+                                              "basics": basics, "enforced": enforced, "packets": pk},
+                                             indent=1, ensure_ascii=False), encoding="utf-8")
+    parts = load(HERE / "graded" / parts_from / "caller-parts.json")
+    assert sorted(t for ts in parts.values() for t in ts) == sorted(p["task"] for p in pk)
+    (out / "caller-parts.json").write_text(json.dumps(parts, indent=1), encoding="utf-8")
+    print(out / TURN2_FILE, len(pk), "tasks,", len(catalogue), "catalogue,", len(basics), "basics,", len(enforced),
+          "enforced; characters", K.catalogue_size(kb))
+
+
+def caller13(name, out_name, parts_from):
+    """v17 arm A (amendment 10): v16's packet with the basics back in the catalogue as ordinary lines, so they
+    are marked and opened like any card; the harness manual stays out. Isolates the basics block's effect."""
+    caller12(name, out_name, parts_from)
+    kb = K.Knowledge(REPO)
+    out = HERE / "graded" / out_name
+    pk = load(out / TURN2_FILE)
+    cards = kb.cards()
+    lines = pk["catalogue"] + [{"id": b["id"], "title": cards[b["id"]]["title"], "when": cards[b["id"]]["applies_when"],
+                                "summary": cards[b["id"]]["summary"]} for b in pk["basics"]]
+    pk["catalogue"] = sorted(lines, key=lambda x: x["id"])
+    pk["basics"] = []
+    pk["instructions"] = CALLER12_DO
+    (out / TURN2_FILE).write_text(json.dumps(pk, indent=1, ensure_ascii=False), encoding="utf-8")
+    print("arm A:", len(pk["catalogue"]), "catalogue lines, basics block empty")
+
+
+CALLER14_DO = CALLER9_DO.replace(
+    "3. Open every yes card, plus at most the two maybe cards most likely to matter.\n",
+    "3. Open every yes card, plus at most the two maybe cards most likely to matter.\n"
+    "Also given once: `basics`, cards that hold in every task, already in full (apply them; do not mark or open "
+    "them).\n").replace(
+    "\"risks\": {\"<task id>\": [\"...\"]}}",
+    "\"risks\": {\"<task id>\": [\"...\"]}, \"opened_enforced\": {\"<task id>\": []}}")
+
+
+def caller14(name, out_name, parts_from):
+    """v18 (amendment 11): the final configuration as the product serves it now. With no gate card the product
+    says nothing about enforced cards, so neither does the caller text; the basics block is described."""
+    caller12(name, out_name, parts_from)
+    out = HERE / "graded" / out_name
+    pk = load(out / TURN2_FILE)
+    assert not pk["enforced"], "caller14 is for a catalogue with no gate card"
+    pk["instructions"] = CALLER14_DO
+    (out / TURN2_FILE).write_text(json.dumps(pk, indent=1, ensure_ascii=False), encoding="utf-8")
+
+
+def merge12(out_name):
+    out = HERE / "graded" / out_name
+    pk = load(out / TURN2_FILE)
+    menu_ids = {c["id"] for c in pk["catalogue"]}
+    basics = [b["id"] for b in pk["basics"]]
+    enforced = {e["id"] for e in pk["enforced"]}
+    parts = load(out / "caller-parts.json")
+    merged = {"caller": "v16", "opened": {}, "marks": {}, "risks": {}, "opened_enforced": {}, "basics": basics}
+    probs = []
+    for part, tasks in sorted(parts.items()):
+        ch = load(out / f"caller-choices-{part}.json")
+        extra = set(ch.get("marks", {})) - set(tasks)
+        if extra:
+            probs.append(f"{part}: answered tasks outside its part {sorted(extra)}")
+        probs += [f"{part} {p}" for p in check10(ch, menu_ids, tasks, require_reasons=False)]
+        for t in tasks:
+            oe = ch.get("opened_enforced", {}).get(t, [])
+            if not isinstance(oe, list) or set(oe) - enforced or len(oe) != len(set(oe)):
+                probs.append(f"{part} {t}: opened_enforced must list distinct enforced ids ({oe})")
+                oe = []
+            merged["marks"][t] = ch.get("marks", {}).get(t, {})
+            merged["risks"][t] = ch.get("risks", {}).get(t, [])
+            merged["opened_enforced"][t] = oe
+            merged["opened"][t] = list(dict.fromkeys(ch.get("opened", {}).get(t, []) + oe + basics))
+    if probs:
+        print("\n".join(probs))
+        raise SystemExit(f"{len(probs)} problems: nothing merged")
+    (out / CHOICES8_FILE).write_text(json.dumps(merged, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(out / CHOICES8_FILE, sum(len(v) for v in merged["opened"].values()), "opened (basics included) over",
+          len(merged["opened"]), "tasks")
+
+
+def check10(choices, menu_ids, tasks, require_reasons=True):
     """Problems with a v13 caller's choices: every card marked, risks 3 to 6 and numbered, every yes has a
     reason naming one of its risks, opened is every yes plus at most two maybes and nothing else."""
     probs = []
@@ -399,7 +533,7 @@ def check10(choices, menu_ids, tasks):
             probs.append(f"{t}: {len(risks)} risks")
         yes = {c for c, v in marks.items() if v == "yes"}
         maybe = {c for c, v in marks.items() if v == "maybe"}
-        for c in sorted(yes):
+        for c in sorted(yes) if require_reasons else []:
             m = REASON.match(reasons.get(c, ""))
             if not m or not 1 <= int(m.group(1)) <= len(risks):
                 probs.append(f"{t}: yes {c} has no reason naming one of its {len(risks)} risks")
@@ -415,7 +549,7 @@ def check10(choices, menu_ids, tasks):
     return probs
 
 
-def merge10(out_name):
+def merge10(out_name, require_reasons=True):
     out = HERE / "graded" / out_name
     pk = load(out / TURN2_FILE)
     menu_ids = {c["id"] for c in pk["catalogue"]}
@@ -427,7 +561,7 @@ def merge10(out_name):
         extra = set(ch.get("marks", {})) - set(tasks)
         if extra:
             probs.append(f"{part}: answered tasks outside its part {sorted(extra)}")
-        probs += [f"{part} {p}" for p in check10(ch, menu_ids, tasks)]
+        probs += [f"{part} {p}" for p in check10(ch, menu_ids, tasks, require_reasons)]
         for k in ("opened", "marks", "risks", "reasons"):
             for t in tasks:
                 merged[k][t] = ch.get(k, {}).get(t, [] if k in ("opened", "risks") else {})
@@ -688,6 +822,10 @@ if __name__ == "__main__":
      "caller7": lambda: caller7(*sys.argv[2:5]),
      "caller9": lambda: caller9(*sys.argv[2:4]),
      "caller10": lambda: caller10(*sys.argv[2:5]), "merge10": lambda: merge10(sys.argv[2]),
+     "caller11": lambda: caller11(*sys.argv[2:5]), "merge11": lambda: merge11(sys.argv[2]),
+     "caller12": lambda: caller12(*sys.argv[2:5]), "merge12": lambda: merge12(sys.argv[2]),
+     "caller13": lambda: caller13(*sys.argv[2:5]),
+     "caller14": lambda: caller14(*sys.argv[2:5]),
      "caller8": lambda: caller8(*sys.argv[2:4]), "retrieve8": lambda: retrieve8(*sys.argv[2:]),
      "retrieval-recall": lambda: retrieval_recall(*sys.argv[2:4]),
      "score": lambda: score(sys.argv[2])}[sys.argv[1]]()

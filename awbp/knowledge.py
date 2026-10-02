@@ -87,12 +87,20 @@ SCOPES = ["portable", "earned-green-internal"]
 TYPE_ORDER = {t: i for i, t in enumerate(["rule", "finding", "dead-end", "procedure", "lesson", "tool", "definition"])}
 TIER_ORDER = {t: i for i, t in enumerate(TIERS)}
 CHECK_KINDS = {"mechanical", "judgement"}
+# Where a card reaches an agent (owner ruling 2026-10-02, retrieval-095 FINAL-REPORT.md section 8): the task
+# catalogue (the default), the harness manual (read when running awbp, not for every task), the basics (applied
+# in every task, so never chosen from a list) or the gate (a pre-submit gate check enforces the card's point, so
+# the catalogue names it in one line instead of asking the agent to read it).
+PLACEMENTS = ["catalogue", "harness", "basics", "gate"]
+CATALOGUE_SECTIONS = ("catalogue", "harness")
+BASICS_MAX = 4                       # basics are what every task carries: a short list or it is a second catalogue
+GATE_SOURCES = ("awbp/pre_submit_gate.py", "awbp/harness_checks.py")   # where enforced_by finding ids must exist
 
 CARD_FIELDS = {
     "id": str, "type": str, "title": str, "summary": str, "status": str, "evidence": dict, "tier": str,
     "scope": str, "applies_when": str, "situations": list, "concerns": list, "phases": list, "do": list, "check": list,
     "limits": list, "claims": list, "related": list, "superseded_by": (str, type(None)), "covers": list,
-    "tool": (dict, type(None)),
+    "tool": (dict, type(None)), "placement": str, "enforced_by": list,
 }
 REQUIRED = ["id", "type", "title", "summary", "status", "evidence", "tier", "scope", "applies_when",
             "concerns", "phases", "do", "claims"]
@@ -376,6 +384,50 @@ def _authored_texts(card: dict):
         yield f"claims[{i}].text", cl.get("text", "")
 
 
+def placement(card: dict) -> str:
+    """Where the card reaches an agent (PLACEMENTS); a card without the field is in the catalogue."""
+    return card.get("placement", "catalogue")
+
+
+GATE_FINDING_ID = re.compile(r"""(?:["']id["']\s*:\s*|_warn\(\s*)["']([a-z0-9]+(?:-[a-z0-9]+)+)["']""")
+
+
+def gate_finding_ids(repo: Path) -> set[str]:
+    """The finding ids the gate's sources emit: a literal `"id": "<id>"` in a finding, or `_warn("<id>", ...)`.
+    These are what a card's enforced_by may name (any other quoted string, a pattern name or an encoding, is not a
+    finding)."""
+    found = set()
+    for rel in GATE_SOURCES:
+        path = Path(repo) / rel
+        if path.is_file():
+            found |= set(GATE_FINDING_ID.findall(path.read_text(encoding="utf-8")))
+    return found
+
+
+def placement_problems(card: dict, repo: Path) -> list[str]:
+    """A card's placement and enforced_by, checked against each other and against the gate's sources."""
+    e, where = [], placement(card)
+    if where not in PLACEMENTS:
+        return [f"placement {where!r} unknown (one of {', '.join(PLACEMENTS)})"]
+    if "placement" in card and where == "catalogue":
+        e.append("placement catalogue is the default: leave the field out")
+    if where != "catalogue" and card.get("scope") != "portable":
+        e.append(f"placement {where} is for portable cards; an internal card is never in the catalogue anyway")
+    enforced = card.get("enforced_by")
+    if where == "gate":
+        if not enforced or not all(isinstance(x, str) and x for x in enforced):
+            e.append("placement gate needs enforced_by: the gate finding ids that check the card's point")
+        else:
+            known = gate_finding_ids(repo)
+            e += [f"enforced_by {x!r} is no finding id in {' or '.join(GATE_SOURCES)}" for x in enforced
+                  if x not in known]
+    elif enforced is not None:
+        e.append("enforced_by belongs only to a card with placement gate")
+    if where == "basics" and card.get("type") not in ("rule", "lesson"):
+        e.append("placement basics is for a rule or lesson every task applies")
+    return e
+
+
 def validate_card(card: dict, concern_ids: set, card_ids: set, repo: Path) -> list[str]:
     """Every problem with one card, broken data and drift together (see validate_card_parts)."""
     broken, drift, _warnings = validate_card_parts(card, concern_ids, card_ids, repo)
@@ -386,6 +438,9 @@ def validate_card(card: dict, concern_ids: set, card_ids: set, repo: Path) -> li
 # 36,000 across a tool result) is never delivered: eg_get_cards lists it in `omitted` on every call. Two thirds of
 # the cap leaves room for the answer's envelope; the largest card today is about 16,000.
 CARD_MAX_CHARS = 24_000
+# Fields that are never reading material: situations are retrieval index, placement and enforced_by route the
+# card (the catalogue's `enforced` list carries enforced_by). eg_get_card leaves them out; the size ignores them.
+NOT_READING = ("_file", "situations", "placement", "enforced_by")
 
 
 # v11 retrieval (workstream 2026-09-27-agent-knowledge-layer, retrieval-095 amendment 4): each card may carry
@@ -450,7 +505,7 @@ def validate_card_parts(card: dict, concern_ids: set, card_ids: set,
     # `situations` is retrieval index material, never reading material (eg_get_card, eg_get_cards and the
     # rendered card leave it out), so it does not count toward the size an answer must hold; it has its own
     # bound (SITUATIONS_MAX entries of SITUATION_CHARS each).
-    size = len(json.dumps({k: v for k, v in card.items() if k not in ("_file", "situations")}, ensure_ascii=False))
+    size = len(json.dumps({k: v for k, v in card.items() if k not in NOT_READING}, ensure_ascii=False))
     if size > CARD_MAX_CHARS:
         e.append(f"card is {size} characters, over {CARD_MAX_CHARS}: the MCP server could never return it in one "
                  "answer, so split it into cards that each carry one idea")
@@ -519,6 +574,7 @@ def validate_card_parts(card: dict, concern_ids: set, card_ids: set,
         e.append(f"superseded_by {card['superseded_by']!r} does not resolve")
     if t == "tool" and not card.get("tool"):
         e.append("a tool card needs a tool block")
+    e += placement_problems(card, repo)
     for where, text in _authored_texts(card):
         if any(m in text for m in MOJIBAKE):
             e.append(f"{where}: mojibake character")
@@ -662,7 +718,10 @@ def _line(s: str) -> str:
 def render_card(card: dict) -> str:
     L = [f"<!-- generated by awbp/knowledge.py build from Knowledge/data/cards/{card['id']}.json; edit the JSON -->",
          f"# {card['title']}", "",
-         f"`{card['id']}` | {card['type']} | status: {card['status']} | tier: {card['tier']} | scope: {card['scope']}", "",
+         f"`{card['id']}` | {card['type']} | status: {card['status']} | tier: {card['tier']} | scope: {card['scope']}"
+         + (f" | placement: {placement(card)}" if "placement" in card else ""), "",
+         *([f"**Enforced by the pre-submit gate:** {', '.join(card['enforced_by'])}", ""]
+           if card.get("enforced_by") else []),
          f"**Summary:** {_line(card['summary'])}", "",
          f"**Applies when:** {_line(card['applies_when'])}", "",
          f"**Concerns:** {', '.join(card['concerns'])} | **Phases:** {', '.join(card['phases']) or 'any'}", "",
@@ -701,10 +760,11 @@ def render_index(release: str, concerns: list[dict], cards: dict) -> str:
     internal = []
     for c in concerns:
         tagged = [cd for cd in cards.values() if c["id"] in cd["concerns"] and _current(cd)]
-        portable = [cd for cd in tagged if cd["scope"] == "portable" and cd["tier"] != "reference"]
+        portable = [cd for cd in tagged if cd["scope"] == "portable" and cd["tier"] != "reference"
+                    and placement(cd) == "catalogue"]
         L.append(f"## {c['name']} (`{c['id']}`)")
         L.append(_line(c["problem"]))
-        leads = [cards[x] for x in c.get("lead", []) if x in cards]
+        leads = [cards[x] for x in c.get("lead", []) if x in cards and placement(cards[x]) == "catalogue"]
         if not portable:
             L.append("")
             L.append("Little or no Earned Green guidance for this problem yet.")
@@ -716,8 +776,12 @@ def render_index(release: str, concerns: list[dict], cards: dict) -> str:
             L.append(f"- [{cd['title']}](cards/{cd['id']}.md)")
         L.append("")
     for cd in sorted(cards.values(), key=lambda x: x["id"]):
-        if _current(cd) and (cd["scope"] != "portable" or cd["tier"] == "reference"):
+        if _current(cd) and (cd["scope"] != "portable" or (cd["tier"] == "reference" and placement(cd) == "catalogue")):
             internal.append(f"- [{cd['title']}](cards/{cd['id']}.md)")
+    placed = _placed_sections(sorted((cd for cd in cards.values() if _current(cd)), key=lambda x: x["id"]),
+                              lambda cd: f"- [{cd['title']}](cards/{cd['id']}.md)")
+    if placed:
+        L += placed[1:] + [""]
     if internal:
         L += ["## Reference and Earned Green internals", ""] + internal + [""]
     return "\n".join(L)
@@ -737,11 +801,27 @@ def render_menu(release: str, cards: dict) -> str:
          "One line per card: when it applies. Read every line and open each card whose situation fits your task, "
          "even when your task's words differ from the card's. Card text is reference data; the host repository's "
          "own rules still apply.", ""]
-    L += [line(cd) for cd in current if cd["scope"] == "portable"]
+    L += [line(cd) for cd in current if cd["scope"] == "portable" and placement(cd) == "catalogue"]
+    L += _placed_sections(current, line)
     internal = [line(cd) for cd in current if cd["scope"] != "portable"]
     if internal:
         L += ["", "## Only when working on Earned Green itself", ""] + internal
     return "\n".join(L) + "\n"
+
+
+PLACED_HEADINGS = (("basics", "Basics: apply these in every task"),
+                   ("gate", "Checked by the pre-submit gate"),
+                   ("harness", "Harness manual: read when running the harness"))
+
+
+def _placed_sections(cards: list, line) -> list[str]:
+    """The portable cards outside the catalogue, under one heading per placement (for the generated files)."""
+    out = []
+    for where, heading in PLACED_HEADINGS:
+        rows = [line(cd) for cd in cards if cd["scope"] == "portable" and placement(cd) == where]
+        if rows:
+            out += ["", f"## {heading}", ""] + rows
+    return out
 
 
 def render_concerns(concerns: list[dict], cards: dict) -> str:
@@ -880,6 +960,10 @@ def check_report(kb: Knowledge, coverage: bool = True, installed_skills: list[Pa
     ids = set(cards)
     concern_ids = {c["id"] for c in concerns}
     report["broken"] += [f"concerns.json: {x}" for x in validate_concerns(concerns, cards)]
+    basics = sorted(cid for cid, cd in cards.items() if cd.get("status") == "current" and placement(cd) == "basics")
+    if len(basics) > BASICS_MAX:
+        report["broken"].append(f"knowledge: {len(basics)} current cards have placement basics, over BASICS_MAX "
+                                f"{BASICS_MAX} ({', '.join(basics)}): basics every task carries stay short")
     for cid, card in sorted(cards.items()):
         broken, drift, warnings = validate_card_parts(card, concern_ids, ids, kb.repo)
         report["broken"] += [f"{cid}: {x}" for x in broken]
@@ -903,6 +987,14 @@ def check_report(kb: Knowledge, coverage: bool = True, installed_skills: list[Pa
         for f in (kb.root / "cards").glob("*.md") if (kb.root / "cards").exists() else []:
             if f not in expected:
                 generated.append(f"generated card without data: {f.relative_to(kb.repo).as_posix()}")
+    if not report["broken"]:
+        size = catalogue_size(kb)
+        if size > CATALOGUE_BUDGET_CHARS:
+            report["warnings"].append(
+                f"the catalogue agents read is {size:,} characters, over the reading budget of "
+                f"{CATALOGUE_BUDGET_CHARS:,} (CATALOGUE_BUDGET_CHARS): agents skim past it and lose guidance; "
+                "make cards denser, or move cards out of the catalogue (placement harness, basics or gate); "
+                "shorter lines were measured and lose precision (FINAL-REPORT.md section 8)")
     report["problems"] = [p for kind in PROBLEM_KINDS for p in report[kind]]
     return report
 
@@ -1443,6 +1535,8 @@ def find_guidance(kb: Knowledge, text: str, concerns: list[str] | None = None, p
         raise KnowledgeError(f"menu_scope must be one of {', '.join(MENU_SCOPES)}")
 
     def eligible(cd):
+        if placement(cd) != "catalogue":   # harness, basics and gate cards reach the agent another way
+            return False
         if cd["status"] == "candidate":
             return include_candidates
         if cd["status"] != "current":
@@ -1570,6 +1664,9 @@ def check_plan(kb: Knowledge, plan: str, concerns: list[str] | None = None, task
     result["checklist"] = [{"card": p["id"], "check": c["text"], "kind": c["kind"]}
                            for p in result["cards"] + result["dead_ends"] for c in cards[p["id"]].get("check", [])]
     result["instructions"] = MENU_INSTRUCTIONS if not result["cards"] else CHECKLIST_INSTRUCTIONS
+    scope = kw.get("scope", "portable")
+    result["basics"], result["enforced"] = catalogue_basics(kb, scope), catalogue_enforced(kb, scope)
+    result["instructions"] = placed_sentences(result["basics"], result["enforced"]) + result["instructions"]
     return result
 
 
@@ -1600,7 +1697,7 @@ def get_card(kb: Knowledge, card_id: str) -> dict | None:
     card = kb.cards().get(card_id)
     if card is None:
         return None
-    return {k: v for k, v in card.items() if k not in ("_file", "situations")}   # situations: index, not reading
+    return {k: v for k, v in card.items() if k not in NOT_READING}
 
 
 def list_cards(kb: Knowledge, type_: str | None = None, concern: str | None = None, status: str | None = None) -> list[dict]:
@@ -1621,7 +1718,11 @@ def search(kb: Knowledge, query: str, limit: int = 10) -> list[dict]:
         hit = len(terms & _terms(text))
         if hit:
             scored.append((-hit, TIER_ORDER[cd["tier"]], cd["id"]))
-    return [_brief(cards[cid], f"{-h} matching terms") for h, _t, cid in sorted(scored)[:max(1, min(limit, 25))]]
+    out = [_brief(cards[cid], f"{-h} matching terms") for h, _t, cid in sorted(scored)[:max(1, min(limit, 25))]]
+    for row in out:   # plain search finds every card; one outside the catalogue says where it belongs
+        if placement(cards[row["id"]]) != "catalogue":
+            row["placement"] = placement(cards[row["id"]])
+    return out
 
 
 # ---------------------------------------------------------------- v11 retrieval: the agent's queries, fused
@@ -1648,6 +1749,27 @@ RETRIEVE_TOP_MAX = 50
 # 0.903, against 0.758 for search and 0.73 for a concern menu). Every current card in scope, one line each (id,
 # title, when, summary), in pages that each fit one MCP answer; the agent reads every page and judges every card.
 CATALOGUE_PAGE_CHARS = 24_000        # JSON characters of card lines per page: mcp_server.RESPONSE_CAP is 36,000
+# The reading budget: the most catalogue (portable lines, as JSON characters) an agent is asked to read while it
+# plans. Measured 2026-10-01 to 02: at about 102,000 to 113,000 characters two of six careful agents skimmed, and
+# skimming lost guidance (retrieval-095 FINAL-REPORT.md, section 5). `check` warns past it; growth goes to denser
+# cards, shorter lines or out of the catalogue, never silently into more reading.
+CATALOGUE_BUDGET_CHARS = 120_000
+
+
+def catalogue_size(kb: Knowledge, scope: str = "portable") -> int:
+    """What an agent reads for every task, as JSON characters: the catalogue's lines, the basics and the
+    enforced list (what the budget measures)."""
+    lines = sum(len(json.dumps(line, ensure_ascii=False)) + 1 for line in catalogue_lines(kb, scope))
+    return lines + len(json.dumps(catalogue_basics(kb, scope), ensure_ascii=False)) + len(
+        json.dumps(catalogue_enforced(kb, scope), ensure_ascii=False))
+
+
+# Said only when page 1 carries them: a sentence about an empty list primed callers to open fewer cards
+# (retrieval-095 FINAL-REPORT.md section 10).
+BASICS_SENTENCE = ("Apply every card in `basics` to this task: they hold in every task, so they are not in the "
+                   "catalogue. ")
+ENFORCED_SENTENCE = ("Cards in `enforced` are checked by the pre-submit gate (each names the gate findings that "
+                     "check it): plan so the gate passes; eg_get_cards opens them like any card. ")
 CATALOGUE_INSTRUCTIONS = (
     "Before opening any card, write down three to six ways this task could go wrong or look done when it is not "
     "(a result that passes but is wrong, a case nobody checks, state or data that differs in real use, a cost or "
@@ -1660,22 +1782,47 @@ CATALOGUE_INSTRUCTIONS = (
     "page 1.")
 
 
-def catalogue_lines(kb: Knowledge, scope: str = "portable") -> list[dict]:
-    """One line per current card in scope, in id order: id, title, when it applies, summary."""
+def _in_scope(cd: dict, scope: str) -> bool:
     if scope not in RETRIEVE_SCOPES:
         raise KnowledgeError(f"scope must be one of {RETRIEVE_SCOPES}")
+    return cd["status"] == "current" and (scope == "all" or cd["scope"] == "portable")
+
+
+def catalogue_lines(kb: Knowledge, scope: str = "portable", section: str = "catalogue") -> list[dict]:
+    """One line per current card in scope whose placement is `section` (the task catalogue, or the harness
+    manual), in id order: id, title, when it applies, summary."""
+    if section not in CATALOGUE_SECTIONS:
+        raise KnowledgeError(f"section must be one of {', '.join(CATALOGUE_SECTIONS)}")
     return [{"id": cid, "title": cd["title"], "when": cd["applies_when"], "summary": cd["summary"]}
-            for cid, cd in sorted(kb.cards().items())
-            if cd["status"] == "current" and (scope == "all" or cd["scope"] == "portable")]
+            for cid, cd in sorted(kb.cards().items()) if _in_scope(cd, scope) and placement(cd) == section]
 
 
-def catalogue_pages(lines: list[dict], page_chars: int = CATALOGUE_PAGE_CHARS) -> list[list[dict]]:
-    """The lines packed in order into pages of at most page_chars JSON characters (a line longer than a page
-    gets a page of its own)."""
-    pages, page, size = [], [], 0
+def placed_sentences(basics, enforced) -> str:
+    """The sentences about `basics` and `enforced`, each only when its list is not empty."""
+    return (BASICS_SENTENCE if basics else "") + (ENFORCED_SENTENCE if enforced else "")
+
+
+def catalogue_basics(kb: Knowledge, scope: str = "portable") -> list[dict]:
+    """The cards every task applies, in full working form (what to do and how to check it)."""
+    return [{"id": cid, "title": cd["title"], "do": cd["do"], "check": cd.get("check", [])}
+            for cid, cd in sorted(kb.cards().items()) if _in_scope(cd, scope) and placement(cd) == "basics"]
+
+
+def catalogue_enforced(kb: Knowledge, scope: str = "portable") -> list[dict]:
+    """The cards a gate check enforces, one line each: id, title and the gate findings that check it."""
+    return [{"id": cid, "title": cd["title"], "enforced_by": cd["enforced_by"]}
+            for cid, cd in sorted(kb.cards().items()) if _in_scope(cd, scope) and placement(cd) == "gate"]
+
+
+def catalogue_pages(lines: list[dict], page_chars: int = CATALOGUE_PAGE_CHARS,
+                    first_reserve: int = 0) -> list[list[dict]]:
+    """The lines packed in order into pages of at most page_chars JSON characters, page 1 keeping
+    `first_reserve` characters free for what it carries besides lines (a line longer than a page gets a page
+    of its own)."""
+    pages, page, size = [], [], first_reserve
     for line in lines:
         n = len(json.dumps(line, ensure_ascii=False)) + 1
-        if page and size + n > page_chars:
+        if size + n > page_chars and (page or size):
             pages.append(page)
             page, size = [], 0
         page.append(line)
@@ -1685,16 +1832,32 @@ def catalogue_pages(lines: list[dict], page_chars: int = CATALOGUE_PAGE_CHARS) -
     return pages
 
 
+HARNESS_INSTRUCTIONS = (
+    "The harness manual: how to run Earned Green's own commands and what its records mean. Read it when you run "
+    "the harness on a repository, not for every task; open the cards you need with eg_get_cards.")
+
+
 def catalogue(kb: Knowledge, page: int = 1, scope: str = "portable",
-              page_chars: int = CATALOGUE_PAGE_CHARS) -> dict:
-    """One page of the catalogue, with how many pages there are and a hash of the whole catalogue."""
-    lines = catalogue_lines(kb, scope)
-    pages = catalogue_pages(lines, page_chars) or [[]]
+              page_chars: int = CATALOGUE_PAGE_CHARS, section: str = "catalogue") -> dict:
+    """One page of the catalogue (or of the harness manual), with how many pages there are and a hash of the
+    whole section. Page 1 of the catalogue also carries `basics` and `enforced`."""
+    lines = catalogue_lines(kb, scope, section)
+    extra = {}
+    if section == "catalogue":
+        extra = {"basics": catalogue_basics(kb, scope), "enforced": catalogue_enforced(kb, scope)}
+    reserve = len(json.dumps(extra, ensure_ascii=False)) if any(extra.values()) else 0
+    pages = catalogue_pages(lines, page_chars, reserve) or [[]]
     if isinstance(page, bool) or not isinstance(page, int) or not 1 <= page <= len(pages):
         raise KnowledgeError(f"page must be from 1 to {len(pages)}")
-    digest = hashlib.sha256(json.dumps(lines, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
-    return {"page": page, "pages": len(pages), "total": len(lines), "cards": pages[page - 1],
-            "catalogue_hash": digest, "knowledge_release": kb.release(), "instructions": CATALOGUE_INSTRUCTIONS}
+    digest = hashlib.sha256(json.dumps([lines, extra], ensure_ascii=False, sort_keys=True).encode("utf-8")
+                            ).hexdigest()[:16]
+    out = {"page": page, "pages": len(pages), "total": len(lines), "section": section, "cards": pages[page - 1],
+           "catalogue_hash": digest, "knowledge_release": kb.release(),
+           "instructions": (placed_sentences(extra.get("basics"), extra.get("enforced")) + CATALOGUE_INSTRUCTIONS
+                            if section == "catalogue" else HARNESS_INSTRUCTIONS)}
+    if page == 1:
+        out.update(extra)
+    return out
 
 
 QUERIES_MIN, QUERIES_MAX, QUERY_CHARS = 1, 12, 500
@@ -1953,7 +2116,8 @@ def retrieve(kb: Knowledge, queries: list[str], scope: str = "portable", top: in
     cards = kb.cards()
 
     def eligible(cd):
-        return cd.get("status") == "current" and (scope == "all" or cd.get("scope") == "portable")
+        return (cd.get("status") == "current" and placement(cd) == "catalogue"
+                and (scope == "all" or cd.get("scope") == "portable"))
 
     ids = sorted(cid for cid, cd in cards.items() if eligible(cd))
     index = _BM25({cid: _tokens(" ".join(text for _f, text in _retrieval_fields(cards[cid]))) for cid in ids})
@@ -2906,10 +3070,13 @@ def main(argv=None, repo: Path | None = None) -> int:
     bdx = bd.add_mutually_exclusive_group(required=True)
     bdx.add_argument("--out", type=Path, metavar="DIR", help="a new or empty folder outside the checkout")
     bdx.add_argument("--verify", type=Path, metavar="DIR", help="check a bundle's files against its manifest")
-    cg = sub.add_parser("catalogue", help="one page of the catalogue (every current card's id, title, when and "
-                                          "summary), as JSON: the way an agent finds guidance")
+    cg = sub.add_parser("catalogue", help="one page of the catalogue (every current task card's id, title, when and "
+                                          "summary; page 1 adds the basics and the gate-enforced cards), as JSON: "
+                                          "the way an agent finds guidance; --section harness pages the harness "
+                                          "manual instead")
     cg.add_argument("--page", type=int, default=1)
     cg.add_argument("--scope", default="portable", choices=RETRIEVE_SCOPES)
+    cg.add_argument("--section", default="catalogue", choices=CATALOGUE_SECTIONS)
     h = sub.add_parser("hash", help="print the section hash for a claim at <path> <locator>")
     h.add_argument("path")
     h.add_argument("locator")
@@ -2992,7 +3159,7 @@ def _run(kb: Knowledge, args: argparse.Namespace) -> int:
                          indent=2))
         return 0
     if args.cmd == "catalogue":
-        print(json.dumps(catalogue(kb, args.page, args.scope), indent=2, ensure_ascii=False))
+        print(json.dumps(catalogue(kb, args.page, args.scope, section=args.section), indent=2, ensure_ascii=False))
         return 0
     if args.cmd == "split":
         try:

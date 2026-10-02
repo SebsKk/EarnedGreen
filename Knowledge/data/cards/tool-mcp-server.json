@@ -6,11 +6,11 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Release 0.6.6 shipped five read-only tools over JSON-RPC stdio, standard library only, with tests that fingerprint a repository before and after each tool. Server v2 (awbp/mcp_server.py, awbp/mcp_capabilities.py) renamed those five with the eg_ prefix (the v1 names now return unknown tool), added ten knowledge tools, among them eg_catalogue and eg_retrieve (the mcp_server.py docstring and README.md list them) and further read-only capability tools, confines repository arguments to allowed roots (awbp/safe_paths.py), refuses a hard-linked file wherever a caller names a file to read and at the fixed names it reads, and skips one where it looks for files (eg_host_rules discovery lists it as SKIPPED, a hard link, not read; the API catalogue walk leaves it out), runs each capability call in a child process under a cap of at most 60 seconds (caller-supplied patterns in eg_predicate_selftest are stopped after 5 seconds), runs git through a hardened wrapper, and starts every answer that carries target-repository text with an UNTRUSTED CONTENT line. Protocol: legacy initialize negotiates 2024-11-05, 2025-06-18 or 2025-11-25; 2026-07-28 is served statelessly through server/discover and per-request _meta. awbp/mcp_exclusions.json lists every capability not exposed, with the reason. Now 36 tools (mcp --tools); started outside the checkout, tools/list shows 27 and hides the nine that read the checkout (callable by name; AWBP_MCP_ALL_TOOLS=1 lists all 36); eg_status returns cli, cli_powershell and the roots; eg_repo_status shows the task, strategy, last check, probe and gate; POSIX system trees are refused as roots. The tool block keeps read_only true by the lead's ruling L1-mcp-read-only (2026-10-01, recorded in the knowledge-layer workstream's owner decisions): read_only means no tool changes the caller's project, repository or data; the opt-in embedding cache, set by whoever runs the server and holding only derived vectors, is the one exception, stated in limits[0]."
+    "detail": "Release 0.6.6 shipped five read-only tools over JSON-RPC stdio, standard library only, with tests that fingerprint a repository before and after each tool. Server v2 (awbp/mcp_server.py, awbp/mcp_capabilities.py) renamed those five with the eg_ prefix (the v1 names now return unknown tool), added ten knowledge tools, among them eg_catalogue and eg_retrieve (the mcp_server.py docstring and README.md list them) and further read-only capability tools, confines repository arguments to allowed roots (awbp/safe_paths.py), refuses a hard-linked file wherever a caller names a file to read and at the fixed names it reads, and skips one where it looks for files (eg_host_rules discovery lists it as SKIPPED, a hard link, not read; the API catalogue walk leaves it out), runs each capability call in a child process under a cap of at most 60 seconds (caller-supplied patterns in eg_predicate_selftest are stopped after 5 seconds), runs git through a hardened wrapper, and starts every answer that carries target-repository text with an UNTRUSTED CONTENT line. Protocol: legacy initialize negotiates 2024-11-05, 2025-06-18 or 2025-11-25; 2026-07-28 is served statelessly through server/discover and per-request _meta. awbp/mcp_exclusions.json lists every capability not exposed, with the reason. Now 36 tools (mcp --tools); started outside the checkout, tools/list shows 27 and hides the nine that read the checkout (callable by name; AWBP_MCP_ALL_TOOLS=1 lists all 36); eg_status returns cli, cli_powershell and the roots; eg_repo_status shows the task, strategy, last check, probe and gate; POSIX system trees are refused as roots. The tool block keeps read_only true by the lead's ruling L1-mcp-read-only (2026-10-01, recorded in the knowledge-layer workstream's owner decisions): read_only means no tool changes the caller's project, repository or data; the opt-in embedding cache, set by whoever runs the server and holding only derived vectors, is the one exception, stated in limits[0]. Hosted (since 2026-10-02): awbp/eg_service.py serves the ten knowledge tools in HOSTED_TOOLS from a verified bundle, on loopback only, portable cards by default, behind the AI Space connection hermes-ai-space."
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "wiring Earned Green into Claude Code, Codex or another MCP client, or deciding which of its checks an agent can call over MCP and which stay on the command line",
+  "applies_when": "wiring Earned Green into Claude Code, Codex or another MCP client (at Hermes, through the AI Space), or deciding which of its checks an agent can call over MCP and which stay on the command line",
   "situations": [
     "wire the knowledge tools into Claude Code as a stdio MCP server",
     "set up the MCP server for Codex and limit which project folders it may read",
@@ -21,7 +21,8 @@
     "a hard linked file in a pnpm store was skipped by the MCP discovery tool",
     "setting the home directory as an allowed root got rejected",
     "old tool names like oracle_plan return unknown tool after the upgrade",
-    "an agent should read the knowledge cards over MCP without being able to write to the repo"
+    "an agent should read the knowledge cards over MCP without being able to write to the repo",
+    "at Hermes I want Earned Green's guidance tools through the AI Space connection"
   ],
   "concerns": [
     "environment-setup",
@@ -31,6 +32,7 @@
     "configure"
   ],
   "do": [
+    "At Hermes, connect once to the AI Space connection hermes-ai-space and sign in with your Portal account: its Earned Green tools are the ten read-only knowledge tools (eg_catalogue, eg_get_cards and the rest), portable cards by default. The repository and capability tools and the harness are not hosted; they run from a local clone: the tools through the stdio server below, the harness as CLI commands (eg_status gives cli).",
     "Register a stdio server with command python and args [\"-B\", \"<earned-green>/awbp/awbp.py\", \"mcp\"], started in the project folder, or with AWBP_MCP_ROOTS set to the ;-separated project folders it may read.",
     "python -B <earned-green>/awbp/awbp.py mcp --tools lists every tool: eg_status, eg_list_concerns, eg_catalogue, eg_retrieve, eg_find_guidance, eg_check_plan, eg_get_card, eg_get_cards, eg_list_cards and eg_search, then the capability tools (eg_oracle_plan, eg_repo_status, eg_detect_project, eg_verify_suite and more). Started outside the Earned Green checkout, tools/list leaves out the nine tools that read the checkout itself (27 of 36 listed; AWBP_MCP_ALL_TOOLS=1 lists all 36), and they stay callable by name. v1 names such as oracle_plan return unknown tool.",
     "Pass the repository path in each call; it must be an existing directory inside the start-up folder or AWBP_MCP_ROOTS, or the call is refused as 'not a directory inside the allowed roots'. eg_status returns the runnable harness command (cli, cli_powershell) and the accepted and rejected roots.",
@@ -38,7 +40,11 @@
   ],
   "check": [
     {
-      "text": "The client lists the eg_ tools, and a call on a scratch repository placed under the start-up folder or AWBP_MCP_ROOTS returns without error.",
+      "text": "Hosted (hermes-ai-space): the client lists the ten eg_ knowledge tools, and eg_status answers with roots source hosted, while an eg_catalogue answer names scope portable.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "Local stdio server: the client lists the eg_ tools, and a call on a scratch repository placed under the start-up folder or AWBP_MCP_ROOTS returns without error.",
       "kind": "mechanical"
     }
   ],
@@ -229,13 +235,13 @@
       "section_hash": "64537384953d2bc2"
     },
     {
-      "text": "eg_catalogue is the server's way to find guidance: every current card, one line each, paged.",
+      "text": "eg_catalogue is the server's way to find guidance: every current task card, one line each, paged.",
       "source": {
         "path": "awbp/mcp_server.py",
         "locator": "TOOLS",
-        "quote": "The way to find Earned Green guidance for a task: every current card, one line each"
+        "quote": "The way to find Earned Green guidance for a task: every current task card, one line each"
       },
-      "section_hash": "2881506504008fbd"
+      "section_hash": "b12ae27529c8d5a5"
     },
     {
       "text": "Outside the Earned Green checkout the server lists 27 tools.",
@@ -262,7 +268,52 @@
         "locator": "TOOLS",
         "quote": "in pages that each fit one answer"
       },
-      "section_hash": "2881506504008fbd"
+      "section_hash": "b12ae27529c8d5a5"
+    },
+    {
+      "text": "At Hermes, connect once to hermes-ai-space and sign in with a Portal account.",
+      "source": {
+        "path": "README.md",
+        "locator": "Use it from Claude Code or Codex (MCP)",
+        "quote": "**At Hermes, through the AI Space.** Connect once to `hermes-ai-space` and sign in with your Portal account:"
+      },
+      "section_hash": "cbb2fb63b9aa6a30"
+    },
+    {
+      "text": "The hosted tool list starts with eg_status, eg_list_concerns, eg_catalogue, eg_retrieve, eg_find_guidance and eg_check_plan.",
+      "source": {
+        "path": "awbp/eg_service.py",
+        "locator": "HOSTED_TOOLS",
+        "quote": "HOSTED_TOOLS = (\"eg_status\", \"eg_list_concerns\", \"eg_catalogue\", \"eg_retrieve\", \"eg_find_guidance\", \"eg_check_plan\","
+      },
+      "section_hash": "b4919349c4866a02"
+    },
+    {
+      "text": "Hosted, the default scope is portable cards.",
+      "source": {
+        "path": "awbp/mcp_server.py",
+        "locator": "default_scope",
+        "quote": "return \"portable\", \"portable cards only (hosted); pass scope 'all' when the task is work on Earned Green itself\""
+      },
+      "section_hash": "ede174f13b327e93"
+    },
+    {
+      "text": "It ends with eg_get_card, eg_get_cards, eg_list_cards and eg_search: ten tools in all.",
+      "source": {
+        "path": "awbp/eg_service.py",
+        "locator": "HOSTED_TOOLS",
+        "quote": "\"eg_get_card\", \"eg_get_cards\", \"eg_list_cards\", \"eg_search\")"
+      },
+      "section_hash": "b4919349c4866a02"
+    },
+    {
+      "text": "Any other tool name is refused as unknown (404), so only those ten are served.",
+      "source": {
+        "path": "awbp/eg_service.py",
+        "locator": "call",
+        "quote": "return 404, {\"error\": f\"unknown tool {name!r}; GET /tools lists the tools\"}"
+      },
+      "section_hash": "df9369bdd6148cfc"
     }
   ],
   "related": [
@@ -285,5 +336,6 @@
     "mcp_tool": null,
     "read_only": true,
     "platform": "any"
-  }
+  },
+  "placement": "harness"
 }

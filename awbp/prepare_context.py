@@ -133,6 +133,8 @@ PACK_MODULES = (
     "objective_compiler.py",
     "eg_paths.py",               # the runnable awbp command in the gate's messages
     "portable.py",               # a path in a gate message with no machine in it
+    "check_admission.py",        # the gate's new-tests check classifies an old-code failure as admit does
+    "project_detect.py",         # and finds the repository's test command the same way
 )
 PACK_MODULES += tuple(name for name in derived_check_modules()[0] if name not in PACK_MODULES)
 # Read from Core/, the promoted copy; awbp/modules/ held an unread duplicate.

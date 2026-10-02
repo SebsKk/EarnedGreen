@@ -152,9 +152,24 @@ Found during P1 (hybrid retrieval), deferred:
   (release_0_6_2_delta, release_0_6_4_delta, "manifest 0.6.0 notes"); tool-commit-miner quotes it, re-quote when
   it is reworded.
 
-- When the hosted Earned Green service is live on the AI Space (deploy pushed and serving): add the
-  hermes-ai-space connection to tool-mcp-server (and a claim on README.md "Use it from Claude Code or Codex (MCP)",
-  which now says it), then re-audit. Not before: the card states what works now.
+- Not cards (owner ruling 2026-10-02: cards guide real use cases, never small details). The three gaps a real
+  agent named on the hosted path (time zones and date boundaries, an alert when a scheduled run never lands,
+  money as decimals) are details: where they belong, they are examples inside the broader cards that already
+  cover the moment (rule-behaviour-changing-ambiguity-blocks-completion and rule-settle-domain-invariants-up-front
+  for definitions; lesson-capability-must-run-unprompted for a job nobody sees run), added in a normal card round.
+- Card usefulness (retrieval-095/card-usefulness.json, v12 and v13 graded runs, 68 task runs): 45 of 171 cards
+  never opened, mostly the harness manual (16 tool cards and most procedure and definition cards, needed only
+  when an agent runs awbp); a few narrow rules never opened (rule-claude-code-permission-rules-use-edit-read,
+  rule-regex-challenge-tests, rule-platform-features-only-when-confirmed, rule-design-references-with-consumer,
+  rule-model-switching-recommendation-only) to review for merge, retire or reference; rule-verify-final-state and
+  rule-no-completion-without-proof opened often but judged relevant 0 of 14 and 0 of 8 times (they apply to every
+  task, so they belong in the always-loaded basics, not the catalogue). Decide in the scaling work: the harness
+  manual out of the default catalogue (it stays reachable by id and search).
+
+- DONE 2026-10-02: tool-mcp-server carries the hosted path (re-audit 2 PASS). Lows: add a claim at
+  awbp/eg_service.py > call quoting `if name not in HOSTED_TOOLS:` for "only those ten"; the "ten tools in all"
+  count needs both HOSTED_TOOLS claims (one-line quotes, the tuple spans two lines); the summary could name the
+  hosted path.
 
 - 0.7.1 card round lows (round-071 re-audits, all cards PASS): lesson-ask-where-state-lives claims[3] text
   "With no task text" is not in its quote; its do[2] "leaving out .env files" (also .env.*, templates kept, over

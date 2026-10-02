@@ -7,7 +7,7 @@ description: Check a task or plan against Earned Green, the owner's measured rul
 
 1. Write down the task and the current plan in a few lines.
 2. Write down three to six ways this task could go wrong or look done when it is not: a result that passes but is wrong, a case nobody checks, state or data that differs in real use, a cost or step that cannot be undone.
-3. Call `eg_catalogue` on the `earned-green` MCP server, then again for every page up to `pages`. Each page lists cards one line each: id, title, when it applies, summary. Read every line of every page in full; do not skim.
+3. Call `eg_catalogue` on the `earned-green` MCP server, then again for every page up to `pages`. Each page lists cards one line each: id, title, when it applies, summary. Read every line of every page in full; do not skim. Page 1 also carries `basics`: apply each of them in every task, and answer their checks in step 6. Its `enforced` list names cards the pre-submit gate checks: plan so the gate passes.
 4. Mark EVERY card yes, maybe or no for this task: yes when its situation could really happen in this task or one of your risks, even if the domain differs; maybe when unsure; no otherwise. Judge each card on its own: cards that look alike state different things.
 5. Open every yes card, plus at most the two maybe cards most likely to matter, with `eg_get_cards` (up to 12 ids per call). If an answer lists ids in `omitted` (they did not fit its size cap), call `eg_get_cards` again with exactly those ids.
 6. Revise the plan. For every opened card and every item of its checklist, state whether it is applied (and how) or not applicable (and why).

@@ -161,6 +161,55 @@ never contents.
    reading every card in full). CONFIRM is still opened once. This is the last lever: if v14 does not raise
    TUNE recall over v12's 52/62, the push stops and the measured ceiling is reported.
 
+8. (2026-10-02, after the push closed, before any v15 work; a scaling measurement, not a lever toward 0.95.)
+   Question: can the catalogue an agent reads be cut to about a third without losing recall? v15 is v12's step
+   exactly (CALLER9_DO, every card marked, every yes plus at most two maybes opened) with one change: each
+   catalogue line carries only the card's id and its `when` line, no title and no summary (about 40 percent of
+   today's 105,878 characters). Callers and graders are told to read everything in full and are asked
+   afterwards whether they did; a caller that did not is re-run, as in v13. Batching, graders, controls, sets
+   and bars are unchanged; compared with v12 (TUNE 52/62, dev 28/31) and v13 (50/62, 24/31) on the same items.
+   Decision rule, fixed now: the shorter line ships as the default only if TUNE recall is at least 50/62 and
+   dev at least 26/31 (within run-to-run variation of the best measured) and irrelevant cards do not rise by
+   more than a third; otherwise the full line stays. CONFIRM stays sealed.
+
+9. (2026-10-02, after v15, before any v16 run; a scaling measurement, not a lever toward 0.95.) Owner ruling:
+   cards leave the task catalogue by placement (Knowledge/AUTHORING.md, "Where a card reaches an agent"): 26
+   harness manual cards (two blind classifiers, 26 of 26 agreed), two basics (rule-verify-final-state,
+   rule-no-completion-without-proof, delivered whole on page 1) and the cards the pre-submit gate fully enforces
+   (two independent code auditors, both "full"; before the run both found all 20 candidates only partly
+   enforced or not at all, catalogue-placement/gate-audit-A.json and -B.json, so no card is placed gate and
+   `enforced` is empty in this run). v16 is v12's step on the catalogue as now served (eval_graded.py
+   caller12): the task catalogue lines with title and summary, plus `basics` and `enforced` as page 1 carries them;
+   the caller may open an enforced card. The graded list per task is the caller's opened cards, its enforced
+   opens and every basics card (delivered to every agent). Batching as in v12, fresh blind picker, callers and
+   graders; all read in full, asked afterwards, re-run if not. Decision rule, fixed now: the placements stand if
+   TUNE recall is at least 50/62 and dev at least 26/31 on v12's items, and irrelevant cards the caller chose
+   (basics left out, reported separately) do not rise by more than a third over v12 (TUNE 62, dev 59). Otherwise
+   each missed item stated only by a placed card returns that card to the catalogue, and the result is reported.
+   CONFIRM stays sealed.
+
+10. (2026-10-02, after v16, before any v17 run.) v16 missed the TUNE bar by one item (49/62) and its callers
+   opened the fewest cards of any run (TUNE 277 chosen against v12's 314). Two arms run at the same time, each
+   with fresh blind callers and graders, one shared fresh blind picker, v12's batching:
+   arm A (v17a, eval_graded.py caller13): harness manual out, the two basics back in the catalogue as ordinary
+   lines (no basics block); arm B (v17b, caller12): v16's setup unchanged, a replicate.
+   Decision, fixed now, on v12's items with the same bars (TUNE at least 50/62, dev at least 26/31, irrelevant
+   chosen cards up by at most a third over v12, basics counted as chosen in arm A as v12 counted them):
+   (a) the harness move stands if arm A passes; if arm A fails, every miss stated only by a harness card returns
+   that card. (b) The basics block stays only if arm B passes and arm B's TUNE recall, pooled with v16
+   ((49 + B) / 124), is no more than one item per run below arm A's (A/62); otherwise the basics go back into
+   the catalogue as ordinary cards. Both results are reported whatever they are. CONFIRM stays sealed.
+
+11. (2026-10-02, after v17, before any v18 run.) Every run since v16 chose fewer cards (277, 274, 255 against
+   314 to 377), arm A included; the shared new text was a caller sentence on enforced cards although none exist.
+   The product now names basics and enforced only when they are present (knowledge.placed_sentences). v18 is the
+   final configuration exactly as served (eval_graded.py caller14: 144 catalogue cards, the basics block, no
+   enforced sentence), fresh blind picker, callers and graders, v12's batching, all reading in full. Rule, fixed
+   now: the configuration is confirmed if TUNE is at least 50/62 and dev at least 26/31 on v12's items and
+   irrelevant chosen cards without the basics are at most a third over v12's (TUNE 52, dev 49). Reported with the
+   pooled result of every run of this configuration (v16, v17b, v18). If it fails, the result is reported and the
+   owner decides; no further lever is tried under this pre-registration. CONFIRM stays sealed.
+
 ## Stop rule
 
 If three lever versions in a row fail to raise TUNE recall, or TUNE reaches its ceiling below 0.95, the push

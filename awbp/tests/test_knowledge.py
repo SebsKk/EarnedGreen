@@ -437,7 +437,8 @@ def test_every_card_retrievable():
     expect(all(cd.get("situations") for cd in portable.values()),
            f"every current portable card has situations ({[c for c, cd in portable.items() if not cd.get('situations')][:5]})")
     lost = []
-    for cid, cd in portable.items():
+    # cards outside the catalogue (harness manual, basics, gate) are never retrieved: they reach agents otherwise
+    for cid, cd in ((c, d) for c, d in portable.items() if K.placement(d) == "catalogue"):
         for situation in cd.get("situations", []):
             if cid not in {c["id"] for c in K.retrieve(kb, [situation])["cards"]}:
                 lost.append((cid, situation))

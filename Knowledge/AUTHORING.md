@@ -183,6 +183,33 @@ passes it.
 
 ---
 
+## How big a card is
+
+A card guides a real use case: a moment an agent meets in ordinary work, and what to do or know in it. It is
+never a small detail of one technology or domain (which time zone "yesterday" means, decimals for money, one
+command's flag): such details are examples inside the card whose moment they belong to. Before writing a card,
+ask whether an agent would recognise its moment across many tasks; if only one kind of task would ever need
+it, it is an example, not a card. The other bound is the next section: a card never carries two moments.
+
+## Where a card reaches an agent (placement)
+
+A card without a `placement` field is in the task catalogue, the list every agent reads for every task. Three
+placements take a card out of it, because reading it there costs every task and buys nothing (owner ruling
+2026-10-02):
+
+- `harness`: the harness manual, how to run Earned Green's own commands and what its records mean. Agents read
+  it with `eg_catalogue` section `harness` when they run the harness. A card goes here only when two independent
+  classifiers, blind to how often agents opened it, both say it helps only someone operating Earned Green.
+- `basics`: a rule or lesson that holds in every task, so choosing it from a list is wasted effort. Page 1 of the
+  catalogue and every `eg_check_plan` answer carry each basics card's title, what to do and its checks. At most `BASICS_MAX` (4) cards.
+- `gate`: the pre-submit gate checks the card's point, named in `enforced_by` (finding ids that must appear in
+  the gate's source). Page 1 lists it in one line. Only when the gate enforces the card's whole point; a card
+  the gate checks only in part stays in the catalogue.
+
+`knowledge check` refuses an unknown placement, an explicit `catalogue`, a placed internal card, `basics` on
+anything but a rule or lesson, `enforced_by` without `gate` (or the reverse), a finding id the gate never emits (a literal `"id": "<id>"` or `_warn("<id>", ...)` in its source),
+and more basics than allowed. Placement never changes what a card says: `eg_get_cards` opens any card, and `eg_search` and `eg_list_cards` still find it (search marks its placement); only the catalogue, the `eg_check_plan` menu and `eg_retrieve` leave it out.
+
 ## Splitting a card that carries several ideas (C12)
 
 An agent decides whether to open a card from its title, summary and `when` line. Guidance an agent needs

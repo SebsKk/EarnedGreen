@@ -10,7 +10,7 @@ KNOWLEDGE TOOLS (in process; pure reads of Knowledge/data through knowledge.py):
                          data and drift, the runnable awbp command (`cli`), the
                          allowed roots, and which tools are hidden from tools/list
     eg_list_concerns     the problem types an agent picks from
-    eg_catalogue         every current card's line (id, title, when, summary), paged: the way to
+    eg_catalogue         every current task card's line (id, title, when, summary), paged: the way to
                          find guidance (the agent reads every page and judges every card)
     eg_retrieve          the agent's queries (task, risks, imagined failure) fused into the
                          top 30 cards, each with the situation it matched: search by words
@@ -176,11 +176,12 @@ INSTRUCTIONS = (
     "when it is not. Then read the catalogue with eg_catalogue, EVERY page from 1 to `pages`, and mark every "
     "card yes, maybe or no for your task; open every yes card plus at most the two maybe cards most likely to "
     "matter with eg_get_cards, then answer each opened card's checklist in your plan: applied, or not "
-    "applicable with a reason. eg_retrieve searches the cards by words; eg_check_plan (a menu of every card) "
+    "applicable with a reason. Apply page 1's `basics` in every task. eg_retrieve searches the cards by words; eg_check_plan (a menu of every card) "
     "still works. eg_oracle_plan says what can check the work in this repository. "
     "To RUN the harness on a repository (checks you did not write, and whether the green is "
     f"earned), run from that repository's folder, where CLI is `{CLI}` (eg_status returns it as "
-    "`cli`, and as `cli_powershell` for Windows PowerShell and pwsh): CLI init (once per repository), CLI task \"<task text>\", implement, CLI check until "
+    "`cli`, and as `cli_powershell` for Windows PowerShell and pwsh; eg_catalogue with section harness is its "
+    "manual): CLI init (once per repository), CLI task \"<task text>\", implement, CLI check until "
     f"GREEN, CLI probe, the pre-submit gate `{GATE_COMMAND}`, then CLI task --finish. They write "
     "into the repository, so they are commands, not tools; eg_repo_status reads where a task stands."
 )
@@ -331,6 +332,13 @@ OUTPUT_SCHEMAS = {
         "truncated"]),
     "eg_catalogue": _obj({
         "page": {"type": "integer"}, "pages": {"type": "integer"}, "total": {"type": "integer"},
+        "section": {"type": "string", "enum": list(knowledge.CATALOGUE_SECTIONS)},
+        "basics": {"type": "array", "items": {"type": "object", "properties": {
+            "id": _S, "title": _S, "do": {"type": "array"}, "check": {"type": "array"}},
+            "required": ["id", "title", "do", "check"]}},
+        "enforced": {"type": "array", "items": {"type": "object", "properties": {
+            "id": _S, "title": _S, "enforced_by": {"type": "array", "items": _S}},
+            "required": ["id", "title", "enforced_by"]}},
         "cards": {"type": "array", "items": {"type": "object", "properties": {
             "id": _S, "title": _S, "when": _S, "summary": _S}, "required": ["id", "title", "when", "summary"]}},
         "catalogue_hash": _S, "knowledge_release": _S, "instructions": _S,
@@ -389,14 +397,18 @@ TOOLS: list[dict] = [
                      "eg_find_guidance."),
      "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
     {"name": "eg_catalogue", "kind": "knowledge", "title": "Read the guidance catalogue",
-     "description": ("The way to find Earned Green guidance for a task: every current card, one line each (id, "
+     "description": ("The way to find Earned Green guidance for a task: every current task card, one line each (id, "
                      "title, when it applies, summary), in pages that each fit one answer. First write down three "
                      "to six ways your task could go wrong or look done when it is not; then read every page "
                      "(page 1 to `pages`) and mark every card yes, maybe or no; open every yes plus at most two "
-                     "maybes with eg_get_cards. Measured the most complete way to find what a task needs. "
-                     "Deterministic."),
+                     "maybes with eg_get_cards. Page 1 also carries `basics` (cards every task applies) and "
+                     "`enforced` (cards the pre-submit gate checks). section harness pages the harness manual "
+                     "instead (read it when running the harness). Measured the most complete way to find what a "
+                     "task needs. Deterministic."),
      "inputSchema": {"type": "object", "properties": {
          "page": {"type": "integer", "minimum": 1, "description": "the page to read, from 1 to `pages` (default 1)"},
+         "section": {"type": "string", "enum": list(knowledge.CATALOGUE_SECTIONS),
+                     "description": "catalogue (default): guidance for any task; harness: the harness manual"},
          "scope": _SCOPE_ARG,
      }, "additionalProperties": False}},
     {"name": "eg_retrieve", "kind": "knowledge", "title": "Retrieve guidance for a task",
@@ -762,7 +774,7 @@ def k_retrieve(kb, a: dict) -> dict:
 def k_catalogue(kb, a: dict) -> dict:
     scope_arg, scope = _scoped(a)
     try:
-        result = knowledge.catalogue(kb, a.get("page", 1), **scope_arg)
+        result = knowledge.catalogue(kb, a.get("page", 1), section=a.get("section", "catalogue"), **scope_arg)
     except knowledge.KnowledgeError as exc:          # a page past the end: the caller can fix it
         raise ArgError(str(exc))
     result["scope"] = scope

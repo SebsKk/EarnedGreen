@@ -18,7 +18,15 @@ The gate does not trust recorded outcomes. It:
   * measures the change against the baseline snapshot (result `change`) and
     reports the necessity probe's verdict on it (result `necessity`): an empty
     change, a missing or stale probe and NOT EARNED are named warnings, never
-    a silent PASS.
+    a silent PASS;
+  * scans the files the change adds or modifies and the run's records in
+    .agentic for secret shaped values (result `secret_scan`): a match fails as
+    secret-in-change, naming path, line, pattern and a masked fingerprint, never
+    the value; .agentic/secret-allowlist.json can allow a known fake, with a reason;
+  * runs each new or changed test file on a copy of the code before the change
+    (result `new_tests_red`): green there fails as new-test-green-on-old-code when
+    a requirement's proof cites the test, and is a warning otherwise; a test that
+    could not run is a warning and never counts as red.
 Any missing, mismatched, or failing re-execution turns the verdict into FAIL.
 
 Requirements are CAPABILITY-driven (evidence.capabilities), not mode-rank
@@ -30,8 +38,10 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
@@ -656,6 +666,7 @@ def _unprotected_files(baseline: Any) -> list[Finding]:
 
 def _warn(finding_id: str, reason: str) -> Finding:
     """A warning finding, printed as its own WARNING line on stderr too."""
+    reason = redact_secrets(reason)
     print(f"WARNING: {reason}", file=sys.stderr, flush=True)
     return {"id": finding_id, "reason": reason}
 
@@ -1333,6 +1344,511 @@ def _necessity(workspace: Path, measured: dict[str, Any] | None,
         f"needs none. See {shown}.")}], necessity
 
 
+# ── no secret in the change or in the run's records ───────────────────────────────
+#
+# Cards rule-never-expose-secrets and lesson-run-artifacts-can-leak-credentials
+# (gate-classification.json sketch): scan the files the change adds or modifies
+# and the run artifacts in .agentic for credential shapes, and fail naming the
+# path, line, pattern and a masked fingerprint. The value itself is never
+# printed, logged or stored: secret_fingerprint is the only form it leaves in.
+#
+# High confidence patterns only. Each row: (name, regex, where it came from).
+# The first three and SECRET_FILE_NAMES are the patterns of
+# Evals/tools/check-secret-hygiene.ps1, which scans only the Earned Green
+# repository through git ls-files. Sharing one file between PowerShell and Python
+# is not simple, so the list is duplicated: change both together.
+SECRET_PATTERNS: tuple[tuple[str, str, str], ...] = (
+    ("anthropic-api-key", r"sk-ant-[A-Za-z0-9_-]{20,}", "check-secret-hygiene.ps1"),
+    ("openai-project-key", r"sk-proj-[A-Za-z0-9_-]{20,}", "check-secret-hygiene.ps1"),
+    ("json-oauth-token", r"\"(?:accessToken|refreshToken)\"\s*:\s*\"([^\"\r\n]{20,})\"",
+     "check-secret-hygiene.ps1 (the quoted value is the secret)"),
+    ("openai-api-key", r"(?<![A-Za-z0-9_-])sk-[A-Za-z0-9]{40,}(?![A-Za-z0-9_-])",
+     "OpenAI's classic key shape: sk- then a long run of letters and digits"),
+    ("aws-access-key-id", r"(?<![A-Z0-9])(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Z0-9])",
+     "AWS IAM unique identifier prefixes for access keys (AKIA long term, ASIA temporary)"),
+    ("github-token", r"(?<![A-Za-z0-9_])gh[pousr]_[A-Za-z0-9]{36,}",
+     "GitHub token formats: ghp_, gho_, ghu_, ghs_, ghr_"),
+    ("github-fine-grained-token", r"github_pat_[A-Za-z0-9_]{22,}", "GitHub fine grained personal access token"),
+    ("slack-token", r"(?<![A-Za-z0-9])xox[abeoprs]-[A-Za-z0-9-]{10,}", "Slack token prefixes xoxb, xoxp, xoxa and kin"),
+    ("private-key-block", r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----(?:[\s\S]*?-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----)?",
+     "PEM private key armour (RSA, EC, DSA, OPENSSH, PKCS8, ENCRYPTED)"),
+)
+# A file with one of these names is a credential store whatever it holds.
+SECRET_FILE_NAMES = re.compile(r"(?:^|/)(?:auth\.json|\.credentials\.json|\.claude\.json)$", re.I)
+# The allowlist for known fake keys: entries {"path", "fingerprint", "reason"}.
+SECRET_ALLOWLIST = ".agentic/secret-allowlist.json"
+# Bytes read per file; a larger file is scanned up to here and named as truncated.
+SECRET_SCAN_MAX_BYTES = 4 * 1024 * 1024
+# Folders in .agentic the scan skips: copies of the repository as it was before the
+# change (a secret there predates the change and is not the run's), and documents and
+# schemas awbp copies from its own checkout. Top level *.py and run-pre-submit.* are
+# the pack's code, also copied from the checkout.
+SECRET_SCAN_AGENTIC_SKIP = {"baseline-workspace", "author-scratch", "adversary-scratch", "modules", "schemas",
+                            "__pycache__"}
+# Run workspaces a subagent wrote into (awbp author, awbp adversary): copies of the repository with the
+# subagent's files applied. The scan reads only the files the subagent wrote there, those the same path
+# in the pre-change copy and in the workspace does not hold byte for byte, so a secret the repository
+# already had is not blamed on the run, and a secret the subagent wrote is caught.
+# Folder -> how many leading folders inside it precede a repository copy: awbp author copies the baseline
+# straight into author-scratch; awbp adversary writes adversary-scratch/adversary and .../candidate.
+SECRET_SCAN_SCRATCH = {"author-scratch": 0, "adversary-scratch": 1}
+
+
+def _scratch_written(path: Path, rel: Path, baseline_dir: Path | None, workspace: Path) -> bool:
+    """Whether a scratch file differs from the same relative path in the pre-change copy and in the
+    workspace (absent from both counts as written)."""
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return False
+    for root in (baseline_dir, workspace):
+        if root is None:
+            continue
+        other = root / rel
+        try:
+            if other.is_file() and other.read_bytes() == data:
+                return False
+        except OSError:
+            continue
+    return True
+
+
+def secret_fingerprint(value: str) -> str:
+    """The only form a secret leaves the scan in: its first 4 characters, its length and
+    the first 12 hex digits of its sha256. Enough to recognise it again, not to use it."""
+    digest = hashlib.sha256(value.encode("utf-8", "replace")).hexdigest()[:12]
+    return f"{value[:4]}:len={len(value)}:sha256={digest}"
+
+
+def redact_secrets(value: Any) -> Any:
+    """`value` with every SECRET_PATTERNS match inside its strings replaced by its fingerprint. The gate's own
+    output (stdout and --output) goes through it: a recorded command or a check's output it quotes back can
+    carry a secret the scan finds elsewhere, and the result file is itself a run record."""
+    if isinstance(value, str):
+        for _name, pattern, _source in SECRET_PATTERNS:
+            def mask(match: "re.Match[str]") -> str:
+                secret = match.group(1) if match.groups() and match.group(1) else match.group(0)
+                return match.group(0).replace(secret, f"[secret {secret_fingerprint(secret)}]")
+            value = re.sub(pattern, mask, value)
+        return value
+    if isinstance(value, dict):
+        return {key: redact_secrets(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [redact_secrets(item) for item in value]
+    return value
+
+
+def _secret_matches(text: str) -> list[dict[str, Any]]:
+    """Every SECRET_PATTERNS match in `text`: line, pattern name and fingerprint."""
+    rows: list[dict[str, Any]] = []
+    for name, pattern, _source in SECRET_PATTERNS:
+        for match in re.finditer(pattern, text):
+            value = match.group(1) if match.groups() and match.group(1) else match.group(0)
+            rows.append({"line": text.count("\n", 0, match.start()) + 1, "pattern": name,
+                         "fingerprint": secret_fingerprint(value)})
+    return sorted(rows, key=lambda row: (row["line"], row["pattern"]))
+
+
+def _read_capped(path: Path) -> tuple[str, bool]:
+    """(the file's text up to SECRET_SCAN_MAX_BYTES, whether it was cut there). CRLF line ends
+    are read as LF, so a fingerprint (and an allowlist entry) is the same in a CRLF checkout."""
+    with open(path, "rb") as handle:
+        data = handle.read(SECRET_SCAN_MAX_BYTES + 1)
+    text = data[:SECRET_SCAN_MAX_BYTES].decode("utf-8", "replace").replace("\r\n", "\n")
+    return text, len(data) > SECRET_SCAN_MAX_BYTES
+
+
+def _agentic_artifacts(workspace: Path) -> list[str]:
+    """The run's records in .agentic, workspace relative: command output (loop reports and
+    feedback, probe, admission and adversary reports, the previous gate result), prompts
+    and briefs, and what the agent wrote (evidence, checkpoints, handoffs, verifier
+    findings). Everything there except SECRET_SCAN_AGENTIC_SKIP and the pack's code."""
+    agentic = Path(workspace) / ".agentic"
+    if not agentic.is_dir():
+        return []
+    skip = set(SECRET_SCAN_AGENTIC_SKIP)
+    record: Any = None
+    try:
+        record = load(agentic / "baseline-record.json")
+        if isinstance(record, dict) and record.get("path"):
+            skip.add(str(record["path"]))
+    except (OSError, ValueError):
+        pass
+    baseline_dir = agentic / str(record["path"]) if isinstance(record, dict) and record.get("path") else None
+    rows: list[str] = []
+    for path in sorted(agentic.rglob("*")):
+        parts = path.relative_to(agentic).parts
+        if parts and parts[0] in SECRET_SCAN_SCRATCH and path.is_file() and "__pycache__" not in parts:
+            inner = parts[1 + SECRET_SCAN_SCRATCH[parts[0]]:]
+            if not inner or _scratch_written(path, Path(*inner), baseline_dir, Path(workspace)):
+                rows.append(".agentic/" + "/".join(parts))
+            continue
+        if not path.is_file() or parts[0] in skip or any(part == "__pycache__" for part in parts):
+            continue
+        if len(parts) == 1 and (path.suffix == ".py" or path.name.startswith("run-pre-submit.")):
+            continue
+        rows.append(".agentic/" + "/".join(parts))
+    return rows
+
+
+def _secret_allowlist(workspace: Path) -> tuple[list[Finding], dict[tuple[str, str], str]]:
+    """(failures, {(path, fingerprint): reason}) from SECRET_ALLOWLIST. An entry without a
+    reason, or a malformed file, is a failure and allowlists nothing."""
+    path = Path(workspace) / SECRET_ALLOWLIST
+    if not path.is_file():
+        return [], {}
+    shape = '{"entries": [{"path": "<file>", "fingerprint": "<as the gate printed it>", "reason": "<why it is fake>"}]}'
+    try:
+        document = load(path)
+    except (OSError, ValueError) as error:
+        return [{"id": "secret-allowlist", "reason": f"{SECRET_ALLOWLIST} is unreadable ({_error_text(error)}); "
+                 f"it must be {shape}"}], {}
+    entries = document.get("entries") if isinstance(document, dict) else None
+    if not isinstance(entries, list):
+        return [{"id": "secret-allowlist", "reason": f"{SECRET_ALLOWLIST} is malformed: it must be {shape}"}], {}
+    failures: list[Finding] = []
+    allowed: dict[tuple[str, str], str] = {}
+    for index, entry in enumerate(entries):
+        if not (isinstance(entry, dict) and isinstance(entry.get("path"), str)
+                and isinstance(entry.get("fingerprint"), str)):
+            failures.append({"id": "secret-allowlist", "reason": f"{SECRET_ALLOWLIST} entries[{index}] must be an "
+                             f"object with path, fingerprint and reason, as in {shape}; it allowlists nothing"})
+            continue
+        reason = entry.get("reason")
+        if not isinstance(reason, str) or not reason.strip():
+            failures.append({"id": "secret-allowlist", "reason": (
+                f"{SECRET_ALLOWLIST} entries[{index}] ({entry['path']}, {entry['fingerprint']}) gives no reason, "
+                "so it allowlists nothing: say why the value is a fake (a test fixture placeholder, a documented "
+                "example)")})
+            continue
+        allowed[(entry["path"].replace("\\", "/"), entry["fingerprint"])] = reason.strip()
+    return failures, allowed
+
+
+def _secret_scan(workspace: Path, unmeasured: str | None
+                 ) -> tuple[list[Finding], list[Finding], dict[str, Any]]:
+    """(failures, warnings, the `secret_scan` section).
+
+    Scans the files the change adds or modifies against the baseline snapshot (the
+    probe's selection, check suite files included: a secret in a check script is still
+    in the change) and the run's records in .agentic. With no baseline snapshot the
+    records are still scanned and a warning says why the change was not."""
+    workspace = Path(workspace)
+    harness = _harness_checks()
+    changed: list[str] | None = None
+    if unmeasured is None and harness is not None and hasattr(harness, "changed_files"):
+        baseline_dir = harness.baseline_dir_of(workspace)
+        if baseline_dir is not None:
+            changed = harness.changed_files(baseline_dir, workspace)
+    artifacts = _agentic_artifacts(workspace)
+    allow_failures, allowed = _secret_allowlist(workspace)
+    failures: list[Finding] = list(allow_failures)
+    warnings: list[Finding] = []
+    found: list[dict[str, Any]] = []
+    truncated: list[str] = []
+    for rel in [*(changed or []), *artifacts]:
+        target = workspace / rel
+        try:
+            text, cut = _read_capped(target)
+        except OSError:
+            continue
+        if cut:
+            truncated.append(rel)
+        rows = _secret_matches(text)
+        if SECRET_FILE_NAMES.search(rel):
+            rows.insert(0, {"line": 0, "pattern": "credential-file-name", "fingerprint": secret_fingerprint(text)})
+        found += [{"path": rel, "where": "run record" if rel.startswith(".agentic/") else "change", **row}
+                  for row in rows]
+    blocking = [row for row in found if (row["path"], row["fingerprint"]) not in allowed]
+    allowlisted = [dict(row, reason=allowed[(row["path"], row["fingerprint"])]) for row in found
+                   if (row["path"], row["fingerprint"]) in allowed]
+    for row in blocking[:NAMED_AT_MOST]:
+        where = "the file is a credential store by its name" if row["pattern"] == "credential-file-name" \
+            else f"line {row['line']} matches {row['pattern']}"
+        failures.append({"id": "secret-in-change", "reason": (
+            f"{row['path']}: {where} (fingerprint {row['fingerprint']}; the value is not shown). Remove the "
+            f"secret and rotate it if it was real. If it is a known fake, add an entry with path, fingerprint "
+            f"and a reason to {SECRET_ALLOWLIST}")})
+    if len(blocking) > NAMED_AT_MOST:
+        failures.append({"id": "secret-in-change", "reason": (
+            f"and {len(blocking) - NAMED_AT_MOST} more secret shaped values (secret_scan.findings lists every one)")})
+    if allowlisted:
+        warnings.append(_warn("secret-allowlisted", "allowlisted as fakes by " + SECRET_ALLOWLIST + ", so a reviewer "
+                              "should confirm each: " + "; ".join(
+                                  f"{row['path']} line {row['line']} {row['pattern']} {row['fingerprint']} "
+                                  f"({row['reason']})" for row in allowlisted[:NAMED_AT_MOST])
+                              + (f" and {len(allowlisted) - NAMED_AT_MOST} more" if len(allowlisted) > NAMED_AT_MOST
+                                 else "")))
+    section: dict[str, Any] = {
+        "status": "scanned" if changed is not None else "records only",
+        "files_scanned": len(changed or []), "records_scanned": len(artifacts),
+        "findings": blocking, "allowlisted": allowlisted, "truncated": truncated,
+        "allowlist": SECRET_ALLOWLIST, "patterns": [name for name, _, _ in SECRET_PATTERNS] + ["credential-file-name"],
+        "rule": "a secret shaped value in the change or in the run's records fails the gate; only a fingerprint "
+                "is ever shown, and an allowlist entry needs a reason"}
+    if changed is None:
+        why = unmeasured or "harness_checks.py (which lists the changed files) is not beside the gate"
+        section["reason"] = why
+        warnings.append(_warn("secret-scan-unmeasured", (
+            f"the changed files were not scanned for secrets: {why}. Only the run's records in .agentic were "
+            "scanned, so a secret in the change itself would not be caught here")))
+    if truncated:
+        warnings.append(_warn("secret-scan-truncated", (
+            f"scanned only the first {SECRET_SCAN_MAX_BYTES} bytes of: {_named(truncated)}")))
+    return failures, warnings, section
+
+
+# ── a new test must fail on the old code (card lesson-check-must-be-seen-red) ───────
+#
+# Each test file the change adds or modifies (harness_checks.is_test_path, the rule
+# that makes a hunk a check addition, with a test file name) runs inside a COPY of the
+# baseline snapshot that has only the change's test files applied, through the same
+# pieces `awbp admit` runs a proposed check on the old code with: the scratch copy,
+# project_detect.check_command for the per file command, harness_checks.run, and
+# check_admission.classify_failure. Never in the working tree or the snapshot itself.
+NEW_TEST_TIMEOUT = 60       # seconds per test file run on the old code
+NEW_TEST_MAX_FILES = 10     # test files run per gate run; the rest are named, not run
+RED, GREEN, NOT_RUN = "red on old code", "green on old code", "could not run"
+NEW_TEST_RULE = ("a new or changed test must fail on the code before the change, or it does not show the change "
+                 "works. Green on the old code FAILS the gate when a requirement's proof cites the test, and is a "
+                 "warning otherwise (a refactor or a characterisation test is meant to pass on both). Could not "
+                 "run is never counted as red.")
+_MISSING_NAME = (
+    re.compile(r"No module named '?([A-Za-z_][\w.]*)'?"),
+    re.compile(r"cannot import name '(\w+)'"),
+    re.compile(r"has no attribute '(\w+)'"),
+    re.compile(r"name '(\w+)' is not defined"),
+    re.compile(r"Cannot find module '([^']+)'"),
+    re.compile(r"does not provide an export named '(\w+)'"),
+)
+_NO_TEST_RAN = re.compile(r"Ran 0 tests|collected 0 items|no tests ran|^# tests 0\b|^\S* tests 0\b", re.M | re.I)
+
+
+def _admission_tools() -> tuple[Any, Any, str | None]:
+    """(check_admission, project_detect, why they are missing or None), from beside the gate."""
+    if str(HERE) not in sys.path:
+        sys.path.insert(0, str(HERE))
+    try:
+        import check_admission
+        import project_detect
+    except ImportError as error:
+        return None, None, (f"the modules awbp admit runs checks on the old code with are not beside the gate "
+                            f"({error.name or error}.py)")
+    return check_admission, project_detect, None
+
+
+def _defined_by_change(name: str, workspace: Path, baseline_dir: Path, product: list[str]) -> bool:
+    """Does the change add `name`: a module file, or a definition in a non test file that
+    the baseline copy of that file lacks?"""
+    parts = [part for part in re.split(r"[./\\]", name) if part]
+    if not parts:
+        return False
+    last = parts[-1]
+    tail = "/".join(parts)
+    definition = re.compile(rf"(?m)^\s*(?:async\s+)?(?:def|class)\s+{re.escape(last)}\b|^\s*{re.escape(last)}\s*[:=]"
+                            rf"|\bfunction\s+{re.escape(last)}\b|\b(?:const|let|var)\s+{re.escape(last)}\b")
+    for rel in product:
+        stem = rel.rsplit(".", 1)[0]
+        if (stem == tail or stem.endswith("/" + tail) or stem.endswith("/" + tail + "/__init__")
+                or stem == tail + "/__init__") and not (baseline_dir / rel).is_file():
+            return True
+        try:
+            now = (workspace / rel).read_text(encoding="utf-8-sig", errors="replace")
+        except OSError:
+            continue
+        if definition.search(now):
+            before = baseline_dir / rel
+            try:
+                if not before.is_file() or not definition.search(before.read_text(encoding="utf-8-sig", errors="replace")):
+                    return True
+            except OSError:
+                return True
+    return False
+
+
+def _errors_only(output: str) -> bool:
+    """Whether the runner's own summary counts errors and no failures (unittest "FAILED (errors=1)", pytest
+    "1 error" without "failed"): the test raised something other than an assertion, which admit's marker list
+    would read as an assertion because of the word FAILED."""
+    unittest_summary = re.findall(r"FAILED \(([^)]*)\)", output)
+    if unittest_summary:
+        return all("failures=" not in summary for summary in unittest_summary)
+    pytest_summary = re.findall(r"^=+ (.*?) =+\s*$", output, re.M)
+    if pytest_summary:
+        last = pytest_summary[-1]
+        return bool(re.search(r"\d+ errors?\b", last)) and not re.search(r"\d+ failed\b", last)
+    return False
+
+
+def _old_code_outcome(rel: str, output: str, code: int | None, workspace: Path, baseline_dir: Path,
+                      product: list[str], classify: Any) -> tuple[str, str]:
+    """(outcome, why) for one test file's run on the old code."""
+    if code is None:
+        return NOT_RUN, f"the run did not finish: {redact_secrets(output).strip()[-200:]}"
+    no_test = (NOT_RUN, "the runner found no test in the file, so nothing ran")
+    if code == 0:
+        return no_test if _NO_TEST_RAN.search(output) else (GREEN, "every test in it passes on the code before the change")
+    missing = [match.group(1) for pattern in _MISSING_NAME for match in pattern.finditer(output)]
+    if missing:
+        ours = [name for name in missing if _defined_by_change(name, workspace, baseline_dir, product)]
+        if ours:
+            return RED, f"fails because {ours[0]}, which the change adds, does not exist on the old code"
+        return NOT_RUN, (f"fails because {missing[0]} is missing, and the change does not add it (a missing "
+                         "package, runner or helper, not the code under test)")
+    if re.search(r"\bSyntaxError\b", output) and Path(rel).name in output:
+        return NOT_RUN, "the test file itself does not parse"
+    if _NO_TEST_RAN.search(output):
+        return no_test      # Python 3.12 unittest and pytest exit 5 when no test ran; 3.11 unittest exits 0
+    kind = "error" if _errors_only(output) else classify(output)
+    if kind == "assertion":
+        return RED, "fails by assertion on the old code"
+    return NOT_RUN, f"failed without an assertion ({kind}): {redact_secrets(output).strip()[-200:]}"
+
+
+def _test_command(project_detect: Any, project: dict[str, Any], rel: str, workspace: Path) -> Any:
+    """project_detect.check_command for `rel`, except that a Python file with no
+    `__main__` block run as a plain script would run nothing and exit 0: under the
+    unittest runner it goes through `python3 -m unittest <path>` instead."""
+    command = project_detect.check_command(project, rel)
+    if (command == ["python3", rel] and str((project.get("test") or {}).get("runner")) == "unittest"
+            and "__main__" not in (workspace / rel).read_text(encoding="utf-8-sig", errors="replace")):
+        return ["python3", "-m", "unittest", rel]
+    return command
+
+
+def _cited_tests(paths: list[str], ledger: dict[str, Any], evidence: dict[str, Any],
+                 coverage: dict[str, Any] | None, check_suite: dict[str, Any] | None) -> dict[str, list[str]]:
+    """{test path: requirement ids whose proof cites it}. A proof cites a test file when
+    the path (either slash, or as a dotted module) is in the command or path of a verified
+    evidence row's item, or in the command or pinned files of a check that proves the
+    requirement in the coverage manifest."""
+    texts: dict[str, list[str]] = {}
+    rids = {str(row.get("id")) for row in ledger.get("requirements") or [] if isinstance(row, dict)}
+    for row in evidence.get("requirements") or []:
+        if not isinstance(row, dict) or str(row.get("requirement_id")) not in rids or row.get("status") != "verified":
+            continue
+        for item in row.get("evidence") or []:
+            if isinstance(item, dict):
+                command = item.get("command")
+                texts.setdefault(str(row["requirement_id"]), []).append(
+                    " ".join(map(str, command)) if isinstance(command, list) else str(command or ""))
+                texts[str(row["requirement_id"])].append(str(item.get("path") or ""))
+    checks = {str(c.get("id")): c for c in (check_suite or {}).get("checks") or [] if isinstance(c, dict)}
+    for row in (coverage or {}).get("verified") or []:
+        for proving in row.get("checks") or []:
+            check = checks.get(str(proving.get("check"))) or {}
+            command = check.get("command")
+            texts.setdefault(str(row.get("id")), []).append(
+                " ".join(map(str, command)) if isinstance(command, list) else str(command or ""))
+            texts[str(row.get("id"))] += [str(f.get("path")) for f in check.get("files") or [] if isinstance(f, dict)]
+    cited: dict[str, list[str]] = {}
+    for rel in paths:
+        forms = {rel, rel.replace("/", "\\"), rel.rsplit(".", 1)[0].replace("/", ".")}
+        # a whole token only: tests/test_pricing.py is not cited by tests.test_pricing_extra
+        bounded = [re.compile(r"(?<![\w-])" + re.escape(form) + r"(?![\w-])") for form in forms if form]
+        for rid, rows in texts.items():
+            if any(pattern.search(text) for text in rows for pattern in bounded):
+                cited.setdefault(rel, []).append(rid)
+    return cited
+
+
+def _new_tests_red(workspace: Path, measured: dict[str, Any] | None, unmeasured: str | None,
+                   ledger: dict[str, Any], evidence: dict[str, Any], coverage: dict[str, Any] | None,
+                   check_suite: dict[str, Any] | None, reexecute: bool
+                   ) -> tuple[list[Finding], list[Finding], dict[str, Any]]:
+    """(failures, warnings, the `new_tests_red` section). See NEW_TEST_RULE."""
+    workspace = Path(workspace)
+    section: dict[str, Any] = {"status": "not run", "tests": [], "timeout_seconds": NEW_TEST_TIMEOUT,
+                               "cap": NEW_TEST_MAX_FILES, "rule": NEW_TEST_RULE}
+    if measured is None:
+        section["reason"] = f"the change could not be measured: {unmeasured}"
+        return [], [], section
+    harness = _harness_checks()
+    folders = measured.get("test_dirs") or []
+    test_material = [rel for rel in measured["files"] if harness.is_test_path(rel, folders)]
+    runnable = [rel for rel in test_material if harness.TEST_FILE.match(rel.rsplit("/", 1)[-1])]
+    section["applied_not_run"] = [rel for rel in test_material if rel not in runnable]
+    if not runnable:
+        section["reason"] = "the change adds or modifies no test file"
+        return [], [], section
+    if not reexecute:
+        section["reason"] = "--no-reexecute: no command runs in this diagnostics mode"
+        return [], [], section
+    check_admission, project_detect, missing = _admission_tools()
+    project_path = workspace / ".agentic" / "project.json"
+    try:
+        project = load(project_path) if project_path.is_file() else None
+    except (OSError, ValueError):
+        project = None
+    baseline_dir = harness.baseline_dir_of(workspace)
+    why = (missing or (None if isinstance(project, dict) and project_detect.test_command(project) else
+                       "no test runner is known for this repository (.agentic/project.json from awbp init names none)")
+           or (None if baseline_dir is not None else "the baseline snapshot is gone"))
+    if why:
+        section["reason"] = why
+        return [], [_warn("new-test-could-not-run", (
+            f"the new or changed test files were not run on the old code: {why}. Nothing shows they fail without "
+            f"the change: {_named(runnable)}"))], section
+    to_run, over_cap = runnable[:NEW_TEST_MAX_FILES], runnable[NEW_TEST_MAX_FILES:]
+    product = [rel for rel in measured["files"] if not harness.is_test_path(rel, folders)]
+    rows: list[dict[str, Any]] = []
+    with tempfile.TemporaryDirectory(prefix="awbp-gate-old-code-") as scratch_root:
+        scratch = Path(scratch_root) / "old-code"
+        shutil.copytree(baseline_dir, scratch)
+        for rel in test_material:
+            target = scratch / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(workspace / rel, target)
+        placed = harness.place_secrets(workspace, scratch) if hasattr(harness, "place_secrets") else []
+        try:
+            for rel in to_run:
+                if rel.endswith(".py"):
+                    try:
+                        compile((workspace / rel).read_text(encoding="utf-8-sig", errors="replace"), rel, "exec")
+                    except SyntaxError as error:
+                        rows.append({"path": rel, "outcome": NOT_RUN,
+                                     "why": f"the test file itself does not parse (SyntaxError, line {error.lineno})"})
+                        continue
+                try:
+                    command = _test_command(project_detect, project, rel, workspace)
+                except project_detect.UnrunnableCheck as error:
+                    rows.append({"path": rel, "outcome": NOT_RUN, "why": str(error)})
+                    continue
+                code, stdout, stderr = harness.run(command, scratch, timeout=NEW_TEST_TIMEOUT)
+                outcome, reason = _old_code_outcome(rel, stdout + "\n" + stderr, code, workspace, baseline_dir,
+                                                    product, check_admission.classify_failure)
+                rows.append({"path": rel, "outcome": outcome, "why": reason})
+        finally:
+            if hasattr(harness, "remove_placed"):
+                harness.remove_placed(placed)
+    cited = _cited_tests([row["path"] for row in rows], ledger, evidence, coverage, check_suite)
+    for row in rows:
+        if row["path"] in cited:
+            row["cited_by"] = cited[row["path"]]
+    section.update({"status": "ran", "tests": rows, "over_cap": over_cap})
+    failures: list[Finding] = []
+    warnings: list[Finding] = []
+    for row in (r for r in rows if r["outcome"] == GREEN):
+        text = (f"{row['path']} is green on the code before the change, so it does not show the change works. "
+                + NEW_TEST_RULE)
+        if row.get("cited_by"):
+            failures.append({"id": "new-test-green-on-old-code", "reason": (
+                f"{text} The proof of {', '.join(row['cited_by'])} cites it: make it fail without the change, or "
+                "prove the requirement another way")})
+        else:
+            warnings.append(_warn("new-test-green-on-old-code", text))
+    not_run = [row for row in rows if row["outcome"] == NOT_RUN]
+    if not_run:
+        warnings.append(_warn("new-test-could-not-run", (
+            "these test files could not be run on the old code, so nothing shows they fail without the change "
+            "(never counted as red): " + "; ".join(f"{row['path']} ({row['why']})" for row in not_run))))
+    if over_cap:
+        warnings.append(_warn("new-tests-cap", (
+            f"only the first {NEW_TEST_MAX_FILES} test files (NEW_TEST_MAX_FILES) were run on the old code; "
+            f"not run: {_named(over_cap)}")))
+    return failures, warnings, section
+
+
 def validate(ledger: dict[str, Any], evidence: dict[str, Any], workspace: Path,
              baseline: dict[str, Any] | None = None, task_path: Path | None = None,
              schema: dict[str, Any] | None = None, reexecute: bool = True,
@@ -1403,11 +1919,19 @@ def validate(ledger: dict[str, Any], evidence: dict[str, Any], workspace: Path,
     warnings += noted
     noted, necessity = _necessity(workspace, measured, unmeasured)
     warnings += noted
+    found, noted, secret_scan = _secret_scan(workspace, unmeasured)
+    failures += found
+    warnings += noted
+    found, noted, new_tests = _new_tests_red(workspace, measured, unmeasured, ledger, evidence, coverage,
+                                             check_suite, reexecute)
+    failures += found
+    warnings += noted
     if _harness_checks() is None and any(_names_python3(key) for key in cache):
         warnings.append({"id": "gate-tooling", "reason": (
             "harness_checks.py is not beside this gate, so recorded python3 commands ran as written; on a "
             "host without python3 (Windows) they fail. The task pack should carry harness_checks.py.")})
-    extra: dict[str, Any] = {"requirement_proof": proof, "necessity": necessity}
+    extra: dict[str, Any] = {"requirement_proof": proof, "necessity": necessity, "secret_scan": secret_scan,
+                             "new_tests_red": new_tests}
     if change is not None:
         extra["change"] = change
     else:
@@ -1526,7 +2050,7 @@ def main() -> None:
         spec=load(args.spec) if args.spec else None,
         spec_freeze=load(args.spec_freeze) if args.spec_freeze else None,
     )
-    rendered = json.dumps(result, ensure_ascii=False, indent=2)
+    rendered = json.dumps(redact_secrets(result), ensure_ascii=False, indent=2)
     if args.output:
         args.output.write_text(rendered + "\n", encoding="utf-8")
     print(rendered)

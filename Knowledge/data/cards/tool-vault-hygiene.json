@@ -2,11 +2,11 @@
   "id": "tool-vault-hygiene",
   "type": "tool",
   "title": "Scan Earned Green's knowledge surfaces for rot",
-  "summary": "vault_hygiene scans Earned Green's own documents for broken references, stale dates, contradiction candidates and orphaned modules; a bare CLI run prints the summary and writes nothing, and --write-report or --output-dir writes a dated JSON and Markdown report.",
+  "summary": "Doing periodic maintenance of Earned Green's documents: vault_hygiene scans them for broken references, stale dates, contradiction candidates and orphaned modules; a bare CLI run prints the summary and writes nothing, and --write-report or --output-dir writes a dated JSON and Markdown report.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Report-only: it never edits or deletes. Since 2026-09-27 the report files are opt-in (before, every CLI run wrote them into research-outputs/hygiene); --write-report uses that default folder (evidence/ instead when a run-manifest.json sits at the repository root). --gate-package exits 1 when the candidate package itself has broken cross-references. Contradictions are candidates for human review, not verdicts. Not measured."
+    "detail": "Report-only: it never edits or deletes. The report files are opt-in; --write-report uses research-outputs/hygiene (evidence/ instead when a run-manifest.json sits at the checkout root, the folder above awbp/). --gate-package exits 1 when the candidate package itself has broken cross-references. Contradictions are candidates for human review, not verdicts. Not measured."
   },
   "tier": "reference",
   "scope": "earned-green-internal",
@@ -18,11 +18,11 @@
     "research"
   ],
   "do": [
-    "python -B <earned-green>/awbp/vault_hygiene.py [--as-of YYYY-MM-DD] prints the headline summary; add --write-report or --output-dir DIR to keep the dated report (or run powershell -ExecutionPolicy Bypass -File <earned-green>/tools/vault-hygiene.ps1 with the same arguments; pwsh -File on macOS, Linux and WSL). Over MCP, eg_vault_hygiene runs the scan without writing a report."
+    "python -B <earned-green>/awbp/vault_hygiene.py [--as-of YYYY-MM-DD] prints the headline summary; add --write-report or --output-dir DIR to keep the dated report (or run powershell -ExecutionPolicy Bypass -File <earned-green>/tools/vault-hygiene.ps1 with the same flags, for example --as-of; pwsh -File on macOS, Linux and WSL). Over MCP, eg_vault_hygiene runs the scan without writing a report."
   ],
   "check": [],
   "limits": [
-    "It writes only with --write-report or --output-dir: --write-report writes into research-outputs/hygiene in the Earned Green checkout (evidence/ when a run-manifest.json sits at its root), and --output-dir DIR writes into DIR as given, so a relative DIR resolves against the current folder."
+    "It writes only with --write-report or --output-dir: --write-report writes into research-outputs/hygiene in the Earned Green checkout (evidence/ when a run-manifest.json sits at that root), and --output-dir DIR writes into DIR as given, so a relative DIR resolves against the current folder."
   ],
   "claims": [
     {
@@ -60,6 +60,114 @@
         "quote": "output_dir = args.output_dir if args.output_dir is not None else default_output"
       },
       "section_hash": "d83c649f4d68c6cf"
+    },
+    {
+      "text": "The scan checks cross-references.",
+      "source": {
+        "path": "awbp/vault_hygiene.py",
+        "locator": "run_scan",
+        "quote": "\"cross_references\": check_cross_references(repo),"
+      },
+      "section_hash": "b089a6821c97331f"
+    },
+    {
+      "text": "The scan checks staleness against a date.",
+      "source": {
+        "path": "awbp/vault_hygiene.py",
+        "locator": "run_scan",
+        "quote": "\"staleness\": check_staleness(repo, today, max_workstream_age_days),"
+      },
+      "section_hash": "b089a6821c97331f"
+    },
+    {
+      "text": "The scan lists orphans.",
+      "source": {
+        "path": "awbp/vault_hygiene.py",
+        "locator": "run_scan",
+        "quote": "\"orphans\": check_orphans(repo),"
+      },
+      "section_hash": "b089a6821c97331f"
+    },
+    {
+      "text": "An orphan includes a knowledge module in no router catalog and mentioned by no scanned doc.",
+      "source": {
+        "path": "awbp/vault_hygiene.py",
+        "locator": "check_orphans",
+        "quote": "\"detail\": \"in no router catalog and mentioned by no scanned doc\""
+      },
+      "section_hash": "4a34ab78318f0266"
+    },
+    {
+      "text": "The report is written as a dated JSON file.",
+      "source": {
+        "path": "awbp/vault_hygiene.py",
+        "locator": "main",
+        "quote": "json_path = output_dir / f\"vault-hygiene-report-{stamp}.json\""
+      },
+      "section_hash": "d83c649f4d68c6cf"
+    },
+    {
+      "text": "The report is also written as a dated Markdown file.",
+      "source": {
+        "path": "awbp/vault_hygiene.py",
+        "locator": "main",
+        "quote": "md_path = output_dir / f\"vault-hygiene-report-{stamp}.md\""
+      },
+      "section_hash": "d83c649f4d68c6cf"
+    },
+    {
+      "text": "The default report folder is evidence/ in CANDIDATE, the folder above the script's awbp/ folder, when it holds a run-manifest.json.",
+      "source": {
+        "path": "awbp/vault_hygiene.py",
+        "locator": "main",
+        "quote": "default_output = CANDIDATE / \"evidence\""
+      },
+      "section_hash": "d83c649f4d68c6cf"
+    },
+    {
+      "text": "When CANDIDATE holds no run-manifest.json, the default is research-outputs/hygiene instead.",
+      "source": {
+        "path": "awbp/vault_hygiene.py",
+        "locator": "main",
+        "quote": "if not (CANDIDATE / \"run-manifest.json\").exists():"
+      },
+      "section_hash": "d83c649f4d68c6cf"
+    },
+    {
+      "text": "--gate-package exits 1 when the candidate package itself has broken cross-references.",
+      "source": {
+        "path": "awbp/vault_hygiene.py",
+        "locator": "main",
+        "quote": "help=\"exit 1 when the candidate package itself has broken cross-references\")"
+      },
+      "section_hash": "d83c649f4d68c6cf"
+    },
+    {
+      "text": "A test runs the launcher tools/vault-hygiene.ps1 with --as-of, a flag of the Python scan.",
+      "source": {
+        "path": "awbp/tests/test_fix_report_only_tools.py",
+        "locator": "test_vault_hygiene",
+        "quote": "done = ps(launcher, \"--as-of\", \"2026-09-27\", cwd=repo)"
+      },
+      "section_hash": "cc60a09955a14c35"
+    },
+    {
+      "text": "eg_vault_hygiene runs the scan and returns its result.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_vault_hygiene",
+        "quote": "result = vault_hygiene.run_scan(today, arguments.get(\"max_workstream_age_days\", 7))"
+      },
+      "section_hash": "a8923cad661d9e8c"
+    },
+    {
+      "text": "The scan's result marks itself report-only.",
+      "source": {
+        "path": "awbp/vault_hygiene.py",
+        "locator": "run_scan",
+        "quote": "\"mode\": \"report-only\","
+      },
+      "section_hash": "b089a6821c97331f"
     }
   ],
   "related": [

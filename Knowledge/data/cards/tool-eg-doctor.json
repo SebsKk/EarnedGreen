@@ -2,11 +2,11 @@
   "id": "tool-eg-doctor",
   "type": "tool",
   "title": "Earned Green doctor: diagnose a broken install",
-  "summary": "tools/doctor.ps1 diagnoses an Earned Green install read-only: stable files, the global pointers of the agents installed here, toolchain, OneDrive placement, execution policy, long paths, source memory, model catalogue expiry, the target's pointers, knowledge layer health and legacy contract size.",
+  "summary": "Preflight failed, or setup, hooks or platform compatibility is uncertain: tools/doctor.ps1 diagnoses the install in machine rows (global pointers, installed commands, OneDrive placement, platform, execution policy, long paths) and repository rows, knowledge layer health among them.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Core/runtime.md > Startup step 3; preflight runs doctor itself (step 2), so doctor on its own is for diagnosis. Read-only checks; not measured."
+    "detail": "Core/runtime.md > Startup step 3; preflight runs doctor itself (step 2), so doctor on its own is for diagnosis. Not measured."
   },
   "tier": "reference",
   "scope": "earned-green-internal",
@@ -18,7 +18,7 @@
     "configure"
   ],
   "do": [
-    "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 [-TargetRepo <repo>] [-Json] (pwsh -File on macOS, Linux and WSL; without -TargetRepo the target is the current folder); FAIL rows say what failed, and the global-pointer row names the setup command. Over MCP: eg_doctor, listed only when the server runs inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1, and callable by name elsewhere."
+    "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 [-TargetRepo <repo>] [-Json] (pwsh -File on macOS, Linux and WSL); with -Json the report gives repository_passed (no repository row FAILs) beside passed. Over MCP: eg_doctor, listed only when the server runs inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1, and callable by name elsewhere."
   ],
   "check": [
     {
@@ -27,9 +27,9 @@
     }
   ],
   "limits": [
-    "Written for Windows PowerShell (the platform, execution-policy and long-path rows run only on Windows); on macOS, Linux and WSL run it with pwsh -File (PowerShell 7); no run there is recorded yet. It reads global agent config files and prints absolute toolchain paths, so its output is host information.",
-    "Exits 2 when any row is FAIL, otherwise 0; WARN rows (knowledge-layer drift or broken cards, for one) do not fail it. A global pointer is required only for Claude Code or Codex when installed (its CLI on PATH or its home folder present); otherwise that row is INFO.",
-    "Every row carries a scope: machine (the global pointers, installed commands, platform, execution policy, long paths and OneDrive rows) or repository (all others). -Json adds repository_passed and repository_failures beside the totals, and release-gate.ps1 -Mode promotion blocks on the repository rows and records each machine row with its status instead of blocking on it, unless its -Require list names that row as doctor:<row id>."
+    "Written for Windows PowerShell; on macOS, Linux and WSL run it with pwsh -File (PowerShell 7); no run there is recorded yet. Its machine rows describe this host, so its output is host information.",
+    "A knowledge check that does not pass makes the knowledge-layer row WARN, not FAIL.",
+    "Every row carries a scope: machine (the global pointers, installed commands, platform, execution policy, long paths and OneDrive rows) or repository (all others). release-gate.ps1 -Mode promotion blocks on the repository rows and records each machine row with its status instead of blocking on it, unless its -Require list names that row as doctor:<row id>."
   ],
   "claims": [
     {
@@ -67,6 +67,60 @@
         "quote": "if($Mode -eq 'promotion' -and $script:requireList -notcontains $row.id){"
       },
       "section_hash": "13aa49710575f7bb"
+    },
+    {
+      "text": "Preflight runs tools/doctor.ps1 itself.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "It checks the manifest's targets and runs `tools/doctor.ps1` and `tools/objective-check.ps1`, so do not run those two again."
+      },
+      "section_hash": "ddf8812172bfddba"
+    },
+    {
+      "text": "eg_doctor is an eg_only tool.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "{\"name\": \"eg_doctor\", \"eg_only\": True, \"title\": \"Diagnose the Earned Green setup\","
+      },
+      "section_hash": "a920776a6a5892c3"
+    },
+    {
+      "text": "Unless every tool is shown, the tools hidden from the list are those whose spec is eg_only.",
+      "source": {
+        "path": "awbp/mcp_server.py",
+        "locator": "hidden_tools",
+        "quote": "return [tool[\"name\"] for tool in TOOLS if tool.get(\"eg_only\")]"
+      },
+      "section_hash": "520d5db7190a9ee4"
+    },
+    {
+      "text": "On macOS and Linux these scripts need PowerShell 7, and no run there is recorded yet.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
+        "quote": "need PowerShell 7 (`pwsh` in place of `powershell`); no run there is recorded yet."
+      },
+      "section_hash": "567acf9dc66d393c"
+    },
+    {
+      "text": "When knowledge check does not exit 0, the knowledge-layer row is WARN.",
+      "source": {
+        "path": "tools/doctor.ps1",
+        "locator": "Get-KnowledgeLayerCheck",
+        "quote": "return [pscustomobject]@{ status = \"WARN\"; message = \"$summary ($kindText). \""
+      },
+      "section_hash": "e37e76d7c26873cb"
+    },
+    {
+      "text": "A test checks that doctor's report gives repository_passed (no repository row FAILs) beside passed.",
+      "source": {
+        "path": "awbp/tests/test_org_promotion_gate.py",
+        "locator": "doctor_scopes",
+        "quote": "check(\"... and it reports repository_passed (no repository row FAILs) beside passed\","
+      },
+      "section_hash": "391751d9f121a03b"
     }
   ],
   "related": [

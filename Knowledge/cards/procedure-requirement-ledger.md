@@ -10,14 +10,14 @@
 **Concerns:** false-completion, spec-ambiguity | **Phases:** plan, report
 
 ## Do
-- python -B <earned-green>/awbp/objective_compiler.py --task "<task text>" prints a draft ledger (--output F writes it); over MCP eg_compile_objective with {task}.
+- python -B <earned-green>/awbp/objective_compiler.py --task "<task text>" prints a draft ledger (--output F writes it); over MCP eg_compile_objective.
 - Review the draft against the task and the conversation: add requirements stated implicitly, drop rows for prose that cannot change the outcome, and keep the ids stable from then on.
 
 ## Check
 - [judgement] The draft ledger was reviewed and every requirement the user or spec stated has a row.
 
 ## Limits
-- The compiler takes explicit list items, the objective from a line starting '# Task:' and prose sentences with normative keywords, all outside code fences (fenced lines and other headings are skipped); when it finds none of these it falls back to one row holding the whole task, and requirements stated implicitly are missed, so review its draft.
+- The compiler takes explicit list items, the objective from a line starting '# Task:' and prose sentences with normative keywords, all outside code fences (fenced lines are skipped); when it finds none of these it falls back to one row holding the whole task, and requirements stated implicitly are missed, so review its draft.
 - Infrastructure, not a correctness mechanism, and not measured (CAPABILITIES.md).
 
 ## Evidence
@@ -36,6 +36,30 @@ mechanism: The rule it serves is Core/knowledge-modules/objective-integrity.md (
   - `Core/knowledge-modules/objective-integrity.md` > Objective Integrity Gate: "Convert every material requirement into a stable ledger row before implementation."
 - Fenced and blank lines are skipped before list items are read.
   - `awbp/objective_compiler.py` > candidate_statements: "if in_fence or not stripped:"
+- eg_compile_objective turns a task statement into a requirement ledger with one stable id per requirement.
+  - `awbp/mcp_capabilities.py` > SPECS: "Turns a task statement into a requirement ledger: one stable id per requirement, the"
+- The ledger also holds the evidence each requirement needs and the material ambiguities to resolve before starting.
+  - `awbp/mcp_capabilities.py` > SPECS: "evidence each needs, and the material ambiguities to resolve before starting."
+- The MCP tool that compiles a task into requirements is eg_compile_objective.
+  - `awbp/mcp_capabilities.py` > SPECS: "{"name": "eg_compile_objective", "title": "Compile a task into requirements","
+- The ledger's coverage strategy is: explicit list items, task objective and normative prose outside code fences.
+  - `awbp/objective_compiler.py` > compile_ledger: ""strategy": "explicit list items, task objective and normative prose outside code fences","
+- The compiler tests each line for a '# Task:' prefix.
+  - `awbp/objective_compiler.py` > candidate_statements: "if stripped.lower().startswith("# task:"):"
+- Such a line becomes a task-objective row.
+  - `awbp/objective_compiler.py` > candidate_statements: "rows.append((number, stripped.split(":", 1)[1].strip(), "task-objective"))"
+- extract_requirements adds a fallback row when it found no requirement.
+  - `awbp/objective_compiler.py` > extract_requirements: "if not requirements:"
+- The fallback row's statement is the whole normalized task.
+  - `awbp/objective_compiler.py` > extract_requirements: "statement = normalized(task)"
+- The fallback row's source_kind is whole-task-fallback.
+  - `awbp/objective_compiler.py` > extract_requirements: ""source_kind": "whole-task-fallback","
+- The CLI takes --task.
+  - `awbp/objective_compiler.py` > main: "group.add_argument("--task")"
+- The CLI takes --output.
+  - `awbp/objective_compiler.py` > main: "parser.add_argument("--output", type=Path)"
+- With --output the ledger text is written to that file.
+  - `awbp/objective_compiler.py` > main: "args.output.write_text(text + "
 
 ## Related
 `tool-coverage-manifest`, `rule-verify-final-state`, `rule-requirement-ledger`

@@ -19,18 +19,20 @@
 ## Limits
 - An observed pattern over one programme's mechanisms, not a controlled test of the distinction.
 - Host rules extracted from the codebase were the only measurable difference between arms on one client-document task (BENCHMARKS.md's client-facing document task, three arms: brand conformance, one trial per arm; CAPABILITIES.md calls it exploratory, not a verdict, BENCHMARKS.md promoted on one task, one axis, one trial per arm, and other cards label it inconclusive), so not every measured gain came from forcing.
-- Prose instruction is inert for correctness but sufficient for surface conventions: on that same client-document task a plain house-style instruction took violations from 52 in the canary to zero in every arm, with no loop.
+- Prose instruction is inert for correctness but was sufficient for one surface convention on one task: on that same client-document task a plain house-style instruction took violations from 52 in the canary to zero in every arm, with no loop.
 
 ## Evidence
-operational-lesson: Release 0.6.3 promoted six reporting and refusal mechanisms without any correctness-lift claim and contrasted them with the three measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code). BENCHMARKS.md and README.md state the same pattern. The exception: the forcing loop over derived predicates (release 0.6.2) did change outcomes on two hard task families (vextrum-era-v3-gen4 and portal-insights-era-v1); BENCHMARKS.md describes it as refusing to let work stop early. Second exception: host rules extracted mechanically from the codebase were the only measurable difference between two arms on one client-document task (brand conformance, one trial per arm; CAPABILITIES.md lists it under one trial per arm, exploratory, not a verdict, promoted in 0.6.5 without a verdict; BENCHMARKS.md as promoted on one task, one axis, one trial per arm; and the cards label it inconclusive). BENCHMARKS.md calls its nulls the results the project is most confident about, because each contradicted something already built. README.md and BENCHMARKS.md scope the zero to correctness; BENCHMARKS.md adds that on the client-document task a plain house-style instruction was sufficient for a surface convention, a different axis from correctness, where prose instruction measured inert.
+operational-lesson: Release 0.6.3 promoted six reporting and refusal mechanisms without any correctness-lift claim and contrasted them with the three measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code). BENCHMARKS.md and README.md state the same pattern. The exception: the forcing loop over derived predicates (release 0.6.2) did change outcomes on two hard task families (vextrum-era-v3-gen4 and portal-insights-era-v1); BENCHMARKS.md describes it as refusing to let work stop early. Second exception: host rules extracted mechanically from the codebase were the only measurable difference between two arms on one client-document task (brand conformance, one trial per arm; CAPABILITIES.md lists it under one trial per arm, exploratory, not a verdict, promoted in 0.6.5 without a verdict; BENCHMARKS.md as promoted on one task, one axis, one trial per arm; and the cards label it inconclusive). BENCHMARKS.md calls its nulls the results the project is most confident about, because each contradicts something already built. README.md and BENCHMARKS.md scope the zero to correctness; BENCHMARKS.md adds that on the client-document task a plain house-style instruction was sufficient for a surface convention, a different axis from correctness, where prose instruction measured inert.
 
 ## Sources
-- The six release 0.6.3 mechanisms change reporting and refusal, not model behaviour.
+- The release 0.6.3 mechanisms change reporting and refusal, not model behaviour.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "none of them tries to change what the model does. They change WHAT GETS REPORTED and WHEN WE REFUSE TO GRADE."
 - The three zeros tried to change behaviour.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "the three mechanisms this programme measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code) all tried to change model behaviour"
-- The nulls are the results the project is most confident about.
+- BENCHMARKS.md: the nulls are the results the project is most confident about.
   - `BENCHMARKS.md` > The nulls: "These are the results the project is most confident about, because each one"
+- BENCHMARKS.md: each null contradicts something already built.
+  - `BENCHMARKS.md` > The nulls: "contradicts something we had already built."
 - Reporting and refusal mechanisms cannot improve an output.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "These cannot improve an output; they can only stop us announcing a green we did not earn."
 - On one client-document task a plain house-style instruction was enough.
@@ -45,12 +47,22 @@ operational-lesson: Release 0.6.3 promoted six reporting and refusal mechanisms 
   - `CAPABILITIES.md` > A2. One trial per arm: exploratory, not a verdict: "the only mechanically measurable difference between two arms; promoted in 0.6.5 without a verdict"
 - On the client-facing document task, arms B and C were handed extracted rules.
   - `BENCHMARKS.md` > Client-facing document, three arms: "Arms B and C were handed rules extracted"
-- Those rules were extracted mechanically from the same file, the brand book in the repository.
-  - `BENCHMARKS.md` > Client-facing document, three arms: "mechanically from that same file and used them. The answer was in the repo; the"
+- BENCHMARKS.md: arm A had the brand book in the repository.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "looked promising: **brand conformance**. Arm A had the brand book in the"
+- BENCHMARKS.md: arm A did not mine it, and arms B and C were handed rules extracted from it.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "repository and did not mine it. Arms B and C were handed rules extracted"
 - BENCHMARKS.md calls the house-style result a different axis from correctness.
   - `BENCHMARKS.md` > Client-facing document, three arms: "convention. That is a different axis from correctness, where prose instruction"
 - BENCHMARKS.md lists host-rule extraction as promoted on one task, one axis, one trial per arm.
   - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "| mechanical extraction of host rules | promoted; one task, one axis, one trial per arm |"
+- Release 0.6.3 promoted six repo-agnostic mechanisms.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "SIX REPO-AGNOSTIC MECHANISMS"
+- Release 0.6.2: on vextrum-era-v3-gen4 a verification loop against a frozen suite of diff-derived predicates beat well-configured vanilla 88.7 vs 33.3.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "(vextrum-era-v3-gen4, admitted PASS, before=17/after=100/alt=100) the FULL ENVIRONMENT — verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates — beat WELL-CONFIGURED VANILLA 88.7 vs 33.3"
+- Release 0.6.2: on portal-insights-era-v1 the oracle loop scored a mean 71.3 against 43.0 for well-configured vanilla.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "13 pre-registered calls on portal-insights-era-v1 - third repo, API-analytics domain, instrument admitted PASS on its FIRST build because every family-2 lesson was designed in): oracle-loop mean 71.3 vs well-configured vanilla 43.0"
+- BENCHMARKS.md: the loop is not raising a ceiling; it is refusing to let the work stop early.
+  - `BENCHMARKS.md` > Family 3 — analytics era rework on an existing API surface (Python): "raising a ceiling; it is refusing to let the work stop early."
 
 ## Related
 `deadend-scaffolding-no-correctness-lift`, `lesson-unmeasured-mechanism-ships-disabled`, `finding-host-conventions-extracted`, `finding-forcing-loop-hard-families`, `deadend-prose-instruction-inert`, `finding-house-style-instruction-sufficient`

@@ -25,14 +25,16 @@
   ],
   "concerns": [
     "process-overhead",
-    "research-governance"
+    "research-governance",
+    "model-choice"
   ],
   "phases": [
     "configure"
   ],
   "do": [
     "Default new mechanisms to off or opt-in until a comparison against a baseline exists.",
-    "Print the measurement status in the mechanism's own output."
+    "Print the measurement status in the mechanism's own output.",
+    "Example: an automatic model or effort router only recommends, with the user's explicit choice overriding it, until A/B evals on the repository's own tasks show better quality net of cost and latency."
   ],
   "check": [
     {
@@ -127,7 +129,7 @@
       "section_hash": "1bbdd85274a84ba3"
     },
     {
-      "text": "The strategy proposal picked the arm that won nothing.",
+      "text": "The proposal's prediction was falsified outright: it picked the reviewer arm, which won nothing.",
       "source": {
         "path": "BENCHMARKS.md",
         "locator": "The execution-strategy benchmark (first half)",
@@ -143,6 +145,114 @@
         "quote": "The Stable `pre_submit_gate` does not call them and `awbp` has no `review`"
       },
       "section_hash": "71331cfb2049d5a7"
+    },
+    {
+      "text": "Automatic switching stays recommendation-only.",
+      "source": {
+        "path": "Models/README.md",
+        "locator": "Decision order",
+        "quote": "Automatic switching remains recommendation-only until repository A/B evals show better outcome quality after accounting for cost and latency."
+      },
+      "section_hash": "9da90a552b167eb5"
+    },
+    {
+      "text": "The pack's model selection is advice only; nothing switches a model automatically.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "MODEL_ADVICE",
+        "quote": "Advice only. These are suggested models, not settings: nothing here switches a model"
+      },
+      "section_hash": "fcf1235556df01c6"
+    },
+    {
+      "text": "The resolver's reason for automation_allowed being false is that automatic model switching is unmeasured, so it stays recommendation-only.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "UNMEASURED_SWITCHING",
+        "quote": "automatic model switching is unmeasured, so it stays recommendation-only"
+      },
+      "section_hash": "b3f724dbb1146b83"
+    },
+    {
+      "text": "The quickstart tells the user the same.",
+      "source": {
+        "path": "Setup/quickstart.md",
+        "locator": "Normal workflow",
+        "quote": "That is advice: automatic model switching stays off until a"
+      },
+      "section_hash": "d852b0f2ce92e1f9"
+    },
+    {
+      "text": "The tiered loop and support council remain candidate-only.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "the tiered loop and support council remain candidate-only"
+      },
+      "section_hash": "c622c3475fc7c29b"
+    },
+    {
+      "text": "The strategy declaration has no outcome correlation yet.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "the strategy declaration has no outcome correlation yet because nothing has been correlated"
+      },
+      "section_hash": "c622c3475fc7c29b"
+    },
+    {
+      "text": "The strategy proposal used to be applied whenever no strategy was given.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_record_task_strategy",
+        "quote": "benchmarked the arm it picked won nothing. It used to be applied whenever no"
+      },
+      "section_hash": "1c151f052a9fb086"
+    },
+    {
+      "text": "That was when no --strategy was given, and it was recorded exactly like a declaration.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_record_task_strategy",
+        "quote": "--strategy was given, and recorded exactly like a declaration."
+      },
+      "section_hash": "1c151f052a9fb086"
+    },
+    {
+      "text": "Release 0.7.0 records the owner decisions of 2026-09-28 that landed in code.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "(8) OWNER DECISIONS OF 2026-09-28 THAT LANDED IN CODE, NOT IN STABLE FILES"
+      },
+      "section_hash": "bc285b399ac51832"
+    },
+    {
+      "text": "Among them, decision #42 made the strategy proposal advice.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "(8.4) THE STRATEGY PROPOSAL IS ADVICE (#42;"
+      },
+      "section_hash": "bc285b399ac51832"
+    },
+    {
+      "text": "BENCHMARKS.md singles out one graded prediction as the one that mattered most.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "one confirmed for the wrong mechanism, and the one that mattered most —"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "That prediction was that the environment's automatic strategy proposal picks the winning arm.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "\"the environment's automatic strategy proposal picks the winning arm\" — was"
+      },
+      "section_hash": "af2a4bd5a963fc36"
     }
   ],
   "related": [
@@ -154,7 +264,8 @@
   "covers": [
     "lesson-unmeasured-mechanism-not-shipped-enabled",
     "finding-tiered-loop-unmeasured",
-    "guidance-unmeasured-mechanism-ships-off"
+    "guidance-unmeasured-mechanism-ships-off",
+    "guidance-auto-switching-recommendation-only"
   ],
   "tool": null
 }

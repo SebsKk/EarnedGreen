@@ -24,17 +24,39 @@
 - Green on 11 of 11 real implementations shows the pins did not fire on them; how many regressions guards catch has not been measured on its own.
 
 ## Evidence
-measured-positive: Release 0.6.0 notes, the regression-protection layer: before-state differentials plus envelope guards (oracle_cli guards) mined from the current code; envelope pins green on 11/11 real implementations, which shows the pins did not fire on them, not a detection rate. The only silent-defect measurement (medi-ny, silent_defect_rate 0.00 vs 0.25) was taken with the release 0.4.0 loop, whose differential checks compare against the pre-change snapshot; oracle_cli guards themselves have no separate detection measurement (finding-silent-defect-rate-medi-ny). Release 0.6.2 keeps guards as the everywhere-deployable layer, while derived predicates need history.
+measured-positive: Release 0.6.0 notes, the regression-protection layer: before-state differentials plus envelope guards (oracle_cli guards) mined from the current code; envelope pins green on 11/11 real implementations, which shows the pins did not fire on them, not a detection rate. The only silent-defect measurement that separated the arms (medi-ny, silent_defect_rate 0.0 vs 0.25) was taken with the lean verification loop that release 0.4.0 promoted, before oracle_cli existed, and BENCHMARKS.md says it is not a measurement of today's oracle_cli guards command, so guards have no separate detection measurement (finding-silent-defect-rate-medi-ny). Release 0.6.2 keeps guards as the everywhere-deployable layer, while derived predicates need history.
 
 ## Sources
 - The regression-protection layer.
   - `Runtime/stable/manifest.json` > notes: "(1) REGRESSION PROTECTION - mechanical and deployable: before-state differentials + envelope guards (oracle_cli guards) mined from the current code"
 - Green on 11 of 11 real implementations; cannot over-constrain.
   - `Runtime/stable/manifest.json` > notes: "envelope pins green on 11/11 real implementations; over-constraint structurally impossible because the envelope is measured then pinned"
-- Guards stay the everywhere-deployable layer.
-  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "guards remain the everywhere-deployable layer"
+- Release 0.6.2: predicates derive from history via oracle_cli derive, available where history provides a before/after; guards remain the everywhere-deployable layer.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "predicates derive from history via oracle_cli derive - available where history provides a before/after; guards remain the everywhere-deployable layer"
 - Captures run twice; instability becomes a finding.
   - `Setup/oracle-guide.md` > Layer 2 — guards for code with NO history (`guards`): "Runs your capture twice. Instability and crashes surface as FINDINGS (somewhere"
+- evaluate exits 0 when every pin is green and 1 otherwise.
+  - `awbp/oracle_cli.py` > cmd_evaluate: "raise SystemExit(0 if outcome["green"] else 1)"
+- evaluate prints green and the red predicate ids.
+  - `awbp/oracle_cli.py` > cmd_evaluate: "print(json.dumps({"green": outcome["green"], "red": outcome["red_predicate_ids"],"
+- evaluate also prints the errors.
+  - `awbp/oracle_cli.py` > cmd_evaluate: ""errors": outcome["errors"]}, ensure_ascii=False, indent=2))"
+- A pin whose input errored is not green.
+  - `awbp/diff_oracle.py` > evaluate: "return {"green": not red and all(row["verdict"] == "GREEN" for row in rows),"
+- A failed capture command stops oracle_cli with an error message (exit 1).
+  - `awbp/oracle_cli.py` > capture: "raise SystemExit(f"capture command exited {completed.returncode} in {cwd}:"
+- The medi-ny measurement: silent_defect_rate 0.0 vs 0.25.
+  - `Runtime/stable/manifest.json` > notes: "silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
+- BENCHMARKS.md: the low-rate arm was the lean verification loop.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "the standard-loop arm, the lean verification loop that release 0.4.0 promoted, 0.0 on 3 of 3"
+- BENCHMARKS.md: the runs predate oracle_cli.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "before `oracle_cli` existed. The number is evidence"
+- BENCHMARKS.md: the number is evidence for the regime, not a measurement of today's guards command.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "for the regime (a frozen suite re-executed against the agent's claim of done), not a measurement"
+- BENCHMARKS.md: the command it is not a measurement of is today's oracle_cli guards, and it stands on one campaign.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "of today's `oracle_cli guards` command, and it stands on this one campaign."
+- BENCHMARKS.md: the parser rework is the one campaign where silent_defect_rate separated the arms.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "The one campaign where `silent_defect_rate` separated the arms."
 
 ## Related
 `finding-silent-defect-rate-medi-ny`, `finding-diff-derived-predicates-narrow`, `tool-oracle-cli-guards`

@@ -35,8 +35,8 @@ measured-null: Release 0.6.3 lists mode ladders among the three mechanisms measu
   - `CAPABILITIES.md` > B. Measured at zero: "| **mode ladder** (`adaptive_router` tiers) | yes | **ZERO** for correctness | **every task, automatically** | no |"
 - Modes exist for cost and governance.
   - `Setup/adaptive-modes.md` > The three modes: "Modes exist for **cost** and **governance**. They do not exist to make the model smarter — that job belongs to the loop."
-- Breadth predicts nothing.
-  - `Setup/adaptive-modes.md` > The three modes: "**Breadth is telemetry only**: a 30-file rename is ordinary `standard` work"
+- Breadth is telemetry only: a 30-file rename is ordinary standard work because the symbol sweep covers the consumer surface mechanically, and width was measured and predicts nothing.
+  - `Setup/adaptive-modes.md` > The three modes: "**Breadth is telemetry only**: a 30-file rename is ordinary `standard` work, because the symbol sweep covers the consumer surface mechanically — width was measured and predicts nothing."
 
 ## Related
 `deadend-scaffolding-no-correctness-lift`, `lesson-change-reporting-not-behaviour`, `tool-route-context-pack`, `rule-human-approval-irreversible-actions`

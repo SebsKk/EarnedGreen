@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "awbp/instrument_hygiene.py Fingerprint, added in release 0.6.4 after incidents on one day: a background job overwrote a before file eight minutes after the comparison had used it, and a live feed ingested a genuine record mid-run that a strict equality check called a write by the agent. Not measured."
+    "detail": "awbp/instrument_hygiene.py Fingerprint, added in release 0.6.4. Its docstring records why live counters get a tolerance: a central-bank feed ingested one genuine speech mid-run and a strict comparison called it a write by the agent. Not measured."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -42,7 +42,7 @@
   ],
   "limits": [
     "It sees only the counters you probe: a write that leaves every probed count unchanged (an update in place) is not detected.",
-    "Library only: no command-line mode (the demo covers the predicate selftest) and not exposed over MCP; it runs your probe functions, and write() creates the before file.",
+    "Library only: the module's command line runs only the predicate selftest demo (--selftest-demo), and its MCP tool, eg_predicate_selftest, checks regex rules, not Fingerprint; it runs your probe functions, and write() creates the before file.",
     "compare skips a counter missing from the after capture instead of reporting it, and a live counter whose before value is 0 is never tolerated (any movement is drift); capture exactly the same probe names."
   ],
   "claims": [
@@ -72,6 +72,105 @@
         "quote": "a counter that moved is a question, not a verdict: look at WHAT changed"
       },
       "section_hash": "f9621dde2066dddc"
+    },
+    {
+      "text": "Fingerprint's docstring records a central-bank feed that ingested one genuine speech mid-run under a strict comparison.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "Fingerprint",
+        "quote": "central-bank feed ingested one genuine speech mid-run and a strict comparison"
+      },
+      "section_hash": "f4cbaec2e0b5630d"
+    },
+    {
+      "text": "That strict comparison called the ingested record a write by the agent.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "Fingerprint",
+        "quote": "called it a write by the agent."
+      },
+      "section_hash": "f4cbaec2e0b5630d"
+    },
+    {
+      "text": "compare takes the after capture and a live tolerance that defaults to 0.01.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "Fingerprint.compare",
+        "quote": "def compare(self, after: \"Fingerprint\", live_tolerance: float = 0.01) -> dict:"
+      },
+      "section_hash": "f9621dde2066dddc"
+    },
+    {
+      "text": "read_only is true only when no counter drifted.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "Fingerprint.compare",
+        "quote": "\"read_only\": not drift,"
+      },
+      "section_hash": "f9621dde2066dddc"
+    },
+    {
+      "text": "Live counters that moved within the tolerance are listed separately as tolerated_live_drift.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "Fingerprint.compare",
+        "quote": "\"tolerated_live_drift\": tolerated,"
+      },
+      "section_hash": "f9621dde2066dddc"
+    },
+    {
+      "text": "compare skips a counter that is missing from the after capture or unchanged.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "Fingerprint.compare",
+        "quote": "if now is None or now == before:"
+      },
+      "section_hash": "f9621dde2066dddc"
+    },
+    {
+      "text": "A live counter is tolerated only when its before value is non-zero and it moved within the tolerance; otherwise the move is drift.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "Fingerprint.compare",
+        "quote": "if name in self.live and before and abs(now - before) / before <= live_tolerance:"
+      },
+      "section_hash": "f9621dde2066dddc"
+    },
+    {
+      "text": "The module's command line runs its demo only when --selftest-demo is given.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "main",
+        "quote": "if not args.selftest_demo:"
+      },
+      "section_hash": "82ce4d626b5009a1"
+    },
+    {
+      "text": "The demo runs the predicate selftest.",
+      "source": {
+        "path": "awbp/instrument_hygiene.py",
+        "locator": "main",
+        "quote": "health = selftest(rules)"
+      },
+      "section_hash": "82ce4d626b5009a1"
+    },
+    {
+      "text": "The MCP tool on this module is eg_predicate_selftest, which proves a regex check can fire.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "{\"name\": \"eg_predicate_selftest\", \"title\": \"Prove a regex check can fire\","
+      },
+      "section_hash": "a920776a6a5892c3"
+    },
+    {
+      "text": "eg_predicate_selftest is the MCP tool that covers instrument_hygiene.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "\"covers\": [\"py:instrument_hygiene\"], \"timeout\": 15,"
+      },
+      "section_hash": "a920776a6a5892c3"
     }
   ],
   "related": [

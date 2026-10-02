@@ -1,0 +1,448 @@
+{
+  "id": "tool-oracle-plan",
+  "type": "tool",
+  "title": "Ask where the oracle comes from before starting work",
+  "summary": "Unsure what beyond the task text can tell if the result is right: oracle_plan ranks the checking sources the repo can supply (fix history, live data, existing tests, host conventions, the task text) and says WEAK when only the task description is left, so a green's worth is known up front.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Release 0.6.4 (oracle_plan.py, asked before the mode); ladder from release 0.6.3: diff-derived, data and repo-tests rank 4; host, relation, acceptance and finding 3; spec 2; authored and council 1; model review 0. The ladder rests on measurements of the sources, not of this tool: diff-derived predicates with a forcing loop on vextrum-era-v3-gen4 (88.7 vs 33.3) and portal-insights-era-v1 (71.3 vs 43.0), 3 valid trials per arm; agent-authored admitted checks zero lift (9 runs); spec-derived grading saturated on idea-tracker (both arms near-perfect) while the owner found four defects by eye. CAPABILITIES.md files the tool itself as infrastructure, not a correctness mechanism; detector defects have been fixed since release 0.6.4 (in the code now: data counts only when reached; fix commits are matched as whole words). Repo tests count only against the baseline awbp init recorded, and only for the tests green in it: on a repository where init never ran, or ran with --no-verify, repo tests alone do not make the plan STRONG, and the advice says why they are not counted."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "starting work on a repository unsure whether anything beyond the task text can tell if the result is right: what history, data, tests or conventions can grade it and what a green will be worth (oracle_plan)",
+  "situations": [
+    "new to this repo and unsure whether anything beyond the ticket text can tell if my change is right",
+    "before planning checks, find out whether git history has fix commits for this behaviour",
+    "the only source of truth for this feature is the task description itself",
+    "the repo has a docker-compose and migrations, but no reachable database to check data against",
+    "the repo's tests were never run at baseline, so they cannot count toward a strong oracle",
+    "decide up front what a green test run on this client repo will be worth",
+    "weak oracle: say in the final report that green only means the work matches its own description",
+    "which tests in this repo were red at baseline and so cannot vouch for my change",
+    "pick the strongest grading source for a data pipeline change: history, live data or tests"
+  ],
+  "concerns": [
+    "no-ground-truth",
+    "unfamiliar-codebase",
+    "evidence-provenance"
+  ],
+  "phases": [
+    "orient",
+    "plan"
+  ],
+  "do": [
+    "Run python -B <earned-green>/awbp/oracle_plan.py --repo <repo> [--task-file task.txt]; add --out plan.json only to keep the full plan with the full near-miss list (its one write). Over MCP the same plan is eg_oracle_plan with repo and an optional task.",
+    "Run python -B <earned-green>/awbp/awbp.py init from the repository root (or python -B <earned-green>/awbp/awbp.py --workspace <repo> init) first when its own tests should count; init runs the repo's suite and records the per-test baseline in project.json in the repository's .agentic folder. oracle_plan reads that baseline; without it the tests show as [ ? ] (present, not counted) and cannot make the plan STRONG.",
+    "Read each evidence line (how many commits look like fixes, which files counted as tests and which config declared them, the baseline state and any tests listed as red at baseline, which host files exist), not only the STRONG, WORKABLE or WEAK verdict.",
+    "STRONG: check which rank-4 source earned it, then build the oracle from that source before writing code (oracle_cli derive from a fix commit, the repo's tests that were green at baseline, or a fact ledger over live data). WORKABLE: extract host conventions with host_rules instead of copying them by hand.",
+    "WEAK: proceed if needed, but state in the plan and in the final report that a green only means the work agrees with its own description."
+  ],
+  "check": [
+    {
+      "text": "The plan names the strongest available oracle source, its rank and the verdict, and a WEAK verdict is repeated in the final report.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "It ranks sources and builds no checks, by heuristics: diff-derived (enough for STRONG) when any of the last 200 commit subjects holds fix, bug, correct, repair or regress as a whole word or inflection (bugfix and hotfix included). Repo tests count toward STRONG only for the tests green in the baseline run awbp init recorded; tests red at baseline are named and not counted, and a suite all red, red with no per-test results, never run, or with no baseline recorded never makes the plan STRONG on repo tests.",
+    "data counts only when reached: a fact-ledger JSON with provenance data holding a derived fact, or a real SQLite file in the repo. A .env, alembic.ini, docker-compose.yml, migrations folder or *schema*.sql is shown as 'store hinted, NOT shown reachable' and never makes the plan STRONG.",
+    "Spec ranks 2 because spec-derived grading saturated on idea-tracker (both arms near-perfect while the owner found four defects by eye). It runs git ls-files and git log through safe_git, a hardened git wrapper."
+  ],
+  "claims": [
+    {
+      "text": "oracle_plan was added in release 0.6.4 and ranks sources by the measured ladder.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "(1) WHERE DOES THE ORACLE COME FROM (oracle_plan.py, new; asked BEFORE the mode). It detects which oracle sources this repo can actually supply and ranks them by the measured ladder"
+      },
+      "section_hash": "c622c3475fc7c29b"
+    },
+    {
+      "text": "Spec-only repositories are reported WEAK.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "A spec-only repo is reported WEAK with the reason stated, because a green from a spec-only instrument means the work agrees with its own description."
+      },
+      "section_hash": "c622c3475fc7c29b"
+    },
+    {
+      "text": "Release 0.6.3: spec-derived grading saturated on the task it calls the fourth family, both arms near-perfect while the owner's eye found four defects.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "spec-derived SATURATED on family-4 (both arms near-perfect while the owner's eye found four defects none of them saw)"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "README documents the command python -B <earned-green>/awbp/oracle_plan.py --repo <your repository>.",
+      "source": {
+        "path": "README.md",
+        "locator": "The four questions it asks before work starts",
+        "quote": "python -B <earned-green>/awbp/oracle_plan.py --repo <your repository>"
+      },
+      "section_hash": "e2dd8b4abb68c7e0"
+    },
+    {
+      "text": "A configured store is a hint, not a reachable oracle.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "detect",
+        "quote": "A HINT that a store is configured somewhere is not evidence that any data can"
+      },
+      "section_hash": "536d78eea31f58ed"
+    },
+    {
+      "text": "Repo tests count only against the baseline awbp init recorded.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "detect",
+        "quote": "Counted only against the baseline awbp init recorded (see read_baseline)."
+      },
+      "section_hash": "536d78eea31f58ed"
+    },
+    {
+      "text": "With no baseline recorded the tests are shown but not counted as an oracle until awbp init records which tests pass.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "baseline_summary",
+        "quote": "not counted as an oracle until awbp init"
+      },
+      "section_hash": "15ad63ce8a568c49"
+    },
+    {
+      "text": "Only the tests green at the baseline count.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_repo_tests_row",
+        "quote": "Only the tests green at baseline count; a red one turning green is"
+      },
+      "section_hash": "da8bae2155205b7d"
+    },
+    {
+      "text": "Release 0.6.3 ranks diff-derived, data and repo-tests 4; host, relation, acceptance and finding 3; spec 2; authored and council 1; model review 0.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "diff-derived/data/repo-tests=4, host/relation/acceptance/finding=3, spec=2, authored/council=1, model-review=0"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Release 0.6.3 names idea-tracker, the first from-scratch task measured, as the fourth family.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "family-4 (idea-tracker, the first from-scratch regime measured)"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Release 0.6.2's decisive task was vextrum-era-v3-gen4.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "on a hard, wide, underspecified rework (vextrum-era-v3-gen4, admitted PASS"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "There the forcing loop beat well-configured vanilla 88.7 vs 33.3, mean over 3 valid trials per arm.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "On portal-insights-era-v1 the oracle loop scored 71.3 vs well-configured vanilla 43.0, over 3 valid trials per arm.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "on portal-insights-era-v1 - third repo, API-analytics domain, instrument admitted PASS on its FIRST build because every family-2 lesson was designed in): oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "CAPABILITIES.md: agent-written checks admitted by the vacuity gate measured zero over 9 runs.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "B. Measured at zero",
+        "quote": "agent writes its own checks; the vacuity gate admits a new-behaviour check only if it fails on the pre-change code through an assertion, and a regression guard only if it passes there | yes, 9 runs | **ZERO.**"
+      },
+      "section_hash": "1bbdd85274a84ba3"
+    },
+    {
+      "text": "CAPABILITIES.md files oracle_plan under infrastructure, not a correctness mechanism.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "E. Infrastructure, not a correctness mechanism",
+        "quote": "| `oracle_plan` | start of every task | the routing question |"
+      },
+      "section_hash": "878135a704e5f101"
+    },
+    {
+      "text": "Release 0.6.4 records detector defects found and fixed.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "Two detector defects were found and fixed by reading its evidence rather than its verdict"
+      },
+      "section_hash": "c622c3475fc7c29b"
+    },
+    {
+      "text": "The data source is available only when data was reached.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "detect",
+        "quote": "\"source\": \"data\", \"available\": bool(reached),"
+      },
+      "section_hash": "536d78eea31f58ed"
+    },
+    {
+      "text": "A ledger counts only with provenance data,",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_data_reached",
+        "quote": "if (data.get(\"provenance\") == \"data\" and isinstance(facts, dict)"
+      },
+      "section_hash": "bcf5f5f591d6859a"
+    },
+    {
+      "text": "and only when it holds a fact that derived successfully.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_data_reached",
+        "quote": "and any(isinstance(f, dict) and f.get(\"ok\") is True for f in facts.values())):"
+      },
+      "section_hash": "bcf5f5f591d6859a"
+    },
+    {
+      "text": "A database file counts only when its header is a real SQLite header.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_data_reached",
+        "quote": "if handle.read(len(SQLITE_HEADER)) == SQLITE_HEADER:"
+      },
+      "section_hash": "bcf5f5f591d6859a"
+    },
+    {
+      "text": "A .env, alembic.ini or docker-compose.yml is a data marker.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "detect",
+        "quote": "for marker in (\".env\", \"alembic.ini\", \"docker-compose.yml\"):"
+      },
+      "section_hash": "536d78eea31f58ed"
+    },
+    {
+      "text": "So is a .sql file with schema in its name,",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "detect",
+        "quote": "if p.suffix.lower() in {\".sql\"} and \"schema\" in p.name.lower()"
+      },
+      "section_hash": "536d78eea31f58ed"
+    },
+    {
+      "text": "or a file in a migrations folder.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "detect",
+        "quote": "or \"migrations\" in {part.lower() for part in p.parts}]"
+      },
+      "section_hash": "536d78eea31f58ed"
+    },
+    {
+      "text": "Markers alone are shown as store hinted, NOT shown reachable.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "detect",
+        "quote": "evidence = (\"store hinted, NOT shown reachable: \""
+      },
+      "section_hash": "536d78eea31f58ed"
+    },
+    {
+      "text": "oracle_plan reads the last 200 commit subjects through safe_git.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "detect",
+        "quote": "commits = safe_git.capture(repo, \"log\", \"--oneline\", \"-200\","
+      },
+      "section_hash": "536d78eea31f58ed"
+    },
+    {
+      "text": "A subject counts as a fix on the whole word fix, bugfix or hotfix and their endings,",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "FIX_SUBJECT",
+        "quote": "r\"\"\"(?ix) \\b (?: (?: bug | hot )? fix (?: es|ed|ing )?"
+      },
+      "section_hash": "ebc3e609845611b5"
+    },
+    {
+      "text": "on bug or bugs,",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "FIX_SUBJECT",
+        "quote": "                   | bugs?"
+      },
+      "section_hash": "ebc3e609845611b5"
+    },
+    {
+      "text": "on correct and its endings,",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "FIX_SUBJECT",
+        "quote": "| correct (?: s|ed|ing|ion|ions )?"
+      },
+      "section_hash": "ebc3e609845611b5"
+    },
+    {
+      "text": "on repair and its endings,",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "FIX_SUBJECT",
+        "quote": "| repair (?: s|ed|ing )?"
+      },
+      "section_hash": "ebc3e609845611b5"
+    },
+    {
+      "text": "and on regress and its endings, as whole words.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "FIX_SUBJECT",
+        "quote": "| regress (?: es|ed|ing|ion|ions )? ) \\b\"\"\")"
+      },
+      "section_hash": "ebc3e609845611b5"
+    },
+    {
+      "text": "It lists files with git ls-files through safe_git.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "walk_bounded",
+        "quote": "listing = safe_git.capture(repo, \"ls-files\", \"-z\", timeout=timeout)"
+      },
+      "section_hash": "149d978be35a8932"
+    },
+    {
+      "text": "safe_git.capture runs a hardened git command.",
+      "source": {
+        "path": "awbp/safe_git.py",
+        "locator": "capture",
+        "quote": "stdout of a successful hardened git command"
+      },
+      "section_hash": "ec3fa0e274c18c3e"
+    },
+    {
+      "text": "--out writes the full plan as JSON.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "main",
+        "quote": "args.out.write_text(json.dumps(result, indent=2)"
+      },
+      "section_hash": "8f311465d9484882"
+    },
+    {
+      "text": "The printed report points to --out for the full near-miss list.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "render",
+        "quote": "more (--out for the full list)"
+      },
+      "section_hash": "22494d3f14285fc7"
+    },
+    {
+      "text": "eg_oracle_plan runs the same plan on the repo with an optional task.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_oracle_plan",
+        "quote": "result = oracle_plan.plan(repo, arguments.get(\"task\", \"\"))"
+      },
+      "section_hash": "c7c66243a6078ed6"
+    },
+    {
+      "text": "awbp init runs the repository's suite and diffs the working tree across the run.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "`init` now diffs the working tree across the run and names every file the suite touched"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "oracle_plan reads the baseline from project.json in the repository's .agentic folder.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "read_baseline",
+        "quote": "path = repo / \".agentic\" / \"project.json\""
+      },
+      "section_hash": "b5cc9ca93aa07146"
+    },
+    {
+      "text": "The baseline holds per-test results.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "read_baseline",
+        "quote": "per = run.get(\"per_test\") if isinstance(run.get(\"per_test\"), dict) else {}"
+      },
+      "section_hash": "b5cc9ca93aa07146"
+    },
+    {
+      "text": "In the report, [ ? ] marks a source that exists but does not count yet.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "render",
+        "quote": "[ ? ] exists but does not count yet (repo"
+      },
+      "section_hash": "22494d3f14285fc7"
+    },
+    {
+      "text": "init run with --no-verify records no baseline run.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "read_baseline",
+        "quote": "\"why\": \"awbp init ran with --no-verify, so no baseline run was recorded\"}"
+      },
+      "section_hash": "b5cc9ca93aa07146"
+    },
+    {
+      "text": "When the repo's tests do not count, the advice says so.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "plan",
+        "quote": "advice += (\" The repo's own tests are NOT counted: \""
+      },
+      "section_hash": "deb8885983a64442"
+    }
+  ],
+  "related": [
+    "tool-oracle-plan-test-discovery",
+    "tool-oracle-cli-derive",
+    "tool-host-rules",
+    "finding-diff-derived-predicates-narrow",
+    "deadend-agent-authored-checks",
+    "deadend-spec-derived-checks-saturate",
+    "tool-mcp-server"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-mcp-oracle-plan",
+    "tool-oracle-plan-cli",
+    "mechanism-oracle-plan-ranks-sources",
+    "mechanism-spec-only-repo-reported-weak",
+    "procedure-oracle-plan",
+    "definition-oracle-plan-weak",
+    "deadend-spec-derived-saturated-family4"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/oracle_plan.py --repo <repo> [--task-file F]",
+    "mcp_tool": "eg_oracle_plan",
+    "read_only": true,
+    "platform": "any"
+  }
+}

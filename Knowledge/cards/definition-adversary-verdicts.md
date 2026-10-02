@@ -25,8 +25,30 @@ mechanism: Setup/earned-green.md (release 0.5.0 mechanics). Inconclusive covers 
   - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "Verdicts: `checks-held` · `suite-defeated` · `no-divergence` (green attack, nothing observable"
 - What inconclusive covers.
   - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "separates it) · `inconclusive` (nondeterministic witness, broken witness, unusable response). An"
-- The adversary bounds the suite and does not certify it; checks-held means this attack failed.
+- The adversary bounds the suite and does not certify it.
   - `Setup/earned-green.md` > What this does not do, stated plainly: "**The adversary bounds the suite, it does not certify it.** `checks-held` means *this attack*"
+- checks-held means this attack failed; read which check caught it, since an attack can die on something unrelated to the task.
+  - `Setup/earned-green.md` > What this does not do, stated plainly: "failed. Read which check caught it: an attack that died on something unrelated to the task"
+- What the harness establishes: the frozen suite is green on the attack and the witness observably diverges.
+  - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "> the frozen suite is **green** on the attack, **and** the witness **observably diverges** between"
+- The harness then establishes this with no oracle and no judgement.
+  - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "behaviour. The harness then establishes, with no oracle and no judgement:"
+- The divergence is between the attack and the real implementation.
+  - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "> the attack and the real implementation"
+- Then the suite provably cannot distinguish two programs that behave differently.
+  - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "Then the suite provably cannot distinguish two programs that behave differently, and at most one"
+- That is a demonstrated hole, not an accusation.
+  - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "of them satisfies the requirement. That is a demonstrated hole, not an accusation."
+- In one end-to-end run a clean-context author's check was admitted 1/1.
+  - `Setup/earned-green.md` > Evidence: "a clean-context author's check was admitted 1/1"
+- In that run the implementation went GREEN.
+  - `Setup/earned-green.md` > Evidence: "so the baseline red was an assertion, exactly as briefed. The implementation went GREEN and the"
+- The probe said EARNED, and a real adversary then defeated that suite.
+  - `Setup/earned-green.md` > Evidence: "probe said EARNED. A real adversary then **defeated that suite**: it hard-coded the three asserted"
+- CAPABILITIES.md lists check_adversary under wired, unmeasured: no measurement, awbp adversary, opt-in.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "| **`check_adversary`** — can a different implementation pass all the checks? | no | — | `awbp adversary`, opt-in |"
+- Setup/earned-green.md states release 0.5.0 mechanics, which the current Stable release still names authoritative.
+  - `Setup/earned-green.md` > Earned green: when a green counts: "*Release 0.5.0. The current Stable release still names these mechanics authoritative"
 
 ## Related
 `tool-awbp-adversary`, `lesson-attack-the-suite-with-a-witness`

@@ -3,29 +3,53 @@
 
 `definition-profile-fast-low-risk` | definition | status: current | tier: reference | scope: earned-green-internal
 
-**Summary:** fast-low-risk is Earned Green's capability profile for bounded mechanical work that strong deterministic checks will verify: it needs tool use, prefers low latency and low cost, runs at low effort and serves tasks up to low risk.
+**Summary:** fast-low-risk is Earned Green's capability profile for bounded mechanical work with strong deterministic checks; resolve_capability_profile.py gives the effort Models/profiles.json sets for it and refuses a task risk above the profile's max_risk.
 
 **Applies when:** choosing or resolving a capability profile for an Earned Green task or subagent
 
 **Concerns:** model-choice, cost-control | **Phases:** plan, configure
 
 ## Do
-- python -B <earned-green>/awbp/resolve_capability_profile.py --provider <anthropic-claude-code|openai-codex> --profile fast-low-risk --risk <risk> prints a suggested selector from the provider catalogue as advice: automation_allowed is false there, so nothing switches a model on its own; recommend a catalogue refresh when catalog_expired is true; a risk above low is refused (exit 1) as below the task risk floor.
+- python -B <earned-green>/awbp/resolve_capability_profile.py --provider <anthropic-claude-code|openai-codex> --profile fast-low-risk --risk <risk> prints a suggested selector from the provider catalogue as advice: automation_allowed is false there, so nothing switches a model on its own; recommend a catalogue refresh when catalog_expired is true; a risk above the profile's max_risk is refused (exit 1) as below the task risk floor.
 - An explicit user choice of model or effort still comes first.
 
 ## Limits
-- Resolution reads the expiring catalogue in Models/providers.json. automation_allowed is false by default, because automatic model switching is unmeasured; an expired catalogue adds its own reason to automation_blocked_by and never makes the tool guess a model.
+- Resolution reads the expiring catalogue in Models/providers.json. automation_allowed is false by default, because automatic model switching is unmeasured; an expired catalogue adds its own reason to automation_blocked_by and Models/README.md says to invent no model id.
 
 ## Evidence
-mechanism: Models/profiles.json. Profiles name capabilities, never model ids; the expiring provider catalogue maps them to selectors. No profile has been measured against outcomes. Owner decision #41 (2026-09-28): the selectors written into every context pack and printed by resolve_capability_profile.py are advice; automation_allowed is false by default because automatic switching is unmeasured (Models/README.md), Claude slots name a family alias, and a provider version is named only while the catalogue is unexpired (CAPABILITIES.md).
+mechanism: Models/profiles.json. Profiles name capabilities, never model ids; the expiring provider catalogue maps them to selectors. CAPABILITIES.md lists profile resolution as unmeasured. Owner decision #41 (release 0.7.0): model selection is advice; automation_allowed is false by default, in the context pack and in resolve_capability_profile.py, because automatic switching stays recommendation-only until A/B evals show better outcomes (Models/README.md); Claude slots name a family alias, and a provider version is named only while the catalogue is unexpired (CAPABILITIES.md).
 
 ## Sources
-- The fast-low-risk profile: purpose, capabilities, traits, effort and maximum risk.
+- Models/profiles.json describes fast-low-risk as: Bounded mechanical work with strong deterministic checks.
   - `Models/profiles.json` > profiles/0: ""description": "Bounded mechanical work with strong deterministic checks.""
 - Profiles, never model ids.
   - `Models/README.md` > Model Capability Router: "Stable policy selects a capability profile, never a volatile model ID."
-- resolve_capability_profile.py allows automation only when a caller opts in; its command line never does.
+- resolve_capability_profile.resolve blocks automation unless its caller passes allow_automation.
   - `awbp/resolve_capability_profile.py` > resolve: "blocked = [] if allow_automation else [UNMEASURED_SWITCHING]"
+- resolve takes the effort it returns from the profile's entry in Models/profiles.json.
+  - `awbp/resolve_capability_profile.py` > resolve: ""effort": profile_def["effort"],"
+- The command line calls resolve without allow_automation, so automation_allowed is false there.
+  - `awbp/resolve_capability_profile.py` > main: "decision = resolve(args.provider, args.profile, args.risk, args.explicit_selector)"
+- resolve refuses a task risk above the profile's max_risk.
+  - `awbp/resolve_capability_profile.py` > resolve: "if RISK[risk] > RISK[profile_def["max_risk"]]:"
+- The refusal says the profile is below the task risk floor.
+  - `awbp/resolve_capability_profile.py` > resolve: "raise ValueError(f"capability profile {profile!r} is below the task risk floor: it is not permitted for risk ""
+- The command line exits 1 when resolve refuses.
+  - `awbp/resolve_capability_profile.py` > main: "raise SystemExit(1) from None"
+- When the catalogue has expired, resolve adds its own reason to automation_blocked_by.
+  - `awbp/resolve_capability_profile.py` > resolve: "blocked.append(f"the model catalogue expired on {catalog['expires_at']}; refresh it")"
+- Models/README.md: with an expired catalogue, recommend a refresh or a provider-native alias and invent no id.
+  - `Models/README.md` > Decision order: "If the catalog is expired or availability is unknown, recommend refresh or a provider-native current alias; do not invent an ID."
+- Release 0.7.0 records model selection as advice (#41).
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "(8.6) MODEL SELECTION IS ADVICE (#41;"
+- Release 0.7.0: automation_allowed is false by default in the context pack and in resolve_capability_profile.py.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "automation_allowed is false by default, with the reason stated, in the context pack, in .agentic/execution-strategy.json, in awbp/resolve_capability_profile.py"
+- Models/README.md keeps automatic switching recommendation-only until A/B evals show better outcomes.
+  - `Models/README.md` > Decision order: "Automatic switching remains recommendation-only until repository A/B evals show better outcome quality after accounting for cost and latency."
+- CAPABILITIES.md: Claude slots name a family alias, and a provider version is named only while the catalogue is unexpired.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "Claude slots name a family alias (haiku, sonnet, opus, fable); a provider version only while `Models/providers.json` is unexpired"
+- CAPABILITIES.md lists resolve_capability_profile as not measured.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "**`resolve_capability_profile`** — profile to a model recommendation | no |"
 
 ## Related
-`procedure-model-decision-order`, `tool-model-route`, `rule-model-switching-recommendation-only`
+`procedure-model-decision-order`, `tool-model-route`, `lesson-unmeasured-mechanism-ships-disabled`

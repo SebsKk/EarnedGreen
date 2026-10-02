@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Owner request E1 (2026-09-29) replaced hand-written evidence.json with this command; START-HERE.md steps 4 and 6 point at it. evidence done and evidence list are on tool-awbp-evidence-done. Run on 2026-09-29 in sandboxes on throwaway repositories outside the checkout: with no task here a write exited 2; an unknown requirement id 2, listing the ids; a --command exiting 3 exit 1, nothing recorded; a passing one 0; --kind documentation --path kept the test item; --kind test --path, --path without --kind and --kind documentation --command 2; an empty note, a path outside the workspace and a missing file 2; an empty --not-applicable, an unknown ambiguity id and an empty --resolution 2; after task --finish a write 2; a malformed file 2, left as it was; in a critical task approval with an empty --by 2, verification with a missing report 2, a FAIL verdict recorded (0) with the warning, a PASS recorded (0), the profile defaulting to the task pack's. Re-run the same day: awbp task created evidence.json; a standard task with a material ambiguity: done 2 naming it until evidence ambiguity recorded it; a requirement covered by a check appended with requirement_ref, whose recorded --command was then made to exit 7: the gate's requirement_proof listed it by_check and did not mention the command. In the sandbox the standard and critical tasks' capabilities included harness-evidence and the lite task's did not; a standard task in a repository with no test command had done exit 2 naming verification-runs until evidence run recorded one."
+    "detail": "Owner request E1 replaced hand-written evidence.json with this command; START-HERE.md steps 4 and 6 point at it. evidence done and evidence list are on tool-awbp-evidence-done."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -52,7 +52,7 @@
   "limits": [
     "It records that a command passes now, not that it fails without the change: the --command help asks for such a command, but only exit 0 now is checked, so a command that also passes on the old code is recorded as proof all the same. The gate re-runs every recorded verification run, and re-runs a requirement's recorded commands and checks its paths only when it reads that row: always in a lite task, and in a harness-evidence task (standard and critical) only for a requirement no certifying check covers. Neither shows the command exercises the requirement.",
     "Writes only evidence.json in .agentic (a temporary file there, then a rename), though a recorded --command runs in the repository and may write files itself, and refreshes the task's activity in task.lock; a malformed evidence.json is left as it is (exit 2). Every write is refused (exit 2) with no task here and for a finished or abandoned task (task --finish, or a gate PASS on a change after its last activity). --path and --report accept any path that exists inside the repository, a folder included, and refuse one outside it. approval and verification check only for a non-empty --by and --scope and such a report path; a FAIL verdict is recorded too, with a warning that the gate fails until a PASS.",
-    "Run on Windows only. A --command runs through the platform's shell; on Windows, and wherever python3 is missing, a leading python3 runs under awbp's Python."
+    "A --command runs through the platform's shell; on Windows, and wherever python3 is missing, a leading python3 runs under awbp's Python."
   ],
   "claims": [
     {
@@ -250,6 +250,15 @@
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
         "quote": "A **critical** task also needs two things the agent cannot give itself: a person's approval of the"
+      },
+      "section_hash": "7c756d55436d1b17"
+    },
+    {
+      "text": "The other is a PASS from a separate, independent verifier.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "scope, and a PASS from a separate, independent verifier. Get them first; then record who and what"
       },
       "section_hash": "7c756d55436d1b17"
     },
@@ -459,6 +468,159 @@
         "quote": "if not runs and not lean:"
       },
       "section_hash": "04f78f492ffd5691"
+    },
+    {
+      "text": "The evidence subcommands are inspected, requirement, ambiguity, run, done, approval, verification and list.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "build_parser",
+        "quote": "metavar=\"{inspected,requirement,ambiguity,run,done,approval,verification,list}\""
+      },
+      "section_hash": "d75f931b5348d163"
+    },
+    {
+      "text": "Under owner request E1 the remedy is the evidence inspected command, never a hand edit of evidence.json.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "sweep_remedy",
+        "quote": "runnable `evidence inspected` command (never a hand edit of evidence.json, owner request E1)."
+      },
+      "section_hash": "78d1d3fe5b1c3f5a"
+    },
+    {
+      "text": "evidence run records a verification run, run now",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_record_run",
+        "quote": "\"\"\"`evidence run --command \"<...>\"`: a verification run (verification_runs), run now"
+      },
+      "section_hash": "b421737a7462f2ba"
+    },
+    {
+      "text": "and recorded only on exit 0; the gate re-runs it.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_record_run",
+        "quote": "and recorded only on exit 0; the gate re-runs it.\"\"\""
+      },
+      "section_hash": "b421737a7462f2ba"
+    },
+    {
+      "text": "The gate requires recorded verification runs to be present, claim success and re-execute.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_runs",
+        "quote": "\"\"\"(a)+(b) Verification runs must be present, claim success, and re-execute"
+      },
+      "section_hash": "04f78f492ffd5691"
+    },
+    {
+      "text": "The gate checks each recorded verification run with _verify_command_entry.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_runs",
+        "quote": "_verify_command_entry(run, \"verification-runs\", workspace, cache, failures, reexecute)"
+      },
+      "section_hash": "04f78f492ffd5691"
+    },
+    {
+      "text": "Each evidence write ends by refreshing the task's activity.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_recorded",
+        "quote": "    touch_task(context)"
+      },
+      "section_hash": "d8253ea2a3785f69"
+    },
+    {
+      "text": "touch_task refreshes the current task's last activity in its lock.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "touch_task",
+        "quote": "Refresh the current task's last activity. Never creates a lock"
+      },
+      "section_hash": "be90e579d6674f50"
+    },
+    {
+      "text": "START-HERE.md: awbp exit 2 is a usage error or a missing prerequisite.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "Machine-readable output and exit codes",
+        "quote": "| 2 | usage error, or a missing prerequisite"
+      },
+      "section_hash": "af8841187842b684"
+    },
+    {
+      "text": "START-HERE.md: awbp exit 1 is red: a check, the probe or a step failed.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "Machine-readable output and exit codes",
+        "quote": "| 1 | red: a check, the probe or a step failed"
+      },
+      "section_hash": "af8841187842b684"
+    },
+    {
+      "text": "cmd_evidence returns EXIT_USAGE.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_evidence",
+        "quote": "        return EXIT_USAGE"
+      },
+      "section_hash": "a1bca0d7be686f89"
+    },
+    {
+      "text": "With no task here, it concludes missing-prerequisite: a live task.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_evidence",
+        "quote": "conclude(\"missing-prerequisite\", start, missing=\"a live task\")"
+      },
+      "section_hash": "a1bca0d7be686f89"
+    },
+    {
+      "text": "For a task that is not live, it says evidence is recorded only for a live task.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_evidence",
+        "quote": "say(\"Evidence is recorded only for a live task"
+      },
+      "section_hash": "a1bca0d7be686f89"
+    },
+    {
+      "text": "An empty --note concludes as a usage error.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_record_inspection",
+        "quote": "conclude(\"usage\", evidence_inspected_command(context, rel), error=\"an empty --note\")"
+      },
+      "section_hash": "437b05c96473b69e"
+    },
+    {
+      "text": "An empty --not-applicable reason concludes as a usage error.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_record_requirement",
+        "quote": "raw='--not-applicable \"<why>\"'), error=\"an empty --not-applicable\")"
+      },
+      "section_hash": "701ab36902d3225d"
+    },
+    {
+      "text": "A command that does not pass now concludes red.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_run_now",
+        "quote": "conclude(\"red\", retry, error=f\"the command {said}\", command=command, exit_code=code)"
+      },
+      "section_hash": "8527a6e92e847cbc"
+    },
+    {
+      "text": "When the proof is not recorded, _record_requirement returns EXIT_RED on a red verdict, else EXIT_USAGE.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_record_requirement",
+        "quote": "return EXIT_RED if _RESULT.get(\"verdict\") == \"red\" else EXIT_USAGE"
+      },
+      "section_hash": "701ab36902d3225d"
     }
   ],
   "related": [

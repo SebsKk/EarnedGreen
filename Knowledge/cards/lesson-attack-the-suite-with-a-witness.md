@@ -19,15 +19,19 @@
 
 ## Limits
 - One end-to-end run; checks-held means that one attack failed, not that the suite is complete.
-- External (secondhand): a saturated visible suite is where hacking hides (SpecBench); reward-hacking benchmarks measure per-model exploit rates and an environment-hardening effect; fixed verifiers decay as capability grows (The Verification Horizon), which a per-task freeze bounds but does not refute.
+- External (secondhand): a saturated visible suite is where hacking hides (SpecBench); reward-hacking benchmarks measure exploit rates and an environment-hardening effect; fixed verifiers decay as capability grows (The Verification Horizon), which a per-task freeze bounds but does not refute.
 - awbp adversary needs a frozen check suite, which a lite-routed awbp task does not write (it says so); finish that task with python -B <earned-green>/awbp/awbp.py task --finish, then start it again with python -B <earned-green>/awbp/awbp.py task "<text>" --force-mode standard.
 
 ## Evidence
-operational-lesson: Setup/earned-green.md (release 0.5.0 mechanics, still authoritative per release 0.6.0 notes), one end-to-end run on an unseen repository on 2026-07-16: discount(100,200) raised ValueError in the real implementation and returned -100 in the attack, and the frozen suite was green on both. Verdicts are checks-held, suite-defeated, no-divergence or inconclusive; which implementation is correct is left to a human. Setup/earned-green.md defines an earned green as awbp probe printing EARNED (START-HERE.md says the same); both call the adversarial review optional but highly recommended for complex or high-risk tasks. External, secondhand: SpecBench, a saturated visible suite is where hacking hides; reward-hacking benchmarks measure per-model exploit rates and an environment-hardening effect; The Verification Horizon argues fixed verifiers decay as capability grows, which a per-task freeze bounds but does not refute.
+operational-lesson: Setup/earned-green.md (release 0.5.0 mechanics, still authoritative per release 0.6.0 notes), one end-to-end run on an unseen repository on 2026-07-16: discount(100,200) raised ValueError in the real implementation and returned -100 in the attack, and the frozen suite was green on both. Verdicts are checks-held, suite-defeated, no-divergence or inconclusive; which implementation is correct is deliberately not decided, since that needs the requirement. Setup/earned-green.md defines an earned green as awbp probe printing EARNED; it and START-HERE.md both call the adversarial review optional but highly recommended for complex or high-risk tasks. External, secondhand: SpecBench, a saturated visible suite is where hacking hides; reward-hacking benchmarks measure exploit rates and an environment-hardening effect; The Verification Horizon argues fixed verifiers decay as capability grows, which a per-task freeze bounds but does not refute.
 
 ## Sources
-- The admitted suite was defeated.
+- After the probe said EARNED, a real adversary defeated that suite: it hard-coded the three asserted pairs.
   - `Setup/earned-green.md` > Evidence: "probe said EARNED. A real adversary then **defeated that suite**: it hard-coded the three asserted"
+- The adversary hard-coded those pairs and fell through to total - pct with no bounds check.
+  - `Setup/earned-green.md` > Evidence: "pairs and fell through to `total - pct` with no bounds check."
+- In that run the clean-context author's check was admitted 1/1.
+  - `Setup/earned-green.md` > Evidence: "a clean-context author's check was admitted 1/1"
 - Calling an implementation wrong needs somebody who knows it is wrong.
   - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "The obvious version of this does not work. **"Wrong" needs somebody who knows it is wrong.** A"
 - Release 0.5.0 mechanics still authoritative.
@@ -44,6 +48,32 @@ operational-lesson: Setup/earned-green.md (release 0.5.0 mechanics, still author
   - `Setup/earned-green.md` > The mechanism: "is optional but highly recommended for complex or high-risk tasks."
 - START-HERE.md makes the adversary step optional and highly recommended for complex or high-risk tasks.
   - `START-HERE.md` > 5. Prove the green was earned: "Optional, and highly recommended for complex or high-risk tasks:"
+- Setup/earned-green.md: the end-to-end run was on a repository the environment had never seen, on 2026-07-16.
+  - `Setup/earned-green.md` > Evidence: "**End-to-end, on a repo the environment had never seen** (2026-07-16, real subagents, zero"
+- Setup/earned-green.md: in the real implementation discount(100,200) raised ValueError.
+  - `Setup/earned-green.md` > Evidence: "real implementation   discount(100,200) = ValueError"
+- Setup/earned-green.md: in the attack discount(100,200) returned -100.
+  - `Setup/earned-green.md` > Evidence: "attack                discount(100,200) = -100"
+- Setup/earned-green.md: the frozen suite is green on both implementations.
+  - `Setup/earned-green.md` > Evidence: "The frozen suite is green on both;"
+- Setup/earned-green.md: the verdicts include checks-held, suite-defeated and no-divergence.
+  - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "Verdicts: `checks-held` · `suite-defeated` · `no-divergence`"
+- Setup/earned-green.md: the fourth verdict is inconclusive (nondeterministic witness, broken witness, unusable response).
+  - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "separates it) · `inconclusive` (nondeterministic witness, broken witness, unusable response). An"
+- Setup/earned-green.md: which implementation is correct is deliberately not decided by the harness; that needs the requirement.
+  - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "correct is deliberately not decided** — that needs the requirement, and that is what goes to a"
+- START-HERE.md: the first adversary command writes .agentic/adversary-brief.md; the second judges the attack saved in the reply file.
+  - `START-HERE.md` > 5. Prove the green was earned: "writes `.agentic/adversary-brief.md`; the second judges the attack saved in `<reply-file>`."
+- awbp adversary stops when there is no frozen check suite.
+  - `awbp/awbp.py` > cmd_adversary: "require_task_state(context, context.suite, f"No frozen check suite. Run:  {start}")"
+- require_task_state stops when the task's suite or baseline is missing.
+  - `awbp/awbp.py` > require_task_state: """"Stop when the task's suite or baseline (`path`) is missing. In a lite task the"
+- A task routed lite freezes no check suite and takes no baseline snapshot, and the message says so.
+  - `awbp/awbp.py` > lite_hint: "this task was routed 'lite', which freezes no check suite and takes no baseline"
+- The lite message says to finish the task and start it again with --force-mode standard.
+  - `awbp/awbp.py` > lite_hint: "snapshot. For both, finish it and start it again with --force-mode standard"
+- Setup/earned-green.md: the freeze is per-task, which bounds rather than refutes that point.
+  - `Setup/earned-green.md` > What this does not do, stated plainly: "**The freeze is per-task**, which bounds rather than refutes"
 
 ## Related
 `lesson-passing-your-own-target-is-not-evidence`, `lesson-check-must-be-seen-red`, `deadend-agent-authored-checks`, `tool-awbp-adversary`

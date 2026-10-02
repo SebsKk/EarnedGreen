@@ -21,17 +21,37 @@
 - Measured to separate arms on one campaign only.
 
 ## Evidence
-mechanism: BENCHMARKS.md, Two axes. It separated arms on one campaign only: medi-ny, 0.25 for the bare baseline arm versus 0.00 for the harness arm (the manifest notes credit it to regression protection); BENCHMARKS.md says this envelope number does not depend on the fixture's leak of the fix shape. It was 0.0 in both arms on vextrum-era-v3-gen4 and 0.125 in every arm on the citation-rendering report-builder family.
+mechanism: BENCHMARKS.md, Two axes. It separated arms on one campaign only: medi-ny, 0.25 for the bare baseline arm versus 0.00 for the harness arm (the manifest notes credit it to regression protection); BENCHMARKS.md says this envelope number does not depend on the fixture's leak of the fix shape. It was 0.0 in both arms on vextrum-era-v3-gen4 and 0.125 in every arm on the citation-rendering family.
 
 ## Sources
 - The definition.
   - `BENCHMARKS.md` > How to read this: "`silent_defect_rate` is the share of required behaviours that are broken *at the"
-- The one campaign where it separated.
-  - `Runtime/stable/manifest.json` > notes: "silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
+- The manifest notes list, under (1) regression protection, silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign.
+  - `Runtime/stable/manifest.json` > notes: "(1) REGRESSION PROTECTION - mechanical and deployable: before-state differentials + envelope guards (oracle_cli guards) mined from the current code; silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
 - Not differentiated on the next family.
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "the silent-defect-rate envelope advantage was NOT differentiated on this task (0.0 both arms)"
 - Setup/earned-green.md gives the same definition: required behaviours a held-out oracle finds broken at done.
   - `Setup/earned-green.md` > Prior art, honestly: "held-out oracle finds broken at the moment the agent reports done."
+- silent_defect_rate is the axis that saturates last.
+  - `BENCHMARKS.md` > How to read this: "it is the one that saturates last."
+- The parser rework is the one campaign where silent_defect_rate separated the arms.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "The one campaign where `silent_defect_rate` separated the arms."
+- On the parser rework, silent_defect_rate at done was 0.25 for the bare baseline.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "| bare baseline | **0.25** |"
+- On the parser rework, silent_defect_rate at done was 0.00 for the harness.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "| harness | **0.00** |"
+- The fixture's sample builder leaks the shape of the intended fix.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "The fixture's sample builder leaks the"
+- What it leaks is the shape of the intended fix.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "shape of the intended fix. The 100/100/100 headline"
+- What survives from that campaign is the envelope number.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "What survives from this campaign is the envelope number above,"
+- That envelope number does not depend on the leak.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "which does not depend on the leak."
+- Null 1 was measured on the citation-rendering family.
+  - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "**The measurement.** The citation-rendering family."
+- In Null 1, silent_defect_rate was 0.125 for every arm.
+  - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "`silent_defect_rate` was **0.125 for every arm**."
 
 ## Related
 `procedure-preregister-comparisons`, `lesson-single-trial-not-verdict`, `finding-silent-defect-rate-medi-ny`

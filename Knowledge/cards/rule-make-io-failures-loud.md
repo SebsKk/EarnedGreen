@@ -21,7 +21,7 @@
 - One seed example from a single postmortem; derive this task's own I/O risks rather than treating seeds as a checklist.
 
 ## Evidence
-stable-rule: Risk-discovery module of the stable Core (release 0.6.9): seed examples from one real product postmortem with 22 defects in one build. prepare_context copies the risk-discovery module into the task pack for underspecified tasks, and since release 0.6.9 the classic router also selects it on phrases such as 'failure modes', 'silent failure' or 'pre-mortem' (the adaptive catalogue has no entry for it); its recorded cases include an API error payload at HTTP 200 with zero rows loaded and reversed upload arguments that never saved a snapshot.
+stable-rule: Risk-discovery module of the stable Core: seed examples from one real product postmortem with 22 defects in one build. prepare_context copies the risk-discovery module into the pack of a spec-first task, and since release 0.6.9 the classic router also selects it on phrases such as 'failure modes', 'silent failures' or 'pre-mortem' (release 0.6.9 gave the adaptive catalogue two entries, for workstream-logging and frontend-runtime, none for it); its recorded cases include an API error payload at HTTP 200 with zero rows loaded and reversed upload arguments that never saved a snapshot.
 
 ## Sources
 - Silent failure seed.
@@ -38,6 +38,22 @@ stable-rule: Risk-discovery module of the stable Core (release 0.6.9): seed exam
   - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "Router/catalog/modules.json (the classic tools/route.ps1 path) had no entry for objective-integrity, reliability-contract, verification-loop or risk-discovery"
 - Release 0.6.9 adds phrase-triggered classic entries, risk-discovery's among them.
   - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "'risk register', 'failure modes', 'pre-mortem' and 'known-answer tests'"
+- The risk-discovery seed examples come from one real product postmortem with 22 defects in one build.
+  - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "SEED EXAMPLES from a real product postmortem (22 defects in one"
+- In the recorded case zero rows loaded silently.
+  - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "and zero rows loaded silently;"
+- Another recorded case is reversed arguments to an upload call.
+  - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "reversed arguments to an upload call meant a"
+- Because of those reversed arguments a snapshot was never saved.
+  - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "snapshot was never saved, silently"
+- prepare_context writes the spec scaffold and the risk-discovery module for a spec-first task.
+  - `awbp/prepare_context.py` > _write_spec: "The spec scaffold a spec-first task fills before any mutation, and the risk-discovery module."
+- The classic catalogue's risk-discovery entry lists the keyword silent failures.
+  - `Router/catalog/modules.json` > modules/10: "  "silent failures","
+- Before release 0.6.9 the adaptive catalogue had no entry for workstream-logging or frontend-runtime, and risk-discovery.md was in no catalogue.
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "had none for workstream-logging or frontend-runtime; risk-discovery.md was in no catalog at all"
+- Release 0.6.9 adds two entries to the adaptive catalogue.
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "(2) adaptive-modules.json adds two entries at minimum mode standard."
 
 ## Related
 `rule-retry-only-transient-failures`, `lesson-silent-under-counting`, `lesson-check-must-be-seen-red`, `lesson-empty-result-is-not-a-pass`

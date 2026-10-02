@@ -10,8 +10,8 @@
 **Concerns:** model-choice | **Phases:** plan, configure
 
 ## Do
-- Keep any model or effort the user named; a recommendation applies to one session, task or subagent and never changes the user's default.
-- In Earned Green, python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile <profile> --risk <low|medium|high|critical> prints a suggested selector as advice (automation_allowed false; read-only). Over MCP it is eg_resolve_model, listed only inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1 and callable by name elsewhere.
+- Keep any model or effort the user named; a recommendation applies to one session, task or subagent and must not silently persist as the user's default.
+- In Earned Green, python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile <profile> --risk <low|medium|high|critical> prints a suggested selector as advice (automation_allowed false unless a caller opts in). Over MCP it is eg_resolve_model, listed only inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1 and callable by name elsewhere.
 - If the catalogue is expired or availability unknown, recommend a refresh or the provider's current alias and record why, as the task pack does (a Claude slot keeps its family alias and notes the expiry; a tier with no alias, such as an OpenAI tier, is named only as the tier with a note that the version must be looked up), rather than guessing an id.
 - Record provider, requested selector, resolved model, effort, fallback and catalogue timestamp with the task's evidence.
 
@@ -23,7 +23,7 @@
 - Every non-advisory awbp task pack records suggested selectors as advice (an advisory task writes no enforcement.json): automation_allowed is false by default, Claude slots name a family alias (haiku, sonnet, opus, fable), and a provider version is named only while the catalogue is unexpired.
 
 ## Evidence
-stable-rule: The decision order is Models/README.md's, a repository document and not one of the files the Stable manifest lists (its release notes name only Models/providers.json, the provider catalogue). Release 0.6.4 wired profile-to-model resolution into the task pack with soft, loud failure; the cost router is wired and unmeasured (n=1). Automatic switching stays recommendation-only until A/B evals show better outcomes after cost and latency; owner decision #41 (2026-09-28) keeps the pack's selectors as advice with automation_allowed false by default.
+stable-rule: The decision order is Models/README.md's, a repository document. Release 0.6.4 wired profile-to-model resolution into the task pack with soft, loud failure; the cost router is wired and unmeasured (n=1). Automatic switching stays recommendation-only until A/B evals show better outcomes after cost and latency; owner decision #41 keeps the pack's selectors as advice with automation_allowed false by default.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/resolve_capability_profile.py --provider P --profile PROFILE --risk R
@@ -48,6 +48,44 @@ stable-rule: The decision order is Models/README.md's, a repository document and
   - `awbp/prepare_context.py` > _recommend: "note=f"The model catalogue expired on {decision['catalog_expires_at']}: look up the current"
 - A tier slot names no version then, so an old one is never used.
   - `awbp/prepare_context.py` > _recommend: "model of the {tier} before using it. No version is named, so an old one is never used."
+- Step 2: enforce the task's risk floor and required capabilities.
+  - `Models/README.md` > Decision order: "2. Enforce the task's risk floor and required capabilities."
+- Step 3: select a stable capability profile.
+  - `Models/README.md` > Decision order: "3. Select a stable capability profile."
+- Step 4: resolve it against the provider's current, allowed and available catalog.
+  - `Models/README.md` > Decision order: "4. Resolve it against the provider's current, allowed and available catalog."
+- Step 5: record provider, requested selector, resolved model, effort, fallback and catalog timestamp.
+  - `Models/README.md` > Decision order: "5. Record provider, requested selector, resolved model, effort, fallback and catalog timestamp"
+- A recommendation is scoped to one session, task or subagent and must not silently persist a user's default model.
+  - `Models/README.md` > Model Capability Router: "A recommendation is scoped to one session, task or subagent; it must not silently persist a user's default model."
+- Unless the caller opts in, resolve() blocks automation as unmeasured switching.
+  - `awbp/resolve_capability_profile.py` > resolve: "blocked = [] if allow_automation else [UNMEASURED_SWITCHING]"
+- automation_allowed is true only when nothing blocks it.
+  - `awbp/resolve_capability_profile.py` > resolve: ""automation_allowed": not blocked,"
+- The resolver reads Models/profiles.json.
+  - `awbp/resolve_capability_profile.py` > resolve: "profiles = json.loads((REPO / "Models/profiles.json").read_text(encoding="utf-8-sig"))"
+- The resolver reads Models/providers.json.
+  - `awbp/resolve_capability_profile.py` > resolve: "catalog = json.loads((REPO / "Models/providers.json").read_text(encoding="utf-8-sig"))"
+- eg_resolve_model is an Earned-Green-only tool (eg_only).
+  - `awbp/mcp_capabilities.py` > SPECS: "{"name": "eg_resolve_model", "eg_only": True,"
+- tools/list leaves the eg_only tools out when the server runs outside the Earned Green checkout.
+  - `awbp/mcp_server.py` > hidden_tools: "The Earned-Green-only tools (spec `eg_only`) tools/list leaves out: outside the"
+- The hidden eg_only tools stay callable by name.
+  - `awbp/mcp_server.py` > hidden_tools: "They stay callable by name."
+- AWBP_MCP_ALL_TOOLS=1 lists every tool wherever the server runs.
+  - `awbp/mcp_server.py` > show_all_tools: "AWBP_MCP_ALL_TOOLS=1 (or true/yes) lists every tool wherever the server runs."
+- Context Pack preparation stops after the routing for an advisory task.
+  - `awbp/prepare_context.py` > prepare: "an advisory task stops after the routing."
+- Context Pack preparation writes enforcement.json in a later step.
+  - `awbp/prepare_context.py` > prepare: "dump(output / "enforcement.json", enforcement)"
+- Release 0.6.4: the cost router is wired but unmeasured (n=1).
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the cost router is WIRED but UNMEASURED (n=1)"
+- Release 0.7.0 item 8.6 records owner decision #41: model selection is advice.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "MODEL SELECTION IS ADVICE (#41;"
+- Release 0.7.0 item 8.6: automation_allowed is false by default in the context pack.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "automation_allowed is false by default, with the reason stated, in the context pack"
+- Models/README.md: automatic switching remains recommendation-only until repository A/B evals show better outcome quality after accounting for cost and latency.
+  - `Models/README.md` > Decision order: "Automatic switching remains recommendation-only until repository A/B evals show better outcome quality after accounting for cost and latency."
 
 ## Related
 `tool-execution-strategy`, `tool-model-route`

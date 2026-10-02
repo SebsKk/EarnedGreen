@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "run_id": "2026-10-02-stable-0-7-2",
+  "status": "executed",
+  "results": "evidence/promotion-evals.json",
+  "provider_spend_required": false,
+  "rationale": "One wording correction in two Stable texts, plus one sourced practice in two Core texts and one source registry entry; no code, router or catalog change. Zero provider checks suffice: byte properties of the payload, a predicate of what the code does run on the new and the old wording, code facts, two existing tests, an end to end lite run, a check that each Core file gains only the approved text with every quote short and present, and a before/after comparison of deterministic tools on two scratch copies taken at the same moment.",
+  "method": "promotion/build_payload.py builds the payload; promotion/build_manifest.py writes the hashes; promotion/apply_payload.py applies it to a scratch copy; promotion/run_verify.py runs the battery on both copies sandboxed; promotion/release_evals.py writes evidence/promotion-evals.json. Every wording case runs its predicate on the old wording in the same run and requires it to fail.",
+  "cases": [
+    {
+      "id": "EV-PAYLOAD-FILES",
+      "blocking": true,
+      "method": "The payload files are exactly build_payload.TARGETS (6: the manifest, the new 0.7.2 notes file, START-HERE.md, session-handoff.md, workstream-logging.md, the source registry), none under a forbidden prefix; the promotion manifest lists exactly them with before hashes and stable_manifest_before_sha256 equal to the base copy (so the payload applies to the current Stable); no BOM, line endings as the live files; JSON parses; applied byte for byte to the payload copy."
+    },
+    {
+      "id": "EV-MANIFEST-SHAPE",
+      "blocking": true,
+      "method": "Same keys in the same order; only release, promoted_at, promoted_by and release_notes differ; release_notes is 0.7.2 then the live map unchanged; the 0.7.2 file holds the package notes; every older notes file, 0.7.1.md included, byte-identical; live serialisation kept."
+    },
+    {
+      "id": "EV-START-HERE-WORDING",
+      "blocking": true,
+      "method": "START-HERE differs from the base copy only in the step 2 bullet; the 'stops being live' list passes says_measured_rule (measured as not empty, lite, never ends) and names task --finish; the same predicate fails on the old wording in the same run."
+    },
+    {
+      "id": "EV-NOTES-CORRECTION",
+      "blocking": true,
+      "method": "0.7.2 item (1) passes says_measured_rule and names the code (gate_change_known_nonempty, _gate_passed, change_unmeasured, _unfinishing_pass), the size cap, the older gate, task --finish, the idle limit and both tests; 0.7.1 item (3) fails the same predicate; item (2) names the non-Stable texts."
+    },
+    {
+      "id": "EV-NONSTABLE-PROPOSALS",
+      "blocking": true,
+      "method": "Each edit in promotion/nonstable-edits.json (awbp.py docstring, README.md) has its old text exactly once in the file, the old text fails says_measured_rule and the new passes; the awbp.py edit parses and keeps the docstring's other facts."
+    },
+    {
+      "id": "EV-CODE-FACTS",
+      "blocking": true,
+      "method": "On the payload copy's code: gate_change_known_nonempty, _gate_passed, previous_task, _unfinishing_pass, pre_submit_gate._change and the change_unmeasured field, prepare_context._freeze_check_suite (snapshot only with a loop), lite has no verification loop."
+    },
+    {
+      "id": "EV-NAMED-TESTS",
+      "blocking": true,
+      "method": "awbp/tests/test_org_cli_finish.py and awbp/tests/test_org_harness_gate_change.py pass on the payload copy, sandboxed."
+    },
+    {
+      "id": "EV-LITE-PROBE",
+      "blocking": true,
+      "method": "promotion/probe_lite_pass.py: a lite task run end to end on the payload copy (task, a real fix, evidence recorded with the evidence command, the gate) gets PASS with change_unmeasured; it stays live (status says the PASS does not finish it; a second awbp task exits 3) until task --finish."
+    },
+    {
+      "id": "EV-NOTES-TEXT",
+      "blocking": true,
+      "method": "The 0.7.2 notes: ASCII, one paragraph, no dash as punctuation, the headline, items (1) and (2) with what changed and why, NOT CLAIMED, no machine path; the VERIFIED count equals the run."
+    },
+    {
+      "id": "EV-KNOWLEDGE",
+      "blocking": true,
+      "method": "awbp knowledge check runs to a verdict on both copies; the only new line on the payload copy is the uncovered 0.7.2 notes file."
+    },
+    {
+      "id": "EV-AWBP-SUITES",
+      "blocking": true,
+      "method": "Every awbp/tests suite through each copy's own run_all.py; per-suite status and counts identical on both copies."
+    },
+    {
+      "id": "EV-EVALS",
+      "blocking": true,
+      "method": "Evals (run-evals, run-model-routing, test-runtime-controls, test-security-hooks, check-platform-portability): same counts on both copies."
+    },
+    {
+      "id": "EV-DOCTOR",
+      "blocking": true,
+      "method": "tools/doctor.ps1: same status on both copies except knowledge-layer; payload stable-manifest PASS release=0.7.2."
+    },
+    {
+      "id": "EV-STEP-PLAN",
+      "blocking": true,
+      "method": "session-handoff.md is the live text plus exactly the Living step plan section, which names the post, the date checked and that it reports no measured result, with every quote under 15 words and present; workstream-logging.md gains one decision bullet and nothing else; the registry gains one valid active entry and nothing else, ids unique; both router catalogs still name the module."
+    }
+  ]
+}

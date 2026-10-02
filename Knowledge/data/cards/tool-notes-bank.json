@@ -2,11 +2,11 @@
   "id": "tool-notes-bank",
   "type": "tool",
   "title": "Notes bank: prose lessons for models, measured at zero",
-  "summary": "notes_bank stores prose lessons routed to check authors, implementers or reviewers; show and route only read, capture drafts notes from a campaign's red-then-green iterations, and the mechanism measured zero because notes transferred style, not predicate strength.",
+  "summary": "notes_bank stores prose lessons routed to check authors, implementers or reviewers; show lists and route renders them, capture drafts notes from a campaign's failure and fix pairs, and the mechanism measured zero because notes transferred style, not predicate strength.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Promoted in release 0.6.0 as process memory only (measured: style transfers, predicate strength does not; its own retirement rule fired live). BENCHMARKS.md Null 3 and CAPABILITIES.md record it as measured zero and still promoted as process memory only, with the MCP tool eg_notes_bank as its only caller. facts_store is the tool-consumed replacement."
+    "detail": "Promoted as process memory only (measured: style transfers, predicate strength does not; its own retirement rule fired live). BENCHMARKS.md Null 3 and CAPABILITIES.md record it as measured zero and still promoted as process memory only, with the MCP tool eg_notes_bank as its only caller. facts_store is a separate tool-consumed store; it does not replace notes_bank."
   },
   "tier": "reference",
   "scope": "earned-green-internal",
@@ -27,7 +27,7 @@
   ],
   "claims": [
     {
-      "text": "Style transfers, predicate strength does not.",
+      "text": "The notes bank is promoted as process memory only: measured, style transfers and predicate strength does not; its retirement rule fired live.",
       "source": {
         "path": "Runtime/stable/manifest.json",
         "locator": "notes",
@@ -60,7 +60,115 @@
         "locator": "What has to change, in order",
         "quote": "only caller is the MCP tool `eg_notes_bank`."
       },
-      "section_hash": "3259551258aacc63"
+      "section_hash": "fdc2c24cb2c69ef6"
+    },
+    {
+      "text": "Notes are routed to the audiences check-author, implementer, reviewer or any.",
+      "source": {
+        "path": "awbp/notes_bank.py",
+        "locator": "_AUDIENCES",
+        "quote": "_AUDIENCES = {\"check-author\", \"implementer\", \"reviewer\", \"any\"}"
+      },
+      "section_hash": "801b0a4243b889b6"
+    },
+    {
+      "text": "show validates and lists the bank.",
+      "source": {
+        "path": "awbp/notes_bank.py",
+        "locator": "main",
+        "quote": "show = sub.add_parser(\"show\", help=\"validate and list the bank\")"
+      },
+      "section_hash": "701a93e3d5c604b4"
+    },
+    {
+      "text": "route renders what a given audience and context would receive.",
+      "source": {
+        "path": "awbp/notes_bank.py",
+        "locator": "main",
+        "quote": "route = sub.add_parser(\"route\", help=\"what a given audience/context would receive\")"
+      },
+      "section_hash": "701a93e3d5c604b4"
+    },
+    {
+      "text": "route requires --audience.",
+      "source": {
+        "path": "awbp/notes_bank.py",
+        "locator": "main",
+        "quote": "route.add_argument(\"--audience\", required=True)"
+      },
+      "section_hash": "701a93e3d5c604b4"
+    },
+    {
+      "text": "route takes optional comma-separated --tags.",
+      "source": {
+        "path": "awbp/notes_bank.py",
+        "locator": "main",
+        "quote": "route.add_argument(\"--tags\", default=\"\", help=\"comma-separated context tags\")"
+      },
+      "section_hash": "701a93e3d5c604b4"
+    },
+    {
+      "text": "capture drafts candidate notes from a campaign's failure and fix pairs.",
+      "source": {
+        "path": "awbp/notes_bank.py",
+        "locator": "main",
+        "quote": "capture = sub.add_parser(\"capture\", help=\"draft candidate notes from a campaign's failure/fix pairs\")"
+      },
+      "section_hash": "701a93e3d5c604b4"
+    },
+    {
+      "text": "capture requires --campaign.",
+      "source": {
+        "path": "awbp/notes_bank.py",
+        "locator": "main",
+        "quote": "capture.add_argument(\"--campaign\", type=Path, required=True)"
+      },
+      "section_hash": "701a93e3d5c604b4"
+    },
+    {
+      "text": "capture requires --output.",
+      "source": {
+        "path": "awbp/notes_bank.py",
+        "locator": "main",
+        "quote": "capture.add_argument(\"--output\", type=Path, required=True)"
+      },
+      "section_hash": "701a93e3d5c604b4"
+    },
+    {
+      "text": "capture writes the drafts to --output.",
+      "source": {
+        "path": "awbp/notes_bank.py",
+        "locator": "main",
+        "quote": "args.output.write_text(json.dumps({\"drafts\": drafts}"
+      },
+      "section_hash": "701a93e3d5c604b4"
+    },
+    {
+      "text": "eg_notes_bank has a show mode.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_notes_bank",
+        "quote": "if arguments[\"mode\"] == \"show\":"
+      },
+      "section_hash": "bd9a8e91fec91fe0"
+    },
+    {
+      "text": "Any other mode routes, and needs an audience.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_notes_bank",
+        "quote": "raise ToolError(\"`audience` is required to route\")"
+      },
+      "section_hash": "bd9a8e91fec91fe0"
+    },
+    {
+      "text": "CAPABILITIES.md: facts_store does not replace notes_bank.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "It does not replace `notes_bank`, which stays promoted as PROCESS memory only"
+      },
+      "section_hash": "8dbf44b10731c7ec"
     }
   ],
   "related": [

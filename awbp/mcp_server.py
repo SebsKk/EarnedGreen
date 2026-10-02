@@ -326,10 +326,11 @@ OUTPUT_SCHEMAS = {
         "queries": {"type": "array", "items": {"type": "object", "properties": {
             "n": {"type": "integer"}, "matched_cards": {"type": "integer"}}, "required": ["n", "matched_cards"]}},
         "top": {"type": "integer"}, "ranked": {"type": "integer"}, "eligible": {"type": "integer"},
-        "instructions": _S, "knowledge_release": _S,
+        "page": {"type": "integer"}, "pages": {"type": "integer"}, "returned": {"type": "integer"},
+        "ranking_hash": _S, "instructions": _S, "knowledge_release": _S,
         "scope": _GUIDANCE_PROPS["scope"], "dense": DENSE_SCHEMA,
-    }, ["cards", "queries", "top", "ranked", "eligible", "instructions", "knowledge_release", "scope", "status",
-        "truncated"]),
+    }, ["cards", "page", "pages", "returned", "ranking_hash", "queries", "top", "ranked", "eligible", "instructions",
+        "knowledge_release", "scope", "status", "truncated"]),
     "eg_catalogue": _obj({
         "page": {"type": "integer"}, "pages": {"type": "integer"}, "total": {"type": "integer"},
         "section": {"type": "string", "enum": list(knowledge.CATALOGUE_SECTIONS)},
@@ -417,13 +418,16 @@ TOOLS: list[dict] = [
                      "failure report (\"it shipped and then ...\"). Each query is matched against every card's "
                      "situations, title, summary and `when`, and the rankings are fused (reciprocal rank fusion); "
                      f"the top {knowledge.RETRIEVE_TOP} cards come back with their `when`, summary, the situation "
-                     "that matched, which queries found them, and their closest card. Mark every card yes, maybe or "
-                     "no; open yes and maybe with eg_get_cards. Deterministic."),
+                     "that matched, which queries found them, and their closest card, in pages that each fit one "
+                     "answer (call again with page=2 up to `pages`). Mark every card yes, maybe or no; open yes "
+                     "and maybe with eg_get_cards. Deterministic."),
      "inputSchema": {"type": "object", "properties": {
          "queries": {"type": "array", "minItems": knowledge.QUERIES_MIN, "maxItems": knowledge.QUERIES_MAX,
                      "items": {"type": "string", "minLength": 1, "maxLength": knowledge.QUERY_CHARS},
                      "description": ("4 to 10 queries: the task, one per risk you name, one imagined failure "
                                      "report; plain words")},
+         "page": {"type": "integer", "minimum": 1,
+                  "description": "the page to read, from 1 to `pages` (default 1); same queries on every page"},
          "scope": _SCOPE_ARG,
      }, "required": ["queries"], "additionalProperties": False}},
     {"name": "eg_find_guidance", "kind": "knowledge", "title": "Find guidance for a task",
@@ -761,7 +765,7 @@ def k_retrieve(kb, a: dict) -> dict:
     timeout = eg_embeddings.timeout_from(default=knowledge.DENSE_TIMEOUT)
     try:
         result = knowledge.retrieve(kb, a["queries"], **scope_arg, embeddings=provider, vector_cache=cache,
-                                    dense_timeout=timeout)
+                                    dense_timeout=timeout, page=a.get("page", 1))
     except knowledge.KnowledgeError as exc:          # a blank query, say: the caller can fix it
         raise ArgError(str(exc))
     if refusal:

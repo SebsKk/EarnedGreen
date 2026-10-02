@@ -17,7 +17,7 @@
 - [judgement] Evaluation inputs were not taken from the fixtures used to develop the implementation.
 
 ## Evidence
-stable-rule: Generalization-assurance policy and verification-evidence module of the stable Core (release 0.6.8).
+stable-rule: Generalization-assurance policy and verification-evidence module of the stable Core.
 
 ## Sources
 - Independent fixtures.

@@ -28,7 +28,7 @@ stable-rule: CAPABILITIES.md capability audit (a root guide); the activation rul
 - The half of the measured win that builds the oracle is the half nothing calls.
   - `CAPABILITIES.md` > The finding this audit exists to state: "**The half of the measured win that builds the oracle is the half nothing calls.**"
 - commit_miner is not credited with the two wins; release 0.6.2 names oracle_cli derive.
-  - `CAPABILITIES.md` > C. Wired, unmeasured: "not credited with the two wins: release_0_6_2_delta names `oracle_cli derive`"
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "not credited with the two wins: release notes 0.6.2 name `oracle_cli derive`"
 - What release 0.6.2 measured: a loop over frozen diff-derived predicates.
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates"
 - commit_miner is exposed over MCP by name.

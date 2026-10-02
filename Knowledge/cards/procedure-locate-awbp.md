@@ -10,20 +10,20 @@
 **Concerns:** environment-setup | **Phases:** orient, configure
 
 ## Do
-- Resolve AWBP as <earned-green>/awbp/awbp.py (in a candidate package the same file sits in an implementation folder); if neither exists, say the environment is not present and stop.
+- Resolve AWBP as <earned-green>/awbp/awbp.py; if it does not exist, say the environment is not present and stop.
 - Change into the target repository and run python -B <earned-green>/awbp/awbp.py <command>; -B keeps Python from writing bytecode into the Earned Green folder, and a --workspace <repo> option placed before the command targets another directory. A printed Next: line runs as shown: it is this command with the paths filled in, or the short awbp <command> when the first awbp on PATH is an editable install of that same checkout (AWBP_CLI_FORM=path always prints the full form).
 - Use Python 3.11 or newer: on Windows the name is python (python3 there is often a Microsoft Store placeholder that runs nothing), on macOS and Linux usually python3. Windows PowerShell has no &&, so chain with ; or run one command per line.
 - A person handing a cloned environment to an agent only needs to say: Read START-HERE.md and use it.
-- The PowerShell shim finds Python and forwards to awbp.py: powershell -ExecutionPolicy Bypass -File <earned-green>/awbp/awbp.ps1 <command> on Windows, pwsh -File <earned-green>/awbp/awbp.ps1 <command> on macOS, Linux and WSL.
+- The PowerShell shim finds Python and forwards to the awbp CLI: powershell -ExecutionPolicy Bypass -File <earned-green>/awbp/awbp.ps1 <command> on Windows, pwsh -File <earned-green>/awbp/awbp.ps1 <command> on macOS, Linux and WSL.
 
 ## Check
 - [mechanical] python -B <earned-green>/awbp/awbp.py --help runs from the target repository and lists the subcommands and the exit codes.
 
 ## Limits
-- awbp writes .agentic/ and, on admit, <repo>/checks/, and outside the repository a freeze anchor under ~/.earned-green/anchors (AWBP_ANCHOR_DIR moves it); check and the gate delete __pycache__ folders and .pyc files across the workspace; init (and task on an uninitialised repo) and check run the repository's own suite in place, which may write files (init lists files that newly appear in git status after its run); probe runs it only in temporary copies.
+- awbp writes .agentic/ and, on admit, <repo>/checks/, and outside the repository a freeze anchor under ~/.earned-green/anchors (AWBP_ANCHOR_DIR moves it). The repository's own suite, when awbp runs it, can write files: in the release 0.6.6 run a baseline run triggered a code-generation step that rewrote four tracked files, and nothing said so.
 
 ## Evidence
-stable-rule: START-HERE.md step 0 and README.md. Every Next: line awbp prints, and cli in the answer of eg_status, is this command with the real paths filled in, except when the first awbp on PATH is an editable install of that same checkout (Setup/install.md): then they print the short awbp <command>, and AWBP_CLI_FORM=path keeps the full form (eg_paths.cli_command). START-HERE.md step 0 now says the same: after an editable install from the clone the printed lines take the short form awbp <command>, and both forms run the same tool. Run on 2026-09-29 from throwaway folders outside the checkout with a sandboxed home, TEMP and AWBP_ANCHOR_DIR (Windows PowerShell 5.1, Python 3.11): --help from the target folder listed the subcommands and the exit-code table (exit 0); --workspace <repo> before task, run from the folder above it, prepared the task in <repo> (exit 0); the PowerShell shim ran status and --help (exit 0). The pwsh form was not run (no pwsh on the test machine). python -m awbp works only when the Earned Green root is the current directory or on PYTHONPATH (awbp has no __init__.py); the script path works from anywhere. awbp/awbp.ps1 is a thin PowerShell shim that finds Python 3.11 or newer and forwards to awbp.py. Release 0.6.6 noted that a repository's own test suite can modify tracked files when awbp runs it.
+stable-rule: START-HERE.md step 0 and README.md. Every Next: line awbp prints, and cli in the answer of eg_status, is this command with the real paths filled in, except when the first awbp on PATH is an editable install of that same checkout (Setup/install.md): then they print the short awbp <command>, and AWBP_CLI_FORM=path keeps the full form (eg_paths.cli_command). START-HERE.md step 0 now says the same: after an editable install from the clone the printed lines take the short form awbp <command>, and both forms run the same tool. awbp/awbp.ps1 is a PowerShell shim that finds Python and forwards to the awbp CLI. Release 0.6.6 recorded a baseline run that rewrote four tracked files of the repository under test. Not measured.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/awbp.py <command>
@@ -56,6 +56,14 @@ stable-rule: START-HERE.md step 0 and README.md. Every Next: line awbp prints, a
   - `awbp/eg_paths.py` > cli_command: "return join_command(["awbp", *args] if _installed_here() else cli_argv(*args))"
 - START-HERE.md step 0: after an editable install from the clone, the printed lines take the short form awbp <command>.
   - `START-HERE.md` > 0. Find the tool (once): "editable install from this clone), those lines print the short form `awbp <command>` instead;"
+- In the repository awbp writes only .agentic/, and checks/ with the optional awbp admit.
+  - `START-HERE.md` > 0. Find the tool (once): "repository awbp writes only `.agentic/`, and `checks/` if you use the optional `awbp admit`."
+- No step installs anything, changes PATH, or makes a network or model call.
+  - `START-HERE.md` > 0. Find the tool (once): "No step installs anything, changes PATH, or makes a network or model call."
+- awbp/awbp.ps1 is a PowerShell shim that finds Python and forwards to the awbp CLI.
+  - `awbp/mcp_exclusions.json` > excluded/52: "a PowerShell shim that finds Python and forwards to the awbp CLI"
+- In the release 0.6.6 end-to-end run, the baseline run triggered a code-generation step that rewrote four tracked files, and nothing said so.
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "The baseline run triggered a code-generation step that rewrote four tracked files, and nothing said so."
 
 ## Related
 `procedure-awbp-harness-workflow`, `tool-awbp-init`, `definition-awbp-no-model-calls`

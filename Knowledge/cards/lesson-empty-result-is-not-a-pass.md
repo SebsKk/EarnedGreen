@@ -3,7 +3,7 @@
 
 `lesson-empty-result-is-not-a-pass` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** A check or report over an empty diff, zero rows or an unknown field is about to read as a pass: Earned Green's probe said EARNED on an empty diff, a mismatched field name gave a polished report saying nothing was covered, and an unreachable store answers like an empty one; these now refuse.
+**Summary:** A check or report over an empty diff, zero rows or an unknown field is about to pass: Earned Green's probe said EARNED on an empty diff, a mismatched field name gave a tidy report of nothing covered, and an unreachable store answers like an empty one; these now refuse or are normalised.
 
 **Applies when:** an empty or missing input could come back as a pass, a zero or nothing found: a check, report, query or metric over an empty diff, zero rows, no matching files, an unknown field name or an unreachable store
 
@@ -24,14 +24,16 @@
 operational-lesson: Release 0.6.6: awbp probe reported earned on an empty diff because 'earned = not uncovered' is vacuously true; it now refuses. The first MCP version documented field names that did not match the API and produced a well-formatted report saying nothing was covered, a confident wrong answer rather than an error; aliases are now normalised. Release 0.6.5: a derivation returning empty, zero or None is reported FAILED, never as the value zero; extracting zero rules from a file that exists is reported usable: false, because a document checked against no rules passes all of them.
 
 ## Sources
-- Earned on an empty diff.
+- Release 0.6.6: awbp probe reported earned on an empty diff, because earned = not uncovered is vacuously true when there is nothing to probe.
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "`awbp probe` REPORTED EARNED ON AN EMPTY DIFF, because `earned = not uncovered` is vacuously true when there is nothing to probe."
-- A confident wrong answer.
-  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "which produced a beautifully formatted report saying nothing was covered: a confident wrong answer rather than an error"
+- Release 0.6.6: the MCP server's first version documented field names that did not match the API and produced a well-formatted report saying nothing was covered, a confident wrong answer rather than an error; aliases are now normalised.
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "Its first version documented field names that did not match the API, which produced a beautifully formatted report saying nothing was covered: a confident wrong answer rather than an error. Aliases are now normalised"
 - Empty derivations are failures.
   - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "a derivation returning empty/zero/None is reported FAILED, never as the value zero (a store the run could not reach answers exactly like a store that is genuinely empty)"
 - Zero extracted rules is unusable.
   - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "Extraction of ZERO rules from a file that exists is reported `usable: false`, never as an empty rule set, because a document checked against no rules passes all of them."
+- Release 0.6.6: the empty-diff defect was on the exact path the README sends a stranger down; the probe now refuses.
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "on the exact path the README sends a stranger down. It now refuses."
 
 ## Related
 `lesson-check-must-be-seen-red`, `lesson-parser-silently-matches-nothing`, `lesson-silent-cap-disables-capability`, `tool-awbp-probe`, `tool-fact-ledger`, `lesson-error-in-check-fails-it`

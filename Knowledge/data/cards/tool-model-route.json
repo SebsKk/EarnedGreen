@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Release 0.6.4 wired profile resolution into the task pack; the cost router is wired and unmeasured (n=1). Since 2026-09-28 (owner decision) a resolved selector is advice: automation_allowed is false unless a caller opts in, because Models/README.md keeps automatic switching recommendation-only until A/B evals show it helps, and an expired catalogue blocks it even then. tools/model-route.ps1 is a thin launcher that prints the Python resolver's schema-2 JSON unchanged; its -Risk defaults to low, where the Python resolver requires --risk."
+    "detail": "Release 0.6.4 wired profile resolution into the task pack; BENCHMARKS.md lists the cost router as wired, n=1, unmeasured. A resolved selector is advice: automation_allowed is false unless a caller opts in, because Models/README.md keeps automatic switching recommendation-only until A/B evals show it helps, and an expired catalogue blocks it even then. tools/model-route.ps1 is a thin launcher that prints the Python resolver's schema-2 JSON unchanged; the Python resolver requires --risk."
   },
   "tier": "reference",
   "scope": "earned-green-internal",
@@ -19,7 +19,7 @@
   ],
   "do": [
     "python -B <earned-green>/awbp/resolve_capability_profile.py --provider <anthropic-claude-code|openai-codex> --profile <profile> --risk <low|medium|high|critical>; profile ids are listed in Models/profiles.json (for example balanced-daily or deep-implementation), and any other name is refused as unknown. The answer is advice: recommendation_only true and automation_allowed false, with the reason in automation_blocked_by; Claude selectors are family aliases such as sonnet.",
-    "Windows equivalents: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-route.ps1 -Provider <p> -Profile <profile> [-Risk <r>] (a thin launcher that prints the Python resolver's JSON; -Risk defaults to low), and powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-refresh-plan.ps1 for catalogue expiry (pwsh -File on macOS, Linux and WSL). Over MCP: eg_resolve_model with {provider, profile, risk}, and eg_model_refresh_plan."
+    "Windows equivalents: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-route.ps1 -Provider <p> -Profile <profile> [-Risk <r>] (a thin launcher that prints the Python resolver's JSON), and powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-refresh-plan.ps1 for catalogue expiry (pwsh -File on macOS, Linux and WSL). Over MCP: eg_resolve_model with {provider, profile, risk}, and eg_model_refresh_plan."
   ],
   "check": [
     {
@@ -28,11 +28,11 @@
     }
   ],
   "limits": [
-    "All three only read Models/profiles.json and Models/providers.json; model-route.ps1 needs PowerShell and Python 3.11+, model-refresh-plan.ps1 PowerShell (tested under Windows PowerShell)."
+    "The resolver reads Models/profiles.json and Models/providers.json; model-route.ps1 needs PowerShell and Python, model-refresh-plan.ps1 PowerShell (tested under Windows PowerShell)."
   ],
   "claims": [
     {
-      "text": "The broken link fixed in 0.6.4.",
+      "text": "Release 0.6.4 item (3) fixed model resolution, the one broken link (prepare_context.py).",
       "source": {
         "path": "Runtime/stable/release-notes/0.6.4.md",
         "locator": "Release 0.6.4",
@@ -41,7 +41,7 @@
       "section_hash": "c622c3475fc7c29b"
     },
     {
-      "text": "Profiles, never volatile ids.",
+      "text": "Stable policy selects a capability profile, never a volatile model id.",
       "source": {
         "path": "Models/README.md",
         "locator": "Model Capability Router",
@@ -75,6 +75,177 @@
         "quote": "model-route.ps1 prints the resolver's JSON"
       },
       "section_hash": "c85a3008e537c36a"
+    },
+    {
+      "text": "eg_model_refresh_plan says whether the model catalogue is due.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "{\"name\": \"eg_model_refresh_plan\", \"eg_only\": True, \"title\": \"Is the model catalogue due\","
+      },
+      "section_hash": "a920776a6a5892c3"
+    },
+    {
+      "text": "It covers tools/model-refresh-plan.ps1.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "\"covers\": [\"ps1:tools/model-refresh-plan.ps1\"], \"powershell\": True,"
+      },
+      "section_hash": "a920776a6a5892c3"
+    },
+    {
+      "text": "It says whether the model catalogue refresh is due.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "\"Says whether the model catalogue refresh is due and lists each provider's discovery \""
+      },
+      "section_hash": "a920776a6a5892c3"
+    },
+    {
+      "text": "BENCHMARKS.md: the cost router (profile to model) is wired, n=1, unmeasured.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "What is measured, what is wired, what is neither",
+        "quote": "| cost router (profile → model) | **wired, n=1, unmeasured**"
+      },
+      "section_hash": "039c16f0f8e4e228"
+    },
+    {
+      "text": "Unless the caller opts in, the unmeasured-switching reason blocks automation.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "blocked = [] if allow_automation else [UNMEASURED_SWITCHING]"
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "An expired catalogue adds a blocking reason even then.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "blocked.append(f\"the model catalogue expired on {catalog['expires_at']}; refresh it\")"
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "automation_allowed is true only when nothing blocks it.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "\"automation_allowed\": not blocked,"
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "The blocking reasons are in automation_blocked_by.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "\"automation_blocked_by\": blocked,"
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "recommendation_only is true whenever something blocks automation.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "\"recommendation_only\": bool(blocked),"
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "The resolver's answer is schema 2.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "\"schema_version\": 2,"
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "The Python resolver requires --risk.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "main",
+        "quote": "parser.add_argument(\"--risk\", choices=RISK_LEVELS, required=True)"
+      },
+      "section_hash": "5af4ee6d104759bc"
+    },
+    {
+      "text": "A profile not in Models/profiles.json is refused as unknown.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "raise ValueError(f\"unknown capability profile {profile!r}\")"
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "The resolver reads Models/profiles.json.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "profiles = json.loads((REPO / \"Models/profiles.json\").read_text(encoding=\"utf-8-sig\"))"
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "The resolver reads Models/providers.json.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "catalog = json.loads((REPO / \"Models/providers.json\").read_text(encoding=\"utf-8-sig\"))"
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "balanced-daily is a profile in Models/profiles.json.",
+      "source": {
+        "path": "Models/profiles.json",
+        "locator": "profiles/1",
+        "quote": "\"id\": \"balanced-daily\""
+      },
+      "section_hash": "4e2471c87155e488"
+    },
+    {
+      "text": "deep-implementation is a profile in Models/profiles.json.",
+      "source": {
+        "path": "Models/profiles.json",
+        "locator": "profiles/2",
+        "quote": "\"id\": \"deep-implementation\""
+      },
+      "section_hash": "bcbe46f8134ad79c"
+    },
+    {
+      "text": "CAPABILITIES.md: Claude slots name a family alias (haiku, sonnet, opus, fable).",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "Claude slots name a family alias (haiku, sonnet, opus, fable)"
+      },
+      "section_hash": "8dbf44b10731c7ec"
+    },
+    {
+      "text": "eg_resolve_model resolves a capability profile to a model.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "{\"name\": \"eg_resolve_model\", \"eg_only\": True, \"title\": \"Resolve a capability profile to a model\","
+      },
+      "section_hash": "a920776a6a5892c3"
+    },
+    {
+      "text": "Its input schema, the last before eg_detect_project, requires provider, profile and risk.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "}, [\"provider\", \"profile\", \"risk\"])},"
+      },
+      "section_hash": "a920776a6a5892c3"
     }
   ],
   "related": [

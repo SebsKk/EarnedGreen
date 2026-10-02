@@ -1,0 +1,39 @@
+{
+ "fixture": "foreign-more-itertools-1247",
+ "repo": "more-itertools/more-itertools",
+ "licence": "MIT",
+ "issue_url": "https://github.com/more-itertools/more-itertools/issues/1247",
+ "issue_created_at": "2026-09-02T15:49:26Z",
+ "pr_url": "https://github.com/more-itertools/more-itertools/pull/1248",
+ "pr_merged_at": "2026-09-02T16:04:43Z",
+ "fix_commit": "bc8be1013ac90fe3c1df8aae646b02605d578818",
+ "fix_committed_at": "2026-09-02T11:04:43-05:00",
+ "fix_authored_at": "2026-09-02T11:04:43-05:00",
+ "parent_commit": "30ada7dd597316a3ef967911477e0a1d9f55eefe",
+ "cutoff": "2026-08-01",
+ "dates_after_cutoff": true,
+ "issue_title": "numeric_range: len(), `in` and index() disagree with the items produced, for float steps",
+ "task_text_removals": [
+  {
+   "dropped_block": "### Cause"
+  },
+  {
+   "dropped_block": "`__iter__` and `_get_by_index` compute items as `start + n * step`. Membership and length instead reason about the step arithmetically:"
+  },
+  {
+   "dropped_block": "- `__contains__` and `index` test `(value - start) % step == 0`. `0.30000000000000004` is what the range yields at index 3, but it is not an exact multiple of `0.1`, so the remainder is not zero.\n- `_len` computes `divmod(distance, step)` and rounds up. That measures the distance to cover rather than counting the items actually produced, and lands one over or one under when the multiplication does not agree with the division."
+  },
+  {
+   "dropped_block": "The `__contains__` shortcut dates to #363 (2020); `_len` has had the same shape since it was introduced."
+  },
+  {
+   "dropped_block": "I have a fix that settles all four against the items the range actually produces, keeping the exact-type behavior and the current performance for them. Happy to open a PR if you would like it."
+  }
+ ],
+ "changed_files": [
+  "more_itertools/more.py",
+  "tests/test_more.py"
+ ],
+ "deleted_files": [],
+ "stub_files": []
+}

@@ -22,7 +22,7 @@
 - These controls bound cost, risk and authority and are not a correctness claim: release 0.6.0 retracted the correctness-lift claims for verification loops on in-context tasks, and the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on vextrum-era-v3-gen4 and portal-insights-era-v1.
 
 ## Evidence
-stable-rule: Core runtime rule 9 and the loop-control module of the stable Core (release 0.7.0).
+stable-rule: Core runtime rule 9 and the loop-control module of the stable Core.
 
 ## Sources
 - Core rule 9.

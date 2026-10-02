@@ -1,0 +1,366 @@
+{
+  "id": "tool-oracle-cli-derive",
+  "type": "tool",
+  "title": "Turn a real fix commit into checks with oracle_cli derive",
+  "summary": "The behaviour being changed was once repaired in a real commit and checks no model wrote are wanted: oracle_cli derive replays the capture before and after that fix and keeps only predicates red before, green after and green on every --valid-ref, a correct alternative implementation.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Release 0.6.0: on narrow behavioural changes diff-derived predicates were near-perfect oracles (9/9 defective solutions red, the reference and a valid variant green, zero model calls); the valid-variant filter removed 40 of 70 candidates as format-pinning on first use. Release 0.6.1 added --relational (kinds the reference gained must be present; per-kind count direction) for wide changes. Release 0.6.2: a loop forcing a frozen suite of derived relational predicates (30 on vextrum-era-v3-gen4) beat well-configured vanilla on vextrum-era-v3-gen4 (88.7 vs 33.3) and portal-insights-era-v1 (71.3 vs 43.0), 3 valid trials per arm, about 2.5x token cost on the first; vextrum-dataflow-era-v1 was untestable as hard. Easy tasks saturate (hermes-etl all 100), so the lift is claimed only for hard tasks. Those results are for predicates plus a forcing loop, not for derive alone."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "a past fix of the behaviour being changed should become checks no model wrote, but pins from one fix could fail correct work or the capture may not start in PowerShell: oracle_cli derive, --valid-ref, --relational",
+  "situations": [
+    "turn last year's fix of the VAT rounding bug into checks for my change to the same code",
+    "derive exited with FileNotFoundError because {python} was unquoted in PowerShell",
+    "cmd.exe swallowed the caret in fix^ and derive picked the wrong ref",
+    "pins from a single reference fix fail a correct solution that formats output differently",
+    "the change is a wide rework, so exact pins over constrain; use relational predicates",
+    "read the derive summary: admitted, rejected as format pinning, driver errors",
+    "no other valid implementation exists in history, so the pins carry a warning",
+    "derive ran the repo's checkout hooks while creating temporary worktrees",
+    "dimensions like report wording have no countable observable and stay unverified",
+    "build checks for a parser fix without asking any model to write them"
+  ],
+  "concerns": [
+    "no-ground-truth",
+    "regression-risk",
+    "wide-rework"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/oracle_cli.py derive --repo <repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <ref> --output pins.json --capture \"{python}\" <abs-path>/capture.py (--valid-ref repeats; --capture goes last; ~1 rather than ^, which cmd.exe treats as an escape; keep the python placeholder in double quotes: unquoted, Windows PowerShell reads it as a script block and passes -encodedCommand arguments in its place, so the capture cannot start).",
+    "Give a --valid-ref (a different but correct implementation of the same behaviour) whenever history has one; without it the pins carry a warning that nothing filtered incidental formatting.",
+    "For a wide change add --relational; text dimensions with no countable observable stay unverified and belong in the coverage manifest as named gaps.",
+    "Read the printed summary (admitted, relational_admitted, rejected_format_pinning, driver_errors) before using the pins."
+  ],
+  "check": [
+    {
+      "text": "The pins list at least one admitted predicate and were derived with a --valid-ref, or the missing valid-ref is stated.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Writes: registers a temporary git worktree per ref in the target repository (the directories live in the system temp folder; each is removed afterwards with git worktree remove --force) and the pins file. git worktree add runs as plain git in the target repository; your capture runs in each worktree.",
+    "A single reference over-constrains wide underspecified reworks; there relational predicates give the measured valid partial credit, and text-semantic dimensions stay unverified.",
+    "Predicates show a solution matches the historical fix; they do not show the fix was the right behaviour."
+  ],
+  "claims": [
+    {
+      "text": "On narrow changes diff-derived predicates were near-perfect oracles: 9/9 defective solutions red, the reference and a valid variant green, zero model calls.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "diff-derived predicates from git history (oracle_cli derive) are near-perfect oracles: 9/9 defective solutions red, reference and a valid variant green, zero model calls"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "The valid-variant filter removed 40 of 70 candidates as format-pinning on first use.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "the valid-variant filter kills format-pinning (40 of 70 candidates on first use)"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Release 0.6.1 relational predicates: the kinds the reference gained must be a subset of the solution's, plus per-kind count direction.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.1.md",
+        "locator": "Release 0.6.1",
+        "quote": "kinds-superset (kinds the reference GAINED must be a subset of the solution's) and per-kind count-direction"
+      },
+      "section_hash": "57dbd1ef146f9028"
+    },
+    {
+      "text": "Release 0.6.2: the forcing loop beat well-configured vanilla 88.7 vs 33.3, mean over 3 valid trials per arm.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "The lift needs a hard task; easy ones saturate (hermes-etl all-100).",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "hard task (easy ones saturate: hermes-etl all-100)"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Write <fix>~1, not <fix>^, because cmd.exe treats ^ as an escape.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "`~1`, not `^`, because cmd.exe treats `^` as an escape."
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "{python} in the capture command is replaced by the running interpreter.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "capture",
+        "quote": "resolved = [sys.executable if part == \"{python}\" else part for part in command]"
+      },
+      "section_hash": "2acc7f15cced246d"
+    },
+    {
+      "text": "The manifest notes describe release 0.6.0.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "Only the minimal Core is stable. Release 0.6.0 is THE HONEST MAP"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "derive keeps predicates that are red on the before-state and green on the after-state,",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "What you get: predicates that are red on the before-state, green on the after"
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "and green on every --valid-ref.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "state, and green on every `--valid-ref`"
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "derive runs the capture in a worktree of the before ref.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_derive",
+        "quote": "before = capture(args.capture, before_ws)"
+      },
+      "section_hash": "3e37879d1d4b1478"
+    },
+    {
+      "text": "derive runs the capture in a worktree of the after ref.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_derive",
+        "quote": "after = capture(args.capture, after_ws)"
+      },
+      "section_hash": "3e37879d1d4b1478"
+    },
+    {
+      "text": "Release 0.6.2's decisive task was vextrum-era-v3-gen4.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "on a hard, wide, underspecified rework (vextrum-era-v3-gen4, admitted PASS"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Its loop iterated against a frozen suite of 30 gen-4 diff-derived relational predicates.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "On portal-insights-era-v1 the oracle loop scored 71.3 vs well-configured vanilla 43.0, over 3 valid trials per arm.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "on portal-insights-era-v1 - third repo, API-analytics domain, instrument admitted PASS on its FIRST build because every family-2 lesson was designed in): oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "The decisive verdict's scope states about 2.5x token cost.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "one task family so far; ~2.5x token cost"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Release 0.6.2 names vextrum-dataflow-era-v1 as the second family.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "second, fully disjoint family (vextrum-dataflow-era-v1, 13 owner-approved calls)"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Release 0.6.2 rules its second family untestable as hard.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "Verdict: family 2 is UNTESTABLE-AS-HARD"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Windows PowerShell reads a bare {python} as a script block and never passes it on as that text.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "PowerShell reads a bare `{python}` as a script block and never passes it on as"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "In its place PowerShell passes -encodedCommand <base64>.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "`-encodedCommand <base64>` in its place and appends `-inputFormat xml -outputFormat`"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "oracle_cli then tries to start a program named -encodedCommand, so the capture cannot start.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "a program named `-encodedCommand` and the capture cannot start. When the line"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Without --valid-ref, the pins carry a warning that nothing filters predicates that pin incidental formatting.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_derive",
+        "quote": "with no --valid-ref, nothing filters predicates that pin incidental formatting"
+      },
+      "section_hash": "3e37879d1d4b1478"
+    },
+    {
+      "text": "Release 0.6.1: text-semantic dimensions without a countable observable remain named unverified.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.1.md",
+        "locator": "Release 0.6.1",
+        "quote": "text-semantic dimensions without a countable observable remain NAMED unverified"
+      },
+      "section_hash": "57dbd1ef146f9028"
+    },
+    {
+      "text": "The printed summary reports admitted,",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_derive",
+        "quote": "print(json.dumps({\"admitted\": len(derived[\"admitted\"]),"
+      },
+      "section_hash": "3e37879d1d4b1478"
+    },
+    {
+      "text": "relational_admitted,",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_derive",
+        "quote": "\"relational_admitted\": relational_admitted,"
+      },
+      "section_hash": "3e37879d1d4b1478"
+    },
+    {
+      "text": "rejected_format_pinning,",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_derive",
+        "quote": "\"rejected_format_pinning\": derived[\"rejected_format_pinning\"],"
+      },
+      "section_hash": "3e37879d1d4b1478"
+    },
+    {
+      "text": "and driver_errors.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_derive",
+        "quote": "\"driver_errors\": len(derived[\"driver_errors\"]),"
+      },
+      "section_hash": "3e37879d1d4b1478"
+    },
+    {
+      "text": "Each worktree directory is made in the system temp folder.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "Worktree.__enter__",
+        "quote": "self.path = Path(tempfile.mkdtemp(prefix=\"oracle-worktree-\"))"
+      },
+      "section_hash": "3cd4666a80c70986"
+    },
+    {
+      "text": "It is registered with plain git worktree add in the target repository.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "Worktree.__enter__",
+        "quote": "completed = _run([\"git\", \"worktree\", \"add\", \"--detach\", str(self.path), self.ref], self.repo, 120)"
+      },
+      "section_hash": "3cd4666a80c70986"
+    },
+    {
+      "text": "Afterwards it is removed with git worktree remove --force.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "Worktree.__exit__",
+        "quote": "_run([\"git\", \"worktree\", \"remove\", \"--force\", str(self.path)], self.repo, 120)"
+      },
+      "section_hash": "e0a9af0703af045d"
+    },
+    {
+      "text": "--relational derives the measured valid mid-level for wide reworks,",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "measured valid mid-level for wide reworks: the kinds the reference gained must"
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "which is partial credit that still separates.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "partial credit that still separates. Text dimensions with no countable"
+      },
+      "section_hash": "3deaa56408884a7d"
+    }
+  ],
+  "related": [
+    "procedure-oracle-cli-pins",
+    "procedure-write-capture",
+    "tool-commit-miner",
+    "finding-diff-derived-predicates-narrow",
+    "finding-forcing-loop-hard-families",
+    "deadend-agent-authored-checks",
+    "deadend-single-reference-oracle-wide-rework",
+    "finding-valid-variant-kills-format-pinning"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-oracle-cli-derive",
+    "procedure-oracle-cli-derive",
+    "mechanism-valid-variant-filter",
+    "mechanism-gen4-relational-predicates",
+    "definition-fix-commit-free-oracle"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/oracle_cli.py derive --repo R --before-ref A --after-ref B [--valid-ref V]... [--relational] --output F --capture CMD...",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "any"
+  }
+}

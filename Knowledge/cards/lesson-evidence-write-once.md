@@ -20,13 +20,19 @@
 - One incident plus a design rule; tolerance values are per system.
 
 ## Evidence
-operational-lesson: Release 0.6.4: instrument_hygiene's Fingerprint gives before/after read-only evidence with both lessons built in. BENCHMARKS.md lists the overwritten fingerprint among the 2026-07-21 instrument defects.
+operational-lesson: Release 0.6.4: instrument_hygiene's Fingerprint gives before/after read-only evidence with both lessons built in. BENCHMARKS.md's meta-result lists the overwritten fingerprint among the instrument defects that produced plausible numbers.
 
 ## Sources
 - Tolerance and write-once.
   - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "a continuously-ingesting counter needs a tolerance and an inspection rather than an equality test, and that evidence is WRITE-ONCE"
-- The overwritten fingerprint.
+- BENCHMARKS.md: a fingerprint file was overwritten by a background job eight minutes after the comparison.
   - `BENCHMARKS.md` > The meta-result: "A fingerprint file overwritten by a background job eight minutes **after** the"
+- BENCHMARKS.md: the comparison had been made with it.
+  - `BENCHMARKS.md` > The meta-result: "comparison had been made with it."
+- Release 0.6.4: instrument_hygiene's Fingerprint gives before/after read-only evidence with two lessons built in.
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "`Fingerprint` gives before/after read-only evidence with two lessons built in"
+- BENCHMARKS.md's meta-result lists the instrument defects that produced entirely plausible numbers.
+  - `BENCHMARKS.md` > The meta-result: "were the ones that produced entirely plausible numbers:"
 
 ## Related
 `lesson-running-a-suite-is-not-a-read`, `tool-read-only-fingerprint`

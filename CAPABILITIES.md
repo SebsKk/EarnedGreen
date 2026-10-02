@@ -13,8 +13,8 @@ with the environment.
 
 **The half of the measured win that builds the oracle is the half nothing calls.**
 
-The two positive families, 88.7 against 33.3 and 71.3 against 43.0 (manifest
-release_0_6_2_delta), came from a loop forcing predicates that `oracle_cli derive`
+The two positive families, 88.7 against 33.3 and 71.3 against 43.0 (release notes
+0.6.2), came from a loop forcing predicates that `oracle_cli derive`
 mined from the repository's own history. The forcing half runs by itself:
 `awbp check` and the pre-submit gate re-run the frozen suite on every standard or
 critical task (section A, rows 2 and 3, where the gate also carries the one envelope
@@ -68,9 +68,9 @@ outcome yet.
 
 | capability | measured | result | activates today | benchmark worth running |
 |---|---|---|---|---|
-| **`execution_strategy`** — solo / reviewed / council / full | two measurements: one task, one trial per arm (manifest release_0_6_4_delta), and the execution-strategy benchmark, 4 arms × 3 trials on one design task (BENCHMARKS.md) | no winner: `reviewed` gave best format at **52% cost** and lost 3 of 4 figures; in the benchmark the proposal picked `reviewed`, the arm that won nothing | `awbp task` shows a proposal as advice, with its caveat and the irreversible floor (`council` and `full` never proposed), and records the strategy as undeclared until the agent runs `awbp task --strategy <solo\|reviewed\|council\|full> --reason "..."`; nothing is applied silently | **YES, highest priority.** The second half, a correctness family with a rank-4 oracle, is pre-registered and unrun. |
+| **`execution_strategy`** — solo / reviewed / council / full | two measurements: one task, one trial per arm (release notes 0.6.4), and the execution-strategy benchmark, 4 arms × 3 trials on one design task (BENCHMARKS.md) | no winner: `reviewed` gave best format at **52% cost** and lost 3 of 4 figures; in the benchmark the proposal picked `reviewed`, the arm that won nothing | `awbp task` shows a proposal as advice, with its caveat and the irreversible floor (`council` and `full` never proposed), and records the strategy as undeclared until the agent runs `awbp task --strategy <solo\|reviewed\|council\|full> --reason "..."`; nothing is applied silently | **YES, highest priority.** The second half, a correctness family with a rank-4 oracle, is pre-registered and unrun. |
 | **`resolve_capability_profile`** — profile to a model recommendation | no | — | inside `prepare_context` and `execution_strategy`; `eg_resolve_model`. Advice only: automatic switching stays off until a comparison shows it helps (`Models/README.md`); Claude slots name a family alias (haiku, sonnet, opus, fable); a provider version only while `Models/providers.json` is unexpired | as part of the above |
-| **`commit_miner`** — rank the history's replay-worthy fixes | no controlled comparison; self-validated by surfacing the commit a fixture was hand-built from (manifest 0.6.0 notes) | not credited with the two wins: release_0_6_2_delta names `oracle_cli derive` | **NEVER automatically**; `oracle_plan`'s advice prints its runnable command when the history holds fix commits | no. Wire it with `oracle_cli derive` instead. |
+| **`commit_miner`** — rank the history's replay-worthy fixes | no controlled comparison; self-validated by surfacing the commit a fixture was hand-built from (the stable manifest notes, release 0.6.0) | not credited with the two wins: release notes 0.6.2 name `oracle_cli derive` | **NEVER automatically**; `oracle_plan`'s advice prints its runnable command when the history holds fix commits | no. Wire it with `oracle_cli derive` instead. |
 | **`calibration_gate`** — refuse to grade until good and hollow separate | no A/B | earned by 5 instrument defects in one day | blocking, inside the gate | no. A refusal cannot lift a score; it can only stop a false one. |
 | **`coverage_manifest`** — uncovered-first report, independence score | no A/B | reporting change, no correctness claim made | every gate run | no, same reason |
 | **`necessity_probe`** — revert each hunk, demand a check notices | no | — | `awbp probe`, a step in every standard or critical task's Next list; the gate warns when the probe never ran, is stale, or found uncovered hunks, and does not fail for it | **YES, cheap.** Does it change what ships, or only what gets reported? |
@@ -123,8 +123,8 @@ the outcome. Correlation needs the benchmark in step 3.
 
 **3. Benchmark the strategies.** The one open question with real money attached:
 when does a cheap executor plus a strong reviewer beat a uniformly expensive one?
-Two measurements exist: one task with one trial per arm (manifest
-release_0_6_4_delta), and the first half of the execution-strategy benchmark,
+Two measurements exist: one task with one trial per arm (release notes
+0.6.4), and the first half of the execution-strategy benchmark,
 4 arms × 3 trials on one design task, where the proposal picked the arm that won
 nothing (BENCHMARKS.md). The second half, a correctness family with a rank-4
 oracle, is pre-registered and unrun.

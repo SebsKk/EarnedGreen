@@ -21,11 +21,13 @@
 - One document, six flags.
 
 ## Evidence
-operational-lesson: Release 0.6.4, 2026-07-21 client document grading; counted among that session's instrument defects.
+operational-lesson: Release 0.6.4, in the passage on the 2026-07-21 instrument defects (thirteen in instruments, none in the work).
 
 ## Sources
-- Six false flags.
+- Release 0.6.4: a grader flagged an honest client document six times, each for quoting a false claim in order to refute it or for being more current than the ground truth it was checked against.
   - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "A grader flagged an honest client document six times, every time for quoting a false claim in order to refute it, or for being more current than the ground truth it was checked against."
+- Release 0.6.4: on 2026-07-21 a single day produced thirteen instrument defects and none in the graded work.
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "WHY ANY OF THIS: on 2026-07-21 a single day produced THIRTEEN defects in instruments and ZERO in the work they graded."
 
 ## Related
 `lesson-instrument-wrong-more-than-work`, `deadend-model-review-not-certifying`

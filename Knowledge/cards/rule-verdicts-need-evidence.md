@@ -20,7 +20,7 @@
 - The reason is checked mechanically only in the ledgers those two tools read (the repository objective, and a harness task's evidence rows); in any other report it is a rule, not an enforced check.
 
 ## Evidence
-stable-rule: Core runtime rule 10 and the verification-evidence and objective-integrity modules of the stable Core (release 0.7.0, which made rule 10 spell the last verdict NOT_APPLICABLE as verification-evidence.md does; objective-integrity.md keeps not_applicable because it describes the ledger value). tools/objective-check.ps1 rejects an objective requirement with status not_applicable and empty notes, awbp/pre_submit_gate.py (_requirement_row) rejects an evidence row with status not_applicable and an empty reason (in a standard or critical task it reads a row only for a requirement no check covers), and awbp evidence requirement --not-applicable refuses a blank reason (exit 2).
+stable-rule: Core runtime rule 10 and the verification-evidence and objective-integrity modules of the stable Core (release 0.7.0, which made rule 10 spell the last verdict NOT_APPLICABLE as verification-evidence.md does; objective-integrity.md keeps not_applicable because it describes the ledger value). tools/objective-check.ps1 rejects an objective requirement with status not_applicable and empty notes, awbp/pre_submit_gate.py (_requirement_row) rejects an evidence row with status not_applicable and an empty reason (in a standard or critical task it reads a row only for a requirement no check covers), and awbp evidence requirement --not-applicable refuses a blank reason.
 
 ## Sources
 - Core rule 10.
@@ -35,6 +35,10 @@ stable-rule: Core runtime rule 10 and the verification-evidence and objective-in
   - `awbp/awbp.py` > _record_requirement: "say(f"Say why {rid} does not apply: an empty reason does not count.", RED)"
 - The gate's no-proof failure is for a requirement that no check in the frozen suite covers and no evidence row records.
   - `awbp/pre_submit_gate.py` > UNPROVEN: ""{rid} has no proof: no check in the frozen suite covers it and .agentic/evidence.json records nothing ""
+- Release 0.7.0 changed rule 10's NOT APPLICABLE to NOT_APPLICABLE, the spelling verification-evidence.md uses.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "Core/runtime.md rule 10 said NOT APPLICABLE, Core/knowledge-modules/verification-evidence.md NOT_APPLICABLE and objective-integrity.md not_applicable. Rule 10 now says PASS, FAIL, BLOCKED or NOT_APPLICABLE"
+- Release 0.7.0 left objective-integrity.md at not_applicable because it describes the ledger value.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "objective-integrity.md keeps not_applicable, because it describes that ledger value."
 
 ## Related
 `rule-verify-final-state`, `rule-requirement-ledger`

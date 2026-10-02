@@ -3,7 +3,7 @@
 
 `tool-claims-ledger` | tool | status: current | tier: reference | scope: earned-green-internal
 
-**Summary:** claims_ledger validates Earned Green's claims-to-rules traceability map: unknown claims, missing artifacts, expired rechecks and rules with no supporting claim.
+**Summary:** Auditing which Earned Green rules are backed by research claims: claims_ledger validates the claims-to-rules traceability map, flags unknown claims, missing artifacts and expired rechecks, and lists the rules marked unsupported.
 
 **Applies when:** auditing which Earned Green rules are backed by research claims
 
@@ -17,7 +17,7 @@
 - An MCP server started outside the Earned Green checkout does not list eg_claims_ledger (AWBP_MCP_ALL_TOOLS=1 lists it), though it stays callable by name.
 
 ## Evidence
-mechanism: Research infrastructure; CAPABILITIES.md lists it under infrastructure, reached through the MCP tool eg_claims_ledger on request and listed only inside this checkout; nothing runs it automatically. The default map is Research/claims/claims-rules-map.json in the Earned Green checkout, found from the script's own location. Not measured.
+mechanism: Research infrastructure; CAPABILITIES.md lists it under infrastructure, reached through the MCP tool eg_claims_ledger on request and listed only inside this checkout. The default map is Research/claims/claims-rules-map.json in the Earned Green checkout, found from the script's own location. Not measured.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/claims_ledger.py [--map F] [--as-of D]
@@ -32,8 +32,26 @@ mechanism: Research infrastructure; CAPABILITIES.md lists it under infrastructur
   - `awbp/claims_ledger.py` > DEFAULT_MAP: "DEFAULT_MAP = "Research/claims/claims-rules-map.json""
 - It exits 1 unless the verdict is PASS.
   - `awbp/claims_ledger.py` > main: "raise SystemExit(0 if result["verdict"] == "PASS" else 1)"
-- Outside the checkout the server lists 25 tools and keeps the checkout-only ones callable by name.
+- Outside the checkout the server lists 25 tools and keeps the checkout-only ones callable by name; AWBP_MCP_ALL_TOOLS=1 lists all 34.
   - `CAPABILITIES.md` > E. Infrastructure, not a correctness mechanism: "started outside this checkout it lists 25 and keeps the 9 that read this checkout callable by name (`AWBP_MCP_ALL_TOOLS=1` lists all 34)"
+- A rule that references an unknown claim is an error.
+  - `awbp/claims_ledger.py` > validate: "errors.append(f"rule {rid}: references unknown claim {cid}")"
+- A rule whose artifact does not exist is an error.
+  - `awbp/claims_ledger.py` > validate: "errors.append(f"rule {rid}: artifact does not exist: {artifact}")"
+- A claim past its recheck date is added to the warnings, not the errors.
+  - `awbp/claims_ledger.py` > validate: "warnings.append(f"claim {cid} is past its recheck date ({claim['recheck_at']})")"
+- The result lists the ids of the rules marked unsupported.
+  - `awbp/claims_ledger.py` > validate: ""unsupported_rule_ids": sorted(unsupported),"
+- The verdict is FAIL when any error was recorded, otherwise PASS.
+  - `awbp/claims_ledger.py` > validate: ""verdict": "FAIL" if errors else "PASS","
+- With no --map, the map is DEFAULT_MAP under the root repo_root finds.
+  - `awbp/claims_ledger.py` > main: "parser.add_argument("--map", type=Path, default=repo_root() / DEFAULT_MAP)"
+- repo_root finds the checkout starting from HERE.
+  - `awbp/claims_ledger.py` > repo_root: "return find_root(HERE)"
+- HERE is the script's own folder.
+  - `awbp/claims_ledger.py` > HERE: "HERE = Path(__file__).resolve().parent"
+- It writes the result to a file only under --output.
+  - `awbp/claims_ledger.py` > main: "args.output.write_text(rendered"
 
 ## Related
 `rule-research-promotion`

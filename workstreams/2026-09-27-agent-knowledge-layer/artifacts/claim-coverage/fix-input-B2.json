@@ -1,0 +1,759 @@
+{
+ "batch": "B2",
+ "cards": {
+  "definition-eg-modes": [
+   {
+    "field": "do[1]",
+    "words": "standard: every other change that mutates code (features, parsers, public contracts, security-sensitive changes, wide refactors, multi-session work); precision context pack plus the verification loop.",
+    "kind": "unsourced",
+    "fix": "add claim: the standard row of the mode table, Setup/adaptive-modes.md > The three modes ('| **standard** | Everything else that mutates code ... | Precision context pack + **the verification loop** |')"
+   },
+   {
+    "field": "claims[4]",
+    "words": "Clarity and continuity attach capabilities without changing the mode.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: extend the quote in Setup/adaptive-modes.md > The three modes through '**continuity** (multi-session work gets durable checkpoints and handoff)'; the current quote stops before continuity"
+   },
+   {
+    "field": "do[3]",
+    "words": "Breadth never raises a task above standard",
+    "kind": "unsourced",
+    "fix": "add claim: Runtime/adaptive-modes.json axes.consequence.description ('This is the ONLY axis that selects a mode above standard')"
+   },
+   {
+    "field": "do[3]",
+    "words": "as <earned-green>/awbp/adaptive_router.py --changed-path or <earned-green>/tools/route.ps1 -ChangedPath do",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/adaptive_router.py main ('parser.add_argument(\"--changed-path\", action=\"append\", default=[])') and tools/route.ps1 ('foreach ($path in $ChangedPath) { $pyArgs += @(''--changed-path'', $path) }')"
+   },
+   {
+    "field": "do[4]",
+    "words": "See the routing for a task without writing anything",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/adaptive_router.py main, which writes a file only under 'if args.output:' and otherwise prints"
+   },
+   {
+    "field": "limits[1]",
+    "words": "spec-derived grading saturated when measured",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > Family 4 — internal board app ('This is what rank-2 saturation looks like')"
+   },
+   {
+    "field": "limits[2]",
+    "words": "In awbp a lite task gets no baseline snapshot or check suite (awbp task says so; finishing it with awbp task --finish and starting it again with --force-mode standard gets both), and an advisory lite task gets no pre-submit gate script either, only a read-only instruction in .agentic.",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/awbp.py lite_next / lite_hint ('this task was routed 'lite', which freezes no check suite and takes no baseline') and the advisory branch near line 1040 ('no baseline snapshot (an advisory, read-only ...')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "the machine-readable Runtime/adaptive-modes.json is itself marked candidate",
+    "kind": "unsourced",
+    "fix": "trim: the machine-readable Runtime/adaptive-modes.json is marked stable for operational routing only (promoted in release 0.7.0, no correctness claim); add claim quoting its status and stable_scope"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "which the manifest notes keep authoritative",
+    "kind": "unsourced",
+    "fix": "add claim: Setup/adaptive-modes.md status block ('The architecture below is unchanged and still authoritative')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "Run on 2026-09-28: adaptive_router.py routed 'Fix the typo in the docs' lite with one --changed-path .md and standard with three, while awbp task, with three .md files modified in the working copy, routed it lite; in awbp task a four-item typo list (lite in the router, 5 compiled requirements) and a five-item one routed standard; consequence was low in all.",
+    "kind": "unsourced",
+    "fix": "trim: drop the run record, or pin it as a test under awbp/tests and claim that test"
+   }
+  ],
+  "definition-necessity-probe": [
+   {
+    "field": "summary",
+    "words": "names the exact lines no check reaches",
+    "kind": "overstated",
+    "fix": "trim: names each hunk (file and line range) whose revert breaks no check"
+   },
+   {
+    "field": "do[0]",
+    "words": "revert each hunk of the diff in a scratch copy and rerun the behavioural checks; python -B <earned-green>/awbp/awbp.py probe does this and names each hunk as file and line range",
+    "kind": "unsourced",
+    "fix": "add claim: Setup/earned-green.md > 2. Necessity probe ('the harness reverts each substantive hunk of the change and demands that some **behavioural** check goes red') plus awbp/necessity_probe.py (shutil.copytree into a tempfile.TemporaryDirectory) and CAPABILITIES.md necessity_probe row ('`awbp probe`')"
+   }
+  ],
+  "definition-profile-adversarial-review": [
+   {
+    "field": "claims[0]",
+    "words": "The adversarial-review profile: purpose, capabilities, traits, effort and maximum risk.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: quote the whole profiles/5 row of Models/profiles.json (minimum_capabilities strong-reasoning, preferred_traits independent-family/critique, effort high, max_risk critical, human_gate true); the quote shows only the description, so the summary's needs/prefers/effort/risk/human-gate facts are unsupported"
+   },
+   {
+    "field": "claims[3]",
+    "words": "resolve_capability_profile.py allows automation only when a caller opts in; its command line never does.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: awbp/resolve_capability_profile.py main ('decision = resolve(args.provider, args.profile, args.risk, args.explicit_selector)', no allow_automation)"
+   },
+   {
+    "field": "do[0]",
+    "words": "it accepts every risk level up to critical",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/resolve_capability_profile.py resolve ('if RISK[risk] > RISK[profile_def[\"max_risk\"]]:') with the profile's max_risk"
+   },
+   {
+    "field": "limits[0]",
+    "words": "an expired catalogue adds its own reason to automation_blocked_by and never makes the tool guess a model",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/resolve_capability_profile.py resolve ('blocked.append(f\"the model catalogue expired on ...; refresh it\")') and Models/README.md ('do not invent an ID')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "Owner decision #41 (2026-09-28): the selectors written into every context pack and printed by resolve_capability_profile.py are advice; automation_allowed is false by default because automatic switching is unmeasured (Models/README.md), Claude slots name a family alias, and a provider version is named only while the catalogue is unexpired (CAPABILITIES.md).",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md resolve_capability_profile row ('Claude slots name a family alias (haiku, sonnet, opus, fable); a provider version only while `Models/providers.json` is unexpired') and the #41 comment in awbp/resolve_capability_profile.py"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "No profile has been measured against outcomes.",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md resolve_capability_profile row (measured column 'no') or Models/README.md ('Automatic switching remains recommendation-only until repository A/B evals show better outcome quality')"
+   }
+  ],
+  "definition-profile-architecture-high-risk": [
+   {
+    "field": "claims[0]",
+    "words": "The architecture-high-risk profile: purpose, capabilities, traits, effort and maximum risk.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: quote the whole profiles/3 row of Models/profiles.json (tool-use, coding, frontier-reasoning; highest-reliability; effort high; max_risk critical; human_gate true); the quote shows only the description"
+   },
+   {
+    "field": "claims[2]",
+    "words": "resolve_capability_profile.py allows automation only when a caller opts in; its command line never does.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: awbp/resolve_capability_profile.py main ('decision = resolve(args.provider, args.profile, args.risk, args.explicit_selector)', no allow_automation)"
+   },
+   {
+    "field": "do[0]",
+    "words": "it accepts every risk level up to critical",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/resolve_capability_profile.py resolve ('if RISK[risk] > RISK[profile_def[\"max_risk\"]]:')"
+   },
+   {
+    "field": "limits[0]",
+    "words": "an expired catalogue adds its own reason to automation_blocked_by and never makes the tool guess a model",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/resolve_capability_profile.py resolve ('blocked.append(f\"the model catalogue expired on ...')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "Owner decision #41 (2026-09-28): the selectors written into every context pack and printed by resolve_capability_profile.py are advice; automation_allowed is false by default because automatic switching is unmeasured (Models/README.md), Claude slots name a family alias, and a provider version is named only while the catalogue is unexpired (CAPABILITIES.md).",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md resolve_capability_profile row and the #41 comment in awbp/resolve_capability_profile.py"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "No profile has been measured against outcomes.",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md resolve_capability_profile row (measured 'no') or Models/README.md A/B-evals sentence"
+   }
+  ],
+  "definition-profile-balanced-daily": [
+   {
+    "field": "claims[0]",
+    "words": "The balanced-daily profile: purpose, capabilities, traits, effort and maximum risk.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: quote the whole profiles/1 row of Models/profiles.json (tool-use, coding; balanced; effort medium; max_risk medium); the quote shows only the description"
+   },
+   {
+    "field": "claims[2]",
+    "words": "resolve_capability_profile.py allows automation only when a caller opts in; its command line never does.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: awbp/resolve_capability_profile.py main (resolve called without allow_automation)"
+   },
+   {
+    "field": "do[0]",
+    "words": "a risk above medium is refused (exit 1) as below the task risk floor",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/resolve_capability_profile.py resolve ('is below the task risk floor') and main ('raise SystemExit(1)')"
+   },
+   {
+    "field": "limits[0]",
+    "words": "an expired catalogue adds its own reason to automation_blocked_by and never makes the tool guess a model",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/resolve_capability_profile.py resolve ('blocked.append(f\"the model catalogue expired on ...')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "Owner decision #41 (2026-09-28): the selectors written into every context pack and printed by resolve_capability_profile.py are advice; automation_allowed is false by default because automatic switching is unmeasured (Models/README.md), Claude slots name a family alias, and a provider version is named only while the catalogue is unexpired (CAPABILITIES.md).",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md resolve_capability_profile row and the #41 comment in awbp/resolve_capability_profile.py"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "No profile has been measured against outcomes.",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md resolve_capability_profile row (measured 'no') or Models/README.md A/B-evals sentence"
+   }
+  ],
+  "definition-profile-creative-design": [
+   {
+    "field": "claims[0]",
+    "words": "The creative-design profile: purpose, capabilities, traits, effort and maximum risk.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: quote the whole profiles/4 row of Models/profiles.json (creative-reasoning; multimodal, frontier-reasoning; effort high; max_risk medium); the quote shows only the description"
+   },
+   {
+    "field": "claims[2]",
+    "words": "resolve_capability_profile.py allows automation only when a caller opts in; its command line never does.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: awbp/resolve_capability_profile.py main (resolve called without allow_automation)"
+   },
+   {
+    "field": "do[0]",
+    "words": "a risk above medium is refused (exit 1) as below the task risk floor",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/resolve_capability_profile.py resolve ('is below the task risk floor') and main ('raise SystemExit(1)')"
+   },
+   {
+    "field": "limits[0]",
+    "words": "an expired catalogue adds its own reason to automation_blocked_by and never makes the tool guess a model",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/resolve_capability_profile.py resolve ('blocked.append(f\"the model catalogue expired on ...')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "Owner decision #41 (2026-09-28): the selectors written into every context pack and printed by resolve_capability_profile.py are advice; automation_allowed is false by default because automatic switching is unmeasured (Models/README.md), Claude slots name a family alias, and a provider version is named only while the catalogue is unexpired (CAPABILITIES.md).",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md resolve_capability_profile row and the #41 comment in awbp/resolve_capability_profile.py"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "No profile has been measured against outcomes.",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md resolve_capability_profile row (measured 'no') or Models/README.md A/B-evals sentence"
+   }
+  ],
+  "definition-profile-deep-implementation": [
+   {
+    "field": "claims[0]",
+    "words": "The deep-implementation profile: purpose, capabilities, traits, effort and maximum risk.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: quote the whole profiles/2 row of Models/profiles.json (tool-use, coding, strong-reasoning; agentic-coding, long-context; effort high; max_risk high); the quote shows only the description"
+   },
+   {
+    "field": "claims[2]",
+    "words": "resolve_capability_profile.py allows automation only when a caller opts in; its command line never does.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: awbp/resolve_capability_profile.py main (resolve called without allow_automation)"
+   },
+   {
+    "field": "do[0]",
+    "words": "a risk above high is refused (exit 1) as below the task risk floor",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/resolve_capability_profile.py resolve ('is below the task risk floor') and main ('raise SystemExit(1)')"
+   },
+   {
+    "field": "limits[0]",
+    "words": "an expired catalogue adds its own reason to automation_blocked_by and never makes the tool guess a model",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/resolve_capability_profile.py resolve ('blocked.append(f\"the model catalogue expired on ...')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "Owner decision #41 (2026-09-28): the selectors written into every context pack and printed by resolve_capability_profile.py are advice; automation_allowed is false by default because automatic switching is unmeasured (Models/README.md), Claude slots name a family alias, and a provider version is named only while the catalogue is unexpired (CAPABILITIES.md).",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md resolve_capability_profile row and the #41 comment in awbp/resolve_capability_profile.py"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "No profile has been measured against outcomes.",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md resolve_capability_profile row (measured 'no') or Models/README.md A/B-evals sentence"
+   }
+  ],
+  "definition-profile-fast-low-risk": [
+   {
+    "field": "claims[0]",
+    "words": "The fast-low-risk profile: purpose, capabilities, traits, effort and maximum risk.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: quote the whole profiles/0 row of Models/profiles.json (tool-use; low-latency, low-cost; effort low; max_risk low); the quote shows only the description"
+   },
+   {
+    "field": "claims[2]",
+    "words": "resolve_capability_profile.py allows automation only when a caller opts in; its command line never does.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: awbp/resolve_capability_profile.py main (resolve called without allow_automation)"
+   },
+   {
+    "field": "do[0]",
+    "words": "a risk above low is refused (exit 1) as below the task risk floor",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/resolve_capability_profile.py resolve ('is below the task risk floor') and main ('raise SystemExit(1)')"
+   },
+   {
+    "field": "limits[0]",
+    "words": "an expired catalogue adds its own reason to automation_blocked_by and never makes the tool guess a model",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/resolve_capability_profile.py resolve ('blocked.append(f\"the model catalogue expired on ...')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "Owner decision #41 (2026-09-28): the selectors written into every context pack and printed by resolve_capability_profile.py are advice; automation_allowed is false by default because automatic switching is unmeasured (Models/README.md), Claude slots name a family alias, and a provider version is named only while the catalogue is unexpired (CAPABILITIES.md).",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md resolve_capability_profile row and the #41 comment in awbp/resolve_capability_profile.py"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "No profile has been measured against outcomes.",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md resolve_capability_profile row (measured 'no') or Models/README.md A/B-evals sentence"
+   }
+  ],
+  "definition-profile-research-synthesizer": [
+   {
+    "field": "claims[0]",
+    "words": "The research-synthesizer profile: purpose, capabilities, traits, effort and maximum risk.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: quote the whole profiles/7 row of Models/profiles.json (tool-use, strong-reasoning; long-context, citation-discipline; effort high; max_risk high); the quote shows only the description"
+   },
+   {
+    "field": "claims[2]",
+    "words": "resolve_capability_profile.py allows automation only when a caller opts in; its command line never does.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: awbp/resolve_capability_profile.py main (resolve called without allow_automation)"
+   },
+   {
+    "field": "do[0]",
+    "words": "a risk above high is refused (exit 1) as below the task risk floor",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/resolve_capability_profile.py resolve ('is below the task risk floor') and main ('raise SystemExit(1)')"
+   },
+   {
+    "field": "limits[0]",
+    "words": "an expired catalogue adds its own reason to automation_blocked_by and never makes the tool guess a model",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/resolve_capability_profile.py resolve ('blocked.append(f\"the model catalogue expired on ...')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "Owner decision #41 (2026-09-28): the selectors written into every context pack and printed by resolve_capability_profile.py are advice; automation_allowed is false by default because automatic switching is unmeasured (Models/README.md), Claude slots name a family alias, and a provider version is named only while the catalogue is unexpired (CAPABILITIES.md).",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md resolve_capability_profile row and the #41 comment in awbp/resolve_capability_profile.py"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "No profile has been measured against outcomes.",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md resolve_capability_profile row (measured 'no') or Models/README.md A/B-evals sentence"
+   }
+  ],
+  "definition-profile-research-worker": [
+   {
+    "field": "claims[0]",
+    "words": "The research-worker profile: purpose, capabilities, traits, effort and maximum risk.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: quote the whole profiles/6 row of Models/profiles.json (tool-use; low-cost, high-throughput; effort medium; max_risk low); the quote shows only the description"
+   },
+   {
+    "field": "claims[2]",
+    "words": "resolve_capability_profile.py allows automation only when a caller opts in; its command line never does.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: awbp/resolve_capability_profile.py main (resolve called without allow_automation)"
+   },
+   {
+    "field": "do[0]",
+    "words": "a risk above low is refused (exit 1) as below the task risk floor",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/resolve_capability_profile.py resolve ('is below the task risk floor') and main ('raise SystemExit(1)')"
+   },
+   {
+    "field": "limits[0]",
+    "words": "an expired catalogue adds its own reason to automation_blocked_by and never makes the tool guess a model",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/resolve_capability_profile.py resolve ('blocked.append(f\"the model catalogue expired on ...')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "Owner decision #41 (2026-09-28): the selectors written into every context pack and printed by resolve_capability_profile.py are advice; automation_allowed is false by default because automatic switching is unmeasured (Models/README.md), Claude slots name a family alias, and a provider version is named only while the catalogue is unexpired (CAPABILITIES.md).",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md resolve_capability_profile row and the #41 comment in awbp/resolve_capability_profile.py"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "No profile has been measured against outcomes.",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md resolve_capability_profile row (measured 'no') or Models/README.md A/B-evals sentence"
+   }
+  ],
+  "definition-vacuity-gate": [
+   {
+    "field": "do[2]",
+    "words": "rejected and suspicious-red checks are listed in admission-report.json in the .agentic folder",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/awbp.py admit ('dump(context.agentic / \"admission-report.json\", result)') and check_admission.py ('\"suspicious\": [row for row in rows if row[\"verdict\"] == \"suspicious-red\"]')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "implemented by awbp admit",
+    "kind": "unsourced",
+    "fix": "add claim: Setup/earned-green.md > 1. Vacuity gate ('Every check proposed through `awbp admit` runs against the **pre-change baseline snapshot**')"
+   }
+  ],
+  "finding-council-beat-reviewer-not-solo": [
+   {
+    "field": "claims[10]",
+    "words": "Setup/evidence-and-external-corroboration.md: the cheap-executor `full` arm beat the reviewer arm and neither solo arm on that arm's strongest axis.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: extend the quote to 'beat neither solo arm on that arm's strongest axis, and cost 3.5x solo' (the current quote ends at 'beat neither')"
+   },
+   {
+    "field": "summary",
+    "words": "made the best single artifact",
+    "kind": "overstated",
+    "fix": "add claim: extend claim 0's BENCHMARKS.md quote to 'produced the best single artifact of the campaign, at 3.5x solo cost' (the current quote ends at 'the best')"
+   },
+   {
+    "field": "summary",
+    "words": "never proposed automatically",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/execution_strategy.py propose council_note ('`council` and `full` are never proposed automatically.')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "A task can declare --strategy full or --strategy council today; propose() never picks either.",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/awbp.py usage ('awbp task --strategy S --reason \"...\"') and the execution_strategy.py comment ('Council and full are never proposed automatically')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "cheap + reviewer 6.0 real, 6.3 invented, 2.8x",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > The execution-strategy benchmark (first half) row '| cheap + reviewer | 6.0 | 6.3 (3.3) | 71 | 2.8x |'"
+   },
+   {
+    "field": "limits[0]",
+    "words": "recorded in BENCHMARKS.md but not the stable manifest",
+    "kind": "unsourced",
+    "fix": "add claim: Runtime/stable/release-notes/0.6.4.md ('The measured basis, one task and one trial per arm on a real client deliverable') as the manifest's only strategy measurement"
+   }
+  ],
+  "finding-diff-derived-predicates-narrow": [
+   {
+    "field": "evidence.detail",
+    "words": "which refines rather than replaces the 0.6.0 map",
+    "kind": "unsourced",
+    "fix": "add claim: Runtime/stable/release-notes/0.6.2.md ('This claim REFINES, not replaces, the 0.6.0 three-regime map')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "do[1] run on 2026-09-29 with <earned-green> a scratch copy, HOME, USERPROFILE, LOCALAPPDATA, APPDATA, TEMP and AWBP_ANCHOR_DIR in a scratch folder, from a folder outside a throwaway git repository whose capture lived outside it: with the capture's absolute path derive exited 0 (12 predicates admitted, one valid variant) and evaluate on the fix exited 0; the relative capture.py exited 1 (capture not found in the temporary checkout).",
+    "kind": "unsourced",
+    "fix": "trim: drop the run record, or pin it as a test under awbp/tests and claim that test"
+   },
+   {
+    "field": "do[0]",
+    "words": "python -B <earned-green>/awbp/commit_miner.py --repo <repo> ranks candidates",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/commit_miner.py docstring ('This miner walks a repo READ-ONLY and ranks commits by replay-worthiness')"
+   },
+   {
+    "field": "check[0]",
+    "words": "derive writes it only into pins.json, not to the terminal",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/oracle_cli.py derive ('\"warning\": (\"with no --valid-ref, nothing filters predicates that pin incidental formatting; ') with the terminal print of only pins and findings"
+   },
+   {
+    "field": "limits[1]",
+    "words": "add --relational (release 0.6.1)",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > Release history ('| 0.6.1 | relational predicates (`oracle_cli derive --relational`) |')"
+   }
+  ],
+  "finding-external-calibration-gates": [
+   {
+    "field": "summary",
+    "words": "Sourcegraph's CodeScaleBench independently requires a verifier to score an empty answer at the floor and the canonical one high before release",
+    "kind": "overstated",
+    "fix": "trim: Sourcegraph's CodeScaleBench independently gates a verifier before release on two checks, an empty answer scoring 0 and the gold answer above 0; and extend claim 0's quote to name Sourcegraph and 'reached the same principle independently'"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "the adversarial keyword-dump gate is not implemented",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > External corroboration — CodeScaleBench ('the adversarial keyword-dump gate is not implemented in the repo')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "It sits at the layer of Earned Green's internal fixture_admission, not the dev-facing check_admission",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > External corroboration — CodeScaleBench ('their gate is the same layer as our **internal** `fixture_admission`')"
+   }
+  ],
+  "finding-forcing-loop-hard-families": [
+   {
+    "field": "evidence.detail",
+    "words": "Release 0.6.2, pre-registered",
+    "kind": "unsourced",
+    "fix": "add claim: Runtime/stable/release-notes/0.6.2.md ('measured under pre-registered falsification conditions')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "instrument admitted with before=17, after=100, alt=100",
+    "kind": "unsourced",
+    "fix": "add claim: Runtime/stable/release-notes/0.6.2.md ('admitted PASS, before=17/after=100/alt=100')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "30 frozen gen-4 relational predicates",
+    "kind": "unsourced",
+    "fix": "add claim: Runtime/stable/release-notes/0.6.2.md ('a frozen suite of 30 gen-4 diff-derived relational predicates')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "per trial 100/83/83 vs 50/33/17",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > Family 1 rows ('| well-configured baseline | 50 / 33 / 17 |', '| oracle loop | 100 / 83 / 83 |')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "per trial 71/86/57 vs 29/71/29",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > Family 3 row '| well-configured baseline | 29 / 71 / 29 | **43.0** |' (only the loop row is claimed)"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "API-analytics domain in the manifest",
+    "kind": "unsourced",
+    "fix": "add claim: Runtime/stable/release-notes/0.6.2.md ('third repo, API-analytics domain')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "silent_defect_rate was 0.0 in both arms on vextrum-era-v3-gen4",
+    "kind": "unsourced",
+    "fix": "add claim: Runtime/stable/release-notes/0.6.2.md ('was NOT differentiated on this task (0.0 both arms)')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "calls verification_loop plus harness_checks the forcing half of the win",
+    "kind": "unsourced",
+    "fix": "add claim: CAPABILITIES.md > A. Measured positive row ('`verification_loop` + `harness_checks` ... | the forcing half of the win |')"
+   },
+   {
+    "field": "claims[6]",
+    "words": "CAPABILITIES.md credits +55.4 and +28.3 points to oracle_cli derive, which never runs automatically.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: extend the quote to the full oracle_cli derive row including '**NEVER automatically**'"
+   },
+   {
+    "field": "claims[10]",
+    "words": "The manifest records the vextrum-dataflow-era-v1 attempt as untestable as hard; the claim stayed scoped until portal-insights-era-v1 replicated it.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: Runtime/stable/release-notes/0.6.2.md ('a replication attempt on a second, fully disjoint family (vextrum-dataflow-era-v1' and 'FAMILY-3 REPLICATION CONFIRMED ... portal-insights-era-v1'); the quote names neither fixture"
+   },
+   {
+    "field": "claims[14]",
+    "words": "The oracle guide's derive command carries --valid-ref <valid> and says to give a valid-ref whenever history has one.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: quote the derive command line in Setup/oracle-guide.md > Layer 1 that carries --valid-ref"
+   },
+   {
+    "field": "do[0]",
+    "words": "the pins file carries a warning instead",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/oracle_cli.py derive ('\"warning\": (\"with no --valid-ref, nothing filters predicates that pin incidental formatting; ')"
+   },
+   {
+    "field": "do[0]",
+    "words": "--capture takes the rest of the line, so it goes last",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/oracle_cli.py ('derive.add_argument(\"--capture\", nargs=argparse.REMAINDER, required=True')"
+   },
+   {
+    "field": "limits[1]",
+    "words": "The same kinds of loops, scaffolding and authored checks measured null on easier in-context tasks (release 0.6.0)",
+    "kind": "unsourced",
+    "fix": "add claim: Runtime/stable/manifest.json notes ('measured null on two independent task families, replicated at every intervention level')"
+   },
+   {
+    "field": "limits[1]",
+    "words": "none registered for portal-insights-era-v1",
+    "kind": "unsourced",
+    "fix": "trim: release 0.6.2 gives no cost figure for portal-insights-era-v1"
+   }
+  ],
+  "finding-forcing-recipe-ingredients": [
+   {
+    "field": "evidence.detail",
+    "words": "The same recipe then replicated on portal-insights-era-v1.",
+    "kind": "unsourced",
+    "fix": "add claim: Runtime/stable/release-notes/0.6.2.md ('FAMILY-3 REPLICATION CONFIRMED (2026-07-20, 13 pre-registered calls on portal-insights-era-v1' / 'The recipe's forcing-value claim now stands on TWO measured-hard families'); also covers limits[0] 'portal-insights-era-v1 replicated the combined recipe'"
+   },
+   {
+    "field": "limits[2]",
+    "words": "inside a recording stub on vextrum-dataflow-era-v1",
+    "kind": "unsourced",
+    "fix": "add claim: Runtime/stable/release-notes/0.6.2.md ('a replication attempt on a second, fully disjoint family (vextrum-dataflow-era-v1'); claim 3's quote does not name the fixture"
+   }
+  ],
+  "finding-from-scratch-has-no-measured-oracle": [
+   {
+    "field": "claims[3]",
+    "words": "BENCHMARKS.md: red-on-hollow is still candidate-only and not promoted.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: extend the BENCHMARKS.md > Family 4 quote to 'which is still candidate-only and not promoted' (the quote ends at 'which is')"
+   },
+   {
+    "field": "claims[4]",
+    "words": "red-on-hollow is not promoted.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: extend the 0.6.3 quote to 'NOT PROMOTED and still candidate-only: ... oracle_bootstrap and its new red-on-hollow admission route'"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "BENCHMARKS.md's from-scratch campaigns measured spec saturation, brand conformance and binding honesty, not a correctness method.",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > Results, the three 'from scratch' rows (internal board app 'saturated', client-facing document 'brand conformance only', design system 'honesty-depth trade')"
+   }
+  ],
+  "finding-honesty-depth-between-models": [
+   {
+    "field": "evidence.detail",
+    "words": "one design task (visualization vocabulary plus a machine-checkable data-binding spec), 4 arms x 3 trials sharing one cheap base",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > The execution-strategy benchmark (first half) ('run as four arms, three trials each, on a ladder sharing one cheap base')"
+   },
+   {
+    "field": "claims[4]",
+    "words": "The stable manifest records only an earlier one-trial strategy comparison, with no winner.",
+    "kind": "claim-unsupported",
+    "fix": "add claim: extend the 0.6.4 quote to 'The measured basis, one task and one trial per arm on a real client deliverable'; the current quote shows neither one-trial nor only"
+   },
+   {
+    "field": "limits[0]",
+    "words": "the correctness half is pre-registered and unrun",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md ('The second half (a correctness family with a rank-4 oracle) remains pre-registered and unrun.')"
+   }
+  ],
+  "finding-host-conventions-extracted": [
+   {
+    "field": "evidence.detail",
+    "words": "arm B was the environment arm (frontier model, held the craft checker)",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > Client-facing document ('B held the craft checker and was told to iterate against it') and the model row ('| model | frontier | frontier | mid-tier executor |')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "arm C the reviewed arm (a mid-tier executor with a strong reviewer)",
+    "kind": "overstated",
+    "fix": "add claim: BENCHMARKS.md model row 'mid-tier executor'; claim 7's quote says 'cheap executor', so the card's 'mid-tier' differs from its claim"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "awbp/host_rules.py was generalised in 0.6.5 and has no measurement of its own",
+    "kind": "unsourced",
+    "fix": "add claim: Runtime/stable/release-notes/0.6.5.md ('THE LAST TWO PATTERNS FROM THE 2026-07-21 CLIENT INSTRUMENT ARE NOW REPO-AGNOSTIC'); also covers summary 'later generalised'"
+   },
+   {
+    "field": "do[0]",
+    "words": "it skips files named like tests (such as *.spec.js)",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/host_rules.py discover docstring ('Test files are skipped with the same matcher oracle_plan's host detector uses')"
+   },
+   {
+    "field": "check[0]",
+    "words": "the extraction reported usable: true",
+    "kind": "unsourced",
+    "fix": "add claim: Runtime/stable/release-notes/0.6.5.md ('Extraction of ZERO rules from a file that exists is reported `usable: false`')"
+   }
+  ],
+  "finding-house-style-instruction-sufficient": [
+   {
+    "field": "summary",
+    "words": "took style violations from 52 in the canary to 0 in every arm",
+    "kind": "overstated",
+    "fix": "add claim: extend claim 0's quote to 'Zero violations in every arm, down from 52 in the canary' (the quote shows only 52)"
+   },
+   {
+    "field": "summary",
+    "words": "(3 arms, 1 trial each)",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > Results row 'client-facing document, built from nothing | from scratch | 4 | 3 × 1' or 'One task, one trial per arm.'"
+   }
+  ],
+  "finding-loop-floor-at-bare-canary": [
+   {
+    "field": "summary",
+    "words": "the loop's worst trial (57) matched the bare canary (57) while two of three configured-agent trials fell to 29",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > Family 3 rows ('| well-configured baseline | 29 / 71 / 29 |', '| oracle loop | 71 / 86 / 57 |'); claim 0 shows only 'configured 29/29 vs bare 57'"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "vextrum-era-v3-gen4: loop 100/83/83 vs configured 50/33/17",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > Family 1 per-trial rows"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "gives a bare canary of 33, so the loop's worst trial (83) sat 50 points above the canary rather than at it, and one configured trial (17) fell below it",
+    "kind": "unsourced",
+    "fix": "trim: the manifest and BENCHMARKS.md give no canary for vextrum-era-v3-gen4 on its valid instrument, so the floor-equals-canary reading is checked on one family only (the run record lives under Research/ and cannot be quoted)"
+   },
+   {
+    "field": "limits[0]",
+    "words": "on vextrum-era-v3-gen4 the run record's canary was 33 and the loop's worst trial 83",
+    "kind": "unsourced",
+    "fix": "trim: on vextrum-era-v3-gen4 no quotable source gives a canary on the valid instrument"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "so the saturation brake stopped that campaign before its main stage",
+    "kind": "unsourced",
+    "fix": "add claim: Runtime/stable/release-notes/0.6.2.md ('a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign')"
+   }
+  ],
+  "finding-regression-guards-envelope": [
+   {
+    "field": "do[2]",
+    "words": "exit 1 means a pinned behaviour changed, an input errored or the capture failed: read the printed red and errors lists",
+    "kind": "unsourced",
+    "fix": "add claim: awbp/oracle_cli.py cmd_evaluate ('raise SystemExit(0 if outcome[\"green\"] else 1)' after printing green, red and errors)"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "The only silent-defect measurement (medi-ny, silent_defect_rate 0.00 vs 0.25) was taken with the release 0.4.0 loop, whose differential checks compare against the pre-change snapshot; oracle_cli guards themselves have no separate detection measurement",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > The parser rework ('The runs date from 2026-07-16, before `oracle_cli` existed' / 'not a measurement of today's `oracle_cli guards` command'); also covers limits[1] 'how many regressions guards catch has not been measured on its own'"
+   }
+  ],
+  "finding-silent-defect-rate-medi-ny": [
+   {
+    "field": "evidence.detail",
+    "words": "the broken behaviours were not visible in the diff",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > The parser rework ('Neither broken behaviour was visible in the diff.')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "On the citation-rendering task every arm scored 0.125.",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > Null 1 ('`silent_defect_rate` was **0.125 for every arm**'); also covers limits[0]"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "The medi-ny score axis is not clean (fixture leak), but this rate does not depend on it.",
+    "kind": "unsourced",
+    "fix": "add claim: BENCHMARKS.md > The parser rework caveat ('The fixture's sample builder leaks the shape of the intended fix' / 'the envelope number above, which does not depend on the leak')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "The manifest files the number under regression protection (before-state differentials plus envelope guards)",
+    "kind": "unsourced",
+    "fix": "add claim: Runtime/stable/manifest.json notes ('(1) REGRESSION PROTECTION - ... silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign')"
+   },
+   {
+    "field": "evidence.detail",
+    "words": "a context pack, a ledger and a frozen suite the harness re-runs against the agent's claim of done",
+    "kind": "overstated",
+    "fix": "add claim: extend claim 15's README.md quote past 'a context pack, a' to the ledger and frozen suite"
+   }
+  ]
+ }
+}

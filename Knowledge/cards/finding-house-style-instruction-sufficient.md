@@ -34,6 +34,10 @@ inconclusive: BENCHMARKS.md client-facing document campaign, one task, one trial
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "| frontier solo | **18.7** | 4.3 (2.3) | **14** | 1.0x |"
 - Later design task: the cheap solo arm had 84 style violations.
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "| cheap solo | 9.3 | **0.0 (0.0)** | 84 | 1.0x |"
+- BENCHMARKS.md: the house-style instruction needed no loop; zero violations in every arm.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "*The house-style instruction needed no loop.* Zero violations in every arm,"
+- BENCHMARKS.md results: the client-facing document ran 3 arms x 1 trial.
+  - `BENCHMARKS.md` > Results: "client-facing document, built from nothing | from scratch | 4 | 3 × 1"
 
 ## Related
 `deadend-prose-instruction-inert`, `finding-host-conventions-extracted`

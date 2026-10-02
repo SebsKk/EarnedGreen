@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Owner request E1 (2026-09-29): done refuses on the gate's own findings (pre_submit_gate.recorded_evidence_findings); split from tool-awbp-evidence on 2026-09-29. Sandbox runs on 2026-09-29, throwaway repositories outside the checkout: lite, done 2 naming the pending row and the missing run, 0 once both were recorded, gate PASS; lite with a recorded --path file then deleted, done 2 naming only 'evidence path missing: notes.md'; lite with a material ambiguity, done 2 naming it until resolved; standard with repository tests, done 2 naming the uncovered requirement, 0 after a passing --command, still 0 after the code was broken while the gate exited 1 on the re-run; standard with a check naming the requirement appended with provenance reviewed-unverified, done 2 (no proof), 0 once that provenance was removed; standard with no test command, done 2 naming the verification run until one was recorded; critical, with the requirement already recorded verified by a passing --command, done 2 naming scope-approval and independent-verification, 0 once both were also recorded, gate PASS, and evidence list showed neither record. Re-run the same day: a standard task with a material ambiguity, done 2 naming it until resolved; a requirement covered by a check appended with requirement_ref and also recorded by a --command then made to exit 7: done 0, and the gate's requirement_proof listed it by_check without mentioning the failing command. Mode sweep on 2026-09-29: a standard task with an uninspected consumer had done exit 0 and the gate exit 1 on the symbol sweep, then PASS after evidence inspected. After the fix that passes the task's .agentic folder to done (2026-09-29): a critical task with an un-ingested finding in .agentic/verifier-findings.json had done exit 2 naming verifier-findings (finding:F9) and the gate exit 1; with the file removed, done 0 and gate PASS. On 2026-09-30 a lite task's gate failed with 'protected file changed: tests/test_calc.py' after done exited 0. Run on 2026-10-01 (release 0.7.1 item (2)): a multi-session lite task carried neither continuity capability; a standard one carried both, and its gate failed on durable-checkpoint and session-handoff after done exited 0."
+    "detail": "Owner request E1: done refuses on the gate's own findings (pre_submit_gate.recorded_evidence_findings). Release 0.7.1: the continuity capabilities go only to a task routed standard or critical, and the gate then requires a ready checkpoint and handoff, which done does not check."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -33,8 +33,8 @@
   ],
   "do": [
     "Once everything else is recorded, from the repository: python -B <earned-green>/awbp/awbp.py evidence done --summary \"<one line>\" marks the completion claim ready. It refuses (Not ready, exit 2, naming each item and why, most with the command that records it) on these gate findings: a missing or incomplete requirement row (lite; a recorded file that is gone is named with no command); a requirement with no certifying covering check and no accepted row (standard, critical); an unresolved material ambiguity (every mode); a missing verification run (lite, or a standard or critical task whose suite has no executable check); a missing scope approval or verifier PASS, or verifier findings in .agentic not ingested into the check suite (critical). An empty --summary exits 2.",
-    "python -B <earned-green>/awbp/awbp.py evidence list shows the inspections, requirement rows (in text a row shows its commands or its reason; its --path items only with --json), ambiguity resolutions, verification runs and completion claim, and the requirements with no row, with a note that a check naming one proves it too (true only in a standard or critical task); it does not show the scope approval or the verifier result, which are read in evidence.json in .agentic.",
-    "done re-runs no command and not the suite, and checks only its five parts: a requirement row or proof, an ambiguity, a verification run, the approval, the verifier result (un-ingested verifier findings included). done does not check the rest of the gate, for example the consumer sweep (which python -B <earned-green>/awbp/awbp.py check also runs), the protected files (the task file and the test files baseline.json pinned; rule-protect-existing-test-files says which) and, in a multi-session task routed standard or critical (never lite), the ready checkpoint and handoff, so the gate is always run after done, from the repository: powershell -NoProfile -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 on Windows, bash .agentic/run-pre-submit.sh elsewhere. It re-runs each recorded verification run and fails on one that fails now; it re-runs a requirement's recorded command only when it reads that row: always in a lite task, and in a harness-evidence task (standard, critical) only for a requirement no certifying check covers. A lite gate also fails on the completion claim until done ran."
+    "python -B <earned-green>/awbp/awbp.py evidence list shows the inspections, requirement rows (in text a row shows its commands, or its reason when it is not applicable, and not its --path items), ambiguity resolutions, verification runs and completion claim, and the requirements with no row, with a note that a check naming one proves it too (true only in a harness-evidence task).",
+    "done re-runs no command and not the suite, and checks only its five parts: a requirement row or proof, an ambiguity, a verification run, the approval, the verifier result (un-ingested verifier findings included). done does not check the rest of the gate, for example the consumer sweep, the protected files (the task file and the test files baseline.json pinned; rule-protect-existing-test-files says which) and, in a multi-session task routed standard or critical (never lite), the ready checkpoint and handoff, so the gate is always run after done, from the repository: powershell -NoProfile -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 on Windows, bash .agentic/run-pre-submit.sh elsewhere. It re-runs each recorded verification run and fails on one that fails now; it re-runs a requirement's recorded command only when it reads that row: always in a lite task, and in a harness-evidence task (standard, critical) only for a requirement no certifying check covers. A lite gate also fails on the completion claim until done ran."
   ],
   "check": [
     {
@@ -47,8 +47,8 @@
     }
   ],
   "limits": [
-    "With harness-evidence (standard and critical; lite lacks it) the gate re-runs the check suite and demands no completion claim; it demands a row for a requirement no certifying check in the suite names (a check of provenance reviewed-unverified does not count), and a verification run only when the suite holds no check of kind acceptance, differential, property or finding (as when awbp init found no test command). done then says the gate does not read the claim. In the sandbox a standard task's gate passed with no completion claim and no verification run recorded, while a lite task's gate failed on the completion claim until done ran.",
-    "list reads a finished task's file and is refused for want of a task only when evidence.json, task.lock and the task file are all absent; done, like every write, is refused for a finished or abandoned task. Run on Windows only."
+    "With harness-evidence the gate re-runs the check suite and demands no completion claim; it demands a row for a requirement no certifying check in the suite names (a check of provenance reviewed-unverified does not count), and a verification run only when the suite holds no check of kind acceptance, differential, property or finding. done then says the gate does not read the claim.",
+    "list reads a finished task's file and is refused for want of a task only when evidence.json, task.lock and the task file are all absent; done, like every write, is refused for a finished or abandoned task."
   ],
   "claims": [
     {
@@ -376,11 +376,11 @@
       "section_hash": "1a8563416ad41879"
     },
     {
-      "text": "In text, list prints a verified row's commands only.",
+      "text": "In text, a not_applicable row shows its reason and any other row its commands.",
       "source": {
         "path": "awbp/awbp.py",
         "locator": "_evidence_list",
-        "quote": "commands = [str(item.get(\"command\")) for item in row.get(\"evidence\") or []"
+        "quote": "detail = row.get(\"reason\") if row.get(\"status\") == \"not_applicable\" else \"; \".join(commands)"
       },
       "section_hash": "43bd1f72beb29af1"
     },
@@ -554,6 +554,51 @@
         "quote": "The code adds them only to a task routed standard or critical (awbp/adaptive_router.py, the continuity rule), and the pre-submit gate then requires a ready checkpoint and handoff (awbp/pre_submit_gate.py)."
       },
       "section_hash": "fd6415468c849c16"
+    },
+    {
+      "text": "done sets the completion claim to ready with the summary.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_record_done",
+        "quote": "current[\"completion_claim\"] = {**claim, \"status\": \"ready\", \"summary\": summary}"
+      },
+      "section_hash": "9e3d44f4de4b32ad"
+    },
+    {
+      "text": "A test expects done refused with exit 2 while requirement rows are missing, naming them.",
+      "source": {
+        "path": "awbp/tests/test_org_evidence_command.py",
+        "locator": "lite_end_to_end",
+        "quote": "check(\"refused: done while requirement rows are missing (exit 2), and it names them\","
+      },
+      "section_hash": "12ef736fb4498437"
+    },
+    {
+      "text": "A test expects done with an empty summary refused with exit 2.",
+      "source": {
+        "path": "awbp/tests/test_org_evidence_command.py",
+        "locator": "lite_end_to_end",
+        "quote": "check(\"refused: done with an empty summary (exit 2)\", code == 2, out + err)"
+      },
+      "section_hash": "12ef736fb4498437"
+    },
+    {
+      "text": "Exit 2 is a usage error or a missing prerequisite.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "Machine-readable output and exit codes",
+        "quote": "| 2 | usage error, or a missing prerequisite (the output names the command to run first) |"
+      },
+      "section_hash": "af8841187842b684"
+    },
+    {
+      "text": "Each missing item is printed with its reason.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_record_done",
+        "quote": "say(f\"  {item}: {why}\")"
+      },
+      "section_hash": "9e3d44f4de4b32ad"
     }
   ],
   "related": [

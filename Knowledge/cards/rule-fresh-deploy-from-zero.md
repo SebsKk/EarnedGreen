@@ -27,6 +27,8 @@ stable-rule: Seed example in the stable Core risk-discovery module, from one pro
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "**fresh-deploy** — cold-start from zero as an acceptance test. Real case: a"
 - The real case.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "fresh deploy failed because NO entrypoint applied the schema."
+- The risk-discovery seed examples come from one real product postmortem with 22 defects in one build.
+  - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "SEED EXAMPLES from a real product postmortem (22 defects in one"
 
 ## Related
 `rule-derive-risks-from-real-surfaces`, `rule-migration-compatibility-plan`

@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "START-HERE.md step 2 and Setup/adaptive-modes.md; --state-lives-in from release 0.6.3; the snapshot cap was raised to 512 MB with --max-baseline-bytes in release 0.6.6 after a 78.7 MB repository's snapshot was skipped silently. 2026-09-27 fixes left git-ignored and .env files out of the snapshot and added --force-mode. The 2026-09-28 rounds added one task per working copy (task.lock, archive of a finished or abandoned task, a live task refused with exit 3 and a git worktree command, --finish, --archive-anyway), made the strategy proposal advice that stays undeclared until declared, and froze the repo's tests only when init recorded them green. A later 2026-09-28 fix stopped an advisory task's Next list, --finish and status from naming a pre-submit gate its pack does not have, and pinned every frozen derived check's pins file and named capture files; both were run on a throwaway repository on 2026-09-28. On 2026-09-29 the no-text --state-lives-in and --strategy forms were limited to a live task (before, a task a gate PASS had finished took the answer and became live again); run on a throwaway repository on 2026-09-29. The freeze is regression and honesty machinery; release 0.6.0 retracted its correctness-lift claims for in-context tasks. Release 0.7.1 item (3) corrected the release 0.7.0 wording of the no-text --state-lives-in form: it writes only state.json, also refreshes the task's activity time in task.lock, and answers only for a live task; run on throwaway repositories on 2026-10-01 for a live task (exit 0), a task finished by task --finish, one finished by a gate PASS and one abandoned under AWBP_TASK_IDLE_HOURS=0.0005 (each exit 2, nothing changed), and a lite task whose gate PASS left it live. Since 2026-09-29 the anchor also pins the protected files, and since 2026-09-30 the mode and capabilities (code-review fixes); owner decision T1 (2026-09-30) made carried changes a warning in every mode; sandbox: a second task after an uncommitted test edit printed the carried-change WARNING, and a lite task wrote no anchor record."
+    "detail": "START-HERE.md step 2 and Setup/adaptive-modes.md; --state-lives-in from release 0.6.3; the snapshot cap was raised to 512 MB in release 0.6.6. Release 0.7.0 notes that release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -33,10 +33,10 @@
     "plan"
   ],
   "do": [
-    "python -B <earned-green>/awbp/awbp.py task \"<the request in one sentence>\" --state-lives-in \"<where user-visible state lives in production and who can see it>\"; browser-only (demo) is valid when chosen, not defaulted into. The printed strategy is a proposal and nothing is applied: declare one before the work starts with python -B <earned-green>/awbp/awbp.py task --strategy solo|reviewed|council|full --reason \"<at least eight words about this task>\" (no task text needed; a shorter reason exits 2). To answer the state question for the task already here, for example once the code has been read, run python -B <earned-green>/awbp/awbp.py task --state-lives-in \"<answer>\" with no task text: it writes only state.json in .agentic, also refreshes the task's last activity in task.lock, starts nothing, and combines with --strategy. Both no-text forms answer only for a live task: when the task here is finished (task --finish, or a pre-submit gate PASS written after its last activity on a change the gate measured as not empty) or abandoned (idle longer than AWBP_TASK_IDLE_HOURS), they exit 2 naming that state and leave the task unchanged; they also exit 2 when no task is here, and --state-lives-in when the answer is blank.",
+    "python -B <earned-green>/awbp/awbp.py task \"<the request in one sentence>\" --state-lives-in \"<where user-visible state lives in production and who can see it>\". The printed strategy is a proposal and nothing is applied: declare one before the work starts with python -B <earned-green>/awbp/awbp.py task --strategy solo|reviewed|council|full --reason \"<at least eight words about this task>\" (no task text needed; a shorter reason exits 2). To answer the state question for the task already here, for example once the code has been read, run python -B <earned-green>/awbp/awbp.py task --state-lives-in \"<answer>\" with no task text: it writes only state.json in .agentic, also refreshes the task's last activity in task.lock, starts nothing, and combines with --strategy. Both no-text forms answer only for a live task: when the task here is finished (task --finish, or a pre-submit gate PASS written after its last activity on a change the gate measured as not empty) or abandoned (idle longer than AWBP_TASK_IDLE_HOURS), they exit 2 naming that state and leave the task unchanged.",
     "Then read agent_prompt_appendix.txt in the .agentic folder, and confirm this run wrote check-suite.json there. A task routed lite (not advisory) gets no snapshot or suite and prints 'Prepared WITHOUT a check suite': either go on with the pre-submit gate alone, recording the task's own evidence in evidence.json with the evidence subcommands requirement, ambiguity, run and then done (python -B <earned-green>/awbp/awbp.py evidence --help lists each form), or finish it with python -B <earned-green>/awbp/awbp.py task --finish and start it again with --force-mode standard. A task routed advisory (read-only) has no gate and says so: its pack holds the routing, an appendix saying not to change files, the task file, task.lock, oracle plan, strategy and project.json, with no ledger, suite, snapshot or gate script. Its Next list is: read the appendix, answer from the code naming the files and lines you read, then task --finish, which (like python -B <earned-green>/awbp/awbp.py status) reports the gate as not applicable. To change code after all, finish it and start it again with --force-mode standard.",
-    "For repository-specific checks, put harness-checks.json at the repository root before running task: each check gets a kind, a Python script under checks/ (recorded as python3 <script>; on Windows, or where no python3 is on PATH, run under the Python that runs awbp) and guidance naming the convention and fix direction; scripts are sha-pinned at freeze, and so are a derived check's pins file and the files inside the repository that its capture command names.",
-    "If the snapshot was skipped for size, finish the task and start it again (the next task applies the recorded cap fact automatically) or pass --max-baseline-bytes <bytes>; probe and admit need the snapshot.",
+    "For repository-specific checks, put harness-checks.json at the repository root before running task: each check gets a kind, a Python script under checks/ and guidance naming the convention and fix direction; scripts are sha-pinned at freeze, and so are a derived check's pins file and the files inside the repository that its capture command names.",
+    "If the snapshot was skipped for size, finish the task and start it again with --max-baseline-bytes <bytes>; probe needs the snapshot.",
     "One task per working copy: while a task is live, a second task here touches nothing, exits 3 and prints a git worktree add command; a second agent runs that command and starts its task in the new folder. A task stops being live after task --finish, a gate PASS on a change that is not empty with no awbp command after it (a lite task's PASS never counts: with no baseline snapshot the gate cannot measure the change), or AWBP_TASK_IDLE_HOURS (default 4) without awbp activity; the next task then moves it into .agentic/archive/, keeping project.json and facts.jsonl. Use --archive-anyway only after the user confirms the live task is theirs."
   ],
   "check": [
@@ -46,9 +46,9 @@
     }
   ],
   "limits": [
-    "Writes .agentic/: task.lock, task file, oracle plan, strategy, ledger, frozen suite, copied harness scripts and a copy of the workspace (in a git work tree the files git does not ignore; never .env or .env.* files (templates such as .env.example are kept), .git, node_modules or caches; up to 512 MB by default), after moving a finished or abandoned task into .agentic/archive/. Outside the repository it writes only the external anchor, ~/.earned-green/anchors/<key>/anchor.json (AWBP_ANCHOR_DIR replaces that root; a lite task writes none but still retires an earlier one), which pins the suite's freeze, the protected files and the task's mode and capabilities, renaming an earlier one to anchor-<UTC time>.json, and prints a WARNING naming test files changed without a commit since the last standard or critical task pinned them (a lite task writes no record, so a change made before any standard or critical task ran is not carried); if the anchor cannot be written it prints a WARNING and the gate later falls back to enforcement.json alone. On an uninitialised repository it runs init first, test suite included, and stops unless that run is green.",
-    "The repo's own tests become the frozen public-tests check only when init recorded them green; otherwise nothing is guessed and task prints NO REPO-TESTS CHECK with the reason and the fix (the python3 -m unittest discover -s tests layout is assumed only where init never ran). A frozen check is never edited to make it pass, and an edited suite fails the gate.",
-    "--force-mode lite|standard|critical overrides the routed mode (the AWBP_FORCE_MODE environment variable does the same); an unknown value is refused."
+    "Writes .agentic/: task.lock, task file, oracle plan, strategy, ledger, frozen suite, copied harness scripts and a copy of the workspace (in a git work tree the files git does not ignore, minus .env files and tool and cache folders; up to 512 MB by default), after moving a finished or abandoned task into .agentic/archive/. Outside the repository it writes only the external anchor, ~/.earned-green/anchors/<key>/anchor.json (AWBP_ANCHOR_DIR replaces that root; a lite task writes none but still retires an earlier one), which pins the suite's freeze, the protected files and the task's mode and capabilities, and prints a WARNING naming test files changed without a commit since the last standard or critical task pinned them (a lite task writes no record, so a change made before any standard or critical task ran is not carried); if the anchor cannot be written it prints a WARNING and the gate later falls back to enforcement.json alone.",
+    "The repo's own tests become the frozen public-tests check only when init recorded them green; otherwise nothing is guessed and task prints NO REPO-TESTS CHECK with the reason and what to do (the python3 -m unittest discover -s tests layout is assumed only where init never ran). A frozen check is never edited to make it pass, and a suite whose freeze digest no longer matches the enforcement record fails the gate.",
+    "--force-mode overrides the routed mode (the AWBP_FORCE_MODE environment variable does the same); an unknown value is refused."
   ],
   "claims": [
     {
@@ -430,15 +430,6 @@
       "section_hash": "506a1a5b55ac4fde"
     },
     {
-      "text": "Release 0.7.1: the no-text --state-lives-in form writes only .agentic/state.json and also refreshes the task's activity time (last_activity) in .agentic/task.lock.",
-      "source": {
-        "path": "Runtime/stable/release-notes/0.7.1.md",
-        "locator": "Release 0.7.1",
-        "quote": "It writes only .agentic/state.json, and it also refreshes the task's activity time (last_activity) in .agentic/task.lock (awbp/awbp.py record_state_current, through touch_task)."
-      },
-      "section_hash": "fd6415468c849c16"
-    },
-    {
       "text": "Release 0.7.1: it answers only for a live task.",
       "source": {
         "path": "Runtime/stable/release-notes/0.7.1.md",
@@ -473,6 +464,132 @@
         "quote": "`change_unmeasured` reason (no baseline snapshot, so the gate could not"
       },
       "section_hash": "d8fc3468005910bc"
+    },
+    {
+      "text": "Without a green init record task prints NO REPO-TESTS CHECK with the reason and what to do.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "Otherwise `awbp task` prints NO REPO-TESTS CHECK with the reason and what to do."
+      },
+      "section_hash": "651deff83ee519b4"
+    },
+    {
+      "text": "A task with no suite prints Prepared WITHOUT a check suite.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "_say_prepared",
+        "quote": "Prepared WITHOUT a check suite: "
+      },
+      "section_hash": "6be984c52bfcbb05"
+    },
+    {
+      "text": "probe stops without the baseline snapshot.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_probe",
+        "quote": "require_task_state(context, context.baseline, f\"No baseline snapshot. Run:  {start}\")"
+      },
+      "section_hash": "f7436074a7716288"
+    },
+    {
+      "text": "The default idle limit is 4 hours.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "DEFAULT_IDLE_HOURS",
+        "quote": "DEFAULT_IDLE_HOURS = 4.0"
+      },
+      "section_hash": "aef959e0082c6eed"
+    },
+    {
+      "text": "A finished snapshot records snapshot complete.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "snapshot_baseline",
+        "quote": "record[\"snapshot\"] = \"complete\""
+      },
+      "section_hash": "d17c5c39e4cd5135"
+    },
+    {
+      "text": "The snapshot takes the workspace files git does not ignore.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_workspace_selection",
+        "quote": "\"description\": ((\"workspace files git does not ignore (tracked and untracked)\" if ignored is not None"
+      },
+      "section_hash": "7617c49910d14077"
+    },
+    {
+      "text": "The snapshot leaves out .env files and tool and cache folders.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_workspace_selection",
+        "quote": "+ \", minus .env files and tool/cache folders\"),"
+      },
+      "section_hash": "7617c49910d14077"
+    },
+    {
+      "text": "The gate fails a suite whose freeze digest does not match the enforcement record.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "\"suite freeze digest does not match the enforcement record\""
+      },
+      "section_hash": "4e5189952ac87ce4"
+    },
+    {
+      "text": "--force-mode overrides the routed mode and is also read from AWBP_FORCE_MODE.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "main",
+        "quote": "help=\"override the routed mode (also read from AWBP_FORCE_MODE)\")"
+      },
+      "section_hash": "af87d91aaed2ca99"
+    },
+    {
+      "text": "An AWBP_FORCE_MODE value outside the forceable modes is refused.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "main",
+        "quote": "parser.error(f\"AWBP_FORCE_MODE={forced!r} is not one of {', '.join(FORCEABLE_MODES)}\")"
+      },
+      "section_hash": "af87d91aaed2ca99"
+    },
+    {
+      "text": "awbp task --force-mode accepts only the listed modes.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "build_parser",
+        "quote": "task.add_argument(\"--force-mode\", default=\"\", choices=modes,"
+      },
+      "section_hash": "d75f931b5348d163"
+    },
+    {
+      "text": "After task, read .agentic/agent_prompt_appendix.txt.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "Now read `.agentic/agent_prompt_appendix.txt`."
+      },
+      "section_hash": "651deff83ee519b4"
+    },
+    {
+      "text": "START-HERE.md step 2: the reason must be at least eight words about the task; a shorter one exits 2.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "The reason must be at least eight words about this task. A shorter one exits 2."
+      },
+      "section_hash": "651deff83ee519b4"
+    },
+    {
+      "text": "Release 0.7.0: release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks"
+      },
+      "section_hash": "bc285b399ac51832"
     }
   ],
   "related": [

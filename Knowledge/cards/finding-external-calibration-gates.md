@@ -3,7 +3,7 @@
 
 `finding-external-calibration-gates` | finding | status: current | tier: reference | scope: portable
 
-**Summary:** About to use a scorer, grader or LLM judge: Sourcegraph's CodeScaleBench independently requires a verifier to score an empty answer at the floor and the canonical one high before release, the principle of Earned Green's calibration gate; its gate is two checks, narrower than a reported triad.
+**Summary:** About to use a scorer, grader or LLM judge: Sourcegraph's CodeScaleBench independently gates each task verifier before release on two checks, an empty answer scoring 0 and the gold one above 0, the principle of Earned Green's calibration gate, and narrower than a reported triad.
 
 **Applies when:** a scorer, grader, LLM judge or verifier you built could reward an empty answer or score a known good one low; outside practice that also tests both before any score is used
 
@@ -35,6 +35,20 @@ external: BENCHMARKS.md (2026-07-30): external, secondhand, not re-measured here
   - `awbp/check_admission.py` > admit: "VACUOUS: the check passes on the pre-change code, so it cannot be"
 - A regression guard is admitted because it passes on the baseline.
   - `awbp/check_admission.py` > admit: "passes on the baseline: a valid regression guard"
+- BENCHMARKS.md names the benchmark as Sourcegraph's CodeScaleBench.
+  - `BENCHMARKS.md` > External corroboration — CodeScaleBench (2026-07-30): "Sourcegraph's [CodeScaleBench](https://github.com/sourcegraph/CodeScaleBench)"
+- CodeScaleBench reached the same principle independently.
+  - `BENCHMARKS.md` > External corroboration — CodeScaleBench (2026-07-30): "reached the same principle independently: every task verifier must clear"
+- Its implemented release gate is two checks, the first an empty answer scoring 0.
+  - `BENCHMARKS.md` > External corroboration — CodeScaleBench (2026-07-30): "Their *implemented* release gate is **two** checks (empty `== 0`,"
+- BENCHMARKS.md equates it with Earned Green's calibration_gate.
+  - `BENCHMARKS.md` > External corroboration — CodeScaleBench (2026-07-30): "`calibration_gate` arrived at by another team, which is worth recording."
+- BENCHMARKS.md: the adversarial keyword-dump gate is not implemented.
+  - `BENCHMARKS.md` > External corroboration — CodeScaleBench (2026-07-30): "the adversarial keyword-dump gate is not implemented in the"
+- BENCHMARKS.md: their gate is the same layer as Earned Green's internal fixture_admission.
+  - `BENCHMARKS.md` > External corroboration — CodeScaleBench (2026-07-30): "And their gate is the same layer as our **internal** `fixture_admission`"
+- BENCHMARKS.md: it is not the dev-facing check_admission.
+  - `BENCHMARKS.md` > External corroboration — CodeScaleBench (2026-07-30): "(validating a benchmark oracle), not the dev-facing `check_admission`."
 
 ## Related
 `lesson-instrument-wrong-more-than-work`, `lesson-check-must-be-seen-red`, `tool-calibration-gate`, `tool-awbp-author-admit`

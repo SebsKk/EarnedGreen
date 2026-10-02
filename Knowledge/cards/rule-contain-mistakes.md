@@ -17,11 +17,11 @@
 - [judgement] The work ran with no broader filesystem, network or credential access than the task needed.
 
 ## Evidence
-stable-rule: Core runtime rule 7 and the security-boundaries module of the stable Core (release 0.6.8).
+stable-rule: Core runtime rule 7 and the security-boundaries module of the stable Core.
 
 ## Sources
-- Core rule 7.
-  - `Core/runtime.md` > Stable Runtime Core: "Prefer reversible changes, least privilege, isolated worktrees and narrow egress."
+- Core rule 7, contain mistakes: prefer reversible changes, least privilege, isolated worktrees and narrow egress.
+  - `Core/runtime.md` > Stable Runtime Core: "7. **Contain mistakes.** Prefer reversible changes, least privilege, isolated worktrees and narrow egress."
 - Narrow access.
   - `Core/knowledge-modules/security-boundaries.md` > Security Boundaries: "Keep filesystem and network access narrow."
 

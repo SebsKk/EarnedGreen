@@ -3,25 +3,25 @@
 
 `tool-bootstrap-init` | tool | status: current | tier: reference | scope: earned-green-internal
 
-**Summary:** tools/init.ps1 installs or refreshes the managed Earned Green bootstrap block in a repository's AGENTS.md and CLAUDE.md, or with -Global in the user's global Claude and Codex instruction files; it is idempotent and leaves existing repository rules in place.
+**Summary:** Connecting a repository or machine to Earned Green's startup guidance: tools/init.ps1 installs or refreshes the managed bootstrap block in the repository's AGENTS.md and CLAUDE.md, or the global pointers instead; it is idempotent and leaves existing repository rules in place.
 
 **Applies when:** connecting a repository or machine to Earned Green's startup guidance
 
 **Concerns:** environment-setup, instruction-conflict | **Phases:** configure
 
 ## Do
-- powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf lists the files it would write (not the block text); run it without -WhatIf to write, then diff each file. Without -TargetRepo it acts on the current folder. On macOS, Linux and WSL the run is pwsh -NoProfile -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf (no run recorded).
+- powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf names each file it would write (not the block text); run it without -WhatIf to write, then diff each file. On macOS, Linux and WSL the run is pwsh -NoProfile -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf (no run recorded).
 
 ## Check
 - [judgement] The repository's existing rules are unchanged apart from the managed block.
 
 ## Limits
-- Writes agent instruction files, including global user configuration with -Global, which creates ~/.claude and ~/.codex and writes both pointers whether or not either agent is installed; doctor and preflight then count that agent as installed because its home folder exists. Written for Windows PowerShell; on macOS, Linux and WSL it needs PowerShell 7 (the pwsh command above); no run there is recorded yet.
-- CLAUDE.md is left alone only when one of its lines is exactly @AGENTS.md (spaces before or after it allowed, nothing else on the line), as in Earned Green's own; a CLAUDE.md that only mentions @AGENTS.md inside other text gets its own block. A missing AGENTS.md or CLAUDE.md is created, and an empty (0-byte) one is treated as empty text and gets the block alone.
+- Writes agent instruction files, including the global pointers with -Global, and creates a missing folder for a pointer file. Written for Windows PowerShell; on macOS, Linux and WSL it needs PowerShell 7 (the pwsh command above); no run there is recorded yet.
+- CLAUDE.md is left alone when one of its lines is @AGENTS.md alone (spaces around it allowed), as in Earned Green's own; a CLAUDE.md that mentions @AGENTS.md inside a sentence gets its own block. A missing AGENTS.md or CLAUDE.md is created, and an empty (0-byte) one is treated as empty text and gets the block alone.
 - The rewrite trims whitespace around the block and writes UTF-8 without BOM in the file's own line ending (LF for an LF file, CRLF for a new or CRLF file), so a diff can show whitespace changes beside the block.
 
 ## Evidence
-mechanism: Setup/quickstart.md, Guidance pointers for fresh sessions (optional); tools/init.ps1 and its help (Get-Help). Supports -WhatIf. Run on throwaway repositories on 2026-09-28: -WhatIf named each file and wrote nothing (with -Global it also named the folders it would create, and created none); 0-byte AGENTS.md and CLAUDE.md each got the block alone, exit 0; a CLAUDE.md line ' @AGENTS.md ' left CLAUDE.md untouched while '@AGENTS.md extra' gave it a block; an LF file stayed LF; a second run changed no byte. Run again on 2026-09-29 with -NoProfile in Windows PowerShell 5.1 on an empty throwaway repository: -WhatIf named AGENTS.md and CLAUDE.md and wrote nothing, the run without it wrote both, and a second run changed no byte; the pwsh form was not run (pwsh is not installed there). Not measured.
+mechanism: Setup/quickstart.md, Guidance pointers for fresh sessions (optional); tools/init.ps1 writes each file through ShouldProcess, and its test runs -WhatIf on a target and checks that it names both files and writes neither. Not measured.
 
 ## Tool
 - cli: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 [-TargetRepo DIR] [-Global] [-WhatIf]
@@ -40,6 +40,22 @@ mechanism: Setup/quickstart.md, Guidance pointers for fresh sessions (optional);
   - `tools/init.ps1` > Set-ManagedBlock: "if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }"
 - A missing or empty (0-byte) file is read as empty text.
   - `tools/init.ps1` > Read-TextOrEmpty: "# A missing file and an empty (0-byte) one are both empty text."
+- Setup runs tools/init.ps1 for the global pointers only when given -GlobalPointers.
+  - `Setup/README.md` > Clone-to-ready: "`repo-pointers`: `tools/init.ps1` exited 0 (the repository's pointers, or with `-GlobalPointers` the global ones only)."
+- Each file is written only when ShouldProcess allows it, with the file path as the target and an action text, not the block.
+  - `tools/init.ps1` > Set-ManagedBlock: "if ($PSCmdlet.ShouldProcess($Path, "install or refresh managed pointer block")) {"
+- A test runs init.ps1 -WhatIf on a target and checks that it names both files and writes neither.
+  - `awbp/tests/test_org_platform_r_small_fixes.py` > test_init: "check("... names both files and writes neither","
+- A test expects CLAUDE.md left alone when @AGENTS.md is alone on its line with spaces around it.
+  - `awbp/tests/test_org_platform_r_small_fixes.py` > test_init: "("alone with spaces around it", b"# claude\n  @AGENTS.md  \n", True),"
+- A test expects a CLAUDE.md with @AGENTS.md inside a sentence not to be left alone.
+  - `awbp/tests/test_org_platform_r_small_fixes.py` > test_init: "("inside a sentence", b"Read @AGENTS.md first.\n", False),"
+- Text before a replaced block has its trailing whitespace trimmed.
+  - `tools/init.ps1` > Set-ManagedBlock: "$prefix = $existing.Substring(0, $match.Index).TrimEnd()"
+- Text after a replaced block has its leading whitespace trimmed.
+  - `tools/init.ps1` > Set-ManagedBlock: "$suffix = $existing.Substring($match.Index + $match.Length).TrimStart()"
+- The file is written as UTF-8 without a BOM.
+  - `tools/init.ps1` > Set-ManagedBlock: "[System.IO.File]::WriteAllText($Path, $updated, (New-Object System.Text.UTF8Encoding($false)))"
 
 ## Related
 `tool-agentic-dispatcher`, `rule-instruction-precedence`

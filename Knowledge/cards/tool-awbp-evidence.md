@@ -22,10 +22,10 @@
 ## Limits
 - It records that a command passes now, not that it fails without the change: the --command help asks for such a command, but only exit 0 now is checked, so a command that also passes on the old code is recorded as proof all the same. The gate re-runs every recorded verification run, and re-runs a requirement's recorded commands and checks its paths only when it reads that row: always in a lite task, and in a harness-evidence task (standard and critical) only for a requirement no certifying check covers. Neither shows the command exercises the requirement.
 - Writes only evidence.json in .agentic (a temporary file there, then a rename), though a recorded --command runs in the repository and may write files itself, and refreshes the task's activity in task.lock; a malformed evidence.json is left as it is (exit 2). Every write is refused (exit 2) with no task here and for a finished or abandoned task (task --finish, or a gate PASS on a change after its last activity). --path and --report accept any path that exists inside the repository, a folder included, and refuse one outside it. approval and verification check only for a non-empty --by and --scope and such a report path; a FAIL verdict is recorded too, with a warning that the gate fails until a PASS.
-- Run on Windows only. A --command runs through the platform's shell; on Windows, and wherever python3 is missing, a leading python3 runs under awbp's Python.
+- A --command runs through the platform's shell; on Windows, and wherever python3 is missing, a leading python3 runs under awbp's Python.
 
 ## Evidence
-mechanism: Owner request E1 (2026-09-29) replaced hand-written evidence.json with this command; START-HERE.md steps 4 and 6 point at it. evidence done and evidence list are on tool-awbp-evidence-done. Run on 2026-09-29 in sandboxes on throwaway repositories outside the checkout: with no task here a write exited 2; an unknown requirement id 2, listing the ids; a --command exiting 3 exit 1, nothing recorded; a passing one 0; --kind documentation --path kept the test item; --kind test --path, --path without --kind and --kind documentation --command 2; an empty note, a path outside the workspace and a missing file 2; an empty --not-applicable, an unknown ambiguity id and an empty --resolution 2; after task --finish a write 2; a malformed file 2, left as it was; in a critical task approval with an empty --by 2, verification with a missing report 2, a FAIL verdict recorded (0) with the warning, a PASS recorded (0), the profile defaulting to the task pack's. Re-run the same day: awbp task created evidence.json; a standard task with a material ambiguity: done 2 naming it until evidence ambiguity recorded it; a requirement covered by a check appended with requirement_ref, whose recorded --command was then made to exit 7: the gate's requirement_proof listed it by_check and did not mention the command. In the sandbox the standard and critical tasks' capabilities included harness-evidence and the lite task's did not; a standard task in a repository with no test command had done exit 2 naming verification-runs until evidence run recorded one.
+mechanism: Owner request E1 replaced hand-written evidence.json with this command; START-HERE.md steps 4 and 6 point at it. evidence done and evidence list are on tool-awbp-evidence-done.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note N | requirement <id> (--command C [--kind test|migration] | --not-applicable R | --kind K --path <file>) | ambiguity <id> --resolution R --authority A | run --command C | approval --by B --scope S | verification --by B --verdict PASS|FAIL --report <file> [--profile P]
@@ -78,6 +78,8 @@ mechanism: Owner request E1 (2026-09-29) replaced hand-written evidence.json wit
   - `START-HERE.md` > 6. Run the pre-submit gate: "A **lite** task keeps all its evidence in `.agentic/evidence.json`, all of it recorded with the"
 - START-HERE.md step 6: a critical task also needs two things the agent cannot give itself, one a person's approval.
   - `START-HERE.md` > 6. Run the pre-submit gate: "A **critical** task also needs two things the agent cannot give itself: a person's approval of the"
+- The other is a PASS from a separate, independent verifier.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "scope, and a PASS from a separate, independent verifier. Get them first; then record who and what"
 - evidence approval records the scope approved, who approved it and what.
   - `awbp/awbp.py` > _record_approval: "current["scope_approval"] = {**existing, "status": "approved", "approved_by": by, "scope": scope}"
 - evidence approval refuses an empty --by or --scope.
@@ -124,6 +126,40 @@ mechanism: Owner request E1 (2026-09-29) replaced hand-written evidence.json wit
   - `awbp/pre_submit_gate.py` > _lean_runs_missing: "executable_kinds = {"acceptance", "differential", "property", "finding"}"
 - _verification_runs demands a recorded run only without harness-evidence.
   - `awbp/pre_submit_gate.py` > _verification_runs: "if not runs and not lean:"
+- The evidence subcommands are inspected, requirement, ambiguity, run, done, approval, verification and list.
+  - `awbp/awbp.py` > build_parser: "metavar="{inspected,requirement,ambiguity,run,done,approval,verification,list}""
+- Under owner request E1 the remedy is the evidence inspected command, never a hand edit of evidence.json.
+  - `awbp/awbp.py` > sweep_remedy: "runnable `evidence inspected` command (never a hand edit of evidence.json, owner request E1)."
+- evidence run records a verification run, run now
+  - `awbp/awbp.py` > _record_run: """"`evidence run --command "<...>"`: a verification run (verification_runs), run now"
+- and recorded only on exit 0; the gate re-runs it.
+  - `awbp/awbp.py` > _record_run: "and recorded only on exit 0; the gate re-runs it.""""
+- The gate requires recorded verification runs to be present, claim success and re-execute.
+  - `awbp/pre_submit_gate.py` > _verification_runs: """"(a)+(b) Verification runs must be present, claim success, and re-execute"
+- The gate checks each recorded verification run with _verify_command_entry.
+  - `awbp/pre_submit_gate.py` > _verification_runs: "_verify_command_entry(run, "verification-runs", workspace, cache, failures, reexecute)"
+- Each evidence write ends by refreshing the task's activity.
+  - `awbp/awbp.py` > _recorded: "    touch_task(context)"
+- touch_task refreshes the current task's last activity in its lock.
+  - `awbp/awbp.py` > touch_task: "Refresh the current task's last activity. Never creates a lock"
+- START-HERE.md: awbp exit 2 is a usage error or a missing prerequisite.
+  - `START-HERE.md` > Machine-readable output and exit codes: "| 2 | usage error, or a missing prerequisite"
+- START-HERE.md: awbp exit 1 is red: a check, the probe or a step failed.
+  - `START-HERE.md` > Machine-readable output and exit codes: "| 1 | red: a check, the probe or a step failed"
+- cmd_evidence returns EXIT_USAGE.
+  - `awbp/awbp.py` > cmd_evidence: "        return EXIT_USAGE"
+- With no task here, it concludes missing-prerequisite: a live task.
+  - `awbp/awbp.py` > cmd_evidence: "conclude("missing-prerequisite", start, missing="a live task")"
+- For a task that is not live, it says evidence is recorded only for a live task.
+  - `awbp/awbp.py` > cmd_evidence: "say("Evidence is recorded only for a live task"
+- An empty --note concludes as a usage error.
+  - `awbp/awbp.py` > _record_inspection: "conclude("usage", evidence_inspected_command(context, rel), error="an empty --note")"
+- An empty --not-applicable reason concludes as a usage error.
+  - `awbp/awbp.py` > _record_requirement: "raw='--not-applicable "<why>"'), error="an empty --not-applicable")"
+- A command that does not pass now concludes red.
+  - `awbp/awbp.py` > _run_now: "conclude("red", retry, error=f"the command {said}", command=command, exit_code=code)"
+- When the proof is not recorded, _record_requirement returns EXIT_RED on a red verdict, else EXIT_USAGE.
+  - `awbp/awbp.py` > _record_requirement: "return EXIT_RED if _RESULT.get("verdict") == "red" else EXIT_USAGE"
 
 ## Related
 `tool-awbp-evidence-done`, `tool-pre-submit-gate`, `tool-awbp-check`, `rule-prove-every-ledger-requirement`, `deadend-agent-transcribed-evidence`

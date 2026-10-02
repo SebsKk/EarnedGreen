@@ -3,7 +3,7 @@
 
 `definition-necessity-probe` | definition | status: current | tier: reference | scope: portable
 
-**Summary:** Showing checks reach every changed line where no mutation tool fits: Earned Green's necessity probe deliberately reverts diff hunks rather than mutating a syntax tree as PIT, Stryker or mutmut do, so it is language-agnostic, dependency-free, deterministic and names the exact lines no check reaches.
+**Summary:** Showing checks reach every changed line where no mutation tool fits: Earned Green's necessity probe reverts diff hunks instead of mutating a syntax tree (PIT, Stryker, mutmut), so it is language-agnostic, dependency-free, deterministic and names each hunk (file, lines) whose revert breaks no check.
 
 **Applies when:** deciding how to show that tests actually reach every changed line of a diff, by reverting each hunk or by mutation testing, in any language or where no mutation tool fits
 
@@ -23,10 +23,20 @@ mechanism: Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by
   - `Setup/earned-green.md` > 2. Necessity probe — zero model calls: "Hunk-revert rather than classic mutation testing (PIT/Stryker/mutmut) is deliberate: it operates"
 - It works on the diff, so it is language-agnostic and deterministic.
   - `Setup/earned-green.md` > 2. Necessity probe — zero model calls: "on the diff, not on an AST, so it is language-agnostic, dependency-free, deterministic, and its"
-- Its message is directly actionable.
+- Its message names the hunk whose revert breaks no check, e.g. "reverting src/api.py:40-48 breaks no check".
   - `Setup/earned-green.md` > 2. Necessity probe — zero model calls: "message is directly actionable — *"reverting src/api.py:40-48 breaks no check"*."
 - The probe is wired but unmeasured.
   - `CAPABILITIES.md` > C. Wired, unmeasured: "**`necessity_probe`** — revert each hunk, demand a check notices"
+- After green, the harness reverts each substantive hunk of the change.
+  - `Setup/earned-green.md` > 2. Necessity probe — zero model calls: "the harness reverts each substantive hunk of the change and demands that some"
+- The probe reruns only the suite's behavioural checks.
+  - `awbp/necessity_probe.py` > probe: "behavioural = dict(suite, checks=[c for c in suite.get("checks", []) if c.get("kind") in BEHAVIOURAL_KINDS])"
+- Each revert is made in a temporary copy.
+  - `awbp/necessity_probe.py` > probe: "with tempfile.TemporaryDirectory(prefix="necessity-") as temp:"
+- The probe names a hunk by its file and line range.
+  - `awbp/necessity_probe.py` > _span: """"A hunk as a reader finds it: path#n (lines a-b of the current file).""""
+- CAPABILITIES.md: the probe runs as awbp probe.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "| `awbp probe`, a step in every standard or critical task's Next list"
 
 ## Related
 `tool-awbp-probe`, `definition-earned-green`

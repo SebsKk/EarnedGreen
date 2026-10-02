@@ -12,18 +12,18 @@
 ## Do
 - python -B <earned-green>/awbp/oracle_cli.py guards --tree <repo> --output guards.json --capture "{python}" <abs-path>/capture.py (--capture goes last; keep the python placeholder in double quotes: unquoted, Windows PowerShell reads it as a script block and passes -encodedCommand arguments in its place, so the capture cannot start).
 - Read the printed findings first: determinism (two identical runs differed) and totality (the capture reported an error for an input) are places to look now, not pins.
-- After the change: python -B <earned-green>/awbp/oracle_cli.py evaluate --pins guards.json --tree <repo>; exit 1 lists the pins whose output moved. When a move is intended, record why and regenerate the guards.
+- After the change: python -B <earned-green>/awbp/oracle_cli.py evaluate --pins guards.json --tree <repo>; exit 1 means a pin went red, and the printed red list names the pins whose output moved. When a move is intended, record why and regenerate the guards.
 
 ## Check
 - [mechanical] evaluate on the final tree exits 0, or every red pin is listed with the reason the behaviour change was intended.
 
 ## Limits
 - Guards preserve what the code already does; they never demand more, and cannot say whether today's behaviour is right.
-- Runs your capture twice in the tree (executing repository code) and writes only the guards file.
+- Runs your capture twice in the tree and writes the guards file (the capture runs repository code that may write).
 - Inputs whose output varies between runs are left unpinned, so nondeterministic behaviour is reported but not protected.
 
 ## Evidence
-mechanism: Promoted in release 0.6.0 as the everywhere-deployable regression layer; envelope pins were green on 11/11 real implementations. The manifest notes list silent_defect_rate 0.0 vs 0.25 on the medi-ny campaign under this regression-protection regime (before-state differentials plus envelope guards), and CAPABILITIES.md's pre_submit_gate row files it under regression protection too, as evidence for that regime and not a measurement of today's oracle_cli guards. BENCHMARKS.md reports the number on the parser rework as a harness arm against a bare baseline, from the release 0.4.0 campaign, which predates oracle_cli (0.6.0): the number was not produced by today's guards command. Release 0.6.2 records that the envelope advantage was not differentiated on vextrum-era-v3-gen4 (0.0 both arms) and stands on medi-ny alone.
+mechanism: Promoted in release 0.6.0 as the mechanical and deployable regression layer; envelope pins were green on 11/11 real implementations. Release 0.6.2: derive needs history with a before and after, while guards remain the everywhere-deployable layer. The manifest notes list silent_defect_rate 0.0 vs 0.25 on the medi-ny campaign under this regression-protection regime (before-state differentials plus envelope guards), and CAPABILITIES.md A files it under regression protection too, as evidence for that regime and not a measurement of today's oracle_cli guards. BENCHMARKS.md reports the number on the parser rework as a harness arm against a bare baseline, from the release 0.4.0 campaign, which predates oracle_cli (0.6.0): the number was not produced by today's guards command. Release 0.6.2 records that the envelope advantage was not differentiated on vextrum-era-v3-gen4 (0.0 both arms) and stands on medi-ny alone.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/oracle_cli.py guards --tree DIR --output F --capture CMD...
@@ -32,9 +32,9 @@ mechanism: Promoted in release 0.6.0 as the everywhere-deployable regression lay
 - read_only: False
 
 ## Sources
-- Regression protection regime.
+- The manifest notes name regression protection, before-state differentials plus envelope guards (oracle_cli guards), as mechanical and deployable.
   - `Runtime/stable/manifest.json` > notes: "(1) REGRESSION PROTECTION - mechanical and deployable: before-state differentials + envelope guards (oracle_cli guards) mined from the current code"
-- Envelope pins did not reject correct work.
+- Envelope pins were green on 11/11 real implementations.
   - `Runtime/stable/manifest.json` > notes: "envelope pins green on 11/11 real implementations"
 - Runs twice; instability becomes a finding.
   - `Setup/oracle-guide.md` > Layer 2 — guards for code with NO history (`guards`): "Runs your capture twice. Instability and crashes surface as FINDINGS (somewhere"
@@ -44,10 +44,32 @@ mechanism: Promoted in release 0.6.0 as the everywhere-deployable regression lay
   - `CAPABILITIES.md` > A. Measured positive: "the envelope number rests on ONE campaign (medi-ny) and was not differentiated on vextrum-era-v3-gen4 (0.0 both arms)"
 - CAPABILITIES.md, like the manifest, files the number under regression protection, not as a measurement of today's oracle_cli guards.
   - `CAPABILITIES.md` > A. Measured positive: "The manifest files it under regression protection: it is evidence for that regime (a frozen suite re-executed against the agent's claim of done), not a measurement of today's `oracle_cli guards`"
-- BENCHMARKS.md: on the parser rework the arm that reached 0.00 is labelled the harness, against a bare baseline at 0.25.
+- BENCHMARKS.md: on the parser rework the arm that reached 0.00 is labelled the harness.
   - `BENCHMARKS.md` > The parser rework — the envelope measurement: "| harness | **0.00** |"
 - The first envelope measurement came from runs of the parser-rework campaign behind release 0.4.0.
   - `BENCHMARKS.md` > Release history: "| 0.4.0 | lean verification loop (schema 4.1), promoted after the parser-rework campaign whose runs later gave the first envelope measurement |"
+- The manifest notes describe release 0.6.0.
+  - `Runtime/stable/manifest.json` > notes: "Only the minimal Core is stable. Release 0.6.0 is THE HONEST MAP"
+- The manifest notes list silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign.
+  - `Runtime/stable/manifest.json` > notes: "silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
+- BENCHMARKS.md: on the parser rework the bare baseline reached 0.25.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "| bare baseline | **0.25** |"
+- Windows PowerShell reads a bare {python} as a script block and never passes it on as that text.
+  - `Setup/oracle-guide.md` > The one thing you write: a capture: "PowerShell reads a bare `{python}` as a script block and never passes it on as"
+- In its place PowerShell passes -encodedCommand <base64>.
+  - `Setup/oracle-guide.md` > The one thing you write: a capture: "`-encodedCommand <base64>` in its place and appends `-inputFormat xml -outputFormat`"
+- oracle_cli then tries to start a program named -encodedCommand, so the capture cannot start.
+  - `Setup/oracle-guide.md` > The one thing you write: a capture: "a program named `-encodedCommand` and the capture cannot start. When the line"
+- evaluate exits 1 when the pins are not green.
+  - `awbp/oracle_cli.py` > cmd_evaluate: "raise SystemExit(0 if outcome["green"] else 1)"
+- evaluate prints the ids of the red pins.
+  - `awbp/oracle_cli.py` > cmd_evaluate: ""red": outcome["red_predicate_ids"],"
+- guards writes its result to the --output file.
+  - `awbp/oracle_cli.py` > cmd_guards: "args.output.write_text(json.dumps(out, ensure_ascii=False, indent=1)"
+- An input whose two runs differ is reported as a determinism finding instead of a pin.
+  - `awbp/oracle_cli.py` > cmd_guards: ""suspicion": "two identical runs emitted different streams"})"
+- Release 0.6.2: derive is available where history provides a before/after; guards remain the everywhere-deployable layer.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "available where history provides a before/after; guards remain the everywhere-deployable layer"
 
 ## Related
 `procedure-oracle-cli-pins`, `procedure-write-capture`, `finding-regression-guards-envelope`, `rule-unexpected-output-diff-is-regression`, `finding-from-scratch-has-no-measured-oracle`

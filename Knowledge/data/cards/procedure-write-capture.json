@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Setup/oracle-guide.md, promoted with oracle_cli in release 0.6.0; the guide says its capture guidance was measured the hard way, twice (the evidence files are not in Stable). Release 0.6.2 records the same failure one layer down: on vextrum-dataflow-era-v1 a recording stub pinned the reference's column aliases and schema, and every arm scored flat."
+    "detail": "Setup/oracle-guide.md, the guide the release 0.6.0 user story names for pointing oracle_cli at your own repository; the guide says its capture guidance was measured the hard way, twice (the evidence files are not in Stable). Release 0.6.2 records the same failure one layer down: on vextrum-dataflow-era-v1 a recording stub pinned the reference's column aliases and schema, and every arm scored flat."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -35,7 +35,7 @@
   "do": [
     "Take 10 to 30 inputs from the repository's own documented examples and sample data; invented inputs outside the documented domain produce predicates that reject correct implementations.",
     "For each input record what the code decided: output content, emitted records, calls your test double saw, rows written. Leave out coordinates, layout, timestamps and anything the test double itself invents.",
-    "Print exactly one JSON object {\"input-id\": [\"piece\", ...]} to stdout and exit 0; a non-zero exit, non-JSON output or an empty object stops oracle_cli, and an input that errors can print a non-list value. For a CLI tool the capture is often about five lines: run it on fixed inputs and json.dumps the collected stdout lines.",
+    "Print exactly one JSON object {\"input-id\": [\"piece\", ...]} to stdout and exit 0; a non-zero exit, non-JSON output or an empty object stops oracle_cli. For a CLI tool the capture is often about five lines: run it on fixed inputs and json.dumps the collected stdout lines.",
     "Name the interpreter in --capture as \"{python}\", with the double quotes, which reach oracle_cli as the placeholder text in Windows PowerShell, cmd.exe and bash. Unquoted, Windows PowerShell reads it as a script block: it passes -encodedCommand arguments in its place, so the capture cannot start, and it refuses the whole line when the line also holds a -c. Put --output before --capture (it takes the rest of the line), and give the capture's absolute path unless it is committed at every ref: oracle_cli runs it with the checked-out tree (a temporary worktree for derive) as the working directory.",
     "Run it twice on the unchanged tree; differing output is nondeterminism to fix or to expect as a finding."
   ],
@@ -63,11 +63,20 @@
       "section_hash": "0cbec176a043e3d6"
     },
     {
-      "text": "Capture decisions, not layout.",
+      "text": "Capture what the code decided (content, records, calls), never layout.",
       "source": {
         "path": "Setup/oracle-guide.md",
         "locator": "The one thing you write: a capture",
         "quote": "* Capture what the code **decided** (content, records, calls) — never layout,"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Coordinates and timing are also left out: they belong to the test double, and predicates pinned to them measure the double.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "coordinates or timing: those belong to your test double, and predicates"
       },
       "section_hash": "0cbec176a043e3d6"
     },
@@ -160,6 +169,132 @@
         "quote": "capture's absolute path unless the capture file is committed at every ref."
       },
       "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Invented variants outside the documented domain produce predicates that reject correct implementations.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "Invented variants outside the documented domain produce predicates that"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Those predicates reject correct implementations.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "reject correct implementations."
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "A capture for a CLI tool is often 5 lines.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "A capture for a CLI tool is often 5 lines"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "The guide says its capture guidance was measured the hard way, twice.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "Guidance measured the hard way, twice"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "oracle_cli tests the capture command's exit code.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "capture",
+        "quote": "if completed.returncode != 0:"
+      },
+      "section_hash": "2acc7f15cced246d"
+    },
+    {
+      "text": "A non-zero capture exit stops oracle_cli with an error.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "capture",
+        "quote": "raise SystemExit(f\"capture command exited"
+      },
+      "section_hash": "2acc7f15cced246d"
+    },
+    {
+      "text": "oracle_cli stops when the capture output is not JSON.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "capture",
+        "quote": "raise SystemExit(f\"capture output is not a JSON object of streams"
+      },
+      "section_hash": "2acc7f15cced246d"
+    },
+    {
+      "text": "oracle_cli tests that the capture printed a non-empty object.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "capture",
+        "quote": "if not isinstance(streams, dict) or not streams:"
+      },
+      "section_hash": "2acc7f15cced246d"
+    },
+    {
+      "text": "Otherwise it stops: the capture printed no streams.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "capture",
+        "quote": "raise SystemExit(\"capture printed no streams"
+      },
+      "section_hash": "2acc7f15cced246d"
+    },
+    {
+      "text": "The capture command runs with the tree it is given as its working directory.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "_run",
+        "quote": "return subprocess.run(command, cwd=cwd,"
+      },
+      "section_hash": "70739c0b02aa68cd"
+    },
+    {
+      "text": "derive runs the capture in the before ref's worktree.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_derive",
+        "quote": "before = capture(args.capture, before_ws)"
+      },
+      "section_hash": "3e37879d1d4b1478"
+    },
+    {
+      "text": "--capture takes everything after it as the command.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "main",
+        "quote": "everything after --capture is the command; use {python} for the interpreter"
+      },
+      "section_hash": "f4636663397c2f66"
+    },
+    {
+      "text": "The release 0.6.0 user story: a person points oracle_cli at their own repository and writes only a few-line capture, per Setup/oracle-guide.md.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "USER STORY: a person who clones this repo points oracle_cli at THEIR repo and writes only a few-line capture (Setup/oracle-guide.md)"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Release 0.6.2: the vextrum-dataflow-era-v1 replication came back unmeasured, every arm flat at 43.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "(vextrum-dataflow-era-v1, 13 owner-approved calls) came back UNMEASURED - every arm flat at 43"
+      },
+      "section_hash": "36d6f06ccf217311"
     }
   ],
   "related": [

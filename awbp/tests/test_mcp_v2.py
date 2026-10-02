@@ -478,8 +478,9 @@ def test_wrappers_match_knowledge_py() -> None:
     want = json.loads(json.dumps(knowledge.retrieve(kb, RETRIEVE_QUERIES, scope="portable")))
     check("eg_retrieve equals knowledge.retrieve at the portable scope (started outside the checkout)",
           {k: got.get(k) for k in want} == want and got.get("truncated") is False
-          and got.get("scope", {}).get("used") == "portable" and len(got.get("cards", [])) == 30,
-          f"{len(got.get('cards', []))} cards, truncated={got.get('truncated')}")
+          and got.get("scope", {}).get("used") == "portable" and got.get("returned") == 30
+          and got.get("page") == 1 and len(got.get("cards", [])) == len(want["cards"]),
+          f"{len(got.get('cards', []))} cards on page 1 of {got.get('pages')}, truncated={got.get('truncated')}")
     check("eg_retrieve cards carry no situations list (index material, not reading material)",
           all("situations" not in c for c in got.get("cards", [])))
     got = by_id.get(4, {}).get("result", {}).get("structuredContent", {})

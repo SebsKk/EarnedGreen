@@ -11,7 +11,7 @@
 
 ## Do
 - Run at least three trials per arm and report every trial, not only the mean.
-- Fix the margin that counts as a difference before running (Earned Green used a 16-point band on a 0 to 100 score).
+- Fix the margin that counts as a difference before running (Earned Green used a 16-point band).
 - Label single-run results as exploratory in the report.
 
 ## Check
@@ -23,7 +23,7 @@
 - Two of Earned Green's from-scratch campaigns (the board app and the client document) ran one trial per arm; treat their results as exploratory.
 
 ## Evidence
-operational-lesson: Setup/adaptive-modes.md benchmark protocol (release 0.4.0 era): the same arm scored 73 and 89 on identical inputs, a 16-point swing (scores 0 to 100). Release 0.6.2 verdicts use 3 valid trials per arm, with non-overlapping distributions (vextrum-era-v3-gen4) or a pre-committed 16-point band (portal-insights-era-v1). CAPABILITIES.md files one-trial-per-arm results as exploratory, not a verdict, and lists two execution-strategy measurements: one task with one trial per arm (release 0.6.4), then a benchmark of 4 arms x 3 trials on one design task. BENCHMARKS.md lists three from-scratch campaigns: the board app (2 arms x 1 trial), the client document (3 x 1) and the execution-strategy benchmark (4 x 3 plus a canary).
+operational-lesson: Setup/adaptive-modes.md benchmark protocol: the same arm scored 73 and 89 on identical inputs, a 16-point swing. Release 0.6.2 verdicts use 3 valid trials per arm, with non-overlapping distributions (vextrum-era-v3-gen4) or a pre-committed 16-point band (portal-insights-era-v1). CAPABILITIES.md files one-trial-per-arm results as exploratory, not a verdict, and lists two execution-strategy measurements: one task with one trial per arm (release 0.6.4), then a benchmark of 4 arms x 3 trials on one design task. BENCHMARKS.md lists three from-scratch campaigns: the board app (2 arms x 1 trial), the client document (3 x 1) and the execution-strategy benchmark (4 x 3 plus a canary).
 
 ## Sources
 - Single trials are exploratory.
@@ -34,16 +34,26 @@ operational-lesson: Setup/adaptive-modes.md benchmark protocol (release 0.4.0 er
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "gap 28.3 > the 16-pt band (P-3V1 pre-committed rule)"
 - CAPABILITIES.md files a one-trial-per-arm result as exploratory, not a verdict.
   - `CAPABILITIES.md` > A2. One trial per arm: exploratory, not a verdict: "A2. One trial per arm: exploratory, not a verdict"
-- Two execution-strategy measurements exist: one task with one trial per arm, then a benchmark of 4 arms x 3 trials.
-  - `CAPABILITIES.md` > What has to change, in order: "Two measurements exist: one task with one trial per arm (manifest"
+- Two execution-strategy measurements exist; one is one task with one trial per arm.
+  - `CAPABILITIES.md` > What has to change, in order: "Two measurements exist: one task with one trial per arm (release notes"
+- That one is recorded in release notes 0.6.4; the other is the first half of the execution-strategy benchmark.
+  - `CAPABILITIES.md` > What has to change, in order: "0.6.4), and the first half of the execution-strategy benchmark,"
+- The benchmark half ran 4 arms x 3 trials on one design task.
+  - `CAPABILITIES.md` > What has to change, in order: "4 arms × 3 trials on one design task, where the proposal picked the arm that won"
 - The board-app from-scratch campaign ran 2 arms x 1 trial.
   - `BENCHMARKS.md` > Results: "| 4 | internal board app, built from nothing | from scratch | 2 | 2 × 1 |"
-- The execution-strategy benchmark ran 3 trials per arm.
+- The Results table lists the design-system and data-bound spec campaign as 4 arms x 3 trials plus a canary.
   - `BENCHMARKS.md` > Results: "| — | design system + data-bound spec, judgement regime | from scratch | 4 (bindings) / 1 (beauty) | 4 × 3 + canary |"
 - Non-overlapping distributions on vextrum-era-v3-gen4.
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "non-overlapping distributions (worst loop trial 83 > best configured 50)"
 - The client-document from-scratch campaign ran 3 arms x 1 trial.
   - `BENCHMARKS.md` > Results: "| — | client-facing document, built from nothing | from scratch | 4 | 3 × 1 |"
+- The execution-strategy benchmark ran four arms, three trials each, on a design task with a data-binding spec.
+  - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "machine-checkable data-binding spec) run as four arms, three trials each"
+- On vextrum-era-v3-gen4 the release 0.6.2 verdict rests on 3 valid trials per arm with non-overlapping distributions.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "(vextrum-era-v3-gen4, admitted PASS, before=17/after=100/alt=100) the FULL ENVIRONMENT — verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates — beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm, non-overlapping distributions"
+- On portal-insights-era-v1 the verdict rests on 3 valid trials per arm and a gap above the pre-committed 16-point band.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "13 pre-registered calls on portal-insights-era-v1 - third repo, API-analytics domain, instrument admitted PASS on its FIRST build because every family-2 lesson was designed in): oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm, gap 28.3 > the 16-pt band (P-3V1 pre-committed rule)"
 
 ## Related
 `lesson-easy-tasks-cannot-show-lift`, `procedure-preregister-comparisons`, `finding-strategy-comparison-n1-no-winner`

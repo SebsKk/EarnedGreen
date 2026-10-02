@@ -19,11 +19,11 @@
 
 ## Limits
 - It sees only the counters you probe: a write that leaves every probed count unchanged (an update in place) is not detected.
-- Library only: no command-line mode (the demo covers the predicate selftest) and not exposed over MCP; it runs your probe functions, and write() creates the before file.
+- Library only: the module's command line runs only the predicate selftest demo (--selftest-demo), and its MCP tool, eg_predicate_selftest, checks regex rules, not Fingerprint; it runs your probe functions, and write() creates the before file.
 - compare skips a counter missing from the after capture instead of reporting it, and a live counter whose before value is 0 is never tolerated (any movement is drift); capture exactly the same probe names.
 
 ## Evidence
-mechanism: awbp/instrument_hygiene.py Fingerprint, added in release 0.6.4 after incidents on one day: a background job overwrote a before file eight minutes after the comparison had used it, and a live feed ingested a genuine record mid-run that a strict equality check called a write by the agent. Not measured.
+mechanism: awbp/instrument_hygiene.py Fingerprint, added in release 0.6.4. Its docstring records why live counters get a tolerance: a central-bank feed ingested one genuine speech mid-run and a strict comparison called it a write by the agent. Not measured.
 
 ## Tool
 - cli: library: from instrument_hygiene import Fingerprint (capture, write, read, compare)
@@ -38,6 +38,28 @@ mechanism: awbp/instrument_hygiene.py Fingerprint, added in release 0.6.4 after 
   - `awbp/instrument_hygiene.py` > Fingerprint.write: "A fingerprint is written once; move or delete"
 - A moved counter is a question, not a verdict.
   - `awbp/instrument_hygiene.py` > Fingerprint.compare: "a counter that moved is a question, not a verdict: look at WHAT changed"
+- Fingerprint's docstring records a central-bank feed that ingested one genuine speech mid-run under a strict comparison.
+  - `awbp/instrument_hygiene.py` > Fingerprint: "central-bank feed ingested one genuine speech mid-run and a strict comparison"
+- That strict comparison called the ingested record a write by the agent.
+  - `awbp/instrument_hygiene.py` > Fingerprint: "called it a write by the agent."
+- compare takes the after capture and a live tolerance that defaults to 0.01.
+  - `awbp/instrument_hygiene.py` > Fingerprint.compare: "def compare(self, after: "Fingerprint", live_tolerance: float = 0.01) -> dict:"
+- read_only is true only when no counter drifted.
+  - `awbp/instrument_hygiene.py` > Fingerprint.compare: ""read_only": not drift,"
+- Live counters that moved within the tolerance are listed separately as tolerated_live_drift.
+  - `awbp/instrument_hygiene.py` > Fingerprint.compare: ""tolerated_live_drift": tolerated,"
+- compare skips a counter that is missing from the after capture or unchanged.
+  - `awbp/instrument_hygiene.py` > Fingerprint.compare: "if now is None or now == before:"
+- A live counter is tolerated only when its before value is non-zero and it moved within the tolerance; otherwise the move is drift.
+  - `awbp/instrument_hygiene.py` > Fingerprint.compare: "if name in self.live and before and abs(now - before) / before <= live_tolerance:"
+- The module's command line runs its demo only when --selftest-demo is given.
+  - `awbp/instrument_hygiene.py` > main: "if not args.selftest_demo:"
+- The demo runs the predicate selftest.
+  - `awbp/instrument_hygiene.py` > main: "health = selftest(rules)"
+- The MCP tool on this module is eg_predicate_selftest, which proves a regex check can fire.
+  - `awbp/mcp_capabilities.py` > SPECS: "{"name": "eg_predicate_selftest", "title": "Prove a regex check can fire","
+- eg_predicate_selftest is the MCP tool that covers instrument_hygiene.
+  - `awbp/mcp_capabilities.py` > SPECS: ""covers": ["py:instrument_hygiene"], "timeout": 15,"
 
 ## Related
 `lesson-evidence-write-once`, `lesson-running-a-suite-is-not-a-read`, `tool-instrument-hygiene`

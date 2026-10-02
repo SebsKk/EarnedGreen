@@ -18,22 +18,30 @@
 
 ## Limits
 - Incidents from one tool; the exclusion list is illustrative.
-- Since release 0.6.6 oracle_plan keeps files its test matcher recognises out of its host evidence, and since 2026-09-27 host_rules --discover (and the eg_host_rules MCP tool) applies the same test-file name matcher; neither excludes a file only because it sits in a tests/ directory.
+- Since release 0.6.6 oracle_plan keeps files its test matcher recognises out of its host evidence, and host_rules discovery (host_rules --discover and the eg_host_rules MCP tool) applies the same test-file name matcher; neither excludes a file only because it sits in a tests/ directory.
 
 ## Evidence
-operational-lesson: Release 0.6.4: oracle_plan offered node_modules/.pnpm/core-js/...test.js as the repository's own tests on a JS project, and on Earned Green itself offered tests living inside benchmark run artifacts; a detector that counts vendored or generated files hands out a rank-4 oracle that does not exist. Release 0.6.5: oracle_plan's ownership rule keeps any directory named for fixtures out of the repository's own source, because in Earned Green those also hold deliberately broken copies of other repositories whose passing tests would be the most misleading rank-4 oracle; that release also found overlapping test globs whose evidence line reported 51 suites where 27 exist. Release 0.6.6: e2e/theme-toggle.spec.ts matched a startswith('theme') probe and was offered as design conventions; oracle_plan's host candidates now exclude anything its test matcher recognises, and host_rules --discover applies the same matcher since 2026-09-27.
+operational-lesson: Release 0.6.4: oracle_plan offered node_modules/.pnpm/core-js/...test.js as the repository's own tests on a JS project, and on Earned Green itself offered tests living inside benchmark run artifacts; a detector that counts vendored or generated files hands out a rank-4 oracle that does not exist. Release 0.6.5: oracle_plan's ownership rule keeps any directory named for fixtures out of the repository's own source, because in Earned Green those also hold deliberately broken copies of other repositories whose passing tests would be the most misleading rank-4 oracle; that release also found overlapping test globs whose evidence line reported 51 suites where 27 exist. Release 0.6.6: e2e/theme-toggle.spec.ts matched a startswith('theme') probe and was offered as design conventions; oracle_plan's host candidates now exclude anything its test matcher recognises, and host_rules discovery applies the same matcher.
 
 ## Sources
 - Found by reading evidence.
   - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "Two detector defects were found and fixed by reading its evidence rather than its verdict"
 - Vendored files make a phantom oracle.
   - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "A detector that counts vendored or generated files hands out a rank-4 oracle that does not exist."
-- Release 0.6.5 keeps fixture directories out of the repository's own source, because there they also hold deliberately broken copies of other repositories whose passing tests would be a misleading rank-4 oracle.
-  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "deliberately-broken copies of other repos whose PASSING tests would be the most misleading rank-4 oracle this tool could offer"
+- Release 0.6.5: a path under a directory named for fixtures is not the repository's own source; here such directories also hold deliberately broken copies of other repositories whose passing tests would be a misleading rank-4 oracle.
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "a path is not this repo's own source if any directory between the root and it holds a project manifest (nested workspace), or if any DIRECTORY segment is named for fixtures (test inputs in every ecosystem that has the convention, and here also deliberately-broken copies of other repos whose PASSING tests would be the most misleading rank-4 oracle this tool could offer)"
 - Overlapping test globs made the detector's evidence line report 51 suites where 27 exist.
   - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "overlapping test globs summed their matches, so the evidence line reported 51 suites where 27 exist"
 - A test file offered as design conventions.
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "(4) A TEST FILE OFFERED AS DESIGN CONVENTIONS: `e2e/theme-toggle.spec.ts` matched a startswith('theme') probe. Host candidates now exclude anything the test matcher recognises."
+- oracle_plan, new in release 0.6.4, detects which oracle sources a repository can supply.
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "WHERE DOES THE ORACLE COME FROM (oracle_plan.py, new; asked BEFORE the mode). It detects which oracle sources this repo can actually supply"
+- The detector offered node_modules/.pnpm/core-js/...test.js as the repo's own tests on a JS project, and on Earned Green itself offered tests inside benchmark run artifacts, which are copies of a different repository's workspace.
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "it offered `node_modules/.pnpm/core-js/...test.js` as 'the repo's own tests' on a JS project, and on THIS repo it offered migrations and tests living inside benchmark run artifacts, which are copies of a different repo's workspace"
+- host_rules discovery skips test files with the same matcher oracle_plan's host detector uses.
+  - `awbp/host_rules.py` > discover: "Test files are skipped with the same matcher oracle_plan's host detector uses"
+- The eg_host_rules MCP tool finds host files through host_rules.discover.
+  - `awbp/mcp_capabilities.py` > h_host_rules: "hits = host_rules.discover(repo)"
 
 ## Related
 `lesson-silent-under-counting`, `lesson-instrument-wrong-more-than-work`, `tool-oracle-plan-test-discovery`, `tool-host-rules`

@@ -11,8 +11,8 @@
 
 ## Do
 - Keep a known-good fixture and a deliberately hollow one (a stub or fake that must fail) for the instrument, and score both through the same path the real grading uses.
-- Run python -B <earned-green>/awbp/calibration_gate.py --good <score> --hollow <score> with scores as fractions 0 to 1 (convert 0 to 100 scores), or --config cal.json holding {good, hollow, bands: {good: [lo, hi], hollow: [lo, hi]}, min_separation} for custom bands. Exit 0 means grade; 2 means refuse; --output F also writes the verdict.
-- Over MCP: eg_check_calibration with {good_score, hollow_score}; it uses the default bands only.
+- Run python -B <earned-green>/awbp/calibration_gate.py --good <score> --hollow <score> with scores as fractions 0 to 1 (convert 0 to 100 scores), or --config cal.json holding {good, hollow, bands?: {good: [lo, hi], hollow: [lo, hi]}, min_separation?} for custom bands. Exit 0 means grade; 2 means refuse; --output F also writes the verdict as JSON.
+- Over MCP: eg_check_calibration with {good_score, hollow_score}; it uses the default bands and separation only.
 - When it refuses, fix the instrument before grading anything and report no score.
 
 ## Check
@@ -20,12 +20,12 @@
 - [judgement] Both fixtures were scored through the same grading path as the real work.
 
 ## Limits
-- Under the default bands the separation check cannot refuse on its own (its message can appear beside a band failure); it matters only with looser custom bands. BENCHMARKS.md calls it the highest-value mechanism in the repository, measured by construction and earned by five instrument defects in one day; there is no A/B test.
+- Under the default bands the separation check cannot refuse on its own; it matters only with looser custom bands. BENCHMARKS.md calls it the highest-value mechanism in the repository, measured by construction and earned by five instrument defects in one day; CAPABILITIES.md lists no A/B test for it.
 - A refusal cannot lift a score, only stop a false one; passing shows the instrument separates two fixtures, not that it covers every requirement.
-- In the awbp gate a pair is registered as .agentic/calibration.json {good, hollow, bands?, min_separation?} and evaluated by the calibration_gate copy awbp.py task places in .agentic; with no file the gate reports not-registered, and an unusable file fails the gate.
+- In the awbp gate a pair is registered as calibration.json {good, hollow, bands?, min_separation?} beside the gate in .agentic and evaluated by the calibration_gate copy every task pack carries; with no file the gate reports not-registered, and an unusable file fails the gate.
 
 ## Evidence
-mechanism: Promoted in release 0.6.3, earned by five instrument defects in one day, three of which produced plausible numbers. Release 0.6.4 made it blocking in pre_submit_gate for tasks that register a known-good/known-hollow pair; a task with no pair is named as uncalibrated, not blocked. Default bands on a 0 to 1 scale: good 0.70 to 1.00, hollow 0.00 to 0.40; minimum separation 0.25, which cannot refuse on its own under the default bands. BENCHMARKS.md calls it the highest-value mechanism in the repository (measured by construction; earned by 5 instrument defects in one day); CAPABILITIES.md: no A/B test.
+mechanism: Promoted in release 0.6.3, earned by five instrument defects in one day, three of which produced plausible numbers. Release 0.6.4 made it blocking in pre_submit_gate for tasks that register a known-good/known-hollow pair; a task with no pair is named as uncalibrated, not blocked. Default bands on a 0 to 1 scale: good 0.70 to 1.00, hollow 0.00 to 0.40; minimum separation 0.25, which cannot refuse on its own under the default bands. BENCHMARKS.md calls it the highest-value mechanism in the repository (measured by construction; earned by 5 instrument defects in one day); CAPABILITIES.md lists no A/B test for it.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/calibration_gate.py --good X --hollow Y | --config F
@@ -48,6 +48,32 @@ mechanism: Promoted in release 0.6.3, earned by five instrument defects in one d
   - `BENCHMARKS.md` > The meta-result: "not the router. It is `calibration_gate`: **refusing to grade until the"
 - Measured by construction, earned by five instrument defects.
   - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "| refusal to grade without calibration | measured by construction; earned by 5 instrument defects in one day |"
+- The CLI exits 0 when grading may proceed and 2 when it refuses.
+  - `awbp/calibration_gate.py` > main: "raise SystemExit(0 if verdict.may_grade else 2)"
+- With --output it also writes the verdict as JSON.
+  - `awbp/calibration_gate.py` > main: "args.output.write_text(json.dumps(verdict.to_dict(), indent=2)"
+- --config takes JSON holding good, hollow and optional bands and min_separation.
+  - `awbp/calibration_gate.py` > main: "help="JSON: {good, hollow, bands?:{good:[lo,hi],hollow:[lo,hi]}, min_separation?}")"
+- The default minimum separation is 0.25.
+  - `awbp/calibration_gate.py` > DEFAULT_MIN_SEPARATION: "DEFAULT_MIN_SEPARATION = 0.25"
+- Three of the five defects produced plausible numbers.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "Earned by five instrument defects in one day, three of which produced plausible numbers"
+- CAPABILITIES.md lists no A/B test for calibration_gate.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "| **`calibration_gate`** — refuse to grade until good and hollow separate | no A/B |"
+- eg_check_calibration builds the gate with no arguments, so with the default bands and separation, from good_score and hollow_score.
+  - `awbp/mcp_capabilities.py` > h_check_calibration: "verdict = calibration_gate.CalibrationGate().check(float(arguments["good_score"]),"
+- The gate reads calibration.json from HERE.
+  - `awbp/pre_submit_gate.py` > _calibration: "calibration_file = HERE / "calibration.json""
+- The gate runs as .agentic/pre_submit_gate.py.
+  - `awbp/prepare_context.py` > GATE_ARGS: "-B .agentic/pre_submit_gate.py"
+- calibration_gate.py is one of the modules copied into every task pack.
+  - `awbp/prepare_context.py` > PACK_MODULES: ""calibration_gate.py","
+- With no calibration.json the gate reports not-registered.
+  - `awbp/pre_submit_gate.py` > _calibration: "calibration = {"status": "not-registered","
+- A calibration.json the gate cannot use is a calibration failure.
+  - `awbp/pre_submit_gate.py` > _calibration: ""reason": f"calibration.json present but unusable: {error}"})"
+- HERE is the folder of the gate's own file.
+  - `awbp/pre_submit_gate.py` > HERE: "HERE = Path(__file__).resolve().parent"
 
 ## Related
 `lesson-instrument-wrong-more-than-work`, `lesson-check-must-be-seen-red`, `tool-instrument-hygiene`, `finding-external-calibration-gates`, `rule-validate-the-validator-first`, `tool-mcp-server`

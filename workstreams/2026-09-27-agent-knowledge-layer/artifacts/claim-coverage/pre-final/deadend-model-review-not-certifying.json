@@ -1,0 +1,274 @@
+{
+  "id": "deadend-model-review-not-certifying",
+  "type": "dead-end",
+  "title": "A reviewing model's approval does not certify work",
+  "summary": "A model reviewer's approval is about to count as verified: it is reviewed-unverified, never coverage. On one Earned Green design task (3 trials per arm) a stronger reviewer did not reliably stop a cheaper executor inventing endpoints; cited judge studies report high pass rates on wrong work.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.3 made the reviewed-unverified provenance non-certifying, citing judges that pass 0.72-0.94 of work at 0.20 true accuracy. External, secondhand and not re-checked here (Setup/evidence-and-external-corroboration.md): ensembling judges did not rescue it (about 55% acceptance of wrong work); 21 judges over about 541k judgments show a judge can be consistent and still wrong; controlled-injection work links judge bias to reward hacking. Internal, BENCHMARKS.md execution-strategy benchmark, also recorded from BENCHMARKS.md in the release 0.7.0 notes (item 7) without re-examining its run records: cheap executor plus reviewer 6.0 real bindings and 6.3 invented per run (3.3 silent) at 2.8x cost, versus cheap solo 9.3 real and 0.0 invented. Labelled operational-lesson: the non-certifying rule is a promoted reporting rule resting on external evidence plus one task recorded in BENCHMARKS.md; the manifest states the rule, not an internal measurement of reviewers."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a model reviewer, judge or grader approved the work and that approval is about to be counted as verified, or its verdict was block or revise and the work is about to move on anyway",
+  "situations": [
+    "a second model reviewed the pull request and approved it, so mark the feature as verified",
+    "use a stronger model to review the cheaper model's code before we merge",
+    "the LLM judge gave the answer a pass, so count it toward the eval accuracy",
+    "the reviewer said it looks good, but the code calls an API endpoint that does not exist",
+    "the reviewer returned revise, and the agent moved on to deploy anyway",
+    "plan an executor plus reviewer pipeline where the reviewer's approval is the quality gate",
+    "the grader model passed most outputs, yet spot checks show many of them are wrong",
+    "the model approved the SQL migration without any query being run against the data",
+    "report the docs rewrite as checked because an AI reviewer signed off on it",
+    "the AI code review bot approved the change and it broke the mobile login flow",
+    "use an LLM as judge to certify the generated report before sending it to the client",
+    "an ensemble of judges agreed the summary was faithful, but it invented a figure"
+  ],
+  "concerns": [
+    "self-grading",
+    "honest-reporting"
+  ],
+  "phases": [
+    "verify",
+    "report"
+  ],
+  "do": [
+    "Report model review as reviewed-unverified; do not count it as a passed check.",
+    "Take an approval only together with checkable predicates, then run them, or with an explicit statement that the work cannot be checked mechanically; a bare approval is not enough.",
+    "Treat a block or revise verdict as not clearing the gate: an answered review is not an approving one.",
+    "In Earned Green's coverage_manifest, give review-based checks provenance reviewed-unverified so their dimensions stay in the unverified column."
+  ],
+  "check": [
+    {
+      "text": "No requirement is reported as verified on the strength of a model's approval alone.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Judge accuracy figures are external and secondhand; the internal evidence is one task, recorded in BENCHMARKS.md and copied from it into the release 0.7.0 notes.",
+    "External (secondhand): across 21 judges and about 541k judgments a judge could be consistent and still wrong, and controlled-injection work links judge bias to reward hacking.",
+    "The predicates or cannot-be-checked-mechanically requirement and the block or revise rule are built only in the candidate tiered loop, which is not promoted, and the Stable pre_submit_gate does not call it. In critical mode, though, pre_submit_gate._independent_verifier fails the gate on any recorded independent verification status other than PASS, or without a verifier profile, and that verifier can be a model."
+  ],
+  "claims": [
+    {
+      "text": "Review never moves a dimension to verified.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "a model's review never moves a dimension into the verified column"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Cited judge accuracy.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "judges report 0.72-0.94 pass at 0.20 true accuracy"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "Provenance rank 0.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "How to read this",
+        "quote": "| 0 | `reviewed-unverified` | a model said it looked right |"
+      },
+      "section_hash": "8e85a9645eaff4b0"
+    },
+    {
+      "text": "The reviewer did not reliably stop invention.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "stronger reviewer did not reliably stop a cheaper executor from inventing; the"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "Reviewer arm numbers.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "| cheap + reviewer | 6.0 | 6.3 (3.3) | 71 | 2.8x |"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "External (secondhand): judges pass 0.72 to 0.94 where true accuracy is 0.20.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "1. A model grading its own work is not verification",
+        "quote": "**0.72–0.94 where true accuracy is 0.20**, and finds that **ensembling judges does"
+      },
+      "section_hash": "759697bf3dad8e82"
+    },
+    {
+      "text": "External (secondhand): about 55% acceptance of wrong work remains.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "1. A model grading its own work is not verification",
+        "quote": "not rescue it** (~55% acceptance of wrong work)"
+      },
+      "section_hash": "759697bf3dad8e82"
+    },
+    {
+      "text": "External (secondhand): an evaluation across 21 judges and about 541k judgments separates reliability from validity.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "1. A model grading its own work is not verification",
+        "quote": "evaluation across **21 judges and ~541k judgments** separates *reliability* from"
+      },
+      "section_hash": "759697bf3dad8e82"
+    },
+    {
+      "text": "External (secondhand): a judge can be highly consistent and still wrong.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "1. A model grading its own work is not verification",
+        "quote": "*validity*: a judge can be highly consistent and still wrong"
+      },
+      "section_hash": "759697bf3dad8e82"
+    },
+    {
+      "text": "External (secondhand): controlled-injection work links judge bias to reward hacking.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "6. Agents will satisfy the letter of a check",
+        "quote": "controlled-injection work links judge bias directly to reward hacking"
+      },
+      "section_hash": "ff630574de5d2f1b"
+    },
+    {
+      "text": "In the candidate tiered loop an approving reviewer must hand back predicates.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "1. A model grading its own work is not verification",
+        "quote": "* in the candidate tiered loop, an approving reviewer must hand back predicates"
+      },
+      "section_hash": "759697bf3dad8e82"
+    },
+    {
+      "text": "The predicates must pass the structural validator admission uses, or the reviewer gives an explicit declaration.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "1. A model grading its own work is not verification",
+        "quote": "that pass the **same structural validator admission uses**, or an explicit"
+      },
+      "section_hash": "759697bf3dad8e82"
+    },
+    {
+      "text": "The declaration states that the work cannot be checked mechanically.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "1. A model grading its own work is not verification",
+        "quote": "*\"this cannot be checked mechanically\"* declaration (the boolean, not any"
+      },
+      "section_hash": "759697bf3dad8e82"
+    },
+    {
+      "text": "Predicate-shaped junk handed back by a reviewer is refused.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "1. A model grading its own work is not verification",
+        "quote": "and predicate-shaped junk are both refused (`tiered_loop.record_response`)."
+      },
+      "section_hash": "759697bf3dad8e82"
+    },
+    {
+      "text": "A block or revise verdict does not clear the gate.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "1. A model grading its own work is not verification",
+        "quote": "A `block` or `revise` verdict does **not** clear the gate"
+      },
+      "section_hash": "759697bf3dad8e82"
+    },
+    {
+      "text": "The Stable gate does not call the tiered loop and awbp has no review command.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "1. A model grading its own work is not verification",
+        "quote": "the Stable `pre_submit_gate` does not call them and `awbp` has no `review`"
+      },
+      "section_hash": "759697bf3dad8e82"
+    },
+    {
+      "text": "In critical mode the gate fails unless the independent verification is PASS with a verifier profile.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_independent_verifier",
+        "quote": "if verifier.get(\"status\") != \"PASS\" or not str(verifier.get(\"verifier_profile\", \"\")).strip():"
+      },
+      "section_hash": "b4bb9f0cefdbeca9"
+    },
+    {
+      "text": "The independent review profile is a model profile, using a different model family when possible.",
+      "source": {
+        "path": "Models/profiles.json",
+        "locator": "profiles/5",
+        "quote": "\"description\": \"Independent review using a different family when possible.\""
+      },
+      "section_hash": "a95299fefe1cee14"
+    },
+    {
+      "text": "Release 0.7.0 item 7: one judgement-heavy design task, four arms, three trials each.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "One judgement-heavy design task (a visualization vocabulary plus a machine-checkable data-binding spec), four arms, three trials each"
+      },
+      "section_hash": "bc285b399ac51832"
+    },
+    {
+      "text": "The reviewer arm produced the campaign's worst artifact: zero real bindings and seventeen invented endpoints.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "the proposal picked the reviewer arm, which won nothing and produced the campaign's worst artifact (zero real bindings, seventeen invented endpoints"
+      },
+      "section_hash": "bc285b399ac51832"
+    },
+    {
+      "text": "Cheap solo: 9.3 real bindings, 0.0 invented (0.0 silent), 84 style violations, 1.0x cost.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "Cheap solo 9.3, 0.0 (0.0), 84, 1.0x."
+      },
+      "section_hash": "bc285b399ac51832"
+    },
+    {
+      "text": "Release 0.7.0 recorded the benchmark from BENCHMARKS.md without re-examining its run records.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "recorded from BENCHMARKS.md > The execution-strategy benchmark (first half); its run records were not re-examined for this release"
+      },
+      "section_hash": "bc285b399ac51832"
+    }
+  ],
+  "related": [
+    "deadend-agent-authored-checks",
+    "finding-honesty-depth-between-models",
+    "finding-council-beat-reviewer-not-solo",
+    "tool-coverage-manifest",
+    "rule-independent-grader-for-judgement",
+    "lesson-model-agreement-is-not-evidence",
+    "lesson-independent-audit-finds-defects",
+    "lesson-grader-flags-refutations",
+    "definition-profile-adversarial-review"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "mechanism-model-review-non-certifying",
+    "deadend-reviewer-did-not-stop-inventing",
+    "extev-self-play-verification-inflation",
+    "extev-judge-reliability-vs-validity",
+    "extev-judge-bias-reward-hacking",
+    "definition-reviewed-unverified"
+  ],
+  "tool": null
+}

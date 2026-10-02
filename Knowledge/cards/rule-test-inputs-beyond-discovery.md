@@ -19,7 +19,7 @@
 - [mechanical] At least one test feeds a value absent from the development fixtures.
 
 ## Evidence
-stable-rule: Core runtime rule 4 and the Required challenges of the generalization-assurance policy (release 0.6.8).
+stable-rule: Core runtime rule 4 and the Required challenges of the generalization-assurance policy.
 
 ## Sources
 - Core rule 4.

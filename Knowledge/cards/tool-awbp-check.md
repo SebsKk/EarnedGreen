@@ -21,12 +21,12 @@
 - [judgement] No code change was made after an exit 5 without the owner's go-ahead.
 
 ## Limits
-- Runs every check command (shell commands, and the app itself for e2e checks) after deleting __pycache__ folders and .pyc files across the workspace (by design: stale bytecode would mask source changes); green covers only what the frozen checks exercise. A derived check with self-describing pins runs under either layer, diff or relation (every task pack carries diff_oracle); only the relation layer's corpus form fails closed, saying it needs relation_oracle, which no awbp release ships.
+- Runs every check command (shell commands, and the app itself for e2e checks) after deleting __pycache__ folders and .pyc files across the workspace (by design: stale bytecode would mask source changes); green covers only what the frozen checks exercise. A derived check with self-describing pins runs under either layer, diff or relation; only the relation layer's corpus form fails closed, saying it needs relation_oracle, which no awbp release ships.
 - An uncaught Python exception in the loop also exits 1 and prints RED with whatever loop-feedback.json holds, which may be an earlier run's failures; read the output above it. With no frozen suite it exits 2 before any run ('Missing: check-suite.json'); in a live lite-routed task the message names task --finish, then task again with --force-mode standard.
 - The iteration count and no-progress history live in loop-state.json in .agentic for the current task; the next awbp task moves them into .agentic/archive/ with the rest of a finished or abandoned task, so each task starts its budget at zero. The loop step also records activity in .agentic/task.lock.
 
 ## Evidence
-mechanism: START-HERE.md step 4, the Verification Loop module of the stable Core (release 0.7.0, which added e2e and derived to the module's list of check kinds and the 0.6.0 retraction scope) and Setup/adaptive-modes.md; awbp check maps the loop step's own exits (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one awbp exit table (0, 1, 5, 4). Check kinds are acceptance, differential, symbol-sweep, property, e2e, finding and derived. Default budgets: 5 iterations and a no-progress limit of 2 (prepare_context.py compile_check_suite). Release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks; the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on two measured-hard families. A run in a throwaway folder outside the checkout: check GREEN (exit 0); a changed function gave a symbol-sweep RED (exit 1) naming evidence inspected, an empty note exited 2, a noted one was recorded and check went GREEN; with a failing finding check added, the fifth iteration exited STOPPED (5); a raised max_iterations in the suite exited 4; for a finished task evidence inspected exited 2. A second run on the final code, same kind of sandbox: check GREEN (0); after a changed add() the symbol sweep went RED (1) and its reason named the evidence inspected command; an empty note exited 2; a noted inspection was recorded (0) and check went GREEN (0); a max_iterations raised by hand in check-suite.json exited 4 and check on the restored file exited 0; with a failing finding check added, the next check, the fifth iteration, exited STOPPED (5, iteration budget); for a finished task evidence inspected exited 2.
+mechanism: START-HERE.md step 4, the Verification Loop module of the stable Core (release 0.7.0, which added e2e and derived to the module's list of check kinds and the 0.6.0 retraction scope) and Setup/adaptive-modes.md; awbp check maps the loop step's own exits (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one awbp exit table (0, 1, 5, 4). Check kinds are acceptance, differential, symbol-sweep, property, e2e, finding and derived. Default budgets: 5 iterations and a no-progress limit of 2 (prepare_context.py compile_check_suite). Release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks; the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on two measured-hard families.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/awbp.py check
@@ -87,6 +87,76 @@ mechanism: START-HERE.md step 4, the Verification Loop module of the stable Core
   - `awbp/prepare_context.py` > compile_check_suite: ""config": {"max_iterations": 5, "no_progress_limit": 2}"
 - The measured exception is release 0.6.2's forcing loop on two measured-hard families.
   - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on its two measured-hard families"
+- eg_verify_suite runs verify_suite_integrity on .agentic/check-suite.json.
+  - `awbp/mcp_capabilities.py` > h_verify_suite: "problems = harness_checks.verify_suite_integrity(suite)"
+- verify_suite_integrity is the structural and tamper check run before the suite is trusted.
+  - `awbp/harness_checks.py` > verify_suite_integrity: """"Structural + tamper checks the gate runs before trusting the suite.""""
+- On macOS, Linux and WSL the gate is bash .agentic/run-pre-submit.sh.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "- macOS, Linux and WSL: `bash .agentic/run-pre-submit.sh`"
+- A green last iteration makes the verdict green.
+  - `awbp/verification_loop.py` > evaluate_state: "if iterations and iterations[-1]["green"]:"
+- Otherwise, once the recorded iterations reach max_iterations,
+  - `awbp/verification_loop.py` > evaluate_state: "if len(iterations) >= max_iterations:"
+- the verdict is iteration-budget.
+  - `awbp/verification_loop.py` > evaluate_state: "return "iteration-budget""
+- The loop step exits 2 on iteration-budget or no-progress.
+  - `awbp/verification_loop.py` > main: ""iteration-budget": 2, "no-progress": 2"
+- loop-feedback.json records the iteration.
+  - `awbp/verification_loop.py` > step: ""iteration": len(state["iterations"]),"
+- It records max_iterations too.
+  - `awbp/verification_loop.py` > step: ""max_iterations": budgets(suite)[0],"
+- The step writes its feedback to loop-feedback.json.
+  - `awbp/verification_loop.py` > step: "dump(agentic / "loop-feedback.json", feedback)"
+- verify_suite_integrity compares the freeze digest of the suite with the recorded one.
+  - `awbp/harness_checks.py` > verify_suite_integrity: "elif harness_freeze_sha256(suite) != recorded:"
+- The freeze digest covers only the checks with authored_by harness, plus the loop budgets.
+  - `awbp/harness_checks.py` > harness_freeze_sha256: "rows = [row for row in suite.get("checks", []) if row.get("authored_by") == "harness"]"
+- A missing pinned script fails its check with 'check script missing: <path>'.
+  - `awbp/harness_checks.py` > _verify_check_files: "failures.append({"reason": f"check script missing: {row.get('path')}""
+- A loop exit outside the mapping becomes EXIT_RED.
+  - `awbp/awbp.py` > cmd_check: "code = LOOP_EXIT_TO_AWBP.get(loop, EXIT_RED)"
+- Such an exit is printed as UNEXPECTED EXIT, a crash or a code the step does not define.
+  - `awbp/awbp.py` > cmd_check: "say(f"UNEXPECTED EXIT {loop} - the check step crashed or exited with a code it does not ""
+- It is not a proven integrity failure.
+  - `awbp/awbp.py` > cmd_check: ""define. This is NOT a proven integrity failure; read the output above.", RED)"
+- awbp's red exit code is 1.
+  - `START-HERE.md` > Machine-readable output and exit codes: "| 1 | red: a check, the probe or a step failed; read the output, fix the cause, run it again |"
+- run_suite purges bytecode in the workspace before running the checks.
+  - `awbp/harness_checks.py` > run_suite: "_purge_bytecode(workspace)"
+- Purging deletes every __pycache__ folder in the workspace.
+  - `awbp/harness_checks.py` > _purge_bytecode: "for directory in list(workspace.rglob("__pycache__")):"
+- It deletes every .pyc file there too.
+  - `awbp/harness_checks.py` > _purge_bytecode: "for stray in list(workspace.rglob("*.pyc")):"
+- A loop exit 1 prints RED and points at loop-feedback.json.
+  - `awbp/awbp.py` > cmd_check: "say(f"RED - fix the causes in .agentic/loop-feedback.json, then:  {check_cmd}", YELLOW)"
+- A missing prerequisite prints 'Missing: <file>'.
+  - `awbp/awbp.py` > Context.require: "say(f"Missing: {path.name}. {hint}", RED)"
+- A missing prerequisite stops with EXIT_USAGE.
+  - `awbp/awbp.py` > Context.require: "Stop with EXIT_USAGE when `path` is missing."
+- Exit 2 is a usage error or a missing prerequisite.
+  - `START-HERE.md` > Machine-readable output and exit codes: "| 2 | usage error, or a missing prerequisite (the output names the command to run first) |"
+- awbp check requires the frozen suite before it runs the step.
+  - `awbp/awbp.py` > cmd_check: "require_task_state(context, context.suite, f"No frozen check suite. Run:  {start}")"
+- In a lite task with no suite the first command named is task --finish,
+  - `awbp/awbp.py` > lite_next: "return [awbp_command(context, "task", "--finish"),"
+- then task again with --force-mode standard.
+  - `awbp/awbp.py` > lite_next: "awbp_command(context, "task", raw=_TEXT + " --force-mode standard")]"
+- awbp task allows one task per working copy.
+  - `awbp/awbp.py` > build_parser: "description=("Start a task in this working copy. One task per working copy: a finished or ""
+- A finished or abandoned previous task is archived into .agentic/archive/<UTC time>-<id>/.
+  - `awbp/awbp.py` > build_parser: ""abandoned previous task is archived into .agentic/archive/<UTC time>-<id>/ ""
+- The loop step refreshes the task's activity in .agentic/task.lock.
+  - `awbp/verification_loop.py` > step: "touch_task_lock(workspace / ".agentic")"
+- touch_task_lock refreshes last_activity in task.lock.
+  - `awbp/verification_loop.py` > touch_task_lock: "Refresh last_activity in <agentic>/task.lock."
+- A regression test pins exit 2 for evidence inspected with an empty note.
+  - `awbp/tests/test_org_evidence_command.py` > end_to_end: "check("refused: an empty note (exit 2)", code == 2, out + err)"
+- That test runs awbp evidence inspected with a note of only spaces.
+  - `awbp/tests/test_org_evidence_command.py` > end_to_end: "code, out, err = awbp(ws, "evidence", "inspected", "use.py", "--note", "   ")"
+- A regression test pins exit 2 for evidence inspected once no task is live.
+  - `awbp/tests/test_org_evidence_command.py` > end_to_end: "check("refused: no live task (the gate PASS finished it), exit 2""
+- That test runs awbp evidence inspected after the gate PASS has finished the task.
+  - `awbp/tests/test_org_evidence_command.py` > end_to_end: "code, out, err = awbp(ws, "evidence", "inspected", "use.py", "--note", "late")"
 
 ## Related
 `tool-pre-submit-gate`, `rule-never-weaken-checks`, `finding-forcing-loop-hard-families`, `rule-eg-frozen-suite-add-only`, `procedure-awbp-harness-workflow`, `tool-awbp-evidence`, `tool-awbp-evidence-done`, `tool-awbp-ingest-findings`

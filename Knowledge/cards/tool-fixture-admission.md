@@ -19,7 +19,7 @@
 - Runs the fixture's test and grader commands in temporary workspaces and always writes an admission record (default <earned-green>/evidence/fixture-admission-<id>.json, inside the Earned Green clone, not the fixture); exit 1 on FAIL.
 
 ## Evidence
-mechanism: Created after a campaign spent 6 paid calls on a fixture with ambiguous task text and a grader that collapsed on the first exception. BENCHMARKS.md records that CodeScaleBench reached the same layer independently, and narrows the convergence: their implemented gate is two checks (empty answer scores 0, gold scores above 0). CAPABILITIES.md: nothing calls it.
+mechanism: BENCHMARKS.md records that CodeScaleBench reached the same principle independently, with a gate at the same layer, and narrows the convergence: their implemented gate is two checks (empty answer scores 0, gold scores above 0). CAPABILITIES.md: nothing calls it.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/fixture_admission.py --fixture DIR [--output F]
@@ -28,10 +28,48 @@ mechanism: Created after a campaign spent 6 paid calls on a fixture with ambiguo
 - read_only: False
 
 ## Sources
-- BENCHMARKS.md: CodeScaleBench's release gate is the same layer as fixture_admission (validating a benchmark oracle).
+- BENCHMARKS.md: CodeScaleBench's gate is the same layer as fixture_admission.
   - `BENCHMARKS.md` > External corroboration — CodeScaleBench (2026-07-30): "repo. And their gate is the same layer as our **internal** `fixture_admission`"
-- Nothing calls it.
+- CAPABILITIES.md: nothing calls fixture_admission.
   - `CAPABILITIES.md` > E. Infrastructure, not a correctness mechanism: "| `fixture_admission` | **nothing calls it** | benchmark fixture validity |"
+- BENCHMARKS.md: CodeScaleBench reached the same principle independently.
+  - `BENCHMARKS.md` > External corroboration — CodeScaleBench (2026-07-30): "reached the same principle independently: every task verifier must clear"
+- BENCHMARKS.md: CodeScaleBench's implemented release gate is two checks, one that an empty answer scores 0.
+  - `BENCHMARKS.md` > External corroboration — CodeScaleBench (2026-07-30): "Their *implemented* release gate is **two** checks (empty `== 0`,"
+- The other is that gold scores above 0.
+  - `BENCHMARKS.md` > External corroboration — CodeScaleBench (2026-07-30): "gold `> 0`), not the three-gate"
+- The gate checks the reference.
+  - `awbp/fixture_admission.py` > Gate.run: "self.check_reference("reference-pass", self.fixture / "hidden/reference"),"
+- The gate checks the alternate reference.
+  - `awbp/fixture_admission.py` > Gate.run: "self.check_reference("reference-alt-pass", self.fixture / "hidden/reference-alt"),"
+- The gate runs the format adversary check.
+  - `awbp/fixture_admission.py` > Gate.run: "self.check_format_adversary(),"
+- The gate runs the negative controls.
+  - `awbp/fixture_admission.py` > Gate.run: "self.check_negative_controls(),"
+- The gate runs the grader isolation check.
+  - `awbp/fixture_admission.py` > Gate.run: "self.check_grader_isolation(),"
+- The gate runs the platform lint.
+  - `awbp/fixture_admission.py` > Gate.run: "self.check_platform_lint(),"
+- The gate runs the interpretation (task) coverage check.
+  - `awbp/fixture_admission.py` > Gate.run: "self.check_interpretation_coverage(),"
+- The verdict is PASS only when every check passed.
+  - `awbp/fixture_admission.py` > Gate.run: "verdict = "PASS" if all(row["passed"] for row in checks) else "FAIL""
+- A negative control is ok only when it passes the public test, the hidden grader rejects it, and its score is inside its band.
+  - `awbp/fixture_admission.py` > Gate.check_negative_controls: ""ok": outcome["public_pass"] and outcome["hidden_exit"] != 0 and in_band,"
+- Grader isolation is a battery of hostile candidates.
+  - `awbp/fixture_admission.py` > Gate.check_grader_isolation: "Hostile-candidate battery: the grader must degrade per-dimension, never collapse."
+- A fixture with no serialized-output dimensions skips the format-adversary check.
+  - `awbp/fixture_admission.py` > Gate.check_format_adversary: "A fixture with no serialized-output dimensions skips this check with a"
+- Each candidate is graded in a temporary workspace where the public test and the grader run.
+  - `awbp/fixture_admission.py` > Gate.grade_overlay: "Copy public + overlays into a temp workspace, run public test and grader."
+- main writes the record to --output, or to the default record path.
+  - `awbp/fixture_admission.py` > main: "output = args.output or default_record_path(record["fixture"])"
+- main always writes the admission record.
+  - `awbp/fixture_admission.py` > main: "output.write_text(json.dumps(record, ensure_ascii=False, indent=2)"
+- main exits 0 only when the verdict is PASS, otherwise 1.
+  - `awbp/fixture_admission.py` > main: "raise SystemExit(0 if record["verdict"] == "PASS" else 1)"
+- The default record path is evidence/fixture-admission-<id>.json under the checkout root.
+  - `awbp/fixture_admission.py` > default_record_path: "return find_root(HERE) / "evidence" / f"fixture-admission-{fixture_id}.json""
 
 ## Related
 `tool-calibration-gate`, `procedure-preregister-comparisons`

@@ -3,7 +3,7 @@
 
 `deadend-scaffolding-no-correctness-lift` | dead-end | status: current | tier: headline | scope: portable
 
-**Summary:** Adding process to make an agent's work more correct on a task it sees whole (scaffolding, verification loops, check authoring, notes, admission gates): release 0.6.0 retracted every such claim for frontier models; lift came only on two hard tasks, from a loop over frozen history-derived predicates.
+**Summary:** Adding process to make an agent's work more correct on a task it sees whole (scaffolding, verification loops, check authoring, notes, admission gates): release 0.6.0 retracted every such claim for frontier models; lift came on two hard tasks, from a loop over frozen history-derived predicates.
 
 **Applies when:** planning extra process to make an agent's work more correct: added planning steps, check writing, notes, gates or a verification or retry loop, on tasks the agent can see whole in context
 
@@ -25,8 +25,8 @@
 measured-null: Release 0.6.0 notes: measured null on two independent task families, replicated at every intervention level, including a loop carrying perfect mechanical predicates on a saturated task. Release 0.6.2 refines rather than replaces this: on vextrum-era-v3-gen4 and portal-insights-era-v1 (3 trials per arm) a forcing loop over frozen diff-derived predicates beat a well-configured agent. BENCHMARKS.md release history: the correctness-lift framing was retracted after the null replicated twice.
 
 ## Sources
-- The release 0.6.0 retraction.
-  - `Runtime/stable/manifest.json` > notes: "it retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve CORRECTNESS OF NEW BEHAVIOUR for frontier models on in-context tasks"
+- Release 0.6.0 retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve correctness of new behaviour for frontier models on in-context tasks.
+  - `Runtime/stable/manifest.json` > notes: "Release 0.6.0 is THE HONEST MAP: it retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve CORRECTNESS OF NEW BEHAVIOUR for frontier models on in-context tasks"
 - Replicated at every level, including perfect predicates on a saturated task.
   - `Runtime/stable/manifest.json` > notes: "replicated at every intervention level, including a loop carrying PERFECT mechanical predicates on a saturated task"
 - Release 0.6.2 refines it.
@@ -37,8 +37,24 @@ measured-null: Release 0.6.0 notes: measured null on two independent task famili
   - `BENCHMARKS.md` > Results: "| | ETL runner robustness ticket, single file, Python | repair | 4 | 4 × 1 (canary + probe) | **NULL, saturated**: every arm 100 on the first attempt, including a loop carrying perfect predicates |"
 - Regression protection is measured: silent_defect_rate 0.0 vs 0.25 on medi-ny, envelope pins green on 11/11.
   - `Runtime/stable/manifest.json` > notes: "silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign; envelope pins green on 11/11 real implementations"
-- The release 0.6.3 reporting and refusal mechanisms were promoted without a correctness-lift claim.
+- Release 0.6.3: these mechanisms were promoted without a correctness-lift claim.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "They are therefore promoted WITHOUT a correctness-lift claim, and none is implied."
+- Release 0.6.3: its mechanisms change what gets reported and when grading is refused.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "They change WHAT GETS REPORTED and WHEN WE REFUSE TO GRADE."
+- On vextrum-era-v3-gen4 a verification loop against a frozen suite of 30 diff-derived relational predicates beat well-configured vanilla 88.7 vs 33.3 over 3 valid trials per arm.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates — beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm"
+- The first family was vextrum-era-v3-gen4, a hard, wide, underspecified rework.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "on a hard, wide, underspecified rework (vextrum-era-v3-gen4"
+- On portal-insights-era-v1 the oracle loop scored a mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm"
+- The forcing-value claim stands on two measured-hard families.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "The recipe's forcing-value claim now stands on TWO measured-hard families"
+- The release 0.6.0 null was measured on two independent task families.
+  - `Runtime/stable/manifest.json` > notes: "(measured null on two independent task families, replicated at every intervention level"
+- CAPABILITIES.md: calibration_gate has no A/B.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "| **`calibration_gate`** — refuse to grade until good and hollow separate | no A/B |"
+- CAPABILITIES.md: coverage_manifest has no A/B.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "| **`coverage_manifest`** — uncovered-first report, independence score | no A/B |"
 
 ## Related
 `finding-forcing-loop-hard-families`, `deadend-prose-instruction-inert`, `lesson-change-reporting-not-behaviour`, `deadend-mode-ladder-zero-lift`

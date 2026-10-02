@@ -37,7 +37,7 @@ mechanism: Setup/earned-green.md, The mechanism (release 0.5.0 mechanics, which 
   - `Setup/earned-green.md` > The mechanism: "check you add later with `awbp admit` must first pass the vacuity gate."
 - Adversarial review is optional but highly recommended for complex or high-risk tasks.
   - `Setup/earned-green.md` > The mechanism: "is optional but highly recommended for complex or high-risk tasks."
-- Each expectation has a required baseline result: red-before fails, green-before passes.
+- A green-before-green-after check must pass on the baseline, else it is rejected.
   - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "| `green-before-green-after` | **PASS** | asserts something already broken → rejected |"
 - The adversary bounds the suite; checks-held means this attack failed.
   - `Setup/earned-green.md` > What this does not do, stated plainly: "**The adversary bounds the suite, it does not certify it.** `checks-held` means *this attack*"
@@ -47,6 +47,48 @@ mechanism: Setup/earned-green.md, The mechanism (release 0.5.0 mechanics, which 
   - `CAPABILITIES.md` > C. Wired, unmeasured: "**`necessity_probe`** — revert each hunk, demand a check notices"
 - Admitted agent-authored checks measured zero lift.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+- EARNED needs at least one substantive hunk.
+  - `Setup/earned-green.md` > The mechanism: "That needs at least one substantive"
+- That hunk must be shown necessary for a frozen behavioural check (acceptance, differential or property).
+  - `Setup/earned-green.md` > The mechanism: "hunk of the change shown necessary for a frozen behavioural check (acceptance, differential or"
+- And no hunk may be uncovered: every hunk that could be judged is necessary.
+  - `Setup/earned-green.md` > The mechanism: "property), and no uncovered hunk: every hunk that could be judged is necessary."
+- NOT EARNED is a probe verdict, exit 1.
+  - `START-HERE.md` > 5. Prove the green was earned: "- **NOT EARNED**, exit 1"
+- NOTHING TO PROBE is a probe verdict, exit 1.
+  - `START-HERE.md` > 5. Prove the green was earned: "- **NOTHING TO PROBE**, exit 1"
+- CANNOT PROBE, exit 1: the suite has no behavioural check, for example after a red init.
+  - `START-HERE.md` > 5. Prove the green was earned: "- **CANNOT PROBE**, exit 1: the suite has no behavioural check, for example after a red `init`."
+- Any other verdict, EARNED FOR THE PROBED HUNKS ONLY or INCONCLUSIVE, is not EARNED.
+  - `START-HERE.md` > 5. Prove the green was earned: "Any other verdict (EARNED FOR THE PROBED HUNKS ONLY, INCONCLUSIVE) is not EARNED."
+- A red-before-green-after check must fail on the baseline, else it is rejected as vacuous.
+  - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "| `red-before-green-after` | **FAIL** | vacuous → rejected |"
+- The baseline failure of an admitted check must be an assertion.
+  - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "**The subtlety that makes it real:** the baseline failure must be an **assertion**, not an"
+- Not an import or collection error.
+  - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "import/collection error."
+- The adversary must also supply a divergence witness, a deterministic observing program.
+  - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "So the adversary must also supply a **divergence witness**: a deterministic program that observes"
+- The second adversary command judges the attack saved in the reply file.
+  - `START-HERE.md` > 5. Prove the green was earned: "the second judges the attack saved in `<reply-file>`."
+- CAPABILITIES.md lists check_adversary under wired, unmeasured, with no measurement.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "| **`check_adversary`** — can a different implementation pass all the checks? | no | — | `awbp adversary`, opt-in |"
+- The test command init detected becomes an acceptance check only if init recorded it passing.
+  - `Setup/earned-green.md` > The mechanism: "detected becomes an acceptance check only if init recorded it passing when it ran"
+- This holds when init recorded the repository's tests green.
+  - `START-HERE.md` > 5. Prove the green was earned: "**Cover new behaviour with a repository test.** When `init` recorded the repository's tests green,"
+- The frozen public-tests check runs the repository's test command.
+  - `START-HERE.md` > 5. Prove the green was earned: "the frozen `public-tests` check runs the repository's test command. So add a test in a new file"
+- The case is a hunk in a .py file whose revert leaves the file unparseable.
+  - `START-HERE.md` > 5. Prove the green was earned: "A hunk in a `.py` file whose revert leaves the"
+- Such a hunk cannot be judged, and EARNED then says how many could not be judged.
+  - `START-HERE.md` > 5. Prove the green was earned: "file unparseable cannot be judged; EARNED then says how many could not be judged."
+- Those test-file hunks are listed as check additions, never as uncovered code.
+  - `START-HERE.md` > 5. Prove the green was earned: "files as check additions, never as uncovered code, and the product hunk your new test needs"
+- The pre-submit gate fails while any requirement has no proof.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "gate fails while any of them has no proof, and the failure prints the command that records it."
+- The probe lists hunks in test files (for Python's unittest, tests/test_<name>.py).
+  - `START-HERE.md` > 5. Prove the green was earned: "that command finds (for Python's unittest, `tests/test_<name>.py`). The probe lists hunks in test"
 
 ## Related
 `definition-vacuity-gate`, `definition-necessity-probe`, `tool-awbp-probe`, `tool-awbp-adversary`

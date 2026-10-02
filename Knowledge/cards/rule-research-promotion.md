@@ -20,7 +20,7 @@
 - The PowerShell scripts were tested under Windows PowerShell 5.1 only; no run under pwsh on macOS or Linux is recorded.
 
 ## Evidence
-stable-rule: Instruction-precedence policy and research-candidate module of the stable Core (unchanged in release 0.7.0); README.md layout; the promotion steps from CONTRIBUTING.md "Changing Stable" and tools/promote-candidate.ps1.
+stable-rule: Instruction-precedence policy and research-candidate module of the stable Core; README.md layout; the promotion steps from CONTRIBUTING.md "Changing Stable" and tools/promote-candidate.ps1.
 
 ## Sources
 - Candidates have no authority.

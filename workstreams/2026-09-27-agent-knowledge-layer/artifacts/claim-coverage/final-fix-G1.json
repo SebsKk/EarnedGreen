@@ -1,0 +1,294 @@
+{
+ "deadend-agent-authored-checks": [
+  {
+   "field": "evidence.detail",
+   "words": "than the held-out oracle (emitted text)",
+   "kind": "claim-unsupported",
+   "fix": "claims[15] says 'emitted output' but its quote ends at 'emitted'; extend claims[16] quote to BENCHMARKS.md > Null 1 'text. The suite went green on iteration one, so no iteration budget could ever' and set claims[15] text to 'emitted text'"
+  },
+  {
+   "field": "claims[13]",
+   "words": "Checks were admitted only if they provably fail on the pre-change code.",
+   "kind": "claim-unsupported",
+   "fix": "the quote 'only the ones that provably fail on the pre-change code.' does not show admission; add claim: BENCHMARKS.md > Null 1, quote 'Have the agent write its own checks in a clean context, then admit'"
+  }
+ ],
+ "deadend-scaffolding-no-correctness-lift": [
+  {
+   "field": "claims[0]",
+   "words": "The release 0.6.0 retraction.",
+   "kind": "claim-unsupported",
+   "fix": "label text, and its quote (like claims[11]'s 'The release 0.6.0 null') begins 'it retracts' without naming 0.6.0; extend the quote to 'Release 0.6.0 is THE HONEST MAP: it retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve CORRECTNESS OF NEW BEHAVIOUR for frontier models on in-context tasks' and state that in the text (carries summary 'release 0.6.0 retracted every such claim')"
+  },
+  {
+   "field": "claims[6]",
+   "words": "The release 0.6.3 reporting and refusal mechanisms",
+   "kind": "claim-unsupported",
+   "fix": "the quote 'They are therefore promoted WITHOUT a correctness-lift claim' does not say what 'They' are; add claim: Runtime/stable/release-notes/0.6.3.md, quote 'They change WHAT GETS REPORTED and WHEN WE REFUSE TO GRADE.'"
+  }
+ ],
+ "definition-awbp-no-model-calls": [
+  {
+   "field": "claims[0]",
+   "words": "START-HERE.md: no step of the harness sequence makes a network or model call",
+   "kind": "claim-unsupported",
+   "fix": "the quote begins 'network call or a model call' (the negation 'No step here makes a' sits on START-HERE.md lines 388-389) and ends at 'spawn in', so detail 'in step 5' is not carried either; trim claims[0] text and detail to 'START-HERE.md says the only model call is the subagent the agent chooses to spawn' (lines 389 and 391 are under 20 characters and cannot be quoted)"
+  },
+  {
+   "kind": "harm",
+   "detail": "limits[0] changed 'init, task, check and probe run the repository's test suite' to 'init runs the repository's tests and probe reruns the frozen checks': awbp check also runs the frozen suite (repository code that may call the network), carried by START-HERE.md > 4. Loop until green / line 342 'what the frozen suite says (green or red, from `awbp check`'; restore 'check runs the frozen suite' with that claim."
+  }
+ ],
+ "definition-necessity-probe": [
+  {
+   "field": "summary",
+   "words": "names each hunk (file, lines) whose revert breaks no check",
+   "kind": "overstated",
+   "fix": "trim claims[2] text to: 'Its message names the hunk whose revert breaks no check, e.g. \"reverting src/api.py:40-48 breaks no check\".' (claims[7] gives file and lines, but no claim text says the named hunks are those whose revert breaks no check)"
+  }
+ ],
+ "definition-profile-creative-design": [
+  {
+   "field": "limits[0]",
+   "words": "and never makes the tool guess a model",
+   "kind": "overstated",
+   "fix": "add claim: awbp/resolve_capability_profile.py > resolve 'selected = eligible[0] if eligible else None' / 'no current selector satisfies the capability profile' (the Models/README.md claim is a rule for the agent, not what the tool does)"
+  },
+  {
+   "field": "claims[13]",
+   "words": "Release 0.7.0 records model selection as advice under owner decision #41.",
+   "kind": "claim-unsupported",
+   "fix": "trim: 'Release 0.7.0 records model selection as advice (#41).' or add claim: awbp/resolve_capability_profile.py comment '(owner decision #41, 2026-09-28)'"
+  }
+ ],
+ "definition-profile-research-worker": [
+  {
+   "field": "limits[0]",
+   "words": "and never makes the tool guess a model",
+   "kind": "overstated",
+   "fix": "add claim: awbp/resolve_capability_profile.py > resolve 'selected = eligible[0] if eligible else None' (the Models/README.md claim is a rule for the agent, not tool behaviour)"
+  },
+  {
+   "field": "claims[10]",
+   "words": "Release 0.7.0 records model selection as advice under owner decision #41.",
+   "kind": "claim-unsupported",
+   "fix": "trim: 'Release 0.7.0 records model selection as advice (#41).' or add claim: awbp/resolve_capability_profile.py comment '(owner decision #41, 2026-09-28)'"
+  },
+  {
+   "kind": "harm",
+   "detail": "summary trimmed 'runs at medium effort' although Models/profiles.json > profiles/6 carries it in a quotable 20-character line ' \"effort\": \"medium\",'; restore it with that claim (max_risk low at 19 characters and tool-use/low-cost/high-throughput are genuinely unquotable, so those trims are fine)"
+  }
+ ],
+ "finding-external-calibration-gates": [
+  {
+   "field": "claims[10]",
+   "words": "is not implemented in the CodeScaleBench repository",
+   "kind": "claim-unsupported",
+   "fix": "trim: 'BENCHMARKS.md: the adversarial keyword-dump gate is not implemented.' (quote ends at 'not implemented in the')"
+  }
+ ],
+ "finding-host-conventions-extracted": [
+  {
+   "field": "claims[3]",
+   "words": "What was measured was a per-repo reference implementation.",
+   "kind": "claim-unsupported",
+   "fix": "add claim: extend the 0.6.4 quote back to 'two of the four Delta Global tools generalised here are patterns whose queries are necessarily per-repo (the data-fact ledger and the host-rule extractor;' and trim text to 'Release 0.6.4: the host-rule extractor is a per-repo pattern with a reference implementation' (quote shows neither 'per-repo' nor that it was the measured one)"
+  },
+  {
+   "field": "evidence.detail",
+   "words": "awbp/host_rules.py was generalised in 0.6.5 and has no measurement of its own",
+   "kind": "overstated",
+   "fix": "add claim: Runtime/stable/release-notes/0.6.5.md ('(2) host_rules.py, provenance `host`, rank 3.'), since claims[10] does not name host_rules; trim 'and has no measurement of its own' unless a source states it"
+  }
+ ],
+ "finding-valid-variant-kills-format-pinning": [
+  {
+   "field": "claims[1]",
+   "words": "With no valid variant nothing protects against pinning.",
+   "kind": "claim-unsupported",
+   "fix": "trim: the quote ends at 'with none, nothing'; requote Setup/oracle-guide.md 'Layer 1' line 'protects you from pinning incidental choices (the pins file carries an explicit' or reword the text to what the quote shows"
+  }
+ ],
+ "lesson-change-reporting-not-behaviour": [
+  {
+   "field": "limits[2]",
+   "words": "but sufficient for surface conventions",
+   "kind": "overstated",
+   "fix": "trim: 'but was sufficient for one surface convention on one task'"
+  }
+ ],
+ "lesson-fixture-leak-inflates-score": [
+  {
+   "field": "evidence.detail; summary",
+   "words": "the fixture's sample builder leaks the shape of the intended fix, a caveat BENCHMARKS.md calls unrepaired",
+   "kind": "overstated",
+   "fix": "add claim: restate claim 0 text ('The leak.') to 'BENCHMARKS.md: the fixture's sample builder leaks the shape of the intended fix, a caveat it calls unrepaired'"
+  },
+  {
+   "field": "evidence.detail",
+   "words": "retracted in release 0.6.0 after the null replicated on two further families",
+   "kind": "overstated",
+   "fix": "add claim: restate claim 1 text ('The framing was retracted after the null replicated.') to name release 0.6.0 and two further families, extending its BENCHMARKS.md quote through 'further families'"
+  },
+  {
+   "field": "claims[3]",
+   "words": "The medi-ny leak was arm-symmetric",
+   "kind": "claim-unsupported",
+   "fix": "extend claim 3 quote back to '(arm-symmetric' / 'the delta is' in Setup/benchmarking/verification-loop-results.md lines 20-21; the current quote starts at 'unbiased'"
+  },
+  {
+   "field": "evidence.detail; limits[2]",
+   "words": "as the reason fixtures carry a leak audit / the stated reason fixtures carry a leak audit",
+   "kind": "overstated",
+   "fix": "add claim: extend claim 8 quote in Setup/evidence-and-external-corroboration.md to 'the reason our fixtures carry an admission gate, a leak audit' and say so in its text"
+  }
+ ],
+ "lesson-lead-the-report-with-the-gap": [
+  {
+   "field": "claims[4]",
+   "words": "On that build a viewport-overflow predicate was correctly rejected as vacuous",
+   "kind": "claim-unsupported",
+   "fix": "trim: extend the quote to begin 'on family-4 a viewport-overflow predicate was written, was CORRECTLY rejected as vacuous, and its dimension CORRECTLY landed in the unverified column' (the current quote does not say which build)"
+  },
+  {
+   "field": "claims[3]",
+   "words": "Release 0.6.3 was earned on the idea-tracker build",
+   "kind": "claim-unsupported",
+   "fix": "trim: extend the quote to 'earned by family-4 (idea-tracker, the first from-scratch regime measured)' (Runtime/stable/release-notes/0.6.3.md)"
+  },
+  {
+   "kind": "harm",
+   "detail": "New claims[3] and claims[4] each say more than their quotes (see findings); the summary's 'On the idea-tracker build' depends on both."
+  }
+ ],
+ "lesson-trace-the-whole-chain": [
+  {
+   "field": "evidence.detail",
+   "words": "because its catalogue had no entry for them",
+   "kind": "overstated",
+   "fix": "add claim: Runtime/stable/release-notes/0.6.9.md, quote 'Router/catalog/adaptive-modules.json (tools/route.ps1 -Adaptive) had none for workstream-logging or frontend-runtime' (claims[8] covers only four of the six modules, in the classic catalogue)"
+  },
+  {
+   "field": "claims[7]",
+   "words": "A tier with no alias gets the tier name once its catalogue has expired.",
+   "kind": "claim-unsupported",
+   "fix": "add claim: awbp/prepare_context.py > resolve_models, quote 'version. A tier with no such alias (the OpenAI capability selectors) gets' (the current quote starts at 'that catalogue has not expired')"
+  },
+  {
+   "kind": "harm",
+   "detail": "New claims[7] text says more than its quote (second finding)."
+  }
+ ],
+ "procedure-clone-to-ready-setup": [
+  {
+   "kind": "harm",
+   "detail": "do[0]: the -Distro sentence was trimmed although Setup/README.md > Clone-to-ready can carry it ('`command:wsl` (`-Distro` names a distribution that is not usable)' and 'setup runs it itself (for `-Distro` when given)'); restore a -Distro <name> note with that claim"
+  }
+ ],
+ "procedure-maintain-earned-green": [
+  {
+   "field": "do[4]",
+   "words": "(on macOS and Linux: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id>, with no recorded run there)",
+   "kind": "overstated",
+   "fix": "add claim: README.md > Requirements 'The PowerShell scripts were tested under Windows' and 'PowerShell 5.1; no run under `pwsh` on macOS or Linux is recorded.'; claims 42 and 43 cover only the Evals and release-gate scripts in CONTRIBUTING.md, not promote-candidate.ps1"
+  }
+ ],
+ "rule-canary-call-before-paid-comparison": [
+  {
+   "field": "evidence",
+   "words": "a bare canary of 100 stopped the vextrum-dataflow-era-v1 campaign under its saturation brake",
+   "kind": "overstated",
+   "fix": "add claim: one Runtime/stable/release-notes/0.6.2.md quote from 'FAMILY-2 FINAL (2026-07-20' through 'the registered saturation brake stopped the campaign' (one line, about 350 characters); claim 1 names no campaign and claims 5 and 6 name no brake"
+  }
+ ],
+ "tool-awbp-evidence": [
+  {
+   "field": "do[0] / do[1]",
+   "words": "an empty note exits 2; a failing command exits 1 and records nothing; (an empty reason exits 2)",
+   "kind": "overstated",
+   "fix": "add claim: awbp/awbp.py 'return EXIT_USAGE' in _record_inspection and _record_requirement and the exit path a failed _run_now takes, or trim the exit codes (claims 7, 10 and 16 show the refusals only)"
+  },
+  {
+   "field": "limits[1]",
+   "words": "a malformed evidence.json is left as it is (exit 2). Every write is refused (exit 2) with no task here and for a finished or abandoned task",
+   "kind": "overstated",
+   "fix": "add claim: awbp/awbp.py > cmd_evidence 'if current is None:' / 'return EXIT_USAGE' and the return after the live-task refusal, or trim '(exit 2)' twice"
+  }
+ ],
+ "tool-awbp-task": [
+  {
+   "kind": "harm",
+   "detail": "do[0] 'a shorter reason exits 2' was trimmed although START-HERE.md > 2. Start the task carries it ('A shorter one exits 2.')"
+  },
+  {
+   "kind": "harm",
+   "detail": "evidence.detail lost 'release 0.6.0 retracted its correctness-lift claims for in-context tasks' (dropped for size); a reader needs it to weigh the freeze, and Runtime/stable/release-notes/0.7.0.md item (5) carries it ('release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks')"
+  }
+ ],
+ "tool-commit-miner": [
+  {
+   "kind": "harm",
+   "detail": "claims[9] (new) says 'Below a minimum churn, a one-line tweak, a commit is not a candidate' but quotes only 'return None  # a one-line tweak is not a task'; trim to 'A one-line tweak is not a candidate.'"
+  }
+ ],
+ "tool-host-rules": [
+  {
+   "field": "claims[19]",
+   "words": "Release 0.6.5 names the four extractors: js_exports, json_tokens, css_variables, directives.",
+   "kind": "claim-unsupported",
+   "fix": "replace quote with \"js_exports (string-aware balanced-literal reader, so a brace inside a quoted tagline no longer truncates the rule set), json_tokens, css_variables, directives.\" (current quote starts at json_tokens and never names js_exports)"
+  },
+  {
+   "kind": "harm",
+   "detail": "New claims[19] text names js_exports, which its quote does not contain: fix as in the first finding."
+  }
+ ],
+ "tool-oracle-cli-guards": [
+  {
+   "field": "limits[1]",
+   "words": "writes only the guards file",
+   "kind": "overstated",
+   "fix": "trim: and writes the guards file (the capture runs repository code that may write)"
+  },
+  {
+   "field": "claims[9]",
+   "words": "on the medi-ny campaign under regression protection",
+   "kind": "claim-unsupported",
+   "fix": "trim: The manifest notes list silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign."
+  },
+  {
+   "kind": "harm",
+   "detail": "evidence.detail: 'everywhere-deployable' was trimmed to 'mechanical and deployable' though Runtime/stable/release-notes/0.6.2.md \"guards remain the everywhere-deployable layer\" could have carried it; that guards work without history is the card's main contrast with derive"
+  },
+  {
+   "kind": "harm",
+   "detail": "knowledge check: generated file out of date: Knowledge/cards/tool-oracle-cli-guards.md (run build)"
+  }
+ ],
+ "tool-process-metrics": [
+  {
+   "field": "claims[10]",
+   "words": "The eg_process_metrics handler takes a run_dirs list and an optional grades list.",
+   "kind": "claim-unsupported",
+   "fix": "requote awbp/mcp_capabilities.py h_process_metrics run_dirs line 'for i, raw in enumerate(arguments[\"run_dirs\"])'"
+  },
+  {
+   "kind": "harm",
+   "detail": "none from the fix; pre-existing: the summary does not open with the moment ('process_metrics computes, per benchmark run, ...')"
+  },
+  {
+   "kind": "harm",
+   "detail": "knowledge check: generated file out of date: Knowledge/cards/tool-process-metrics.md (run build)"
+  }
+ ],
+ "tool-route-context-pack": [
+  {
+   "kind": "harm",
+   "detail": "none from the fix: same point and type; trims ('keyword', 'prepare_or_route.py', 'to the same routing JSON', 'Since 2026-09-28') removed unsourced words; new quotes match their sources"
+  },
+  {
+   "kind": "harm",
+   "detail": "knowledge check: generated file out of date: Knowledge/cards/tool-route-context-pack.md (run build)"
+  }
+ ]
+}

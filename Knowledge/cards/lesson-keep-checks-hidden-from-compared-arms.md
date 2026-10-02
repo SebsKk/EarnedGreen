@@ -21,13 +21,23 @@
 - The same guide records an open gap, not a protocol rule: Earned Green's bare arms were not told which files were protected, and three trials were invalidated on that rule.
 
 ## Evidence
-operational-lesson: Benchmark-protocol guidance in Setup/adaptive-modes.md, a Setup guide written for release 0.4.0, not a Core or manifest rule. Basis: one campaign (Setup/benchmarking/verification-loop-results.md). With the checks readable by every arm, including the bare control, nine runs all scored 88 and failed the same dimension, and the eleven calls were discarded; re-run with the checks harness-side, the bare arm scored 77 and 62. That compares two set-ups of one campaign; it is not a controlled measurement of how much readable checks inflate a score.
+operational-lesson: Benchmark-protocol guidance in Setup/adaptive-modes.md, a Setup guide that describes itself as the measured architecture of release 0.4.0. Basis: one campaign (Setup/benchmarking/verification-loop-results.md). With the checks readable by every arm, including the bare control, nine runs all scored 88 and failed the same dimension, and the eleven calls were discarded; re-run with the checks harness-side, the bare arm scored 77 and 62. That compares two set-ups of one campaign; it is not a controlled measurement of how much readable checks inflate a score.
 
 ## Sources
 - Checks are harness-side.
   - `Setup/adaptive-modes.md` > Benchmark protocol: "- **Checks are harness-side.** If the control arm can read the checks, you are measuring the checks as context, not measuring the loop. We learned this by contaminating a campaign and discarding 11 calls."
-- Three trials were invalidated on a rule the arm was never given.
+- Setup/adaptive-modes.md, under what is still not known: bare benchmark arms are not told which files are protected; three trials were invalidated on a rule the arm was never given.
   - `Setup/adaptive-modes.md` > What we still do not know: "Bare benchmark arms are not told which files are protected; three trials were invalidated on a rule the arm was never given."
+- Setup/adaptive-modes.md describes itself as the measured architecture of release 0.4.0.
+  - `Setup/adaptive-modes.md` > Adaptive agent modes — the verification loop: "This is the measured architecture of release 0.4.0."
+- The first loop campaign placed the checks where every arm could read them, including the bare control.
+  - `Setup/benchmarking/verification-loop-results.md` > Phase 3 — the loop (11 calls, self-invalidated): "the fixture's checks were placed where every arm could read them, including the bare control"
+- Nine runs all scored 88 and failed the same dimension; the eleven calls were discarded.
+  - `Setup/benchmarking/verification-loop-results.md` > Phase 3 — the loop (11 calls, self-invalidated): "nine runs, all scoring 88, all failing the same dimension in the same way. We were measuring the checks as *context*, not measuring the loop. Eleven calls, discarded."
+- In the clean re-run the checks moved harness-side.
+  - `Setup/benchmarking/verification-loop-results.md` > Phase 4 — the loop measured cleanly (11 calls): "Checks moved harness-side. Bare arms genuinely bare."
+- In that re-run the vanilla arm scored 77 and 62.
+  - `Setup/benchmarking/verification-loop-results.md` > Phase 4 — the loop measured cleanly (11 calls): "| `vanilla` | 77, 62 |"
 
 ## Related
 `lesson-passing-your-own-target-is-not-evidence`, `lesson-fixture-leak-inflates-score`

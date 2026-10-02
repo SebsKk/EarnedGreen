@@ -25,3 +25,7 @@ stable-rule: The platform note of Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md, wh
   - `Codex/BOOTSTRAP.md` > Codex Stable Bootstrap: "Use Codex-specific mechanisms only when the installed version confirms they exist"
 - Release 0.7.0 kept this note in each bootstrap.
   - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "each bootstrap keeps its platform note (use a platform mechanism only when the installed version confirms it;"
+- Release 0.7.0 made the bootstraps pointers of two lines each that never restate a step.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "AGENTS.md, CLAUDE.md, Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md are now pointers of two lines each that never restate a step"
+- The bootstraps point to Core/runtime.md > Startup and never repeat its steps.
+  - `Core/runtime.md` > Startup: "`AGENTS.md`, `CLAUDE.md`, `Claude/BOOTSTRAP.md` and `Codex/BOOTSTRAP.md` point here and never repeat them."

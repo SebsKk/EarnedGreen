@@ -10,8 +10,8 @@
 **Concerns:** no-ground-truth, unfamiliar-codebase, evidence-provenance | **Phases:** orient, plan
 
 ## Do
-- Run python -B <earned-green>/awbp/oracle_plan.py --repo <repo> [--task-file task.txt]; add --out plan.json only to keep the full near-miss list (its only write). Over MCP the same plan is eg_oracle_plan with {repo, task}.
-- Run python -B <earned-green>/awbp/awbp.py init from the repository root (or python -B <earned-green>/awbp/awbp.py --workspace <repo> init) first when its own tests should count; init runs the repo's suite and records the per-test baseline in project.json in the repository's .agentic folder. oracle_plan never runs the suite, and without that baseline the tests show as [ ? ] (present, not counted) and cannot make the plan STRONG.
+- Run python -B <earned-green>/awbp/oracle_plan.py --repo <repo> [--task-file task.txt]; add --out plan.json only to keep the full plan with the full near-miss list (it writes plan.json). Over MCP the same plan is eg_oracle_plan with repo and an optional task.
+- Run python -B <earned-green>/awbp/awbp.py init from the repository root (or python -B <earned-green>/awbp/awbp.py --workspace <repo> init) first when its own tests should count; init runs the repo's suite and records the per-test baseline in project.json in the repository's .agentic folder. oracle_plan reads that baseline; without it the tests show as [ ? ] (present, not counted) and cannot make the plan STRONG.
 - Read each evidence line (how many commits look like fixes, which files counted as tests and which config declared them, the baseline state and any tests listed as red at baseline, which host files exist), not only the STRONG, WORKABLE or WEAK verdict.
 - STRONG: check which rank-4 source earned it, then build the oracle from that source before writing code (oracle_cli derive from a fix commit, the repo's tests that were green at baseline, or a fact ledger over live data). WORKABLE: extract host conventions with host_rules instead of copying them by hand.
 - WEAK: proceed if needed, but state in the plan and in the final report that a green only means the work agrees with its own description.
@@ -20,12 +20,12 @@
 - [mechanical] The plan names the strongest available oracle source, its rank and the verdict, and a WEAK verdict is repeated in the final report.
 
 ## Limits
-- It ranks sources and builds no checks, by heuristics: diff-derived (enough for STRONG) when any of the last 200 commit subjects holds fix, bug, correct, repair or regress as a whole word or inflection (bugfix, hotfix, fixed, regression; not debug, prefix or fixture). Repo tests count toward STRONG only for the tests green in the baseline run awbp init recorded; tests red at baseline are named and not counted, and a suite all red, red with no per-test results, never run, or with no baseline recorded never makes the plan STRONG on repo tests.
+- It ranks sources and builds no checks, by heuristics: diff-derived (enough for STRONG) when any of the last 200 commit subjects holds fix, bug, correct, repair or regress as a whole word or inflection (bugfix and hotfix included). Repo tests count toward STRONG only for the tests green in the baseline run awbp init recorded; tests red at baseline are named and not counted, and a suite all red, red with no per-test results, never run, or with no baseline recorded never makes the plan STRONG on repo tests.
 - data counts only when reached: a fact-ledger JSON with provenance data holding a derived fact, or a real SQLite file in the repo. A .env, alembic.ini, docker-compose.yml, migrations folder or *schema*.sql is shown as 'store hinted, NOT shown reachable' and never makes the plan STRONG.
-- Spec ranks 2 because spec-derived grading saturated on the idea-tracker build (both arms near-perfect while the owner found four defects by eye). It runs git ls-files and git log through a hardened wrapper; no model calls.
+- Spec ranks 2 because spec-derived grading saturated on idea-tracker (both arms near-perfect while the owner found four defects by eye). It runs git ls-files and git log through safe_git, a hardened git wrapper.
 
 ## Evidence
-mechanism: Release 0.6.4 (oracle_plan.py, asked before the mode); ladder from release 0.6.3: diff-derived, data and repo-tests rank 4; host, relation, acceptance and finding 3; spec 2; authored and council 1; model review 0. The ladder rests on measurements of the sources, not of this tool: diff-derived predicates with a forcing loop on vextrum-era-v3-gen4 (88.7 vs 33.3) and portal-insights-era-v1 (71.3 vs 43.0), 0 to 100 scale, 3 valid trials per arm; agent-authored admitted checks zero lift (9 runs); spec-derived grading saturated on the idea-tracker build (one trial per arm) while the owner found four defects by eye. The tool itself is unmeasured infrastructure (CAPABILITIES.md); detector defects were fixed in releases 0.6.4 to 0.6.7, and on 2026-09-27 in the code (data counts only when reached; fix commits are matched as whole words). Since 2026-09-28 (owner decision) repo tests count only against the baseline awbp init recorded, and only for the tests green in it: on a repository where init never ran, or ran with --no-verify, repo tests alone no longer make the plan STRONG, and the advice says why they are not counted.
+mechanism: Release 0.6.4 (oracle_plan.py, asked before the mode); ladder from release 0.6.3: diff-derived, data and repo-tests rank 4; host, relation, acceptance and finding 3; spec 2; authored and council 1; model review 0. The ladder rests on measurements of the sources, not of this tool: diff-derived predicates with a forcing loop on vextrum-era-v3-gen4 (88.7 vs 33.3) and portal-insights-era-v1 (71.3 vs 43.0), 3 valid trials per arm; agent-authored admitted checks zero lift (9 runs); spec-derived grading saturated on idea-tracker (both arms near-perfect) while the owner found four defects by eye. CAPABILITIES.md files the tool itself as infrastructure, not a correctness mechanism; detector defects have been fixed since release 0.6.4 (in the code now: data counts only when reached; fix commits are matched as whole words). Repo tests count only against the baseline awbp init recorded, and only for the tests green in it: on a repository where init never ran, or ran with --no-verify, repo tests alone do not make the plan STRONG, and the advice says why they are not counted.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/oracle_plan.py --repo <repo> [--task-file F]
@@ -38,9 +38,9 @@ mechanism: Release 0.6.4 (oracle_plan.py, asked before the mode); ladder from re
   - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "(1) WHERE DOES THE ORACLE COME FROM (oracle_plan.py, new; asked BEFORE the mode). It detects which oracle sources this repo can actually supply and ranks them by the measured ladder"
 - Spec-only repositories are reported WEAK.
   - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "A spec-only repo is reported WEAK with the reason stated, because a green from a spec-only instrument means the work agrees with its own description."
-- Spec-derived grading saturated on the idea-tracker build.
+- Release 0.6.3: spec-derived grading saturated on the task it calls the fourth family, both arms near-perfect while the owner's eye found four defects.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "spec-derived SATURATED on family-4 (both arms near-perfect while the owner's eye found four defects none of them saw)"
-- The documented command.
+- README documents the command python -B <earned-green>/awbp/oracle_plan.py --repo <your repository>.
   - `README.md` > The four questions it asks before work starts: "python -B <earned-green>/awbp/oracle_plan.py --repo <your repository>"
 - A configured store is a hint, not a reachable oracle.
   - `awbp/oracle_plan.py` > detect: "A HINT that a store is configured somewhere is not evidence that any data can"
@@ -50,6 +50,78 @@ mechanism: Release 0.6.4 (oracle_plan.py, asked before the mode); ladder from re
   - `awbp/oracle_plan.py` > baseline_summary: "not counted as an oracle until awbp init"
 - Only the tests green at the baseline count.
   - `awbp/oracle_plan.py` > _repo_tests_row: "Only the tests green at baseline count; a red one turning green is"
+- Release 0.6.3 ranks diff-derived, data and repo-tests 4; host, relation, acceptance and finding 3; spec 2; authored and council 1; model review 0.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "diff-derived/data/repo-tests=4, host/relation/acceptance/finding=3, spec=2, authored/council=1, model-review=0"
+- Release 0.6.3 names idea-tracker, the first from-scratch task measured, as the fourth family.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "family-4 (idea-tracker, the first from-scratch regime measured)"
+- Release 0.6.2's decisive task was vextrum-era-v3-gen4.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "on a hard, wide, underspecified rework (vextrum-era-v3-gen4, admitted PASS"
+- There the forcing loop beat well-configured vanilla 88.7 vs 33.3, mean over 3 valid trials per arm.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm"
+- On portal-insights-era-v1 the oracle loop scored 71.3 vs well-configured vanilla 43.0, over 3 valid trials per arm.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "on portal-insights-era-v1 - third repo, API-analytics domain, instrument admitted PASS on its FIRST build because every family-2 lesson was designed in): oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm"
+- CAPABILITIES.md: agent-written checks admitted by the vacuity gate measured zero over 9 runs.
+  - `CAPABILITIES.md` > B. Measured at zero: "agent writes its own checks; the vacuity gate admits a new-behaviour check only if it fails on the pre-change code through an assertion, and a regression guard only if it passes there | yes, 9 runs | **ZERO.**"
+- CAPABILITIES.md files oracle_plan under infrastructure, not a correctness mechanism.
+  - `CAPABILITIES.md` > E. Infrastructure, not a correctness mechanism: "| `oracle_plan` | start of every task | the routing question |"
+- Release 0.6.4 records detector defects found and fixed.
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "Two detector defects were found and fixed by reading its evidence rather than its verdict"
+- The data source is available only when data was reached.
+  - `awbp/oracle_plan.py` > detect: ""source": "data", "available": bool(reached),"
+- A ledger counts only with provenance data,
+  - `awbp/oracle_plan.py` > _data_reached: "if (data.get("provenance") == "data" and isinstance(facts, dict)"
+- and only when it holds a fact that derived successfully.
+  - `awbp/oracle_plan.py` > _data_reached: "and any(isinstance(f, dict) and f.get("ok") is True for f in facts.values())):"
+- A database file counts only when its header is a real SQLite header.
+  - `awbp/oracle_plan.py` > _data_reached: "if handle.read(len(SQLITE_HEADER)) == SQLITE_HEADER:"
+- A .env, alembic.ini or docker-compose.yml is a data marker.
+  - `awbp/oracle_plan.py` > detect: "for marker in (".env", "alembic.ini", "docker-compose.yml"):"
+- So is a .sql file with schema in its name,
+  - `awbp/oracle_plan.py` > detect: "if p.suffix.lower() in {".sql"} and "schema" in p.name.lower()"
+- or a file in a migrations folder.
+  - `awbp/oracle_plan.py` > detect: "or "migrations" in {part.lower() for part in p.parts}]"
+- Markers alone are shown as store hinted, NOT shown reachable.
+  - `awbp/oracle_plan.py` > detect: "evidence = ("store hinted, NOT shown reachable: ""
+- oracle_plan reads the last 200 commit subjects through safe_git.
+  - `awbp/oracle_plan.py` > detect: "commits = safe_git.capture(repo, "log", "--oneline", "-200","
+- A subject counts as a fix on the whole word fix, bugfix or hotfix and their endings,
+  - `awbp/oracle_plan.py` > FIX_SUBJECT: "r"""(?ix) \b (?: (?: bug | hot )? fix (?: es|ed|ing )?"
+- on bug or bugs,
+  - `awbp/oracle_plan.py` > FIX_SUBJECT: "                   | bugs?"
+- on correct and its endings,
+  - `awbp/oracle_plan.py` > FIX_SUBJECT: "| correct (?: s|ed|ing|ion|ions )?"
+- on repair and its endings,
+  - `awbp/oracle_plan.py` > FIX_SUBJECT: "| repair (?: s|ed|ing )?"
+- and on regress and its endings, as whole words.
+  - `awbp/oracle_plan.py` > FIX_SUBJECT: "| regress (?: es|ed|ing|ion|ions )? ) \b""")"
+- It lists files with git ls-files through safe_git.
+  - `awbp/oracle_plan.py` > walk_bounded: "listing = safe_git.capture(repo, "ls-files", "-z", timeout=timeout)"
+- safe_git.capture runs a hardened git command.
+  - `awbp/safe_git.py` > capture: "stdout of a successful hardened git command"
+- --out writes the full plan as JSON.
+  - `awbp/oracle_plan.py` > main: "args.out.write_text(json.dumps(result, indent=2)"
+- The printed report points to --out for the full near-miss list.
+  - `awbp/oracle_plan.py` > render: "more (--out for the full list)"
+- eg_oracle_plan runs the same plan on the repo with an optional task.
+  - `awbp/mcp_capabilities.py` > h_oracle_plan: "result = oracle_plan.plan(repo, arguments.get("task", ""))"
+- READ_ONLY says the tool writes nothing and runs no tests.
+  - `awbp/mcp_capabilities.py` > READ_ONLY: "Read-only: it writes nothing and runs no tests."
+- Some SPECS descriptions end with + READ_ONLY.
+  - `awbp/mcp_capabilities.py` > SPECS: "         + READ_ONLY),"
+- awbp init runs the repository's suite and diffs the working tree across the run.
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "`init` now diffs the working tree across the run and names every file the suite touched"
+- oracle_plan reads the baseline from project.json in the repository's .agentic folder.
+  - `awbp/oracle_plan.py` > read_baseline: "path = repo / ".agentic" / "project.json""
+- The baseline holds per-test results.
+  - `awbp/oracle_plan.py` > read_baseline: "per = run.get("per_test") if isinstance(run.get("per_test"), dict) else {}"
+- In the report, [ ? ] marks a source that exists but does not count yet.
+  - `awbp/oracle_plan.py` > render: "[ ? ] exists but does not count yet (repo"
+- init run with --no-verify records no baseline run.
+  - `awbp/oracle_plan.py` > read_baseline: ""why": "awbp init ran with --no-verify, so no baseline run was recorded"}"
+- When the repo's tests do not count, the advice says so.
+  - `awbp/oracle_plan.py` > plan: "advice += (" The repo's own tests are NOT counted: ""
+- CAPABILITIES.md: those two results came from a loop forcing predicates that oracle_cli derive produced.
+  - `CAPABILITIES.md` > The finding this audit exists to state: "0.6.2), came from a loop forcing predicates that `oracle_cli derive`"
 
 ## Related
 `tool-oracle-plan-test-discovery`, `tool-oracle-cli-derive`, `tool-host-rules`, `finding-diff-derived-predicates-narrow`, `deadend-agent-authored-checks`, `deadend-spec-derived-checks-saturate`, `tool-mcp-server`

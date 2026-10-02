@@ -7,19 +7,20 @@
 
 **Applies when:** about to report a change, fix, feature or migration as complete or passing, where a green status or a claim could pass as proof; this card records what each check ran, proved and left unverified
 
-**Concerns:** false-completion, honest-reporting | **Phases:** verify, report
+**Concerns:** false-completion, honest-reporting, context-loss | **Phases:** verify, report
 
 ## Do
 - Use compile or typecheck for undefined symbols and bad imports, focused tests for local behaviour, wider tests for regressions, and runtime observation at the public surface.
 - For each check record the command or observation, its exit status or verdict, the behaviour it proves, what remains unverified, and the environment and relevant versions.
 - Say plainly when something is unproven.
+- After the last edit, read the full final diff for stray edits, debug leftovers and unintended files; if work continues, write a handoff before stopping.
 
 ## Check
 - [mechanical] The report names each command run with its exit status or verdict.
 - [judgement] The report states what remains unverified.
 
 ## Evidence
-stable-rule: Core runtime rule 6 and the verification-evidence module of the stable Core (release 0.7.0); START-HERE.md step 8. A stable rule, not a measured result.
+stable-rule: Core runtime rule 6 and the verification-evidence module of the stable Core; START-HERE.md step 8. A stable rule, not a measured result.
 
 ## Sources
 - Core rule 6.
@@ -32,6 +33,8 @@ stable-rule: Core runtime rule 6 and the verification-evidence module of the sta
   - `Core/knowledge-modules/verification-evidence.md` > Verification and Evidence: "environment and relevant version."
 - Say it is unproven.
   - `START-HERE.md` > 8. Report honestly: "If something is unproven, say it is unproven."
+- Completion requirements.
+  - `Core/runtime.md` > Completion: "Completion requires: applicable objective requirements covered, routed gates satisfied, final diff reviewed, relevant checks recorded and a resumable handoff written when work continues."
 
 ## Related
 `rule-validate-integrated-path`, `rule-green-covers-only-what-it-exercises`, `tool-coverage-manifest`, `tool-awbp-probe`

@@ -1,0 +1,94 @@
+{
+ "batch": "B8",
+ "check": "python -B awbp/knowledge.py check: 214 cards, 0 problems (no broken or drift on these cards)",
+ "cards": {
+  "rule-run-preflight-yourself": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "do[2]", "words": "report it with its next_action: from the Earned Green root", "kind": "unsourced", "fix": "add claim: tools/preflight.ps1 (top-level $nextAction, whole-file claim) 'From the repository root run: $(Get-SetupCommand)$(Get-SetupOptionalAdvice)', or trim 'from the Earned Green root'"},
+    {"field": "do[0]", "words": "on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/preflight.ps1 ... untested there", "kind": "overstated", "fix": "add claim: README.md (requirements bullet) 'On macOS, Linux and WSL, install PowerShell 7 (`pwsh`)' and 'The PowerShell scripts were tested under Windows PowerShell 5.1'; claims 16 and 17 cover macOS and Linux only"}
+   ],
+   "harm": [
+    "limits[0]: 'they were tested only under Windows PowerShell 5.1' was trimmed although an allowed source carries it: CONTRIBUTING.md > The Evals and the release gate (PowerShell) 'these scripts were tested under Windows PowerShell 5.1, and no run under `pwsh` on macOS or Linux' (same section as claim 16), also README.md"
+   ]
+  },
+  "rule-settle-domain-invariants-up-front": {"verdict": "PASS", "findings": [], "harm": []},
+  "rule-single-writer-for-result-artifacts": {"verdict": "PASS", "findings": [], "harm": []},
+  "rule-take-fixture-shape-from-producer": {"verdict": "PASS", "findings": [], "harm": []},
+  "rule-task-evaluator-disagreement": {"verdict": "PASS", "findings": [], "harm": []},
+  "rule-test-inputs-beyond-discovery": {"verdict": "PASS", "findings": [], "harm": []},
+  "rule-treat-retrieved-content-as-data": {"verdict": "PASS", "findings": [], "harm": []},
+  "rule-unexpected-output-diff-is-regression": {"verdict": "PASS", "findings": [], "harm": []},
+  "rule-validate-integrated-path": {"verdict": "PASS", "findings": [], "harm": []},
+  "rule-validate-the-validator-first": {"verdict": "PASS", "findings": [], "harm": []},
+  "rule-verdicts-need-evidence": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "evidence.detail", "words": "(in a standard or critical task it reads a row only for a requirement no check covers)", "kind": "unsourced", "fix": "add claim: Runtime/adaptive-modes.json (standard and critical carry the harness-evidence capability) plus awbp/pre_submit_gate.py > _requirement_proof 'if str(rid) in verified:' / 'if not lean or not requirements:'; claim 5 does not tie the row read to a mode"}
+   ],
+   "harm": []
+  },
+  "rule-verify-final-state": {"verdict": "PASS", "findings": [], "harm": [], "note": "merged do[3] from rule-completion-checklist is carried by claim 5 (Core/runtime.md > Completion)"},
+  "tool-agentic-dispatcher": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "summary", "words": "others such as preflight, objective-check, promote, rollback and eval", "kind": "unsourced", "fix": "add claim: tools/agentic.ps1 (param ValidateSet, whole-file claim) naming objective-check; claim 5 names preflight, route, init, promote, rollback and eval but not objective-check (or trim objective-check here and in limits[2])"},
+    {"field": "limits[2]", "words": "pass -Objective <path> for another", "kind": "unsourced", "fix": "add claim: tools/agentic.ps1 '[string]$Objective,' (whole-file) and tools/objective-check.ps1 'pass -ObjectivePath.', or trim the clause"},
+    {"field": "do[0] / limits[0]", "words": "On macOS, Linux and WSL the same runs are pwsh ... ; on macOS, Linux and WSL it needs PowerShell 7", "kind": "overstated", "fix": "add claim: README.md 'On macOS, Linux and WSL, install PowerShell 7 (`pwsh`)'; claim 3's quote sits in a sentence about macOS and Linux only"},
+    {"field": "limits[1]", "words": "init through the dispatcher writes at once", "kind": "unsourced", "fix": "add claim: tools/agentic.ps1 '[CmdletBinding()]' (no SupportsShouldProcess, so no -WhatIf; whole-file), or trim to 'init through the dispatcher writes'"}
+   ],
+   "harm": [
+    "limits[1]: the trim dropped that init leaves CLAUDE.md alone when one of its lines is exactly @AGENTS.md, so the card now says init always writes the repository's CLAUDE.md; tools/init.ps1's comment help ('CLAUDE.md is left alone when one of its lines is exactly @AGENTS.md') could carry it as a whole-file claim"
+   ]
+  },
+  "tool-api-catalog": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "limits[0]", "words": "and tests and migrations folders are skipped", "kind": "unsourced", "fix": "add claim: awbp/api_catalog.py > _module_files 'if any(part in EXCLUDED for part in path.relative_to(repo).parts):' (claim 9 shows only eg_api_catalog applying EXCLUDED, not the CLI)"}
+   ],
+   "harm": []
+  },
+  "tool-awbp-adversary": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "do[0]", "words": "awbp.py adversary writes adversary-brief.md in .agentic", "kind": "unsourced", "fix": "add claim: START-HERE.md > 5. Prove the green was earned 'writes `.agentic/adversary-brief.md`; the second judges the attack saved in `<reply-file>`'"},
+    {"field": "limits[2]", "words": "Needs the frozen suite, baseline snapshot and task file written by awbp.py task", "kind": "unsourced", "fix": "trim: 'Needs the frozen suite and baseline snapshot written by awbp.py task' (claims 17 and 23 show suite and baseline; nothing shows a task file is required)"}
+   ],
+   "harm": []
+  },
+  "tool-awbp-author-admit": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "do[0]", "words": "author writes author-brief.md in .agentic", "kind": "unsourced", "fix": "add claim: awbp/awbp.py > cmd_author 'target = context.agentic / \"author-brief.md\"'"},
+    {"field": "do[1]", "words": "Every check needs a requirement_ref and an expectation: red-before-green-after (new behaviour) or green-before-green-after (a regression guard)", "kind": "unsourced", "fix": "add claim: awbp/check_authoring.py field list 'for field in (\"id\", \"kind\", \"script\", \"requirement_ref\", \"expectation\"):' and Setup/earned-green.md vacuity table row '`green-before-green-after`'"},
+    {"field": "do[2]", "words": "re-brief with admission-report.json from .agentic", "kind": "unsourced", "fix": "add claim: awbp/awbp.py > cmd_admit 'Re-brief the author with .agentic/admission-report.json and try again.'"},
+    {"field": "do[3]", "words": "Prefer a rank-4 source when one exists: a test in a new file ..., oracle_cli derive, or a fact ledger", "kind": "unsourced", "fix": "add claim: awbp/coverage_manifest.py > PROVENANCE_RANK '\"repo-tests\": 4', '\"diff-derived\": 4', '\"data\": 4' (claim 34 carries only authored: 1)"},
+    {"field": "do[3]", "words": "and authoring is optional", "kind": "unsourced", "fix": "add claim: START-HERE.md > 5. Prove the green was earned 'Authoring checks is optional'"},
+    {"field": "do[4]", "words": "a hand-edited suite (budget raised, a check rewritten or removed) still fails", "kind": "unsourced", "fix": "add claim: awbp/harness_checks.py 'harness-authored checks or budgets were modified after freeze (digest mismatch)' (no claim shows budgets are in the digest)"},
+    {"field": "limits[2]", "words": "the baseline snapshot from a task routed to standard or critical mode", "kind": "unsourced", "fix": "add claim: awbp/awbp.py > lite_hint 'this task was routed 'lite', which freezes no check suite and takes no baseline'"}
+   ],
+   "harm": []
+  },
+  "tool-awbp-check": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "do[1]", "words": "run-pre-submit.ps1 with powershell -ExecutionPolicy Bypass -File on Windows", "kind": "unsourced", "fix": "add claim: START-HERE.md > 6. Run the pre-submit gate '- Windows: `powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1`'"},
+    {"field": "do[2]", "words": "an empty note exits 2 and does not count, the command records only for a live task (exit 2 otherwise)", "kind": "overstated", "fix": "add claim: awbp/awbp.py > _record_inspection and > cmd_evidence 'return EXIT_USAGE' with claim 48/49's EXIT_USAGE = 2, or trim both exit codes (claims 10 and 11 show the refusals only)"},
+    {"field": "do[4]", "words": "an id duplicated or removed, the suite emptied", "kind": "unsourced", "fix": "add claim: awbp/harness_checks.py > verify_suite_integrity 'duplicate check id: {check_id}' and 'check suite is empty'"},
+    {"field": "limits[0]", "words": "(by design: stale bytecode would mask source changes)", "kind": "unsourced", "fix": "add claim: awbp/harness_checks.py > _purge_bytecode docstring 'Delete cached bytecode before executing checks.' and its stale-compile lines"}
+   ],
+   "harm": []
+  },
+  "tool-awbp-demo": {"verdict": "PASS", "findings": [], "harm": []},
+  "tool-awbp-evidence": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "do[0] / do[1]", "words": "an empty note exits 2; a failing command exits 1 and records nothing; (an empty reason exits 2)", "kind": "overstated", "fix": "add claim: awbp/awbp.py 'return EXIT_USAGE' in _record_inspection and _record_requirement and the exit path a failed _run_now takes, or trim the exit codes (claims 7, 10 and 16 show the refusals only)"},
+    {"field": "limits[1]", "words": "a malformed evidence.json is left as it is (exit 2). Every write is refused (exit 2) with no task here and for a finished or abandoned task", "kind": "overstated", "fix": "add claim: awbp/awbp.py > cmd_evidence 'if current is None:' / 'return EXIT_USAGE' and the return after the live-task refusal, or trim '(exit 2)' twice"},
+    {"field": "do[2]", "words": "names a kind a command cannot give (documentation, observability, security)", "kind": "unsourced", "fix": "add claim: awbp/awbp.py > build_parser help '(documentation, observability, security)'"},
+    {"field": "limits[0]", "words": "in a harness-evidence task (standard and critical)", "kind": "unsourced", "fix": "add claim: Runtime/adaptive-modes.json (harness-evidence capability in standard and critical, not lite); the dropped run narrative carried it, and no claim does now"}
+   ],
+   "harm": []
+  }
+ }
+}

@@ -3,25 +3,25 @@
 
 `tool-eg-doctor` | tool | status: current | tier: reference | scope: earned-green-internal
 
-**Summary:** tools/doctor.ps1 diagnoses an Earned Green install read-only: stable files, the global pointers of the agents installed here, toolchain, OneDrive placement, execution policy, long paths, source memory, model catalogue expiry, the target's pointers, knowledge layer health and legacy contract size.
+**Summary:** Preflight failed, or setup, hooks or platform compatibility is uncertain: tools/doctor.ps1 diagnoses the install in machine rows (global pointers, installed commands, OneDrive placement, platform, execution policy, long paths) and repository rows, knowledge layer health among them.
 
 **Applies when:** preflight fails or Earned Green setup, hooks or platform compatibility is uncertain
 
 **Concerns:** environment-setup | **Phases:** configure
 
 ## Do
-- powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 [-TargetRepo <repo>] [-Json] (pwsh -File on macOS, Linux and WSL; without -TargetRepo the target is the current folder); FAIL rows say what failed, and the global-pointer row names the setup command. Over MCP: eg_doctor, listed only when the server runs inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1, and callable by name elsewhere.
+- powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 [-TargetRepo <repo>] [-Json] (pwsh -File on macOS, Linux and WSL); with -Json the report gives repository_passed (no repository row FAILs) beside passed. Over MCP: eg_doctor, listed only when the server runs inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1, and callable by name elsewhere.
 
 ## Check
 - [mechanical] doctor reports no FAIL rows.
 
 ## Limits
-- Written for Windows PowerShell (the platform, execution-policy and long-path rows run only on Windows); on macOS, Linux and WSL run it with pwsh -File (PowerShell 7); no run there is recorded yet. It reads global agent config files and prints absolute toolchain paths, so its output is host information.
-- Exits 2 when any row is FAIL, otherwise 0; WARN rows (knowledge-layer drift or broken cards, for one) do not fail it. A global pointer is required only for Claude Code or Codex when installed (its CLI on PATH or its home folder present); otherwise that row is INFO.
-- Every row carries a scope: machine (the global pointers, installed commands, platform, execution policy, long paths and OneDrive rows) or repository (all others). -Json adds repository_passed and repository_failures beside the totals, and release-gate.ps1 -Mode promotion blocks on the repository rows and records each machine row with its status instead of blocking on it, unless its -Require list names that row as doctor:<row id>.
+- Written for Windows PowerShell; on macOS, Linux and WSL run it with pwsh -File (PowerShell 7); no run there is recorded yet. Its machine rows describe this host, so its output is host information.
+- A knowledge check that does not pass makes the knowledge-layer row WARN, not FAIL.
+- Every row carries a scope: machine (the global pointers, installed commands, platform, execution policy, long paths and OneDrive rows) or repository (all others). release-gate.ps1 -Mode promotion blocks on the repository rows and records each machine row with its status instead of blocking on it, unless its -Require list names that row as doctor:<row id>.
 
 ## Evidence
-mechanism: Core/runtime.md > Startup step 3; preflight runs doctor itself (step 2), so doctor on its own is for diagnosis. Read-only checks; not measured.
+mechanism: Core/runtime.md > Startup step 3; preflight runs doctor itself (step 2), so doctor on its own is for diagnosis. Not measured.
 
 ## Tool
 - cli: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 [-TargetRepo DIR] [-Json]
@@ -38,6 +38,18 @@ mechanism: Core/runtime.md > Startup step 3; preflight runs doctor itself (step 
   - `tools/doctor.ps1` > Get-DoctorScope: "if ($id -like 'global-*' -or $id -like 'command:*' -or $id -in @('onedrive', 'platform', 'powershell-execution-policy', 'windows-long-paths')) { return 'machine' }"
 - In promotion mode the release gate records a gated row instead of blocking on it unless -Require names its id.
   - `tools/release-gate.ps1` > Add-Gated: "if($Mode -eq 'promotion' -and $script:requireList -notcontains $row.id){"
+- Preflight runs tools/doctor.ps1 itself.
+  - `Core/runtime.md` > Startup: "It checks the manifest's targets and runs `tools/doctor.ps1` and `tools/objective-check.ps1`, so do not run those two again."
+- eg_doctor is an eg_only tool.
+  - `awbp/mcp_capabilities.py` > SPECS: "{"name": "eg_doctor", "eg_only": True, "title": "Diagnose the Earned Green setup","
+- Unless every tool is shown, the tools hidden from the list are those whose spec is eg_only.
+  - `awbp/mcp_server.py` > hidden_tools: "return [tool["name"] for tool in TOOLS if tool.get("eg_only")]"
+- On macOS and Linux these scripts need PowerShell 7, and no run there is recorded yet.
+  - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "need PowerShell 7 (`pwsh` in place of `powershell`); no run there is recorded yet."
+- When knowledge check does not exit 0, the knowledge-layer row is WARN.
+  - `tools/doctor.ps1` > Get-KnowledgeLayerCheck: "return [pscustomobject]@{ status = "WARN"; message = "$summary ($kindText). ""
+- A test checks that doctor's report gives repository_passed (no repository row FAILs) beside passed.
+  - `awbp/tests/test_org_promotion_gate.py` > doctor_scopes: "check("... and it reports repository_passed (no repository row FAILs) beside passed","
 
 ## Related
 `tool-eg-preflight`, `procedure-earned-green-startup`

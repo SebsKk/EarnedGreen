@@ -17,11 +17,13 @@
 - [judgement] Each failing data invariant was either satisfied or explicitly raised with the owner.
 
 ## Evidence
-stable-rule: Property check kind in the verification-loop module of the stable Core (release 0.6.8).
+stable-rule: Property check kind in the verification-loop module of the stable Core.
 
 ## Sources
 - Data is part of the spec.
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "If it fails, the requirement it encodes is real even if the task text never mentioned it: data is part of the spec."
+- A property check is an invariant over real data samples.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "**property** — an invariant over real data samples."
 
 ## Related
 `rule-settle-domain-invariants-up-front`

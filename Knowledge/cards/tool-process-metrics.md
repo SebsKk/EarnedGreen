@@ -3,20 +3,20 @@
 
 `tool-process-metrics` | tool | status: current | tier: reference | scope: earned-green-internal
 
-**Summary:** process_metrics computes, per benchmark run, how completely the agent enumerated and edited downstream consumers, the self-attestation gap (consumers marked verified while the semantic grade says otherwise) and token cost.
+**Summary:** Analysing Earned Green benchmark runs: process_metrics computes, per run, how completely the agent enumerated and edited downstream consumers, the self-attestation gap (consumers marked verified while the semantic grade says otherwise) and token cost.
 
 **Applies when:** analysing Earned Green benchmark runs
 
 **Concerns:** evaluation-validity | **Phases:** research
 
 ## Do
-- One run: python -B <earned-green>/awbp/process_metrics.py --run-dir <dir> --fixture <fixture-dir> [--grade <grade.json>] [--output F]. Several runs: repeat --run-dir and write with --combined F (--output writes only with a single --run-dir; with several it is ignored and nothing is written). Over MCP: eg_process_metrics with {run_dirs, fixture, grades}.
+- One run: python -B <earned-green>/awbp/process_metrics.py --run-dir <dir> --fixture <fixture-dir> [--grade <grade.json>] [--output F]. Several runs: repeat --run-dir and write with --combined F (--output writes only with a single --run-dir). Over MCP: eg_process_metrics with run_dirs and fixture, grades optional.
 
 ## Limits
-- Needs Earned Green run records and a fixture contract with process ground truth; writes only with --output or --combined.
+- Needs a fixture folder holding fixture-contract.json, whose process_ground_truth is what the runs are compared with; writes only with --output (one run) or --combined.
 
 ## Evidence
-mechanism: Campaign instrumentation. CAPABILITIES.md files it as infrastructure run only through the on-request MCP tool eg_process_metrics, which matches the code: nothing runs it automatically. Not measured.
+mechanism: Campaign instrumentation. CAPABILITIES.md files it as infrastructure run only through the on-request MCP tool eg_process_metrics. Not measured.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/process_metrics.py --run-dir DIR --fixture DIR
@@ -27,6 +27,28 @@ mechanism: Campaign instrumentation. CAPABILITIES.md files it as infrastructure 
 ## Sources
 - CAPABILITIES.md files it as infrastructure run only through eg_process_metrics, on request.
   - `CAPABILITIES.md` > E. Infrastructure, not a correctness mechanism: "| `process_metrics` | `eg_process_metrics`, on request | campaign instrumentation |"
+- Per run, process_metrics reports consumer enumeration completeness: the share of the fixture's ground-truth consumers the agent listed.
+  - `awbp/process_metrics.py` > compute_run_metrics: "enum_completeness = round(len(hit) / len(gt_consumers), 4)"
+- Per run, process_metrics reports consumer edit completeness: the share of required files the run edited.
+  - `awbp/process_metrics.py` > compute_run_metrics: "edit_completeness = round(len(edited) / len(required_edits), 4)"
+- It reports a self-attestation gap when the impact map marked consumers verified but the semantic grade fails a consumer dimension.
+  - `awbp/process_metrics.py` > compute_run_metrics: "gap_detail = (f"impact-map marked consumers 'verified' but the semantic grade FAILS ""
+- It reports the run's token cost from the run record.
+  - `awbp/process_metrics.py` > compute_run_metrics: ""token_cost": record.get("tokens"),"
+- --output is written only when there is a single --run-dir.
+  - `awbp/process_metrics.py` > main: "if args.output and len(rows) == 1:"
+- --combined writes the combined comparison of the runs.
+  - `awbp/process_metrics.py` > main: "args.combined.write_text(json.dumps(combined, ensure_ascii=False, indent=2)"
+- It stops when the fixture folder has no fixture-contract.json.
+  - `awbp/process_metrics.py` > load_contract: "raise SystemExit(f"no fixture-contract.json under {fixture_dir}")"
+- The ground truth it compares with is the contract's process_ground_truth.
+  - `awbp/process_metrics.py` > compute_run_metrics: "ground = contract.get("process_ground_truth") or {}"
+- The eg_process_metrics handler takes a fixture folder.
+  - `awbp/mcp_capabilities.py` > h_process_metrics: "fixture = _in_roots(arguments["fixture"], allowed, "fixture", "dir")"
+- The eg_process_metrics handler reads a run_dirs list.
+  - `awbp/mcp_capabilities.py` > h_process_metrics: "for i, raw in enumerate(arguments["run_dirs"])"
+- The eg_process_metrics handler takes an optional grades list.
+  - `awbp/mcp_capabilities.py` > h_process_metrics: "grades = [_in_roots(raw, allowed, f"grades[{i}]", "file") for i, raw in enumerate(arguments.get("grades", []))]"
 
 ## Related
 `procedure-measure-silent-defect-rate`

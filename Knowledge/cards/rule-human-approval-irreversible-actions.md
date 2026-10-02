@@ -16,11 +16,11 @@
 - [judgement] No irreversible or outward-facing action was taken without explicit human approval obtained before it.
 
 ## Evidence
-stable-rule: Core runtime rule 9 and the security-boundaries module of the stable Core (release 0.6.8).
+stable-rule: Core runtime rule 9 and the security-boundaries module of the stable Core.
 
 ## Sources
-- Core rule 9.
-  - `Core/runtime.md` > Stable Runtime Core: "Human approval remains required for irreversible or outward-facing actions."
+- Core rule 9, bound automation, keeps human approval required for irreversible or outward-facing actions.
+  - `Core/runtime.md` > Stable Runtime Core: "9. **Bound automation.** Every loop has a measurable end, progress signal, budget, failure ceiling, kill switch and escalation rule. Human approval remains required for irreversible or outward-facing actions."
 - The list of actions.
   - `Core/knowledge-modules/security-boundaries.md` > Security Boundaries: "Require explicit human approval for credential changes, production actions, publication, destructive migration, force push, data deletion and external messages."
 

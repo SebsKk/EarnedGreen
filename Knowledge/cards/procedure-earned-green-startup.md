@@ -11,21 +11,20 @@
 
 ## Do
 - Read Runtime/stable/manifest.json, then Core/runtime.md, then the platform bootstrap the manifest names under platform_adapters (Claude/BOOTSTRAP.md or Codex/BOOTSTRAP.md), each once; the bootstrap adds platform notes only.
-- Before substantive work run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <repo> yourself (on macOS, Linux or WSL: pwsh -NoProfile -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <repo>, untested there); it runs doctor.ps1 and objective-check.ps1, so do not run those two again at startup (see rule-run-preflight-yourself for setup_required). Read workstreams/current.json when continuing work in Earned Green itself. Run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 -TargetRepo <repo> (pwsh -NoProfile -File <earned-green>/tools/doctor.ps1 -TargetRepo <repo>, untested) on its own only when preflight fails, or when setup, discovery, hooks or platform compatibility is uncertain.
+- Before substantive work run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <repo> yourself (on macOS or Linux: pwsh -NoProfile -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <repo>, untested there); it runs doctor.ps1 and objective-check.ps1, so do not run those two again at startup (see rule-run-preflight-yourself for setup_required). Read workstreams/current.json when continuing work in Earned Green itself. Run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 -TargetRepo <repo> (pwsh -NoProfile -File <earned-green>/tools/doctor.ps1 -TargetRepo <repo>, untested) on its own only when preflight fails, or when setup, discovery, hooks or platform compatibility is uncertain.
 - For substantive work run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task>" -Repo <repo> (pwsh -NoProfile -File <earned-green>/tools/route.ps1 -Task "<task>" -Repo <repo>, untested) and load only the selected Context Pack modules (rule-load-only-routed-context); the task fingerprint is the pack's fingerprint field, not a separate step. Then follow the repository's own commands and conventions.
 - Immediately before provider-backed benchmark runs, run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode benchmark (pwsh -NoProfile -File <earned-green>/tools/preflight.ps1 -Mode benchmark, untested).
-- Before claiming completion, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 (pwsh -NoProfile -File <earned-green>/tools/objective-check.ps1, untested) checks the repository-level objective the stable manifest names (from any folder); every task also keeps its own requirement ledger.
+- Before claiming completion, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 (pwsh -NoProfile -File <earned-green>/tools/objective-check.ps1, untested) checks the repository-level objective the stable manifest names; every task also keeps its own requirement ledger.
 
 ## Check
 - [mechanical] Preflight ran and its result is recorded before substantive edits.
 
 ## Limits
 - Applies only inside Earned Green. Where these tools are not available, Startup's last step says to run the repository's own doctor, checks and router if it has them.
-- Every command here is a PowerShell script (preflight.ps1, doctor.ps1, route.ps1, objective-check.ps1): on Windows they run with powershell -NoProfile -ExecutionPolicy Bypass -File (a stock client's Restricted policy refuses plain -File), tested under Windows PowerShell 5.1; under WSL, macOS or Linux only with pwsh installed, in the pwsh -NoProfile -File forms above, which are untested.
-- preflight writes Evals/local/preflight-status.json in the Earned Green checkout unless -NoWrite, and with -Mode benchmark its AgenticBench doctor also writes Evals/local/agenticbench-status.json there, even with -NoWrite; route.ps1 writes .agentic/context-pack.json in the repository it routes for (-Repo, default the current folder) unless -NoWrite.
+- Every command here is a PowerShell script (preflight.ps1, doctor.ps1, route.ps1, objective-check.ps1): on Windows they run with powershell -NoProfile -ExecutionPolicy Bypass -File; README.md says PowerShell is needed for the bootstrap scripts, preflight.ps1 and route.ps1 among them, that the PowerShell scripts were tested under Windows PowerShell 5.1, and that no run under pwsh on macOS or Linux is recorded; there they run with pwsh in place of powershell, in the pwsh -NoProfile -File forms above.
 
 ## Evidence
-stable-rule: Core/runtime.md > Startup and > Completion as of release 0.7.0, which made Startup the only statement of the steps (release 0.7.0 notes, item 1); since release 0.7.1 the notes of releases 0.6.1 and later are files of their own, named in the manifest's release_notes map, and the manifest has no release_X_Y_Z_delta key (its notes key still holds the release 0.6.0 notes); AGENTS.md, CLAUDE.md and the two platform bootstraps point there and restate none of them. Commands run on 2026-10-01 as written (powershell -NoProfile -ExecutionPolicy Bypass -File) under Windows PowerShell 5.1 from a throwaway git repository, with <earned-green> a scratch copy of the checkout and HOME, USERPROFILE, LOCALAPPDATA, APPDATA, TEMP and AWBP_ANCHOR_DIR in a scratch folder: core preflight exit 0 (doctor PASS with warnings, objective-integrity WARN, local-setup WARN without a setup record); doctor exit 0 (Claude Code and Codex not detected in the sandbox home, reported as not required); route exit 0 and wrote .agentic/context-pack.json, with a fingerprint field, into -Repo; objective-check exit 1 on the incomplete objective; benchmark preflight exit 2 (no provider snapshot, AgenticBench doctor checks failed) and wrote Evals/local/agenticbench-status.json and preflight-status.json in the scratch checkout. The pwsh forms were not run (pwsh not installed).
+stable-rule: Core/runtime.md > Startup and > Completion as of release 0.7.0, which made Startup the only statement of the steps (release 0.7.0 notes, item 1); since release 0.7.1 the notes of releases 0.6.1 and later are files of their own, named in the manifest's release_notes map, and the manifest has no release_X_Y_Z_delta key (its notes key still holds the release 0.6.0 notes); AGENTS.md, CLAUDE.md and the two platform bootstraps point there and restate none of them. Not measured.
 
 ## Sources
 - Core/runtime.md > Startup is the only statement of the startup steps.
@@ -52,6 +51,28 @@ stable-rule: Core/runtime.md > Startup and > Completion as of release 0.7.0, whi
   - `Core/runtime.md` > Completion: "Every task, in any repository, keeps a per-task requirement ledger"
 - The manifest names the release notes files in one map, release_notes, and has no release_X_Y_Z_delta key.
   - `Runtime/stable/release-notes/0.7.1.md` > Release 0.7.1: "The manifest names these files in one map, release_notes, from version to file, these notes included, and has no release_X_Y_Z_delta key any more."
+- The manifest names Core (core) and one bootstrap per platform (platform_adapters).
+  - `Core/runtime.md` > Startup: "`Runtime/stable/manifest.json` names this file (`core`) and one bootstrap per platform (`platform_adapters`)."
+- AGENTS.md, CLAUDE.md, Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md point to Startup and never repeat its steps.
+  - `Core/runtime.md` > Startup: "`AGENTS.md`, `CLAUDE.md`, `Claude/BOOTSTRAP.md` and `Codex/BOOTSTRAP.md` point here and never repeat them."
+- On macOS and Linux the PowerShell scripts run with pwsh in place of powershell.
+  - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "On macOS and Linux use `pwsh` in place of `powershell`;"
+- These scripts were tested under Windows PowerShell 5.1, with no run under pwsh on macOS or Linux (recorded).
+  - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "these scripts were tested under Windows PowerShell 5.1, and no run under `pwsh` on macOS or Linux"
+- Item 1 of the release 0.7.0 notes is one source of truth for startup.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "(1) ONE SOURCE OF TRUTH FOR STARTUP (owner decision #7, issue-startup-steps-differ)."
+- Release 0.7.0 notes: Core/runtime.md > Startup is now the only statement of the steps.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "Core/runtime.md > Startup is now the only statement of the steps, and it reconciles them"
+- Since release 0.7.0, AGENTS.md, CLAUDE.md, Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md are pointers that never restate a step.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "AGENTS.md, CLAUDE.md, Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md are now pointers of two lines each that never restate a step."
+- The manifest's notes key holds the release 0.6.0 notes.
+  - `Runtime/stable/manifest.json` > notes: "Release 0.6.0 is THE HONEST MAP"
+- README.md: PowerShell is needed for the bootstrap scripts, tools/preflight.ps1 and tools/route.ps1 among them.
+  - `README.md` > Requirements: "It is needed for the bootstrap scripts (`tools/preflight.ps1`, `tools/route.ps1`,"
+- README.md: the PowerShell scripts were tested under Windows.
+  - `README.md` > Requirements: "pytest, none failing (3,766 checks). The PowerShell scripts were tested under Windows"
+- README.md: that is PowerShell 5.1, and no run under pwsh on macOS or Linux is recorded.
+  - `README.md` > Requirements: "PowerShell 5.1; no run under `pwsh` on macOS or Linux is recorded."
 
 ## Related
 `tool-eg-preflight`, `tool-eg-doctor`, `tool-route-context-pack`, `tool-objective-check`, `rule-load-only-routed-context`, `rule-run-preflight-yourself`, `rule-preflight-environment-before-paid-runs`

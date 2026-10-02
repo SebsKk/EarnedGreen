@@ -1,0 +1,325 @@
+{
+  "id": "tool-host-rules",
+  "type": "tool",
+  "title": "Extract a repo's conventions from its own files, not by hand",
+  "summary": "About to copy a repository's design tokens, theme files, CSS variables or conventions file into checks by hand: extract the rules mechanically with host_rules so checks track the source file; zero rules from an existing file is reported unusable, never as an empty rule set.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Release 0.6.5 (provenance host, rank 3) made it repo-agnostic from the 2026-07-21 client instrument; on the source campaign it was the only mechanically measurable difference between two arms producing the same document (one task, one trial per arm). host_rules.py was promoted in 0.6.5 without a verdict. BENCHMARKS.md lists it as promoted on one task, one axis, one trial per arm; CAPABILITIES.md files it under one trial per arm, exploratory and not a verdict, and calls one axis on one task thin for a rank-3 claim. At one trial per arm it is inconclusive (see finding-host-conventions-extracted). Discovery skips test files with oracle_plan's test-file name matcher and keeps only files oracle_plan's ownership rule counts as the repository's own source."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "work must follow a repo's design tokens, theme, CSS variables, brand files or written conventions, and a hand copied list could go stale or an extraction that finds no rules could pass as clean (host_rules)",
+  "situations": [
+    "the component must use the CSS variables defined in the theme file, not new hex colours",
+    "extract the design tokens from tokens.json instead of copying them into the prompt by hand",
+    "CONVENTIONS.md has MUST and NEVER rules for API naming; check the new endpoints against them",
+    "the hand copied colour list in our lint script went stale after the brand refresh",
+    "extraction found zero rules in the style guide, and the check reported clean",
+    "find which files in this unfamiliar repo hold the design system and theme",
+    "the theme stylesheet was not discovered automatically, so extract it by path",
+    "tailwind config defines the spacing scale, and the new page uses arbitrary pixel values",
+    "the brand check picked up values from a test spec file instead of the real theme",
+    "the conventions live in prose without directive words, so nothing was extracted"
+  ],
+  "concerns": [
+    "unfamiliar-codebase",
+    "evidence-provenance",
+    "user-facing-quality"
+  ],
+  "phases": [
+    "orient",
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "List host files: python -B <earned-green>/awbp/host_rules.py --repo <repo> --discover (MCP: eg_host_rules with only repo). Discovery matches by name pattern, skips files whose names look like tests (for example theme-toggle.spec.js) and keeps only the repository's own source (not .agentic, node_modules, third_party or other vendored or build folders, fixture folders or nested repositories); when it finds none it exits 1 and prints the runnable oracle_plan command.",
+    "Extract one: python -B <earned-green>/awbp/host_rules.py --file <path> (MCP: eg_host_rules with repo and file as a path inside the repo). Extractors: js_exports, json_tokens, css_variables, and directives (.md lines containing MUST, MUST NOT, NEVER, ALWAYS, DO NOT or REQUIRED).",
+    "Check the work against the extracted rules and cite the file; if usable is false, treat the file as silent, not as passing."
+  ],
+  "check": [
+    {
+      "text": "Every convention the work is checked against comes from an extraction of a named file, not a hand-copied list.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Four format-shaped extractors only; conventions held in prose without those directive words, or in code idioms, are not extracted.",
+    "Discovery finds at most 12 files by name pattern (tokens*.json, theme*.js, theme*.json, brand book, design system, tailwind config, *.tokens.*, CONVENTIONS.md, STYLEGUIDE.md); a theme stylesheet is not discovered, though --file extracts it. Read-only; --out writes.",
+    "The test-file skip is by file name only: a non-test file that merely sits in a tests/ folder can still be offered."
+  ],
+  "claims": [
+    {
+      "text": "Release 0.6.5 item (2) is host_rules.py, provenance host, rank 3: mechanical extraction of house conventions.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "(2) host_rules.py, provenance `host`, rank 3. Mechanical extraction of house conventions from the files the product already renders from"
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "Zero rules from a file that exists is reported usable false, never as an empty rule set.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "Extraction of ZERO rules from a file that exists is reported `usable: false`, never as an empty rule set, because a document checked against no rules passes all of them."
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "BENCHMARKS.md lists it as promoted on one task, one axis, one trial per arm.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "What is measured, what is wired, what is neither",
+        "quote": "| mechanical extraction of host rules | promoted; one task, one axis, one trial per arm |"
+      },
+      "section_hash": "039c16f0f8e4e228"
+    },
+    {
+      "text": "The client-document campaign ran one task, one trial per arm.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "One task, one trial per arm."
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "CAPABILITIES.md files it under one trial per arm, exploratory and not a verdict, and calls one axis on one task thin for a rank-3 claim.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "A2. One trial per arm: exploratory, not a verdict",
+        "quote": "**YES** — one axis on one task is thin for a rank-3 claim"
+      },
+      "section_hash": "ebc11c74102e1a2e"
+    },
+    {
+      "text": "Discovery skips test files with oracle_plan's matcher.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "discover",
+        "quote": "Test files are skipped with the same matcher oracle_plan's host detector uses:"
+      },
+      "section_hash": "424d9b3baaeb082f"
+    },
+    {
+      "text": "Discovery keeps only the repository's own source.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "discover",
+        "quote": "if hit.is_file() and own_source(repo, hit) and contained(repo, hit) and hit not in found:"
+      },
+      "section_hash": "424d9b3baaeb082f"
+    },
+    {
+      "text": "oracle_plan's ownership rule is the one host_rules' discovery uses.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "own_source",
+        "quote": "The one ownership rule: host_rules' discovery uses it too"
+      },
+      "section_hash": "a1cb6915e15e4545"
+    },
+    {
+      "text": "Release 0.6.5 made the last two patterns from the 2026-07-21 client instrument repo-agnostic.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "THE LAST TWO PATTERNS FROM THE 2026-07-21 CLIENT INSTRUMENT ARE NOW REPO-AGNOSTIC"
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "On the source campaign host extraction was the only mechanically measurable difference between two arms producing the same document.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "On the source campaign this was the ONLY mechanically-measurable difference between two arms producing the same document."
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "CAPABILITIES.md: host_rules was promoted in 0.6.5 without a verdict.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "A2. One trial per arm: exploratory, not a verdict",
+        "quote": "promoted in 0.6.5 without a verdict"
+      },
+      "section_hash": "ebc11c74102e1a2e"
+    },
+    {
+      "text": "node_modules, dist and build are excluded folders.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "EXCLUDED_PARTS",
+        "quote": "EXCLUDED_PARTS = {\"node_modules\", \".git\", \"dist\", \"build\", \"__pycache__\", \".venv\","
+      },
+      "section_hash": "d9f57503ae6ce5ce"
+    },
+    {
+      "text": "third_party is an excluded folder.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "EXCLUDED_PARTS",
+        "quote": "\"third_party\", \"thirdparty\", \"externals\", \"bower_components\","
+      },
+      "section_hash": "d9f57503ae6ce5ce"
+    },
+    {
+      "text": ".agentic is an excluded folder.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "EXCLUDED_PARTS",
+        "quote": "                  \".agentic\"}"
+      },
+      "section_hash": "d9f57503ae6ce5ce"
+    },
+    {
+      "text": "A path under a folder named for fixtures is not the repository's own source.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "own_source",
+        "quote": "if any(\"fixture\" in part.lower() for part in parts[:-1]):"
+      },
+      "section_hash": "a1cb6915e15e4545"
+    },
+    {
+      "text": "own_source rejects vendored, generated or nested paths.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "own_source",
+        "quote": "True when `path` is this repo's own source: not vendored, generated, or nested."
+      },
+      "section_hash": "a1cb6915e15e4545"
+    },
+    {
+      "text": "When discovery finds no host file, host_rules says so.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "main",
+        "quote": "print(\"no host files found. This repo's strongest oracle is not 'host'. To see what it \""
+      },
+      "section_hash": "ecf8766207e4fdc8"
+    },
+    {
+      "text": "It prints the runnable oracle_plan command.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "main",
+        "quote": "f\"does have: {oracle_plan_command(args.repo.resolve())}  (over MCP: eg_oracle_plan)\")"
+      },
+      "section_hash": "ecf8766207e4fdc8"
+    },
+    {
+      "text": "Then it exits 1.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "main",
+        "quote": "            raise SystemExit(1)"
+      },
+      "section_hash": "ecf8766207e4fdc8"
+    },
+    {
+      "text": "Release 0.6.5 names the four extractors: js_exports, json_tokens, css_variables, directives.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.5.md",
+        "locator": "Release 0.6.5",
+        "quote": "json_tokens, css_variables, directives."
+      },
+      "section_hash": "c11d2670b540b05b"
+    },
+    {
+      "text": "A .md file goes to the directives extractor.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "EXTRACTORS",
+        "quote": "\".md\": extract_directives,"
+      },
+      "section_hash": "153adbde868a2d3b"
+    },
+    {
+      "text": "A directive is a line containing MUST NOT, MUST, NEVER, ALWAYS, DO NOT or REQUIRED.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "DIRECTIVE",
+        "quote": "(MUST NOT|MUST|NEVER|ALWAYS|DO NOT|REQUIRED)"
+      },
+      "section_hash": "d4990089dba2c656"
+    },
+    {
+      "text": "A .css file goes to the css_variables extractor.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "EXTRACTORS",
+        "quote": "\".css\": extract_css_variables,"
+      },
+      "section_hash": "153adbde868a2d3b"
+    },
+    {
+      "text": "Discovery stops at 12 files by default.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "discover",
+        "quote": "def discover(repo: Path, limit: int = 12) -> list[Path]:"
+      },
+      "section_hash": "424d9b3baaeb082f"
+    },
+    {
+      "text": "Discovery patterns include tokens*.json, theme*.js, theme*.json and brand book names.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "DISCOVERY",
+        "quote": "DISCOVERY = (\"**/tokens*.json\", \"**/theme*.js\", \"**/theme*.json\", \"**/*brandBook*\","
+      },
+      "section_hash": "7483f19ad92d770d"
+    },
+    {
+      "text": "They include brand-book, design-system and tailwind config names.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "DISCOVERY",
+        "quote": "\"**/*brand-book*\", \"**/design-system*\", \"**/tailwind.config.*\","
+      },
+      "section_hash": "7483f19ad92d770d"
+    },
+    {
+      "text": "They end with *.tokens.*, CONVENTIONS.md and STYLEGUIDE.md; no pattern matches a stylesheet.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "DISCOVERY",
+        "quote": "\"**/*.tokens.*\", \"**/CONVENTIONS.md\", \"**/STYLEGUIDE.md\")"
+      },
+      "section_hash": "7483f19ad92d770d"
+    },
+    {
+      "text": "The test-file skip matches the file name only.",
+      "source": {
+        "path": "awbp/host_rules.py",
+        "locator": "discover",
+        "quote": "if TEST_FILE.match(hit.name):"
+      },
+      "section_hash": "424d9b3baaeb082f"
+    }
+  ],
+  "related": [
+    "finding-host-conventions-extracted",
+    "tool-oracle-plan",
+    "lesson-read-the-evidence-not-the-verdict",
+    "lesson-empty-result-is-not-a-pass"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-mcp-host-rules",
+    "tool-host-rules-cli",
+    "mechanism-host-rules-extraction",
+    "mechanism-zero-rules-reported-unusable"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/host_rules.py --repo <repo> --discover | --file <path>",
+    "mcp_tool": "eg_host_rules",
+    "read_only": true,
+    "platform": "any"
+  }
+}

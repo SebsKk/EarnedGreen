@@ -20,7 +20,7 @@
 - Widest affordable, not widest possible: when a full integration run is too costly, say which integration paths were not run.
 
 ## Evidence
-stable-rule: Core runtime rule 5 and the change-impact policy of the stable Core (release 0.6.8).
+stable-rule: Core runtime rule 5 and the change-impact policy of the stable Core.
 
 ## Sources
 - Core rule 5.

@@ -25,7 +25,7 @@
 - Promoted in release 0.6.5 from one client deliverable; no controlled comparison and no recorded validation (BENCHMARKS.md: no A/B).
 
 ## Evidence
-mechanism: Release 0.6.5 (provenance data, rank 4), generalised from a 2026-07-21 client deliverable where four numbers had been typed in without a query and the worst error reported one store's small count as the size of the whole estate. BENCHMARKS.md lists a figure that understated a real archive by twenty-seven years because a date filter nobody wrote down discarded 947 rows; its only source is the fact_ledger.py docstring, which does not say whether that query belonged to the instrument or to the work. BENCHMARKS.md: promoted in 0.6.5, no A/B; CAPABILITIES.md: not A/B tested.
+mechanism: Release 0.6.5 (provenance data, rank 4), generalised from a 2026-07-21 client deliverable where four numbers had been typed in without a query and the worst error reported one store's small count as the size of the whole estate. BENCHMARKS.md lists a figure that understated a real archive by twenty-seven years because a date filter nobody wrote down discarded 947 rows; its only source is the fact_ledger.py docstring, which does not say whether that query belonged to the instrument or to the work. BENCHMARKS.md: promoted in 0.6.5, no A/B; CAPABILITIES.md: no A/B.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/fact_ledger.py --demo (library: FactLedger.register, derive_all, audit)
@@ -34,20 +34,58 @@ mechanism: Release 0.6.5 (provenance data, rank 4), generalised from a 2026-07-2
 - read_only: True
 
 ## Sources
-- One query per fact.
+- Every asserted fact is the return value of a query registered beside it, and a fact with no source string is refused.
   - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "Every asserted fact is the RETURN VALUE OF A QUERY registered beside it; a fact with no source string is refused at registration"
-- Empty is a failure, not zero.
+- A derivation returning empty, zero or None is reported failed, never as the value zero.
   - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "a derivation returning empty/zero/None is reported FAILED, never as the value zero (a store the run could not reach answers exactly like a store that is genuinely empty)"
-- One store reported as the estate.
+- The worst error of the source campaign was reporting one store's small number as the size of the estate.
   - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "the worst error of that day was reading one store, finding a small number, and reporting it as the size of the estate"
-- A date filter nobody wrote down discarded 947 rows; the fact_ledger docstring is the only source.
+- BENCHMARKS.md lists a figure that understated a real archive by twenty-seven years because of a date filter.
+  - `BENCHMARKS.md` > The meta-result: "A figure that understated a real archive by twenty-seven years, because a date"
+- The filter nobody wrote down discarded 947 rows, and the figure has one source.
   - `BENCHMARKS.md` > The meta-result: "filter nobody wrote down discarded 947 rows. Its only source is the"
-- Promoted in 0.6.5; no A/B.
+- That source is the fact_ledger.py docstring, from the 2026-07-21 client deliverable.
+  - `BENCHMARKS.md` > The meta-result: "`awbp/fact_ledger.py` docstring (the 2026-07-21 client deliverable), which does"
+- It does not say whether the query belonged to the instrument or to the work.
+  - `BENCHMARKS.md` > The meta-result: "not say whether the query belonged to the instrument or to the work"
+- BENCHMARKS.md: the fact ledger was promoted in 0.6.5, with no A/B.
   - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "| data-provenance fact ledger | promoted in 0.6.5; no A/B |"
 - The empty-result rule in code: None, zero, the empty string, [] and {} fail.
   - `awbp/fact_ledger.py` > FactLedger.derive_all: "if value is None or value == 0 or value == "" or value == [] or value == {}:"
-- The audit skips only these whole numbers.
+- The audit skips the whole numbers 0 to 10 and 100.
   - `awbp/fact_ledger.py` > _UNINTERESTING: "_UNINTERESTING = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 100}"
+- audit reports the numbers in a text that no derivation accounts for.
+  - `awbp/fact_ledger.py` > FactLedger.audit: "Which numbers in `text` does NO derivation account for?"
+- Release 0.6.5 item (1) is fact_ledger.py, provenance data, rank 4.
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "(1) fact_ledger.py, provenance `data`, rank 4."
+- On the source campaign a number was typed in without a query four times.
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "An unledgered number was typed in by whoever wrote the document, which on the source campaign happened four times."
+- CAPABILITIES.md: fact_ledger has no A/B, promoted in 0.6.5 after a client document carried four numbers no query had produced.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "| **`fact_ledger`** — every number carries the query that produced it | no A/B | promoted in 0.6.5; built after a client document carried four numbers no query had produced |"
+- derive_all first tests whether more than one layer is registered and some fact names none.
+  - `awbp/fact_ledger.py` > FactLedger.derive_all: "if len(layers) > 1 and unlabelled:"
+- In that case derive_all raises ValueError, before any derivation runs.
+  - `awbp/fact_ledger.py` > FactLedger.derive_all: "            raise ValueError("
+- A derivation that raises is recorded as a failed fact.
+  - `awbp/fact_ledger.py` > FactLedger.derive_all: "fact.ok, fact.error = False, f"{type(exc).__name__}: {exc}""
+- The demo document carries 1990, which no demo query produces.
+  - `awbp/fact_ledger.py` > main: "41 states, with history back to 1990."
+- The demo exits 1 when the audit is not clean.
+  - `awbp/fact_ledger.py` > main: "raise SystemExit(0 if result["clean"] else 1)"
+- Before matching, audit blanks the text _NOT_A_CLAIM matches.
+  - `awbp/fact_ledger.py` > FactLedger.audit: "scannable = _NOT_A_CLAIM.sub(" ", text)"
+- _NOT_A_CLAIM matches ISO dates.
+  - `awbp/fact_ledger.py` > _NOT_A_CLAIM: "_NOT_A_CLAIM = re.compile(r"\d{4}-\d{2}-\d{2}"          # ISO dates"
+- _NOT_A_CLAIM matches versions of three dot-separated parts, so a two-part version is not matched.
+  - `awbp/fact_ledger.py` > _NOT_A_CLAIM: "r"|\bv?\d+\.\d+\.\d+\b"        # versions"
+- _NOT_A_CLAIM matches clock times.
+  - `awbp/fact_ledger.py` > _NOT_A_CLAIM: "r"|\d{1,2}:\d{2}(?::\d{2})?")  # clock times"
+- A number is unledgered when its value is not among the values of the facts that derived ok, so matching is by value.
+  - `awbp/fact_ledger.py` > FactLedger.audit: "unledgered = sorted(v for v in asserted if v not in licensed)"
+- write(path) writes the ledger summary to path.
+  - `awbp/fact_ledger.py` > FactLedger.write: "path.write_text(json.dumps(self.summary(), indent=2, default=str)"
+- fact_ledger is listed among the capabilities the MCP server does not expose.
+  - `awbp/mcp_exclusions.json` > excluded/15: ""id": "py:fact_ledger""
 
 ## Related
 `finding-host-conventions-extracted`, `tool-api-catalog`, `lesson-numbers-need-their-query`, `lesson-state-a-numbers-scope`, `lesson-empty-result-is-not-a-pass`

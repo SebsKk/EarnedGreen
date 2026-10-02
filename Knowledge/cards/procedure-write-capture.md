@@ -12,7 +12,7 @@
 ## Do
 - Take 10 to 30 inputs from the repository's own documented examples and sample data; invented inputs outside the documented domain produce predicates that reject correct implementations.
 - For each input record what the code decided: output content, emitted records, calls your test double saw, rows written. Leave out coordinates, layout, timestamps and anything the test double itself invents.
-- Print exactly one JSON object {"input-id": ["piece", ...]} to stdout and exit 0; a non-zero exit, non-JSON output or an empty object stops oracle_cli, and an input that errors can print a non-list value. For a CLI tool the capture is often about five lines: run it on fixed inputs and json.dumps the collected stdout lines.
+- Print exactly one JSON object {"input-id": ["piece", ...]} to stdout and exit 0; a non-zero exit, non-JSON output or an empty object stops oracle_cli. For a CLI tool the capture is often about five lines: run it on fixed inputs and json.dumps the collected stdout lines.
 - Name the interpreter in --capture as "{python}", with the double quotes, which reach oracle_cli as the placeholder text in Windows PowerShell, cmd.exe and bash. Unquoted, Windows PowerShell reads it as a script block: it passes -encodedCommand arguments in its place, so the capture cannot start, and it refuses the whole line when the line also holds a -c. Put --output before --capture (it takes the rest of the line), and give the capture's absolute path unless it is committed at every ref: oracle_cli runs it with the checked-out tree (a temporary worktree for derive) as the working directory.
 - Run it twice on the unchanged tree; differing output is nondeterminism to fix or to expect as a finding.
 
@@ -24,13 +24,15 @@
 - A capture that pins what a test double invents (column aliases, schemas, formatting) measures the double, not the code.
 
 ## Evidence
-mechanism: Setup/oracle-guide.md, promoted with oracle_cli in release 0.6.0; the guide says its capture guidance was measured the hard way, twice (the evidence files are not in Stable). Release 0.6.2 records the same failure one layer down: on vextrum-dataflow-era-v1 a recording stub pinned the reference's column aliases and schema, and every arm scored flat.
+mechanism: Setup/oracle-guide.md, the guide the release 0.6.0 user story names for pointing oracle_cli at your own repository; the guide says its capture guidance was measured the hard way, twice (the evidence files are not in Stable). Release 0.6.2 records the same failure one layer down: on vextrum-dataflow-era-v1 a recording stub pinned the reference's column aliases and schema, and every arm scored flat.
 
 ## Sources
 - A capture is any program that runs your code over your inputs and prints one result object.
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "A capture is any program that runs YOUR code over YOUR inputs and prints one"
-- Capture decisions, not layout.
+- Capture what the code decided (content, records, calls), never layout.
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "* Capture what the code **decided** (content, records, calls) — never layout,"
+- Coordinates and timing are also left out: they belong to the test double, and predicates pinned to them measure the double.
+  - `Setup/oracle-guide.md` > The one thing you write: a capture: "coordinates or timing: those belong to your test double, and predicates"
 - 10 to 30 inputs covering the behaviour's surface, not 3 clever ones.
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "* 10–30 inputs covering the behaviour's surface beats 3 clever ones."
 - Take inputs from the repository's documented examples and sample data.
@@ -51,6 +53,34 @@ mechanism: Setup/oracle-guide.md, promoted with oracle_cli in release 0.6.0; the
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "Reproduced in Windows PowerShell 5.1; there, and in cmd.exe and bash, the"
 - Give the capture's absolute path unless it is committed at every ref.
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "capture's absolute path unless the capture file is committed at every ref."
+- Invented variants outside the documented domain produce predicates that reject correct implementations.
+  - `Setup/oracle-guide.md` > The one thing you write: a capture: "Invented variants outside the documented domain produce predicates that"
+- Those predicates reject correct implementations.
+  - `Setup/oracle-guide.md` > The one thing you write: a capture: "reject correct implementations."
+- A capture for a CLI tool is often 5 lines.
+  - `Setup/oracle-guide.md` > The one thing you write: a capture: "A capture for a CLI tool is often 5 lines"
+- The guide says its capture guidance was measured the hard way, twice.
+  - `Setup/oracle-guide.md` > The one thing you write: a capture: "Guidance measured the hard way, twice"
+- oracle_cli tests the capture command's exit code.
+  - `awbp/oracle_cli.py` > capture: "if completed.returncode != 0:"
+- A non-zero capture exit stops oracle_cli with an error.
+  - `awbp/oracle_cli.py` > capture: "raise SystemExit(f"capture command exited"
+- oracle_cli stops when the capture output is not JSON.
+  - `awbp/oracle_cli.py` > capture: "raise SystemExit(f"capture output is not a JSON object of streams"
+- oracle_cli tests that the capture printed a non-empty object.
+  - `awbp/oracle_cli.py` > capture: "if not isinstance(streams, dict) or not streams:"
+- Otherwise it stops: the capture printed no streams.
+  - `awbp/oracle_cli.py` > capture: "raise SystemExit("capture printed no streams"
+- The capture command runs with the tree it is given as its working directory.
+  - `awbp/oracle_cli.py` > _run: "return subprocess.run(command, cwd=cwd,"
+- derive runs the capture in the before ref's worktree.
+  - `awbp/oracle_cli.py` > cmd_derive: "before = capture(args.capture, before_ws)"
+- --capture takes everything after it as the command.
+  - `awbp/oracle_cli.py` > main: "everything after --capture is the command; use {python} for the interpreter"
+- The release 0.6.0 user story: a person points oracle_cli at their own repository and writes only a few-line capture, per Setup/oracle-guide.md.
+  - `Runtime/stable/manifest.json` > notes: "USER STORY: a person who clones this repo points oracle_cli at THEIR repo and writes only a few-line capture (Setup/oracle-guide.md)"
+- Release 0.6.2: the vextrum-dataflow-era-v1 replication came back unmeasured, every arm flat at 43.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "(vextrum-dataflow-era-v1, 13 owner-approved calls) came back UNMEASURED - every arm flat at 43"
 
 ## Related
 `procedure-oracle-cli-pins`, `tool-oracle-cli-derive`, `tool-oracle-cli-guards`

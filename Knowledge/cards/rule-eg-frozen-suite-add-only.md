@@ -14,15 +14,15 @@
 - If a frozen check looks wrong, escalate it to the owner with the evidence.
 
 ## Check
-- [mechanical] The pre-submit gate (run-pre-submit.ps1 or run-pre-submit.sh in .agentic) reports no check-suite-integrity failure; python -B <earned-green>/awbp/awbp.py check alone compares the suite only with its own digest field, so it misses a frozen check loosened with that field recomputed, and prints no 'no external freeze anchor' WARNING (without the anchor the gate passes a removal of admitted checks together with the refreezes record).
+- [mechanical] The pre-submit gate (run-pre-submit.ps1 or run-pre-submit.sh in .agentic) reports no check-suite-integrity failure; python -B <earned-green>/awbp/awbp.py check alone compares the suite only with its own digest field, so it misses a frozen check loosened with that field recomputed (without the anchor the gate passes a removal of admitted checks together with the refreezes record).
 
 ## Limits
 - Release 0.6.0 retracts claims that verification loops improve correctness of new behaviour for frontier models on in-context tasks; release 0.6.2 then measured a correctness gain for a loop enforcing a frozen suite of diff-derived predicates on two hard families (vextrum-era-v3-gen4 and portal-insights-era-v1, 3 valid trials per arm each).
-- What release 0.6.2 measured was a suite of diff-derived predicates mined from git history (replay paradigm, python -B <earned-green>/awbp/oracle_cli.py derive; about 2.5x token cost on vextrum-era-v3-gen4). The suite python -B <earned-green>/awbp/awbp.py task freezes (standard and critical modes; a lite-routed task freezes none) holds a symbol sweep, the repository's own tests only when awbp init's baseline run found them green (otherwise it freezes no repo-tests check and prints NO REPO-TESTS CHECK with the reason; the task command runs init first when the repository was never initialised, and stops with exit 1 when that init is not green; the next task run then freezes no repo-tests check), any checks the repository declares in harness-checks.json and, in spec-first mode, a pointer check that fails until the spec is frozen; checks admitted later through author/admit join it, and release 0.6.3 measured such agent-authored gate-admitted checks at zero lift (9 runs, all 92).
+- What release 0.6.2 measured was a suite of diff-derived predicates mined from git history (replay paradigm, python -B <earned-green>/awbp/oracle_cli.py derive; about 2.5x token cost on vextrum-era-v3-gen4). The suite python -B <earned-green>/awbp/awbp.py task freezes (a lite-routed task freezes none) holds a symbol sweep, the repository's own tests only when awbp init's baseline run found them green (otherwise it freezes no repo-tests check and prints NO REPO-TESTS CHECK with the reason; the task command runs init first when the repository was never initialised, and stops when that init fails), any checks the repository declares in harness-checks.json and, in spec-first mode, a pointer check that fails until the spec is frozen; checks admitted later through author/admit join it, and release 0.6.3 measured such agent-authored gate-admitted checks at zero lift (9 runs, all 92).
 - Checks added through awbp.py admit or verification_loop.py ingest-findings re-freeze the suite and append a refreezes record, in the suite and in an external anchor the task command writes outside the repository (~/.earned-green/anchors/<key>/anchor.json, or under AWBP_ANCHOR_DIR); the gate holds the suite to that anchor, so removing admitted checks together with the in-suite refreezes record fails. With no anchor the gate falls back to the in-workspace record and prints a WARNING, and that removal passes. The anchor is a second copy, not a secret, and a check without authored_by: harness is outside the digest.
 
 ## Evidence
-stable-rule: Verification-loop module of the stable Core, START-HERE.md steps 2 and 4 and Setup/adaptive-modes.md (release 0.7.0); the suite's contents are read from awbp/prepare_context.py and the external freeze anchor from awbp/harness_checks.py and awbp/pre_submit_gate.py; measured scope from releases 0.6.0, 0.6.2 and 0.6.3.
+stable-rule: Verification-loop module of the stable Core, START-HERE.md steps 2 and 4 and Setup/adaptive-modes.md; the suite's contents are read from awbp/prepare_context.py and the external freeze anchor from awbp/harness_checks.py and awbp/pre_submit_gate.py; measured scope from releases 0.6.0, 0.6.2 and 0.6.3.
 
 ## Sources
 - Independent suite, not the agent's claims.
@@ -53,7 +53,7 @@ stable-rule: Verification-loop module of the stable Core, START-HERE.md steps 2 
   - `awbp/harness_checks.py` > verify_refreeze: "digest is recomputed from the suite itself with the added checks taken"
 - verify_refreeze has its own branch for a suite with no re-freeze record back at the task-time digest.
   - `awbp/harness_checks.py` > verify_refreeze: "if not chain and current == expected:"
-- The loop step compares the suite with its own digest field.
+- verify_suite_integrity reports a problem when the recomputed harness digest differs from the recorded one.
   - `awbp/harness_checks.py` > verify_suite_integrity: "elif harness_freeze_sha256(suite) != recorded:"
 - The gate takes the anchored task-time digest, or the enforcement record's when there is no anchor.
   - `awbp/pre_submit_gate.py` > _verification_loop: "anchored = freeze_anchor.get("freeze_sha256") or expected_freeze"
@@ -85,6 +85,32 @@ stable-rule: Verification-loop module of the stable Core, START-HERE.md steps 2 
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "on a hard, wide, underspecified rework (vextrum-era-v3-gen4, admitted PASS, before=17/after=100/alt=100) the FULL ENVIRONMENT — verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates — beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm"
 - On portal-insights-era-v1 the oracle loop's mean was 71.3 against 43.0 for well-configured vanilla, over 3 valid trials per arm.
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "13 pre-registered calls on portal-insights-era-v1 - third repo, API-analytics domain, instrument admitted PASS on its FIRST build because every family-2 lesson was designed in): oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm"
+- The recorded digest verify_suite_integrity compares with is the suite's own harness_freeze_sha256 field.
+  - `awbp/harness_checks.py` > verify_suite_integrity: "recorded = str(suite.get("harness_freeze_sha256") or "")"
+- The loop step runs verify_suite_integrity on the suite.
+  - `awbp/verification_loop.py` > step: "integrity = harness_checks.verify_suite_integrity(suite)"
+- awbp check runs the pack's verification_loop.py step.
+  - `awbp/awbp.py` > cmd_check: "str(context.agentic / "verification_loop.py"), "step","
+- A task routed lite freezes no check suite.
+  - `awbp/awbp.py` > lite_hint: "this task was routed 'lite', which freezes no check suite and takes no baseline"
+- The frozen suite holds a harness-authored symbol-sweep check.
+  - `awbp/prepare_context.py` > compile_check_suite: "checks.append({"id": "symbol-sweep", "kind": "symbol-sweep", "authored_by": "harness"})"
+- The task command runs init first when the repository has not been initialised.
+  - `awbp/awbp.py` > cmd_task: "This repository has not been initialised. Running init first"
+- When that init fails, the task command concludes init-failed.
+  - `awbp/awbp.py` > cmd_task: "conclude("init-failed", awbp_command(context, "init"), {"project": context.project})"
+- The paths that re-freeze the suite are awbp admit (check_authoring.merge) and verification_loop ingest-findings.
+  - `awbp/harness_checks.py` > verify_refreeze: "`awbp admit` (check_authoring.merge) and `verification_loop ingest-findings`"
+- Those paths add harness-authored checks after awbp task recorded the freeze digest.
+  - `awbp/harness_checks.py` > verify_refreeze: "legitimately ADD harness-authored checks after `awbp task` recorded the"
+- The anchor file is named anchor.json.
+  - `awbp/harness_checks.py` > ANCHOR_FILE: "ANCHOR_FILE = "anchor.json""
+- The anchor path is the anchor root, then a per-workspace key folder, then the anchor file.
+  - `awbp/harness_checks.py` > anchor_path: "return anchor_root() / anchor_key(workspace) / ANCHOR_FILE"
+- The external anchor is a second copy, not a secret.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "It is a second copy, not a secret: an agent that can write the home folder can still change it."
+- Only checks with authored_by harness enter the freeze digest.
+  - `awbp/harness_checks.py` > harness_freeze_sha256: "rows = [row for row in suite.get("checks", []) if row.get("authored_by") == "harness"]"
 
 ## Related
 `rule-never-weaken-checks`, `tool-awbp-check`, `tool-awbp-author-admit`

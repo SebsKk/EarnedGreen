@@ -10,17 +10,17 @@
 **Concerns:** research-governance, irreversible-action | **Phases:** research
 
 ## Do
-- Commit the working tree first (the promotion gate fails on untracked files a clone needs). Preview: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate; no run recorded) runs release-gate.ps1 -Mode promotion (its report goes to the temp folder: a preview writes nothing into the checkout); when the gate passes it prints the preview with the gate's result and exits 3, so a successful preview looks like a failure, and when the gate fails it stops with an error (exit 1) naming each failing check. Without -CheckReleaseGate it validates only, writes nothing and exits 3 when the candidate is valid; a candidate that fails validation stops it with an error naming the problem (powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/rollback-release.ps1 -Release <r> previews the same way).
+- Commit the working tree first (the promotion gate fails on files a clone needs that git does not track). Preview: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate; no run recorded) runs release-gate.ps1 -Mode promotion (its report goes to the temp folder: a preview writes nothing into the checkout); when the gate passes it prints the preview with the gate's result and exits 3, so a successful preview looks like a failure, and when the gate fails it stops with an error naming each failing check. Without -CheckReleaseGate it previews without running the gate and exits 3 when the candidate is valid; a candidate that fails validation stops it with an error naming the problem.
 - Only on explicit owner approval: add -Approve -ApprovedBy <name>; roll back with powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/rollback-release.ps1 -Release <r> -Approve -ApprovedBy <name>.
 
 ## Check
 - [mechanical] A promotion record names the approver and either the promotion gate's report with its recorded checks or the owner's recorded skip reason.
 
 ## Limits
-- With -Approve they overwrite or delete Stable files and write under Runtime/releases/; promote-candidate -Approve also runs release-gate.ps1 -Mode promotion (with the candidate's release_gate_requires as -Require) and writes its report under Evals/reports, unless the owner passes -SkipReleaseGate with -SkipReleaseGateReason (recorded in the promotion record). Needs PowerShell (tested under Windows PowerShell 5.1; no pwsh run on macOS or Linux is recorded).
+- With -Approve, promote-candidate applies the payload to Stable and writes its record and rollback copies under Runtime/releases/, and rollback-release restores or deletes Stable files and writes a rollback record; promote-candidate -Approve also runs release-gate.ps1 -Mode promotion (with the candidate's release_gate_requires as -Require) and writes its report under Evals/reports, unless the owner passes -SkipReleaseGate with -SkipReleaseGateReason (recorded in the promotion record). Needs PowerShell.
 
 ## Evidence
-mechanism: Owner-gated release operations. Without -Approve neither changes Stable: both validate, and promote-candidate with -CheckReleaseGate also runs the promotion release gate. Promotion rejects a candidate whose stable-manifest hash changed since creation or whose required evals are empty. Not measured.
+mechanism: Owner-gated release operations. Without -Approve neither changes Stable: both validate, and promote-candidate with -CheckReleaseGate also runs the promotion release gate. Promotion rejects a candidate whose required evals are empty, and one whose stable manifest hash has changed since the candidate was created. Not measured.
 
 ## Tool
 - cli: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate ID [-Approve -ApprovedBy NAME]
@@ -31,6 +31,8 @@ mechanism: Owner-gated release operations. Without -Approve neither changes Stab
 ## Sources
 - A candidate cannot declare an empty eval set: promotion needs at least one required eval.
   - `tools/promote-candidate.ps1` > Assert-PromotionManifest: "a candidate cannot self-declare an empty eval set"
+- promote-candidate.ps1 re-verifies that the stable manifest hash has not moved since candidate creation.
+  - `Objectives/active/OBJ-20260712-agentic-work-best-practices.json` > pillars/5/requirements/0/evidence/0: "tools/promote-candidate.ps1 (read in full) is a separate, explicit command requiring -Approve and -ApprovedBy, re-verifies the stable manifest hash has not moved since candidate creation"
 - A preview exits 3, and a failing gate stops it naming each failing check.
   - `CONTRIBUTING.md` > Changing Stable: "writes nothing into the checkout and exits 3; a failing gate stops it naming each failing check. Without"
 - After approval the gate must pass before the payload is applied and the promotion record written.
@@ -45,6 +47,20 @@ mechanism: Owner-gated release operations. Without -Approve neither changes Stab
   - `CONTRIBUTING.md` > Changing Stable: "-SkipReleaseGateReason <why>` exists for an emergency and is written into the record."
 - A promotion's gate report is kept under Evals/reports in the checkout.
   - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "$reportsDir = Join-Path (Split-Path -Parent $PSScriptRoot) "Evals/reports""
+- An approved promotion writes rollback copies under Runtime/releases/<release>/.
+  - `CONTRIBUTING.md` > Changing Stable: "recorded checks) and rollback copies under `Runtime/releases/<release>/`. `-SkipReleaseGate"
+- The promotion gate fails on files a clone needs that git does not track.
+  - `CONTRIBUTING.md` > Changing Stable: "2. Commit the working tree: the promotion gate fails on files a clone needs that git does not track."
+- With -Approve, rollback-release.ps1 restores or deletes Stable files and writes a rollback record.
+  - `awbp/mcp_exclusions.json` > excluded/48: "with -Approve restores or deletes Stable files and writes a rollback record"
+- A test expects a dry run without -CheckReleaseGate to preview with exit 3 and not run the gate.
+  - `awbp/tests/test_org_promotion_gate.py` > promote_flow: "a dry run without -CheckReleaseGate previews (exit 3) and does not run the gate"
+- promote-candidate runs the gate in promotion mode.
+  - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "$gateArgs = @('-Mode', 'promotion', '-OutputPath', $gateReportPath)"
+- It passes the candidate's release_gate_requires to the gate as -Require.
+  - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "if ($gateRequires.Count) { $gateArgs += @('-Require', ($gateRequires -join ',')) }"
+- The manifest's promoted_by says promote-candidate.ps1 -Approve records the approver and time in the release's promotion record under Runtime/releases/.
+  - `Runtime/stable/manifest.json` > promoted_by: "owner approval through tools/promote-candidate.ps1 -Approve; approver and time in Runtime/releases/"
 
 ## Related
 `rule-research-promotion`, `tool-release-gate`

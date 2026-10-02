@@ -21,25 +21,37 @@
 - Earned Green's coverage manifest still counts a council-provenance check as covering its dimension; only a model's review (provenance reviewed-unverified) is non-certifying. What council provenance never earns is the independence credit.
 
 ## Evidence
-operational-lesson: Setup/evidence-and-external-corroboration.md section 2, which pairs Earned Green's own self-consistent-fixture incident with secondhand external reliability-versus-validity work; model agreement itself was not measured. In the stable record (release 0.6.3) council-derived checks rank 1 in provenance, below the independence floor set above spec (rank 3 in awbp/coverage_manifest.py), so a council-agreed green is never counted as independent evidence. The step that enters council invariants as provisional until an accepted implementation satisfies them lives only in the candidate oracle_bootstrap, which release 0.6.3 did not promote; the council mechanism itself remains candidate-only (release 0.6.4).
+operational-lesson: Setup/evidence-and-external-corroboration.md section 2 pairs Earned Green's own self-consistent-fixture incident with external reliability-versus-validity work. In the stable record (release 0.6.3) council-derived checks rank 1 in provenance, below the independence floor set above spec (rank 3 in awbp/coverage_manifest.py), so a council-agreed green is never counted as independent evidence. The step that enters council invariants as provisional until an accepted implementation satisfies them lives only in the candidate oracle_bootstrap, which release 0.6.3 did not promote; the council mechanism itself remains candidate-only (release 0.6.4).
 
 ## Sources
-- Council agreement is not evidence: two strong models agreeing does not make the invariants right.
-  - `Setup/evidence-and-external-corroboration.md` > 2. Tests that agree with themselves prove nothing: "**What it changed here.** Council **agreement is not evidence**: two strong models"
+- Their countersigning a memo does not make its invariants right.
+  - `Setup/evidence-and-external-corroboration.md` > 2. Tests that agree with themselves prove nothing: "countersigning a memo does not make its invariants right"
 - In the candidate oracle_bootstrap, council invariants are confirmed only when an accepted implementation satisfies them.
   - `Setup/evidence-and-external-corroboration.md` > 2. Tests that agree with themselves prove nothing: "`provisional` and are confirmed only when an accepted implementation satisfies"
-- In Stable the council only ranks below the independence floor; the provisional route is the candidate oracle_bootstrap, not promoted.
+- The route that enters council invariants as provisional is the candidate oracle_bootstrap, which was not promoted.
   - `Setup/evidence-and-external-corroboration.md` > 2. Tests that agree with themselves prove nothing: "`oracle_bootstrap` (not promoted), its invariants enter the suite as"
 - Provenance rank: council-derived checks rank 1, separate from model review at 0.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "diff-derived/data/repo-tests=4, host/relation/acceptance/finding=3, spec=2, authored/council=1, model-review=0"
 - The independence floor sits above spec, so council-derived checks are never independent.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "with the independence floor set ABOVE spec"
-- Only model review (reviewed-unverified) is non-certifying.
+- A model's review (provenance reviewed-unverified) is non-certifying: it never moves a dimension into the verified column.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "the NON_CERTIFYING 'reviewed-unverified' provenance (a model's review never moves a dimension into the verified column"
 - The support council remains candidate-only.
   - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the tiered loop and support council remain candidate-only"
 - oracle_bootstrap and the support council were not promoted and stay candidate-only.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "NOT PROMOTED and still candidate-only: the tiered loop, the support council (council_enabled stays FALSE — an unmeasured mechanism does not ship enabled), oracle_bootstrap and its new red-on-hollow admission route"
+- The independence floor in the coverage manifest is rank 3.
+  - `awbp/coverage_manifest.py` > INDEPENDENCE_FLOOR: "INDEPENDENCE_FLOOR = 3"
+- The coverage manifest's set of non-certifying provenances holds only reviewed-unverified, so a council-provenance check still counts as covering its dimension.
+  - `awbp/coverage_manifest.py` > NON_CERTIFYING_PROVENANCE: "NON_CERTIFYING_PROVENANCE = {"reviewed-unverified"}"
+- Earned Green's own incident: writing both the implementation and its fixture produced a suite
+  - `Setup/evidence-and-external-corroboration.md` > 2. Tests that agree with themselves prove nothing: "**Ours.** Writing both the implementation and its fixture produced a suite that"
+- Section 2 pairs that incident with external work on the reliability-versus-validity distinction.
+  - `Setup/evidence-and-external-corroboration.md` > 2. Tests that agree with themselves prove nothing: "**Theirs.** The same reliability-vs-validity distinction, quantified with a"
+- The guide's lesson: council agreement is not evidence, even from two strong models.
+  - `Setup/evidence-and-external-corroboration.md` > 2. Tests that agree with themselves prove nothing: "**What it changed here.** Council **agreement is not evidence**: two strong models"
+- That suite certified Earned Green's own consistency, not the system's behaviour.
+  - `Setup/evidence-and-external-corroboration.md` > 2. Tests that agree with themselves prove nothing: "certified our own consistency, not the system's behaviour; the discipline that"
 
 ## Related
 `deadend-model-review-not-certifying`, `lesson-unmeasured-mechanism-ships-disabled`, `rule-take-fixture-shape-from-producer`

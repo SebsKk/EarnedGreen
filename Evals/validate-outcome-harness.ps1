@@ -61,6 +61,14 @@ function Get-PhaseJson($Phase) {
 }
 
 foreach ($fixture in $fixtures) {
+    # A fixture may declare a longer phase limit in the catalog (phase_timeout_seconds, at most 120, the same
+    # ceiling as the parameter): a real repository's suite needs more than the 15 s default. Never shorter.
+    $phaseTimeout = $PhaseTimeoutSeconds
+    if ($null -ne $fixture.phase_timeout_seconds) {
+        $declared = [int]$fixture.phase_timeout_seconds
+        if ($declared -lt 1 -or $declared -gt 120) { throw "fixture $($fixture.id): phase_timeout_seconds $declared is outside 1 to 120" }
+        if ($declared -gt $phaseTimeout) { $phaseTimeout = $declared }
+    }
     $temp = Join-Path ([IO.Path]::GetTempPath()) ("fixture-" + [guid]::NewGuid().ToString("N"))
     New-Item -ItemType Directory -Path $temp | Out-Null
     try {
@@ -71,8 +79,8 @@ foreach ($fixture in $fixtures) {
         if ($structureOk) { Copy-Item -Path (Join-Path $publicRoot "*") -Destination $temp -Recurse -Force }
 
         $publicArgs = @($fixture.public_test | Select-Object -Skip 1)
-        $starterPublic = if ($structureOk) { Invoke-PythonPhase $publicArgs $temp $PhaseTimeoutSeconds } else { [pscustomobject]@{completed=$true;exit_code=2;output="fixture structure incomplete"} }
-        $starterHidden = if ($structureOk) { Invoke-PythonPhase @($grader, $temp) $temp $PhaseTimeoutSeconds } else { [pscustomobject]@{completed=$true;exit_code=2;output="fixture structure incomplete"} }
+        $starterPublic = if ($structureOk) { Invoke-PythonPhase $publicArgs $temp $phaseTimeout } else { [pscustomobject]@{completed=$true;exit_code=2;output="fixture structure incomplete"} }
+        $starterHidden = if ($structureOk) { Invoke-PythonPhase @($grader, $temp) $temp $phaseTimeout } else { [pscustomobject]@{completed=$true;exit_code=2;output="fixture structure incomplete"} }
 
         $starterHiddenJson = Get-PhaseJson $starterHidden
         $starterScore = if ($starterHiddenJson -and $starterHiddenJson.PSObject.Properties.Name -contains 'score') { [double]$starterHiddenJson.score } else { $null }
@@ -85,8 +93,8 @@ foreach ($fixture in $fixtures) {
                 Copy-Item -Path (Join-Path $publicRoot "*") -Destination $controlTemp -Recurse -Force
                 $controlRoot = Join-Path $root $control.path
                 if (Test-Path -LiteralPath $controlRoot) { Copy-Item -Path (Join-Path $controlRoot "*") -Destination $controlTemp -Recurse -Force }
-                $controlPublic = Invoke-PythonPhase $publicArgs $controlTemp $PhaseTimeoutSeconds
-                $controlHidden = Invoke-PythonPhase @($grader, $controlTemp) $controlTemp $PhaseTimeoutSeconds
+                $controlPublic = Invoke-PythonPhase $publicArgs $controlTemp $phaseTimeout
+                $controlHidden = Invoke-PythonPhase @($grader, $controlTemp) $controlTemp $phaseTimeout
                 $controlJson = Get-PhaseJson $controlHidden
                 $controlScore = if ($controlJson -and $controlJson.PSObject.Properties.Name -contains 'score') { [double]$controlJson.score } else { $null }
                 $controlPassed = (Test-Path -LiteralPath $controlRoot) -and $controlPublic.exit_code -eq 0 -and $controlHidden.exit_code -ne 0 -and $null -ne $controlScore -and $controlScore -le [double]$control.expected_max_score
@@ -97,8 +105,8 @@ foreach ($fixture in $fixtures) {
         }
 
         if ($structureOk) { Copy-Item -Path (Join-Path $referenceRoot "*") -Destination $temp -Recurse -Force }
-        $referencePublic = if ($structureOk) { Invoke-PythonPhase $publicArgs $temp $PhaseTimeoutSeconds } else { [pscustomobject]@{completed=$true;exit_code=2;output="fixture structure incomplete"} }
-        $referenceHidden = if ($structureOk) { Invoke-PythonPhase @($grader, $temp) $temp $PhaseTimeoutSeconds } else { [pscustomobject]@{completed=$true;exit_code=2;output="fixture structure incomplete"} }
+        $referencePublic = if ($structureOk) { Invoke-PythonPhase $publicArgs $temp $phaseTimeout } else { [pscustomobject]@{completed=$true;exit_code=2;output="fixture structure incomplete"} }
+        $referenceHidden = if ($structureOk) { Invoke-PythonPhase @($grader, $temp) $temp $phaseTimeout } else { [pscustomobject]@{completed=$true;exit_code=2;output="fixture structure incomplete"} }
 
         $referenceHiddenJson = Get-PhaseJson $referenceHidden
         $referenceScore = if ($referenceHiddenJson -and $referenceHiddenJson.PSObject.Properties.Name -contains 'score') { [double]$referenceHiddenJson.score } else { $null }
@@ -118,8 +126,8 @@ foreach ($fixture in $fixtures) {
             try {
                 Copy-Item -Path (Join-Path $publicRoot "*") -Destination $altTemp -Recurse -Force
                 Copy-Item -Path (Join-Path $referenceAltRoot "*") -Destination $altTemp -Recurse -Force
-                $altPublic = Invoke-PythonPhase $publicArgs $altTemp $PhaseTimeoutSeconds
-                $altHidden = Invoke-PythonPhase @($grader, $altTemp) $altTemp $PhaseTimeoutSeconds
+                $altPublic = Invoke-PythonPhase $publicArgs $altTemp $phaseTimeout
+                $altHidden = Invoke-PythonPhase @($grader, $altTemp) $altTemp $phaseTimeout
                 $altJson = Get-PhaseJson $altHidden
                 $referenceAltScore = if ($altJson -and $altJson.PSObject.Properties.Name -contains 'score') { [double]$altJson.score } else { $null }
                 $expectedAlt = if ($fixture.PSObject.Properties.Name -contains 'reference_alt_expected_score') { [double]$fixture.reference_alt_expected_score } elseif ($fixture.PSObject.Properties.Name -contains 'reference_expected_score') { [double]$fixture.reference_expected_score } else { 100 }

@@ -20,7 +20,7 @@
 - Two incidents from one programme (release 0.6.4 and release 0.6.9).
 
 ## Evidence
-operational-lesson: Release 0.6.4: adaptive_router chose the profiles, prepare_context wrote them into the pack, pre_submit_gate enforced their presence, and nothing resolved a profile to a model. Resolution now fails soft and loud: an expired catalogue or unsatisfiable profile disables automation and records why instead of guessing a model name. Since 2026-09-28 (owner decision #41) the resolved models are advice in any case: automation_allowed is false unless a caller opts in, Claude slots name a family alias, and an expired catalogue yields the tier name, never an old version. Release 0.6.9, a second case of the same shape: six Core modules existed but one of the two routers could never select them, because its catalogue had no entry for them; on the live catalogues 0 of 22 realistic tasks that need these modules loaded them, and after the catalogue entries were added 22 of 22 positive probes did.
+operational-lesson: Release 0.6.4: adaptive_router chose the profiles, prepare_context wrote them into the pack, pre_submit_gate enforced their presence, and nothing resolved a profile to a model. Resolution now fails soft and loud: an expired catalogue or unsatisfiable profile disables automation and records why instead of guessing a model name. Since 2026-09-28 (owner decision #41) the resolved models are advice in any case: automation_allowed is false unless a caller opts in, Claude slots name a family alias, and a tier without an alias gets the tier name once its catalogue has expired, never an old version. Release 0.6.9, a second case of the same shape: six Core modules existed but one of the two routers could never select them, because its catalogue had no entry for them; on the live catalogues 0 of 22 realistic tasks that need these modules loaded them, and after the catalogue entries were added 22 of 22 positive probes did.
 
 ## Sources
 - The missing link.
@@ -35,6 +35,20 @@ operational-lesson: Release 0.6.4: adaptive_router chose the profiles, prepare_c
   - `awbp/prepare_context.py` > resolve_models: "ADVICE, NOT AUTOMATION (owner decision #41, 2026-09-28). Models/README.md"
 - automation_allowed is False unless a caller opts in, since no comparison exists.
   - `awbp/prepare_context.py` > resolve_models: "helps, and none exists, so `automation_allowed` is False unless a caller"
+- A Claude slot recommends the family alias, never a stale version.
+  - `awbp/prepare_context.py` > resolve_models: "NEVER A STALE VERSION. A Claude slot recommends the family alias (haiku,"
+- The OpenAI capability selectors are tiers with no such alias.
+  - `awbp/prepare_context.py` > resolve_models: "version. A tier with no such alias (the OpenAI capability selectors) gets"
+- Such a tier gets the concrete version its catalogue note names as current.
+  - `awbp/prepare_context.py` > resolve_models: "the concrete version its catalogue note names as current, and only while"
+- That holds only while the catalogue has not expired; after expires_at such a tier gets the tier name.
+  - `awbp/prepare_context.py` > resolve_models: "that catalogue has not expired; after `expires_at` it gets the tier name and"
+- The classic router's catalogue had no entry for four of the modules.
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "Router/catalog/modules.json (the classic tools/route.ps1 path) had no entry for objective-integrity, reliability-contract, verification-loop or risk-discovery"
+- The release added the missing catalogue entries.
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "(1) modules.json adds four entries with phrase level triggers"
+- The adaptive router's catalogue had no entry for the other two modules, workstream-logging and frontend-runtime.
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "Router/catalog/adaptive-modules.json (tools/route.ps1 -Adaptive) had none for workstream-logging or frontend-runtime"
 
 ## Related
 `lesson-empty-result-is-not-a-pass`, `procedure-model-decision-order`

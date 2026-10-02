@@ -16,7 +16,7 @@
 - [judgement] Screenshots or a rendered inspection of each changed screen were reviewed.
 
 ## Evidence
-stable-rule: Frontend-runtime module of the stable Core (release 0.6.8).
+stable-rule: Frontend-runtime module of the stable Core.
 
 ## Sources
 - Rendered, not source.

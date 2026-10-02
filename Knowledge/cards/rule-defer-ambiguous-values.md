@@ -26,12 +26,14 @@ stable-rule: Seed example in the stable Core risk-discovery module, from one pro
 ## Sources
 - Ambiguity defer: the pinned behaviour is defer or flag.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "**ambiguity-defer** — when a value is genuinely ambiguous (e.g. dual ratings"
-- Never guess.
+- The example is a dual rating such as 2,500 ekW (2,250 standby); the pinned behaviour is defer or flag for review.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: ""2,500 ekW (2,250 standby)"), the pinned behavior is DEFER/flag for review,"
 - Guessing made results unstable.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "never guess; guessing produced tier-dependent, unstable results."
 - The seed list is not a checklist.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "must never be treated as a rubric or a coverage checklist."
+- The risk-discovery seed examples come from one real product postmortem with 22 defects in one build.
+  - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "SEED EXAMPLES from a real product postmortem (22 defects in one"
 
 ## Related
 `rule-behaviour-changing-ambiguity-blocks-completion`, `rule-settle-domain-invariants-up-front`

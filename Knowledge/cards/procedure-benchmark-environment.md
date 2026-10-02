@@ -11,7 +11,7 @@
 
 ## Do
 - Once: powershell -ExecutionPolicy Bypass -File <earned-green>/Setup/benchmark.ps1 -Create -LoginCodex -LoginClaude -RefreshProviderCatalog (login is interactive).
-- At least weekly, and after any setup.ps1 run that found a usable WSL distribution: powershell -ExecutionPolicy Bypass -File <earned-green>/Setup/benchmark.ps1 -RefreshProviderCatalog (the provider snapshot expires after seven days, and setup writes one that benchmark preflight rejects).
+- At least weekly: powershell -ExecutionPolicy Bypass -File <earned-green>/Setup/benchmark.ps1 -RefreshProviderCatalog (the provider snapshot expires after seven days).
 - Before each run: powershell -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode benchmark; do not start when it fails.
 
 ## Check
@@ -19,20 +19,28 @@
 
 ## Limits
 - No credentials, account ids or raw authentication output are written to the repository; doctor checks login state as two authentication booleans.
-- Setup/benchmark.ps1 writes Evals/local/provider-settings.json (with -Create or -RefreshProviderCatalog, or when it is missing) and, unless -SkipDoctor, Evals/local/agenticbench-status.json. Preflight writes Evals/local/preflight-status.json unless -NoWrite; in benchmark mode it also runs the doctor, which writes Evals/local/agenticbench-status.json even with -NoWrite.
+- The provider snapshot, Evals/local/provider-settings.json, is ignored and contains no credentials.
 
 ## Evidence
-stable-rule: Setup/README.md and Core/runtime.md > Startup step 5 (since release 0.7.0 the only statement of the startup steps). doctor-agenticbench.ps1 checks the dedicated user, private home, no sudo, disabled Windows interop, unmounted C: and both CLIs' logins. Evals/tools/refresh-local-provider-settings.ps1 writes the provider snapshot with a seven-day expiry, and benchmark.ps1 rewrites it only with -Create, -RefreshProviderCatalog or when it is missing; preflight's provider-record check fails on an expired snapshot or one without Codex and Claude entries, such as the codex-wsl record setup.ps1 writes when WSL is usable (that check's logic run on three temporary snapshots on 2026-09-28: fresh PASS, expired FAIL, setup's record FAIL). Run on scratch copies on 2026-09-28: preflight -Mode benchmark -NoWrite exited 2 (provider-record FAIL on setup's record, no AgenticBench distribution) and rewrote agenticbench-status.json but not preflight-status.json. Setup/benchmark.ps1 -Create and the logins were not run (they create a WSL distribution and need a human login); -RefreshProviderCatalog, started from another folder, stopped at the missing AgenticBench distribution. Not measured.
+stable-rule: Setup/README.md > Subscription benchmark environment and Core/runtime.md > Startup. Before a benchmark, doctor-agenticbench.ps1 verifies the dedicated user, private home, missing sudo, disabled Windows interop, unmounted C:, root-owned runner, both CLIs and both authentication booleans. The provider snapshot expires after seven days, and benchmark preflight fails closed on an expired one. Not measured.
 
 ## Sources
 - A separate, empty WSL distribution.
   - `Setup/README.md` > Subscription benchmark environment: "Use a separate, empty WSL distribution for unattended benchmark runs:"
 - Benchmark preflight immediately before each provider-backed run.
   - `Core/runtime.md` > Startup: "Immediately before a provider-backed benchmark run, run `tools/preflight.ps1 -Mode benchmark`; it adds live authentication and isolation checks."
-- The provider snapshot expires after seven days.
+- Evals/local/provider-settings.json is ignored, contains no credentials and expires after seven days.
   - `Setup/benchmarking/benchmarking-handbook.md` > Canary rule: "`Evals/local/provider-settings.json` is ignored, contains no credentials and expires after seven days."
 - Benchmark preflight fails closed on an expired provider snapshot.
   - `Setup/benchmarking/benchmarking-handbook.md` > Subscription setup: "The preflight fails closed on expired provider snapshots, either missing login, provider CLI failure or isolation drift."
+- The one-time setup command is Setup/benchmark.ps1 -Create -LoginCodex -LoginClaude -RefreshProviderCatalog.
+  - `Setup/README.md` > Subscription benchmark environment: "powershell -ExecutionPolicy Bypass -File Setup/benchmark.ps1 -Create -LoginCodex -LoginClaude -RefreshProviderCatalog"
+- The login is a one-time human OAuth step.
+  - `Setup/README.md` > Subscription benchmark environment: "The login is a one-time human OAuth step."
+- No credentials, account identifiers or raw authentication output are written to the repository.
+  - `Setup/README.md` > Subscription benchmark environment: "No credentials, account identifiers or raw authentication output are written to the repository."
+- Before a benchmark, doctor-agenticbench.ps1 verifies the dedicated user, private home, missing sudo, disabled Windows interop, unmounted C:, root-owned runner, both CLIs and both authentication booleans.
+  - `Setup/README.md` > Subscription benchmark environment: "Before a benchmark, `doctor-agenticbench.ps1` verifies the dedicated user, private home, missing `sudo`, disabled Windows interop, unmounted `C:`, root-owned runner, both CLIs and both authentication booleans."
 
 ## Related
 `tool-eg-preflight`, `procedure-preregister-comparisons`

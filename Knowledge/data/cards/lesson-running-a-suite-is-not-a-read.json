@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
-    "detail": "Release 0.6.6, one open-source repository (213 MB, 4,925 commits). Earned Green's init now compares git status --porcelain before and after the baseline run and names each file whose status line is new, stating that it did not write them."
+    "detail": "Release 0.6.6, one open-source repository (213 MB, 4,925 commits). Earned Green's init now compares git status --porcelain before and after the baseline run and names the files whose status line is new (the first six, then a count of the rest), stating that it did not write them."
   },
   "tier": "headline",
   "scope": "portable",
@@ -64,6 +64,78 @@
         "quote": "`init` now diffs the working tree across the run and names every file the suite touched, stating plainly that awbp did not write them."
       },
       "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "The release 0.6.6 run used a 213 MB, 4,925-commit open-source repository.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "a 213 MB, 4,925-commit open-source repository"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "init reads the working tree state as git status --porcelain lines, or an empty list where git cannot answer.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "_tracked_state",
+        "quote": "`git status --porcelain`, or an empty list where git cannot answer."
+      },
+      "section_hash": "24c0b8549cb394b3"
+    },
+    {
+      "text": "Outside a git repository that list is empty, so nothing is reported as touched.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "_tracked_state",
+        "quote": "Empty is the honest answer for a non-git directory: it means \"no evidence"
+      },
+      "section_hash": "24c0b8549cb394b3"
+    },
+    {
+      "text": "The touched files are the status lines present after the baseline run that were not there before it.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "verify_test_command",
+        "quote": "touched = sorted(set(_tracked_state(root)) - set(before))"
+      },
+      "section_hash": "e43425f230df1bf9"
+    },
+    {
+      "text": "A runner that is not installed returns before any touched-file list is taken.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "verify_test_command",
+        "quote": "return {\"ran\": False, \"runner_missing\": True, \"reason\": f\"runner not installed: {exc}\","
+      },
+      "section_hash": "e43425f230df1bf9"
+    },
+    {
+      "text": "A timed-out run also returns without a touched-file list.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "verify_test_command",
+        "quote": "return {\"ran\": False, \"reason\": f\"timed out after {timeout}s\","
+      },
+      "section_hash": "e43425f230df1bf9"
+    },
+    {
+      "text": "init prints the first six touched files.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "main",
+        "quote": "for line in touched[:6]:"
+      },
+      "section_hash": "ece72229c47f768c"
+    },
+    {
+      "text": "After those six, init prints a count of the rest.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "main",
+        "quote": "... and {len(touched) - 6} more')"
+      },
+      "section_hash": "ece72229c47f768c"
     }
   ],
   "related": [

@@ -10,7 +10,7 @@
 **Concerns:** model-choice, process-overhead | **Phases:** plan
 
 ## Do
-- Declare the strategy with a task-specific reason and keep the record: python -B <earned-green>/awbp/awbp.py task "<task>" --strategy <solo|reviewed|council|full> --reason "<why this task>". It works in the current directory (or --workspace <repo> before task) and writes .agentic/ there: task and strategy records and, unless routed lite, a frozen check suite and a baseline copy of the working tree (.env files and, in a git work tree, git-ignored files left out); outside the repository it writes only a freeze anchor under ~/.earned-green/anchors (AWBP_ANCHOR_DIR replaces that root). One task per working copy: while another task is still LIVE there the command is refused with exit 3, touches nothing and prints a git worktree add command for a second agent. A task already started without a strategy is declared in place while it is still live (for a finished or abandoned task the declaration is refused with exit 2 and the command that starts a new task): python -B <earned-green>/awbp/awbp.py task --strategy <solo|reviewed|council|full> --reason "<why this task>". On a repository not yet initialised it first runs init, which runs the repository's test suite, and stops with exit 1 unless that run is green; running python -B <earned-green>/awbp/awbp.py init first records the project and task then proceeds. See tool-awbp-task.
+- Declare the strategy with a task-specific reason and keep the record: python -B <earned-green>/awbp/awbp.py task "<task>" --strategy <solo|reviewed|council|full> --reason "<why this task>". It works in the current directory (or --workspace <repo> before task) and writes .agentic/ there: task and strategy records and, unless routed lite, a frozen check suite and a baseline copy of the working tree (.env files and, in a git work tree, git-ignored files left out); outside the repository it writes a freeze anchor under ~/.earned-green/anchors (AWBP_ANCHOR_DIR replaces that root). One task per working copy: while another task is still LIVE there the command is refused with exit 3, touches nothing and prints a git worktree add command for a second agent. A task already started without a strategy is declared in place while it is still live (for a finished or abandoned task the declaration is refused with exit 2 and the command that starts a new task): python -B <earned-green>/awbp/awbp.py task --strategy <solo|reviewed|council|full> --reason "<why this task>". On a repository not yet initialised it first runs init, which runs the repository's test suite, and stops with exit 1 unless that run is green; running python -B <earned-green>/awbp/awbp.py init first records the project and task then proceeds. See tool-awbp-task.
 - Do not treat an automatic strategy proposal as evidence of the best arm.
 
 ## Check
@@ -20,7 +20,7 @@
 - One task in one regime, recorded in BENCHMARKS.md and in the release 0.7.0 notes, item 7, which says nothing beyond that task; the tool's proposal still exists, labels itself low-confidence because of this result, and is shown as advice, never applied.
 
 ## Evidence
-operational-lesson: BENCHMARKS.md, one design task, 4 arms x 3 trials, now also recorded in the stable release notes (release 0.7.0 notes, item 7, recorded from BENCHMARKS.md; its run records were not re-examined for that release): four of five pre-registered predictions were graded, three were falsified and one confirmed for the wrong mechanism. The worst artifact had nine invented endpoints absent from its own gap report. The proposal still exists in awbp/execution_strategy.py, still falls back to reviewed when its signals disagree, and now labels itself low-confidence because of this result. Since owner decision #42, awbp task shows the proposal as advice only and records the strategy as undeclared until the agent declares one; nothing is applied silently. Release 0.6.4 already makes strategy a declaration with a reason of at least eight words that refers to the task (the code enforces the eight-word minimum), recorded so it can later be correlated with outcomes, not because choosing is worth anything by itself. Labelled operational-lesson: one task in one regime, and the release 0.7.0 notes say neither measurement makes any strategy a default. do[0] run on 2026-10-01 (sandbox: a throwaway git repository with a unittest suite, <earned-green> a scratch copy, HOME, USERPROFILE, LOCALAPPDATA, APPDATA, TEMP and AWBP_ANCHOR_DIR in a scratch folder, Windows PowerShell host, Python 3.11): task with --strategy on an uninitialised repository ran init and exited 0, writing .agentic/ and one anchor under AWBP_ANCHOR_DIR; a second task while it was live exited 3, printed a git worktree add command and left task.lock and every other file unchanged; task --strategy --reason redeclared in place (0); after task --finish the same declaration exited 2 naming the finished task; a new task without --strategy recorded it as undeclared and was then declared in place (0); on a repository whose unittest suite was red, task stopped with exit 1 after init found the baseline red.
+operational-lesson: BENCHMARKS.md, one design task, 4 arms x 3 trials, now also recorded in the stable release notes (release 0.7.0 notes, item 7, recorded from BENCHMARKS.md; its run records were not re-examined for that release): four of five pre-registered predictions were graded, three were falsified and one confirmed for the wrong mechanism. The worst artifact had nine invented endpoints absent from its own gap report. The proposal still exists in awbp/execution_strategy.py, still proposes review as the cheaper mistake when its signals disagree, and now labels itself low-confidence because of this result. Since owner decision #42, awbp task shows the proposal as advice only and records the strategy as undeclared until the agent declares one; nothing is applied silently. Release 0.6.4 already makes strategy a declaration with a reason of at least eight words that refers to the task (the code enforces the eight-word minimum), recorded so it can later be correlated with outcomes, not because choosing is worth anything by itself. Labelled operational-lesson: one task in one regime, and the release 0.7.0 notes say neither measurement makes any strategy a default.
 
 ## Sources
 - The prediction.
@@ -53,6 +53,50 @@ operational-lesson: BENCHMARKS.md, one design task, 4 arms x 3 trials, now also 
   - `awbp/awbp.py` > _answer_for_live_task: "True when the task here is LIVE, so a declaration or an answer may be recorded for"
 - For a finished task it refuses.
   - `awbp/awbp.py` > _answer_for_live_task: "it. Otherwise it says why, concludes and returns False: a finished task (task --finish,"
+- Release 0.7.0 item 7: one judgement-heavy design task, four arms, three trials each.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "One judgement-heavy design task (a visualization vocabulary plus a machine-checkable data-binding spec), four arms, three trials each"
+- One graded prediction was confirmed for the wrong mechanism.
+  - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "one confirmed for the wrong mechanism"
+- The benchmark's run records were not re-examined for release 0.7.0.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "its run records were not re-examined for this release"
+- When the signals do not agree, the proposal says review is the cheaper mistake.
+  - `awbp/execution_strategy.py` > propose: "signals.append("the signals do not agree; review is the cheaper mistake")"
+- Owner decision #42 made the strategy proposal advice.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "(8.4) THE STRATEGY PROPOSAL IS ADVICE (#42;"
+- awbp task records the strategy as undeclared until the agent declares one with a reason.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "records the strategy as undeclared until the agent declares one with awbp task --strategy and a reason"
+- awbp task writes a second copy of the freeze digest under ~/.earned-green/anchors, or AWBP_ANCHOR_DIR when set.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "under ~/.earned-green/anchors, or AWBP_ANCHOR_DIR when set"
+- While a task is live, a second awbp task in the same folder touches nothing, exits 3 and prints a git worktree add command.
+  - `START-HERE.md` > 2. Start the task: "second `awbp task` in the same folder touches nothing, exits 3 and prints a `git worktree add`"
+- The live-task refusal happens before anything is written.
+  - `awbp/awbp.py` > cmd_task: "    # look only reads, so a refusal here writes nothing at all."
+- The baseline snapshot takes workspace files git does not ignore, when git applies.
+  - `awbp/harness_checks.py` > _workspace_selection: ""workspace files git does not ignore (tracked and untracked)" if ignored is not None"
+- The snapshot leaves out .env files.
+  - `awbp/harness_checks.py` > _workspace_selection: "+ ", minus .env files and tool/cache folders"),"
+- The harness reads and snapshots that selection of workspace files.
+  - `awbp/harness_checks.py` > _workspace_selection: """"Workspace files the harness reads and snapshots, and how they were chosen.""""
+- For a task that is not live the declaration concludes missing-prerequisite, naming the start command.
+  - `awbp/awbp.py` > _answer_for_live_task: "conclude("missing-prerequisite", start, missing="a live task", task_state=previous["state"])"
+- For a finished or abandoned task it prints the command that starts a new one.
+  - `awbp/awbp.py` > _answer_for_live_task: "start a new one:  {start}"
+- Exit 2 means a usage error or a missing prerequisite.
+  - `START-HERE.md` > Machine-readable output and exit codes: "| 2 | usage error, or a missing prerequisite (the output names the command to run first) |"
+- On an uninitialised repository awbp task runs init first.
+  - `awbp/awbp.py` > cmd_task: "say("This repository has not been initialised. Running init first ...", YELLOW)"
+- awbp task stops when that init step fails.
+  - `awbp/awbp.py` > cmd_task: "if run_step("project_detect.py", ["--workspace", str(context.workspace)]) != 0:"
+- It concludes init-failed, naming awbp init as the next command.
+  - `awbp/awbp.py` > cmd_task: "conclude("init-failed", awbp_command(context, "init"), {"project": context.project})"
+- Exit 1 means a check, the probe or a step failed.
+  - `START-HERE.md` > Machine-readable output and exit codes: "| 1 | red: a check, the probe or a step failed; read the output, fix the cause, run it again |"
+- init runs the repository's tests once to confirm they are green.
+  - `START-HERE.md` > 1. Initialise the repository (once per repo): "This detects the stack, then **runs the repo's tests once** to confirm they are green today."
+- Red, or no verdict: init prints NOT READY and exits 1.
+  - `START-HERE.md` > 1. Initialise the repository (once per repo): "- Red, or no verdict: it prints `NOT READY` and exits 1."
+- The refusal covers a finished task (task --finish, or a gate PASS after its last activity) and an abandoned one.
+  - `awbp/awbp.py` > _answer_for_live_task: "or a gate PASS on a change after its last activity) or an abandoned one must stay as it"
 
 ## Related
 `finding-honesty-depth-between-models`, `finding-strategy-comparison-n1-no-winner`, `tool-execution-strategy`, `rule-no-default-execution-strategy`, `tool-awbp-task`

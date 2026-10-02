@@ -11,21 +11,21 @@
 
 ## Do
 - python -B <earned-green>/awbp/awbp.py author writes author-brief.md in .agentic; give it to a subagent with a clean context (one that has not read your reasoning).
-- Save the raw reply and run python -B <earned-green>/awbp/awbp.py admit <reply-file>. Every check needs a requirement_ref and an expectation: red-before-green-after (new behaviour) or green-before-green-after (a regression guard). A red-before check passing on the old code is rejected as vacuous; one red without an assertion (import error or unrecognised output) is suspicious and not admitted. An admitted check that names a requirement in requirement_ref is that requirement's proof for the pre-submit gate, which fails while a requirement has no proof.
+- Save the raw reply and run python -B <earned-green>/awbp/awbp.py admit <reply-file>. Every check needs a requirement_ref and an expectation: red-before-green-after (new behaviour) or green-before-green-after (a regression guard). A red-before check passing on the old code is rejected as vacuous; one red without an assertion (an error such as an import error, or unrecognised output) is suspicious and not admitted. An admitted check that names a requirement in requirement_ref is that requirement's proof for the pre-submit gate, which fails while a requirement has no proof.
 - If nothing is admitted, re-brief with admission-report.json from .agentic instead of writing the checks yourself.
 - Prefer a rank-4 source when one exists: a test in a new file the repository's test command finds (when init recorded the tests green, the frozen public-tests check runs it and the probe credits it), oracle_cli derive, or a fact ledger. Admitted authored checks are rank 1, and authoring is optional.
-- admit re-freezes check-suite.json and appends the added ids to its refreezes record and to the task's external freeze anchor outside the repository (~/.earned-green/anchors/<key>/anchor.json, or under AWBP_ANCHOR_DIR); the pre-submit gate holds the suite's digest and refreezes record to that anchor and recomputes the digest back through the record to the task-time one, so admitted checks pass while a hand-edited suite (budget raised, a check rewritten or removed) still fails. Never edit enforcement.json or the anchor to make the gate pass.
+- admit re-freezes check-suite.json and appends the added ids to its refreezes record and to the task's external freeze anchor outside the repository (~/.earned-green/anchors/<key>/anchor.json, or under AWBP_ANCHOR_DIR when set); the pre-submit gate holds the suite's digest and refreezes record to that anchor and recomputes the digest back through the record to the task-time one, so admitted checks pass while a hand-edited suite (budget raised, a check rewritten or removed) still fails. Never edit enforcement.json or the anchor to make the gate pass.
 
 ## Check
 - [mechanical] Every frozen authored check appears as admitted in the admission report.
 
 ## Limits
 - admit writes the admitted check files into <repo>/checks/ (overwriting same-named files), copies the snapshot into .agentic/author-scratch to run them, and re-freezes .agentic/check-suite.json.
-- Admission proves a new-behaviour check discriminates, not that it is correct; for a regression guard it proves only that the guard passes on the baseline. Pure refactors have no red-before state; there the gate relies on differential checks and the necessity probe. Node/JS: ERR_ASSERTION counts as an assertion, the whole checks subtree is collected, baselines come from a pristine workspace (release 0.6.0).
-- admit needs a detected test command and the baseline snapshot from a task routed to standard or critical mode: with no snapshot it exits 2 and names the command to run first, and with no test command it admits nothing. Deleting the admitted checks together with the in-suite refreezes record fails the gate when the external anchor exists; with no anchor there, the gate falls back to enforcement.json alone, prints a WARNING naming the anchor path, and cannot catch that edit. The anchor is a second copy, not a secret: anything that can write the home folder can still alter it.
+- Admission proves a new-behaviour check discriminates, not that it is correct; for a regression guard it proves only that the guard passes on the baseline. Pure refactors have no red-before state; there the gate relies on differential checks and the necessity probe. Node/JS: ERR_ASSERTION counts as an assertion, the whole checks subtree is collected, baselines come from a pristine workspace.
+- admit needs a detected test command and the baseline snapshot from a task routed to standard or critical mode: with no snapshot it exits 2 and names the command to run first, and with no test command it admits nothing. Deleting the admitted checks together with the in-suite refreezes record fails the gate when the external anchor exists; with no anchor there, the gate falls back to enforcement.json alone, prints a WARNING naming the anchor path, and cannot catch that edit. The anchor is a second copy, not a secret: an agent that can write the home folder can still change it.
 
 ## Evidence
-mechanism: Release 0.5.0 mechanism (Setup/earned-green.md), node/JS hardening in release 0.6.0; a 2026-09-28 owner decision added the external freeze anchor, so removing admitted checks with their refreezes record no longer passes the gate. BENCHMARKS.md Null 1 and release 0.6.3: agent-authored gate-admitted checks measured zero lift, 9 runs all scoring 92 on the citation-rendering report-builder family, silent_defect_rate 0.125 in every arm; the diagnosed cause is a clean-context author writing a weaker observable than the held-out oracle, so more loop iterations could not find the defect. Run on 2026-09-29 on the final code, in a throwaway folder outside the checkout (no git; HOME, USERPROFILE, TEMP, LOCALAPPDATA, APPDATA and AWBP_ANCHOR_DIR sandboxed): author wrote the brief (exit 0); admit of a check that failed only through an import error admitted nothing, naming it suspicious (exit 1); admit of an assertion-red check and a vacuous one admitted 1 of 2, rejecting the vacuous one (exit 0); after the change the pre-submit gate passed (exit 0) with the admitted check as the requirement's only proof; with AWBP_ANCHOR_DIR pointed at an empty folder the gate's output named the missing anchor and said the suite was verified against enforcement.json alone.
+mechanism: Release 0.5.0 mechanism (Setup/earned-green.md), node/JS hardening recorded in the manifest notes; a 2026-09-28 owner decision (release 0.7.0, item 8.3) added the external freeze anchor, so removing admitted checks with their refreezes record no longer passes the gate. BENCHMARKS.md Null 1 and release 0.6.3: agent-authored gate-admitted checks measured zero lift, 9 runs all scoring 92 on the citation-rendering family, silent_defect_rate 0.125 in every arm; the diagnosed cause is a clean-context author writing a weaker observable than the held-out oracle, so more loops cannot find a defect the suite cannot see.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/awbp.py author | admit <reply-file>
@@ -50,12 +50,98 @@ mechanism: Release 0.5.0 mechanism (Setup/earned-green.md), node/JS hardening in
   - `BENCHMARKS.md` > External corroboration — CodeScaleBench (2026-07-30): "**is** the null floor. So the dev path is structurally immune and needs no"
 - admit's re-freeze step also goes to the external anchor the gate matches against.
   - `awbp/check_authoring.py` > merge: "# step also goes to the external anchor the suite points at (outside the"
-- The gate fails a suite whose re-frozen checks were removed along with their record.
+- The anchor check reports a mismatch when the suite's re-freeze record differs from the anchored one.
+  - `awbp/harness_checks.py` > verify_external_anchor: "problems.append(f"{ANCHOR_MISMATCH} (the suite's re-freeze record differs from the anchored one: ""
+- Its message says re-frozen checks were removed or steps were added outside the harness.
   - `awbp/harness_checks.py` > verify_external_anchor: "re-frozen checks were removed or steps were added outside the harness"
 - With no external anchor the suite is verified against .agentic/enforcement.json alone, which cannot catch that edit.
   - `awbp/pre_submit_gate.py` > _verification_loop: "suite was verified against .agentic/enforcement.json alone, which cannot catch"
 - A check that names a requirement proves it to the gate.
   - `START-HERE.md` > 6. Run the pre-submit gate: "1. A check that exercises the requirement and names it with `"requirement_ref": "<id>"`. Freeze it"
+- The vacuity gate admits a new-behaviour check only if it fails on the pre-change code through an assertion, and a regression guard only if it passes there.
+  - `CAPABILITIES.md` > B. Measured at zero: "the vacuity gate admits a new-behaviour check only if it fails on the pre-change code through an assertion, and a regression guard only if it passes there"
+- Setup/earned-green.md describes release 0.5.0 mechanics, which the current Stable release still names authoritative.
+  - `Setup/earned-green.md` > Earned green: when a green counts: "*Release 0.5.0. The current Stable release still names these mechanics authoritative"
+- Release 0.7.0 item 8 lists owner decisions of 2026-09-28 that landed in code.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "(8) OWNER DECISIONS OF 2026-09-28 THAT LANDED IN CODE, NOT IN STABLE FILES"
+- awbp task writes a second copy of the suite's freeze digest and re-freeze chain under ~/.earned-green/anchors, or AWBP_ANCHOR_DIR when set; the gate fails a suite that disagrees with it and, when the copy is missing, warns and falls back to the check inside the repository.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "(8.3) A SECOND FREEZE ANCHOR OUTSIDE THE REPOSITORY (W2b-external-anchor.json). awbp task writes a second copy of the check suite's freeze digest and its re-freeze chain under ~/.earned-green/anchors, or AWBP_ANCHOR_DIR when set; the pre-submit gate fails a suite that disagrees with that copy, and when the copy is missing it warns and falls back to the check inside the repository."
+- The anchor is a second copy, not a secret: an agent that can write the home folder can still change it.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "It is a second copy, not a secret: an agent that can write the home folder can still change it."
+- The self-authored-checks benchmark ran on the citation-rendering family.
+  - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "**The measurement.** The citation-rendering family."
+- silent_defect_rate was 0.125 for every arm.
+  - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "`silent_defect_rate` was **0.125 for every arm**"
+- The diagnosed cause: a clean-context author writes weaker observables than the held-out oracle.
+  - `CAPABILITIES.md` > B. Measured at zero: "a clean-context author writes weaker observables than the held-out oracle"
+- More loops cannot find a defect the suite cannot see.
+  - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "**more loops cannot find a defect the suite cannot see.**"
+- A red-before check that passes on the pre-change code is rejected as vacuous.
+  - `awbp/check_admission.py` > admit: "verdict, reason = "rejected", ("VACUOUS: the check passes on the pre-change code"
+- admit gives some red-before checks the verdict suspicious-red.
+  - `awbp/check_admission.py` > admit: "verdict, reason = "suspicious-red", ("
+- That verdict is for a check that fails on the baseline but not via an assertion, an import or collection error among them.
+  - `awbp/check_admission.py` > admit: "f"fails on the baseline but not via an assertion ({failure_kind}). An import/collection error goes ""
+- Only checks whose verdict is admitted are admitted.
+  - `awbp/check_admission.py` > admit: "admitted = [row for row in rows if row["verdict"] == "admitted"]"
+- A baseline failure is classified as assertion, error or unknown from the test runner's output.
+  - `awbp/check_admission.py` > classify_failure: "assertion | error | unknown - from a test runner's own vocabulary."
+- Import errors are among the error markers.
+  - `awbp/check_admission.py` > _ERROR_MARKERS: ""ModuleNotFoundError", "ImportError","
+- The gate's no-proof message: no check in the frozen suite covers the requirement and evidence.json records nothing for it.
+  - `awbp/pre_submit_gate.py` > UNPROVEN: ""{rid} has no proof: no check in the frozen suite covers it and .agentic/evidence.json records nothing ""
+- The gate records that message as a failure for a requirement with no proof.
+  - `awbp/pre_submit_gate.py` > _requirement_proof: "failures.append({"id": rid, "reason": UNPROVEN.format("
+- Once detection has run, only a test command init saw green on the pre-change code qualifies as the public-tests check.
+  - `awbp/prepare_context.py` > repo_tests_check: "Once detection has run, only a command init saw GREEN on the pre-change code"
+- Such a command is frozen; a missing, red or never-run one is not.
+  - `awbp/prepare_context.py` > repo_tests_check: "is frozen. A command that is missing, red, never ran (runner missing, no"
+- For an uncovered hunk the probe names a test in the repository's test folder that the frozen public-tests check runs as a check that can cover it.
+  - `awbp/necessity_probe.py` > probe: ""without it: a test in the repository's test folder that the frozen public-tests check runs ""
+- The gate assigns a provenance to a check whose own is not recognised.
+  - `awbp/pre_submit_gate.py` > _coverage: "if provenance not in coverage_manifest.VALID_PROVENANCE:"
+- Unless it is a derived or the public-tests check, that provenance is authored.
+  - `awbp/pre_submit_gate.py` > _coverage: "provenance = "authored""
+- Authored provenance has rank 1.
+  - `awbp/coverage_manifest.py` > PROVENANCE_RANK: ""authored": 1,              # the agent's own idea of what should hold"
+- The anchor root is <home>/.earned-green/anchors, or AWBP_ANCHOR_DIR when set.
+  - `awbp/harness_checks.py` > anchor_root: "<home>/.earned-green/anchors, or AWBP_ANCHOR_DIR when set (tests must set it)."
+- The anchor file is anchor_root/<workspace key>/anchor.json.
+  - `awbp/harness_checks.py` > anchor_path: "return anchor_root() / anchor_key(workspace) / ANCHOR_FILE"
+- The anchor file is named anchor.json.
+  - `awbp/harness_checks.py` > ANCHOR_FILE: "ANCHOR_FILE = "anchor.json""
+- The re-freeze digest is recomputed from the suite itself with the added checks taken away.
+  - `awbp/harness_checks.py` > verify_refreeze: "digest is recomputed from the suite itself with the added checks taken"
+- Step by step, it must land exactly on the digest recorded at task time.
+  - `awbp/harness_checks.py` > verify_refreeze: "away, step by step, and must land exactly on the digest recorded at task"
+- With an anchor, the gate's chain must start at the anchored digest.
+  - `awbp/pre_submit_gate.py` > _verification_loop: "# anchor, the chain must start at the ANCHORED digest."
+- The gate goes through every anchor problem.
+  - `awbp/pre_submit_gate.py` > _verification_loop: "for problem in anchor_problems:"
+- Each is a check-suite-integrity failure.
+  - `awbp/pre_submit_gate.py` > _verification_loop: "failures.append({"id": "check-suite-integrity", "reason": problem})"
+- Only if awbp admit is used are the admitted checks written into the repository, under checks/.
+  - `Setup/earned-green.md` > Using it: "only if you use `awbp admit`, the admitted checks under `checks/`"
+- Author check files must live under checks/.
+  - `awbp/check_authoring.py` > _CHECK_ROOT: "_CHECK_ROOT = "checks/""
+- Each check file's bytes are written to its path, replacing a file of that name.
+  - `awbp/check_authoring.py` > materialize: "target.write_bytes(content.encode("utf-8"))"
+- admit runs the proposed checks with .agentic/author-scratch as scratch.
+  - `awbp/awbp.py` > cmd_admit: """, lambda _prompt: response, context.baseline, context.agentic / "author-scratch","
+- Admission copies the baseline snapshot into the scratch folder.
+  - `awbp/check_authoring.py` > _scratch_baseline: "shutil.copytree(baseline_dir, scratch)"
+- Pure refactors have no red-before state; the gate degrades to differential checks plus the necessity probe there.
+  - `Setup/earned-green.md` > What this does not do, stated plainly: "**Pure refactors have no "red before".** The gate degrades to differential + necessity probe"
+- admit stops when the baseline snapshot is missing and names the task command, which snapshots the pre-change code.
+  - `awbp/awbp.py` > cmd_admit: "require_task_state(context, context.baseline, _start_hint(context, "it snapshots the pre-change code"))"
+- A missing prerequisite stops with EXIT_USAGE.
+  - `awbp/awbp.py` > Context.require: "Stop with EXIT_USAGE when `path` is missing."
+- Exit 2 is a usage error or a missing prerequisite, and the output names the command to run first.
+  - `START-HERE.md` > Machine-readable output and exit codes: "| 2 | usage error, or a missing prerequisite (the output names the command to run first) |"
+- With no detected test command, compiling an authored check fails, so nothing is admitted.
+  - `awbp/check_authoring.py` > runnable: "raise AuthoringError("no test command was detected for this repository: a check suite compiled ""
+- With no anchor the gate prints a WARNING naming the anchor path.
+  - `awbp/pre_submit_gate.py` > _verification_loop: "notice = (f"WARNING: no external freeze anchor at {freeze_anchor['path']}"
 
 ## Related
 `deadend-agent-authored-checks`, `tool-awbp-task`, `tool-oracle-cli-derive`, `lesson-verify-refactor-by-differential`, `finding-external-calibration-gates`

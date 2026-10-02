@@ -66,15 +66,18 @@ socket.create_connection = _no_network
 # Re-recorded once (2026-10-01, v13): differs_from.adds no longer repeats the card's own title ("This card
 # says: <title>. " dropped, the title being in the same answer). Putting that prefix back into the new
 # answers reproduced all eight earlier hashes exactly, so nothing else changed.
+# Re-recorded again (2026-10-02, eg_retrieve paging): the answer gains page, pages, returned and ranking_hash, and
+# the instructions a sentence when there is more than one page. Dropping those four keys and restoring the old
+# instructions reproduced all eight hashes exactly, so nothing else changed.
 RECORDED = {
-    (("zebra", "quokka", "narwhal"), "portable"): "d7c8ea0308fb111e",
-    (("zebra", "quokka", "narwhal"), "all"): "eb4fd3832d704d1b",
-    (("narwhal",), "portable"): "a8635f14530a09b3",
-    (("narwhal",), "all"): "442b9880e3e955a4",
-    (("verify check run tests loop budget retry review",), "portable"): "3b33830120e663de",
-    (("verify check run tests loop budget retry review",), "all"): "94e5864e79a7f5ee",
-    (("ocelot",), "portable"): "b8f5c38836b7f0ba",
-    (("ocelot",), "all"): "543a9d06431759c1",
+    (("zebra", "quokka", "narwhal"), "portable"): "51495b696572ed5c",
+    (("zebra", "quokka", "narwhal"), "all"): "f8dcc18e6e20dfd7",
+    (("narwhal",), "portable"): "a5097be4aa63e1e4",
+    (("narwhal",), "all"): "e9982d5eb54c0025",
+    (("verify check run tests loop budget retry review",), "portable"): "8662a8bf3e3ea7d6",
+    (("verify check run tests loop budget retry review",), "all"): "40ea77c7278be1dd",
+    (("ocelot",), "portable"): "7f81da0ad4f01615",
+    (("ocelot",), "all"): "03e400fa9488a9b8",
 }
 
 
@@ -136,7 +139,8 @@ def test_default_unchanged(kb):
         expect(digest(got) == want, f"default BM25 answer for {list(qs)} at {scope} equals the recorded one "
                                     f"({digest(got)} vs {want})")
         expect("dense" not in got, f"no provider: no `dense` field ({list(qs)}, {scope})")
-        expect(list(got) == ["cards", "queries", "top", "ranked", "eligible", "instructions", "knowledge_release"]
+        expect(list(got) == ["cards", "page", "pages", "returned", "ranking_hash", "queries", "top", "ranked",
+                             "eligible", "instructions", "knowledge_release"]
                and all(list(c) == ["id", "title", "type", "applies_when", "summary", "strength", "score", "matched",
                                    "queries_hit", "differs_from"] for c in got["cards"]),
                f"default answer keeps its key order ({list(qs)}, {scope})")

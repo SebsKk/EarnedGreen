@@ -3,7 +3,7 @@
 
 `lesson-keep-nulls-labelled` | lesson | status: current | tier: headline | scope: portable
 
-**Summary:** Writing up results or a release note where some methods failed or showed no effect, and tempted to drop them: keep nulls beside the wins, labelled; Earned Green lists its three measured-zero mechanisms at the same length as its wins so the next person does not spend two months rediscovering them.
+**Summary:** Writing up results or a release note where some methods failed or showed no effect, and tempted to drop them: keep nulls beside the wins; Earned Green lists its three measured-zero mechanisms at the same size as its wins and keeps them labelled so nobody spends two months rediscovering them.
 
 **Applies when:** writing up results, a release note, changelog or status summary for a set of methods, mechanisms or experiments, some of which failed or showed no effect
 
@@ -20,14 +20,18 @@
 - The practice of one repository.
 
 ## Evidence
-operational-lesson: BENCHMARKS.md: three popular, plausible ideas measured zero and are listed at full size; nothing in the measured-zero rows was deleted. Release 0.6.4 lists what is NOT DONE so the release is not read as complete.
+operational-lesson: BENCHMARKS.md: three popular, plausible ideas measured zero and are listed at the same size as the wins; nothing in the measured-zero rows was deleted. Release 0.6.4 lists what is NOT DONE so the release is not read as complete.
 
 ## Sources
-- Three ideas measured zero, listed at full size.
+- BENCHMARKS.md: three of the ideas were popular, plausible and worth building.
   - `BENCHMARKS.md` > Earned Green — benchmarks: "Three of the ideas here were popular, plausible, and worth building. All three"
-- Nothing deleted.
+- BENCHMARKS.md: all three measured zero and are listed at the same size as the wins.
+  - `BENCHMARKS.md` > Earned Green — benchmarks: "measured **zero**. They are listed at the same size as the wins, because a"
+- BENCHMARKS.md: nothing in the measured-zero rows was deleted; they are kept, labelled.
   - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "Nothing in the "measured zero" rows was deleted. They are kept, labelled, so the"
-- Stating what is not done.
+- BENCHMARKS.md: so the next person does not spend two months rediscovering them.
+  - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "next person does not spend two months rediscovering them."
+- Release 0.6.4 lists what is not done, stated so the release is not read as complete.
   - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "NOT DONE, stated so it is not read as complete"
 
 ## Related

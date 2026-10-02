@@ -20,7 +20,7 @@
 - Two arms, one trial each, one task.
 
 ## Evidence
-operational-lesson: Release 0.6.3 (idea-tracker, the first from-scratch campaign; BENCHMARKS.md: 2 arms x 1 trial, spec-derived instrument at rank 2). This is why spec provenance sits below Earned Green's independence floor, and why oracle_plan reports a spec-only repository as WEAK with the reason (release 0.6.4). CAPABILITIES.md files spec_synthesis as saturated. Labelled operational-lesson: two arms, one trial each, recorded by the manifest as an observation, not a controlled null.
+operational-lesson: Release 0.6.3 (idea-tracker, the first from-scratch regime measured; BENCHMARKS.md: 2 arms x 1 trial, spec-derived instrument at rank 2). This is why spec provenance sits below Earned Green's independence floor, and why oracle_plan reports a spec-only repository as WEAK with the reason (release 0.6.4). CAPABILITIES.md files spec_synthesis as saturated. Labelled operational-lesson: two arms, one trial each, one task.
 
 ## Sources
 - Spec-derived grading saturated.
@@ -31,6 +31,16 @@ operational-lesson: Release 0.6.3 (idea-tracker, the first from-scratch campaign
   - `BENCHMARKS.md` > Family 4 — internal board app: "Minutes later a human found **four defects by eye** that the instrument had not"
 - CAPABILITIES.md status.
   - `CAPABILITIES.md` > B. Measured at zero: "**SATURATED.** Two builds scored near-identically while a human found four defects by eye"
+- Release 0.6.3 names idea-tracker, the first from-scratch regime measured.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "earned by family-4 (idea-tracker, the first from-scratch regime measured)"
+- BENCHMARKS.md: the internal board app, built from nothing, was measured with 2 arms x 1 trial.
+  - `BENCHMARKS.md` > Results: "| 4 | internal board app, built from nothing | from scratch | 2 | 2 × 1 |"
+- Two arms, spec-derived instrument at rank 2.
+  - `BENCHMARKS.md` > Family 4 — internal board app: "Two arms, spec-derived instrument (rank 2)."
+- BENCHMARKS.md gives this rank-2 saturation as the reason spec ranks low.
+  - `BENCHMARKS.md` > Family 4 — internal board app: "seen. This is what rank-2 saturation looks like, and it is why `spec` sits below"
+- The independence floor sits at 3, above spec.
+  - `BENCHMARKS.md` > How to read this: "The independence floor sits at 3, deliberately **above** `spec`."
 
 ## Related
 `finding-from-scratch-has-no-measured-oracle`, `deadend-agent-authored-checks`, `tool-oracle-plan`

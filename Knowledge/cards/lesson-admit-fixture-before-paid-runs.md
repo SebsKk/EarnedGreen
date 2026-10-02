@@ -24,7 +24,7 @@
 - A lesson from guides and incidents, not a measured result; the known-good and known-hollow calibration of the grader itself is on tool-calibration-gate.
 
 ## Evidence
-operational-lesson: Benchmark protocol in Setup/adaptive-modes.md and the pre-spend admission and fixture standard in Setup/benchmarking/benchmarking-handbook.md (guides, not Core). The gate was built after a campaign spent six paid calls on a fixture with ambiguous task text and a grader that collapsed every dimension on the first exception (header of awbp/fixture_admission.py). Release 0.6.2: on vextrum-dataflow-era-v1 the recording stub served rows in the reference's column aliases and pinned a fix-invented watermark schema, and every arm scored a flat 43 out of 100, a defect the before/after/alt admission trio could not see. Whether admission changes campaign outcomes is not measured.
+operational-lesson: Benchmark protocol in Setup/adaptive-modes.md and the pre-spend admission and fixture standard in Setup/benchmarking/benchmarking-handbook.md (guides, not Core). Release 0.6.2: on vextrum-dataflow-era-v1 the recording stub served rows in the reference's column aliases and pinned a fix-invented watermark schema, and every arm was flat at 43, a defect the before/after/alt admission trio could not see. CAPABILITIES.md lists fixture_admission as infrastructure that nothing calls.
 
 ## Sources
 - The admission gate.
@@ -37,6 +37,34 @@ operational-lesson: Benchmark protocol in Setup/adaptive-modes.md and the pre-sp
   - `Setup/benchmarking/benchmarking-handbook.md` > Fixture standard: "Reject fixtures that enforce undocumented implementation details, reject valid alternatives, depend on flaky services or reward memorization."
 - The admission trio missed the recording stub's over-constraint.
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "invisible to the before/after/alt admission trio"
+- Release 0.6.2: on vextrum-dataflow-era-v1 every arm was flat at 43 because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "every arm flat at 43 because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema"
+- CAPABILITIES.md lists fixture_admission in its infrastructure table with nothing calling it.
+  - `CAPABILITIES.md` > E. Infrastructure, not a correctness mechanism: "| `fixture_admission` | **nothing calls it** | benchmark fixture validity |"
+- fixture_admission.py exits 0 only when the verdict is PASS.
+  - `awbp/fixture_admission.py` > main: "raise SystemExit(0 if record["verdict"] == "PASS" else 1)"
+- The default record path is <checkout>/evidence/fixture-admission-<id>.json.
+  - `awbp/fixture_admission.py` > default_record_path: """"<checkout>/evidence/fixture-admission-<id>.json"
+- Each overlay is graded in a temporary workspace: public files plus the overlay, then the public test and the hidden grader.
+  - `awbp/fixture_admission.py` > Gate.grade_overlay: """"Copy public + overlays into a temp workspace, run public test and grader.""""
+- A negative control counts only if it passes the public tests, the hidden grader rejects it and its score is inside its band.
+  - `awbp/fixture_admission.py` > Gate.check_negative_controls: ""ok": outcome["public_pass"] and outcome["hidden_exit"] != 0 and in_band,"
+- An expected control whose negative-controls/<id> folder is absent is skipped, not graded.
+  - `awbp/fixture_admission.py` > Gate.check_negative_controls: "continue  # non-control entries (e.g. the reference band) are verified elsewhere"
+- The negative-control check fails when no control was graded.
+  - `awbp/fixture_admission.py` > Gate.check_negative_controls: "passed = bool(rows) and all(row["ok"] for row in rows)"
+- A missing ALT-NOTES.json fails the reference-alt check.
+  - `awbp/fixture_admission.py` > Gate.check_reference: ""hidden/reference-alt/ALT-NOTES.json missing: the alt must declare its interpretation differences""
+- The reference check fails when its overlay directory is missing.
+  - `awbp/fixture_admission.py` > Gate.check_reference: "return {"id": check_id, "passed": False, "detail": f"missing overlay directory: {overlay}"}"
+- The verdict is PASS only when every check passed.
+  - `awbp/fixture_admission.py` > Gate.run: "verdict = "PASS" if all(row["passed"] for row in checks) else "FAIL""
+- fixture_admission.py writes its record to --output when given, else to the default record path.
+  - `awbp/fixture_admission.py` > main: "output = args.output or default_record_path(record["fixture"])"
+- fixture_admission.py requires --fixture, the fixture directory containing fixture-contract.json.
+  - `awbp/fixture_admission.py` > main: "parser.add_argument("--fixture", type=Path, required=True, help="fixture directory containing fixture-contract.json")"
+- Gate.run runs the reference check on the alternative overlay hidden/reference-alt as reference-alt-pass.
+  - `awbp/fixture_admission.py` > Gate.run: "self.check_reference("reference-alt-pass", self.fixture / "hidden/reference-alt"),"
 
 ## Related
 `rule-canary-call-before-paid-comparison`, `tool-calibration-gate`, `rule-validate-the-validator-first`, `lesson-instrument-pins-reference-quirks`, `tool-fixture-admission`

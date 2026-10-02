@@ -15,7 +15,7 @@
 
 ## Limits
 - Promotion still goes through the human-approved promotion step for candidates.
-- Release 0.6.8 replaced the Models/providers.json catalogue after re-verifying it against live official sources; its delta records no outcome eval for that change, so whether a catalogue refresh counts as a stable mapping change is an open question for the owner.
+- Release 0.6.8 replaced the Models/providers.json catalogue after re-verifying it against live official sources, citing the blocking eval EV-REJ for the effort values it left unencoded; whether a catalogue refresh counts as a stable mapping change is an open question for the owner.
 
 ## Evidence
 stable-rule: Models/README.md, Refresh and promotion.
@@ -27,6 +27,10 @@ stable-rule: Models/README.md, Refresh and promotion.
   - `Models/README.md` > Refresh and promotion: "Stable mappings change only after official-source verification, routing tests and outcome evals."
 - Release 0.6.8 catalogue refresh.
   - `Runtime/stable/release-notes/0.6.8.md` > Release 0.6.8: "Models/providers.json takes the 2026-09-21-023354 catalog, re-verified against live official sources at promotion on 2026-09-26"
+- Stable promotion is by owner approval through tools/promote-candidate.ps1 -Approve.
+  - `Runtime/stable/manifest.json` > promoted_by: "owner approval through tools/promote-candidate.ps1 -Approve"
+- The 0.6.8 catalogue note cites the blocking eval EV-REJ for effort values it left unencoded.
+  - `Runtime/stable/release-notes/0.6.8.md` > Release 0.6.8: "max/ultra are recorded in notes but not encoded, because the blocking eval EV-REJ forbade them"
 
 ## Related
 `rule-research-promotion`, `tool-model-route`

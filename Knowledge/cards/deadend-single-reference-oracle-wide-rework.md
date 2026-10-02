@@ -23,7 +23,7 @@
 - The relational validation was exploratory, on one era's material.
 
 ## Evidence
-measured-null: Release 0.6.0 notes: measured on a real 4-commit era, exact projections of one reference graded genuine work zero, and text dimensions have no generic abstraction between changed and verbatim; such dimensions are named unverified by the coverage manifest and routed to per-rule predicates or human acceptance. Release 0.6.1: gen-4 relational predicates (kinds-superset: kinds the reference gained must appear in the solution; per-kind count-direction versus before) passed an exploratory validation on the era material: all 5 pre-registered predictions held and one dimension the exact instrument had dropped as ungradeable became gradeable. They then served as the instrument in the release 0.6.2 result on vextrum-era-v3-gen4. oracle_cli derive always writes the exact, variant-filtered predicates; --relational adds the relational ones beside them (oracle_cli.cmd_derive; run on a throwaway repository on 2026-09-28: 6 exact and 6 relational predicates in one pins.json).
+measured-null: Release 0.6.0 notes: measured on a real 4-commit era, exact projections of one reference graded genuine work zero, and text dimensions have no generic abstraction between changed and verbatim; such dimensions are named unverified by the coverage manifest and routed to per-rule predicates or human acceptance. Release 0.6.1: gen-4 relational predicates (kinds-superset: kinds the reference gained must appear in the solution; per-kind count-direction versus before) passed an exploratory validation on the era material: all 5 pre-registered predictions held and one dimension the exact instrument had dropped as ungradeable became gradeable. They then served as the instrument in the release 0.6.2 result on vextrum-era-v3-gen4. oracle_cli derive always writes the exact, variant-filtered predicates; --relational adds the relational ones beside them (oracle_cli.cmd_derive).
 
 ## Sources
 - Wide underspecified reworks: exact projections graded genuine work zero.
@@ -40,10 +40,22 @@ measured-null: Release 0.6.0 notes: measured on a real 4-commit era, exact proje
   - `Setup/oracle-guide.md` > Layer 1 — predicates from your git history (`derive`): "WIDE rework, single-reference predicates over-constrain — split wide eras into"
 - Guide: give a valid-ref whenever history has one.
   - `Setup/oracle-guide.md` > Layer 1 — predicates from your git history (`derive`): "valid-ref whenever history has one.** Measured: with one valid variant, 40 of"
-- derive always keeps the exact predicates; --relational only adds to them.
+- derive always starts the pins from the exact admitted predicates.
   - `awbp/oracle_cli.py` > cmd_derive: "predicates = list(derived["admitted"])"
-- The measured suite on vextrum-era-v3-gen4 was relational.
-  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates"
+- On vextrum-era-v3-gen4 the measured environment was a verification loop against a frozen suite of 30 gen-4 diff-derived relational predicates.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "on a hard, wide, underspecified rework (vextrum-era-v3-gen4, admitted PASS, before=17/after=100/alt=100) the FULL ENVIRONMENT — verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates"
+- Text dimensions have no generic abstraction between changed and verbatim.
+  - `Runtime/stable/manifest.json` > notes: "graded zero by exact projections; text dimensions have no generic abstraction between changed and verbatim)"
+- --capture takes everything after it on the line as the command.
+  - `awbp/oracle_cli.py` > main: "derive.add_argument("--capture", nargs=argparse.REMAINDER, required=True,"
+- The relational derivation receives the --valid-ref captures too.
+  - `awbp/oracle_cli.py` > cmd_derive: "relational = diff_oracle.derive_relational(before, after, variants)"
+- Without --valid-ref the pins file carries a warning that nothing filters format-pinning predicates.
+  - `awbp/oracle_cli.py` > cmd_derive: ""warning": ("with no --valid-ref, nothing filters predicates that pin incidental formatting; ""
+- With --relational the relational predicates are added to the exact ones.
+  - `awbp/oracle_cli.py` > cmd_derive: "predicates.extend(relational["admitted"])"
+- A relational predicate is admitted only with the agreement of every other valid implementation.
+  - `awbp/diff_oracle.py` > derive_relational: "agreement of every other valid implementation"
 
 ## Related
-`finding-forcing-recipe-ingredients`, `finding-diff-derived-predicates-narrow`, `lesson-lead-the-report-with-the-gap`, `tool-oracle-cli-derive`, `tool-coverage-manifest`
+`finding-forcing-loop-hard-families`, `finding-diff-derived-predicates-narrow`, `lesson-lead-the-report-with-the-gap`, `tool-oracle-cli-derive`, `tool-coverage-manifest`

@@ -1,0 +1,278 @@
+{
+ "batch": "B5",
+ "cards": {
+  "procedure-benchmark-environment": {
+   "verdict": "PASS",
+   "findings": [],
+   "harm": []
+  },
+  "procedure-clone-to-ready-setup": {
+   "verdict": "FAIL",
+   "findings": [
+    {
+     "field": "limits[2]",
+     "words": "when it fails only on awbp-tests, run it again",
+     "kind": "unsourced",
+     "fix": "trim: drop the clause; with the intermittent-failure story removed, nothing allowed says awbp-tests fails spuriously, so the advice rests on an unsourced fact"
+    },
+    {
+     "field": "evidence",
+     "words": "-SkipSelfTest leaves it out",
+     "kind": "unsourced",
+     "fix": "add claim: extend claim 4 text with '-SkipSelfTest leaves the gate out' (its quote, Setup/README.md > Clone-to-ready, already shows it)"
+    },
+    {
+     "field": "evidence",
+     "words": "core_ready (exit 0)",
+     "kind": "unsourced",
+     "fix": "add claim: extend claim 3 text with 'setup exits 0 when core_ready is true and 1 when not' (its quote shows it)"
+    },
+    {
+     "field": "limits[1]",
+     "words": "records core_ready in Evals/local/setup-status.json",
+     "kind": "unsourced",
+     "fix": "add claim: extend claim 3 text with 'core_ready is in Evals/local/setup-status.json' (its quote shows it)"
+    }
+   ],
+   "harm": [
+    "do[0]: the -Distro sentence was trimmed although Setup/README.md > Clone-to-ready can carry it ('`command:wsl` (`-Distro` names a distribution that is not usable)' and 'setup runs it itself (for `-Distro` when given)'); restore a -Distro <name> note with that claim"
+   ]
+  },
+  "procedure-earned-green-startup": {
+   "verdict": "FAIL",
+   "findings": [
+    {
+     "field": "limits[1]",
+     "words": "the repository's PowerShell scripts were tested under Windows PowerShell 5.1, and on macOS or Linux they run only with pwsh installed, in the pwsh -NoProfile -File forms above, with no such run recorded",
+     "kind": "overstated",
+     "fix": "add claim: README.md > Requirements, the PowerShell bullet naming tools/preflight.ps1 and tools/route.ps1, and the lines 'pytest, none failing (3,766 checks). The PowerShell scripts were tested under Windows' and 'PowerShell 5.1; no run under `pwsh` on macOS or Linux is recorded.'; claims 14 and 15 quote CONTRIBUTING.md's section on the Evals and release-gate scripts, which does not cover preflight, route or objective-check"
+    },
+    {
+     "field": "evidence",
+     "words": "the notes of releases 0.6.1 and later are files of their own",
+     "kind": "unsourced",
+     "fix": "trim: 'since release 0.7.1 each release's notes are a file of its own, named in the manifest's release_notes map' (claim 11 carries no release range)"
+    }
+   ],
+   "harm": []
+  },
+  "procedure-locate-awbp": {
+   "verdict": "FAIL",
+   "findings": [
+    {
+     "field": "do[2]",
+     "words": "(python3 there is often a Microsoft Store placeholder that runs nothing), on macOS and Linux usually python3",
+     "kind": "unsourced",
+     "fix": "add claim: START-HERE.md > 0. Find the tool (once): 'Store placeholder that runs nothing. On macOS and Linux the name is usually `python3`.' (claim 2 stops at 'often a Microsoft')"
+    },
+    {
+     "field": "evidence",
+     "words": "both forms run the same tool",
+     "kind": "unsourced",
+     "fix": "add claim: START-HERE.md > 0. Find the tool (once): 'both run the same tool.'"
+    },
+    {
+     "field": "check[0]",
+     "words": "lists the subcommands and the exit codes",
+     "kind": "unsourced",
+     "fix": "add claim: START-HERE.md > Machine-readable output and exit codes: 'Every awbp subcommand uses one exit-code table, and `--help` prints it:'"
+    }
+   ],
+   "harm": [
+    "do[0]: trimming the candidate-package parenthetical left 'if neither exists' with only one path named; fix to 'if it does not exist'"
+   ]
+  },
+  "procedure-loop-manifest": {
+   "verdict": "FAIL",
+   "findings": [
+    {
+     "field": "summary",
+     "words": "enforces a loop manifest's budgets and kill switch",
+     "kind": "unsourced",
+     "fix": "add claim: no claim shows loop-checkpoint.ps1 enforcing any budget (claims 4 to 7 only show the test manifest's fields); Evals/test-runtime-controls.ps1 case loop-no-progress-stop (exit 4, stop_reason no-progress) is script-level code, so add a locatable test, or trim to 'enforces a loop manifest's kill switch and records loop state'"
+    },
+    {
+     "field": "summary",
+     "words": "exit 4 means stopped",
+     "kind": "overstated",
+     "fix": "add claim: the only exit-4 claim (2) shows status on a tripped kill switch; claim a budget stop with exit 4 as above, or trim to 'exit 4 means the kill switch has tripped'"
+    },
+    {
+     "field": "limits[1]",
+     "words": "It enforces budgets and the kill switch",
+     "kind": "unsourced",
+     "fix": "same fix as the summary: claim budget enforcement or trim to the kill switch"
+    },
+    {
+     "field": "claims[2]",
+     "words": "once a stop condition, here the kill switch, has tripped",
+     "kind": "claim-unsupported",
+     "fix": "trim: 'A regression test pins exit 4 from status once the kill switch has tripped.'"
+    }
+   ],
+   "harm": []
+  },
+  "procedure-maintain-earned-green": {
+   "verdict": "FAIL",
+   "findings": [
+    {
+     "field": "do[4]",
+     "words": "(on macOS and Linux: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id>, with no recorded run there)",
+     "kind": "overstated",
+     "fix": "add claim: README.md > Requirements 'The PowerShell scripts were tested under Windows' and 'PowerShell 5.1; no run under `pwsh` on macOS or Linux is recorded.'; claims 42 and 43 cover only the Evals and release-gate scripts in CONTRIBUTING.md, not promote-candidate.ps1"
+    },
+    {
+     "field": "do[3]",
+     "words": "a def, class, assignment or function locator",
+     "kind": "unsourced",
+     "fix": "add claim: CONTRIBUTING.md > After a doc or code edit: the knowledge layer: 'class or assignment in a `.py` file, the function in a `.ps1` file) and ack it.' (claim 32 names def, class or assignment only)"
+    }
+   ],
+   "harm": []
+  },
+  "procedure-measure-silent-defect-rate": {
+   "verdict": "FAIL",
+   "findings": [
+    {
+     "field": "evidence",
+     "words": "It was 0.0 in both arms on vextrum-era-v3-gen4",
+     "kind": "unsourced",
+     "fix": "add claim: Runtime/stable/release-notes/0.6.2.md 'on a hard, wide, underspecified rework (vextrum-era-v3-gen4' naming the task, and restate claim 2 as not differentiated on that task (0.0 both arms); claim 2's text and quote name no family"
+    }
+   ],
+   "harm": []
+  },
+  "procedure-model-decision-order": {
+   "verdict": "FAIL",
+   "findings": [
+    {
+     "field": "evidence",
+     "words": "Automatic switching stays recommendation-only until A/B evals show better outcomes after cost and latency",
+     "kind": "overstated",
+     "fix": "add claim: Models/README.md 'Automatic switching remains recommendation-only until repository A/B evals show better outcome quality after accounting for cost and latency.' (claim 3 says only 'until a comparison shows it helps')"
+    },
+    {
+     "field": "evidence",
+     "words": "Release 0.6.4 wired profile-to-model resolution into the task pack",
+     "kind": "unsourced",
+     "fix": "add claim: Runtime/stable/release-notes/0.6.4.md 'A pack now carries concrete selectors (lite/low -> haiku, standard/medium -> sonnet, critical/critical -> opus + opus reviewer)'"
+    },
+    {
+     "field": "do[2]",
+     "words": "such as an OpenAI tier",
+     "kind": "unsourced",
+     "fix": "add claim: Runtime/stable/release-notes/0.7.0.md item 8.6 'an OpenAI version from Models/providers.json is named only while the catalogue has not expired, otherwise the tier with a note to look the version up'"
+    }
+   ],
+   "harm": []
+  },
+  "procedure-oracle-cli-pins": {
+   "verdict": "FAIL",
+   "findings": [
+    {
+     "field": "evidence",
+     "words": "The measured lift (release 0.6.2) is for a forcing loop over a frozen suite of derived predicates on two hard families",
+     "kind": "unsourced",
+     "fix": "add claim: Runtime/stable/release-notes/0.6.2.md 'The recipe's forcing-value claim now stands on TWO measured-hard families' (claim 18 says only that the loop is a necessary ingredient)"
+    },
+    {
+     "field": "limits[0]",
+     "words": "The measured lift came from a forcing loop over a frozen derived suite on hard tasks",
+     "kind": "unsourced",
+     "fix": "add claim: the same 0.6.2 line, or Core/knowledge-modules/loop-control.md 'The measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates, on its two measured-hard families'"
+    }
+   ],
+   "harm": []
+  },
+  "procedure-preregister-comparisons": {
+   "verdict": "FAIL",
+   "findings": [
+    {
+     "field": "evidence",
+     "words": "a saturation brake stopped the vextrum-dataflow-era-v1 campaign",
+     "kind": "overstated",
+     "fix": "add claim: one Runtime/stable/release-notes/0.6.2.md quote from 'FAMILY-2 FINAL (2026-07-20' through 'the registered saturation brake stopped the campaign' (one line, about 350 characters); claim 3 names no campaign and claim 11 names no brake"
+    }
+   ],
+   "harm": []
+  },
+  "procedure-report-from-harness": {
+   "verdict": "FAIL",
+   "findings": [
+    {
+     "field": "claims[18]",
+     "words": "When no check comes from a source the agent did not author",
+     "kind": "claim-unsupported",
+     "fix": "trim: 'The coverage report can say that every check is the agent's own rendering of the task.', or add a claim on awbp/coverage_manifest.py render 'if pct == 0 and independent[\"certifying_checks\"]:'"
+    }
+   ],
+   "harm": []
+  },
+  "procedure-requirement-ledger": {
+   "verdict": "PASS",
+   "findings": [],
+   "harm": []
+  },
+  "procedure-write-capture": {
+   "verdict": "FAIL",
+   "findings": [
+    {
+     "field": "summary",
+     "words": "mapping each input id to the ordered list of what the code decided",
+     "kind": "unsourced",
+     "fix": "add claim: Setup/oracle-guide.md > The one thing you write: a capture: 'Each key is an input scenario; each value is the ordered list of what the code'"
+    },
+    {
+     "field": "do[3]",
+     "words": "Windows PowerShell reads it as a script block",
+     "kind": "unsourced",
+     "fix": "add claim: Setup/oracle-guide.md > The one thing you write: a capture: 'PowerShell reads a bare `{python}` as a script block and never passes it on as'"
+    },
+    {
+     "field": "evidence",
+     "words": "(the evidence files are not in Stable)",
+     "kind": "unsourced",
+     "fix": "trim: remove the parenthetical; no claim or allowed source states it"
+    }
+   ],
+   "harm": []
+  },
+  "rule-analyze-change-impact": {
+   "verdict": "PASS",
+   "findings": [],
+   "harm": []
+  },
+  "rule-behaviour-changing-ambiguity-blocks-completion": {
+   "verdict": "PASS",
+   "findings": [],
+   "harm": []
+  },
+  "rule-bound-automation": {
+   "verdict": "PASS",
+   "findings": [],
+   "harm": []
+  },
+  "rule-cache-and-shared-state-cases": {
+   "verdict": "PASS",
+   "findings": [],
+   "harm": []
+  },
+  "rule-canary-call-before-paid-comparison": {
+   "verdict": "FAIL",
+   "findings": [
+    {
+     "field": "evidence",
+     "words": "a bare canary of 100 stopped the vextrum-dataflow-era-v1 campaign under its saturation brake",
+     "kind": "overstated",
+     "fix": "add claim: one Runtime/stable/release-notes/0.6.2.md quote from 'FAMILY-2 FINAL (2026-07-20' through 'the registered saturation brake stopped the campaign' (one line, about 350 characters); claim 1 names no campaign and claims 5 and 6 name no brake"
+    }
+   ],
+   "harm": []
+  },
+  "rule-candidate-package-contents": {
+   "verdict": "PASS",
+   "findings": [],
+   "harm": []
+  }
+ }
+}

@@ -18,7 +18,7 @@
 - [judgement] Where the suite covered only the happy path, boundary or failure-injection checks were added for the changed behaviour.
 
 ## Evidence
-stable-rule: Objective-integrity and reliability-contract modules of the stable Core (release 0.6.8).
+stable-rule: Objective-integrity and reliability-contract modules of the stable Core.
 
 ## Sources
 - Green covers only what it exercises.

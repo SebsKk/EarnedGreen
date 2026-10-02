@@ -3,7 +3,7 @@
 
 `tool-objective-check` | tool | status: current | tier: reference | scope: earned-green-internal
 
-**Summary:** tools/objective-check.ps1 validates an Earned Green objective file: duplicate ids, missing acceptance criteria, verified requirements without evidence or with placeholder evidence such as 'done', and not_applicable or rejected rows without a reason.
+**Summary:** tools/objective-check.ps1 validates an Earned Green objective file: duplicate ids, missing acceptance criteria, verified requirements without real evidence, and not_applicable rows without a reason.
 
 **Applies when:** claiming an Earned Green objective or requirement complete
 
@@ -16,10 +16,10 @@
 - [mechanical] objective-check run without -AllowIncomplete exits 0; or it exits 1 (never 2) and every requirement it reports open (OPEN lines, or the incomplete list with -Json) is named as not done in the final report.
 
 ## Limits
-- It checks the ledger's form, not whether the evidence is true; needs PowerShell (tested under Windows PowerShell; no pwsh run on macOS or Linux is recorded).
+- It checks the ledger's form, not whether the evidence is true; needs PowerShell.
 
 ## Evidence
-mechanism: Core/runtime.md > Completion: the repository-level objective ledger applies only where a repository has one, here the objective the manifest names, and every task still keeps its own requirement ledger. Preflight runs objective-check itself (Startup step 2). Read-only; exit 2 on structural errors, 1 when requirements are open (0 with -AllowIncomplete), 0 on pass. Open requirements print as OPEN lines, or under incomplete with -Json. Since 2026-09-28 the default objective is the one the stable manifest names, resolved against the checkout rather than the working directory. Not measured.
+mechanism: Core/runtime.md > Completion: the repository-level objective ledger applies only where a repository has one, here the objective the manifest names, and every task still keeps its own requirement ledger. Preflight runs objective-check itself (Startup step 2). Read-only. The default objective is the one the stable manifest names, resolved against the checkout. Not measured.
 
 ## Tool
 - cli: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 [-ObjectivePath F] [-AllowIncomplete] [-Json]
@@ -32,6 +32,22 @@ mechanism: Core/runtime.md > Completion: the repository-level objective ledger a
   - `Core/runtime.md` > Completion: "A repository-level objective ledger applies only where a repository has one: here, the objective the manifest names (checked by `tools/objective-check.ps1`)"
 - Run from another directory, the default reads the objective the stable manifest names.
   - `awbp/tests/test_org_platform_tools.py` > test_paths: "objective-check from another directory reads the manifest's objective"
+- eg_objective_check checks the active objective named by the stable manifest.
+  - `awbp/mcp_capabilities.py` > SPECS: "checks the active objective named by the stable manifest for"
+- It checks duplicate ids, acceptance criteria, real evidence on verified requirements and reasons on not-applicable ones.
+  - `awbp/mcp_capabilities.py` > SPECS: "duplicate ids, acceptance criteria, real evidence on verified requirements and reasons"
+- It lists what is still incomplete.
+  - `awbp/mcp_capabilities.py` > SPECS: "on not-applicable ones, and lists what is still incomplete."
+- objective-check rejects a not_applicable requirement with empty notes.
+  - `Core/knowledge-modules/verification-evidence.md` > Verification and Evidence: "`tools/objective-check.ps1` rejects an objective requirement with that status and empty `notes`"
+- Preflight runs tools/objective-check.ps1 (Startup step 2).
+  - `Core/runtime.md` > Startup: "It checks the manifest's targets and runs `tools/doctor.ps1` and `tools/objective-check.ps1`"
+- h_objective_check notes that the script's own default reads the same manifest entry.
+  - `awbp/mcp_capabilities.py` > h_objective_check: "the script's own default reads the same"
+- It reads it against the checkout.
+  - `awbp/mcp_capabilities.py` > h_objective_check: "manifest entry against the checkout."
+- eg_objective_check checks the objective named by the stable manifest.
+  - `awbp/mcp_capabilities.py` > h_objective_check: "The objective named by the stable manifest, resolved and confined here"
 
 ## Related
 `procedure-requirement-ledger`, `procedure-earned-green-startup`

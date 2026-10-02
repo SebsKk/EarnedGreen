@@ -41,6 +41,8 @@ stable-rule: Core runtime rule 3, the Completion section, AGENTS.md's Completion
   - `Core/runtime.md` > Completion: "A repository-level objective ledger applies only where a repository has one: here, the objective the manifest names (checked by `tools/objective-check.ps1`); a foreign repository that loads this Core uses its own when present."
 - A repository is never failed for lacking a repository-level ledger; a task is never complete while its own ledger lacks evidence.
   - `Core/runtime.md` > Completion: "A repository is never failed for lacking a repository-level ledger, and a task is never complete while a requirement in its own ledger lacks evidence."
+- Release 0.7.0 made all three state the same two scopes: the objective ledger only where a repository has one, the per-task ledger everywhere else.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "All three now say the same: a repository-level objective ledger applies only where a repository has one (today Earned Green, checked by tools/objective-check.ps1); everywhere else the per-task requirement ledger does the job"
 
 ## Related
 `rule-no-completion-without-proof`, `rule-verdicts-need-evidence`, `procedure-requirement-ledger`

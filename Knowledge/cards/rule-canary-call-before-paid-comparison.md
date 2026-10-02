@@ -23,7 +23,7 @@
 - In Earned Green a canary record counts as validated when its run-record shows outcome_valid=true and at least two distinct grader check dimensions; Evals/tools/run-benchmark-stage.ps1 refuses later-stage runs for that fixture until then, so a grader that collapses to one dimension blocks further spend.
 
 ## Evidence
-stable-rule: Benchmark protocol in Setup/adaptive-modes.md (release 0.4.0); Setup/benchmarking/benchmarking-handbook.md defines a validated canary record and Evals/tools/run-benchmark-stage.ps1 enforces it with the record test in Evals/tools/fixture-admission.ps1. Applied in release 0.6.2: a bare canary of 100 stopped the vextrum-dataflow-era-v1 campaign under its saturation brake, and a gray-zone canary of 57 (0 to 100 scale) on portal-insights-era-v1 needed an explicit owner decision.
+stable-rule: Benchmark protocol in Setup/adaptive-modes.md; Setup/benchmarking/benchmarking-handbook.md defines a validated canary record and Evals/tools/run-benchmark-stage.ps1 enforces it with the record test in Evals/tools/fixture-admission.ps1. Applied in release 0.6.2: a bare canary of 100 stopped the vextrum-dataflow-era-v1 campaign under its saturation brake, and a gray-zone canary of 57 on portal-insights-era-v1 needed an explicit owner decision.
 
 ## Sources
 - The canary rule.
@@ -36,6 +36,16 @@ stable-rule: Benchmark protocol in Setup/adaptive-modes.md (release 0.4.0); Setu
   - `Evals/tools/fixture-admission.ps1` > Test-CanaryRunRecordValid: "return ((Get-RunRecordDistinctDimensionCount -Record $Record) -ge 2)"
 - The same test rejects a record whose outcome_valid is not true.
   - `Evals/tools/fixture-admission.ps1` > Test-CanaryRunRecordValid: "if ($names -notcontains 'outcome_valid' -or -not [bool]$Record.outcome_valid) { return $false }"
+- The second family of release 0.6.2 was vextrum-dataflow-era-v1.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "a replication attempt on a second, fully disjoint family (vextrum-dataflow-era-v1"
+- The final campaign on the second task family, vextrum-dataflow-era-v1, was pre-registered.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "FAMILY-2 FINAL (2026-07-20, 27 calls across three instrument generations, all pre-registered)"
+- The third task family was portal-insights-era-v1.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "FAMILY-3 REPLICATION CONFIRMED (2026-07-20, 13 pre-registered calls on portal-insights-era-v1"
+- In the portal-insights-era-v1 result, difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by an explicit, recorded owner decision.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded. Evidence: portal-family3-"
+- Release 0.6.2, final result on the second family (vextrum-dataflow-era-v1): once the instrument was valid, a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "FAMILY-2 FINAL (2026-07-20, 27 calls across three instrument generations, all pre-registered): after the instrument was made valid (v2.3 - alias projection, RETURNING/rowcount semantics, operator-agnostic comparisons, reference-quirk policy; admitted PASS), a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign"
 
 ## Related
 `lesson-easy-tasks-cannot-show-lift`, `procedure-preregister-comparisons`

@@ -17,12 +17,12 @@
 - [judgement] Open gaps and repo facts listed by the report were read before planning.
 
 ## Limits
-- Only harness_checks writes a fact automatically today (snapshot_baseline, when a repository is too big for the snapshot cap); project_detect writes none. A fact nothing consumes is reported as advisory.
+- Only harness_checks writes a fact automatically today (snapshot_baseline, when a repository is too big for the snapshot cap). A fact nothing consumes is reported as advisory.
 - Report mode is read-only; --close and the library's record and touch rewrite the JSONL file, .agentic/facts.jsonl, which stays in place when the next task archives the previous one.
 - awbp.py facts reads .agentic/facts.jsonl in the current folder (or in the folder named by --workspace, given before facts) and prints an empty store when there is none, while eg_facts answers NO FACTS STORE.
 
 ## Evidence
-mechanism: facts_store.py, owner-approved 2026-07-22 as a separate tool-consumed store, built because prose notes measured zero; it does not replace notes_bank, which stays promoted as process memory only. CAPABILITIES.md files it under wired, unmeasured: new, not named in the Stable manifest, measuring itself through the rediscovery counter, with no outcome measurement. awbp.py task applies a recorded snapshot-cap fact automatically.
+mechanism: facts_store.py, owner-approved 2026-07-22 as a separate tool-consumed store, built because prose notes measured zero; it does not replace notes_bank, which stays promoted as process memory only. CAPABILITIES.md files it under wired, unmeasured: new, not named in the Stable manifest, measuring itself through the rediscovery counter. awbp.py task applies a recorded snapshot-cap fact automatically.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/awbp.py facts
@@ -31,9 +31,9 @@ mechanism: facts_store.py, owner-approved 2026-07-22 as a separate tool-consumed
 - read_only: True
 
 ## Sources
-- Facts consumed by tools; a separate store that does not replace notes_bank.
+- facts_store is a separate store that does not replace notes_bank, which stays promoted as process memory only.
   - `CAPABILITIES.md` > C. Wired, unmeasured: "It does not replace `notes_bank`, which stays promoted as PROCESS memory only"
-- Its one automatic writer is the snapshot cap.
+- Its one automatic writer is the snapshot cap (harness_checks.snapshot_baseline).
   - `CAPABILITIES.md` > C. Wired, unmeasured: "writer: the snapshot cap (`harness_checks.snapshot_baseline`); consumer: `awbp task` auto-applies; `awbp facts`"
 - Written and read by tools: a recorded fact changes the next task with no model in the loop.
   - `awbp/awbp.py` > _apply_recorded_facts: "mechanically, with no model comprehension in the loop."
@@ -43,6 +43,36 @@ mechanism: facts_store.py, owner-approved 2026-07-22 as a separate tool-consumed
   - `awbp/awbp.py` > build_parser: "parser.add_argument("--workspace", type=Path, default=Path.cwd(),"
 - eg_facts says when there is no store.
   - `awbp/mcp_capabilities.py` > h_facts: "NO FACTS STORE: this repository has no .agentic/facts.jsonl yet, so no session has"
+- A fact is a repo-fact, a preference or a gap.
+  - `awbp/facts_store.py` > KINDS: "KINDS = ("repo-fact", "preference", "gap")"
+- The report prints the rediscoveries to date.
+  - `awbp/facts_store.py` > FactsStore.render: "lines.append(f"  rediscoveries to date: {report['rediscoveries_total']}""
+- rediscoveries_total is the store's longitudinal metric.
+  - `awbp/facts_store.py` > FactsStore.report: "rediscoveries_total is the longitudinal metric: every"
+- Each point on it is a session that paid twice for the same knowledge.
+  - `awbp/facts_store.py` > FactsStore.report: "point on it is a session that paid twice for the same knowledge."
+- A fact with no consumer is marked advisory.
+  - `awbp/facts_store.py` > FactsStore.render: "enforced = f" -> {fact.enforced_by}" if fact.enforced_by else "  (advisory)""
+- CAPABILITIES.md: facts_store was owner-approved 2026-07-22 as a separate store, built because prose notes measured zero.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "a separate store, owner-approved 2026-07-22, built because prose notes measured zero"
+- CAPABILITIES.md, under wired and unmeasured: facts_store measures itself through the rediscovery counter, is not named in the Stable manifest, and is new.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "longitudinal metric built into the write path (rediscovery counter); not named in the Stable manifest | new |"
+- facts_store.py takes the store file as --store.
+  - `awbp/facts_store.py` > main: "parser.add_argument("--store", type=Path, required=True)"
+- Without --close, facts_store.py prints the store's report.
+  - `awbp/facts_store.py` > main: "print(store.render())"
+- awbp facts --close prints NOT FOUND for a key the store does not hold.
+  - `awbp/awbp.py` > cmd_facts: "say(f"{'closed' if ok else 'NOT FOUND'}: {args.close}", GREEN if ok else RED)"
+- It then returns EXIT_RED.
+  - `awbp/awbp.py` > cmd_facts: "return EXIT_OK if ok else EXIT_RED"
+- In awbp's exit table, 1 is red: a step failed.
+  - `START-HERE.md` > Machine-readable output and exit codes: "| 1 | red: a check, the probe or a step failed"
+- EXIT_RED is awbp's red exit.
+  - `awbp/awbp.py` > EXIT_CODES: "(EXIT_RED, "red: a check, the probe or a step failed"
+- facts.jsonl is the repository's, not a task's, and is never archived.
+  - `awbp/awbp.py` > PERSISTENT: "PERSISTENT = ("project.json", "facts.jsonl")      # the repo's, not a task's: never archived"
+- A store whose file does not exist loads no facts, so its report is empty.
+  - `awbp/facts_store.py` > FactsStore.__init__: "if self.path.exists():"
 
 ## Related
 `tool-awbp-status`, `deadend-notes-transfer-style-only`, `rule-keep-state-resumable`

@@ -29,6 +29,28 @@ operational-lesson: Release 0.6.6, one of eight defects from the unseen-reposito
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "78.7 MB of tracked source exceeded a 50 MB snapshot cap, so the pre-change tree was skipped; `task` printed 'Prepared', and `probe` then told somebody who had just run `awbp task` to run `awbp task`."
 - A cap that switches itself off.
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "a cap that fires on ordinary work is a capability that switches itself off"
+- Release 0.6.6 raised the cap to 512 MB.
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "The cap is raised to 512 MB"
+- Since then --max-baseline-bytes overrides the cap, the skip is announced with the numbers and what it costs, and the downstream error states the real reason.
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "`--max-baseline-bytes` overrides it, the skip is announced with the numbers and what it costs, and the downstream error states the real reason"
+- The run on the unseen repository surfaced eight defects, all in Earned Green.
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "Eight defects surfaced, all in this environment, none in the repository being examined."
+- The default snapshot cap in the code is 512 MB.
+  - `awbp/harness_checks.py` > BASELINE_MAX_BYTES: "BASELINE_MAX_BYTES = 512 * 1024 * 1024"
+- In a git work tree the snapshot measures every file git does not ignore, tracked and untracked.
+  - `awbp/harness_checks.py` > snapshot_baseline: "What is copied: in a git work tree, every file git does not ignore (tracked"
+- Outside a git work tree it takes every workspace file.
+  - `awbp/harness_checks.py` > _workspace_selection: "else "every workspace file (not a git work tree, so no .gitignore applies)")"
+- In both cases .env files and tool/cache folders are left out.
+  - `awbp/harness_checks.py` > _workspace_selection: "+ ", minus .env files and tool/cache folders"),"
+- A skipped snapshot records its remedy as a repository fact.
+  - `awbp/harness_checks.py` > snapshot_baseline: ""baseline-exceeds-default-cap", "repo-fact","
+- The next awbp task sets the cap to the recommended value from that fact.
+  - `awbp/awbp.py` > _apply_recorded_facts: "args.max_baseline_bytes = recommended"
+- It says so when it applies the recorded cap.
+  - `awbp/awbp.py` > _apply_recorded_facts: "say(f"Applying a recorded fact: baseline cap raised to ""
+- The skip notice labels the size tracked source.
+  - `awbp/awbp.py` > _say_skipped_snapshot: "MB of tracked source, "
 
 ## Related
 `lesson-empty-result-is-not-a-pass`, `lesson-execute-instructions-on-unseen-repo`, `tool-awbp-task`

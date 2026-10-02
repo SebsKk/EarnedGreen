@@ -26,7 +26,7 @@
 - On Windows keep TEMP short: about 100 characters deep, git inside several suites fails with Filename too long. Keep the checkout's path short too, or enable long paths: nested fixture folders pushed past the 260-character limit show up as a failing or hanging suite.
 
 ## Evidence
-mechanism: CONTRIBUTING.md, the maintainers' guide added in the 2026-09-28 org-readiness round (The owner's rules, Run everything, Adding a test, Single sources of truth, After a doc or code edit, Changing Stable), read against awbp/tests/run_all.py (exit 0 only when every row is PASS or SKIP; the knowledge check and tracked-files rows) and awbp/knowledge.py (check sorts broken data before drift; build refuses broken data only). Core/runtime.md > Startup, a Stable file, states that research writes candidate packages only, never Stable. CONTRIBUTING.md itself is not on the Stable list it gives. Not measured.
+mechanism: CONTRIBUTING.md, the maintainers' guide added in the 2026-09-28 org-readiness round (release 0.7.0 notes, item 9; sections The owner's rules, Run everything, Adding a test, Single sources of truth, After a doc or code edit, Changing Stable), read against awbp/tests/run_all.py (exit 0 only when every row is PASS or SKIP; the knowledge check and tracked-files rows) and awbp/knowledge.py (check sorts broken data before drift; build refuses broken data only). Core/runtime.md > Startup, a Stable file, states that research writes candidate packages only, never Stable. CONTRIBUTING.md itself is not on the Stable list it gives. Not measured.
 
 ## Sources
 - Git is the owner's step; contributors stop at the working tree.
@@ -115,10 +115,40 @@ mechanism: CONTRIBUTING.md, the maintainers' guide added in the 2026-09-28 org-r
   - `CONTRIBUTING.md` > Changing Stable: "release, and re-sync the cards that cite what changed."
 - On macOS and Linux use pwsh in place of powershell.
   - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "On macOS and Linux use `pwsh` in place of `powershell`;"
-- These scripts were tested under Windows PowerShell 5.1, and no run under pwsh on macOS or Linux is recorded.
-  - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "these scripts were tested under Windows PowerShell 5.1, and no run under `pwsh` on macOS or Linux"
 - Research writes candidate packages only, never Stable.
   - `Core/runtime.md` > Startup: "research writes candidate packages only, never Stable."
+- The tests named in the table's right column fail on a drifted copy.
+  - `CONTRIBUTING.md` > Single sources of truth: "The tests named in the right column fail"
+- They fail when a copy drifts; places are named by symbol, not line number.
+  - `CONTRIBUTING.md` > Single sources of truth: "when a copy drifts. Places are named by symbol, not line number"
+- The task-risk phrase lists live in awbp/risk-signals.json.
+  - `CONTRIBUTING.md` > Single sources of truth: "| task-risk phrase lists (security, payments, data loss, mechanical and more) | `awbp/risk-signals.json`"
+- The oracle provenance ladder lives in coverage_manifest.PROVENANCE_RANK.
+  - `CONTRIBUTING.md` > Single sources of truth: "| the oracle provenance ladder | `coverage_manifest.PROVENANCE_RANK`"
+- The awbp exit codes live in EXIT_CODES in awbp/awbp.py.
+  - `CONTRIBUTING.md` > Single sources of truth: "| awbp exit codes | `EXIT_CODES` in `awbp/awbp.py`"
+- The runnable command lives in eg_paths.cli_command (with find_root, cli_command_powershell and join_command).
+  - `CONTRIBUTING.md` > Single sources of truth: "| the checkout root and the runnable command | `eg_paths.find_root`, `cli_command`, `cli_command_powershell` and `join_command` in `awbp/eg_paths.py`"
+- The MCP tools live in mcp_server.TOOLS and mcp_capabilities.SPECS.
+  - `CONTRIBUTING.md` > Single sources of truth: "| the MCP tools | knowledge tools in `mcp_server.TOOLS`, capability tools in `mcp_capabilities.SPECS`"
+- The knowledge cards live in Knowledge/data/, and knowledge check fails when a rendered file differs from a fresh render.
+  - `CONTRIBUTING.md` > Single sources of truth: "| knowledge cards | `Knowledge/data/` (cards, concerns, issues, exclusions, `skill.template.md`); everything else under `Knowledge/` is rendered from it | `knowledge check` fails when a rendered file differs from a fresh render |"
+- knowledge check exits 1 on any problem.
+  - `CONTRIBUTING.md` > After a doc or code edit: the knowledge layer: "and ends with `N cards, M problems`. It exits 1 on any"
+- Drift counts as a problem for that exit code.
+  - `CONTRIBUTING.md` > After a doc or code edit: the knowledge layer: "problem, drift included."
+- knowledge build renders Knowledge/*.md, index.json and skill/SKILL.md.
+  - `CONTRIBUTING.md` > After a doc or code edit: the knowledge layer: "`python -B awbp/awbp.py knowledge build` renders `Knowledge/*.md`, `index.json` and"
+- Research may write only inside a new Research/candidate-packages/<run-id>/ directory and dated research outputs.
+  - `Core/knowledge-modules/research-candidate.md` > Research Candidate Governance: "Research may write only inside a new `Research/candidate-packages/<run-id>/` directory and dated research-outputs."
+- Release 0.7.0 item 9: the org-readiness rounds of 2026-09-28 changed awbp code, tools, hooks, tests and documents, not a Stable file.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "The org-readiness rounds of 2026-09-28 changed awbp code, tools, hooks, tests and documents, not a Stable file"
+- Release 0.7.0's organisation-readiness item records CONTRIBUTING.md as new.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "CONTRIBUTING.md is new (O7-docs.json)"
+- README.md: the repository's PowerShell scripts were tested under Windows.
+  - `README.md` > Requirements: "The PowerShell scripts were tested under Windows"
+- README.md: they were tested under PowerShell 5.1, and no run under pwsh on macOS or Linux is recorded.
+  - `README.md` > Requirements: "PowerShell 5.1; no run under `pwsh` on macOS or Linux is recorded."
 
 ## Related
 `rule-research-promotion`, `tool-release-gate`, `tool-promote-and-rollback`, `rule-never-weaken-checks`, `lesson-check-must-be-seen-red`, `procedure-earned-green-startup`

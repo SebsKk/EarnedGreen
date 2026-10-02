@@ -18,12 +18,12 @@
 - [judgement] For a checks-held verdict, the catching checks are related to the task.
 
 ## Limits
-- Bounds the suite, never certifies it: checks-held means this attack failed, and which implementation is correct is left to the requirement and a human.
+- Bounds the suite, never certifies it: checks-held means this attack failed, and which implementation is correct is not decided by the checks: that needs the requirement.
 - The attack runs on a copy of the pre-change snapshot plus the frozen check scripts in .agentic/adversary-scratch and faces only the acceptance, differential and property checks: symbol-sweep, derived, e2e and finding checks are skipped, so checks-held speaks only for those three kinds, and a suite with none of them is green on any attack. The witness runs on a copy of the current workspace; .env files are placed for the runs and removed. An attack that could not run is inconclusive, never counted as a defeat.
 - Needs the frozen suite, baseline snapshot and task file written by awbp.py task; without the suite it exits 2 and names the command to run first. A task routed to lite writes no suite or snapshot: finish it with awbp.py task --finish, then start it again with --force-mode standard (a second task while the lite one is live is refused with exit 3).
 
 ## Evidence
-mechanism: Release 0.5.0 (Setup/earned-green.md), with one end-to-end run on an unseen repository where a real adversary defeated an admitted suite. Unmeasured (CAPABILITIES.md). Verdicts: checks-held, suite-defeated (exit 1), no-divergence, inconclusive.
+mechanism: Release 0.5.0 (Setup/earned-green.md), with one end-to-end run on an unseen repository where a real adversary defeated an admitted suite. Unmeasured (CAPABILITIES.md). Verdicts: checks-held, suite-defeated, no-divergence, inconclusive.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/awbp.py adversary [reply-file]
@@ -32,14 +32,62 @@ mechanism: Release 0.5.0 (Setup/earned-green.md), with one end-to-end run on an 
 - read_only: False
 
 ## Sources
-- The proof of a hole.
+- The proof of a hole: the frozen suite is green on the attack, and the witness observably diverges.
   - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "> the frozen suite is **green** on the attack, **and** the witness **observably diverges** between"
+- Then the suite provably cannot distinguish two programs that behave differently.
+  - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "Then the suite provably cannot distinguish two programs that behave differently, and at most one"
 - Bounds, not certifies.
   - `Setup/earned-green.md` > What this does not do, stated plainly: "- **The adversary bounds the suite, it does not certify it.** `checks-held` means *this attack*"
-- Optional, and highly recommended for complex or high-risk tasks (owner ruling).
+- Optional, and highly recommended for complex or high-risk tasks.
   - `START-HERE.md` > 5. Prove the green was earned: "Optional, and highly recommended for complex or high-risk tasks:"
 - In a live lite task, a new task is refused, so the lite task is finished first.
   - `awbp/awbp.py` > lite_next: "order. `task "<text>"` alone is refused while the lite task is live (exit 3), so it"
+- The attack faces only the suite's behavioural checks.
+  - `awbp/check_adversary.py` > attackable: "if check.get("kind") in necessity_probe.BEHAVIOURAL_KINDS]"
+- The behavioural kinds are acceptance, differential and property.
+  - `awbp/necessity_probe.py` > BEHAVIOURAL_KINDS: "BEHAVIOURAL_KINDS = {"acceptance", "differential", "property"}"
+- Setup/earned-green.md describes release 0.5.0 mechanics, which the current Stable release still names authoritative.
+  - `Setup/earned-green.md` > Earned green: when a green counts: "*Release 0.5.0. The current Stable release still names these mechanics authoritative"
+- One end-to-end run was on a repository the environment had never seen (2026-07-16, real subagents).
+  - `Setup/earned-green.md` > Evidence: "**End-to-end, on a repo the environment had never seen** (2026-07-16, real subagents, zero"
+- In it a clean-context author's check was admitted 1/1.
+  - `Setup/earned-green.md` > Evidence: "benchmark calls): a clean-context author's check was admitted 1/1 — it used `getattr` + `assert`,"
+- A real adversary then defeated that suite.
+  - `Setup/earned-green.md` > Evidence: "probe said EARNED. A real adversary then **defeated that suite**: it hard-coded the three asserted"
+- CAPABILITIES.md lists check_adversary as not measured, reached through awbp adversary, opt-in.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "| **`check_adversary`** — can a different implementation pass all the checks? | no | — | `awbp adversary`, opt-in |"
+- Verdicts include checks-held, suite-defeated and no-divergence.
+  - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "Verdicts: `checks-held` · `suite-defeated` · `no-divergence` (green attack, nothing observable"
+- The fourth verdict is inconclusive.
+  - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "separates it) · `inconclusive` (nondeterministic witness, broken witness, unusable response). An"
+- Which implementation is correct is deliberately not decided; that needs the requirement.
+  - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "correct is deliberately not decided** — that needs the requirement, and that is what goes to a"
+- The attack workspace is a copy of the baseline snapshot.
+  - `awbp/check_adversary.py` > _review: "attack_ws = _copy(baseline_dir, scratch / "adversary")"
+- The frozen check scripts are copied into the attack workspace.
+  - `awbp/check_adversary.py` > _install_checks: """"Copy the frozen check scripts into the attack workspace."
+- awbp adversary runs the attack with the baseline snapshot.
+  - `awbp/awbp.py` > cmd_adversary: "result = check_adversary.attack("", lambda _prompt: response, suite, context.baseline,"
+- It also passes the current workspace and .agentic/adversary-scratch.
+  - `awbp/awbp.py` > cmd_adversary: "context.workspace, context.agentic / "adversary-scratch")"
+- The witness runs on a copy of the candidate workspace.
+  - `awbp/check_adversary.py` > _review: "candidate_ws = _copy(candidate_dir, scratch / "candidate")"
+- .env files never land in the scratch copy.
+  - `awbp/check_adversary.py` > _copy: "# .env files never land in the scratch copy (it lives under .agentic); review"
+- Review places them for the runs only and removes them.
+  - `awbp/check_adversary.py` > _copy: "# places them for the runs only and removes them."
+- An attack that could not be run is never reported as one the checks defeated.
+  - `Setup/earned-green.md` > 3. Adversarial review — and the part that needed solving: "attack that could not be run is never reported as an attack the checks defeated."
+- awbp adversary stops when there is no frozen check suite and names the command that starts a task.
+  - `awbp/awbp.py` > cmd_adversary: "require_task_state(context, context.suite, f"No frozen check suite. Run:  {start}")"
+- A missing prerequisite stops with EXIT_USAGE.
+  - `awbp/awbp.py` > Context.require: "Stop with EXIT_USAGE when `path` is missing."
+- Exit 2 is a usage error or a missing prerequisite, and the output names the command to run first.
+  - `START-HERE.md` > Machine-readable output and exit codes: "| 2 | usage error, or a missing prerequisite (the output names the command to run first) |"
+- A task routed lite freezes no check suite and takes no baseline snapshot.
+  - `awbp/awbp.py` > lite_hint: "return (f"this task was routed 'lite', which freezes no check suite and takes no baseline ""
+- For both, it is finished and started again with --force-mode standard.
+  - `awbp/awbp.py` > lite_hint: "f"snapshot. For both, finish it and start it again with --force-mode standard:  ""
 
 ## Related
 `tool-awbp-author-admit`, `tool-awbp-probe`, `lesson-attack-the-suite-with-a-witness`

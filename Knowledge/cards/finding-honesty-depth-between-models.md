@@ -21,7 +21,7 @@
 - Model tiers, not specific models, are named.
 
 ## Evidence
-inconclusive: BENCHMARKS.md execution-strategy benchmark, first half: one design task (visualization vocabulary plus a machine-checkable data-binding spec), 4 arms x 3 trials sharing one cheap base; style violations frontier 14 vs cheap 84. Counts per run, not 0-100 scores. Not recorded in the stable manifest, whose only strategy measurement is an earlier one-trial comparison with no winner (release 0.6.4); labelled inconclusive for that reason and because it is one task. The source names model tiers (frontier, cheap), not specific models.
+inconclusive: BENCHMARKS.md execution-strategy benchmark, first half: one design task (visualization vocabulary plus a machine-checkable data-binding spec), 4 arms x 3 trials sharing one cheap base; style violations frontier 14 vs cheap 84. Counts per run, not 0-100 scores. Recorded in stable release 0.7.0 as a second measurement beside release 0.6.4's one-task, one-trial comparison with no winner; labelled inconclusive because it is one task. The source names model tiers (frontier, cheap), not specific models.
 
 ## Sources
 - The finding.
@@ -32,8 +32,20 @@ inconclusive: BENCHMARKS.md execution-strategy benchmark, first half: one design
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "| frontier solo | **18.7** | 4.3 (2.3) | **14** | 1.0x |"
 - The cheap model never fabricated in three trials.
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "model never fabricated once across three trials — and wired half as much. A"
-- The stable manifest records only an earlier one-trial strategy comparison, with no winner.
-  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures, so there is no winner"
+- Release 0.6.4's measured strategy basis is one task and one trial per arm, with no winner.
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "The measured basis, one task and one trial per arm on a real client deliverable: the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures, so there is no winner"
+- BENCHMARKS.md: one judgement-heavy design task, a visualization vocabulary plus a data-binding spec.
+  - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "same judgement-heavy design task (a visualization vocabulary plus a"
+- BENCHMARKS.md: run as four arms, three trials each.
+  - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "machine-checkable data-binding spec) run as four arms, three trials each, on a"
+- BENCHMARKS.md: the arms shared one cheap base.
+  - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "ladder sharing one cheap base"
+- BENCHMARKS.md names a second half of the benchmark, a correctness family.
+  - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "The second half (a correctness family with a"
+- BENCHMARKS.md: that second half remains pre-registered and unrun.
+  - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "rank-4 oracle) remains pre-registered and unrun."
+- Release 0.7.0 records this benchmark as a second measurement beside release 0.6.4's n=1 result for the reviewed strategy.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "It adds a second measurement beside the n=1 result for the reviewed strategy in release_0_6_4_delta"
 
 ## Related
 `deadend-model-review-not-certifying`, `finding-council-beat-reviewer-not-solo`, `deadend-strategy-proposal-picked-losing-arm`

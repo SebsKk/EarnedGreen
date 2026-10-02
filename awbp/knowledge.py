@@ -1744,6 +1744,9 @@ DENSE_TIMEOUT = 20.0                 # seconds one retrieve may spend on its den
 DENSE_COOLDOWN = 60.0                # seconds a provider that failed or timed out is not asked again
 DENSE_EXIT_WAIT = 30.0               # the one wait, per process exit, for a request already sent: eg_embeddings.REQUEST_WALL_MAX (22 s) and a margin
 RETRIEVE_TOP = 30
+RETRIEVE_PAGES_NOTE = (" The cards come in `pages`: call again with the same queries and page=2 up to `pages`, and "
+                       "judge every card on every page; if `ranking_hash` changes between pages, start again from "
+                       "page 1.")
 RETRIEVE_TOP_MAX = 50
 # The catalogue (retrieval-095 v12, the best measured way for an agent to find guidance: TUNE recall 0.839, dev
 # 0.903, against 0.758 for search and 0.73 for a concern menu). Every current card in scope, one line each (id,
@@ -2087,7 +2090,8 @@ def _dense_rankings(embeddings, vector_cache, queries: list[str], ids: list[str]
 
 
 def retrieve(kb: Knowledge, queries: list[str], scope: str = "portable", top: int = RETRIEVE_TOP,
-             embeddings=None, vector_cache=None, dense_timeout: float = DENSE_TIMEOUT) -> dict:
+             embeddings=None, vector_cache=None, dense_timeout: float = DENSE_TIMEOUT, page: int = 1,
+             page_chars: int = CATALOGUE_PAGE_CHARS) -> dict:
     """The agent's queries -> the top cards by reciprocal rank fusion of one BM25 ranking per query.
 
     Index: one document per eligible card (status current; scope portable, or every scope with "all";
@@ -2175,8 +2179,16 @@ def retrieve(kb: Knowledge, queries: list[str], scope: str = "portable", top: in
             item["dense_matched"] = ({"field": db[3], "text": db[4], "query": db[1], "cosine": -db[0]}
                                      if db else None)
         out.append(item)
-    result = {"cards": out, "queries": per_query, "top": top, "ranked": len(fused), "eligible": len(ids),
-              "instructions": RETRIEVE_INSTRUCTIONS, "knowledge_release": kb.release()}
+    # Paged like the catalogue, never trimmed: the 30 largest entries sum to about 40,000 characters, over one
+    # MCP answer, and a trimmed tail hid cards the agent should judge (org-readiness PLAN.md, 2026-10-01).
+    pages = catalogue_pages(out, page_chars) or [[]]
+    if isinstance(page, bool) or not isinstance(page, int) or not 1 <= page <= len(pages):
+        raise KnowledgeError(f"page must be from 1 to {len(pages)}")
+    ranking = hashlib.sha256(json.dumps([c["id"] for c in out]).encode("utf-8")).hexdigest()[:16]
+    result = {"cards": pages[page - 1], "page": page, "pages": len(pages), "returned": len(out),
+              "ranking_hash": ranking, "queries": per_query, "top": top, "ranked": len(fused), "eligible": len(ids),
+              "instructions": RETRIEVE_INSTRUCTIONS + (RETRIEVE_PAGES_NOTE if len(pages) > 1 else ""),
+              "knowledge_release": kb.release()}
     if dense is not None:
         result["dense"] = dense
     return result
@@ -3056,6 +3068,7 @@ def main(argv=None, repo: Path | None = None) -> int:
     rv.add_argument("queries", nargs="+", help="1 to 12 queries: the task, one per risk, one imagined failure report")
     rv.add_argument("--scope", default="portable", choices=RETRIEVE_SCOPES)
     rv.add_argument("--top", type=int, default=RETRIEVE_TOP)
+    rv.add_argument("--page", type=int, default=1)
     rv.add_argument("--embeddings", default="none", choices=("none", "openai"),
                     help="none (default): BM25 only. openai: add a dense ranking per query with "
                          "text-embedding-3-small; a paid call, refused unless EG_EMBEDDINGS=1, a key and the "
@@ -3187,7 +3200,7 @@ def _run(kb: Knowledge, args: argparse.Namespace) -> int:
             provider = eg_embeddings.OpenAIEmbeddings()
         try:
             print(json.dumps(retrieve(kb, args.queries, scope=args.scope, top=args.top, embeddings=provider,
-                                      vector_cache=cache, dense_timeout=args.embeddings_timeout),
+                                      vector_cache=cache, dense_timeout=args.embeddings_timeout, page=args.page),
                              indent=2, ensure_ascii=False), flush=True)
         finally:
             if provider is not None:                 # a request still in flight finishes and is stored first

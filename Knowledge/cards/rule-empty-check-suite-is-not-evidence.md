@@ -3,7 +3,7 @@
 
 `rule-empty-check-suite-is-not-evidence` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** About to accept work as done when its checks are only reviews, file inspections, searches or an empty test list, so nothing runs the changed code: require at least one runnable check or a recorded, re-runnable verification command, as Earned Green's pre-submit gate does rather than accept nothing.
+**Summary:** About to accept work as done when its checks are only reviews, file inspections, searches or an empty test list, so nothing runs the changed code: require at least one runnable check or a recorded verification command, which Earned Green's gate falls back to demanding rather than accept nothing.
 
 **Applies when:** deciding whether work is done when its checks may be only reviews, file inspections, searches or an empty test list, with nothing that actually runs the changed code
 
@@ -17,11 +17,15 @@
 - [mechanical] At least one executable check or recorded verification command ran at acceptance time.
 
 ## Evidence
-stable-rule: Setup/adaptive-modes.md (release 0.4.0 loop architecture, kept authoritative by the manifest notes); which check kinds Earned Green's gate counts as executable is on definition-eg-check-kinds. A design rule of the gate, not a measured result.
+stable-rule: Setup/adaptive-modes.md (the measured architecture of release 0.4.0, which the file's status note calls unchanged and still authoritative); which check kinds Earned Green's gate counts as executable is on definition-eg-check-kinds. A design rule of the gate, not a measured result.
 
 ## Sources
 - The gate never accepts nothing.
   - `Setup/adaptive-modes.md` > Evidence is generated, not transcribed: "If a suite contains nothing executable, the gate falls back to demanding recorded verification commands — it never accepts nothing."
+- Setup/adaptive-modes.md describes the measured architecture of release 0.4.0.
+  - `Setup/adaptive-modes.md` > Adaptive agent modes — the verification loop: "This is the measured architecture of release 0.4.0."
+- Its status note says that architecture is unchanged and still authoritative.
+  - `Setup/adaptive-modes.md` > Adaptive agent modes — the verification loop: "The architecture below is unchanged and still authoritative"
 
 ## Related
 `lesson-empty-result-is-not-a-pass`, `tool-pre-submit-gate`, `rule-reexecution-not-reported-green`, `definition-eg-check-kinds`

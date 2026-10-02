@@ -1,0 +1,52 @@
+{
+ "fixture": "foreign-parse-249",
+ "repo": "r1chardj0n3s/parse",
+ "licence": "MIT",
+ "issue_url": "https://github.com/r1chardj0n3s/parse/issues/249",
+ "issue_created_at": "2026-09-18T05:30:03Z",
+ "pr_url": "https://github.com/r1chardj0n3s/parse/pull/250",
+ "pr_merged_at": "2026-09-18T16:42:44Z",
+ "fix_commit": "529dc2e01a0d882ec55d673304253b40eb4d38b2",
+ "fix_committed_at": "2026-09-18T11:42:43-05:00",
+ "fix_authored_at": "2026-09-18T11:42:43-05:00",
+ "parent_commit": "8059e320eccf40d750843006dd2ef25197bbff74",
+ "cutoff": "2026-08-01",
+ "dates_after_cutoff": true,
+ "issue_title": "{:F} (Decimal) cannot parse negative numbers (F missing from is_numeric); f/F also miss nan/inf that e/g accept",
+ "task_text_removals": [
+  {
+   "replaced_title": "{:F} (Decimal) cannot parse negative numbers (F missing from is_numeric); f/F also miss nan/inf that e/g accept",
+   "with": "{:F} (Decimal) cannot parse negative numbers; f/F also miss nan/inf that e/g accept"
+  },
+  {
+   "replaced": ": the `e`/`E`/`g`/`G` regexes already carry `nan|NAN|[-+]?inf|[-+]?INF`, but the `f`/`F` regex is just `\\d*\\.\\d+`.",
+   "with": ": `e`/`E`/`g`/`G` parse them."
+  },
+  {
+   "dropped_block": "**Cause.** `_handle_field` gates the shared sign prefix on a hard-coded set:"
+  },
+  {
+   "dropped_block": "```python\nis_numeric = type and type in \"n%fegdobxEGX\"\n...\nif is_numeric:\n    ...\n    s = r\"[-+ ]?\" + s          # only numeric types get a sign\n```"
+  },
+  {
+   "dropped_block": "`F` is not in that string, so the Decimal type never gets `[-+ ]?` (nor the numeric fill/align handling). It has been this way since `F` was added in #32; the general signed-number fix (#102) added the prefix for the listed types but did not include `F`."
+  },
+  {
+   "dropped_block": "## Fix"
+  },
+  {
+   "dropped_block": "- Add `F` to `is_numeric` (`\"n%fFegdobxEGX\"`).\n- Give `f`/`F` the `nan`/`inf` alternation the exponent types have. It must be a **non-capturing group**, not a bare append: `f`'s first alternative is `\\d*\\.\\d+` (no exponent), so `[-+ ]?\\d*\\.\\d+|nan|...` would let the leading `[-+ ]?` bind only to the first alternative and break negative parsing. Grouping as `[-+ ]?(?:\\d*\\.\\d+|nan|NAN|inf|INF)` keeps the sign in front of the whole thing."
+  },
+  {
+   "dropped_block": "Validated locally: `{:F}` now parses negatives, `{:f}`/`{:F}` parse `nan`/`inf`/`-inf`, and existing float/Decimal/width cases are unchanged. One pattern-assertion test (`test_pattern.py::test_numbered`, which pins the exact `{:f}` regex string) updates to match. Happy to open a PR (with tests) right away."
+  }
+ ],
+ "changed_files": [
+  "README.rst",
+  "parse/__init__.py",
+  "tests/test_parse.py",
+  "tests/test_pattern.py"
+ ],
+ "deleted_files": [],
+ "stub_files": []
+}

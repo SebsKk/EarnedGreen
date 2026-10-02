@@ -20,11 +20,13 @@
 - In Earned Green the command or waiver is recorded in the workspace's finding-resolutions file and re-executed by the harness.
 
 ## Evidence
-stable-rule: Finding check kind in the verification-loop module of the stable Core (release 0.6.8).
+stable-rule: Finding check kind in the verification-loop module of the stable Core.
 
 ## Sources
 - Prose never resolves a finding.
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "names a command that proves the fix (re-executed by the harness) or records an explicit owner waiver. Prose never resolves a finding."
+- A finding stays failing until .agentic/finding-resolutions.json names a proving command.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "It stays failing until `.agentic/finding-resolutions.json` names a command"
 
 ## Related
 `rule-reexecution-not-reported-green`

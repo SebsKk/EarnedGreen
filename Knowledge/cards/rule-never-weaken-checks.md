@@ -39,6 +39,10 @@ stable-rule: Core runtime rule 10, which release 0.7.0 extended with the three c
   - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "Promoted under REQ-EVAL-003 as a documented risk reduction, not as a measured benefit"
 - In the loop, harness-authored checks and the loop budgets carry a digest.
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "The suite is frozen: harness-authored checks and the loop budgets carry a digest"
+- Release 0.7.0 says no eval measured the definition of weakening.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "No eval measured it."
+- Release 0.7.0 records that rule 10 forbade weakening without defining it and now names when updating an expected output is not weakening: when all three conditions hold.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "Core/runtime.md rule 10 forbade weakening tests without defining it. It now says that updating an expected output for an intended behaviour change is not weakening when all three hold"
 
 ## Related
 `rule-eg-frozen-suite-add-only`, `rule-report-failures-and-skips`, `rule-unexpected-output-diff-is-regression`, `rule-no-completion-without-proof`

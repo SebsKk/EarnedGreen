@@ -21,7 +21,7 @@
 - Pre-registration stops moving goalposts; it does not make a small sample decisive, and one trial per arm is still not a verdict.
 
 ## Evidence
-mechanism: BENCHMARKS.md, How to read this: predictions and arm definitions were written to a file before any spend, and a failed prediction stays next to its text; the page names the predictions files for some campaigns and says it does not yet link those for the others. Release 0.6.2 shows the rules executed as written: a pre-registered scope rule narrowed the vextrum-era-v3-gen4 claim to one family (until portal-insights-era-v1 later replicated it, so it now stands on two families), a saturation brake stopped the vextrum-dataflow-era-v1 campaign, and a gray-zone difficulty canary (57 on 0 to 100) was resolved by a recorded owner decision.
+mechanism: BENCHMARKS.md, How to read this: predictions and arm definitions were written to a file before any spend, and a failed prediction stays next to its text; the page names the predictions files for some campaigns and says it does not yet link those for the others. Release 0.6.2 shows the rules executed as written: a pre-registered scope rule narrowed the vextrum-era-v3-gen4 claim to one family (until portal-insights-era-v1 later replicated it, so it now stands on two families), a saturation brake stopped the vextrum-dataflow-era-v1 campaign, and a gray-zone difficulty canary (57) was resolved by a recorded owner decision.
 
 ## Sources
 - Predictions and arm definitions were written to a file.
@@ -34,6 +34,26 @@ mechanism: BENCHMARKS.md, How to read this: predictions and arm definitions were
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign"
 - Difficulty gates and a recorded decision.
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded."
+- The predictions files of the ETL and era probes and of three numbered task families sit beside their observed results.
+  - `BENCHMARKS.md` > How to read this: "For the ETL and era probes and for families 1 to 3 the files sit beside their"
+- BENCHMARKS.md says the page does not yet link the predictions files for the other campaigns.
+  - `BENCHMARKS.md` > How to read this: "link the files for the other campaigns."
+- Release 0.6.2's headline forcing-loop result was measured on vextrum-era-v3-gen4.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "on a hard, wide, underspecified rework (vextrum-era-v3-gen4"
+- A scope update executed a pre-registered rule.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "SCOPE UPDATE 2026-07-20 (pre-registered rule executed)"
+- After the 2026-07-20 scope update the vextrum-era-v3-gen4 result stood on one task family.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "The decisive claim therefore stands on ONE family."
+- The replication on the second family, vextrum-dataflow-era-v1, came back unmeasured.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "a replication attempt on a second, fully disjoint family (vextrum-dataflow-era-v1, 13 owner-approved calls) came back UNMEASURED"
+- The final campaign on the second task family, vextrum-dataflow-era-v1, was pre-registered (27 calls).
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "FAMILY-2 FINAL (2026-07-20, 27 calls across three instrument generations, all pre-registered)"
+- The third task family, portal-insights-era-v1, confirmed the replication.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "FAMILY-3 REPLICATION CONFIRMED (2026-07-20, 13 pre-registered calls on portal-insights-era-v1"
+- The forcing-value claim now stands on two measured-hard families.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "The recipe's forcing-value claim now stands on TWO measured-hard families"
+- Release 0.6.2, final vextrum-dataflow-era-v1 passage: after the instrument was made valid a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "FAMILY-2 FINAL (2026-07-20, 27 calls across three instrument generations, all pre-registered): after the instrument was made valid (v2.3 - alias projection, RETURNING/rowcount semantics, operator-agnostic comparisons, reference-quirk policy; admitted PASS), a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign"
 
 ## Related
 `lesson-single-trial-not-verdict`, `lesson-easy-tasks-cannot-show-lift`, `procedure-measure-silent-defect-rate`, `lesson-keep-nulls-labelled`

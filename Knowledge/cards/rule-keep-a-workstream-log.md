@@ -12,7 +12,7 @@
 ## Do
 - Give each feature, process or product its own workstream; one feature spanning several repositories gets one workstream, not one per repository.
 - Keep in it what is done, in progress and left, decisions and why, open questions, and the exact files, tables, functions and contracts touched per repository.
-- Keep the workstream's own scripts, generated data and reports with it.
+- Keep the workstream's own scripts, generated data and reports with it. Design references (mocks, specs, wireframes) are the exception: keep them beside the code or tool that consumes them, and link to them from the workstream where they inform a decision instead of copying them in.
 - Update it whenever a meaningful step lands and before ending a session; the session handoff state lives in this workstream; before calling the work complete, make it show what shipped, what remains and a concrete next action.
 - Put it where, and in the structure, the repository specifies.
 
@@ -24,11 +24,11 @@
 - The policy requires that the workstream exists and stays current; its location and on-disk structure are the repository's to set.
 
 ## Evidence
-stable-rule: Core runtime rule 8, the workstream-logging policy and the session-handoff module of the stable Core (release 0.6.8).
+stable-rule: Core runtime rule 8, the workstream-logging policy and the session-handoff module of the stable Core.
 
 ## Sources
-- Core rule 8.
-  - `Core/runtime.md` > Stable Runtime Core: "maintain a durable per-feature **workstream** log as the work happens"
+- Core rule 8, keep state resumable, asks for a durable per-feature workstream log kept as the work happens.
+  - `Core/runtime.md` > Stable Runtime Core: "8. **Keep state resumable.** Record decisions, evidence, blockers and one concrete next action at meaningful checkpoints. Do not log hidden reasoning or every low-value action. For substantive feature, process or product work, maintain a durable per-feature **workstream** log as the work happens"
 - When it applies.
   - `Core/policies/workstream-logging.md` > Workstream Logging: "any work substantial enough to span more than a single trivial edit, to touch more than one repository, or to be resumed later or by another agent."
 - One workstream across repositories.
@@ -41,6 +41,10 @@ stable-rule: Core runtime rule 8, the workstream-logging policy and the session-
   - `Core/policies/workstream-logging.md` > Workstream Logging: "WHERE it lives and its exact on-disk structure are specified by the repository"
 - Handoff state lives in the workstream.
   - `Core/knowledge-modules/session-handoff.md` > Session Handoff: "Session-handoff is *what* to persist; the workstream is the durable record it lives in."
+- Design references are a separate concern, linked from the log.
+  - `Core/policies/workstream-logging.md` > Workstream Logging: "Design references (mocks, specs) are a separate concern: they belong with the tool or component that consumes them, not in the workstream log, which is a journal; the log links to them where they inform a decision."
+- The workstream's artifacts list links design references rather than copying them.
+  - `Core/policies/workstream-logging.md` > Workstream Logging: "design references are linked from the log where they inform a decision, not copied into it."
 
 ## Related
-`rule-keep-state-resumable`, `rule-design-references-with-consumer`
+`rule-keep-state-resumable`

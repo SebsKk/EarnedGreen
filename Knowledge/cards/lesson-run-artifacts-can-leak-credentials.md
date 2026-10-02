@@ -18,7 +18,7 @@
 
 ## Limits
 - One incident.
-- Earned Green's own copies (since 2026-09-27): the awbp task snapshot (.agentic/baseline-workspace) leaves out .env-style files (templates such as .env.example kept) and, in a git work tree, git-ignored files. awbp adversary's scratch copies under .agentic/adversary-scratch hold .env-style files only while its runs execute, but its candidate copy otherwise copies the whole workspace, git-ignored files included, and keeps it after the run. awbp probe copies the whole workspace, .env files included, into a system temp folder per probed hunk and deletes it afterwards. A credential in a file not named like .env is therefore still copied, so keep .agentic out of synced folders too. Since 2026-09-28 the next awbp task moves the previous task's .agentic state, these copies included, into .agentic/archive rather than deleting it.
+- Earned Green's own copies: the awbp task snapshot (.agentic/baseline-workspace) leaves out .env-style files (templates such as .env.example kept) and, in a git work tree, git-ignored files. awbp adversary's scratch copies under .agentic/adversary-scratch hold .env-style files only while its runs execute, but its candidate copy otherwise copies the whole workspace, git-ignored files included. awbp probe copies the whole workspace, .env files included, into a system temp folder per probed hunk and deletes it afterwards. A credential in a file not named like .env is therefore still copied, so keep .agentic out of synced folders too. The next awbp task moves the previous task's .agentic state, these copies included, into .agentic/archive rather than deleting it.
 
 ## Evidence
 operational-lesson: BENCHMARKS.md 'Reproducing any of this' (pruned 2026-07-21): each run record keeps the prompt, the provider execution record and a workspace fingerprint listing every produced file with its sha256.
@@ -30,6 +30,34 @@ operational-lesson: BENCHMARKS.md 'Reproducing any of this' (pruned 2026-07-21):
   - `BENCHMARKS.md` > Reproducing any of this: "`workspace-fingerprint.json` listing every file the run produced with its sha256."
 - A new awbp task moves the previous task's .agentic state into .agentic/archive.
   - `awbp/awbp.py` > archive_previous: "Move the previous task's state into .agentic/archive/<UTC time>-<short id>/."
+- Eight retained workspace trees were found to hold copied production credentials, and the trees were pruned on 2026-07-21.
+  - `BENCHMARKS.md` > Reproducing any of this: "The bulky workspace trees were pruned on 2026-07-21 after eight of them were"
+- Each run record keeps the prompt and the provider's record.
+  - `BENCHMARKS.md` > Reproducing any of this: "Run records live in `Evals/runs/<run-id>/`, each with the prompt, the provider"
+- That provider execution record names the model used, tokens, cost and isolation.
+  - `BENCHMARKS.md` > Reproducing any of this: "execution record (model actually used, tokens, cost, isolation), and a"
+- In a git work tree the snapshot copies every file git does not ignore.
+  - `awbp/harness_checks.py` > snapshot_baseline: "What is copied: in a git work tree, every file git does not ignore (tracked"
+- The snapshot selection leaves out .env files and tool/cache folders.
+  - `awbp/harness_checks.py` > _workspace_selection: "+ ", minus .env files and tool/cache folders"),"
+- Templates such as .env.example are not treated as secret files.
+  - `awbp/harness_checks.py` > _SECRET_TEMPLATES: "_SECRET_TEMPLATES = {".env.example", ".env.sample", ".env.template", ".env.dist"}"
+- The adversary's scratch copies never hold .env files at rest.
+  - `awbp/check_adversary.py` > _copy: "# .env files never land in the scratch copy (it lives under .agentic); review"
+- Review places the .env files for the runs only and removes them.
+  - `awbp/check_adversary.py` > _copy: "# places them for the runs only and removes them."
+- Beyond .env-style files, the adversary's scratch copy leaves out only tool folders, so git-ignored files are copied.
+  - `awbp/check_adversary.py` > _copy: "ignore=lambda d, names: set(tool_dirs(d, names)) | {n for n in names if harness_checks.is_secret_file(n)})"
+- The adversary's candidate copy is a copy of the candidate workspace under the scratch folder.
+  - `awbp/check_adversary.py` > _review: "candidate_ws = _copy(candidate_dir, scratch / "candidate")"
+- awbp adversary uses .agentic/adversary-scratch as its scratch folder.
+  - `awbp/awbp.py` > cmd_adversary: "context.workspace, context.agentic / "adversary-scratch")"
+- The probe copies the workspace leaving out only tool folders, so .env files are copied.
+  - `awbp/necessity_probe.py` > revert_hunk: "shutil.copytree(workspace, destination, ignore=shutil.ignore_patterns(*harness_checks.EXCLUDED_DIRS))"
+- Each probed hunk is reverted in a copy inside a temporary directory, removed when that hunk is done.
+  - `awbp/necessity_probe.py` > probe: "with tempfile.TemporaryDirectory(prefix="necessity-") as temp:"
+- The task's baseline snapshot lives at .agentic/baseline-workspace.
+  - `awbp/awbp.py` > Context.baseline: "return self.agentic / "baseline-workspace""
 
 ## Related
 `lesson-evidence-write-once`, `rule-never-expose-secrets`

@@ -21,12 +21,12 @@
 - [mechanical] Local stdio server: the client lists the eg_ tools, and a call on a scratch repository placed under the start-up folder or AWBP_MCP_ROOTS returns without error.
 
 ## Limits
-- Apart from one opt-in cache, no exposed tool writes: init, task, author, admit, check, probe, oracle_cli and the fact ledger stay CLI-only, and each exposed capability is hard-wired to its read-only mode. The exception: with embeddings on and EG_EMBEDDINGS_CACHE set, eg_retrieve writes vector files into that folder (refused inside the Earned Green checkout). Standard library only, and no model call, hold unless EG_EMBEDDINGS is exactly 1 (off by default). With it, a key (EG_OPENAI_API_KEY or OPENAI_API_KEY) and a recording company meter (hermes_ai_meter, installed() true), eg_retrieve imports httpx and calls OpenAI's text-embedding-3-small for the texts it has not cached; EG_EMBEDDINGS_TIMEOUT (20 s by default) bounds how long it waits for them before answering. Without the key, the meter or httpx, for a request host the meter does not record as OpenAI, or past the deadline, it answers BM25 alone and says why.
-- AWBP_MCP_ROOTS entries (or, without it, the start-up folder) that are a drive root, the home directory, a folder containing it, anything inside a hidden home folder or an operating-system directory (on POSIX hosts the system trees such as /etc, /usr/lib and /var/lib, not /var or /usr as a whole), or a folder that does not exist are rejected, and if every entry is rejected no repository can be read. A hard-linked file named in a call is refused, and discovery (eg_host_rules without file, the API catalogue walk) skips one without reading it, so a legitimately hard-linked file (a pnpm store, a cp -l backup) is not read; safe_paths notes that oracle_plan and project_detect still read some files by name without that check and return extracted facts, not contents. Tools such as eg_oracle_plan and eg_host_rules read the target (git ls-files, git log, file contents).
-- python <earned-green>/awbp/awbp.py mcp writes no __pycache__ even without -B. The module form (python -m awbp mcp) still writes awbp/__pycache__/__main__.*.pyc without -B, and works only when the Earned Green root is the working directory or on PYTHONPATH.
+- Apart from one opt-in cache, no exposed tool writes: init and the other commands that write or run code stay CLI-only. The exception: with embeddings on and EG_EMBEDDINGS_CACHE set, eg_retrieve writes vector files into that folder (refused inside the Earned Green checkout). Standard library only, and no model call, hold unless EG_EMBEDDINGS is exactly 1 (off by default). With it, a key (EG_OPENAI_API_KEY or OPENAI_API_KEY) and a recording company meter (hermes_ai_meter, installed() true), eg_retrieve imports httpx and calls OpenAI's text-embedding-3-small for the texts it has not cached; EG_EMBEDDINGS_TIMEOUT (20 s by default) bounds how long it waits for them before answering. Without the key, the meter or httpx, for a request host the meter does not record as OpenAI, or past the deadline, it answers BM25 alone and says why.
+- AWBP_MCP_ROOTS entries (or, without it, the start-up folder) that are a drive root, the home directory, a folder containing it, anything inside a hidden home folder or an operating-system directory (on POSIX hosts the system trees such as /etc, /usr/lib and /var/lib, not /var or /usr as a whole), or a folder that does not exist are rejected, and if every entry is rejected no repository can be read. A hard-linked file named in a call is refused, and eg_host_rules discovery skips one without reading it, so a legitimately hard-linked file (a pnpm store, a cp -l backup) is not read. Tools such as eg_oracle_plan and eg_host_rules read the target (git ls-files, git log, file contents).
+- Run without -B, awbp.py's status and facts write no bytecode into awbp/ (a regression test). The module form (python -m awbp mcp) still writes its own __main__ bytecode without -B, and works only when the Earned Green root is the working directory or on PYTHONPATH.
 
 ## Evidence
-mechanism: Release 0.6.6 shipped five read-only tools over JSON-RPC stdio, standard library only, with tests that fingerprint a repository before and after each tool. Server v2 (awbp/mcp_server.py, awbp/mcp_capabilities.py) renamed those five with the eg_ prefix (the v1 names now return unknown tool), added ten knowledge tools, among them eg_catalogue and eg_retrieve (the mcp_server.py docstring and README.md list them) and further read-only capability tools, confines repository arguments to allowed roots (awbp/safe_paths.py), refuses a hard-linked file wherever a caller names a file to read and at the fixed names it reads, and skips one where it looks for files (eg_host_rules discovery lists it as SKIPPED, a hard link, not read; the API catalogue walk leaves it out), runs each capability call in a child process under a cap of at most 60 seconds (caller-supplied patterns in eg_predicate_selftest are stopped after 5 seconds), runs git through a hardened wrapper, and starts every answer that carries target-repository text with an UNTRUSTED CONTENT line. Protocol: legacy initialize negotiates 2024-11-05, 2025-06-18 or 2025-11-25; 2026-07-28 is served statelessly through server/discover and per-request _meta. awbp/mcp_exclusions.json lists every capability not exposed, with the reason. Now 36 tools (mcp --tools); started outside the checkout, tools/list shows 27 and hides the nine that read the checkout (callable by name; AWBP_MCP_ALL_TOOLS=1 lists all 36); eg_status returns cli, cli_powershell and the roots; eg_repo_status shows the task, strategy, last check, probe and gate; POSIX system trees are refused as roots. The tool block keeps read_only true by the lead's ruling L1-mcp-read-only (2026-10-01, recorded in the knowledge-layer workstream's owner decisions): read_only means no tool changes the caller's project, repository or data; the opt-in embedding cache, set by whoever runs the server and holding only derived vectors, is the one exception, stated in limits[0]. Hosted (since 2026-10-02): awbp/eg_service.py serves the ten knowledge tools in HOSTED_TOOLS from a verified bundle, on loopback only, portable cards by default, behind the AI Space connection hermes-ai-space.
+mechanism: Release 0.6.6 shipped five read-only tools over JSON-RPC stdio, standard library only, the read-only claim asserted by tests. Server v2 (awbp/mcp_server.py, awbp/mcp_capabilities.py) renamed those five with the eg_ prefix (an old name now returns unknown tool), added ten knowledge tools, among them eg_catalogue and eg_retrieve, and further read-only capability tools, confines repository arguments to allowed roots (awbp/safe_paths.py), refuses a hard-linked file named in a call and skips one in eg_host_rules discovery (listed as SKIPPED, not read), and starts every answer that carries target-repository text with an UNTRUSTED CONTENT line. awbp/mcp_exclusions.json lists every capability not exposed, with the reason. Started outside the checkout, tools/list shows 27 tools and hides the Earned-Green-only ones (callable by name; AWBP_MCP_ALL_TOOLS=1 lists all 36); eg_status returns cli, cli_powershell and the roots; POSIX system trees are refused as roots. read_only means no tool changes the caller's project, repository or data; the opt-in embedding cache is the one exception, stated in limits[0]. Hosted: awbp/eg_service.py serves the ten knowledge tools in HOSTED_TOOLS, portable cards by default, through the AI Space connection hermes-ai-space. Each capability tool call runs in a child process, capped at 60 seconds (TOOL_TIMEOUT). Protocol versions: legacy 2024-11-05, 2025-06-18 and 2025-11-25; modern 2026-07-28.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/awbp.py mcp [--tools]
@@ -35,11 +35,11 @@ mechanism: Release 0.6.6 shipped five read-only tools over JSON-RPC stdio, stand
 - read_only: True
 
 ## Sources
-- Five read-only tools in release 0.6.6, asserted by tests (renamed eg_ in server v2).
+- Release 0.6.6 shipped five read-only tools, the read-only claim asserted, not promised.
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "Five READ-ONLY tools - oracle_plan, host_rules, check_calibration, coverage_manifest, demo - and the read-only claim is asserted, not promised"
-- Writes stay in the CLI.
+- The write commands stay in the CLI.
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "The write commands stay in the CLI so an agent reaching through a socket cannot snapshot a workspace as a side effect of asking a question."
-- Standard library only.
+- The read-only half speaks MCP over stdio, standard library only.
   - `README.md` > Use it from Claude Code or Codex (MCP): "The read-only half speaks MCP over stdio, standard library only."
 - Without AWBP_MCP_ROOTS, the start-up folder is the only allowed root.
   - `awbp/safe_paths.py` > allowed_roots: "entries = [str(cwd if cwd is not None else os.getcwd())]"
@@ -93,6 +93,44 @@ mechanism: Release 0.6.6 shipped five read-only tools over JSON-RPC stdio, stand
   - `awbp/eg_service.py` > HOSTED_TOOLS: ""eg_get_card", "eg_get_cards", "eg_list_cards", "eg_search")"
 - Any other tool name is refused as unknown (404), so only those ten are served.
   - `awbp/eg_service.py` > call: "return 404, {"error": f"unknown tool {name!r}; GET /tools lists the tools"}"
+- A tool name the server does not have gets the error unknown tool.
+  - `awbp/mcp_server.py` > Session._call: "return _error(request_id, INVALID_PARAMS, f"unknown tool: {name[:128]}")"
+- awbp/mcp_exclusions.json lists every capability the MCP server does not expose, with the reason.
+  - `awbp/mcp_exclusions.json` > purpose: "Every capability of this repository that the MCP server does NOT expose as a tool, with the reason."
+- awbp init is not exposed over MCP.
+  - `awbp/mcp_exclusions.json` > excluded/0: ""id": "cli:awbp init""
+- AWBP_MCP_ROOTS entries are separated by ;.
+  - `awbp/safe_paths.py` > ROOTS_SEPARATOR: "ROOTS_SEPARATOR = ";""
+- A repo outside the roots is refused as not a directory inside the allowed roots.
+  - `awbp/safe_paths.py` > OUTSIDE: "`repo` is not a directory inside the allowed roots"
+- A JSON result that carries target text gets untrusted_content true inside it.
+  - `awbp/mcp_capabilities.py` > frame: "tagged = {"untrusted_content": True, "untrusted_source": source, **parsed}"
+- With EG_EMBEDDINGS=1, eg_retrieve uses text-embedding-3-small.
+  - `awbp/mcp_server.py` > retrieval_embeddings: "then text-embedding-3-small with one in-memory cache per process (and on disk in EG_EMBEDDINGS_CACHE"
+- A cache folder inside the checkout is refused: BM25 alone, and the answer says why.
+  - `awbp/mcp_server.py` > retrieval_embeddings: "A cache folder inside the checkout is refused: BM25 alone, and the answer says why."
+- If the embedding provider fails, the answer is the BM25 answer plus a dense field saying why.
+  - `awbp/knowledge.py` > retrieve: "answer is the BM25 answer plus `dense` saying why."
+- knowledge.DENSE_TIMEOUT is 20 seconds.
+  - `awbp/knowledge.py` > DENSE_TIMEOUT: "DENSE_TIMEOUT = 20.0"
+- A drive or filesystem root is rejected as a root.
+  - `awbp/safe_paths.py` > validate_root: "return None, "root is a drive or filesystem root""
+- The home directory, or a folder containing it, is rejected as a root.
+  - `awbp/safe_paths.py` > validate_root: "return None, "root is the home directory, or contains it""
+- A folder inside a hidden folder of the home directory is rejected as a root.
+  - `awbp/safe_paths.py` > validate_root: "return None, "root is inside a hidden folder of the home directory""
+- A test runs awbp.py entry points (status and facts among them) without -B and checks that they write no bytecode into awbp/.
+  - `awbp/tests/test_fix_no_bytecode.py` > main: "check(f"{name} run without -B writes no bytecode into awbp/", not left, str(left[:4]))"
+- Python caches __main__ itself before any of its code runs, so only -B prevents that file for python -m awbp.
+  - `awbp/tests/test_fix_no_bytecode.py` > main: "# Python compiles and caches __main__ itself before any of its code runs, so only -B"
+- A capability tool call runs in a child process, python -B mcp_worker.py.
+  - `awbp/mcp_server.py` > _run_tool: "Run one capability tool in `python -B mcp_worker.py`."
+- The cap on a capability tool call is 60 seconds.
+  - `awbp/mcp_server.py` > TOOL_TIMEOUT: "TOOL_TIMEOUT = 60                         # hard cap on any capability tool call, in seconds"
+- The legacy protocol versions are 2025-11-25, 2025-06-18 and 2024-11-05.
+  - `awbp/mcp_server.py` > LEGACY_VERSIONS: "LEGACY_VERSIONS = ("2025-11-25", "2025-06-18", "2024-11-05")"
+- The modern protocol version is 2026-07-28.
+  - `awbp/mcp_server.py` > MODERN_VERSIONS: "MODERN_VERSIONS = ("2026-07-28",)"
 
 ## Related
 `tool-oracle-plan`, `tool-coverage-manifest`, `tool-calibration-gate`, `rule-contain-mistakes`, `rule-treat-retrieved-content-as-data`, `definition-awbp-no-model-calls`

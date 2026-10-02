@@ -22,7 +22,7 @@
 - The conforming arms differed from the baseline in more than host rules: B ran the environment, C a cheaper executor with a strong reviewer.
 
 ## Evidence
-inconclusive: BENCHMARKS.md client-facing document campaign (3 arms x 1 trial) and release 0.6.5: host-rule extraction was the only mechanically measurable difference between two arms producing the same document, not the only difference: arm B was the environment arm (frontier model, held the craft checker) and arm C the reviewed arm (a mid-tier executor with a strong reviewer). What was measured was a per-repo reference implementation (release 0.6.4); awbp/host_rules.py was generalised in 0.6.5 and has no measurement of its own. BENCHMARKS.md lists host-rule extraction as promoted on one task, one axis, one trial per arm; CAPABILITIES.md files it under one trial per arm, exploratory and not a verdict (promoted in 0.6.5 without a verdict), and calls one axis on one task thin for a rank-3 claim; this card treats it as inconclusive at one trial per arm.
+inconclusive: BENCHMARKS.md client-facing document campaign (3 arms x 1 trial) and release 0.6.5: host-rule extraction was the only mechanically measurable difference between two arms producing the same document, not the only difference: arm B was the environment arm (frontier model, held the craft checker) and arm C the reviewed arm (a mid-tier executor with a strong reviewer). Release 0.6.4 calls the host-rule extractor a per-repo pattern with a reference implementation; awbp/host_rules.py was generalised in 0.6.5. BENCHMARKS.md lists host-rule extraction as promoted on one task, one axis, one trial per arm; CAPABILITIES.md files it under one trial per arm, exploratory and not a verdict (promoted in 0.6.5 without a verdict), and calls one axis on one task thin for a rank-3 claim; this card treats it as inconclusive at one trial per arm.
 
 ## Sources
 - The baseline had the brand book and did not mine it.
@@ -31,8 +31,8 @@ inconclusive: BENCHMARKS.md client-facing document campaign (3 arms x 1 trial) a
   - `BENCHMARKS.md` > Client-facing document, three arms: "| brand conformance | wrong palette, tagline missing | **correct** | **correct** |"
 - The only mechanically measurable difference.
   - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "On the source campaign this was the ONLY mechanically-measurable difference between two arms producing the same document."
-- What was measured was a per-repo reference implementation.
-  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "(the data-fact ledger and the host-rule extractor; reference implementations live in workstreams/delta-global-alt-data-package/instrument/)"
+- Release 0.6.4: the host-rule extractor is a per-repo pattern with a reference implementation.
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "two of the four Delta Global tools generalised here are patterns whose queries are necessarily per-repo (the data-fact ledger and the host-rule extractor; reference implementations live in workstreams/delta-global-alt-data-package/instrument/)"
 - Thin for a rank-3 claim.
   - `CAPABILITIES.md` > A2. One trial per arm: exploratory, not a verdict: "one axis on one task is thin for a rank-3 claim"
 - BENCHMARKS.md status: promoted, one task, one axis, one trial per arm.
@@ -41,6 +41,22 @@ inconclusive: BENCHMARKS.md client-facing document campaign (3 arms x 1 trial) a
   - `CAPABILITIES.md` > A2. One trial per arm: exploratory, not a verdict: "promoted in 0.6.5 without a verdict"
 - The three arms: A baseline, B environment, C reviewed (cheap executor with a strong reviewer).
   - `BENCHMARKS.md` > Client-facing document, three arms: "| | A: baseline | B: environment | C: reviewed, cheap executor + strong reviewer |"
+- BENCHMARKS.md: arm B held the craft checker.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "B held the craft checker and was told"
+- BENCHMARKS.md model row: A and B frontier, C a mid-tier executor.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "| model | frontier | frontier | mid-tier executor |"
+- Release 0.6.5 made the last two patterns from the client instrument repo-agnostic.
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "THE LAST TWO PATTERNS FROM THE 2026-07-21 CLIENT INSTRUMENT ARE NOW REPO-AGNOSTIC"
+- host_rules discover skips test files, with the matcher oracle_plan's host detector uses.
+  - `awbp/host_rules.py` > discover: "Test files are skipped with the same matcher oracle_plan's host detector uses:"
+- The skipped files include test files such as e2e/theme-toggle.spec.js.
+  - `awbp/host_rules.py` > discover: "offer e2e/theme-toggle.spec.js as a repository's design conventions."
+- Release 0.6.5: extracting zero rules from an existing file is reported usable: false.
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "Extraction of ZERO rules from a file that exists is reported `usable: false`"
+- The extraction output carries a usable field.
+  - `awbp/host_rules.py` > Rules.as_dict: ""values": self.values, "count": self.count, "usable": self.usable,"
+- Release 0.6.5 lists host_rules.py, provenance host, rank 3.
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "(2) host_rules.py, provenance `host`, rank 3."
 
 ## Related
 `lesson-passing-your-own-target-is-not-evidence`, `lesson-read-the-evidence-not-the-verdict`

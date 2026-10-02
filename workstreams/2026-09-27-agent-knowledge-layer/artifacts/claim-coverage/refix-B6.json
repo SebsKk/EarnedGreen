@@ -1,0 +1,49 @@
+{
+ "batch": "B6",
+ "cards": {
+  "rule-enforce-hard-boundaries-mechanically": [
+   {
+    "finding": "only Read(...) and Edit(...) path rules are consulted, so a rule naming Write, NotebookEdit, Glob or MultiEdit is accepted",
+    "action": "claim",
+    "detail": "added claim 'Claude Code checks file access against Read(path) and Edit(path) rules only.' quoting Core/knowledge-modules/security-boundaries.md > Claude Code permission rules 'File access is checked against `Read(path)` and `Edit(path)` rules only.'"
+   },
+   {
+    "finding": "claims[3].text: Rules for other tool names are accepted and ignored.",
+    "action": "claim-text",
+    "detail": "claims[3] quote extended to 'A path rule written for `Write`, `NotebookEdit`, `Glob` or `MultiEdit` is accepted and then ignored, so a deny rule written that way protects nothing'; text now names the four tools"
+   },
+   {
+    "finding": "since scripts and recursive greps bypass the rules",
+    "action": "claim",
+    "detail": "added claim quoting 'These rules do not stop a script that opens files itself, or a command that reads files without naming them (`grep -r` from the parent folder)'"
+   },
+   {
+    "finding": "claims[6].text: one leading slash is relative to the settings file; an absolute path needs two",
+    "action": "claim-text",
+    "detail": "claims[6] quote extended to the whole line '`/path` is relative to the settings file's location, not the drive root. An absolute path needs `//path`.'"
+   },
+   {
+    "finding": "checked against its permissions documentation on 2026-09-26",
+    "action": "claim",
+    "detail": "added claim quoting 'Checked against [Configure permissions](https://code.claude.com/docs/en/permissions) on 2026-09-26.'"
+   }
+  ],
+  "rule-independent-grader-for-judgement": [
+   {
+    "finding": "evidence.detail: release 0.6.3, whose non-certifying provenance cites an outside 2026 study of self-play verification",
+    "action": "trim",
+    "detail": "'release 0.6.3, whose non-certifying provenance cites judges at 0.72-0.94 pass where true accuracy is 0.20, figures Setup/evidence-and-external-corroboration.md attributes to an outside 2026 study of self-play verification'"
+   },
+   {
+    "finding": "limits[0]: (release 0.6.3), citing an outside 2026 study of self-play verification that reports pass rates of 0.72 to 0.94",
+    "action": "trim",
+    "detail": "'(release 0.6.3, citing judges at 0.72 to 0.94 pass where true accuracy is 0.20; Setup/evidence-and-external-corroboration.md attributes these figures to an outside 2026 study of self-play verification)'"
+   },
+   {
+    "finding": "harm: 0.6.3 citation tied to the 2026 study by matching numbers only",
+    "action": "claim-text",
+    "detail": "claims[2] text now 'Release 0.6.3 cites judges that report 0.72 to 0.94 pass at 0.20 true accuracy.'; study attribution now credited to the Setup file only"
+   }
+  ]
+ }
+}

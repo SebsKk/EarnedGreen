@@ -11,7 +11,7 @@
 
 ## Do
 - Pick a real repository unlike the one the tool was built in and run every documented command in order.
-- Verify the repository is unchanged afterwards with a content fingerprint (path and hash of every file, ignored files included); git status alone misses further edits to already-modified files and git-ignored output.
+- Verify the repository is unchanged afterwards with a content fingerprint (path and hash of every file, ignored files included), not with git status alone.
 
 ## Check
 - [mechanical] Every command in the README was executed on an unseen repository, with its output kept.
@@ -31,8 +31,8 @@ operational-lesson: Release 0.6.6: 213 MB, 4,401 tracked files, 561 test suites;
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "a 213 MB, 4,925-commit open-source repository with 4,401 tracked files, a clean tree, and 561 test suites"
 - It was returned bit-identical.
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "The repository was returned bit-identical afterwards."
-- Monorepo packages were dropped silently.
-  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "ten first-party suites were dropped silently"
+- Release 0.6.6: every package in a monorepo has a package manifest, so ten first-party suites were dropped silently.
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "Every package in a monorepo has one, so ten first-party suites were dropped silently"
 - *.spec.ts matched no glob.
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "MATCHED NO GLOB AT ALL, hiding an entire end-to-end directory"
 - A suite run rewrote tracked files.

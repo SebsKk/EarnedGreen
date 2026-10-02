@@ -44,7 +44,7 @@
     }
   ],
   "limits": [
-    "Earned Green fixed one path: in pre_submit_gate._coverage a ValueError from coverage_manifest.build adds a gate failure beside the unavailable field, while an ImportError of coverage_manifest is still recorded as unavailable without a failure.",
+    "Earned Green fixed one path: in pre_submit_gate._coverage a ValueError from coverage_manifest.build adds a gate failure beside the unavailable field, while an ImportError of coverage_manifest is caught in a separate branch that records it as unavailable and adds no failure.",
     "One recorded incident; no measurement of how often swallowed errors hide defects."
   ],
   "claims": [
@@ -110,6 +110,33 @@
         "quote": "class ManifestError(ValueError):"
       },
       "section_hash": "e8f39d543c17a0ec"
+    },
+    {
+      "text": "pre_submit_gate._coverage catches an ImportError in its own except branch, apart from the ValueError branch.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_coverage",
+        "quote": "except ImportError as error:"
+      },
+      "section_hash": "1a8563416ad41879"
+    },
+    {
+      "text": "_coverage records the caught error in the unavailable field.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_coverage",
+        "quote": "coverage = {\"unavailable\": f\"{type(error).__name__}: {error}\"}"
+      },
+      "section_hash": "1a8563416ad41879"
+    },
+    {
+      "text": "On a ValueError, _coverage also appends a coverage-manifest failure.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_coverage",
+        "quote": "failures.append({\"id\": \"coverage-manifest\","
+      },
+      "section_hash": "1a8563416ad41879"
     }
   ],
   "related": [

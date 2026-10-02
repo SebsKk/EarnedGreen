@@ -25,7 +25,7 @@
 - External (secondhand): PBT-Bench found agent-derived properties missing 17 to 58% of seeded bugs.
 
 ## Evidence
-measured-null: Release 0.6.3: agent-authored, gate-admitted checks measured zero lift (9 runs, all 92, scores 0 to 100). BENCHMARKS.md: citation rendering in a JS report builder, 3 arms x 3 trials, silent_defect_rate 0.125 in every arm. Diagnosed cause (BENCHMARKS.md, CAPABILITIES.md): the loop machinery worked on the dimensions it covered, but on the hardest dimension the clean-context author grounded its check in a weaker observable (layout geometry) than the held-out oracle (emitted text), so the suite went green on iteration one and no iteration budget could force the fix; self-authored checks have a ceiling set by the author, not by the loop. External, secondhand (Setup/earned-green.md): PBT-Bench measured agent-derived properties missing 17 to 58% of seeded bugs.
+measured-null: Release 0.6.3: agent-authored, gate-admitted checks measured zero lift (9 runs, all 92). BENCHMARKS.md: citation rendering in a JS report builder, 3 arms x 3 trials, silent_defect_rate 0.125 in every arm. Diagnosed cause (BENCHMARKS.md, CAPABILITIES.md): the loop machinery worked on the dimensions it covered, but on the hardest dimension the clean-context author grounded its check in a weaker observable (layout geometry) than the held-out oracle (emitted text), so the suite went green on iteration one and no iteration budget could force the fix; self-authored checks have a ceiling set by the author, not by the loop. External, secondhand (Setup/earned-green.md): PBT-Bench measured agent-derived properties missing 17 to 58% of seeded bugs.
 
 ## Sources
 - Zero lift, 9 runs.
@@ -36,18 +36,38 @@ measured-null: Release 0.6.3: agent-authored, gate-admitted checks measured zero
   - `BENCHMARKS.md` > Results: "citation rendering in a report builder, JS | extend | 4 | 3 × 3"
 - Silent-defect rate identical in every arm.
   - `CAPABILITIES.md` > B. Measured at zero: "**ZERO.** All nine scored 92, all failed the same dimension, `silent_defect_rate` 0.125 in every arm"
-- Against a well-configured arm.
+- The external-corroboration guide's own result concerns self-authored checks that passed a discrimination gate.
   - `Setup/evidence-and-external-corroboration.md` > 1. A model grading its own work is not verification: "**Ours.** Self-authored checks, even after passing a discrimination gate, bought"
-- External (secondhand): PBT-Bench found agent-derived properties missing 17 to 58% of seeded bugs.
-  - `Setup/earned-green.md` > What this does not do, stated plainly: "measures agent-derived properties missing 17–58% of seeded bugs. The contribution here is not a"
+- Those checks bought zero correctness lift over a well-configured vanilla arm, all nine runs 92.
+  - `Setup/evidence-and-external-corroboration.md` > 1. A model grading its own work is not verification: "**zero correctness lift** over a well-configured vanilla arm (all nine runs 92,"
+- External (secondhand): PBT-Bench is cited on the miss rate of agent-authored checks.
+  - `Setup/earned-green.md` > What this does not do, stated plainly: "**We cannot fix the miss rate of agent-authored checks.** [PBT-Bench](https://arxiv.org/abs/2605.15229)"
+- External (secondhand): it measures agent-derived properties missing 17 to 58% of seeded bugs.
+  - `Setup/earned-green.md` > What this does not do, stated plainly: "measures agent-derived properties missing 17–58% of seeded bugs."
 - More loop iterations cannot find a defect the suite cannot see.
   - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "have forced the fix: **more loops cannot find a defect the suite cannot see.**"
 - On the hardest dimension the clean-context author checked a weaker observable than the oracle's.
   - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "hardest dimension, the clean-context author wrote a check grounded in a *weaker"
-- Self-authored checks have a measured ceiling set by the author, not by the loop.
+- Self-authored checks have a measured ceiling, and the author sets it.
   - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "Self-authored checks have a measured ceiling, and it is set by the author's"
+- That ceiling is set by the author's imagination, not by the loop.
+  - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "imagination, not by the loop."
 - Diagnosed cause: a clean-context author writes weaker observables than the held-out oracle.
   - `CAPABILITIES.md` > B. Measured at zero: "The cause is diagnosed: a clean-context author writes weaker observables than the held-out oracle."
+- The checks admitted were only the ones that provably fail on the pre-change code.
+  - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "only the ones that provably fail on the pre-change code."
+- Three arms were measured: bare, well-configured and a full loop.
+  - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "Three arms — bare, well-configured, full loop with"
+- The author's weaker observable was layout geometry, where the oracle read what was emitted.
+  - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "observable than the oracle's* — layout geometry where the oracle read emitted"
+- The oracle read emitted text, and the suite went green on iteration one.
+  - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "text. The suite went green on iteration one, so no iteration budget could ever"
+- The diagnosed cause: the loop machinery worked.
+  - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "**The diagnosed cause, which is the useful part.** The loop machinery worked: it"
+- It caught real failures and forced fixes on the dimensions it covered.
+  - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "caught real failures and forced fixes on the dimensions it covered."
+- The idea was to have the agent write its own checks in a clean context, then admit some of them.
+  - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "Have the agent write its own checks in a clean context, then admit"
 
 ## Related
 `lesson-check-must-be-seen-red`, `deadend-model-review-not-certifying`, `finding-diff-derived-predicates-narrow`, `lesson-check-author-without-your-reasoning`, `tool-awbp-author-admit`, `tool-oracle-cli-derive`

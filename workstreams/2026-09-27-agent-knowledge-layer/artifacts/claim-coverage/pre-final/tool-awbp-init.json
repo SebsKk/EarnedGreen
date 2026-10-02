@@ -1,0 +1,474 @@
+{
+  "id": "tool-awbp-init",
+  "type": "tool",
+  "title": "Check a repository's own tests are green before relying on them",
+  "summary": "About to count a repository's own tests as proof before anyone has seen them pass: awbp init detects the stack and test command, runs the suite once, prints NOT READY and exits 1 when that run is red or reaches no verdict, and lists files that newly appear in git status after the run.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "START-HERE.md step 1. Release 0.6.6 fixed init saying Ready on a red suite and added the working-tree diff after a baseline run silently rewrote four tracked files through code generation on a 4,925-commit repository; a run with no verdict (missing runner, timeout) is NOT READY too; release 0.7.0 records that the baseline run records per-test results and that the oracle plan counts repo tests only for the tests green there. No outcome measurement."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a repository's existing tests are about to count as proof of a change, and nobody has confirmed they run and pass before any edit (awbp init)",
+  "situations": [
+    "about to cite the repo's existing test suite as proof of my change without having run it",
+    "the repo's tests fail on main before I touch anything",
+    "first run of the tests on a new repo; the runner is not installed and nothing executed",
+    "the test suite takes more than five minutes and init timed out",
+    "running the test suite regenerated four tracked files through code generation",
+    "no test command can be found in this repo; should I invent one",
+    "onboarding a legacy Django project; is its test suite green at baseline",
+    "init printed Ready with --no-verify and I treated it as a verified baseline",
+    "some tests are red at baseline; which of them can still count as an oracle",
+    "detect the stack and test command of an unfamiliar repo without running anything"
+  ],
+  "concerns": [
+    "environment-setup",
+    "misjudging-checks",
+    "observability"
+  ],
+  "phases": [
+    "orient",
+    "configure"
+  ],
+  "do": [
+    "From the repository: python -B <earned-green>/awbp/awbp.py init (--no-verify skips the test run, and the output then says the baseline was NOT verified).",
+    "Trust the run only when init printed a line reading baseline run followed by GREEN (exit 0), and no PROBLEM line. NOT READY after RED means the suite fails before any change: fix it first, or proceed knowing there is no acceptance check, and say so; its Per test line says how many tests green at baseline still count as an oracle (the red ones do not, and are named in .agentic/project.json). NOT READY after baseline run NOT RUN (runner missing, or no verdict within 300 seconds) means the tests never ran: install the runner (the printed Fix line, when one is given) or make the suite finish within 300 seconds, then rerun init.",
+    "No test command found: tell the user; do not invent one.",
+    "Read the HEADS UP list of files the suite modified (at most six printed, all recorded in .agentic/project.json); awbp did not write them, the suite did. Files already listed in git status before the run are not listed.",
+    "For detection without running anything, eg_detect_project over MCP, or project_detect.detect(root) in <earned-green>/awbp/project_detect.py, returns the test block with its command and evidence."
+  ],
+  "check": [
+    {
+      "text": "init exited 0 and printed a line reading baseline run followed by GREEN (exit 0), with no PROBLEM line, before the repository's tests are cited as evidence; a Ready line alone is not proof (--no-verify also prints one).",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Runs the repository's test command (up to 300 seconds; pytest gets -rA, unittest and go test get -v, only so the runner names each test) and git status before and after, and writes .agentic/project.json, whose baseline_run.per_test records which tests passed and failed, or that per-test results are unavailable; not exposed over MCP because it runs the repository's test suite. awbp.py task on an uninitialised repository runs it first and stops unless the run is green; project.json is written either way, so a rerun of task proceeds.",
+    "Green today proves the suite runs, not that it covers the task.",
+    "'No module named X' counts as a missing runner only when X is the module the test command runs with -m; an import failing inside the suite is a red run. --no-verify exits 0 and says the baseline was NOT verified; with no baseline recorded, the oracle plan does not count the repo tests as an oracle."
+  ],
+  "claims": [
+    {
+      "text": "It runs the tests once.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "1. Initialise the repository (once per repo)",
+        "quote": "This detects the stack, then **runs the repo's tests once** to confirm they are green today."
+      },
+      "section_hash": "9b4df8b7a717c3d2"
+    },
+    {
+      "text": "NOT READY on a red suite.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "It now reports NOT READY, names the consequence, and exits non-zero"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Running a suite is not a read.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "(6) RUNNING SOMEBODY'S SUITE IS NOT A READ. The baseline run triggered a code-generation step that rewrote four tracked files, and nothing said so."
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "The baseline run adds only the flags that make the runner name each test.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "baseline_command",
+        "quote": "The detected command, plus only the flags that make its runner name each test."
+      },
+      "section_hash": "6894442ebda27b70"
+    },
+    {
+      "text": "Repo tests count as an oracle only for the tests green at the init baseline.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_repo_tests_row",
+        "quote": "Only the tests green at baseline count; a red one turning green is"
+      },
+      "section_hash": "da8bae2155205b7d"
+    },
+    {
+      "text": "After awbp init --no-verify no baseline run is recorded.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "read_baseline",
+        "quote": "awbp init ran with --no-verify, so no baseline run was recorded"
+      },
+      "section_hash": "b5cc9ca93aa07146"
+    },
+    {
+      "text": "A red run or one with no verdict prints NOT READY and exits 1.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "1. Initialise the repository (once per repo)",
+        "quote": "- Red, or no verdict: it prints `NOT READY` and exits 1."
+      },
+      "section_hash": "9b4df8b7a717c3d2"
+    },
+    {
+      "text": "When the baseline run reached no verdict, init prints NOT READY.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_init",
+        "quote": "NOT READY - the repository's tests did not run to a verdict"
+      },
+      "section_hash": "8702c6d5317ef664"
+    },
+    {
+      "text": "That branch is for a suite that never produced a verdict, a missing runner among the causes.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_init",
+        "quote": "# The suite exists but never produced a verdict: runner missing, or the"
+      },
+      "section_hash": "8702c6d5317ef664"
+    },
+    {
+      "text": "The files touched are the git status lines present after the run that were not there before.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "verify_test_command",
+        "quote": "touched = sorted(set(_tracked_state(root)) - set(before))"
+      },
+      "section_hash": "e43425f230df1bf9"
+    },
+    {
+      "text": "The tracked state is read with git status --porcelain.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "_tracked_state",
+        "quote": "out = subprocess.run([\"git\", \"status\", \"--porcelain\"], cwd=root, text=True,"
+      },
+      "section_hash": "24c0b8549cb394b3"
+    },
+    {
+      "text": "The baseline run records the touched files as working_tree_touched.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "verify_test_command",
+        "quote": "\"working_tree_touched\": touched,"
+      },
+      "section_hash": "e43425f230df1bf9"
+    },
+    {
+      "text": "init prints a HEADS UP line naming how many files the suite modified.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "main",
+        "quote": "HEADS UP       running your suite MODIFIED {len(touched)} file(s) "
+      },
+      "section_hash": "ece72229c47f768c"
+    },
+    {
+      "text": "At most six touched files are printed.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "main",
+        "quote": "for line in touched[:6]:"
+      },
+      "section_hash": "ece72229c47f768c"
+    },
+    {
+      "text": "The environment was pointed at a 4,925-commit open-source repository.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "The environment was pointed at a 213 MB, 4,925-commit open-source repository"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Release 0.7.0: awbp init records per-test results at its baseline run, and the oracle plan counts repo tests as an oracle only for the tests green there.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "awbp init records per-test results at its baseline run, and awbp/oracle_plan.py counts repo tests as an oracle only for the tests green there"
+      },
+      "section_hash": "bc285b399ac51832"
+    },
+    {
+      "text": "With --no-verify init says the baseline was NOT verified.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_init",
+        "quote": "Ready, but the baseline was NOT verified (--no-verify)."
+      },
+      "section_hash": "8702c6d5317ef664"
+    },
+    {
+      "text": "A test expects awbp init --no-verify to exit 0 and say NOT verified.",
+      "source": {
+        "path": "awbp/tests/test_fix_batch2_followups.py",
+        "locator": "item1_task_output",
+        "quote": "check(\"[1] awbp init --no-verify still exits 0 and says NOT verified\", code == 0 and \"NOT verified\" in own,"
+      },
+      "section_hash": "c75991108ccf8ff5"
+    },
+    {
+      "text": "init prints the baseline run as GREEN or RED with its exit code.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "main",
+        "quote": "print(f'baseline run   {\"GREEN\" if run.get(\"green\") else \"RED\"} (exit {run.get(\"exit_code\")})')"
+      },
+      "section_hash": "ece72229c47f768c"
+    },
+    {
+      "text": "init prints NOT RUN with the reason when the baseline run did not run.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "main",
+        "quote": "print(f'baseline run   NOT RUN ({run.get(\"reason\") or \"no result\"})')"
+      },
+      "section_hash": "ece72229c47f768c"
+    },
+    {
+      "text": "init prints a PROBLEM line when the record names a problem.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "main",
+        "quote": "PROBLEM        {test[\"problem\"]}"
+      },
+      "section_hash": "ece72229c47f768c"
+    },
+    {
+      "text": "The baseline run times out after 300 seconds by default.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "verify_test_command",
+        "quote": "def verify_test_command(root: Path, command: list[str], timeout: int = 300) -> dict[str, Any]:"
+      },
+      "section_hash": "e43425f230df1bf9"
+    },
+    {
+      "text": "A timed-out run records that it timed out, with no verdict.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "verify_test_command",
+        "quote": "return {\"ran\": False, \"reason\": f\"timed out after {timeout}s\","
+      },
+      "section_hash": "e43425f230df1bf9"
+    },
+    {
+      "text": "The Per test line says how many tests green at baseline still count as an oracle, that the red ones do not, and that they are named in .agentic/project.json.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "per_test_note",
+        "quote": "return f\"Per test: {counted} as an oracle; {dropped} (named in .agentic/project.json).\""
+      },
+      "section_hash": "a5e77a5881a9c56e"
+    },
+    {
+      "text": "When the record has a fix, init prints it on a Fix line.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_init",
+        "quote": "say(f\"Fix:  {project['fix']}, then re-run:  {init_cmd}\", DIM)"
+      },
+      "section_hash": "8702c6d5317ef664"
+    },
+    {
+      "text": "init writes the project record, baseline run included, to .agentic/project.json.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "init",
+        "quote": "(agentic / \"project.json\").write_text(json.dumps(project, ensure_ascii=False, indent=2)"
+      },
+      "section_hash": "db42eaa4631a0b0a"
+    },
+    {
+      "text": "The baseline run is stored in the record's test block.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "init",
+        "quote": "project[\"test\"][\"baseline_run\"] = run"
+      },
+      "section_hash": "db42eaa4631a0b0a"
+    },
+    {
+      "text": "detect takes its test block from detect_test_command.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "detect",
+        "quote": "test = detect_test_command(root)"
+      },
+      "section_hash": "77d837cc3b0a208d"
+    },
+    {
+      "text": "The detected test block carries the command and its evidence.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "detect_test_command",
+        "quote": "return {\"command\": [\"go\", \"test\", \"./...\"], \"runner\": \"go\", \"evidence\": \"go.mod\"}"
+      },
+      "section_hash": "2586f5339d391ddf"
+    },
+    {
+      "text": "A test expects the pytest baseline command to get -rA.",
+      "source": {
+        "path": "awbp/tests/test_owner_repo_tests_baseline.py",
+        "locator": "test_parsers",
+        "quote": "check(\"baseline command: pytest gets -rA\","
+      },
+      "section_hash": "8ca88fdc50dc5198"
+    },
+    {
+      "text": "A parsed run records passing and failing test lists.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "parse_per_test",
+        "quote": "\"passing\": passing[:PER_TEST_MAX_IDS], \"failing\": failing[:PER_TEST_MAX_IDS],"
+      },
+      "section_hash": "4bcd3668f5bfe8f8"
+    },
+    {
+      "text": "Otherwise per_test records that per-test results are unavailable, with why.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "_unavailable",
+        "quote": "return {\"available\": False, \"reason\": f\"{PER_TEST_UNAVAILABLE}: {why}\"}"
+      },
+      "section_hash": "c324a2df4c75adfc"
+    },
+    {
+      "text": "awbp init is excluded from MCP: it runs the repository's test suite and writes .agentic/project.json.",
+      "source": {
+        "path": "awbp/mcp_exclusions.json",
+        "locator": "excluded/0/reason",
+        "quote": "runs the repository's test suite once to prove it is green, then writes .agentic/project.json"
+      },
+      "section_hash": "979393bb0e8312a3"
+    },
+    {
+      "text": "project_detect's CLI always writes .agentic/project.json.",
+      "source": {
+        "path": "awbp/mcp_exclusions.json",
+        "locator": "excluded/38/reason",
+        "quote": "its CLI runs the detected test suite and always writes .agentic/project.json"
+      },
+      "section_hash": "f880df334882744f"
+    },
+    {
+      "text": "awbp task on a repository that has not been initialised runs init first.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_task",
+        "quote": "say(\"This repository has not been initialised. Running init first ...\", YELLOW)"
+      },
+      "section_hash": "37df92d4f145b70b"
+    },
+    {
+      "text": "A missing module names the runner only when its top-level name is the module the command runs.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "_names_the_runner",
+        "quote": "return bool(missing) and missing.split(\".\")[0] == _invoked_module(command).split(\".\")[0]"
+      },
+      "section_hash": "0771a3f81f7184b9"
+    },
+    {
+      "text": "The invoked module is the one a python -m command runs.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "_invoked_module",
+        "quote": "The module a `python -m <module>` command runs, or '' when it runs none."
+      },
+      "section_hash": "96ca67c1af967eb3"
+    },
+    {
+      "text": "An import failing inside the suite is a red run.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "verify_test_command",
+        "quote": "failing inside the suite is a red run and is reported as one."
+      },
+      "section_hash": "e43425f230df1bf9"
+    },
+    {
+      "text": "Only the green and partly-red baseline states count as an oracle.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_COUNTED_STATES",
+        "quote": "_COUNTED_STATES = {\"green\", \"partly-red\"}"
+      },
+      "section_hash": "f2ef4a523cc00b25"
+    },
+    {
+      "text": "With no recorded baseline run, read_baseline returns the state not-recorded.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "read_baseline",
+        "quote": "return {\"state\": \"not-recorded\","
+      },
+      "section_hash": "b5cc9ca93aa07146"
+    },
+    {
+      "text": "The other cause in that branch is a run that timed out, which is not Ready either.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_init",
+        "quote": "# run timed out. Neither is \"no test command\", and neither is Ready."
+      },
+      "section_hash": "8702c6d5317ef664"
+    },
+    {
+      "text": "A test expects the unittest baseline command to get -v.",
+      "source": {
+        "path": "awbp/tests/test_owner_repo_tests_baseline.py",
+        "locator": "test_parsers",
+        "quote": "check(\"baseline command: unittest gets -v\","
+      },
+      "section_hash": "8ca88fdc50dc5198"
+    },
+    {
+      "text": "A test expects the go test baseline command to get -v.",
+      "source": {
+        "path": "awbp/tests/test_owner_repo_tests_baseline.py",
+        "locator": "test_parsers",
+        "quote": "check(\"baseline command: go test gets -v\","
+      },
+      "section_hash": "8ca88fdc50dc5198"
+    },
+    {
+      "text": "When that init step fails, task concludes init-failed.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_task",
+        "quote": "conclude(\"init-failed\", awbp_command(context, \"init\"), {\"project\": context.project})"
+      },
+      "section_hash": "37df92d4f145b70b"
+    }
+  ],
+  "related": [
+    "lesson-running-a-suite-is-not-a-read",
+    "procedure-awbp-harness-workflow",
+    "lesson-execute-instructions-on-unseen-repo",
+    "lesson-readiness-means-usable-not-found"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-awbp-init",
+    "tool-project-detect-cli",
+    "tool-project-detect-detect",
+    "procedure-awbp-init-verify-baseline",
+    "mechanism-init-not-ready-on-red-suite",
+    "guidance-no-test-command-tell-human",
+    "guidance-red-baseline-refused"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/awbp.py init [--no-verify]",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "any"
+  },
+  "placement": "harness"
+}

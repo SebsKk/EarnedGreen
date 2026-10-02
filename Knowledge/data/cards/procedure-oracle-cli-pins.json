@@ -36,7 +36,7 @@
     "Produce pins: oracle_cli derive from a real fix commit when history has one, oracle_cli guards from today's behaviour when it does not; the commands and flags are on the tool-oracle-cli-derive and tool-oracle-cli-guards cards.",
     "Grade any tree: python -B <earned-green>/awbp/oracle_cli.py evaluate --pins pins.json --tree <tree>; exit 0 green, 1 red. To freeze the pins into an awbp suite, declare a check in harness-checks.json at the repository root with kind derived, layer diff or relation, and pins naming the pins file, before python -B <earned-green>/awbp/awbp.py task: it then runs under python -B <earned-green>/awbp/awbp.py check (every task pack carries diff_oracle, and self-describing pins run under either layer).",
     "At freeze the task pins, by path and sha256, the pins file (and a corpus when the check names one) and every existing file inside the working copy that the capture command names: a script, a module run with -m, a file given as --flag=path or named in a quoted string. Changing or deleting one fails the check as tampering and names the file. Keep the capture in one file the command names, and import the code under test from it rather than naming it in the command.",
-    "Find candidate fix commits with python -B <earned-green>/awbp/commit_miner.py --repo <repo>. The measured recipe is mine the history, derive, admit red on the before state, freeze into the suite; nothing runs it automatically."
+    "Find candidate fix commits with python -B <earned-green>/awbp/commit_miner.py --repo <repo>. The measured recipe is mine the history, derive, admit red on the before state, freeze into the suite; oracle_plan only prints the commit_miner and oracle_cli derive commands and stops."
   ],
   "check": [
     {
@@ -45,9 +45,9 @@
     }
   ],
   "limits": [
-    "Pins grade work; they do not by themselves make new behaviour more correct. The measured lift came from a forcing loop over a frozen derived suite on hard tasks, and guards only preserve what the code already does.",
-    "derive registers temporary git worktrees in the target repository (their directories live in the system temp folder and are removed afterwards; plain git worktree add runs the target's checkout hooks), and every mode runs your capture, which executes repository code; pins are only as good as the capture (observables pinned to layout, timing or a test double measure the double, not the code).",
-    "Not pinned at freeze: a capture outside the working copy (the agent inside cannot edit it), a command that names no file, and anything the capture reaches only through its own imports or file reads, or through a runner such as npm run or make. Both corpus forms (a derived check that names a corpus instead of self-describing pins) fail closed under awbp.py check: the relation layer's needs relation_oracle and the diff layer's needs diff_oracle_driver.mjs, and no awbp release ships either."
+    "Pins grade work; they do not by themselves make new behaviour more correct. The measured lift came from a forcing loop over a frozen derived suite on hard tasks, and guards never demand more than the code already does.",
+    "derive checks out each ref as a temporary git worktree (git worktree add --detach in the target repository, its directory in the system temp folder, the registration removed on exit), and every mode runs your capture, which executes repository code; pins are only as good as the capture (observables pinned to layout, timing or a test double measure the double, not the code).",
+    "Not pinned at freeze: a capture outside the working copy (the agent inside cannot edit it), a command that names no file, and anything the capture reaches only through its own imports or file reads, or through a runner such as npm run or make. Both corpus forms (a derived check that names a corpus instead of self-describing pins) fail closed under awbp.py check: the relation layer's needs relation_oracle, which this awbp release does not ship, and the diff layer's needs diff_oracle_driver.mjs next to diff_oracle.py, without which capture raises."
   ],
   "claims": [
     {
@@ -159,7 +159,7 @@
       "section_hash": "f139842958847f54"
     },
     {
-      "text": "The relation layer's corpus form needs relation_oracle, which no release ships, so it fails closed.",
+      "text": "The relation layer's corpus form needs relation_oracle, which this awbp release does not ship.",
       "source": {
         "path": "awbp/harness_checks.py",
         "locator": "RELATION_CORPUS_UNSHIPPED",
@@ -210,7 +210,7 @@
         "locator": "What has to change, in order",
         "quote": "is not a new mechanism and needs no benchmark. It is the measured recipe, unrun."
       },
-      "section_hash": "3259551258aacc63"
+      "section_hash": "fdc2c24cb2c69ef6"
     },
     {
       "text": "The forcing loop is a necessary ingredient.",
@@ -220,6 +220,186 @@
         "quote": "loop with frozen mechanical predicates (without it the neglected dimensions stay at zero)"
       },
       "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Every task pack copies PACK_MODULES: a short hand list plus the modules the derived-check path imports.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Single sources of truth",
+        "quote": "| the modules copied into every task pack | `PACK_MODULES` in `awbp/prepare_context.py`: a short hand list plus `derived_check_modules()`, computed from the derived-check path's imports"
+      },
+      "section_hash": "f857462b2ba9af8c"
+    },
+    {
+      "text": "When awbp task freezes the check suite, it pins files of each derived check.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "What the freeze pins",
+        "quote": "When `awbp task` freezes the check suite, it pins these files of each `derived`"
+      },
+      "section_hash": "73d1faa9f45e0672"
+    },
+    {
+      "text": "Those files are pinned by path and sha256.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "What the freeze pins",
+        "quote": "check by path and sha256:"
+      },
+      "section_hash": "73d1faa9f45e0672"
+    },
+    {
+      "text": "Pinned capture files include the script and a module run with -m.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "What the freeze pins",
+        "quote": "the script (relative or absolute path, quoted, with spaces), a module run with"
+      },
+      "section_hash": "73d1faa9f45e0672"
+    },
+    {
+      "text": "A module run with -m is pinned as name.py, or a package's __main__.py and __init__.py.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "What the freeze pins",
+        "quote": "`-m` (`name.py`, or a package's `__main__.py` and `__init__.py`), a file given"
+      },
+      "section_hash": "73d1faa9f45e0672"
+    },
+    {
+      "text": "Also pinned: a file given as --flag=path and a file named in a quoted string inside an argument.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "What the freeze pins",
+        "quote": "as `--flag=path`, and a file named in a quoted string inside an argument"
+      },
+      "section_hash": "73d1faa9f45e0672"
+    },
+    {
+      "text": "Not pinned: a command that names no file.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "What the freeze pins",
+        "quote": "* a command that names no file, such as"
+      },
+      "section_hash": "73d1faa9f45e0672"
+    },
+    {
+      "text": "Not pinned: anything the capture reaches only through its own imports or file reads.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "What the freeze pins",
+        "quote": "* anything the capture reaches only through its own imports or file reads, or"
+      },
+      "section_hash": "73d1faa9f45e0672"
+    },
+    {
+      "text": "Not pinned: anything reached through a runner such as npm run or make.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "What the freeze pins",
+        "quote": "through a runner such as `npm run` or `make`."
+      },
+      "section_hash": "73d1faa9f45e0672"
+    },
+    {
+      "text": "The recipe begins: mine the history, derive the predicates, admit them.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "What has to change, in order",
+        "quote": "offer to build the instrument: mine the history, derive the predicates, admit"
+      },
+      "section_hash": "fdc2c24cb2c69ef6"
+    },
+    {
+      "text": "The recipe ends: admit them red-on-before, freeze them into the suite.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "What has to change, in order",
+        "quote": "them red-on-before, freeze them into the suite."
+      },
+      "section_hash": "fdc2c24cb2c69ef6"
+    },
+    {
+      "text": "oracle_plan reports diff-derived as available.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "What has to change, in order",
+        "quote": "`oracle_plan` reports `diff-derived` as available, prints the"
+      },
+      "section_hash": "fdc2c24cb2c69ef6"
+    },
+    {
+      "text": "oracle_plan prints the runnable commit_miner and oracle_cli derive commands, and stops.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "What has to change, in order",
+        "quote": "runnable `commit_miner` and `oracle_cli derive` commands, and stops."
+      },
+      "section_hash": "fdc2c24cb2c69ef6"
+    },
+    {
+      "text": "Guards never demand more than the code already does.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 2 — guards for code with NO history (`guards`)",
+        "quote": "Never demands more than the code already does"
+      },
+      "section_hash": "f5072506535f4cd5"
+    },
+    {
+      "text": "derive checks out the before and after refs through Worktree.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_derive",
+        "quote": "with Worktree(repo, args.before_ref) as before_ws:"
+      },
+      "section_hash": "3e37879d1d4b1478"
+    },
+    {
+      "text": "Worktree's directory is made with tempfile.mkdtemp.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "Worktree.__enter__",
+        "quote": "self.path = Path(tempfile.mkdtemp(prefix=\"oracle-worktree-\"))"
+      },
+      "section_hash": "3cd4666a80c70986"
+    },
+    {
+      "text": "Worktree runs git worktree add --detach in the target repository.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "Worktree.__enter__",
+        "quote": "completed = _run([\"git\", \"worktree\", \"add\", \"--detach\", str(self.path), self.ref], self.repo, 120)"
+      },
+      "section_hash": "3cd4666a80c70986"
+    },
+    {
+      "text": "The worktree registration is removed on exit, whatever happens.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "Worktree",
+        "quote": "the worktree registration is removed on exit, whatever happens."
+      },
+      "section_hash": "629833cc4476be53"
+    },
+    {
+      "text": "Release 0.6.0's user story is proven by a gate test that builds a foreign repo from scratch and walks the whole path through the CLI.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "proven by a gate test that builds a foreign repo from scratch and walks the whole path through the CLI"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Release 0.6.1 added gen-4 relational predicates (oracle_cli derive --relational).",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.1.md",
+        "locator": "Release 0.6.1",
+        "quote": "GEN-4 RELATIONAL PREDICATES in tools/adaptive/{diff_oracle.py,oracle_cli.py} (oracle_cli derive --relational)"
+      },
+      "section_hash": "57dbd1ef146f9028"
     }
   ],
   "related": [

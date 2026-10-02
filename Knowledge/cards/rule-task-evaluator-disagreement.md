@@ -18,7 +18,7 @@
 - [judgement] Each task-versus-grader disagreement has a recorded classification (specification or grader) and its evidence.
 
 ## Evidence
-stable-rule: Objective-integrity module of the stable Core (release 0.6.8).
+stable-rule: Objective-integrity module of the stable Core.
 
 ## Sources
 - Classify, and do not strengthen silently.

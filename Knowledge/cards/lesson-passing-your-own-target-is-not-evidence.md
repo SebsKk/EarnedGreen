@@ -17,16 +17,20 @@
 - [mechanical] The report separates results on checks the worker saw from results on held-out checks.
 
 ## Limits
-- One campaign observation, one trial per arm.
+- One task, one trial per arm.
 
 ## Evidence
-operational-lesson: BENCHMARKS.md client-document campaign (one trial per arm): arm B held the craft checker and was told to iterate against it, so its craft pass is partly tautological and was not counted as a win.
+operational-lesson: BENCHMARKS.md client-document campaign (one task, one trial per arm): arm B held the craft checker and was told to iterate against it, so its craft pass is partly tautological and was not counted as a win.
 
 ## Sources
 - The craft pass is partly tautological.
   - `BENCHMARKS.md` > Client-facing document, three arms: "*B's craft pass is partly tautological.* B held the craft checker and was told"
 - Mechanism working, not independent evidence.
   - `BENCHMARKS.md` > Client-facing document, three arms: "to iterate against it. Passing it is the mechanism working, not independent"
+- The client-document campaign was one task with one trial per arm.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "One task, one trial per arm."
+- Arm B's craft pass is not counted as a win.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "evidence of better craft. It is not counted as a win."
 
 ## Related
 `lesson-attack-the-suite-with-a-witness`, `finding-host-conventions-extracted`

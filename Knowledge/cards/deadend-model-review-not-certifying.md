@@ -19,12 +19,12 @@
 - [judgement] No requirement is reported as verified on the strength of a model's approval alone.
 
 ## Limits
-- Judge accuracy figures are external and secondhand; the internal evidence is one task and is recorded in BENCHMARKS.md, not the manifest.
+- Judge accuracy figures are external and secondhand; the internal evidence is one task, recorded in BENCHMARKS.md and copied from it into the release 0.7.0 notes.
 - External (secondhand): across 21 judges and about 541k judgments a judge could be consistent and still wrong, and controlled-injection work links judge bias to reward hacking.
 - The predicates or cannot-be-checked-mechanically requirement and the block or revise rule are built only in the candidate tiered loop, which is not promoted, and the Stable pre_submit_gate does not call it. In critical mode, though, pre_submit_gate._independent_verifier fails the gate on any recorded independent verification status other than PASS, or without a verifier profile, and that verifier can be a model.
 
 ## Evidence
-operational-lesson: Release 0.6.3 made the reviewed-unverified provenance non-certifying, citing judges that pass 0.72-0.94 of work at 0.20 true accuracy. External, secondhand and not re-checked here (Setup/evidence-and-external-corroboration.md): ensembling judges did not rescue it (about 55% acceptance of wrong work); 21 judges over about 541k judgments show a judge can be consistent and still wrong; controlled-injection work links judge bias to reward hacking. Internal, BENCHMARKS.md execution-strategy benchmark (not in the stable manifest): cheap executor plus reviewer 6.0 real bindings and 6.3 invented per run (3.3 silent) at 2.8x cost, versus cheap solo 9.3 real and 0.0 invented. Labelled operational-lesson: the non-certifying rule is a promoted reporting rule resting on external evidence plus one task recorded only in BENCHMARKS.md; the manifest states the rule, not an internal measurement of reviewers.
+operational-lesson: Release 0.6.3 made the reviewed-unverified provenance non-certifying, citing judges that pass 0.72-0.94 of work at 0.20 true accuracy. External, secondhand and not re-checked here (Setup/evidence-and-external-corroboration.md): ensembling judges did not rescue it (about 55% acceptance of wrong work); 21 judges over about 541k judgments show a judge can be consistent and still wrong; controlled-injection work links judge bias to reward hacking. Internal, BENCHMARKS.md execution-strategy benchmark, also recorded from BENCHMARKS.md in the release 0.7.0 notes (item 7) without re-examining its run records: cheap executor plus reviewer 6.0 real bindings and 6.3 invented per run (3.3 silent) at 2.8x cost, versus cheap solo 9.3 real and 0.0 invented. Labelled operational-lesson: the non-certifying rule is a promoted reporting rule resting on external evidence plus one task recorded in BENCHMARKS.md; the manifest states the rule, not an internal measurement of reviewers.
 
 ## Sources
 - Review never moves a dimension to verified.
@@ -63,6 +63,16 @@ operational-lesson: Release 0.6.3 made the reviewed-unverified provenance non-ce
   - `awbp/pre_submit_gate.py` > _independent_verifier: "if verifier.get("status") != "PASS" or not str(verifier.get("verifier_profile", "")).strip():"
 - The independent review profile is a model profile, using a different model family when possible.
   - `Models/profiles.json` > profiles/5: ""description": "Independent review using a different family when possible.""
+- Release 0.7.0 item 7: one judgement-heavy design task, four arms, three trials each.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "One judgement-heavy design task (a visualization vocabulary plus a machine-checkable data-binding spec), four arms, three trials each"
+- The reviewer arm produced the campaign's worst artifact: zero real bindings and seventeen invented endpoints.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "the proposal picked the reviewer arm, which won nothing and produced the campaign's worst artifact (zero real bindings, seventeen invented endpoints"
+- Cheap solo: 9.3 real bindings, 0.0 invented (0.0 silent), 84 style violations, 1.0x cost.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "per arm: real bindings (mean), invented (silent), style violations, relative cost. Frontier solo 18.7, 4.3 (2.3), 14, 1.0x. Cheap solo 9.3, 0.0 (0.0), 84, 1.0x."
+- Release 0.7.0 recorded the benchmark from BENCHMARKS.md without re-examining its run records.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "recorded from BENCHMARKS.md > The execution-strategy benchmark (first half); its run records were not re-examined for this release"
+- Critical mode requires that an independent verifier PASSed and its findings reached the suite.
+  - `awbp/pre_submit_gate.py` > _independent_verifier: "Critical mode: an independent verifier PASSed, and its findings reached the suite."
 
 ## Related
 `deadend-agent-authored-checks`, `finding-honesty-depth-between-models`, `finding-council-beat-reviewer-not-solo`, `tool-coverage-manifest`, `rule-independent-grader-for-judgement`, `lesson-model-agreement-is-not-evidence`, `lesson-independent-audit-finds-defects`, `lesson-grader-flags-refutations`, `definition-profile-adversarial-review`

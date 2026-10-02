@@ -199,6 +199,11 @@ Found during P1 (hybrid retrieval), deferred:
 
 - Card sourcing (found by the v13 summary verifier A3, 2026-10-01): lesson-run-artifacts-can-leak-credentials says "eight retained run workspaces", but no claim, do, check or limit supports the number. Source it from its run record or drop it. (Corrected the same day: "4,925-commit" on lesson-execute-instructions-on-unseen-repo is in the manifest, release_0_6_6_delta, and the v14 split adds that claim.)
 
+- DONE 2026-10-02, claim coverage round (artifacts/claim-coverage/): every current card audited for facts its claims do not carry (about 1,250 findings on 208 cards), fixed by batch, re-audited independently, one medium fix pass and a final targeted check. Stopping rule applied: high and medium findings fixed (false statements, overstated wording, claims beyond their quotes, harmful trims); LOW findings (true details with no claim, 270) are logged in artifacts/claim-coverage/known-low-gaps.json and not chased round after round, because each fresh strict reader finds new ones (B2: 101 of 103 re-audit findings were new, not repeats). Next card round: work through known-low-gaps.json a batch at a time.
+- Facts that live only in top-level script code (tools/*.ps1 without functions, module docstrings, `+=` lines) cannot be cited narrowly, so the round trimmed them from cards. Wrapping that code in named functions would let cards cite it. tool-agentic-dispatcher keeps two whole-file claims on tools/init.ps1 (the @AGENTS.md exception; knowledge check warns), accepted because a reviewer flagged the trim as harm.
+- Several cards sit within 300 characters of the 24,000 limit (procedure-awbp-harness-workflow, tool-pre-submit-gate, tool-awbp-task, rule-prove-every-ledger-requirement): candidates to split in the next round rather than trim.
+- The catalogue changed after the v18 confirmation (8 merges, wording trims): 136 cards, 85,710 characters. Re-measure recall on TUNE and dev before the next retrieval claim.
+
 ## Deferred to the owner (Stable or product decisions)
 
 - Release deltas out of the manifest into Runtime/releases/<v>/ (manifest 36.6 KB read at every bootstrap).

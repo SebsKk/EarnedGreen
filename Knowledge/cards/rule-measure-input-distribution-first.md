@@ -20,13 +20,17 @@
 - One seed example from a single postmortem; derive this task's own risks rather than treating seeds as a checklist.
 
 ## Evidence
-stable-rule: Risk-discovery module of the stable Core (release 0.6.8): seed examples from one real product postmortem with 22 defects in one build.
+stable-rule: Risk-discovery module of the stable Core: seed examples from one real product postmortem with 22 defects in one build.
 
 ## Sources
 - Distribution-coverage seed.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "document format (~8% of the corpus). Measure the format distribution on a"
 - Seeds are not a rubric.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "must never be treated as a rubric or a coverage checklist."
+- The risk-discovery seed examples come from one real product postmortem with 22 defects in one build.
+  - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "SEED EXAMPLES from a real product postmortem (22 defects in one"
+- In the recorded case the original parser targeted the rarest document format.
+  - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "Real case: the original parser targeted the RAREST"
 
 ## Related
 `rule-classify-open-or-closed-world`, `rule-derive-risks-from-real-surfaces`

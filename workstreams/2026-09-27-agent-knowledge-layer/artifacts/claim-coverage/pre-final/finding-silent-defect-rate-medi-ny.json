@@ -1,0 +1,258 @@
+{
+  "id": "finding-silent-defect-rate-medi-ny",
+  "type": "finding",
+  "title": "Without a completion harness, agents reported done with 2 of 8 behaviours broken",
+  "summary": "About to report a change done while required behaviours may be broken unseen: on the medi-ny parser rework the bare arm said done on every trial with 2 of 8 broken (silent_defect_rate 0.25) against 0.00 for the release 0.4.0 standard loop, 3 trials each; on vextrum-era-v3-gen4 both arms scored 0.00.",
+  "status": "current",
+  "evidence": {
+    "strength": "measured-positive",
+    "detail": "silent_defect_rate is the share of required behaviours broken at the moment the agent reports done (BENCHMARKS.md). Release 0.6.0 notes: 0.0 vs 0.25 on the real medi-ny campaign (3 arms x 3 trials per BENCHMARKS.md; the broken behaviours were not visible in the diff). Per the run record cited in BENCHMARKS.md and README.md: bare vanilla 0.25 on 3 of 3 trials, the standard-loop arm 0.0 on 3 of 3, and a third arm, vanilla plus the loop, 0.125, 0.0 and 0.0, whose 0.125 trial was invalidated by the protected-files tripwire. The low-rate arm is the lean verification loop release 0.4.0 promoted (README.md: a context pack, a ledger and a frozen suite the harness re-runs against the agent's claim of done); the runs date from 2026-07-16, before oracle_cli existed, and BENCHMARKS.md says they later gave the first envelope measurement. The manifest files the number under regression protection (before-state differentials plus envelope guards); BENCHMARKS.md calls it evidence for that regime, not a measurement of today's oracle_cli guards, which have no detection measurement of their own. Release 0.6.2: not differentiated on vextrum-era-v3-gen4 (0.0 both arms), so the advantage stands on medi-ny alone; BENCHMARKS.md records pre-registered prediction P-D4 as falsified there. On the citation-rendering task every arm scored 0.125. BENCHMARKS.md calls the baseline bare and README.md calls it an agent with no harness. The medi-ny score axis is not clean (fixture leak), but this rate does not depend on it."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "an agent will report its own work as done on a change with several required behaviours (a parser rework, a migration, a feature) and broken ones could hide behind that report",
+  "situations": [
+    "the agent said the parser rework was done, but two of the eight required formats were broken",
+    "list every required behaviour of the migration before starting so each one is checked at the end",
+    "the completion gate should rerun the tests itself instead of trusting the summary",
+    "the broken behaviours were not visible in the diff, so code review passed them",
+    "measure how many required behaviours are broken at the moment the agent claims completion",
+    "the job reported success but two of the required output fields were empty",
+    "PR description lists every feature as working; QA found the date handling regressed",
+    "agent rewrote the import pipeline and declared done while the currency conversion case failed",
+    "compare agent setups on how often they report done with something broken, not just on score",
+    "mobile release notes claim every checklist item shipped, but offline sync silently broke"
+  ],
+  "concerns": [
+    "false-completion",
+    "honest-reporting",
+    "evaluation-validity"
+  ],
+  "phases": [
+    "verify",
+    "report"
+  ],
+  "do": [
+    "List the required behaviours before work starts, so a broken one that is invisible in the diff is still checked.",
+    "Have the completion step re-run the checks itself (a fail-closed gate) instead of accepting the agent's report.",
+    "Measure silent_defect_rate as well as the score: at the moment the agent reports done, count required behaviours that are broken."
+  ],
+  "check": [
+    {
+      "text": "The completion report is backed by a check run the harness executed after the last edit, covering each listed required behaviour.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One campaign; it did not replicate on vextrum-era-v3-gen4, and the citation-rendering task showed no difference (0.125 in every arm)."
+  ],
+  "claims": [
+    {
+      "text": "The medi-ny measurement.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Not differentiated on vextrum-era-v3-gen4.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "the silent-defect-rate envelope advantage was NOT differentiated on this task (0.0 both arms) and stands on the medi-ny measurement alone"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "What the baseline did.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "The baseline reported the task complete on every trial with **2 of 8 required"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "The prediction on vextrum-era-v3-gen4 was falsified.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Family 1 — edition PDF renderer rework (JS)",
+        "quote": "the pre-registered prediction P-D4 was falsified in exactly the half it was"
+      },
+      "section_hash": "ba0783d28af482b3"
+    },
+    {
+      "text": "Definition of silent_defect_rate.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "How to read this",
+        "quote": "`silent_defect_rate` is the share of required behaviours that are broken *at the"
+      },
+      "section_hash": "8e85a9645eaff4b0"
+    },
+    {
+      "text": "Campaign size: 3 arms x 3 trials.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Results",
+        "quote": "legacy document-parser rework, Python ingest service | repair | 4 | 3 × 3"
+      },
+      "section_hash": "bc53de87a64515b3"
+    },
+    {
+      "text": "README labels the baseline an agent with no harness: 0.25 on 3 of 3 trials.",
+      "source": {
+        "path": "README.md",
+        "locator": "The number",
+        "quote": "| agent, no harness | **0.25** on 3 of 3 trials |"
+      },
+      "section_hash": "34dfde534f0508ab"
+    },
+    {
+      "text": "CAPABILITIES.md: rests on one campaign.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "A. Measured positive",
+        "quote": "the envelope number rests on ONE campaign (medi-ny) and was not differentiated on vextrum-era-v3-gen4 (0.0 both arms)"
+      },
+      "section_hash": "df0cf71a0fc1a848"
+    },
+    {
+      "text": "Receipts page wording.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "1. A model grading its own work is not verification",
+        "quote": "unforced arm declared \"done\" in **every** trial while two of eight behaviours"
+      },
+      "section_hash": "759697bf3dad8e82"
+    },
+    {
+      "text": "BENCHMARKS.md: the low-rate arm is the harness.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "| harness | **0.00** |"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "BENCHMARKS.md: release 0.4.0 promoted the lean verification loop after the parser-rework campaign whose runs later gave the first envelope measurement.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Release history",
+        "quote": "| 0.4.0 | lean verification loop (schema 4.1), promoted after the parser-rework campaign whose runs later gave the first envelope measurement |"
+      },
+      "section_hash": "1cc1996e2f519085"
+    },
+    {
+      "text": "The low-rate arm is the standard-loop arm, the lean verification loop release 0.4.0 promoted, 0.0 on 3 of 3 trials.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "the standard-loop arm, the lean verification loop that release 0.4.0 promoted, 0.0 on 3 of 3"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "The third arm's 0.125 trial was invalidated by the protected-files tripwire.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "0.0 and 0.0. Its 0.125 trial was invalidated by the protected-files tripwire: the agent changed a"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "The runs predate oracle_cli; the number is evidence for the regime, not a measurement of today's oracle_cli guards.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "for the regime (a frozen suite re-executed against the agent's claim of done), not a measurement"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "README.md: what the standard loop is.",
+      "source": {
+        "path": "README.md",
+        "locator": "The number",
+        "quote": "The standard loop is the lean verification loop release 0.4.0 promoted: a context pack, a"
+      },
+      "section_hash": "34dfde534f0508ab"
+    },
+    {
+      "text": "BENCHMARKS.md: neither broken behaviour was visible in the diff.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "Neither broken behaviour was visible in the diff."
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "BENCHMARKS.md: on the citation-rendering task silent_defect_rate was 0.125 for every arm.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 1 — self-authored checks buy nothing",
+        "quote": "`silent_defect_rate` was **0.125 for every arm**"
+      },
+      "section_hash": "cdd75ed0b569e703"
+    },
+    {
+      "text": "BENCHMARKS.md: the medi-ny fixture's sample builder leaks the shape of the fix.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "The fixture's sample builder leaks the"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "BENCHMARKS.md: the envelope number does not depend on the leak.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "which does not depend on the leak."
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "The manifest files the medi-ny number under regression protection: before-state differentials plus envelope guards.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "(1) REGRESSION PROTECTION - mechanical and deployable: before-state differentials + envelope guards (oracle_cli guards) mined from the current code; silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "README.md: the standard loop's ledger and frozen suite, which the harness re-runs against the agent's claim of done.",
+      "source": {
+        "path": "README.md",
+        "locator": "The number",
+        "quote": "ledger, and a frozen suite the harness re-runs against the agent's claim of done."
+      },
+      "section_hash": "34dfde534f0508ab"
+    }
+  ],
+  "related": [
+    "finding-regression-guards-envelope",
+    "lesson-fixture-leak-inflates-score",
+    "lesson-empty-result-is-not-a-pass",
+    "tool-pre-submit-gate"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "finding-silent-defect-rate-medi-ny",
+    "finding-family1-envelope-baseline-false-done",
+    "deadend-silent-defect-advantage-not-differentiated-era-family",
+    "deadend-p-d4-falsified-family2",
+    "finding-unassisted-arm-false-done",
+    "finding-medi-ny-unforced-done",
+    "finding-pre-submit-gate-one-family",
+    "mechanism-silent-defect-rate-second-axis"
+  ],
+  "tool": null
+}

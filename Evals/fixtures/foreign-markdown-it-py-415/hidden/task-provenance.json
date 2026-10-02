@@ -1,0 +1,55 @@
+{
+ "fixture": "foreign-markdown-it-py-415",
+ "repo": "executablebooks/markdown-it-py",
+ "licence": "MIT",
+ "issue_url": "https://github.com/executablebooks/markdown-it-py/issues/415",
+ "issue_created_at": "2026-08-11T08:24:19Z",
+ "pr_url": "https://github.com/executablebooks/markdown-it-py/pull/416",
+ "pr_merged_at": "2026-09-08T12:42:11Z",
+ "fix_commit": "1b7ef6563902ab22deb8d4f3a9ce519bc382d190",
+ "fix_committed_at": "2026-09-08T14:42:11+02:00",
+ "fix_authored_at": "2026-09-08T18:12:11+05:30",
+ "parent_commit": "c92ed7b02d090a900abfc1f683b919a9e37806f9",
+ "cutoff": "2026-08-01",
+ "dates_after_cutoff": true,
+ "issue_title": "IndexError: table inside a blockquote at end of input (html_block.py, heading.py)",
+ "task_text_removals": [
+  {
+   "dropped_block": "Two block rules are affected, both reached as **terminator rules** from `rules_block/table.py:190`:"
+  },
+  {
+   "dropped_block": "| rule | line |\n|---|---|\n| `rules_block/html_block.py` | `if state.src[pos] != \"<\":` |\n| `rules_block/heading.py` | `ch: str | None = state.src[pos]` — its `pos >= maximum` check is on the *next* line, after the index |"
+  },
+  {
+   "dropped_block": "Both compute `pos = state.bMarks[startLine] + state.tShift[startLine]`, which equals `len(state.src)`\nfor the empty final line a trailing `>` produces. In markdown-it (JS) the equivalent is\n`state.src.charCodeAt(pos)`, which returns `NaN` out of range instead of throwing — the port hazard\ntracked in #190."
+  },
+  {
+   "dropped_block": "Sibling rules already defend against exactly this: `hr.py` and `blockquote.py` wrap the same index in\n`try: ... except IndexError: return False` (added for #185 / #204). `html_block.py` and `heading.py`\nappear to have been missed."
+  },
+  {
+   "dropped_block": "`html_block` shadows `heading` because it runs first, so disabling `html` moves the traceback rather\nthan fixing it."
+  },
+  {
+   "dropped_block": "### Suggested fix"
+  },
+  {
+   "dropped_block": "The guard the sibling rules already use:"
+  },
+  {
+   "dropped_block": "```diff\n--- a/markdown_it/rules_block/html_block.py\n+++ b/markdown_it/rules_block/html_block.py\n-    if state.src[pos] != \"<\":\n-        return False\n+    try:\n+        if state.src[pos] != \"<\":\n+            return False\n+    except IndexError:\n+        return False\n```"
+  },
+  {
+   "dropped_block": "```diff\n--- a/markdown_it/rules_block/heading.py\n+++ b/markdown_it/rules_block/heading.py\n-    ch: str | None = state.src[pos]\n-\n-    if ch != \"#\" or pos >= maximum:\n+    if pos >= maximum or state.src[pos] != \"#\":\n         return False\n```"
+  },
+  {
+   "dropped_block": "Happy to open a PR with these plus tests if the approach looks right — though if #190 is still the\npreferred direction, that would fix this class of bug at the source and these two rules are simply\nfurther evidence for it."
+  }
+ ],
+ "changed_files": [
+  "markdown_it/rules_block/heading.py",
+  "markdown_it/rules_block/html_block.py",
+  "tests/test_fuzzer.py"
+ ],
+ "deleted_files": [],
+ "stub_files": []
+}

@@ -1,0 +1,267 @@
+{
+  "id": "definition-eg-check-kinds",
+  "type": "definition",
+  "title": "The seven check kinds in an Earned Green check suite",
+  "summary": "Unsure the existing tests would catch what a change could break, and choosing what to add to an Earned Green check suite: it mixes seven kinds, acceptance, differential against the baseline, symbol sweep, property over real data, verifier finding, e2e on the running app and derived oracle_cli pins.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Kinds as named in the stable Core verification-loop module (all seven since release 0.7.0, which added e2e and derived to match what run_suite in awbp/harness_checks.py runs) and Setup/adaptive-modes.md, the release 0.4.0 loop architecture, which the manifest notes keep authoritative. Loop value is scoped: release 0.6.0 retracted loop correctness claims on in-context tasks, and release 0.6.2 measured a lift only for a loop over frozen diff-derived predicates on two hard families (vextrum-era-v3-gen4, portal-insights-era-v1)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "unsure existing tests would catch what a change could break, and choosing a check for an Earned Green suite: a command that must pass, an output diff with the old version, a caller sweep, a data invariant, an end to end run",
+  "situations": [
+    "renamed a function used across the codebase and I am not sure every caller was updated",
+    "refactoring the report generator; output must stay identical except for the new column",
+    "pick a check that catches a silent change in CLI output compared with the previous release",
+    "the ETL job should never produce negative balances on real customer data samples",
+    "existing unit tests would not notice if the checkout page stopped loading after my change",
+    "need an end to end check that starts the web app, waits for the health URL and drives it",
+    "a code reviewer flagged a bug and I want it to block until a command proves it fixed",
+    "the migration changed output for rows nobody declared, and nothing flagged it",
+    "touched a shared config parser used by twenty modules; how do I record which consumers I read",
+    "the pinned capture script was edited by hand and the derived check still passed",
+    "the suite has only a symbol sweep and an e2e check, and the gate demands a verification command",
+    "a data invariant failed that the ticket never mentioned; is it a real requirement"
+  ],
+  "concerns": [
+    "misjudging-checks",
+    "regression-risk",
+    "change-impact"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "acceptance: a command that must exit 0, such as the repository's public tests or frozen spec acceptance tests. differential: the same command runs on the pre-change baseline and on the work; every output difference must be declared as expected, otherwise it is a silent regression.",
+    "symbol-sweep: every file referencing a symbol you touched is changed, or, after you read it, recorded as inspected while the task is live with python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note \"<what you checked in it>\", which writes it under consumer_inspections in evidence.json in the .agentic folder (that file is never edited by hand, and an empty note does not count).",
+    "property: an invariant over real data samples; when it fails, the requirement it encodes is real even if the task text never mentioned it.",
+    "finding: an independent verifier's finding; it blocks until a proving command re-executes green or a human waives it in writing, and prose never closes it.",
+    "e2e: the harness starts the app, waits for its ready_url, runs the command that drives it and always tears it down, with no model. derived: the self-describing pins oracle_cli writes, with zero authoring calls; the freeze pins by sha256 the pins file, its corpus when named, and every existing file inside the working copy that the capture command names (a script, a module run with -m, a file argument), and changing or deleting one fails the check as tampering, naming the file."
+  ],
+  "check": [],
+  "limits": [
+    "Before release 0.7.0 the stable Core verification-loop module listed only five of these kinds; it now lists all seven, the ones run_suite in harness_checks.py runs. Self-describing pins run under either derived layer (diff or relation); only the relation layer's corpus form fails closed, because no awbp release ships relation_oracle (procedure-oracle-cli-pins).",
+    "A derived check's capture outside the working copy, a capture command that names no file, and files the capture only imports or reads are not pinned.",
+    "In lean mode the pre-submit gate treats a suite with no acceptance, differential, property or finding check (for example only symbol-sweep, e2e or derived checks) as nothing executable and then requires a recorded verification command."
+  ],
+  "claims": [
+    {
+      "text": "Acceptance check, as defined in the stable Core.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "**acceptance** — a command that must exit 0 (frozen spec acceptance tests, public tests)."
+      },
+      "section_hash": "9fd4034614abe586"
+    },
+    {
+      "text": "Differential check, as defined in the stable Core.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "**differential** — the same command runs on the pre-change baseline and on your workspace; every output difference must be covered by the declared expected changes."
+      },
+      "section_hash": "9fd4034614abe586"
+    },
+    {
+      "text": "Symbol-sweep check, as defined in the stable Core.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "**symbol-sweep** — every file referencing a symbol you touched must be either changed by you or recorded in `.agentic/evidence.json` under `consumer_inspections`"
+      },
+      "section_hash": "9fd4034614abe586"
+    },
+    {
+      "text": "An inspection is recorded with the evidence inspected command, naming the file and a note.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "4. Loop until green",
+        "quote": "python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note \"<what you checked in it>\""
+      },
+      "section_hash": "8dea37b9737747cd"
+    },
+    {
+      "text": "An empty note does not count.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "4. Loop until green",
+        "quote": "hand; an empty note does not count):"
+      },
+      "section_hash": "8dea37b9737747cd"
+    },
+    {
+      "text": "Inspections belong in consumer_inspections of .agentic/evidence.json, and that file is never edited by hand.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "CONSUMER_REMEDY",
+        "quote": ".agentic/evidence.json \"consumer_inspections\"; never edit that file by hand)."
+      },
+      "section_hash": "4c832ba3fbd75b3b"
+    },
+    {
+      "text": "Evidence is recorded only for a live task.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_evidence",
+        "quote": "Evidence is recorded only for a live task: recording it for this one would make it live again."
+      },
+      "section_hash": "a1bca0d7be686f89"
+    },
+    {
+      "text": "Property check: requirements that live in the data are requirements.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "The seven kinds of check",
+        "quote": "**property** — invariants over real data samples. **Requirements that live in the data are still requirements**"
+      },
+      "section_hash": "01c3a4990772bd1e"
+    },
+    {
+      "text": "Finding check: blocks until a proving command or a written waiver.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "The seven kinds of check",
+        "quote": "**finding** — an independent verifier's finding, blocking until a proving command re-executes green or a human waives it in writing. Prose never closes a finding."
+      },
+      "section_hash": "01c3a4990772bd1e"
+    },
+    {
+      "text": "e2e check, as defined in the stable Core: the harness starts, drives and tears down the app, and the command runs without a model.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "**e2e** — the harness starts the app (`start`), waits for its `ready_url`, runs the `command` that drives it, and always tears it down; the command must run without a model."
+      },
+      "section_hash": "9fd4034614abe586"
+    },
+    {
+      "text": "derived check, as defined in the stable Core: oracle_cli pins, sha-pinned, zero authoring calls.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "**derived** — mechanically derived predicates, such as the self-describing pins `oracle_cli` writes (they carry their own capture command), sha-pinned through the check's `files` list, with zero authoring calls."
+      },
+      "section_hash": "9fd4034614abe586"
+    },
+    {
+      "text": "What the freeze pins for a derived check, and that a changed or deleted one fails as tampering.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "The seven kinds of check",
+        "quote": "What the freeze pins: the pins file, its corpus when named, and every file inside the working copy that the capture command names (a script, a module run with `-m`, a file argument); changing or deleting one fails the check as tampering, naming the file."
+      },
+      "section_hash": "01c3a4990772bd1e"
+    },
+    {
+      "text": "What the freeze does not pin.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "The seven kinds of check",
+        "quote": "A capture outside the working copy, a command that names no file, and files the capture only imports or reads are not pinned"
+      },
+      "section_hash": "01c3a4990772bd1e"
+    },
+    {
+      "text": "The relation layer's corpus form needs relation_oracle, which no awbp release ships, so it fails closed.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "RELATION_CORPUS_UNSHIPPED",
+        "quote": "a derived check of layer relation with a corpus needs relation_oracle, which this awbp release does not"
+      },
+      "section_hash": "f4d8119bd3845336"
+    },
+    {
+      "text": "Self-describing pins run under either layer.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "RELATION_CORPUS_UNSHIPPED",
+        "quote": "self-describing pins (oracle_cli derive --relational, or guards) run under either layer"
+      },
+      "section_hash": "f4d8119bd3845336"
+    },
+    {
+      "text": "The gate's lean-mode failure when the suite has nothing executable and no verification run is recorded.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_lean_runs_missing",
+        "quote": "lean evidence requires an executable check in the suite or at least"
+      },
+      "section_hash": "fc765ea2ba5902bc"
+    },
+    {
+      "text": "Only acceptance, differential, property and finding checks count as executable there.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_lean_runs_missing",
+        "quote": "executable_kinds = {\"acceptance\", \"differential\", \"property\", \"finding\"}"
+      },
+      "section_hash": "fc765ea2ba5902bc"
+    },
+    {
+      "text": "Release 0.7.0: the Core module listed five kinds while run_suite runs seven, and now also lists e2e and derived.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "listed five check kinds, acceptance, differential, symbol-sweep, property and finding, while run_suite in awbp/harness_checks.py runs seven. The module now also lists e2e"
+      },
+      "section_hash": "bc285b399ac51832"
+    },
+    {
+      "text": "Release 0.6.0 retracted every claim that verification loops improve correctness of new behaviour on in-context tasks.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "Release 0.6.0 retracted every claim that verification loops, check authoring or admission gates improve correctness of new behaviour for frontier models on in-context tasks"
+      },
+      "section_hash": "9fd4034614abe586"
+    },
+    {
+      "text": "The measured exception is release 0.6.2: the loop over frozen diff-derived relational predicates won on vextrum-era-v3-gen4 and portal-insights-era-v1.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "The measured exception is release 0.6.2: this loop forcing a frozen suite of diff-derived relational predicates beat well-configured vanilla on two measured-hard families, 88.7 vs 33.3 on vextrum-era-v3-gen4 and 71.3 vs 43.0 on portal-insights-era-v1."
+      },
+      "section_hash": "9fd4034614abe586"
+    },
+    {
+      "text": "The manifest notes keep the 0.4.0 loop architecture authoritative.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "0.5.0 earned-green mechanics and 0.4.0 loop architecture unchanged and still authoritative"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Setup/adaptive-modes.md is the measured architecture of release 0.4.0.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Adaptive agent modes — the verification loop",
+        "quote": "This is the measured architecture of release 0.4.0."
+      },
+      "section_hash": "98892a371650c6a9"
+    }
+  ],
+  "related": [
+    "rule-unexpected-output-diff-is-regression",
+    "rule-analyze-change-impact",
+    "rule-failing-data-property-is-a-requirement",
+    "rule-findings-close-by-proof-not-prose",
+    "rule-empty-check-suite-is-not-evidence"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "definition-acceptance-check",
+    "definition-check-kind-acceptance",
+    "definition-check-kind-differential",
+    "definition-check-kind-symbol-sweep",
+    "definition-check-kind-property",
+    "definition-check-kind-finding"
+  ],
+  "tool": null
+}

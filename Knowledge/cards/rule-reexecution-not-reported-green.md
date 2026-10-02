@@ -20,7 +20,7 @@
 - Earned Green's completion gate does this re-run automatically; elsewhere whoever accepts the work must re-run the checks.
 
 ## Evidence
-stable-rule: Core runtime rule 6 and the verification-loop module of the stable Core (release 0.6.8); Setup/adaptive-modes.md, a guide written for release 0.4.0, says the same of the completion gate.
+stable-rule: Core runtime rule 6 and the verification-loop module of the stable Core; Setup/adaptive-modes.md, a guide to the measured architecture of release 0.4.0, says the same of the completion gate.
 
 ## Sources
 - Core rule 6: a reported green is not evidence.
@@ -29,6 +29,8 @@ stable-rule: Core runtime rule 6 and the verification-loop module of the stable 
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "The gate re-runs this entire suite itself at completion. A green loop report you wrote is not evidence; only the re-execution is."
 - Same rule in the adaptive-modes guide.
   - `Setup/adaptive-modes.md` > The verification loop: "The completion gate re-runs the whole suite itself, so a green report the agent wrote proves nothing"
+- Setup/adaptive-modes.md describes the measured architecture of release 0.4.0.
+  - `Setup/adaptive-modes.md` > Adaptive agent modes — the verification loop: "This is the measured architecture of release 0.4.0."
 
 ## Related
 `rule-verify-final-state`, `rule-findings-close-by-proof-not-prose`

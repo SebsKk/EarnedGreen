@@ -21,10 +21,10 @@
 - The retroactive necessity_ratio of 1.0 (every hunk needed by a check, on all three standard-loop trials) is a coverage fact on a leaked fixture, not evidence of correctness lift.
 
 ## Evidence
-retracted-claim: Setup/adaptive-modes.md (release 0.4.0; the NYRx Preferred Drug List parser rework, the medi-ny task; 3 trials per arm): unscaffolded 77/77/77 at 272-316k tokens; loop only 89 (invalidated)/100/100; lean scaffold plus loop 100/100/100 at 1.54-2.68M tokens; reaching 100 cost 2-4x (loop only) and 5-9x (lean scaffold). Setup/earned-green.md calls the 100/100/100 earned in the necessity sense (necessity_ratio 1.0 on all three trials) and says that is not a correctness lift. Setup/adaptive-modes.md says that phase changed guidance, the iteration ceiling (2 to 3) and harness-written evidence together, so the leverage of guidance on its own was never isolated. Both guides now state the release 0.6.0 retraction: Setup/adaptive-modes.md in a status note, beside the guidance account and in its open questions (the 77 to 100 was measured on one task family and did not replicate), and Setup/earned-green.md after its 0.4.0 account. Release 0.6.0 retracted every correctness-lift claim for loops and scaffolding on in-context tasks, and BENCHMARKS.md states the score headline is not clean because the fixture's sample builder leaks the intended fix. What survives from the campaign: silent_defect_rate 0.25 vs 0.00.
+retracted-claim: Setup/adaptive-modes.md (release 0.4.0; the NYRx Preferred Drug List parser rework, the medi-ny task; 3 trials per arm): unscaffolded 77/77/77 at 272-316k tokens; loop only 89 (invalidated)/100/100; lean scaffold plus loop 100/100/100 at 1.54-2.68M tokens; reaching 100 cost 2-4x (loop only) and 5-9x (lean scaffold). Setup/earned-green.md calls the 100/100/100 earned in the necessity sense (necessity_ratio 1.0 on all three trials) and says that is not a correctness lift. Setup/adaptive-modes.md says that phase changed guidance, the iteration ceiling (2 to 3) and harness-written evidence together, so the leverage of guidance on its own was never isolated. Both guides now state the release 0.6.0 retraction: Setup/adaptive-modes.md in a status note, beside the guidance account and in its open questions (the 77 to 100 was measured on one task family and did not replicate), and Setup/earned-green.md after its 0.4.0 account. Release 0.6.0 retracted every correctness-lift claim for loops and scaffolding on in-context tasks, and BENCHMARKS.md states the score headline is not clean because the fixture's sample builder leaks the intended fix. What survives from the campaign is the envelope number: silent_defect_rate 0.25 for bare, 0.00 for the harness.
 
 ## Sources
-- The release 0.4.0 table.
+- The unscaffolded control scored 77, 77, 77 at 272 to 316k tokens.
   - `Setup/adaptive-modes.md` > What the measurements say: "| Unscaffolded control | The task, nothing else | 77, 77, 77 | 272–316k |"
 - The 77 to 100 phase changed guidance, the iteration ceiling and harness-written evidence together; guidance alone was never isolated.
   - `Setup/adaptive-modes.md` > Guidance travels with failures, not with prompts: "That phase changed guidance, the iteration ceiling (2 to 3) and harness-written evidence together, so the leverage of guidance on its own was never isolated."
@@ -32,16 +32,44 @@ retracted-claim: Setup/adaptive-modes.md (release 0.4.0; the NYRx Preferred Drug
   - `Setup/adaptive-modes.md` > What it costs: "On the benchmark, reaching the ceiling cost 2–4× an unscaffolded run through the loop-only path and 5–9× through the lean scaffold path."
 - Setup/earned-green.md calls the 100/100/100 earned: necessity_ratio 1.0 on all three standard-loop trials, zero uncovered hunks.
   - `Setup/earned-green.md` > Evidence: "`necessity_ratio = 1.0` on all three `standard-loop` trials, zero uncovered hunks. That is the"
-- Release 0.6.0 retraction.
-  - `Runtime/stable/manifest.json` > notes: "it retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve CORRECTNESS OF NEW BEHAVIOUR for frontier models on in-context tasks"
-- The score headline is not clean.
+- Release 0.6.0 retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve correctness of new behaviour for frontier models on in-context tasks.
+  - `Runtime/stable/manifest.json` > notes: "Release 0.6.0 is THE HONEST MAP: it retracts every claim that scaffolding, verification loops, check authoring, notes or admission gates improve CORRECTNESS OF NEW BEHAVIOUR for frontier models on in-context tasks"
+- BENCHMARKS.md caveat: the fixture's sample builder leaks.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "**Caveat, unrepaired and stated in full.** The fixture's sample builder leaks the"
+- It leaks the shape of the intended fix, which bears on the 100/100/100 score headline.
   - `BENCHMARKS.md` > The parser rework — the envelope measurement: "shape of the intended fix. The 100/100/100 headline from this family's score axis"
+- The 100/100/100 score headline is therefore not published as clean.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "is therefore **not** published as clean, and the correctness-lift framing derived"
 - Setup/adaptive-modes.md now opens with a status note: the correctness-lift framing is retracted.
   - `Setup/adaptive-modes.md` > Adaptive agent modes — the verification loop: "The architecture below is unchanged and still authoritative; its correctness-lift framing is not."
 - Setup/earned-green.md records the retraction of the 77 to 100 framing.
   - `Setup/earned-green.md` > The problem 0.4.0 left open: "Release 0.6.0 later retracted the correctness-lift framing of that 77 to 100: the null returned on"
 - Setup/adaptive-modes.md: the 77 to 100 did not replicate.
   - `Setup/adaptive-modes.md` > What we still do not know: "- The 77 to 100 was measured on one real task family and did not replicate: the null returned on two further families (release 0.6.0)."
+- Release 0.7.0 places the release 0.4.0 lean verification loop on the medi-ny parser rework.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "with the lean verification loop that release 0.4.0 promoted, on the medi-ny parser rework"
+- The benchmark task is the NYRx Preferred Drug List parser rework.
+  - `Setup/adaptive-modes.md` > What the measurements say: "the NYRx Preferred Drug List parser rework from HermesAirflow history"
+- Three trials per arm.
+  - `Setup/adaptive-modes.md` > What the measurements say: "Three trials per arm"
+- Loop only scored 89, 100, 100 at 647k to 1.21M tokens.
+  - `Setup/adaptive-modes.md` > What the measurements say: "| Loop only | The task + failing checks handed back, with guidance | 89¹, **100, 100** | 647k–1.21M |"
+- The loop-only 89 trial was invalidated by the protected-files tripwire.
+  - `Setup/adaptive-modes.md` > What the measurements say: "*¹ That trial was invalidated by the protected-files tripwire"
+- Lean scaffold plus loop scored 100, 100, 100 at 1.54 to 2.68M tokens.
+  - `Setup/adaptive-modes.md` > What the measurements say: "| Lean scaffold + loop | Context pack + ledger + the same loop | **100, 100, 100** | 1.54–2.68M |"
+- On the release 0.4.0 benchmark the guided loop took the bare agent from 77 to 100 on one task family.
+  - `Setup/adaptive-modes.md` > Guidance travels with failures, not with prompts: "On the release 0.4.0 benchmark the guided loop took the bare agent from 77 to 100 on one task family."
+- Setup/earned-green.md: earned here means every hunk was necessary, and it is not a correctness lift.
+  - `Setup/earned-green.md` > Evidence: "Earned here means every hunk was necessary. It is not a correctness lift"
+- silent_defect_rate at done: bare baseline 0.25.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "| bare baseline | **0.25** |"
+- silent_defect_rate at done: harness 0.00.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "| harness | **0.00** |"
+- What survives from this campaign is the envelope number, the silent_defect_rate result.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "further families. What survives from this campaign is the envelope number above,"
+- The envelope number does not depend on the leak.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "which does not depend on the leak."
 
 ## Related
 `lesson-fixture-leak-inflates-score`, `finding-forcing-loop-hard-families`, `deadend-scaffolding-no-correctness-lift`

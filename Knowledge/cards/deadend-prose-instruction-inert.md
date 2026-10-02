@@ -28,14 +28,24 @@ measured-null: Release 0.6.0 notes: prose instruction measured inert. Setup/adap
   - `Runtime/stable/manifest.json` > notes: "prose instruction measured inert"
 - Three campaigns, six fixtures, 17 calls.
   - `Setup/adaptive-modes.md` > What the measurements say: "Three earlier campaigns (six fixtures, 17 calls) measured the opposite of what this environment used to believe: **prompt scaffolding bought nothing.**"
-- On the one real task the fullest level matched bare at 10.7x the cost.
+- Bare vanilla reached the same score; on the one real task `full` matched vanilla.
   - `Setup/evidence-and-external-corroboration.md` > 3. Prompt-text scaffolding is overhead: "bare vanilla reached the same score; on the one real task `full` matched vanilla"
-- Replicated on two further families.
+- That match came at 10.7x the cost; replicated later as a null on two further families.
   - `Setup/evidence-and-external-corroboration.md` > 3. Prompt-text scaffolding is overhead: "at **10.7× the cost**. Replicated later as a null on two further families."
-- External (secondhand): 11 models, 16 tasks, 830+ invocations; verbose and compact encodings complied alike.
+- External (secondhand): a near-exact independent replication over 11 models, 16 tasks and 830+ invocations.
   - `Setup/evidence-and-external-corroboration.md` > 3. Prompt-text scaffolding is overhead: "**Theirs.** A near-exact independent replication — 11 models, 16 tasks, 830+"
-- External (secondhand): control-flow architecture, not prompt text, moved accuracy up to 28 points.
+- External (secondhand): no significant compliance difference between verbose and compact encodings.
+  - `Setup/evidence-and-external-corroboration.md` > 3. Prompt-text scaffolding is overhead: "invocations, **no significant compliance difference** between verbose and compact"
+- External (secondhand): the compact encodings used about 71% fewer tokens.
+  - `Setup/evidence-and-external-corroboration.md` > 3. Prompt-text scaffolding is overhead: "encodings, ~71% fewer tokens"
+- External (secondhand): control-flow architecture is a different variable from prompt text.
   - `Setup/evidence-and-external-corroboration.md` > 3. Prompt-text scaffolding is overhead: "**The boundary, stated by both.** Control-flow **architecture** is a different"
+- External (secondhand): architecture moves accuracy by up to 28 points within one model.
+  - `Setup/evidence-and-external-corroboration.md` > 3. Prompt-text scaffolding is overhead: "variable and moves accuracy by up to 28 points within one model"
+- Five levels of prompt scaffolding were measured over six fixtures.
+  - `Setup/evidence-and-external-corroboration.md` > 3. Prompt-text scaffolding is overhead: "**Ours.** Five levels of prompt scaffolding, six fixtures: every arm including"
+- Stacking instructions, impact-map forms and adversarial-threat-model templates produced identical scores at 4 to 10.7x the token cost.
+  - `Setup/adaptive-modes.md` > What the measurements say: "Stacking instructions, impact-map forms and adversarial-threat-model templates produced identical scores at 4–10.7× the token cost."
 
 ## Related
 `deadend-scaffolding-no-correctness-lift`, `finding-house-style-instruction-sufficient`, `deadend-notes-transfer-style-only`, `rule-enforce-hard-boundaries-mechanically`, `lesson-change-reporting-not-behaviour`

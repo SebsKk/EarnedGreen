@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Release 0.6.6 shipped five read-only tools over JSON-RPC stdio, standard library only, with tests that fingerprint a repository before and after each tool. Server v2 (awbp/mcp_server.py, awbp/mcp_capabilities.py) renamed those five with the eg_ prefix (the v1 names now return unknown tool), added ten knowledge tools, among them eg_catalogue and eg_retrieve (the mcp_server.py docstring and README.md list them) and further read-only capability tools, confines repository arguments to allowed roots (awbp/safe_paths.py), refuses a hard-linked file wherever a caller names a file to read and at the fixed names it reads, and skips one where it looks for files (eg_host_rules discovery lists it as SKIPPED, a hard link, not read; the API catalogue walk leaves it out), runs each capability call in a child process under a cap of at most 60 seconds (caller-supplied patterns in eg_predicate_selftest are stopped after 5 seconds), runs git through a hardened wrapper, and starts every answer that carries target-repository text with an UNTRUSTED CONTENT line. Protocol: legacy initialize negotiates 2024-11-05, 2025-06-18 or 2025-11-25; 2026-07-28 is served statelessly through server/discover and per-request _meta. awbp/mcp_exclusions.json lists every capability not exposed, with the reason. Now 36 tools (mcp --tools); started outside the checkout, tools/list shows 27 and hides the nine that read the checkout (callable by name; AWBP_MCP_ALL_TOOLS=1 lists all 36); eg_status returns cli, cli_powershell and the roots; eg_repo_status shows the task, strategy, last check, probe and gate; POSIX system trees are refused as roots. The tool block keeps read_only true by the lead's ruling L1-mcp-read-only (2026-10-01, recorded in the knowledge-layer workstream's owner decisions): read_only means no tool changes the caller's project, repository or data; the opt-in embedding cache, set by whoever runs the server and holding only derived vectors, is the one exception, stated in limits[0]. Hosted (since 2026-10-02): awbp/eg_service.py serves the ten knowledge tools in HOSTED_TOOLS from a verified bundle, on loopback only, portable cards by default, behind the AI Space connection hermes-ai-space."
+    "detail": "Release 0.6.6 shipped five read-only tools over JSON-RPC stdio, standard library only, the read-only claim asserted by tests. Server v2 (awbp/mcp_server.py, awbp/mcp_capabilities.py) renamed those five with the eg_ prefix (an old name now returns unknown tool), added ten knowledge tools, among them eg_catalogue and eg_retrieve, and further read-only capability tools, confines repository arguments to allowed roots (awbp/safe_paths.py), refuses a hard-linked file named in a call and skips one in eg_host_rules discovery (listed as SKIPPED, not read), and starts every answer that carries target-repository text with an UNTRUSTED CONTENT line. awbp/mcp_exclusions.json lists every capability not exposed, with the reason. Started outside the checkout, tools/list shows 27 tools and hides the Earned-Green-only ones (callable by name; AWBP_MCP_ALL_TOOLS=1 lists all 36); eg_status returns cli, cli_powershell and the roots; POSIX system trees are refused as roots. read_only means no tool changes the caller's project, repository or data; the opt-in embedding cache is the one exception, stated in limits[0]. Hosted: awbp/eg_service.py serves the ten knowledge tools in HOSTED_TOOLS, portable cards by default, through the AI Space connection hermes-ai-space. Each capability tool call runs in a child process, capped at 60 seconds (TOOL_TIMEOUT). Protocol versions: legacy 2024-11-05, 2025-06-18 and 2025-11-25; modern 2026-07-28."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -49,13 +49,13 @@
     }
   ],
   "limits": [
-    "Apart from one opt-in cache, no exposed tool writes: init, task, author, admit, check, probe, oracle_cli and the fact ledger stay CLI-only, and each exposed capability is hard-wired to its read-only mode. The exception: with embeddings on and EG_EMBEDDINGS_CACHE set, eg_retrieve writes vector files into that folder (refused inside the Earned Green checkout). Standard library only, and no model call, hold unless EG_EMBEDDINGS is exactly 1 (off by default). With it, a key (EG_OPENAI_API_KEY or OPENAI_API_KEY) and a recording company meter (hermes_ai_meter, installed() true), eg_retrieve imports httpx and calls OpenAI's text-embedding-3-small for the texts it has not cached; EG_EMBEDDINGS_TIMEOUT (20 s by default) bounds how long it waits for them before answering. Without the key, the meter or httpx, for a request host the meter does not record as OpenAI, or past the deadline, it answers BM25 alone and says why.",
-    "AWBP_MCP_ROOTS entries (or, without it, the start-up folder) that are a drive root, the home directory, a folder containing it, anything inside a hidden home folder or an operating-system directory (on POSIX hosts the system trees such as /etc, /usr/lib and /var/lib, not /var or /usr as a whole), or a folder that does not exist are rejected, and if every entry is rejected no repository can be read. A hard-linked file named in a call is refused, and discovery (eg_host_rules without file, the API catalogue walk) skips one without reading it, so a legitimately hard-linked file (a pnpm store, a cp -l backup) is not read; safe_paths notes that oracle_plan and project_detect still read some files by name without that check and return extracted facts, not contents. Tools such as eg_oracle_plan and eg_host_rules read the target (git ls-files, git log, file contents).",
-    "python <earned-green>/awbp/awbp.py mcp writes no __pycache__ even without -B. The module form (python -m awbp mcp) still writes awbp/__pycache__/__main__.*.pyc without -B, and works only when the Earned Green root is the working directory or on PYTHONPATH."
+    "Apart from one opt-in cache, no exposed tool writes: init and the other commands that write or run code stay CLI-only. The exception: with embeddings on and EG_EMBEDDINGS_CACHE set, eg_retrieve writes vector files into that folder (refused inside the Earned Green checkout). Standard library only, and no model call, hold unless EG_EMBEDDINGS is exactly 1 (off by default). With it, a key (EG_OPENAI_API_KEY or OPENAI_API_KEY) and a recording company meter (hermes_ai_meter, installed() true), eg_retrieve imports httpx and calls OpenAI's text-embedding-3-small for the texts it has not cached; EG_EMBEDDINGS_TIMEOUT (20 s by default) bounds how long it waits for them before answering. Without the key, the meter or httpx, for a request host the meter does not record as OpenAI, or past the deadline, it answers BM25 alone and says why.",
+    "AWBP_MCP_ROOTS entries (or, without it, the start-up folder) that are a drive root, the home directory, a folder containing it, anything inside a hidden home folder or an operating-system directory (on POSIX hosts the system trees such as /etc, /usr/lib and /var/lib, not /var or /usr as a whole), or a folder that does not exist are rejected, and if every entry is rejected no repository can be read. A hard-linked file named in a call is refused, and eg_host_rules discovery skips one without reading it, so a legitimately hard-linked file (a pnpm store, a cp -l backup) is not read. Tools such as eg_oracle_plan and eg_host_rules read the target (git ls-files, git log, file contents).",
+    "Run without -B, awbp.py's status and facts write no bytecode into awbp/ (a regression test). The module form (python -m awbp mcp) still writes its own __main__ bytecode without -B, and works only when the Earned Green root is the working directory or on PYTHONPATH."
   ],
   "claims": [
     {
-      "text": "Five read-only tools in release 0.6.6, asserted by tests (renamed eg_ in server v2).",
+      "text": "Release 0.6.6 shipped five read-only tools, the read-only claim asserted, not promised.",
       "source": {
         "path": "Runtime/stable/release-notes/0.6.6.md",
         "locator": "Release 0.6.6",
@@ -64,7 +64,7 @@
       "section_hash": "533b13b3d3d6c652"
     },
     {
-      "text": "Writes stay in the CLI.",
+      "text": "The write commands stay in the CLI.",
       "source": {
         "path": "Runtime/stable/release-notes/0.6.6.md",
         "locator": "Release 0.6.6",
@@ -73,7 +73,7 @@
       "section_hash": "533b13b3d3d6c652"
     },
     {
-      "text": "Standard library only.",
+      "text": "The read-only half speaks MCP over stdio, standard library only.",
       "source": {
         "path": "README.md",
         "locator": "Use it from Claude Code or Codex (MCP)",
@@ -241,7 +241,7 @@
         "locator": "TOOLS",
         "quote": "The way to find Earned Green guidance for a task: every current task card, one line each"
       },
-      "section_hash": "b12ae27529c8d5a5"
+      "section_hash": "2f9aed07bba52704"
     },
     {
       "text": "Outside the Earned Green checkout the server lists 27 tools.",
@@ -268,7 +268,7 @@
         "locator": "TOOLS",
         "quote": "in pages that each fit one answer"
       },
-      "section_hash": "b12ae27529c8d5a5"
+      "section_hash": "2f9aed07bba52704"
     },
     {
       "text": "At Hermes, connect once to hermes-ai-space and sign in with a Portal account.",
@@ -314,6 +314,177 @@
         "quote": "return 404, {\"error\": f\"unknown tool {name!r}; GET /tools lists the tools\"}"
       },
       "section_hash": "df9369bdd6148cfc"
+    },
+    {
+      "text": "A tool name the server does not have gets the error unknown tool.",
+      "source": {
+        "path": "awbp/mcp_server.py",
+        "locator": "Session._call",
+        "quote": "return _error(request_id, INVALID_PARAMS, f\"unknown tool: {name[:128]}\")"
+      },
+      "section_hash": "28c20118d6d511d7"
+    },
+    {
+      "text": "awbp/mcp_exclusions.json lists every capability the MCP server does not expose, with the reason.",
+      "source": {
+        "path": "awbp/mcp_exclusions.json",
+        "locator": "purpose",
+        "quote": "Every capability of this repository that the MCP server does NOT expose as a tool, with the reason."
+      },
+      "section_hash": "97bf29c5d6a9a793"
+    },
+    {
+      "text": "awbp init is not exposed over MCP.",
+      "source": {
+        "path": "awbp/mcp_exclusions.json",
+        "locator": "excluded/0",
+        "quote": "\"id\": \"cli:awbp init\""
+      },
+      "section_hash": "c4bcd485987a545c"
+    },
+    {
+      "text": "AWBP_MCP_ROOTS entries are separated by ;.",
+      "source": {
+        "path": "awbp/safe_paths.py",
+        "locator": "ROOTS_SEPARATOR",
+        "quote": "ROOTS_SEPARATOR = \";\""
+      },
+      "section_hash": "e154d59f64d5521d"
+    },
+    {
+      "text": "A repo outside the roots is refused as not a directory inside the allowed roots.",
+      "source": {
+        "path": "awbp/safe_paths.py",
+        "locator": "OUTSIDE",
+        "quote": "`repo` is not a directory inside the allowed roots"
+      },
+      "section_hash": "962f9fcb0a00d978"
+    },
+    {
+      "text": "A JSON result that carries target text gets untrusted_content true inside it.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "frame",
+        "quote": "tagged = {\"untrusted_content\": True, \"untrusted_source\": source, **parsed}"
+      },
+      "section_hash": "6b08221219bee3c7"
+    },
+    {
+      "text": "With EG_EMBEDDINGS=1, eg_retrieve uses text-embedding-3-small.",
+      "source": {
+        "path": "awbp/mcp_server.py",
+        "locator": "retrieval_embeddings",
+        "quote": "then text-embedding-3-small with one in-memory cache per process (and on disk in EG_EMBEDDINGS_CACHE"
+      },
+      "section_hash": "6f3c94cd4087b10e"
+    },
+    {
+      "text": "A cache folder inside the checkout is refused: BM25 alone, and the answer says why.",
+      "source": {
+        "path": "awbp/mcp_server.py",
+        "locator": "retrieval_embeddings",
+        "quote": "A cache folder inside the checkout is refused: BM25 alone, and the answer says why."
+      },
+      "section_hash": "6f3c94cd4087b10e"
+    },
+    {
+      "text": "If the embedding provider fails, the answer is the BM25 answer plus a dense field saying why.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "retrieve",
+        "quote": "answer is the BM25 answer plus `dense` saying why."
+      },
+      "section_hash": "059434b01e265db8"
+    },
+    {
+      "text": "knowledge.DENSE_TIMEOUT is 20 seconds.",
+      "source": {
+        "path": "awbp/knowledge.py",
+        "locator": "DENSE_TIMEOUT",
+        "quote": "DENSE_TIMEOUT = 20.0"
+      },
+      "section_hash": "30dc3ced9f7cd0f9"
+    },
+    {
+      "text": "A drive or filesystem root is rejected as a root.",
+      "source": {
+        "path": "awbp/safe_paths.py",
+        "locator": "validate_root",
+        "quote": "return None, \"root is a drive or filesystem root\""
+      },
+      "section_hash": "8af26963781b420e"
+    },
+    {
+      "text": "The home directory, or a folder containing it, is rejected as a root.",
+      "source": {
+        "path": "awbp/safe_paths.py",
+        "locator": "validate_root",
+        "quote": "return None, \"root is the home directory, or contains it\""
+      },
+      "section_hash": "8af26963781b420e"
+    },
+    {
+      "text": "A folder inside a hidden folder of the home directory is rejected as a root.",
+      "source": {
+        "path": "awbp/safe_paths.py",
+        "locator": "validate_root",
+        "quote": "return None, \"root is inside a hidden folder of the home directory\""
+      },
+      "section_hash": "8af26963781b420e"
+    },
+    {
+      "text": "A test runs awbp.py entry points (status and facts among them) without -B and checks that they write no bytecode into awbp/.",
+      "source": {
+        "path": "awbp/tests/test_fix_no_bytecode.py",
+        "locator": "main",
+        "quote": "check(f\"{name} run without -B writes no bytecode into awbp/\", not left, str(left[:4]))"
+      },
+      "section_hash": "430e9a54cb25d620"
+    },
+    {
+      "text": "Python caches __main__ itself before any of its code runs, so only -B prevents that file for python -m awbp.",
+      "source": {
+        "path": "awbp/tests/test_fix_no_bytecode.py",
+        "locator": "main",
+        "quote": "# Python compiles and caches __main__ itself before any of its code runs, so only -B"
+      },
+      "section_hash": "430e9a54cb25d620"
+    },
+    {
+      "text": "A capability tool call runs in a child process, python -B mcp_worker.py.",
+      "source": {
+        "path": "awbp/mcp_server.py",
+        "locator": "_run_tool",
+        "quote": "Run one capability tool in `python -B mcp_worker.py`."
+      },
+      "section_hash": "420d1b29a0aba8bd"
+    },
+    {
+      "text": "The cap on a capability tool call is 60 seconds.",
+      "source": {
+        "path": "awbp/mcp_server.py",
+        "locator": "TOOL_TIMEOUT",
+        "quote": "TOOL_TIMEOUT = 60                         # hard cap on any capability tool call, in seconds"
+      },
+      "section_hash": "3027f90fb74db955"
+    },
+    {
+      "text": "The legacy protocol versions are 2025-11-25, 2025-06-18 and 2024-11-05.",
+      "source": {
+        "path": "awbp/mcp_server.py",
+        "locator": "LEGACY_VERSIONS",
+        "quote": "LEGACY_VERSIONS = (\"2025-11-25\", \"2025-06-18\", \"2024-11-05\")"
+      },
+      "section_hash": "5544f07a5df4ed2c"
+    },
+    {
+      "text": "The modern protocol version is 2026-07-28.",
+      "source": {
+        "path": "awbp/mcp_server.py",
+        "locator": "MODERN_VERSIONS",
+        "quote": "MODERN_VERSIONS = (\"2026-07-28\",)"
+      },
+      "section_hash": "18b995338305b1bb"
     }
   ],
   "related": [

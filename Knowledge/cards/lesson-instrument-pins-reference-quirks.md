@@ -22,17 +22,21 @@
 - The next family's instrument (portal-insights-era-v1), built with these fixes designed in, passed admission on its first build (one observation).
 
 ## Evidence
-operational-lesson: Release 0.6.2: the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema, an over-constraint one layer below the predicates that the before/after/alternative admission trio could not see (13 calls, every arm 43 of 100, reported unmeasured). The instrument became valid only at v2.3, after alias projection, RETURNING/rowcount semantics, operator-agnostic comparisons and a reference-quirk policy (27 calls across three instrument generations). The next family's instrument (portal-insights-era-v1) was built with these lessons designed in and passed admission on its first build (one observation).
+operational-lesson: Release 0.6.2: the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema, an over-constraint one layer below the predicates that the before/after/alternative admission trio could not see (13 calls, every arm 43, reported unmeasured). The instrument became valid only at v2.3, after alias projection, RETURNING/rowcount semantics, operator-agnostic comparisons and a reference-quirk policy (27 calls across three instrument generations). The next family's instrument (portal-insights-era-v1) was built with these lessons designed in and passed admission on its first build (one observation).
 
 ## Sources
-- The stub pinned the reference.
+- Release 0.6.2: every arm was flat at 43 because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema, an over-constraint one layer down that the before/after/alt admission trio could not see.
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "every arm flat at 43 because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema (the over-constraint class one layer down, invisible to the before/after/alt admission trio)"
-- What made the instrument valid.
+- Release 0.6.2: the instrument was made valid at v2.3, with alias projection, RETURNING/rowcount semantics, operator-agnostic comparisons and a reference-quirk policy.
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "after the instrument was made valid (v2.3 - alias projection, RETURNING/rowcount semantics, operator-agnostic comparisons, reference-quirk policy; admitted PASS)"
-- The next instrument was admitted on its first build.
-  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "instrument admitted PASS on its FIRST build because every family-2 lesson was designed in"
+- Release 0.6.2: the instrument for portal-insights-era-v1 was admitted PASS on its first build because every lesson of the vextrum-dataflow-era-v1 campaign was designed in.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "13 pre-registered calls on portal-insights-era-v1 - third repo, API-analytics domain, instrument admitted PASS on its FIRST build because every family-2 lesson was designed in"
 - Over-constraint appeared repeatedly.
   - `Setup/evidence-and-external-corroboration.md` > 6. Agents will satisfy the letter of a check: "**Ours.** Over-constraint and its inverse appeared repeatedly: instruments that"
+- Release 0.6.2: on vextrum-dataflow-era-v1, 13 owner-approved calls came back unmeasured, every arm flat at 43.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "(vextrum-dataflow-era-v1, 13 owner-approved calls) came back UNMEASURED - every arm flat at 43"
+- Release 0.6.2: the vextrum-dataflow-era-v1 campaign ran 27 calls across three instrument generations.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "FAMILY-2 FINAL (2026-07-20, 27 calls across three instrument generations"
 
 ## Related
 `lesson-easy-tasks-cannot-show-lift`, `finding-valid-variant-kills-format-pinning`, `lesson-instrument-wrong-more-than-work`

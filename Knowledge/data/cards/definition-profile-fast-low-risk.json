@@ -2,11 +2,11 @@
   "id": "definition-profile-fast-low-risk",
   "type": "definition",
   "title": "Capability profile fast-low-risk",
-  "summary": "fast-low-risk is Earned Green's capability profile for bounded mechanical work that strong deterministic checks will verify: it needs tool use, prefers low latency and low cost, runs at low effort and serves tasks up to low risk.",
+  "summary": "fast-low-risk is Earned Green's capability profile for bounded mechanical work with strong deterministic checks; resolve_capability_profile.py gives the effort Models/profiles.json sets for it and refuses a task risk above the profile's max_risk.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Models/profiles.json. Profiles name capabilities, never model ids; the expiring provider catalogue maps them to selectors. No profile has been measured against outcomes. Owner decision #41 (2026-09-28): the selectors written into every context pack and printed by resolve_capability_profile.py are advice; automation_allowed is false by default because automatic switching is unmeasured (Models/README.md), Claude slots name a family alias, and a provider version is named only while the catalogue is unexpired (CAPABILITIES.md)."
+    "detail": "Models/profiles.json. Profiles name capabilities, never model ids; the expiring provider catalogue maps them to selectors. CAPABILITIES.md lists profile resolution as unmeasured. Owner decision #41 (release 0.7.0): model selection is advice; automation_allowed is false by default, in the context pack and in resolve_capability_profile.py, because automatic switching stays recommendation-only until A/B evals show better outcomes (Models/README.md); Claude slots name a family alias, and a provider version is named only while the catalogue is unexpired (CAPABILITIES.md)."
   },
   "tier": "reference",
   "scope": "earned-green-internal",
@@ -20,16 +20,16 @@
     "configure"
   ],
   "do": [
-    "python -B <earned-green>/awbp/resolve_capability_profile.py --provider <anthropic-claude-code|openai-codex> --profile fast-low-risk --risk <risk> prints a suggested selector from the provider catalogue as advice: automation_allowed is false there, so nothing switches a model on its own; recommend a catalogue refresh when catalog_expired is true; a risk above low is refused (exit 1) as below the task risk floor.",
+    "python -B <earned-green>/awbp/resolve_capability_profile.py --provider <anthropic-claude-code|openai-codex> --profile fast-low-risk --risk <risk> prints a suggested selector from the provider catalogue as advice: automation_allowed is false there, so nothing switches a model on its own; recommend a catalogue refresh when catalog_expired is true; a risk above the profile's max_risk is refused (exit 1) as below the task risk floor.",
     "An explicit user choice of model or effort still comes first."
   ],
   "check": [],
   "limits": [
-    "Resolution reads the expiring catalogue in Models/providers.json. automation_allowed is false by default, because automatic model switching is unmeasured; an expired catalogue adds its own reason to automation_blocked_by and never makes the tool guess a model."
+    "Resolution reads the expiring catalogue in Models/providers.json. automation_allowed is false by default, because automatic model switching is unmeasured; an expired catalogue adds its own reason to automation_blocked_by and Models/README.md says to invent no model id."
   ],
   "claims": [
     {
-      "text": "The fast-low-risk profile: purpose, capabilities, traits, effort and maximum risk.",
+      "text": "Models/profiles.json describes fast-low-risk as: Bounded mechanical work with strong deterministic checks.",
       "source": {
         "path": "Models/profiles.json",
         "locator": "profiles/0",
@@ -47,19 +47,127 @@
       "section_hash": "81c6ede34483d78e"
     },
     {
-      "text": "resolve_capability_profile.py allows automation only when a caller opts in; its command line never does.",
+      "text": "resolve_capability_profile.resolve blocks automation unless its caller passes allow_automation.",
       "source": {
         "path": "awbp/resolve_capability_profile.py",
         "locator": "resolve",
         "quote": "blocked = [] if allow_automation else [UNMEASURED_SWITCHING]"
       },
       "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "resolve takes the effort it returns from the profile's entry in Models/profiles.json.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "\"effort\": profile_def[\"effort\"],"
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "The command line calls resolve without allow_automation, so automation_allowed is false there.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "main",
+        "quote": "decision = resolve(args.provider, args.profile, args.risk, args.explicit_selector)"
+      },
+      "section_hash": "5af4ee6d104759bc"
+    },
+    {
+      "text": "resolve refuses a task risk above the profile's max_risk.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "if RISK[risk] > RISK[profile_def[\"max_risk\"]]:"
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "The refusal says the profile is below the task risk floor.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "raise ValueError(f\"capability profile {profile!r} is below the task risk floor: it is not permitted for risk \""
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "The command line exits 1 when resolve refuses.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "main",
+        "quote": "raise SystemExit(1) from None"
+      },
+      "section_hash": "5af4ee6d104759bc"
+    },
+    {
+      "text": "When the catalogue has expired, resolve adds its own reason to automation_blocked_by.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "blocked.append(f\"the model catalogue expired on {catalog['expires_at']}; refresh it\")"
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "Models/README.md: with an expired catalogue, recommend a refresh or a provider-native alias and invent no id.",
+      "source": {
+        "path": "Models/README.md",
+        "locator": "Decision order",
+        "quote": "If the catalog is expired or availability is unknown, recommend refresh or a provider-native current alias; do not invent an ID."
+      },
+      "section_hash": "9da90a552b167eb5"
+    },
+    {
+      "text": "Release 0.7.0 records model selection as advice (#41).",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "(8.6) MODEL SELECTION IS ADVICE (#41;"
+      },
+      "section_hash": "bc285b399ac51832"
+    },
+    {
+      "text": "Release 0.7.0: automation_allowed is false by default in the context pack and in resolve_capability_profile.py.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "automation_allowed is false by default, with the reason stated, in the context pack, in .agentic/execution-strategy.json, in awbp/resolve_capability_profile.py"
+      },
+      "section_hash": "bc285b399ac51832"
+    },
+    {
+      "text": "Models/README.md keeps automatic switching recommendation-only until A/B evals show better outcomes.",
+      "source": {
+        "path": "Models/README.md",
+        "locator": "Decision order",
+        "quote": "Automatic switching remains recommendation-only until repository A/B evals show better outcome quality after accounting for cost and latency."
+      },
+      "section_hash": "9da90a552b167eb5"
+    },
+    {
+      "text": "CAPABILITIES.md: Claude slots name a family alias, and a provider version is named only while the catalogue is unexpired.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "Claude slots name a family alias (haiku, sonnet, opus, fable); a provider version only while `Models/providers.json` is unexpired"
+      },
+      "section_hash": "8dbf44b10731c7ec"
+    },
+    {
+      "text": "CAPABILITIES.md lists resolve_capability_profile as not measured.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "**`resolve_capability_profile`** — profile to a model recommendation | no |"
+      },
+      "section_hash": "8dbf44b10731c7ec"
     }
   ],
   "related": [
     "procedure-model-decision-order",
     "tool-model-route",
-    "rule-model-switching-recommendation-only"
+    "lesson-unmeasured-mechanism-ships-disabled"
   ],
   "superseded_by": null,
   "covers": [

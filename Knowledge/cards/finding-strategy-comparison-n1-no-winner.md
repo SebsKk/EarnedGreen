@@ -18,19 +18,19 @@
 
 ## Limits
 - n=1 per arm, one task.
-- A later 3-trials-per-arm design benchmark (BENCHMARKS.md, not in the stable manifest) found that the cheap-executor-plus-reviewer arm won nothing, with the fewest real bindings (6.0 mean), the most invented endpoints (6.3 mean) and the campaign's single worst artifact; awbp/execution_strategy.py records it as the worst arm of the campaign (finding-honesty-depth-between-models, deadend-model-review-not-certifying).
+- A later 3-trials-per-arm design benchmark (BENCHMARKS.md, not in the stable manifest) found that the cheap-executor-plus-reviewer arm won nothing and contained the campaign's single worst artifact; awbp/execution_strategy.py records it as the worst arm of the campaign, with the fewest real bindings (6.0 mean) and the most invented endpoints (6.3 mean) (finding-honesty-depth-between-models, deadend-model-review-not-certifying).
 
 ## Evidence
-inconclusive: Release 0.6.4: the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost and dropped three of four checkable figures, so there is no winner and a default would be a guess; the cost router is wired but unmeasured (n=1) and the strategy declaration has no outcome correlation yet. BENCHMARKS.md, corrected to match the manifest, names the same arm: arm C, reviewed, a cheap mid-tier executor with a strong reviewer ($5.79 vs $11.07, 17.9 vs 21.9 minutes). Dollar figures are CLI token-value estimates, not invoices. CAPABILITIES.md files execution_strategy under wired, unmeasured with two measurements of the strategies (this one-trial task and the 4 arms x 3 trials design benchmark) and says what is unmeasured is the declaration mechanism. BENCHMARKS.md adds that the cost router's model choices are advice, with automatic switching off by default.
+inconclusive: Release 0.6.4: the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost and dropped three of four checkable figures, so there is no winner and a default would be a guess; the cost router is wired but unmeasured (n=1) and the strategy declaration has no outcome correlation yet. BENCHMARKS.md names the same arm: arm C, reviewed, a cheap mid-tier executor with a strong reviewer ($5.79 vs $11.07, 17.9 vs 21.9 minutes). Dollar figures are CLI token-value estimates, not invoices. CAPABILITIES.md files execution_strategy under wired, unmeasured with two measurements of the strategies (this one-trial task and the 4 arms x 3 trials design benchmark) and says what is unmeasured is the declaration mechanism. BENCHMARKS.md adds that the cost router's model choices are advice, with automatic switching off by default.
 
 ## Sources
-- No winner.
+- Release 0.6.4: the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost and dropped three of four checkable figures, so there is no winner.
   - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures, so there is no winner"
 - Router and declaration unmeasured.
   - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the cost router is WIRED but UNMEASURED (n=1), the strategy declaration has no outcome correlation yet because nothing has been correlated"
 - A reason to build, not to trust.
   - `BENCHMARKS.md` > Client-facing document, three arms: "That is a reason to build the cost router, not a reason to trust it."
-- Cost estimates per arm.
+- BENCHMARKS.md table, client-facing document: estimated cost $11.07 for arm A and $5.79 for arm C.
   - `BENCHMARKS.md` > Client-facing document, three arms: "| cost | $11.07 | $10.18 | **$5.79** |"
 - BENCHMARKS.md names arm C as the reviewed arm: cheap executor, strong reviewer.
   - `BENCHMARKS.md` > Client-facing document, three arms: "| | A: baseline | B: environment | C: reviewed, cheap executor + strong reviewer |"
@@ -42,10 +42,26 @@ inconclusive: Release 0.6.4: the reviewed arm produced the best-formatted docume
   - `CAPABILITIES.md` > C. Wired, unmeasured: "no winner: `reviewed` gave best format at **52% cost** and lost 3 of 4 figures"
 - CAPABILITIES.md: what is unmeasured is the declaration mechanism.
   - `CAPABILITIES.md` > C. Wired, unmeasured: "unmeasured there is the declaration mechanism: no declared strategy has been correlated with an"
-- BENCHMARKS.md: in the 3-trials-per-arm design benchmark the reviewer arm won nothing and held the single worst artifact.
+- BENCHMARKS.md: in the design benchmark the proposal picked the reviewer arm, which won nothing.
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "falsified outright: the proposal picked the reviewer arm, which won nothing and"
+- BENCHMARKS.md, same sentence: that arm contained the campaign's single worst artifact.
+  - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "contained the campaign's single worst artifact"
 - BENCHMARKS.md table: cheap plus reviewer had 6.0 real bindings and 6.3 invented endpoints.
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "| cheap + reviewer | 6.0 | 6.3 (3.3) | 71 | 2.8x |"
+- BENCHMARKS.md: the client-facing document cost comparison was one task with one trial per arm.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "One task, one trial per arm."
+- BENCHMARKS.md table, client-facing document: wall clock 21.9 minutes for arm A and 17.9 minutes for arm C.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "| wall clock | 21.9 min | 22.7 min | **17.9 min** |"
+- BENCHMARKS.md: the dollar amounts are the CLI's token-value estimate.
+  - `BENCHMARKS.md` > How to read this: "amounts below are the CLI's **token-value estimate**, useful for comparing arms"
+- BENCHMARKS.md: the estimate is useless as an invoice.
+  - `BENCHMARKS.md` > How to read this: "against each other and useless as an invoice."
+- BENCHMARKS.md: the design benchmark ran four arms, three trials each.
+  - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "run as four arms, three trials each"
+- awbp/execution_strategy.py records the reviewed strategy as the worst arm of the campaign in the 3-trial measurement, with the fewest real bindings.
+  - `awbp/execution_strategy.py` > STRATEGIES: "trials: the WORST arm of the campaign - fewest real bindings,"
+- It also records that arm as having the most fabricated endpoints, 6.3 mean.
+  - `awbp/execution_strategy.py` > STRATEGIES: "most fabricated endpoints (6.3 mean, worst single artifact: 0"
 
 ## Related
 `lesson-single-trial-not-verdict`, `deadend-strategy-proposal-picked-losing-arm`, `lesson-dollar-figures-are-estimates`

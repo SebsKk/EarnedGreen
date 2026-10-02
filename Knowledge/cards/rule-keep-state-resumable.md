@@ -12,21 +12,26 @@
 ## Do
 - At each meaningful state change, write down the objective and active requirement IDs, completed changes, decisions and rejected approaches, evidence and failed checks, blockers and unresolved risks.
 - End each checkpoint with exactly one concrete next action.
+- Checkpoint when something changes state, not after every command; record conclusions and evidence, never the reasoning trail; keep raw transcripts, if at all, as diagnostics outside the project record.
 
 ## Check
 - [mechanical] The handoff names exactly one next action.
 - [judgement] A fresh agent could resume from the handoff without the conversation transcript.
 
 ## Evidence
-stable-rule: Core runtime rule 8 and the session-handoff module of the stable Core (release 0.6.8).
+stable-rule: Core runtime rule 8 and the session-handoff module of the stable Core.
 
 ## Sources
-- Core rule 8.
-  - `Core/runtime.md` > Stable Runtime Core: "Record decisions, evidence, blockers and one concrete next action at meaningful checkpoints."
+- Core rule 8, keep state resumable: record decisions, evidence, blockers and one concrete next action at meaningful checkpoints.
+  - `Core/runtime.md` > Stable Runtime Core: "8. **Keep state resumable.** Record decisions, evidence, blockers and one concrete next action at meaningful checkpoints."
 - High-signal state only.
   - `Core/knowledge-modules/session-handoff.md` > Session Handoff: "Persist only high-signal state:"
 - Exactly one next action.
   - `Core/knowledge-modules/session-handoff.md` > Session Handoff: "exactly one next action."
+- The Core says not to log hidden reasoning or every low-value action.
+  - `Core/runtime.md` > Stable Runtime Core: "Do not log hidden reasoning or every low-value action."
+- Session handoff.
+  - `Core/knowledge-modules/session-handoff.md` > Session Handoff: "Do not store private chain-of-thought. Raw transcripts are diagnostic artifacts, not primary project memory. Use event-driven checkpoints at meaningful state changes rather than logging every tool call into the repository."
 
 ## Related
-`rule-persist-signal-not-transcripts`, `rule-keep-a-workstream-log`, `deadend-notes-transfer-style-only`
+`rule-keep-a-workstream-log`, `deadend-notes-transfer-style-only`

@@ -12,7 +12,7 @@
 ## Do
 - List each requirement as {id, statement}: the statement is what the report prints, and bare ids tell the reader something is uncovered but not what. List each check as {id, covers: [requirement ids], provenance}.
 - Provenance: diff-derived, data, repo-tests (rank 4); host, relation, acceptance, finding (3); spec (2); authored, council (1); reviewed-unverified (0). Only rank 3 and above counts as independent, and reviewed-unverified never moves a requirement into the verified column.
-- Run python -B <earned-green>/awbp/coverage_manifest.py --dimensions dims.json --checks checks.json (files hold {dimensions:[...]} and {checks:[...]}; --output F also writes the manifest); exit 1 flags a check claiming an undeclared requirement, and a duplicate requirement id, an id-less check or an unknown provenance stops it with an error (duplicate check ids are not detected). MCP: eg_coverage_manifest.
+- Run python -B <earned-green>/awbp/coverage_manifest.py --dimensions dims.json --checks checks.json (files hold {dimensions:[...]} and {checks:[...]}; --output F also writes the manifest); exit 1 flags a check claiming an undeclared requirement, and a duplicate requirement id, an id-less check or an unknown provenance stops it with an error. MCP: eg_coverage_manifest.
 - Put the NOT MECHANICALLY COVERED block first in the report, by name, before any green result.
 
 ## Check
@@ -22,10 +22,10 @@
 ## Limits
 - A reporting change: it cannot make work more correct, only stop green from claiming what nothing checked.
 - It trusts the covers and provenance you declare; a mislabelled provenance or an over-broad covers list inflates coverage and independence.
-- In the pre-submit gate the manifest is built from the frozen suite, and a check covers a requirement only through covers or requirement_ref (the repo's own public-tests check names none). A requirement it leaves unverified fails the gate unless an evidence row proves it (recorded with the evidence requirement command: verified by a command the gate re-runs, plus a file for each other kind the ledger row names, such as documentation, or not applicable with a reason). The failure prints the command that records the proof when the row is missing, pending or lacks a kind the ledger names; a row whose recorded command fails when the gate re-runs it, or whose file is missing, is named with what failed instead.
+- In the pre-submit gate the manifest is built from the check suite's checks, and a check covers a requirement only through covers or requirement_ref (the repo's own public-tests check names none). A requirement it leaves unverified fails the gate unless an evidence row proves it (recorded with the evidence requirement command: verified by a command the gate re-runs, plus a file for each other kind the ledger row names, such as documentation, or not applicable with a reason). The failure prints the command that records the proof when the row is missing, pending or lacks a kind the ledger names; a row whose recorded command fails when the gate re-runs it, or whose file is missing, is named with what failed instead.
 
 ## Evidence
-mechanism: In the pre-submit gate since release 0.6.0, where the report itself only informs. Release 0.6.3 set the provenance ranks and the independence floor above spec, and made the report open with the gap after an idea-tracker build where a correctly rejected predicate left its dimension in the unverified column, nobody read it because the summary opened with green, and the owner found that defect by eye. Since a 2026-09-28 owner decision the gate takes the manifest's verified list as proof of each requirement and fails on a requirement nothing proves. CAPABILITIES.md: a reporting change with no correctness claim; no A/B test.
+mechanism: In the pre-submit gate since release 0.6.0, where the report itself only informs. Release 0.6.3 set the provenance ranks and the independence floor above spec, and made the report open with the gap after an idea-tracker build where a correctly rejected predicate left its dimension in the unverified column, nobody read it because the summary opened with green, and the owner found that defect by eye. The gate takes the manifest's verified list as proof of each requirement and fails on a requirement nothing proves. CAPABILITIES.md files it as a reporting change with no correctness claim and no A/B test.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/coverage_manifest.py --dimensions F --checks F
@@ -60,6 +60,34 @@ mechanism: In the pre-submit gate since release 0.6.0, where the report itself o
   - `awbp/pre_submit_gate.py` > UNPROVEN: "fails without it, which runs now and which the gate re-runs:  {verify}  ; or record it not applicable:  "
 - A row that is not verified (pending) gets a failure naming the command that records it.
   - `awbp/pre_submit_gate.py` > _requirement_row: "failures.append({"id": req["id"], "reason": f"status is {status or 'missing'}, not verified; record it: ""
+- Release 0.6.0 also promoted the coverage manifest into the pre-submit gate, informational in that release.
+  - `Runtime/stable/manifest.json` > notes: "coverage manifest in the pre-submit gate (typed verdict: EARNED GREEN per named dimension with provenance + NAMED unverified; informational in 0.6.0)"
+- Release 0.6.3's mechanisms were earned by the idea-tracker build, the first from-scratch regime measured.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "earned by family-4 (idea-tracker, the first from-scratch regime measured)"
+- On the idea-tracker build a correctly rejected predicate left its dimension in the unverified column.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "on family-4 a viewport-overflow predicate was written, was CORRECTLY rejected as vacuous, and its dimension CORRECTLY landed in the unverified column"
+- CAPABILITIES.md files coverage_manifest as a reporting change with no correctness claim and no A/B test.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "| **`coverage_manifest`** — uncovered-first report, independence score | no A/B | reporting change, no correctness claim made |"
+- The provenance ladder in one wording: rank 4 diff-derived, data, repo-tests; 3 host, relation, acceptance, finding; 2 spec; 1 authored, council; 0 reviewed-unverified.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "4 diff-derived, data, repo-tests; 3 host, relation, acceptance, finding; 2 spec; 1 authored, council; 0 reviewed-unverified; the independence floor is 3."
+- reviewed-unverified is the non-certifying provenance.
+  - `awbp/coverage_manifest.py` > NON_CERTIFYING_PROVENANCE: "NON_CERTIFYING_PROVENANCE = {"reviewed-unverified"}"
+- Only checks with a certifying provenance count toward a dimension's verification.
+  - `awbp/coverage_manifest.py` > build: "return [r for r in rows if r["provenance"] not in NON_CERTIFYING_PROVENANCE]"
+- A check covering an undeclared dimension is recorded as a dangling claim.
+  - `awbp/coverage_manifest.py` > build: "dangling.append({"check": check["id"], "claims": dim})"
+- The CLI exits 1 when there is a dangling claim, otherwise 0.
+  - `awbp/coverage_manifest.py` > main: "raise SystemExit(0 if not manifest["dangling_claims"] else 1)"
+- build refuses a dimension or check without an id and a duplicate dimension id.
+  - `awbp/coverage_manifest.py` > build: "to fix: a dimension or check without an id, a duplicate dimension id, a"
+- The gate builds the manifest's checks from the check suite's checks.
+  - `awbp/pre_submit_gate.py` > _coverage: "for row in check_suite.get("checks", []):"
+- The public-tests check is built with an id, a kind and an author,
+  - `awbp/prepare_context.py` > compile_check_suite: "checks.append({"id": "public-tests", "kind": "acceptance", "authored_by": "harness","
+- build also refuses a provenance outside the ladder.
+  - `awbp/coverage_manifest.py` > build: "provenance outside the ladder (the message lists the allowed ones), or a"
+- and its command, which closes the check with no covers.
+  - `awbp/prepare_context.py` > compile_check_suite: ""command": list(repo_tests["command"])})"
 
 ## Related
 `tool-pre-submit-gate`, `rule-verify-final-state`, `deadend-model-review-not-certifying`, `lesson-lead-the-report-with-the-gap`, `lesson-error-in-check-fails-it`, `tool-mcp-server`

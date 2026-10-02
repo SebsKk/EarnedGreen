@@ -17,7 +17,7 @@
 - [judgement] The changed flow was completed with the keyboard alone.
 
 ## Evidence
-stable-rule: Frontend-runtime module of the stable Core (release 0.6.8).
+stable-rule: Frontend-runtime module of the stable Core.
 
 ## Sources
 - Accessibility and keyboard.

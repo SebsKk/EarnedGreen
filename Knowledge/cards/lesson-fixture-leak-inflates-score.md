@@ -27,14 +27,16 @@
 operational-lesson: BENCHMARKS.md, the envelope measurement (the one campaign where silent_defect_rate separated the arms, which the manifest names the real medi-ny campaign): the fixture's sample builder leaks the shape of the intended fix, a caveat BENCHMARKS.md calls unrepaired; the 100/100/100 score is therefore not published as clean. Separately, the correctness-lift framing derived from it was retracted in release 0.6.0 after the null replicated on two further families; the silent_defect_rate result (0.00 with the harness vs 0.25 bare, which the manifest credits to regression protection) survives because it does not depend on the leak. Setup/benchmarking/verification-loop-results.md adds that the leak was arm-symmetric (the delta unbiased, the absolute scores inflated) and says it was repaired in fixture v2, which BENCHMARKS.md does not reflect. Setup/benchmarking/benchmarking-handbook.md requires a leakage review for every private fixture, invalidates an experiment on hidden leakage (its secure hidden grading section requires the grader, reference solution and other arms to be unreadable by the agent), and says never to present a contaminated public score (its example, SWE-bench Verified) as the primary real-world proof. Setup/evidence-and-external-corroboration.md cites external benchmark-validity work on replay effects and over-optimization (secondhand, not re-checked here) as the reason fixtures carry a leak audit.
 
 ## Sources
-- The leak.
+- BENCHMARKS.md: the fixture's sample builder leaks the shape of the intended fix, a caveat it calls unrepaired.
   - `BENCHMARKS.md` > The parser rework — the envelope measurement: "**Caveat, unrepaired and stated in full.** The fixture's sample builder leaks the"
-- The framing was retracted after the null replicated.
+- BENCHMARKS.md: the correctness-lift framing was retracted in release 0.6.0 after the null replicated.
   - `BENCHMARKS.md` > The parser rework — the envelope measurement: "from it was **retracted** in release 0.6.0 after the null replicated on two"
 - The manifest names the silent_defect_rate campaign medi-ny.
   - `Runtime/stable/manifest.json` > notes: "silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
-- The medi-ny leak was arm-symmetric; this report says it was repaired in fixture v2.
+- In the medi-ny leak the delta was unbiased and absolute scores inflated; this report says it was repaired in fixture v2.
   - `Setup/benchmarking/verification-loop-results.md` > Verification loop — measurement report: "unbiased, absolute scores inflated; repaired in fixture v2), and the result was tuned and measured"
+- verification-loop-results.md: the medi-ny fixture leaked the fix's shape, and the leak was arm-symmetric.
+  - `Setup/benchmarking/verification-loop-results.md` > Verification loop — measurement report: "the medi-ny fixture leaked the fix's *shape* (arm-symmetric — the delta is"
 - Every private fixture needs a leakage review.
   - `Setup/benchmarking/benchmarking-handbook.md` > Fixture standard: "stable requirement IDs, deterministic bounded grading, no production side effects and a leakage review."
 - Hidden material must be unreadable by the agent.
@@ -45,6 +47,20 @@ operational-lesson: BENCHMARKS.md, the envelope measurement (the one campaign wh
   - `Setup/benchmarking/benchmarking-handbook.md` > SWE-bench family: "Never present a contaminated public score as the primary real-world proof."
 - External (secondhand): benchmark-validity work documents replay effects and over-optimization.
   - `Setup/evidence-and-external-corroboration.md` > 4. The loop's value is real, and it is bounded by difficulty: "**Theirs.** Benchmark-validity work on coding agents documents replay effects and"
+- BENCHMARKS.md: the leak concerns the 100/100/100 headline from this family's score axis.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "shape of the intended fix. The 100/100/100 headline from this family's score axis"
+- BENCHMARKS.md: that headline is therefore not published as clean.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "is therefore **not** published as clean, and the correctness-lift framing derived"
+- BENCHMARKS.md: the parser rework is the one campaign where silent_defect_rate separated the arms.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "The one campaign where `silent_defect_rate` separated the arms."
+- BENCHMARKS.md: the null replicated on two further families; what survives from this campaign is the envelope number.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "further families. What survives from this campaign is the envelope number above,"
+- BENCHMARKS.md: the envelope number does not depend on the leak.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "which does not depend on the leak."
+- The manifest credits the medi-ny silent_defect_rate result to regression protection.
+  - `Runtime/stable/manifest.json` > notes: "(1) REGRESSION PROTECTION - mechanical and deployable: before-state differentials + envelope guards (oracle_cli guards) mined from the current code; silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
+- External (secondhand): that work is the stated reason the fixtures carry an admission gate and a leak audit.
+  - `Setup/evidence-and-external-corroboration.md` > 4. The loop's value is real, and it is bounded by difficulty: "the reason our fixtures carry an admission gate, a leak audit"
 
 ## Related
 `deadend-loop-77-to-100-retracted`, `finding-silent-defect-rate-medi-ny`, `procedure-preregister-comparisons`

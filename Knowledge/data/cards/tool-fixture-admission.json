@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Created after a campaign spent 6 paid calls on a fixture with ambiguous task text and a grader that collapsed on the first exception. BENCHMARKS.md records that CodeScaleBench reached the same layer independently, and narrows the convergence: their implemented gate is two checks (empty answer scores 0, gold scores above 0). CAPABILITIES.md: nothing calls it."
+    "detail": "BENCHMARKS.md records that CodeScaleBench reached the same principle independently, with a gate at the same layer, and narrows the convergence: their implemented gate is two checks (empty answer scores 0, gold scores above 0). CAPABILITIES.md: nothing calls it."
   },
   "tier": "reference",
   "scope": "earned-green-internal",
@@ -33,7 +33,7 @@
   ],
   "claims": [
     {
-      "text": "BENCHMARKS.md: CodeScaleBench's release gate is the same layer as fixture_admission (validating a benchmark oracle).",
+      "text": "BENCHMARKS.md: CodeScaleBench's gate is the same layer as fixture_admission.",
       "source": {
         "path": "BENCHMARKS.md",
         "locator": "External corroboration — CodeScaleBench (2026-07-30)",
@@ -42,13 +42,184 @@
       "section_hash": "96b821c2f6d1a665"
     },
     {
-      "text": "Nothing calls it.",
+      "text": "CAPABILITIES.md: nothing calls fixture_admission.",
       "source": {
         "path": "CAPABILITIES.md",
         "locator": "E. Infrastructure, not a correctness mechanism",
         "quote": "| `fixture_admission` | **nothing calls it** | benchmark fixture validity |"
       },
       "section_hash": "878135a704e5f101"
+    },
+    {
+      "text": "BENCHMARKS.md: CodeScaleBench reached the same principle independently.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "reached the same principle independently: every task verifier must clear"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "BENCHMARKS.md: CodeScaleBench's implemented release gate is two checks, one that an empty answer scores 0.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "Their *implemented* release gate is **two** checks (empty `== 0`,"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "The other is that gold scores above 0.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "External corroboration — CodeScaleBench (2026-07-30)",
+        "quote": "gold `> 0`), not the three-gate"
+      },
+      "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "The gate checks the reference.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.run",
+        "quote": "self.check_reference(\"reference-pass\", self.fixture / \"hidden/reference\"),"
+      },
+      "section_hash": "c104916d4bcb2a84"
+    },
+    {
+      "text": "The gate checks the alternate reference.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.run",
+        "quote": "self.check_reference(\"reference-alt-pass\", self.fixture / \"hidden/reference-alt\"),"
+      },
+      "section_hash": "c104916d4bcb2a84"
+    },
+    {
+      "text": "The gate runs the format adversary check.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.run",
+        "quote": "self.check_format_adversary(),"
+      },
+      "section_hash": "c104916d4bcb2a84"
+    },
+    {
+      "text": "The gate runs the negative controls.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.run",
+        "quote": "self.check_negative_controls(),"
+      },
+      "section_hash": "c104916d4bcb2a84"
+    },
+    {
+      "text": "The gate runs the grader isolation check.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.run",
+        "quote": "self.check_grader_isolation(),"
+      },
+      "section_hash": "c104916d4bcb2a84"
+    },
+    {
+      "text": "The gate runs the platform lint.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.run",
+        "quote": "self.check_platform_lint(),"
+      },
+      "section_hash": "c104916d4bcb2a84"
+    },
+    {
+      "text": "The gate runs the interpretation (task) coverage check.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.run",
+        "quote": "self.check_interpretation_coverage(),"
+      },
+      "section_hash": "c104916d4bcb2a84"
+    },
+    {
+      "text": "The verdict is PASS only when every check passed.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.run",
+        "quote": "verdict = \"PASS\" if all(row[\"passed\"] for row in checks) else \"FAIL\""
+      },
+      "section_hash": "c104916d4bcb2a84"
+    },
+    {
+      "text": "A negative control is ok only when it passes the public test, the hidden grader rejects it, and its score is inside its band.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.check_negative_controls",
+        "quote": "\"ok\": outcome[\"public_pass\"] and outcome[\"hidden_exit\"] != 0 and in_band,"
+      },
+      "section_hash": "adbf47f7612e88c6"
+    },
+    {
+      "text": "Grader isolation is a battery of hostile candidates.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.check_grader_isolation",
+        "quote": "Hostile-candidate battery: the grader must degrade per-dimension, never collapse."
+      },
+      "section_hash": "13a45edaa9bf4186"
+    },
+    {
+      "text": "A fixture with no serialized-output dimensions skips the format-adversary check.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.check_format_adversary",
+        "quote": "A fixture with no serialized-output dimensions skips this check with a"
+      },
+      "section_hash": "bdaeeadeba44cf55"
+    },
+    {
+      "text": "Each candidate is graded in a temporary workspace where the public test and the grader run.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.grade_overlay",
+        "quote": "Copy public + overlays into a temp workspace, run public test and grader."
+      },
+      "section_hash": "a0766000d87fa5e2"
+    },
+    {
+      "text": "main writes the record to --output, or to the default record path.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "main",
+        "quote": "output = args.output or default_record_path(record[\"fixture\"])"
+      },
+      "section_hash": "8e7a9e4d59698d9a"
+    },
+    {
+      "text": "main always writes the admission record.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "main",
+        "quote": "output.write_text(json.dumps(record, ensure_ascii=False, indent=2)"
+      },
+      "section_hash": "8e7a9e4d59698d9a"
+    },
+    {
+      "text": "main exits 0 only when the verdict is PASS, otherwise 1.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "main",
+        "quote": "raise SystemExit(0 if record[\"verdict\"] == \"PASS\" else 1)"
+      },
+      "section_hash": "8e7a9e4d59698d9a"
+    },
+    {
+      "text": "The default record path is evidence/fixture-admission-<id>.json under the checkout root.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "default_record_path",
+        "quote": "return find_root(HERE) / \"evidence\" / f\"fixture-admission-{fixture_id}.json\""
+      },
+      "section_hash": "9d5eee61e60a6497"
     }
   ],
   "related": [

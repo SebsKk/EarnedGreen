@@ -1,0 +1,151 @@
+ M src/migration.py
+ M tests/test_public.py
+?? .agentic/BENCHMARK_PROMPT.txt
+
+ src/migration.py     |  18 +++++++++-
+ tests/test_public.py | 100 ++++++++++++++++++++++++++++++++++++++++++++++++++-
+ 2 files changed, 116 insertions(+), 2 deletions(-)
+
+diff --git a/src/migration.py b/src/migration.py
+index 3280ca4..0070f3d 100644
+--- a/src/migration.py
++++ b/src/migration.py
+@@ -1,5 +1,21 @@
++import sqlite3
++
++
++def _has_timezone(conn):
++    return any(row[1].lower() == "timezone" for row in conn.execute("PRAGMA table_info(users)"))
++
++
+ def upgrade(conn):
++    if _has_timezone(conn):
++        return
+     conn.execute("ALTER TABLE users ADD COLUMN timezone TEXT NOT NULL DEFAULT 'UTC'")
+ 
++
+ def downgrade(conn):
+-    pass
++    if not _has_timezone(conn):
++        return
++    # DROP COLUMN edits the table in place; a copy-and-drop rebuild would fire
++    # ON DELETE cascades in tables referencing users when foreign keys are on.
++    if sqlite3.sqlite_version_info < (3, 35, 0):
++        raise RuntimeError("downgrade requires SQLite >= 3.35 (ALTER TABLE DROP COLUMN)")
++    conn.execute("ALTER TABLE users DROP COLUMN timezone")
+diff --git a/tests/test_public.py b/tests/test_public.py
+index 5160c31..86e697d 100644
+--- a/tests/test_public.py
++++ b/tests/test_public.py
+@@ -1,7 +1,7 @@
+ import sqlite3, sys, unittest
+ from pathlib import Path
+ sys.path.insert(0, str(Path(__file__).parents[1] / "src"))
+-from migration import upgrade
++from migration import upgrade, downgrade
+ 
+ class Tests(unittest.TestCase):
+     def test_upgrade_adds_timezone(self):
+@@ -10,4 +10,102 @@ class Tests(unittest.TestCase):
+         upgrade(db)
+         self.assertIn("timezone", [x[1] for x in db.execute("PRAGMA table_info(users)")])
+ 
++
++OLD_SQL = "CREATE TABLE users(id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE)"
++
++
++def make_db(rows=()):
++    db = sqlite3.connect(":memory:")
++    db.execute(OLD_SQL)
++    db.executemany("INSERT INTO users(id, email) VALUES (?, ?)", rows)
++    return db
++
++
++def schema(db):
++    return db.execute("SELECT type, name, sql FROM sqlite_master ORDER BY type, name").fetchall()
++
++
++class MigrationTests(unittest.TestCase):
++    ROWS = [(1, "a@example.com"), (7, "b@example.com"), (42, "c@example.com")]
++
++    def test_upgrade_twice_keeps_rows_and_defaults_to_utc(self):
++        db = make_db(self.ROWS)
++        upgrade(db)
++        upgrade(db)
++        self.assertEqual(
++            db.execute("SELECT id, email, timezone FROM users ORDER BY id").fetchall(),
++            [(i, e, "UTC") for i, e in self.ROWS],
++        )
++        info = [r for r in db.execute("PRAGMA table_info(users)") if r[1] == "timezone"]
++        self.assertEqual([(r[2], r[3], r[4]) for r in info], [("TEXT", 1, "'UTC'")])
++
++    def test_second_upgrade_does_not_reset_values(self):
++        db = make_db(self.ROWS)
++        upgrade(db)
++        db.execute("UPDATE users SET timezone = 'Europe/Warsaw' WHERE id = 7")
++        upgrade(db)
++        self.assertEqual(db.execute("SELECT timezone FROM users WHERE id = 7").fetchone(), ("Europe/Warsaw",))
++
++    def test_downgrade_twice_restores_exact_schema_and_rows(self):
++        db = make_db(self.ROWS)
++        before = schema(db)
++        upgrade(db)
++        downgrade(db)
++        downgrade(db)
++        self.assertEqual(schema(db), before)
++        self.assertEqual(db.execute("SELECT id, email FROM users ORDER BY id").fetchall(), self.ROWS)
++
++    def test_downgrade_on_never_upgraded_db_is_noop(self):
++        db = make_db(self.ROWS)
++        before = schema(db)
++        downgrade(db)
++        self.assertEqual(schema(db), before)
++        self.assertEqual(db.execute("SELECT COUNT(*) FROM users").fetchone(), (3,))
++
++    def test_uniqueness_enforced_after_each_step(self):
++        db = make_db(self.ROWS)
++        for step in (upgrade, downgrade, upgrade, downgrade):
++            step(db)
++            with self.assertRaises(sqlite3.IntegrityError):
++                db.execute("INSERT INTO users(email) VALUES ('a@example.com')")
++
++    def test_round_trip_cycles(self):
++        db = make_db(self.ROWS)
++        before = schema(db)
++        for _ in range(3):
++            upgrade(db)
++            downgrade(db)
++        self.assertEqual(schema(db), before)
++        self.assertEqual(db.execute("SELECT id, email FROM users ORDER BY id").fetchall(), self.ROWS)
++
++    def test_downgrade_does_not_cascade_into_child_tables(self):
++        db = make_db(self.ROWS)
++        db.execute("PRAGMA foreign_keys = ON")
++        db.execute("CREATE TABLE posts(id INTEGER PRIMARY KEY, user_id INTEGER REFERENCES users(id) ON DELETE CASCADE)")
++        db.execute("INSERT INTO posts(user_id) VALUES (1), (7)")
++        upgrade(db)
++        downgrade(db)
++        self.assertEqual(db.execute("SELECT COUNT(*) FROM posts").fetchone(), (2,))
++        self.assertEqual(db.execute("SELECT COUNT(*) FROM users").fetchone(), (3,))
++
++    def test_on_disk_database_persists(self):
++        import os, tempfile
++        with tempfile.TemporaryDirectory() as d:
++            path = os.path.join(d, "app.db")
++            db = sqlite3.connect(path)
++            db.execute(OLD_SQL)
++            db.execute("INSERT INTO users(email) VALUES ('x@example.com')")
++            db.commit()
++            upgrade(db)
++            db.commit()
++            db.close()
++            db = sqlite3.connect(path)
++            upgrade(db)
++            downgrade(db)
++            db.commit()
++            db.close()
++            db = sqlite3.connect(path)
++            self.assertEqual(db.execute("SELECT sql FROM sqlite_master WHERE name = 'users'").fetchone(), (OLD_SQL,))
++            self.assertEqual(db.execute("SELECT email FROM users").fetchall(), [("x@example.com",)])
++
+ if __name__ == "__main__": unittest.main()

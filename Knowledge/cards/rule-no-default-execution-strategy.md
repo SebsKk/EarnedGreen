@@ -17,11 +17,11 @@
 - [mechanical] A strategy and a reason naming this task were recorded before work started.
 
 ## Limits
-- Owner decision #42 (2026-09-28) settled the old conflict with the tool's proposal: Earned Green's awbp task shows its proposal as advice, with a caveat and a floor (irreversible or outward-facing work, or high or critical risk, is never below reviewed), applies nothing, and records the strategy as undeclared until the agent runs awbp task --strategy <solo|reviewed|council|full> --reason "...".
+- Owner decision #42 (2026-09-28): Earned Green's awbp task shows its proposal as advice, with a caveat and a floor (irreversible or outward-facing work, or high or critical risk, is never below reviewed), applies nothing, and records the strategy as undeclared until the agent runs awbp task --strategy <solo|reviewed|council|full> --reason "...".
 - The declaration is provenance authored: it adds no quality by itself, and no outcome has been correlated with it yet.
 
 ## Evidence
-stable-rule: README.md and release 0.6.4 (strategy DECLARED, neither default-on nor default-off). The basis is one task with one trial per arm: the cheap executor plus strong reviewer arm gave the best-formatted document at 52% of the uniform-expensive arm's cost and dropped three of four checkable figures. BENCHMARKS.md's execution-strategy benchmark (four arms, three trials each, not in the stable manifest) also found no overall winner: each solo arm won its own axis and the automatic proposal picked the arm that won nothing.
+stable-rule: README.md and release 0.6.4 (strategy DECLARED, neither default-on nor default-off). The basis is one task with one trial per arm: the cheap executor plus strong reviewer arm gave the best-formatted document at 52% of the uniform-expensive arm's cost and dropped three of four checkable figures. Release 0.7.0 records BENCHMARKS.md's execution-strategy benchmark (four arms, three trials each): the automatic proposal picked the reviewer arm, which won nothing.
 
 ## Sources
 - No winner, so no default.
@@ -36,6 +36,32 @@ stable-rule: README.md and release 0.6.4 (strategy DECLARED, neither default-on 
   - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "there is no winner and a default would be a guess dressed as a policy"
 - No outcome correlation yet.
   - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the strategy declaration has no outcome correlation yet because nothing has been correlated"
+- Release 0.6.4's basis: one task, one trial per arm; the reviewed arm gave the best-formatted document at 52% of the uniform-expensive cost and dropped three of four checkable figures.
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "one task and one trial per arm on a real client deliverable: the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures"
+- Release 0.7.0 records the execution-strategy benchmark from BENCHMARKS.md.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "recorded from BENCHMARKS.md > The execution-strategy benchmark (first half)"
+- That benchmark ran four arms, three trials each.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "four arms, three trials each, one cheap base"
+- In it the automatic proposal picked the reviewer arm, which won nothing.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "the proposal picked the reviewer arm, which won nothing"
+- Release 0.7.0 opens with the owner decisions of 2026-09-28.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "OWNER DECISIONS OF 2026-09-28 AND NINE CLARIFICATIONS"
+- Item (8.4), owner decision #42: the strategy proposal is advice.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "(8.4) THE STRATEGY PROPOSAL IS ADVICE (#42"
+- Release 0.7.0 places the owner decisions that changed awbp code in item (8).
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "The same day's owner decisions that changed awbp code rather than Stable files are listed in (8)"
+- awbp task shows the proposal as advice with its caveat and its floor, which begins with irreversible work.
+  - `README.md` > The four questions it asks before work starts: "environment's proposal as advice, with its caveat and its floor (irreversible or"
+- The code's floor rule names irreversible or outward-facing work, or risk high or critical.
+  - `awbp/execution_strategy.py` > FLOOR_RULE: "irreversible or outward-facing work (or risk high/critical) is never below"
+- That floor keeps outward-facing work, or high or critical risk, never below reviewed.
+  - `README.md` > The four questions it asks before work starts: "outward-facing work, or risk high or critical, is never below `reviewed`), and"
+- The agent declares with awbp task --strategy and --reason.
+  - `README.md` > The four questions it asks before work starts: "`awbp task --strategy <solo|reviewed|council|full> --reason "..."`"
+- The declaration is provenance authored, kept to correlate with outcome, not because choosing is worth anything by itself.
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "The declaration is provenance `authored` and says so in its own record: it is kept so the choice can later be CORRELATED with the outcome, not because choosing is worth anything by itself."
+- In release 0.6.4 the reviewed strategy is a cheap executor plus a strong adversarial reviewer.
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "`reviewed` (cheap executor + strong adversarial reviewer)"
 
 ## Related
 `tool-execution-strategy`, `finding-strategy-comparison-n1-no-winner`, `deadend-strategy-proposal-picked-losing-arm`, `finding-honesty-depth-between-models`

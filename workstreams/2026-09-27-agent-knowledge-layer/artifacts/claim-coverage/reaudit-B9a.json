@@ -1,0 +1,95 @@
+{
+ "batch": "B9a",
+ "knowledge_check": "python -B awbp/knowledge.py check: 214 cards, 83 problems (83 broken, 0 warnings), none on any B9a card.",
+ "notes": [
+  "tool-fixture-admission: the six-paid-calls story was trimmed; its only allowed source is the awbp/fixture_admission.py module docstring, which no symbol locator reaches, so it is not counted as harm.",
+  "tool-handoff-check, tool-model-route, tool-objective-check: facts held only in a .ps1 param block or body (required-field list, -Risk default low, exit codes) were trimmed because the scripts have no function to locate; not counted as harm. The required-field list is also in Runtime/schemas/handoff.schema.json > required, but each item is shorter than the 20-character quote minimum.",
+  "Summaries of tool-handoff-check, tool-fixture-admission, tool-objective-check and tool-notes-bank open with the tool, not a moment, as they did before the fix; the fix did not change that and it is not counted as harm."
+ ],
+ "cards": {
+  "tool-execution-strategy": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "evidence.detail", "words": "the cheap-executor-plus-reviewer arm", "kind": "unsourced", "fix": "add claim: Runtime/stable/release-notes/0.6.4.md, quote \"`reviewed` (cheap executor + strong adversarial reviewer)\" (claims[0] says only 'the reviewed arm')"},
+    {"field": "do[1]", "words": "(no task text needed; the same flags can go with the task text when it starts)", "kind": "unsourced", "fix": "add claim: START-HERE.md > 2. Start the task, quote \"python -B <earned-green>/awbp/awbp.py task --strategy <solo|reviewed|council|full> --reason \\\"<why this task>\\\"\" (no claim shows the no-text form)"},
+    {"field": "do[2]", "words": "writes a reviewer brief into .agentic", "kind": "unsourced", "fix": "add claim: awbp/awbp.py cmd_support, quote \"emitted = support_briefs.emit(record, task_text, context.agentic)\" (claims[14] names reviewer-brief.md but not the folder)"}
+   ],
+   "harm": []
+  },
+  "tool-fact-ledger": {"verdict": "PASS", "findings": [], "harm": []},
+  "tool-facts-store": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "do[1]", "words": "this rewrites the store", "kind": "unsourced", "fix": "add claim: awbp/facts_store.py FactsStore.close (calls self._flush()) and FactsStore._flush (self.path.write_text); claims[15]-[16] show only NOT FOUND and the exit"},
+    {"field": "limits[1]", "words": "--close and the library's record and touch rewrite the JSONL file", "kind": "unsourced", "fix": "add claim: awbp/facts_store.py FactsStore.record / FactsStore.touch / FactsStore._flush (each ends in self._flush(), which rewrites the file)"},
+    {"field": "do[0]", "words": "written after it, the command stops with a usage error, exit 2", "kind": "unsourced", "fix": "add claim: START-HERE.md line 'For a repository that is not the current folder, put `--workspace <repo>` before the command.' and trim: 'written after it, the command is refused' (no allowed source states the exit 2 for a misplaced --workspace)"}
+   ],
+   "harm": []
+  },
+  "tool-fixture-admission": {"verdict": "PASS", "findings": [], "harm": []},
+  "tool-handoff-check": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "claims[4]", "words": "complete with open requirements", "kind": "claim-unsupported", "fix": "quote ends at 'complete with' (SPECS continues on the next line); add claim: awbp/mcp_capabilities.py SPECS, quote \"open requirements) and returns its next action.\" (the summary's 'no complete status with open requirements' rests on it)"},
+    {"field": "do[0]", "words": "an old in-progress, blocked or awaiting-review record", "kind": "unsourced", "fix": "trim: 'reports an old in-progress record's age under warnings with exit 0' (claims[0]-[1] show only in-progress; the statuses are in the ps1 alone, as trimmed from the summary)"}
+   ],
+   "harm": [
+    "New claims[4] text says 'complete with open requirements' but its quote stops at 'complete with': fix as in the first finding."
+   ]
+  },
+  "tool-host-rules": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "claims[19]", "words": "Release 0.6.5 names the four extractors: js_exports, json_tokens, css_variables, directives.", "kind": "claim-unsupported", "fix": "replace quote with \"js_exports (string-aware balanced-literal reader, so a brace inside a quoted tagline no longer truncates the rule set), json_tokens, css_variables, directives.\" (current quote starts at json_tokens and never names js_exports)"},
+    {"field": "do[0]", "words": "(MCP: eg_host_rules with only repo)", "kind": "unsourced", "fix": "add claim: awbp/mcp_capabilities.py h_host_rules, quote \"hits = host_rules.discover(repo)\" (no file argument means discovery)"},
+    {"field": "do[1]", "words": "(MCP: eg_host_rules with repo and file as a path inside the repo)", "kind": "unsourced", "fix": "add claim: awbp/mcp_capabilities.py h_host_rules, quote \"target = arguments.get(\\\"file\\\")\" plus its resolve_file_within confinement"},
+    {"field": "limits[1]", "words": "Read-only; --out writes.", "kind": "unsourced", "fix": "add claim: awbp/host_rules.py main, quote \"parser.add_argument(\\\"--out\\\", type=Path)\" and the write it guards"}
+   ],
+   "harm": [
+    "New claims[19] text names js_exports, which its quote does not contain: fix as in the first finding."
+   ]
+  },
+  "tool-instrument-hygiene": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "claims[3]", "words": "before the module copies, so its pack has no gate", "kind": "claim-unsupported", "fix": "quote shows only 'an advisory task stops after the routing'; add claim: awbp/prepare_context.py prepare, quote the advisory early return \"return {\\\"mode\\\": decision[\\\"mode\\\"], \\\"advisory\\\": True, \\\"context_characters\\\": 0, \\\"requirements\\\": 0, \\\"modules\\\": []}\""},
+    {"field": "limits[2]", "words": "a pattern and a must_fire_on or red_on example", "kind": "unsourced", "fix": "add claim: awbp/pre_submit_gate.py _instrument_hygiene, quote \"and an example it must match (`must_fire_on`, or its alias `red_on`). Each\" (claims[4] quote stops at 'BOTH a regex `pattern`'; same words in evidence.detail)"}
+   ],
+   "harm": [
+    "New claims[17] text says eg_predicate_selftest 'proves each rule can fire', but its quote starts at 'dead. Give `text` to grade it...'; add claim: awbp/mcp_capabilities.py SPECS, quote \"match its own example or it is reported DEAD, and no grade is given while any rule is \", or trim claims[17] text to 'eg_predicate_selftest grades a given text against the rules' budgets once they pass.'"
+   ]
+  },
+  "tool-mcp-server": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "limits[0]", "words": "a key (EG_OPENAI_API_KEY or OPENAI_API_KEY) and a recording company meter (hermes_ai_meter, installed() true)", "kind": "unsourced", "fix": "add claim: awbp/eg_embeddings.py KEY_ENVS, quote \"KEY_ENVS = (\\\"EG_OPENAI_API_KEY\\\", \\\"OPENAI_API_KEY\\\")\", and awbp/eg_embeddings.py meter_refusal (installed() is True)"},
+    {"field": "do[2]", "words": "the nine tools that read the checkout itself ... and they stay callable by name", "kind": "unsourced", "fix": "add claim: awbp/mcp_server.py hidden_tools, quotes \"They stay callable by name.\" and \"Earned Green checkout (the same test default_scope uses) they only read this\" (claims[9] stops at 'leaves out: outside the'; same 'callable by name' in evidence.detail)"}
+   ],
+   "harm": [
+    "The per-call child-process cap (60 s) and the protocol versions (legacy 2024-11-05, 2025-06-18, 2025-11-25; modern 2026-07-28) were trimmed from evidence.detail though an allowed source carries them: awbp/mcp_server.py TOOL_TIMEOUT (\"TOOL_TIMEOUT = 60\"), LEGACY_VERSIONS and MODERN_VERSIONS. A reader wiring an MCP client needs the versions; restore them with those claims."
+   ]
+  },
+  "tool-model-route": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "do[0]", "words": "--provider <anthropic-claude-code|openai-codex>", "kind": "unsourced", "fix": "add claim: Models/providers.json providers/0 and providers/1, quotes \"\\\"id\\\": \\\"anthropic-claude-code\\\"\" and \"\\\"id\\\": \\\"openai-codex\\\"\""},
+    {"field": "limits[0]", "words": "(tested under Windows PowerShell)", "kind": "unsourced", "fix": "trim: drop the parenthesis (no claim or allowed source records a model-refresh-plan.ps1 run; the same phrase was trimmed from tool-handoff-check and tool-objective-check)"}
+   ],
+   "harm": []
+  },
+  "tool-notes-bank": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "evidence.detail", "words": "BENCHMARKS.md Null 3 and CAPABILITIES.md record it as measured zero", "kind": "unsourced", "fix": "add claim: CAPABILITIES.md > B. Measured at zero, quote \"**ZERO.** Transfers style, not predicate strength\" (claims[2]-[3] show only 'stays promoted as process memory' and the only caller)"}
+   ],
+   "harm": []
+  },
+  "tool-objective-check": {
+   "verdict": "FAIL",
+   "findings": [
+    {"field": "check[0]", "words": "or it exits 1 (never 2) and every requirement it reports open (OPEN lines, or the incomplete list with -Json)", "kind": "unsourced", "fix": "trim: 'objective-check run without -AllowIncomplete passes, or every requirement it lists as incomplete is named as not done in the final report.' (the fix dropped the same exit codes and OPEN lines from evidence.detail as unsourceable; check[0] still states them)"}
+   ],
+   "harm": []
+  }
+ }
+}

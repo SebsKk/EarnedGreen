@@ -18,7 +18,7 @@
 - [mechanical] The production build succeeded and the changed flow was driven in a browser.
 
 ## Evidence
-stable-rule: Frontend-runtime module of the stable Core (release 0.6.8).
+stable-rule: Frontend-runtime module of the stable Core.
 
 ## Sources
 - Production build.

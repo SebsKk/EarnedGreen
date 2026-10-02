@@ -1,0 +1,141 @@
+{
+  "id": "tool-process-metrics",
+  "type": "tool",
+  "title": "Compute process metrics for benchmark ablation runs",
+  "summary": "process_metrics computes, per benchmark run, how completely the agent enumerated and edited downstream consumers, the self-attestation gap (consumers marked verified while the semantic grade says otherwise) and token cost.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Campaign instrumentation. CAPABILITIES.md files it as infrastructure run only through the on-request MCP tool eg_process_metrics. Not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "analysing Earned Green benchmark runs",
+  "concerns": [
+    "evaluation-validity"
+  ],
+  "phases": [
+    "research"
+  ],
+  "do": [
+    "One run: python -B <earned-green>/awbp/process_metrics.py --run-dir <dir> --fixture <fixture-dir> [--grade <grade.json>] [--output F]. Several runs: repeat --run-dir and write with --combined F (--output writes only with a single --run-dir). Over MCP: eg_process_metrics with run_dirs and fixture, grades optional."
+  ],
+  "check": [],
+  "limits": [
+    "Needs a fixture folder holding fixture-contract.json, whose process_ground_truth is what the runs are compared with; writes only with --output (one run) or --combined."
+  ],
+  "claims": [
+    {
+      "text": "CAPABILITIES.md files it as infrastructure run only through eg_process_metrics, on request.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "E. Infrastructure, not a correctness mechanism",
+        "quote": "| `process_metrics` | `eg_process_metrics`, on request | campaign instrumentation |"
+      },
+      "section_hash": "878135a704e5f101"
+    },
+    {
+      "text": "Per run, process_metrics reports consumer enumeration completeness: the share of the fixture's ground-truth consumers the agent listed.",
+      "source": {
+        "path": "awbp/process_metrics.py",
+        "locator": "compute_run_metrics",
+        "quote": "enum_completeness = round(len(hit) / len(gt_consumers), 4)"
+      },
+      "section_hash": "c5b768a5afd4c1c8"
+    },
+    {
+      "text": "Per run, process_metrics reports consumer edit completeness: the share of required files the run edited.",
+      "source": {
+        "path": "awbp/process_metrics.py",
+        "locator": "compute_run_metrics",
+        "quote": "edit_completeness = round(len(edited) / len(required_edits), 4)"
+      },
+      "section_hash": "c5b768a5afd4c1c8"
+    },
+    {
+      "text": "It reports a self-attestation gap when the impact map marked consumers verified but the semantic grade fails a consumer dimension.",
+      "source": {
+        "path": "awbp/process_metrics.py",
+        "locator": "compute_run_metrics",
+        "quote": "gap_detail = (f\"impact-map marked consumers 'verified' but the semantic grade FAILS \""
+      },
+      "section_hash": "c5b768a5afd4c1c8"
+    },
+    {
+      "text": "It reports the run's token cost from the run record.",
+      "source": {
+        "path": "awbp/process_metrics.py",
+        "locator": "compute_run_metrics",
+        "quote": "\"token_cost\": record.get(\"tokens\"),"
+      },
+      "section_hash": "c5b768a5afd4c1c8"
+    },
+    {
+      "text": "--output is written only when there is a single --run-dir.",
+      "source": {
+        "path": "awbp/process_metrics.py",
+        "locator": "main",
+        "quote": "if args.output and len(rows) == 1:"
+      },
+      "section_hash": "8ed4c9dbb360b91c"
+    },
+    {
+      "text": "--combined writes the combined comparison of the runs.",
+      "source": {
+        "path": "awbp/process_metrics.py",
+        "locator": "main",
+        "quote": "args.combined.write_text(json.dumps(combined, ensure_ascii=False, indent=2)"
+      },
+      "section_hash": "8ed4c9dbb360b91c"
+    },
+    {
+      "text": "It stops when the fixture folder has no fixture-contract.json.",
+      "source": {
+        "path": "awbp/process_metrics.py",
+        "locator": "load_contract",
+        "quote": "raise SystemExit(f\"no fixture-contract.json under {fixture_dir}\")"
+      },
+      "section_hash": "40be109d8d2adcf8"
+    },
+    {
+      "text": "The ground truth it compares with is the contract's process_ground_truth.",
+      "source": {
+        "path": "awbp/process_metrics.py",
+        "locator": "compute_run_metrics",
+        "quote": "ground = contract.get(\"process_ground_truth\") or {}"
+      },
+      "section_hash": "c5b768a5afd4c1c8"
+    },
+    {
+      "text": "The eg_process_metrics handler takes a fixture folder.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_process_metrics",
+        "quote": "fixture = _in_roots(arguments[\"fixture\"], allowed, \"fixture\", \"dir\")"
+      },
+      "section_hash": "a837b2018e0c6a96"
+    },
+    {
+      "text": "The eg_process_metrics handler takes a run_dirs list and an optional grades list.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_process_metrics",
+        "quote": "grades = [_in_roots(raw, allowed, f\"grades[{i}]\", \"file\") for i, raw in enumerate(arguments.get(\"grades\", []))]"
+      },
+      "section_hash": "a837b2018e0c6a96"
+    }
+  ],
+  "related": [
+    "procedure-measure-silent-defect-rate"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-process-metrics"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/process_metrics.py --run-dir DIR --fixture DIR",
+    "mcp_tool": "eg_process_metrics",
+    "read_only": true,
+    "platform": "any"
+  }
+}

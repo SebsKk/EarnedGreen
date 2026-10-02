@@ -27,6 +27,10 @@ operational-lesson: Release 0.6.7, test discovery: matching moved to tokens; 'it
   - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "Matching is by TOKEN, never substring - the substring version flagged `latest-brief.ts` and `spec_synthesis.py` and produced 466 near misses on one repository, and a near-miss list that long is the same as none."
 - A two-letter token collided with a language code.
   - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "`it` was dropped as a token: it is the Italian language code and flagged `locales/it.d.ts`."
+- Near misses are printed, not filed: anything test-adjacent that matched nothing is counted and named in the report.
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "NEAR MISSES ARE PRINTED, NOT FILED. Anything test-adjacent that matched nothing is counted and named in the report."
+- On an Airflow repository the near-miss list surfaced archive/clients/test.py.
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "on an Airflow repository it surfaced `archive/clients/test.py`, a shape no built-in covers"
 
 ## Related
 `lesson-silent-under-counting`

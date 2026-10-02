@@ -140,8 +140,44 @@ def test_real_catalogue_fits_one_answer():
                    f"{scope} page {p['page']} of {p['pages']} fits one answer uncut")
 
 
+def test_retrieve_pages():
+    """eg_retrieve on the real cards: a wide query set at top 50 spans several pages; every card appears once, in
+    ranking order; each page fits one MCP answer uncut; a page past the end is refused; the ranking hash holds."""
+    import mcp_server
+    kb = K.Knowledge(K.REPO)
+    queries = ["verify the final state", "tests pass but the result is wrong", "retry transient failures",
+               "secrets in logs", "benchmark comparison grader", "frontend rendered page in a browser",
+               "cache and shared state", "migration and backfill", "a scheduled job never runs",
+               "numbers need their query and scope", "flaky test", "measure before claiming"]
+    first = K.retrieve(kb, queries, top=50)
+    pages = [first] + [K.retrieve(kb, queries, top=50, page=p) for p in range(2, first["pages"] + 1)]
+    ids = [c["id"] for p in pages for c in p["cards"]]
+    expect(first["pages"] > 1, f"a wide query set at top 50 spans several pages ({first['pages']})")
+    expect(len(ids) == len(set(ids)) == first["returned"], f"every returned card once across the pages ({len(ids)})")
+    expect([c["score"] for p in pages for c in p["cards"]] == sorted((c["score"] for p in pages for c in p["cards"]),
+                                                                       reverse=True), "pages keep the ranking order")
+    expect(len({p["ranking_hash"] for p in pages}) == 1, "the ranking hash is the same on every page")
+    expect(K.RETRIEVE_PAGES_NOTE in first["instructions"], "with several pages the instructions say to read them all")
+    for p in pages:
+        payload = dict(p, scope={"used": "portable", "why": "test"},
+                       status={"knowledge_release": p["knowledge_release"], "server_version": "t", "check_passes": True})
+        n = len(payload["cards"])
+        mcp_server.fit("eg_retrieve", payload)
+        expect(payload["truncated"] is False and len(payload["cards"]) == n,
+               f"retrieve page {p['page']} of {p['pages']} fits one answer uncut")
+    try:
+        K.retrieve(kb, queries, top=50, page=first["pages"] + 1)
+        expect(False, "a retrieve page past the end is refused")
+    except K.KnowledgeError:
+        expect(True, "a retrieve page past the end is refused")
+    one = K.retrieve(kb, ["ocelot zebra"])
+    expect(one["pages"] == 1 and K.RETRIEVE_PAGES_NOTE not in one["instructions"],
+           "a single page says nothing about pages")
+
+
 def main():
     test_fixture()
+    test_retrieve_pages()
     test_reading_budget()
     test_real_catalogue_fits_one_answer()
     for line in PASS:

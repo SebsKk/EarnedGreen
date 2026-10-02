@@ -10,17 +10,17 @@
 **Concerns:** research-governance | **Phases:** verify, research
 
 ## Do
-- powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/release-gate.ps1 -Mode infrastructure|promotion|full [-Require <ids>] [-OutputPath <report>] (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/release-gate.ps1 -Mode infrastructure|promotion|full [-Require <ids>] [-OutputPath <report>]; no run recorded); exit 1 when a blocking check fails; -Require is for promotion mode only (in another mode, or naming no check of the gate, it exits 2). It prints the report and writes it to <temp>/earned-green-reports/<timestamp>-release-gate-<mode>.json, and each suite's own report to the folder the report names as parts_folder, unless -OutputPath names the report file.
+- powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/release-gate.ps1 -Mode infrastructure|promotion|full [-Require <ids>] [-OutputPath <report>] (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/release-gate.ps1 -Mode infrastructure|promotion|full [-Require <ids>] [-OutputPath <report>]; no run recorded); a failing blocking check fails the gate (its tests pin exit 1 for a check -Require names and for checkout-unchanged); a -Require id that names no check of the gate is refused. Unless -OutputPath names a file it writes nothing into the checkout: its own report and each suite's report go to a folder under the temp directory, which the report names as parts_folder.
 
 ## Check
 - [mechanical] Before promotion the latest promotion-mode report shows passed true; its recorded list names each machine or programme check with why_not_blocking.
 
 ## Limits
-- Runs the repository's own Evals scripts, Python suites (awbp/tests/run_all.py, compared with git-tracked files in promotion and full mode) and knowledge check; the two Python checks fail when no Python 3.11+ is found. Needs PowerShell (tested under Windows PowerShell 5.1; no pwsh run on macOS or Linux is recorded).
-- In promotion mode doctor blocks only on its repository rows unless -Require names a recorded check; its machine rows (global pointers, installed commands, platform, execution policy, long paths, OneDrive), the objective, the fixture count and the AgenticBench proofs are recorded with why_not_blocking, and each one -Require names (the candidate's release_gate_requires, ids such as doctor:global-claude or verified-provider-config) blocks instead. In every mode a run that leaves a new top-level entry in the checkout fails the checkout-unchanged check.
+- Runs the repository's own Evals scripts, Python suites (awbp/tests/run_all.py; infrastructure mode runs them with --no-tracked, promotion blocks on the tracked-files row) and knowledge check. Needs PowerShell (tested under Windows PowerShell 5.1; no pwsh run on macOS or Linux is recorded).
+- In promotion mode doctor blocks only on its repository rows unless -Require names a recorded check; its machine rows (global pointers, installed commands, platform, execution policy, long paths, OneDrive) and the programme checks (objective-complete, twelve-executable-fixtures, verified-provider-config, secure-isolation-proof) are recorded with why_not_blocking, and each one -Require names (the candidate's release_gate_requires) blocks instead. A run that leaves a new top-level entry in the checkout fails the checkout-unchanged check.
 
 ## Evidence
-mechanism: Run in promotion mode (with the candidate's release_gate_requires as -Require) by promote-candidate.ps1 -Approve, which keeps that report under Evals/reports (unless the owner skips the gate with -SkipReleaseGate and a recorded reason), and by its -CheckReleaseGate preview, whose report goes to the temp folder; Setup/bootstrap/setup.ps1 runs it in infrastructure mode unless -SkipSelfTest. Since 2026-09-28 it also runs the Python suites and knowledge check, and writes nothing into the checkout unless -OutputPath asks. Not measured.
+mechanism: Run in promotion mode (with the candidate's release_gate_requires as -Require) by promote-candidate.ps1 -Approve, which keeps that report under Evals/reports (unless the owner skips the gate with -SkipReleaseGate and a recorded reason), and by its -CheckReleaseGate preview, whose report goes to the temp folder; setup runs it in infrastructure mode unless -SkipSelfTest. It also runs the Python suites and knowledge check, and writes nothing into the checkout unless -OutputPath asks. Not measured.
 
 ## Tool
 - cli: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/release-gate.ps1 [-Mode infrastructure|promotion|full] [-Require IDS] [-OutputPath F]
@@ -35,12 +35,46 @@ mechanism: Run in promotion mode (with the candidate's release_gate_requires as 
   - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "runs every Evals script, the JSON and PowerShell parse checks, `tools/doctor.ps1`, the Python suites"
 - It writes nothing into the checkout unless -OutputPath names a file.
   - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "through `run_all.py` and `knowledge check`. It writes nothing into the checkout unless `-OutputPath`"
-- Without -OutputPath the report goes to a dated file in the temp folder.
+- Get-EGReportPath names a dated report file under <temp>/earned-green-reports.
   - `tools/_python.ps1` > Get-EGReportPath: "<temp>/earned-green-reports/<yyyy-MM-dd-HHmmss>-<Name>.json (the folder is created)"
 - In promotion mode a gated (machine or programme) check the release does not require is recorded instead of blocking.
   - `tools/release-gate.ps1` > Add-Gated: "if($Mode -eq 'promotion' -and $script:requireList -notcontains $row.id){"
 - Full mode is the programme's completion gate, not a release gate.
   - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "- `full`: the programme's completion gate, red until the whole objective is met; every check blocks."
+- Infrastructure mode is setup's check that a clone works; it runs the suites with --no-tracked.
+  - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "- `infrastructure` (setup's check that a clone works): the suites run with `--no-tracked`."
+- The gate's own report and each suite's report go to a folder under the temp directory.
+  - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "names a file: its own report and each suite's report go to a folder under the temp directory, named"
+- That folder is named parts_folder in the gate report.
+  - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "`parts_folder` in the gate report. The three modes:"
+- Promotion mode's blocking checks include the tracked-files row.
+  - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "repository and the release, including the tracked-files row (a release is promoted from a committed"
+- Promotion mode blocks on doctor's repository rows and records the others in recorded, with why_not_blocking.
+  - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "tree) and doctor's repository rows. It records in `recorded`, with `why_not_blocking`, what only"
+- What it records includes doctor's machine rows: global pointers, installed commands,
+  - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "describes the operator's machine (doctor's rows tagged `machine`: global pointers, installed"
+- platform, execution policy, long paths and OneDrive, and the programme check objective-complete,
+  - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "commands, platform, execution policy, long paths, OneDrive) or the programme (`objective-complete`,"
+- and the programme checks twelve-executable-fixtures, verified-provider-config and secure-isolation-proof.
+  - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "`twelve-executable-fixtures`, `verified-provider-config`, `secure-isolation-proof`). `-Require`"
+- These scripts were tested under Windows PowerShell 5.1, and no pwsh run on macOS or Linux is recorded.
+  - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "these scripts were tested under Windows PowerShell 5.1, and no run under `pwsh` on macOS or Linux"
+- Setup's infrastructure-gate row runs the gate in infrastructure mode, and -SkipSelfTest leaves it out.
+  - `Setup/README.md` > Clone-to-ready: "`tools/release-gate.ps1 -Mode infrastructure` passed every check except `wsl-isolation` and `knowledge-check`. `-SkipSelfTest` leaves the gate out."
+- promote-candidate runs the gate in promotion mode with an -OutputPath report.
+  - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "$gateArgs = @('-Mode', 'promotion', '-OutputPath', $gateReportPath)"
+- It passes the candidate's release_gate_requires as -Require.
+  - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "if ($gateRequires.Count) { $gateArgs += @('-Require', ($gateRequires -join ',')) }"
+- The evidence run keeps the gate report under Evals/reports.
+  - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "$reportsDir = Join-Path (Split-Path -Parent $PSScriptRoot) "Evals/reports""
+- The preview run takes its report path from Get-EGReportPath, in the temp folder.
+  - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "$gateReportPath = Get-EGReportPath 'promotion-release-gate-preview'"
+- A test expects exit 1 when a check named by -Require blocks.
+  - `awbp/tests/test_org_promotion_gate.py` > gate_skipped_isolation: "promotion, skipped sandbox proof, -Require secure-isolation-proof: exit 1, the row blocks"
+- A test expects a -Require id that names no check to be refused.
+  - `awbp/tests/test_org_promotion_gate.py` > gate_modes: "promotion -Require: an unknown id is refused, naming the ids it can take"
+- A test expects a gate run that leaves a new top-level entry in the checkout to fail with exit 1 on the checkout-unchanged check.
+  - `awbp/tests/test_org_platform_r2_hygiene.py` > test_gate_guard: "release gate: a run that leaves a new top-level entry in the checkout fails (exit 1) on a checkout-unchanged"
 
 ## Related
 `tool-promote-and-rollback`, `rule-research-promotion`

@@ -17,12 +17,12 @@
 - [judgement] Each lesson meant to prevent a defect has an executable check that fails when the defect recurs.
 
 ## Limits
-- One author call on one task, per the candidate package's run record; the Stable documents give no sample size. It was a within-task test: both seed notes came from oracle feedback on earlier trials of the same task, and the pre-registration calls it a within-task transfer test, so transfer to a different task was not measured.
-- BENCHMARKS.md calls the measured mechanism executable lessons (notes as code), CAPABILITIES.md prose lessons. Both describe the same run: two prose notes naming error classes, routed by code (awbp/notes_bank.py) into a model check author's brief, which the author read before writing its checks. The note was not itself an executable check.
+- The Stable documents give no sample size, and transfer to a different task was not shown.
+- BENCHMARKS.md calls the measured mechanism executable lessons (notes as code), CAPABILITIES.md prose lessons. Both describe the same run: prose notes naming error classes, rendered by code (awbp/notes_bank.py) as a brief section for a model check author, which the author read before writing its checks. The note was not itself an executable check.
 - facts_store, the tool-consumed alternative do[0] offers, is filed in CAPABILITIES.md section C (wired, unmeasured); nothing has yet measured that it prevents repeats.
 
 ## Evidence
-measured-null: Release 0.6.0 notes: style transfers, predicate strength does not; the notes bank is listed as promoted for process memory only and its retirement rule fired live. BENCHMARKS.md null 3 and CAPABILITIES.md, corrected to match the manifest, agree: the notes bank stays promoted as process memory only (CAPABILITIES.md: read through eg_notes_bank), and CAPABILITIES.md lists facts_store, facts consumed by tools, as a separate store built because prose notes measured zero; it does not replace notes_bank. The manifest, BENCHMARKS.md and CAPABILITIES.md give no sample size; the manifest says every 0.6.0 claim has an evidence file in the candidate package, and that run record (notes-transfer-test-observed.json) shows one author call (1 of 2 approved), whose nine authored checks were then probed at zero further calls. The null rests on that one author call, on the same task the notes came from.
+measured-null: Release 0.6.0 notes: style transfers, predicate strength does not; the notes bank is listed as promoted for process memory only and its retirement rule fired live. BENCHMARKS.md null 3 and CAPABILITIES.md, corrected to match the manifest, agree: the notes bank stays promoted as process memory only (CAPABILITIES.md: read through eg_notes_bank), and CAPABILITIES.md lists facts_store, facts consumed by tools, as a separate store built because prose notes measured zero; it does not replace notes_bank. The manifest, BENCHMARKS.md and CAPABILITIES.md give no sample size; the manifest says every 0.6.0 claim has an evidence file in the candidate package.
 
 ## Sources
 - Measured: style transfers, strength does not.
@@ -45,6 +45,10 @@ measured-null: Release 0.6.0 notes: style transfers, predicate strength does not
   - `CAPABILITIES.md` > C. Wired, unmeasured: "longitudinal metric built into the write path (rediscovery counter); not named in the Stable manifest | new |"
 - Every 0.6.0 claim has an evidence file in the candidate package.
   - `Runtime/stable/manifest.json` > notes: "Every claim above has a pre-registered predictions file and an evidence file beside it in the candidate package"
+- awbp/notes_bank.py renders the routed notes as a brief section the receiving agent acts on.
+  - `awbp/notes_bank.py` > render_for_brief: "The routed notes, as a brief section the receiving agent acts on."
+- The notes state their lessons as error classes with an action.
+  - `awbp/notes_bank.py` > render_for_brief: "Lessons are stated as error CLASSES with an action"
 
 ## Related
 `deadend-prose-instruction-inert`, `lesson-change-reporting-not-behaviour`, `tool-facts-store`, `rule-keep-state-resumable`

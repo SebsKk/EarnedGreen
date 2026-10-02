@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Promoted in release 0.6.3, earned by five instrument defects in one day, three of which produced plausible numbers. Release 0.6.4 made it blocking in pre_submit_gate for tasks that register a known-good/known-hollow pair; a task with no pair is named as uncalibrated, not blocked. Default bands on a 0 to 1 scale: good 0.70 to 1.00, hollow 0.00 to 0.40; minimum separation 0.25, which cannot refuse on its own under the default bands. BENCHMARKS.md calls it the highest-value mechanism in the repository (measured by construction; earned by 5 instrument defects in one day); CAPABILITIES.md: no A/B test."
+    "detail": "Promoted in release 0.6.3, earned by five instrument defects in one day, three of which produced plausible numbers. Release 0.6.4 made it blocking in pre_submit_gate for tasks that register a known-good/known-hollow pair; a task with no pair is named as uncalibrated, not blocked. Default bands on a 0 to 1 scale: good 0.70 to 1.00, hollow 0.00 to 0.40; minimum separation 0.25, which cannot refuse on its own under the default bands. BENCHMARKS.md calls it the highest-value mechanism in the repository (measured by construction; earned by 5 instrument defects in one day); CAPABILITIES.md lists no A/B test for it."
   },
   "tier": "headline",
   "scope": "portable",
@@ -32,8 +32,8 @@
   ],
   "do": [
     "Keep a known-good fixture and a deliberately hollow one (a stub or fake that must fail) for the instrument, and score both through the same path the real grading uses.",
-    "Run python -B <earned-green>/awbp/calibration_gate.py --good <score> --hollow <score> with scores as fractions 0 to 1 (convert 0 to 100 scores), or --config cal.json holding {good, hollow, bands: {good: [lo, hi], hollow: [lo, hi]}, min_separation} for custom bands. Exit 0 means grade; 2 means refuse; --output F also writes the verdict.",
-    "Over MCP: eg_check_calibration with {good_score, hollow_score}; it uses the default bands only.",
+    "Run python -B <earned-green>/awbp/calibration_gate.py --good <score> --hollow <score> with scores as fractions 0 to 1 (convert 0 to 100 scores), or --config cal.json holding {good, hollow, bands?: {good: [lo, hi], hollow: [lo, hi]}, min_separation?} for custom bands. Exit 0 means grade; 2 means refuse; --output F also writes the verdict as JSON.",
+    "Over MCP: eg_check_calibration with {good_score, hollow_score}; it uses the default bands and separation only.",
     "When it refuses, fix the instrument before grading anything and report no score."
   ],
   "check": [
@@ -47,9 +47,9 @@
     }
   ],
   "limits": [
-    "Under the default bands the separation check cannot refuse on its own (its message can appear beside a band failure); it matters only with looser custom bands. BENCHMARKS.md calls it the highest-value mechanism in the repository, measured by construction and earned by five instrument defects in one day; there is no A/B test.",
+    "Under the default bands the separation check cannot refuse on its own; it matters only with looser custom bands. BENCHMARKS.md calls it the highest-value mechanism in the repository, measured by construction and earned by five instrument defects in one day; CAPABILITIES.md lists no A/B test for it.",
     "A refusal cannot lift a score, only stop a false one; passing shows the instrument separates two fixtures, not that it covers every requirement.",
-    "In the awbp gate a pair is registered as .agentic/calibration.json {good, hollow, bands?, min_separation?} and evaluated by the calibration_gate copy awbp.py task places in .agentic; with no file the gate reports not-registered, and an unusable file fails the gate."
+    "In the awbp gate a pair is registered as calibration.json {good, hollow, bands?, min_separation?} beside the gate in .agentic and evaluated by the calibration_gate copy every task pack carries; with no file the gate reports not-registered, and an unusable file fails the gate."
   ],
   "claims": [
     {
@@ -114,6 +114,123 @@
         "quote": "| refusal to grade without calibration | measured by construction; earned by 5 instrument defects in one day |"
       },
       "section_hash": "039c16f0f8e4e228"
+    },
+    {
+      "text": "The CLI exits 0 when grading may proceed and 2 when it refuses.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "main",
+        "quote": "raise SystemExit(0 if verdict.may_grade else 2)"
+      },
+      "section_hash": "e70a504d9da6884c"
+    },
+    {
+      "text": "With --output it also writes the verdict as JSON.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "main",
+        "quote": "args.output.write_text(json.dumps(verdict.to_dict(), indent=2)"
+      },
+      "section_hash": "e70a504d9da6884c"
+    },
+    {
+      "text": "--config takes JSON holding good, hollow and optional bands and min_separation.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "main",
+        "quote": "help=\"JSON: {good, hollow, bands?:{good:[lo,hi],hollow:[lo,hi]}, min_separation?}\")"
+      },
+      "section_hash": "e70a504d9da6884c"
+    },
+    {
+      "text": "The default minimum separation is 0.25.",
+      "source": {
+        "path": "awbp/calibration_gate.py",
+        "locator": "DEFAULT_MIN_SEPARATION",
+        "quote": "DEFAULT_MIN_SEPARATION = 0.25"
+      },
+      "section_hash": "9fab9912a2de5001"
+    },
+    {
+      "text": "Three of the five defects produced plausible numbers.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "Earned by five instrument defects in one day, three of which produced plausible numbers"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "CAPABILITIES.md lists no A/B test for calibration_gate.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "| **`calibration_gate`** — refuse to grade until good and hollow separate | no A/B |"
+      },
+      "section_hash": "8dbf44b10731c7ec"
+    },
+    {
+      "text": "eg_check_calibration builds the gate with no arguments, so with the default bands and separation, from good_score and hollow_score.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_check_calibration",
+        "quote": "verdict = calibration_gate.CalibrationGate().check(float(arguments[\"good_score\"]),"
+      },
+      "section_hash": "df5706324157f5f7"
+    },
+    {
+      "text": "The gate reads calibration.json from HERE.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_calibration",
+        "quote": "calibration_file = HERE / \"calibration.json\""
+      },
+      "section_hash": "874083b3f9b79593"
+    },
+    {
+      "text": "The gate runs as .agentic/pre_submit_gate.py.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "GATE_ARGS",
+        "quote": "-B .agentic/pre_submit_gate.py"
+      },
+      "section_hash": "53b25cd1a83da131"
+    },
+    {
+      "text": "calibration_gate.py is one of the modules copied into every task pack.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "PACK_MODULES",
+        "quote": "\"calibration_gate.py\","
+      },
+      "section_hash": "067ef8c558a4254c"
+    },
+    {
+      "text": "With no calibration.json the gate reports not-registered.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_calibration",
+        "quote": "calibration = {\"status\": \"not-registered\","
+      },
+      "section_hash": "874083b3f9b79593"
+    },
+    {
+      "text": "A calibration.json the gate cannot use is a calibration failure.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_calibration",
+        "quote": "\"reason\": f\"calibration.json present but unusable: {error}\"})"
+      },
+      "section_hash": "874083b3f9b79593"
+    },
+    {
+      "text": "HERE is the folder of the gate's own file.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "HERE",
+        "quote": "HERE = Path(__file__).resolve().parent"
+      },
+      "section_hash": "31701891196b39cb"
     }
   ],
   "related": [

@@ -17,7 +17,7 @@
 - [judgement] Each identified failure mode has a test or a stated reason it cannot occur.
 
 ## Evidence
-stable-rule: Reliability-contract module of the stable Core (release 0.6.8).
+stable-rule: Reliability-contract module of the stable Core.
 
 ## Sources
 - Success and failure mapped separately.

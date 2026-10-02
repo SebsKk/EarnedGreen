@@ -18,10 +18,10 @@
 - [judgement] Every recorded risk traces to a surface found in the code.
 
 ## Limits
-- In Earned Green's spec-synthesis flow these go into the spec's surface_inventory and risk_register.
+- In Earned Green the seeds are read while filling the spec's surface_inventory and risk_register.
 
 ## Evidence
-stable-rule: Risk-discovery module of the stable Core (release 0.6.8): seed examples from one real product postmortem with 22 defects in one build.
+stable-rule: Risk-discovery module of the stable Core: seed examples from one real product postmortem with 22 defects in one build.
 
 ## Sources
 - Seeds, not a rubric.
@@ -30,6 +30,10 @@ stable-rule: Risk-discovery module of the stable Core (release 0.6.8): seed exam
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "is judged on traceability to the surfaces you enumerated from the code, not on"
 - The question that matters.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "Then ask: what failure mode does THIS task enable that none of these describe?"
+- The risk-discovery seed examples come from one real product postmortem with 22 defects in one build.
+  - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "SEED EXAMPLES from a real product postmortem (22 defects in one"
+- The seeds are read while filling the spec's surface_inventory and risk_register.
+  - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "fill the spec's `surface_inventory` and `risk_register`"
 
 ## Related
 `rule-make-io-failures-loud`, `rule-orient-proportionally`

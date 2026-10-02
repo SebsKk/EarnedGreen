@@ -21,13 +21,29 @@
 - git status alone misses further edits to files that were already modified and any git-ignored output; Earned Green's init compares git status lines before and after the baseline run, so it has the same gap, reports nothing outside a git repository, and records nothing when the runner is missing or the run times out.
 
 ## Evidence
-operational-lesson: Release 0.6.6, one open-source repository (213 MB, 4,925 commits). Earned Green's init now compares git status --porcelain before and after the baseline run and names each file whose status line is new, stating that it did not write them.
+operational-lesson: Release 0.6.6, one open-source repository (213 MB, 4,925 commits). Earned Green's init now compares git status --porcelain before and after the baseline run and names the files whose status line is new (the first six, then a count of the rest), stating that it did not write them.
 
 ## Sources
 - The suite rewrote tracked files.
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "(6) RUNNING SOMEBODY'S SUITE IS NOT A READ. The baseline run triggered a code-generation step that rewrote four tracked files, and nothing said so."
 - init now diffs the tree.
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "`init` now diffs the working tree across the run and names every file the suite touched, stating plainly that awbp did not write them."
+- The release 0.6.6 run used a 213 MB, 4,925-commit open-source repository.
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "a 213 MB, 4,925-commit open-source repository"
+- init reads the working tree state as git status --porcelain lines, or an empty list where git cannot answer.
+  - `awbp/project_detect.py` > _tracked_state: "`git status --porcelain`, or an empty list where git cannot answer."
+- Outside a git repository that list is empty, so nothing is reported as touched.
+  - `awbp/project_detect.py` > _tracked_state: "Empty is the honest answer for a non-git directory: it means "no evidence"
+- The touched files are the status lines present after the baseline run that were not there before it.
+  - `awbp/project_detect.py` > verify_test_command: "touched = sorted(set(_tracked_state(root)) - set(before))"
+- A runner that is not installed returns before any touched-file list is taken.
+  - `awbp/project_detect.py` > verify_test_command: "return {"ran": False, "runner_missing": True, "reason": f"runner not installed: {exc}","
+- A timed-out run also returns without a touched-file list.
+  - `awbp/project_detect.py` > verify_test_command: "return {"ran": False, "reason": f"timed out after {timeout}s","
+- init prints the first six touched files.
+  - `awbp/project_detect.py` > main: "for line in touched[:6]:"
+- After those six, init prints a count of the rest.
+  - `awbp/project_detect.py` > main: "... and {len(touched) - 6} more')"
 
 ## Related
 `lesson-execute-instructions-on-unseen-repo`, `lesson-evidence-write-once`, `definition-awbp-no-model-calls`

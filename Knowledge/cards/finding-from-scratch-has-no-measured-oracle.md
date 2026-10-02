@@ -20,19 +20,29 @@
 - Absence of a measured method, not a measured null.
 
 ## Evidence
-unmeasured: BENCHMARKS.md's from-scratch campaigns measured spec saturation, brand conformance and binding honesty, not a correctness method. BENCHMARKS.md presents red-on-hollow (a deliberately hollow fixture replacing the missing baseline as the admission surface) as the response to spec saturation and, like release 0.6.3 (oracle_bootstrap and its red-on-hollow route), marks it candidate-only and not promoted.
+unmeasured: No correctness method for from-scratch features is measured (Setup/evidence-and-external-corroboration.md). BENCHMARKS.md's three from-scratch campaigns recorded spec saturation (internal board app), brand conformance only (client-facing document) and an honesty-depth trade between models (design system). BENCHMARKS.md presents red-on-hollow (a deliberately hollow fixture replacing the missing baseline as the admission surface) as the response to spec saturation and, like release 0.6.3 (oracle_bootstrap and its red-on-hollow route), marks it candidate-only and not promoted.
 
 ## Sources
 - No diff to derive from.
   - `BENCHMARKS.md` > From-scratch regime: "When there is no prior version, there is no diff to derive from, and the whole"
 - Envelope, named-unverified column and a human.
   - `Setup/evidence-and-external-corroboration.md` > What we still do not claim: "gets the envelope, the named-unverified column, and a human."
-- red-on-hollow as the response.
+- BENCHMARKS.md: in the from-scratch regime a deliberately hollow fixture replaces the absent baseline.
   - `BENCHMARKS.md` > Family 4 — internal board app: "from-scratch regime a deliberately hollow fixture replaces the absent baseline as"
-- BENCHMARKS.md: red-on-hollow is still candidate-only and not promoted.
+- BENCHMARKS.md: the response to spec saturation was red-on-hollow.
   - `BENCHMARKS.md` > Family 4 — internal board app: "The response was not a better spec instrument. It was `red-on-hollow`, which is"
 - red-on-hollow is not promoted.
-  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "oracle_bootstrap and its new red-on-hollow admission route"
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "NOT PROMOTED and still candidate-only: the tiered loop, the support council (council_enabled stays FALSE — an unmeasured mechanism does not ship enabled), oracle_bootstrap and its new red-on-hollow admission route"
+- BENCHMARKS.md: red-on-hollow is still candidate-only and not promoted.
+  - `BENCHMARKS.md` > Family 4 — internal board app: "still candidate-only and not promoted: in the"
+- BENCHMARKS.md results: the internal board app, built from scratch, saturated.
+  - `BENCHMARKS.md` > Results: "| 4 | internal board app, built from nothing | from scratch | 2 | 2 × 1 | **saturated** — instrument could not separate |"
+- BENCHMARKS.md results: the client-facing document, built from scratch, showed brand conformance only.
+  - `BENCHMARKS.md` > Results: "| — | client-facing document, built from nothing | from scratch | 4 | 3 × 1 | brand conformance only; claims axis tied |"
+- BENCHMARKS.md results: the design-system task, from scratch, found the honesty-depth trade between models.
+  - `BENCHMARKS.md` > Results: "| — | design system + data-bound spec, judgement regime | from scratch | 4 (bindings) / 1 (beauty) | 4 × 3 + canary | **the proposed strategy won nothing**; honesty-depth trade lives between models, not strategies |"
+- Setup/evidence-and-external-corroboration.md does not claim a measured correctness method for from-scratch features.
+  - `Setup/evidence-and-external-corroboration.md` > What we still do not claim: "No measured **correctness method** for **from-scratch** features."
 
 ## Related
 `deadend-spec-derived-checks-saturate`, `finding-regression-guards-envelope`, `lesson-ask-where-state-lives`, `tool-oracle-cli-guards`

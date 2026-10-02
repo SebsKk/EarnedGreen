@@ -28,18 +28,36 @@ operational-lesson: Release 0.6.2. hermes-etl: every arm 100 (scores 0 to 100). 
 ## Sources
 - Easy tasks saturate.
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "hard task (easy ones saturate: hermes-etl all-100)"
-- vextrum-dataflow-era-v1 stopped by the saturation brake.
+- Release 0.6.2: a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign.
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign"
-- Difficulty is the scarce ingredient.
+- Difficulty, not instrument validity and not loop capability, is the scarce ingredient.
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "difficulty - not instrument validity and not loop capability - is the scarce ingredient"
-- Gray-zone canary resolved by the owner.
+- Release 0.6.2, in the portal-insights-era-v1 replication passage: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded.
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "Difficulty gates remain essential: the gray-zone difficulty canary (57) was resolved by explicit owner decision, recorded."
 - The exploratory signal is not a verdict.
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "is on record as suggestive, not a verdict"
-- Claims axis tied on the client-document task; prediction P-2 (a 15-point win) failed.
+- BENCHMARKS.md: on the client-facing document task the claims axis tied; pre-registered prediction P-2 concerned the environment.
   - `BENCHMARKS.md` > Client-facing document, three arms: "*The claims axis tied.* Pre-registered prediction P-2 said the environment"
+- BENCHMARKS.md: P-2 said it would win there by at least 15 points; it did not, and the task saturates on claims.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "would win there by ≥15 points. It did not. The task saturates on claims, as"
+- BENCHMARKS.md: as the difficulty canary had already warned.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "the difficulty canary had already warned."
 - Easy families added nothing.
   - `Setup/evidence-and-external-corroboration.md` > 4. The loop's value is real, and it is bounded by difficulty: "easy families every arm saturated and the environment added nothing"
+- Release 0.6.2: on vextrum-dataflow-era-v1, 13 owner-approved calls came back unmeasured, every arm flat at 43.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "(vextrum-dataflow-era-v1, 13 owner-approved calls) came back UNMEASURED - every arm flat at 43"
+- Release 0.6.2: the vextrum-dataflow-era-v1 campaign ran 27 calls in all, across three instrument generations, all pre-registered.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "FAMILY-2 FINAL (2026-07-20, 27 calls across three instrument generations, all pre-registered)"
+- Release 0.6.2: the verdict is UNTESTABLE-AS-HARD.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "Verdict: family 2 is UNTESTABLE-AS-HARD"
+- Release 0.6.2: the exploratory consistency signal was loop 3/3 convention-complete vs configured 1/3.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "The exploratory consistency signal (loop 3/3 convention-complete vs configured 1/3"
+- Release 0.6.2: the replication passage that names the gray-zone canary is on portal-insights-era-v1.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "FAMILY-3 REPLICATION CONFIRMED (2026-07-20, 13 pre-registered calls on portal-insights-era-v1"
+- BENCHMARKS.md table: every arm passed the claims axis on the client-facing document task.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "| claims axis *(hidden from all arms)* | all pass | all pass | all pass |"
+- Release 0.6.2, the final vextrum-dataflow-era-v1 passage: that canary ran after the instrument was made valid.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "all pre-registered): after the instrument was made valid"
 
 ## Related
 `finding-forcing-loop-hard-families`, `lesson-single-trial-not-verdict`, `lesson-instrument-pins-reference-quirks`

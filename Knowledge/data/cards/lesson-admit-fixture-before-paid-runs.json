@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
-    "detail": "Benchmark protocol in Setup/adaptive-modes.md and the pre-spend admission and fixture standard in Setup/benchmarking/benchmarking-handbook.md (guides, not Core). The gate was built after a campaign spent six paid calls on a fixture with ambiguous task text and a grader that collapsed every dimension on the first exception (header of awbp/fixture_admission.py). Release 0.6.2: on vextrum-dataflow-era-v1 the recording stub served rows in the reference's column aliases and pinned a fix-invented watermark schema, and every arm scored a flat 43 out of 100, a defect the before/after/alt admission trio could not see. Whether admission changes campaign outcomes is not measured."
+    "detail": "Benchmark protocol in Setup/adaptive-modes.md and the pre-spend admission and fixture standard in Setup/benchmarking/benchmarking-handbook.md (guides, not Core). Release 0.6.2: on vextrum-dataflow-era-v1 the recording stub served rows in the reference's column aliases and pinned a fix-invented watermark schema, and every arm was flat at 43, a defect the before/after/alt admission trio could not see. CAPABILITIES.md lists fixture_admission as infrastructure that nothing calls."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -96,6 +96,132 @@
         "quote": "invisible to the before/after/alt admission trio"
       },
       "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Release 0.6.2: on vextrum-dataflow-era-v1 every arm was flat at 43 because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "every arm flat at 43 because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "CAPABILITIES.md lists fixture_admission in its infrastructure table with nothing calling it.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "E. Infrastructure, not a correctness mechanism",
+        "quote": "| `fixture_admission` | **nothing calls it** | benchmark fixture validity |"
+      },
+      "section_hash": "878135a704e5f101"
+    },
+    {
+      "text": "fixture_admission.py exits 0 only when the verdict is PASS.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "main",
+        "quote": "raise SystemExit(0 if record[\"verdict\"] == \"PASS\" else 1)"
+      },
+      "section_hash": "8e7a9e4d59698d9a"
+    },
+    {
+      "text": "The default record path is <checkout>/evidence/fixture-admission-<id>.json.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "default_record_path",
+        "quote": "\"\"\"<checkout>/evidence/fixture-admission-<id>.json"
+      },
+      "section_hash": "9d5eee61e60a6497"
+    },
+    {
+      "text": "Each overlay is graded in a temporary workspace: public files plus the overlay, then the public test and the hidden grader.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.grade_overlay",
+        "quote": "\"\"\"Copy public + overlays into a temp workspace, run public test and grader.\"\"\""
+      },
+      "section_hash": "a0766000d87fa5e2"
+    },
+    {
+      "text": "A negative control counts only if it passes the public tests, the hidden grader rejects it and its score is inside its band.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.check_negative_controls",
+        "quote": "\"ok\": outcome[\"public_pass\"] and outcome[\"hidden_exit\"] != 0 and in_band,"
+      },
+      "section_hash": "adbf47f7612e88c6"
+    },
+    {
+      "text": "An expected control whose negative-controls/<id> folder is absent is skipped, not graded.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.check_negative_controls",
+        "quote": "continue  # non-control entries (e.g. the reference band) are verified elsewhere"
+      },
+      "section_hash": "adbf47f7612e88c6"
+    },
+    {
+      "text": "The negative-control check fails when no control was graded.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.check_negative_controls",
+        "quote": "passed = bool(rows) and all(row[\"ok\"] for row in rows)"
+      },
+      "section_hash": "adbf47f7612e88c6"
+    },
+    {
+      "text": "A missing ALT-NOTES.json fails the reference-alt check.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.check_reference",
+        "quote": "\"hidden/reference-alt/ALT-NOTES.json missing: the alt must declare its interpretation differences\""
+      },
+      "section_hash": "cff9a8b11c64deca"
+    },
+    {
+      "text": "The reference check fails when its overlay directory is missing.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.check_reference",
+        "quote": "return {\"id\": check_id, \"passed\": False, \"detail\": f\"missing overlay directory: {overlay}\"}"
+      },
+      "section_hash": "cff9a8b11c64deca"
+    },
+    {
+      "text": "The verdict is PASS only when every check passed.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.run",
+        "quote": "verdict = \"PASS\" if all(row[\"passed\"] for row in checks) else \"FAIL\""
+      },
+      "section_hash": "c104916d4bcb2a84"
+    },
+    {
+      "text": "fixture_admission.py writes its record to --output when given, else to the default record path.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "main",
+        "quote": "output = args.output or default_record_path(record[\"fixture\"])"
+      },
+      "section_hash": "8e7a9e4d59698d9a"
+    },
+    {
+      "text": "fixture_admission.py requires --fixture, the fixture directory containing fixture-contract.json.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "main",
+        "quote": "parser.add_argument(\"--fixture\", type=Path, required=True, help=\"fixture directory containing fixture-contract.json\")"
+      },
+      "section_hash": "8e7a9e4d59698d9a"
+    },
+    {
+      "text": "Gate.run runs the reference check on the alternative overlay hidden/reference-alt as reference-alt-pass.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.run",
+        "quote": "self.check_reference(\"reference-alt-pass\", self.fixture / \"hidden/reference-alt\"),"
+      },
+      "section_hash": "c104916d4bcb2a84"
     }
   ],
   "related": [

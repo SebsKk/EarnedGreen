@@ -17,7 +17,7 @@
 - e2e: the harness starts the app, waits for its ready_url, runs the command that drives it and always tears it down, with no model. derived: the self-describing pins oracle_cli writes, with zero authoring calls; the freeze pins by sha256 the pins file, its corpus when named, and every existing file inside the working copy that the capture command names (a script, a module run with -m, a file argument), and changing or deleting one fails the check as tampering, naming the file.
 
 ## Limits
-- Before release 0.7.0 the stable Core verification-loop module listed only five of these kinds; it now lists all seven, the ones run_suite in harness_checks.py runs. Self-describing pins run under either derived layer (diff or relation); only the relation layer's corpus form fails closed, because no awbp release ships relation_oracle (procedure-oracle-cli-pins).
+- Before release 0.7.0 the stable Core verification-loop module listed only five of these kinds; it now lists all seven, the ones run_suite in harness_checks.py runs. Self-describing pins run under either derived layer (diff or relation); only the relation layer's corpus form fails closed, because this awbp release does not ship relation_oracle (procedure-oracle-cli-pins).
 - A derived check's capture outside the working copy, a capture command that names no file, and files the capture only imports or reads are not pinned.
 - In lean mode the pre-submit gate treats a suite with no acceptance, differential, property or finding check (for example only symbol-sweep, e2e or derived checks) as nothing executable and then requires a recorded verification command.
 
@@ -51,16 +51,28 @@ mechanism: Kinds as named in the stable Core verification-loop module (all seven
   - `Setup/adaptive-modes.md` > The seven kinds of check: "What the freeze pins: the pins file, its corpus when named, and every file inside the working copy that the capture command names (a script, a module run with `-m`, a file argument); changing or deleting one fails the check as tampering, naming the file."
 - What the freeze does not pin.
   - `Setup/adaptive-modes.md` > The seven kinds of check: "A capture outside the working copy, a command that names no file, and files the capture only imports or reads are not pinned"
-- The relation layer's corpus form needs relation_oracle, which no awbp release ships, so it fails closed.
+- The relation layer's corpus form needs relation_oracle, which this awbp release does not ship.
   - `awbp/harness_checks.py` > RELATION_CORPUS_UNSHIPPED: "a derived check of layer relation with a corpus needs relation_oracle, which this awbp release does not"
 - Self-describing pins run under either layer.
   - `awbp/harness_checks.py` > RELATION_CORPUS_UNSHIPPED: "self-describing pins (oracle_cli derive --relational, or guards) run under either layer"
-- The gate's lean-mode failure when the suite has nothing executable and no verification run is recorded.
+- In lean mode the gate requires an executable check in the suite or, failing that, something else.
   - `awbp/pre_submit_gate.py` > _lean_runs_missing: "lean evidence requires an executable check in the suite or at least"
 - Only acceptance, differential, property and finding checks count as executable there.
   - `awbp/pre_submit_gate.py` > _lean_runs_missing: "executable_kinds = {"acceptance", "differential", "property", "finding"}"
 - Release 0.7.0: the Core module listed five kinds while run_suite runs seven, and now also lists e2e and derived.
-  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "listed five check kinds, acceptance, differential, symbol-sweep, property and finding, while run_suite in awbp/harness_checks.py runs seven. The module now also lists e2e"
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "listed five check kinds, acceptance, differential, symbol-sweep, property and finding, while run_suite in awbp/harness_checks.py runs seven. The module now also lists e2e (the harness starts the app, waits for its ready_url, runs the command that drives it and always tears it down; the command must run without a model) and derived"
+- Release 0.6.0 retracted every claim that verification loops improve correctness of new behaviour on in-context tasks.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "Release 0.6.0 retracted every claim that verification loops, check authoring or admission gates improve correctness of new behaviour for frontier models on in-context tasks"
+- The measured exception is release 0.6.2: the loop over frozen diff-derived relational predicates won on vextrum-era-v3-gen4 and portal-insights-era-v1.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "The measured exception is release 0.6.2: this loop forcing a frozen suite of diff-derived relational predicates beat well-configured vanilla on two measured-hard families, 88.7 vs 33.3 on vextrum-era-v3-gen4 and 71.3 vs 43.0 on portal-insights-era-v1."
+- The manifest notes keep the 0.4.0 loop architecture authoritative.
+  - `Runtime/stable/manifest.json` > notes: "0.5.0 earned-green mechanics and 0.4.0 loop architecture unchanged and still authoritative"
+- Setup/adaptive-modes.md is the measured architecture of release 0.4.0.
+  - `Setup/adaptive-modes.md` > Adaptive agent modes — the verification loop: "This is the measured architecture of release 0.4.0."
+- relation_oracle exists only in an unpromoted candidate package, so the corpus check fails closed rather than passing.
+  - `awbp/harness_checks.py` > RELATION_CORPUS_UNSHIPPED: "ship (it exists only in an unpromoted candidate package), so the check fails closed rather than passing "
+- Without an executable check, lean evidence requires at least one recorded verification command.
+  - `awbp/pre_submit_gate.py` > _lean_runs_missing: "one recorded verification command; record one: "
 
 ## Related
 `rule-unexpected-output-diff-is-regression`, `rule-analyze-change-impact`, `rule-failing-data-property-is-a-requirement`, `rule-findings-close-by-proof-not-prose`, `rule-empty-check-suite-is-not-evidence`

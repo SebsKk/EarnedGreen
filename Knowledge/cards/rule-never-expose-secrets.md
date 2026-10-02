@@ -18,16 +18,28 @@
 - [mechanical] A secret scan of the diff, logs and generated artifacts finds no credentials or tokens.
 
 ## Limits
-- Earned Green's awbp task baseline snapshot (.agentic/baseline-workspace) always leaves out .env files (templates such as .env.example kept) and, when git governs the workspace, git-ignored files; without git, outside a work tree, or when the workspace sits in an ignored folder of an outer repository, other secret files (keys, credential JSON) are still copied, so scan .agentic before sharing or syncing it.
+- Earned Green's awbp task baseline snapshot (.agentic/baseline-workspace) leaves out .env files (templates such as .env.example kept) and, under git, git-ignored files; outside a git work tree it takes every other workspace file, so other secret files such as keys or credential JSON are copied; scan .agentic before sharing or syncing it.
 
 ## Evidence
-stable-rule: Security-boundaries module of the stable Core (release 0.6.8); Setup/README.md.
+stable-rule: Security-boundaries module of the stable Core; Setup/README.md.
 
 ## Sources
 - Never expose secrets.
   - `Core/knowledge-modules/security-boundaries.md` > Security Boundaries: "Never expose secrets in prompts, logs, workstreams or reports."
 - Nothing written to the repository.
   - `Setup/README.md` > Subscription benchmark environment: "No credentials, account identifiers or raw authentication output are written to the repository."
+- The baseline snapshot lives in .agentic/baseline-workspace by default.
+  - `awbp/harness_checks.py` > baseline_dir_of: "folder = agentic / str(record.get("path") or "baseline-workspace")"
+- A secret file is one named .env or .env followed by a suffix.
+  - `awbp/harness_checks.py` > _SECRET_NAME: "_SECRET_NAME = re.compile(r"^\.env(\..+)?$", re.I)"
+- Templates such as .env.example, .env.sample, .env.template and .env.dist are not secret files.
+  - `awbp/harness_checks.py` > _SECRET_TEMPLATES: "_SECRET_TEMPLATES = {".env.example", ".env.sample", ".env.template", ".env.dist"}"
+- The snapshot selection leaves out .env files and tool and cache folders.
+  - `awbp/harness_checks.py` > _workspace_selection: "+ ", minus .env files and tool/cache folders"),"
+- Under git the selection takes the workspace files git does not ignore.
+  - `awbp/harness_checks.py` > _workspace_selection: ""workspace files git does not ignore (tracked and untracked)" if ignored is not None"
+- Outside a git work tree it takes every workspace file, as no .gitignore applies.
+  - `awbp/harness_checks.py` > _workspace_selection: "else "every workspace file (not a git work tree, so no .gitignore applies)")"
 
 ## Related
 `rule-contain-mistakes`, `lesson-run-artifacts-can-leak-credentials`

@@ -50,10 +50,26 @@ measured-positive: silent_defect_rate is the share of required behaviours broken
   - `BENCHMARKS.md` > The parser rework — the envelope measurement: "the standard-loop arm, the lean verification loop that release 0.4.0 promoted, 0.0 on 3 of 3"
 - The third arm's 0.125 trial was invalidated by the protected-files tripwire.
   - `BENCHMARKS.md` > The parser rework — the envelope measurement: "0.0 and 0.0. Its 0.125 trial was invalidated by the protected-files tripwire: the agent changed a"
-- The runs predate oracle_cli; the number is evidence for the regime, not a measurement of today's oracle_cli guards.
+- BENCHMARKS.md: the number is evidence for the regime (a frozen suite re-executed against the agent's claim of done), not a measurement.
   - `BENCHMARKS.md` > The parser rework — the envelope measurement: "for the regime (a frozen suite re-executed against the agent's claim of done), not a measurement"
 - README.md: what the standard loop is.
   - `README.md` > The number: "The standard loop is the lean verification loop release 0.4.0 promoted: a context pack, a"
+- BENCHMARKS.md: neither broken behaviour was visible in the diff.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "Neither broken behaviour was visible in the diff."
+- BENCHMARKS.md: on the citation-rendering task silent_defect_rate was 0.125 for every arm.
+  - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "`silent_defect_rate` was **0.125 for every arm**"
+- BENCHMARKS.md: the medi-ny fixture's sample builder leaks the shape of the fix.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "The fixture's sample builder leaks the"
+- BENCHMARKS.md: the envelope number does not depend on the leak.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "which does not depend on the leak."
+- The manifest files the medi-ny number under regression protection: before-state differentials plus envelope guards.
+  - `Runtime/stable/manifest.json` > notes: "(1) REGRESSION PROTECTION - mechanical and deployable: before-state differentials + envelope guards (oracle_cli guards) mined from the current code; silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
+- README.md: the standard loop's ledger and frozen suite, which the harness re-runs against the agent's claim of done.
+  - `README.md` > The number: "ledger, and a frozen suite the harness re-runs against the agent's claim of done."
+- BENCHMARKS.md: the runs predate oracle_cli.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "before `oracle_cli` existed. The number is evidence"
+- BENCHMARKS.md: the command it is not a measurement of is today's oracle_cli guards, and it stands on one campaign.
+  - `BENCHMARKS.md` > The parser rework — the envelope measurement: "of today's `oracle_cli guards` command, and it stands on this one campaign."
 
 ## Related
 `finding-regression-guards-envelope`, `lesson-fixture-leak-inflates-score`, `lesson-empty-result-is-not-a-pass`, `tool-pre-submit-gate`

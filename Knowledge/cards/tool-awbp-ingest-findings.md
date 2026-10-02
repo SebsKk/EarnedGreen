@@ -10,10 +10,10 @@
 **Concerns:** false-completion, misjudging-checks | **Phases:** verify
 
 ## Do
-- python -B <earned-green>/awbp/verification_loop.py ingest-findings --suite <check-suite> --findings <findings> adds an independent verifier's findings as blocking checks and re-freezes the suite with a refreezes record, which the pre-submit gate accepts.
+- python -B <earned-green>/awbp/verification_loop.py ingest-findings --suite <check-suite> --findings <findings> adds an independent verifier's findings as blocking checks and re-freezes the suite with a refreezes record, which the pre-submit gate accepts only against the digest enforcement.json captured at task time.
 
 ## Evidence
-mechanism: Split from tool-awbp-check (one idea per card). awbp/verification_loop.py ingest_findings reads the rows under the findings key, skips ids already in the suite, appends each as a finding check whose severity defaults to blocking, and records the re-freeze, which the gate accepts only against the digest enforcement.json captured at task time because the record lets it prove the change was an addition; a suite that fails integrity exits 3. The step reaches the external anchor only through harness_checks._append_anchor_step: a suite with no anchor pointer, frozen before anchoring existed, is skipped silently; when the pointer is malformed or the anchor file is missing, unreadable or another task's, a WARNING on stderr says the external record was not updated, and the run still exits 0.
+mechanism: awbp/verification_loop.py ingest_findings reads the rows under the findings key, skips ids already in the suite, appends each as a finding check whose severity defaults to blocking, and records the re-freeze, which the gate accepts only against the digest enforcement.json captured at task time because the record lets it prove the change was an addition; a suite that fails integrity exits 3. The step reaches the external anchor only through harness_checks._append_anchor_step: a suite with no anchor pointer, frozen before anchoring existed, is skipped silently; when the pointer is malformed or the anchor file is missing, unreadable or another task's, a WARNING on stderr says the external record was not updated, and the run still exits 0.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/verification_loop.py ingest-findings --suite <check-suite> --findings <findings>
@@ -48,14 +48,18 @@ mechanism: Split from tool-awbp-check (one idea per card). awbp/verification_loo
   - `awbp/harness_checks.py` > record_refreeze: "print(f"WARNING: {problem}", file=sys.stderr, flush=True)"
 - A malformed anchor pointer leaves the external anchor not updated.
   - `awbp/harness_checks.py` > _append_anchor_step: "the suite's anchor pointer is malformed; the external freeze anchor was not updated"
-- With no anchor file the re-freeze is recorded in the suite only.
-  - `awbp/harness_checks.py` > _append_anchor_step: "no external freeze anchor at {anchor_display(path)}; this re-freeze was recorded"
+- With no anchor file the problem names the missing external freeze anchor.
+  - `awbp/harness_checks.py` > _append_anchor_step: "return (f"no external freeze anchor at {anchor_display(path)}; this re-freeze was recorded ""
 - An unreadable anchor is not updated.
   - `awbp/harness_checks.py` > _append_anchor_step: "external freeze anchor unreadable at {anchor_display(path)} ({error_text(error)}); not updated"
-- An anchor belonging to another awbp task is not updated.
-  - `awbp/harness_checks.py` > _append_anchor_step: "the suite belongs to another awbp task than the anchor at {anchor_display(path)};"
+- An anchor belonging to another awbp task gives a problem naming that anchor.
+  - `awbp/harness_checks.py` > _append_anchor_step: "return (f"the suite belongs to another awbp task than the anchor at {anchor_display(path)}; ""
 - A suite with no anchor pointer, frozen before anchoring existed, is skipped with nothing extended.
   - `awbp/harness_checks.py` > _append_anchor_step: "a suite frozen before anchoring existed: nothing to extend"
+- That problem says the external record was not updated.
+  - `awbp/harness_checks.py` > _append_anchor_step: ""the external record was not updated")"
+- That problem says the re-freeze was recorded in the suite only.
+  - `awbp/harness_checks.py` > _append_anchor_step: ""in the suite only")"
 
 ## Related
 `tool-awbp-check`

@@ -19,16 +19,16 @@
 - Pure refactors have no red-before state; there the gate degrades to differential checks and the necessity probe.
 
 ## Evidence
-mechanism: Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by the manifest notes), implemented by awbp admit. Admission filters vacuous checks; admitted agent-authored checks still measured zero correctness lift (release 0.6.3: 9 runs, all 92 on a 0 to 100 scale).
+mechanism: Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by the manifest notes), implemented by awbp admit. Admission filters vacuous checks; admitted agent-authored checks still measured zero correctness lift (release 0.6.3: 9 runs, all 92).
 
 ## Sources
 - A red-before-green-after check that passes on the baseline is vacuous.
   - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "| `red-before-green-after` | **FAIL** | vacuous → rejected |"
 - A green-before-green-after check that fails on the baseline is rejected.
   - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "| `green-before-green-after` | **PASS** | asserts something already broken → rejected |"
-- Error-red is suspicious-red; authors import inside the test.
+- That error-red is suspicious-red, not admitted on its own; authors import inside the test.
   - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "`suspicious-red`: not admitted on its own. Authors are briefed to import *inside* the test and"
-- Admitted agent-authored checks measured zero lift.
+- Admitted agent-authored checks measured zero lift (9 runs, all 92).
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
 - The gate proves discrimination, not correctness.
   - `Setup/earned-green.md` > What this does not do, stated plainly: "**The vacuity gate proves a check DISCRIMINATES, not that it is CORRECT.**"
@@ -36,6 +36,22 @@ mechanism: Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by
   - `Setup/earned-green.md` > What this does not do, stated plainly: "new-behaviour check; for a regression guard it proves only that the guard passes on the"
 - Pure refactors degrade the gate to differential checks plus the necessity probe.
   - `Setup/earned-green.md` > What this does not do, stated plainly: "**Pure refactors have no "red before".** The gate degrades to differential + necessity probe"
+- awbp admit writes its result to admission-report.json in the .agentic folder.
+  - `awbp/awbp.py` > cmd_admit: "dump(context.agentic / "admission-report.json", result)"
+- The admission result lists each round's rejected checks.
+  - `awbp/check_authoring.py` > author: ""rejected": [row["id"] for row in result["rejected"]],"
+- The admission result lists each round's suspicious-red checks.
+  - `awbp/check_authoring.py` > author: ""suspicious": [row["id"] for row in result["suspicious"]]})"
+- check_admission files suspicious-red checks under suspicious.
+  - `awbp/check_admission.py` > admit: ""suspicious": [row for row in rows if row["verdict"] == "suspicious-red"],"
+- Every check proposed through awbp admit runs against the pre-change baseline snapshot.
+  - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "Every check proposed through `awbp admit` runs against the **pre-change baseline snapshot** the"
+- The baseline failure must be an assertion.
+  - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "**The subtlety that makes it real:** the baseline failure must be an **assertion**, not an"
+- Not an import or collection error: importing a new module fails with ImportError, which is red.
+  - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "import/collection error. `import new_module` → `ImportError` → red; the agent then creates an"
+- An empty module then makes such a check green, which is vacuous, so an error-red is treated apart.
+  - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "empty module → green. Vacuous, and it sails through a naive gate. So an error-red is"
 
 ## Related
 `lesson-check-must-be-seen-red`, `tool-awbp-author-admit`, `definition-earned-green`

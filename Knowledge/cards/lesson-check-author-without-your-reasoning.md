@@ -21,7 +21,7 @@
 - Earned Green's release 0.6.3 provenance rank puts authored checks at 1, below its independence floor, and repository tests or history- and data-derived checks at 4; a clean context does not lift an authored check over that floor.
 
 ## Evidence
-operational-lesson: The instruction and its reason live in Earned Green's opt-in author command (awbp/awbp.py) and awbp/check_authoring.py, not in a promoted Core or manifest rule; START-HERE.md has no authoring step between the task command and implementing against the suite the task froze; its step 5 offers the author command only as an optional way to freeze an extra check. Independence of the author has not been measured on its own. The only measurement, release 0.6.3 (one citation-rendering task, 3 arms x 3 trials), found clean-context authored, gate-admitted checks at zero lift (9 runs, all 92 on a 0 to 100 scale): the author checked a weaker observable than the held-out oracle.
+operational-lesson: The instruction and its reason live in Earned Green's opt-in author command (awbp/awbp.py) and awbp/check_authoring.py; START-HERE.md has no authoring step between the task command and implementing against the suite the task froze; its step 5 offers the author command only as an optional way to freeze an extra check. Independence of the author has not been measured on its own. The only measurement, release 0.6.3 (the citation-rendering family, 3 arms x 3 trials per BENCHMARKS.md), found clean-context authored, gate-admitted checks at zero lift (9 runs, all 92 on a 0 to 100 scale): the author checked a weaker observable than the held-out oracle.
 
 ## Sources
 - The check-authoring brief tells its author that it will not implement the task.
@@ -44,6 +44,10 @@ operational-lesson: The instruction and its reason live in Earned Green's opt-in
   - `awbp/awbp.py` > cmd_author: "Have a subagent with a CLEAN CONTEXT answer it. Clean context is the point: an author"
 - START-HERE.md step 5 calls authoring checks optional, citing what self-authored admitted checks measured.
   - `START-HERE.md` > 5. Prove the green was earned: "Authoring checks is optional: self-authored admitted checks measured"
+- BENCHMARKS.md: the self-authored checks measurement ran on the citation-rendering family, in three arms.
+  - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "**The measurement.** The citation-rendering family. Three arms — bare, well-configured, full loop with"
+- BENCHMARKS.md: three trials each.
+  - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "authored-and-admitted checks — three trials each."
 
 ## Related
 `tool-awbp-author-admit`, `deadend-agent-authored-checks`, `rule-independent-grader-for-judgement`

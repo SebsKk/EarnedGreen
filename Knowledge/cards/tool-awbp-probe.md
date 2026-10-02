@@ -12,7 +12,7 @@
 ## Do
 - python -B <earned-green>/awbp/awbp.py probe [--max-hunks N] (needs the snapshot taken by awbp.py task).
 - NOT EARNED names each uncovered hunk and its lines: delete it, or cover it with a test in a new file the repository's test command finds (when init recorded the tests green, the frozen public-tests check runs it) or a check frozen with author and admit; then rerun check and probe.
-- NOTHING TO PROBE, INCONCLUSIVE and CANNOT PROBE are not passes: NOTHING TO PROBE means no hunk is substantive (an empty change, only comment, blank or import lines, or only test files, files the check suite owns or files the probe skips); INCONCLUSIVE means every probed revert left the file unparseable, so no hunk was shown necessary; CANNOT PROBE means the suite has no acceptance, differential or property check, so add one.
+- NOTHING TO PROBE, INCONCLUSIVE and CANNOT PROBE are not passes: NOTHING TO PROBE means no hunk is substantive (an empty change, only comments, blank lines or imports, or only test files, files the check suite owns or files the probe skips); INCONCLUSIVE means every probed revert left the file unparseable, so no hunk was shown necessary; CANNOT PROBE means the suite has no behavioural (acceptance, differential or property) check, so add one.
 - Only the first 40 substantive hunks are probed by default; a partial probe prints EARNED FOR THE PROBED HUNKS ONLY with the counts, and --max-hunks set to the substantive total probes them all.
 
 ## Check
@@ -21,10 +21,10 @@
 ## Limits
 - Copies the workspace (without .agentic, .git, node_modules and caches) to the system temp folder once per hunk and runs the checks each time; writes necessity-report.json in .agentic. Hunks in test files (a test-file name, a tests, test, spec or __tests__ folder, or the test folder init detected) are listed as check additions, never probed or counted as uncovered. Symbol-sweep, derived, e2e and finding checks never count.
 - EARNED means at least one probed hunk was shown necessary and none uncovered; a hunk whose revert breaks Python syntax is inconclusive-structural and counts neither way, so read inconclusive_structural beside hunks_probed. It does not show the checks are right.
-- Exit 0 only for EARNED (a partial probe included); every other verdict exits 1. A missing or size-skipped snapshot stops before any probe with exit 2.
+- Exit 0 only for EARNED (a partial probe included); every other verdict exits 1. A missing snapshot stops before any probe with exit 2.
 
 ## Evidence
-mechanism: Release 0.5.0 (Setup/earned-green.md); release 0.6.6 made it refuse an empty diff (NOTHING TO PROBE) instead of reporting EARNED; 2026-09-27 fixes made EARNED need at least one necessary hunk, named a partial probe, and added CANNOT PROBE for a suite with no behavioural check; the 2026-09-28 org-readiness round counts hunks in test files as check additions (so a covering repository test reaches EARNED), prints counts and hunk ids with EARNED and NOT EARNED, and says NOTHING TO PROBE whenever no hunk is substantive. Unmeasured as a correctness mechanism (CAPABILITIES.md asks whether it changes what ships or only what gets reported).
+mechanism: Release 0.5.0 (Setup/earned-green.md), whose earned-green mechanics the manifest still names authoritative; release 0.6.6 made it refuse an empty diff (NOTHING TO PROBE) instead of reporting EARNED. EARNED needs at least one necessary hunk, a partial probe is named as such, and a suite with no behavioural check gets CANNOT PROBE; release 0.7.0 records that hunks in test files count as check additions (so a covering repository test reaches EARNED) and that the EARNED line states how many hunks are necessary; NOT EARNED names the uncovered hunks, and NOTHING TO PROBE is printed whenever no hunk is substantive. Unmeasured as a correctness mechanism (CAPABILITIES.md asks whether it changes what ships or only what gets reported).
 
 ## Tool
 - cli: python -B <earned-green>/awbp/awbp.py probe
@@ -45,6 +45,92 @@ mechanism: Release 0.5.0 (Setup/earned-green.md); release 0.6.6 made it refuse a
   - `START-HERE.md` > 5. Prove the green was earned: "- **NOTHING TO PROBE**, exit 1: no hunk is substantive. The change is empty; or it holds only"
 - probe says NOTHING TO PROBE is not a pass.
   - `awbp/awbp.py` > cmd_probe: "This is not a pass. 'Is the green earned' has no answer when nothing a check could"
+- Each revert is a copy of the workspace with exactly that hunk reverted.
+  - `awbp/necessity_probe.py` > revert_hunk: "Copy the workspace to `destination` with exactly this hunk reverted."
+- Each hunk's copy is made in a temporary folder.
+  - `awbp/necessity_probe.py` > probe: "with tempfile.TemporaryDirectory(prefix="necessity-") as temp:"
+- The behavioural kinds are acceptance, differential and property.
+  - `awbp/necessity_probe.py` > BEHAVIOURAL_KINDS: "BEHAVIOURAL_KINDS = {"acceptance", "differential", "property"}"
+- Only checks of a behavioural kind are run against each revert.
+  - `awbp/necessity_probe.py` > probe: "behavioural = dict(suite, checks=[c for c in suite.get("checks", []) if c.get("kind") in BEHAVIOURAL_KINDS])"
+- The suite is run against each reverted copy.
+  - `awbp/necessity_probe.py` > probe: "report = harness_checks.run_suite(behavioural, destination, evidence=evidence,"
+- The manifest names the 0.5.0 earned-green mechanics still authoritative.
+  - `Runtime/stable/manifest.json` > notes: "0.5.0 earned-green mechanics and 0.4.0 loop architecture unchanged and still authoritative"
+- Setup/earned-green.md is the release 0.5.0 text.
+  - `Setup/earned-green.md` > Earned green: when a green counts: "Release 0.5.0. The current Stable release still names these mechanics authoritative"
+- EARNED needs at least one necessary hunk and no uncovered one; inconclusive hunks count neither way.
+  - `awbp/necessity_probe.py` > probe: "earned = bool(necessary) and not uncovered"
+- A partial probe that is earned is summarised as EARNED FOR THE PROBED HUNKS ONLY with its counts.
+  - `awbp/necessity_probe.py` > probe: "summary = f"EARNED{' FOR THE PROBED HUNKS ONLY' if truncated else ''}: {counts}.""
+- A report with a problem prints CANNOT PROBE with that problem.
+  - `awbp/awbp.py` > cmd_probe: "say(f"CANNOT PROBE - {report['problem']}.", YELLOW)"
+- A suite with no behavioural check is that problem.
+  - `awbp/necessity_probe.py` > probe: "problem = "the suite has no behavioural check, so necessity cannot be measured at all""
+- Release 0.7.0: a hunk in a test file is a check addition, never uncovered code, so a change with its own covering repository test can be EARNED.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "The necessity probe counts a hunk in a test file as a check addition, never as uncovered code, so a change with its own covering repository test can be EARNED"
+- Release 0.7.0: the EARNED line states how many substantive hunks are necessary.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "The EARNED line of awbp probe states how many substantive hunks are necessary and how many could not be judged."
+- NOT EARNED states the counts and names the uncovered hunks.
+  - `awbp/necessity_probe.py` > probe: "summary = f"NOT EARNED: {counts}" + (f". Uncovered: {named}." if uncovered else ".")"
+- CAPABILITIES.md asks whether the probe changes what ships or only what gets reported.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "Does it change what ships, or only what gets reported?"
+- probe requires the baseline snapshot that awbp task takes.
+  - `awbp/awbp.py` > cmd_probe: "require_task_state(context, context.baseline, f"No baseline snapshot. Run:  {start}")"
+- A missing required file stops the command with the usage exit.
+  - `awbp/awbp.py` > Context.require: "Stop with EXIT_USAGE when `path` is missing."
+- Exit 2 is a usage error or a missing prerequisite.
+  - `START-HERE.md` > Machine-readable output and exit codes: "| 2 | usage error, or a missing prerequisite (the output names the command to run first) |"
+- No substantive hunk also covers a change of only comments, blank lines or imports, or one touching only test files or files the check suite owns.
+  - `START-HERE.md` > 5. Prove the green was earned: "comments, blank lines or imports; or it touches only test files, files the check suite owns, or"
+- INCONCLUSIVE says no hunk was shown necessary.
+  - `awbp/awbp.py` > cmd_probe: "say(f"INCONCLUSIVE - no hunk was shown necessary: all {report.get('inconclusive_structural', 0)} ""
+- CANNOT PROBE: the suite has no behavioural check.
+  - `START-HERE.md` > 5. Prove the green was earned: "- **CANNOT PROBE**, exit 1: the suite has no behavioural check"
+- awbp probe probes 40 hunks by default.
+  - `awbp/awbp.py` > build_parser: "probe.add_argument("--max-hunks", type=int, default=40,"
+- Only the first max_hunks substantive hunks are probed.
+  - `awbp/necessity_probe.py` > probe: "for hunk in substantive[:max_hunks]:"
+- A partial EARNED line says how many of the substantive hunks were probed.
+  - `awbp/awbp.py` > cmd_probe: "EARNED FOR THE PROBED HUNKS ONLY - {probed} of {substantive} substantive hunks were "
+- The report lists the uncovered hunks.
+  - `awbp/necessity_probe.py` > probe: ""uncovered_hunks": uncovered,"
+- Each probed hunk row carries its id and path.
+  - `awbp/necessity_probe.py` > probe: ""hunk_id": hunk["hunk_id"], "path": hunk["path"],"
+- The report counts the substantive hunks.
+  - `awbp/necessity_probe.py` > probe: ""hunks_substantive": len(substantive),"
+- The copy leaves out the excluded folders.
+  - `awbp/necessity_probe.py` > revert_hunk: "shutil.copytree(workspace, destination, ignore=shutil.ignore_patterns(*harness_checks.EXCLUDED_DIRS))"
+- The excluded folders are .agentic, .git, __pycache__, .pytest_cache and node_modules.
+  - `awbp/harness_checks.py` > EXCLUDED_DIRS: "EXCLUDED_DIRS = {".agentic", ".git", "__pycache__", ".pytest_cache", "node_modules"}"
+- The report is written to .agentic as PROBE_REPORT.
+  - `awbp/awbp.py` > cmd_probe: "report_path = context.agentic / PROBE_REPORT"
+- PROBE_REPORT is necessity-report.json.
+  - `awbp/awbp.py` > PROBE_REPORT: "PROBE_REPORT = "necessity-report.json""
+- Test files are a test-file name, a tests, test, spec or __tests__ folder, or the test folder init detected.
+  - `awbp/necessity_probe.py` > CHECK_ADDITION_NOTE: "hunks in test files (a test-file name, a tests/test/spec/__tests__ folder, or the test "
+- Each hunk's reverted file is first checked to compile.
+  - `awbp/necessity_probe.py` > probe: "if not _compiles(destination / hunk["path"]):"
+- Outside Python, a revert is run against the checks like any other.
+  - `Setup/earned-green.md` > The mechanism: "parsed: in any other language such a revert is run against the checks like any other."
+- The probe step exits 0 only when earned.
+  - `awbp/necessity_probe.py` > main: "raise SystemExit(0 if result["earned"] else 1)"
+- awbp probe maps a step exit of 0 to exit 0 and any other to the red exit.
+  - `awbp/awbp.py` > cmd_probe: "code = EXIT_OK if code == 0 else EXIT_RED"
+- It also covers a change touching only files the probe skips.
+  - `START-HERE.md` > 5. Prove the green was earned: "files the probe skips (`.png`, `.pdf` and `.pyc` files, `.env` files, git-ignored files, and the"
+- The reason given is that every probed revert left the file unparseable.
+  - `awbp/awbp.py` > cmd_probe: "f"probed reverts left the file unparseable, so no check's verdict says anything about ""
+- Each probed hunk row carries its current span.
+  - `awbp/necessity_probe.py` > probe: ""current_span": hunk["current_span"],"
+- The report counts the probed hunks.
+  - `awbp/necessity_probe.py` > probe: ""hunks_probed": len(rows),"
+- Hunks in the test folder awbp init detected are check additions too.
+  - `awbp/necessity_probe.py` > CHECK_ADDITION_NOTE: ""folder awbp init detected) are CHECK ADDITIONS"
+- Check-addition hunks are not probed or counted as substantive.
+  - `awbp/necessity_probe.py` > CHECK_ADDITION_NOTE: "necessary, so they are not themselves probed or counted as substantive"
+- A revert that does not compile makes the hunk inconclusive-structural.
+  - `awbp/necessity_probe.py` > probe: "verdict, failures = "inconclusive-structural", []"
 
 ## Related
 `procedure-report-from-harness`, `tool-awbp-check`, `lesson-empty-result-is-not-a-pass`, `procedure-awbp-harness-workflow`

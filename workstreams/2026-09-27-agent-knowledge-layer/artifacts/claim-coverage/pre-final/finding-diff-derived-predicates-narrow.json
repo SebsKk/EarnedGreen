@@ -1,0 +1,178 @@
+{
+  "id": "finding-diff-derived-predicates-narrow",
+  "type": "finding",
+  "title": "History-derived predicates caught 9 of 9 defective solutions on a narrow change",
+  "summary": "Nothing trusted tells right from wrong on a narrow behaviour change: predicates derived from a real fix commit's before and after (oracle_cli derive) turned 9 of 9 defective solutions red, reference and valid variant green, zero model calls, where three generations of hand-written ones missed.",
+  "status": "current",
+  "evidence": {
+    "strength": "measured-positive",
+    "detail": "Release 0.6.0 notes: 9/9 defective solutions red, reference and a valid variant green, zero model calls, on one fixture material that three generations of mind-derived predicates missed. Needs git history holding a before/after pair for the behaviour at stake. Setup/oracle-guide.md says derived oracles are not a correctness multiplier for new behaviour ('measured null, twice') and names the one measured exception, scoped by release 0.6.2, which refines rather than replaces the 0.6.0 map: derived predicates alone grade rather than lift, but a verification loop held to a frozen derived suite beat a well-configured agent on two measured-hard tasks (finding-forcing-loop-hard-families)."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "no check you trust can tell a right fix from a wrong one on a narrow behaviour change, and repo history already holds a past fix of that behaviour (a parser rule, a calculation, an API response) to derive checks from",
+  "situations": [
+    "no test I trust can tell a correct fix of the date parser from a subtly wrong one",
+    "the repo history has an earlier commit that fixed this same rounding rule in the invoice calculator",
+    "hand written assertions keep passing broken implementations of the tokenizer change",
+    "derive checks from a past fix's before and after outputs instead of writing them from my head",
+    "change how the API formats currency fields; a previous commit already changed that response once",
+    "LLM generated candidate fixes all pass my tests, but I suspect several are wrong",
+    "the capture script path was relative and derive could not find it in the temporary checkout",
+    "the derived pins file has no valid variant, so it may pin incidental formatting choices",
+    "grade several agent patches for a CSV parser bug without writing any new tests",
+    "the shipping fee rule fix needs an oracle, and git log shows a similar fix last quarter"
+  ],
+  "concerns": [
+    "no-ground-truth",
+    "misjudging-checks"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "Find a fix commit covering the behaviour at stake; python -B <earned-green>/awbp/commit_miner.py --repo <repo> ranks candidates, and choosing among them stays a human decision.",
+    "Derive predicates: python -B <earned-green>/awbp/oracle_cli.py derive --repo <repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <other-valid-ref> --output pins.json --capture \"{python}\" <absolute-path-to>/capture.py (derive runs the capture inside a temporary checkout of each ref, so give its absolute path unless capture.py is committed at every ref).",
+    "Use the derived pins as checks the implementing agent did not write, and run them with python -B <earned-green>/awbp/oracle_cli.py evaluate --pins pins.json --tree <repo>."
+  ],
+  "check": [
+    {
+      "text": "The pins file lists at least one valid_variant_refs entry, or the agent's report repeats the pins file's no-valid-ref warning (derive writes it only into pins.json, not to the terminal); and evaluate was run on the implementation with its exit status recorded.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "The before and after refs are a real fix of the behaviour being changed, chosen by a person rather than taken unread from the commit_miner ranking.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Measured on one fixture material (9 defective solutions). Derived predicates alone grade work; the measured correctness lift (release 0.6.2) needed a forcing loop over a frozen derived suite on two hard tasks.",
+    "On wide, underspecified reworks exact single-reference predicates over-constrain: add --relational (release 0.6.1) or split into per-behaviour derives, and name text dimensions as unverified."
+  ],
+  "claims": [
+    {
+      "text": "Narrow behavioural changes: 9 of 9 red, zero model calls.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "(2) NARROW BEHAVIOURAL CHANGES - diff-derived predicates from git history (oracle_cli derive) are near-perfect oracles: 9/9 defective solutions red, reference and a valid variant green, zero model calls"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "Hand-written predicates had missed on the same material.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "on the exact material three generations of mind-derived predicates missed"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "The guide's statement of the validity domain.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "benchmark: 9/9 defective solutions red, both valid implementations green). On a"
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "Guide: not a correctness multiplier for new behaviour.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "What this measurably is NOT",
+        "quote": "* Not a correctness multiplier for new behaviour — measured null, twice."
+      },
+      "section_hash": "9906ebab48b33f92"
+    },
+    {
+      "text": "Guide: the one measured exception, scoped by release 0.6.2.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "What this measurably is NOT",
+        "quote": "The one measured exception is scoped (release 0.6.2): on two measured-hard"
+      },
+      "section_hash": "9906ebab48b33f92"
+    },
+    {
+      "text": "derive runs the capture inside a temporary checkout of each ref.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "`derive` runs the capture inside a temporary checkout of each ref, so give the"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Give the capture's absolute path unless the capture file is committed at every ref.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "capture's absolute path unless the capture file is committed at every ref."
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Release 0.6.2 refines, not replaces, the release 0.6.0 three-regime map.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "This claim REFINES, not replaces, the 0.6.0 three-regime map"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "commit_miner.py ranks a repository's commits by shadow-replay worthiness, read-only.",
+      "source": {
+        "path": "awbp/commit_miner.py",
+        "locator": "main",
+        "quote": "parser = argparse.ArgumentParser(description=\"Rank a repo's commits by shadow-replay worthiness (read-only).\")"
+      },
+      "section_hash": "6aac2a8d5abf27ea"
+    },
+    {
+      "text": "With no --valid-ref, derive writes a warning into the pins file.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_derive",
+        "quote": "\"warning\": (\"with no --valid-ref, nothing filters predicates that pin incidental formatting; \""
+      },
+      "section_hash": "3e37879d1d4b1478"
+    },
+    {
+      "text": "derive's terminal output is a summary of counts and the written path.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_derive",
+        "quote": "print(json.dumps({\"admitted\": len(derived[\"admitted\"]),"
+      },
+      "section_hash": "3e37879d1d4b1478"
+    },
+    {
+      "text": "The oracle guide: on a wide rework, split into per-behaviour derives or add --relational (release 0.6.1).",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "per-behaviour derives, or add `--relational` (release 0.6.1)"
+      },
+      "section_hash": "3deaa56408884a7d"
+    }
+  ],
+  "related": [
+    "finding-valid-variant-kills-format-pinning",
+    "finding-forcing-loop-hard-families",
+    "deadend-single-reference-oracle-wide-rework",
+    "finding-regression-guards-envelope"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "finding-diff-derived-predicates-near-perfect-narrow",
+    "deadend-mind-derived-predicates-missed",
+    "finding-derive-narrow-changes",
+    "deadend-derive-not-correctness-multiplier",
+    "guidance-fix-commits-are-free-oracles"
+  ],
+  "tool": null
+}

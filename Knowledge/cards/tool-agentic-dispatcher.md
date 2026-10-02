@@ -3,22 +3,22 @@
 
 `tool-agentic-dispatcher` | tool | status: current | tier: reference | scope: earned-green-internal
 
-**Summary:** tools/agentic.ps1 runs preflight, init, doctor, route, objective-check, model-recommend, eval, research-plan, promote-candidate, rollback-release, handoff-check and loop-checkpoint from one command; the first four take -TargetRepo, the others work in the Earned Green checkout or on paths given.
+**Summary:** tools/agentic.ps1 is one PowerShell command that dispatches to Earned Green's other tools: doctor, init and route on a repository named with -TargetRepo, and others such as preflight, objective-check, promote, rollback and eval.
 
 **Applies when:** setting up or routing a target repository with Earned Green's PowerShell tooling
 
 **Concerns:** environment-setup | **Phases:** configure
 
 ## Do
-- powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>; list the files init would write with powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf (it names the target files, not the block text) before powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo>, then powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>". Always pass -TargetRepo: without it preflight, init, doctor and route act on the current folder. On macOS, Linux and WSL the same runs are pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>, pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo> and pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>" (no run recorded). Prove completion with the objective checker plus test and runtime evidence.
+- powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>; list the files init would write with powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf before powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo>, then powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>". Always pass -TargetRepo, as these commands do. On macOS, Linux and WSL the same runs are pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>, pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo> and pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>" (no run recorded). Prove completion with the objective checker plus test and runtime evidence.
 
 ## Limits
-- It forwards to writing commands and never passes -NoWrite: preflight writes Evals/local/preflight-status.json in Earned Green, route writes the Context Pack to .agentic/context-pack.json in the target repository, research-plan creates Research/candidate-packages/<run-id> in the checkout, and promote-candidate and rollback-release with -Approve change the Stable release. Written for Windows PowerShell; on macOS, Linux and WSL it needs PowerShell 7 (the pwsh commands above); no run there is recorded yet.
-- init has no preview through the dispatcher (agentic.ps1 refuses -WhatIf): it writes the managed block into the target's AGENTS.md and, unless one line of its CLAUDE.md is exactly @AGENTS.md (spaces around it allowed), into that CLAUDE.md (with -Global, the user's global Claude and Codex files) at once.
-- objective-check without -Objective checks the objective the stable manifest names, resolved in the Earned Green checkout, not an objective of the target repository; pass -Objective <path> for another.
+- It forwards to writing commands: its preflight and route commands always write (it passes no -NoWrite), preflight writing Evals/local/preflight-status.json in Earned Green and route the Context Pack to .agentic/context-pack.json in the target repository, and init, promote, rollback and eval write too. Written for Windows PowerShell; on macOS, Linux and WSL it needs PowerShell 7 (the pwsh commands above); no run there is recorded yet.
+- init through the dispatcher writes at once: it installs or refreshes the managed bootstrap block in the repository's AGENTS.md and in its CLAUDE.md, unless a line of CLAUDE.md is exactly @AGENTS.md, or with -Global in ~/.claude and ~/.codex; preview the files with init.ps1 -WhatIf first, as above.
+- objective-check checks the objective the stable manifest names, Earned Green's own repository-level ledger, not an objective of the target repository; pass -Objective <path> for another.
 
 ## Evidence
-mechanism: Setup/quickstart.md, Guidance pointers for fresh sessions (optional, and not a second way to run the harness), as of release 0.7.0; tools/agentic.ps1 (TargetRepo defaults to the current folder), init.ps1, route.ps1 and objective-check.ps1. Run from a throwaway folder on a throwaway repository on 2026-09-28: doctor, init (after init.ps1 -WhatIf) and route through the dispatcher exited 0 and wrote AGENTS.md, CLAUDE.md and .agentic/context-pack.json in that repository; agentic.ps1 init -WhatIf was refused (no parameter WhatIf). Run again on 2026-09-29 with -NoProfile in Windows PowerShell 5.1, from a throwaway folder on a throwaway repository: doctor, init.ps1 -WhatIf (wrote nothing), init and route exited 0 and the repository's CLAUDE.md kept its own rules; the pwsh forms were not run (pwsh is not installed there). A convenience dispatcher; not measured.
+mechanism: Setup/quickstart.md, Guidance pointers for fresh sessions (optional, and not a second way to run the harness); the MCP exclusions list (awbp/mcp_exclusions.json) for what its commands write; init.ps1 and Core/runtime.md > Completion. A convenience dispatcher; not measured.
 
 ## Tool
 - cli: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 <command> [options]
@@ -35,6 +35,26 @@ mechanism: Setup/quickstart.md, Guidance pointers for fresh sessions (optional, 
   - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "(written to `<repo>/.agentic/context-pack.json`)."
 - The scripts need PowerShell 7 there (pwsh in place of powershell), and no run there is recorded yet.
   - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "need PowerShell 7 (`pwsh` in place of `powershell`); no run there is recorded yet."
+- The dispatcher's init command installs the pointer block in a repository named with -TargetRepo.
+  - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "- **Install the pointer block:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo>`"
+- agentic.ps1 is a dispatcher over the other tools; its preflight and route commands always write (no -NoWrite is passed), and init, promote, rollback and eval write.
+  - `awbp/mcp_exclusions.json` > excluded/42/reason: "a dispatcher over the other tools; its preflight and route commands always write (no -NoWrite is passed) and init, promote, rollback and eval write"
+- Preflight writes Evals/local/preflight-status.json unless -NoWrite is given.
+  - `awbp/mcp_exclusions.json` > excluded/45/reason: "writes Evals/local/preflight-status.json unless -NoWrite"
+- init.ps1 installs or refreshes the managed bootstrap block in a repository's AGENTS.md and CLAUDE.md, or in ~/.claude and ~/.codex with -Global.
+  - `awbp/mcp_exclusions.json` > excluded/43/reason: "installs or refreshes the managed bootstrap block in a repository's AGENTS.md and CLAUDE.md, or in ~/.claude and ~/.codex with -Global"
+- init.ps1 writes each pointer file only when ShouldProcess allows it, so -WhatIf names the file and writes nothing.
+  - `tools/init.ps1` > Set-ManagedBlock: "if ($PSCmdlet.ShouldProcess($Path, "install or refresh managed pointer block")) {"
+- tools/objective-check.ps1 checks the objective the manifest names, Earned Green's own repository-level ledger; a foreign repository uses its own.
+  - `Core/runtime.md` > Completion: "here, the objective the manifest names (checked by `tools/objective-check.ps1`); a foreign repository that loads this Core uses its own when present."
+- README.md Requirements: on Windows, Windows PowerShell 5.1 or PowerShell 7; on macOS, Linux and WSL, install what the next line names.
+  - `README.md` > Requirements: "Windows PowerShell 5.1 or PowerShell 7 (`pwsh`). On macOS, Linux and WSL, install"
+- README.md Requirements: that is PowerShell 7 (pwsh); without it the hooks fail closed.
+  - `README.md` > Requirements: "PowerShell 7 (`pwsh`): without it the hooks fail closed, so every edit and shell"
+- tools/init.ps1 writes the repository's CLAUDE.md block only when CLAUDE.md does not import AGENTS.md.
+  - `tools/init.ps1` > (top): "if (-not $importsAgents) { Set-ManagedBlock $claudePath "Claude" }"
+- tools/init.ps1: importing means a line that is exactly @AGENTS.md, spaces around it allowed.
+  - `tools/init.ps1` > (top): "# "Imports" means a line that is exactly @AGENTS.md, spaces around it allowed (see the help above)."
 
 ## Related
 `tool-bootstrap-init`, `tool-route-context-pack`

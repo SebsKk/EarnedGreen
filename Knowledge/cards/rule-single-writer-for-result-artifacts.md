@@ -24,12 +24,14 @@
 stable-rule: Seed example in the stable Core risk-discovery module, from one product postmortem (22 defects in one build); a prompt for thinking about this task's surfaces, not a checklist item.
 
 ## Sources
-- Result artifacts need a single writer.
+- Result artifacts need a single writer, and the module gives a real case.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "**artifact-concurrency** — result artifacts need a single writer. Real case:"
-- The real case.
+- The real case: a stray background process double-wrote a results file (353 vs 198 lines).
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "a stray background process double-wrote a results file (353 vs 198 lines)."
 - Seeds are not a rubric.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "must never be treated as a rubric or a coverage checklist."
+- The module's seed examples come from a real product postmortem with 22 defects in one build.
+  - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "SEED EXAMPLES from a real product postmortem (22 defects in one"
 
 ## Related
 `lesson-evidence-write-once`

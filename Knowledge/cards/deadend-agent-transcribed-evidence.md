@@ -3,7 +3,7 @@
 
 `deadend-agent-transcribed-evidence` | dead-end | status: current | tier: reference | scope: portable
 
-**Summary:** Designing a workflow where the agent writes evidence rows, checklists or completion claims by hand: let the harness record check runs instead. In an earlier Earned Green design, measured before release 0.4.0, the heavyweight scaffold spent its turn budget on paperwork, ran out mid-fix and scored 88.
+**Summary:** Designing a workflow where the agent writes evidence rows, checklists or completion claims by hand: let the harness record check runs instead. In an earlier Earned Green design the heavyweight scaffold spent its turn budget on paperwork, ran out mid-fix and scored 88.
 
 **Applies when:** designing a workflow where an agent must write down proof that its work is done: evidence rows, completion claims, checklists or status logs it fills in by hand while doing the task
 
@@ -16,10 +16,10 @@
 - [mechanical] Evidence of check runs comes from harness output, not agent-written text.
 
 ## Limits
-- A single reported score (88, scale 0 to 100) on an unnamed task; the trial count is not recorded.
+- A single reported score (88) on an unnamed task; the trial count is not recorded.
 
 ## Evidence
-operational-lesson: Setup/adaptive-modes.md, section on generated evidence: an earlier design, replaced by the release 0.4.0 architecture; the source names neither the task nor the trial count. Since the harness re-executes every check, the harness writes the evidence and the agent owns the judgement (material ambiguities, what it verified at a consumer site). In the code today that holds for standard and critical tasks, whose gate re-runs the frozen suite and records that re-run as the evidence; a requirement no check proves still needs an evidence row, and a lite task keeps all its evidence in evidence.json in .agentic. Both record it with awbp evidence commands, never by hand (START-HERE.md step 6).
+operational-lesson: Setup/adaptive-modes.md, section on generated evidence: an earlier design, replaced by the release 0.4.0 architecture; the source names neither the task nor the trial count. Since the harness re-executes every check, the harness writes the evidence and the agent owns the judgement (material ambiguities, what it verified at a consumer site). In the code today, when the verification-loop capability is active, the pre-submit gate re-runs every independent check of the frozen suite itself, and only that re-execution is evidence, not a green report the agent wrote; a requirement no check proves still needs an evidence row, and a lite task keeps all its evidence in evidence.json in .agentic. Both record it with awbp evidence commands, never by hand (START-HERE.md step 6).
 
 ## Sources
 - Paperwork burned the budget.
@@ -30,6 +30,14 @@ operational-lesson: Setup/adaptive-modes.md, section on generated evidence: an e
   - `START-HERE.md` > 6. Run the pre-submit gate: "A **lite** task keeps all its evidence in `.agentic/evidence.json`, all of it recorded with the"
 - evidence.json is never edited by hand: the evidence command keeps its other keys and replaces the row.
   - `START-HERE.md` > 6. Run the pre-submit gate: "Never edit `.agentic/evidence.json` by hand: `evidence` keeps its other keys, replaces the row for"
+- Since the harness re-executes every check, the harness writes the evidence.
+  - `Setup/adaptive-modes.md` > Evidence is generated, not transcribed: "Since the harness re-executes every check anyway, **the harness writes the evidence**."
+- The gate verifies the frozen suite's integrity and re-runs every independent check itself.
+  - `awbp/pre_submit_gate.py` > _verification_loop: "suite's integrity and RE-RUNS every independent check itself. A green"
+- A green loop report the agent wrote is not evidence; only the gate's re-execution is.
+  - `awbp/pre_submit_gate.py` > _verification_loop: "loop report the agent wrote is not evidence; only this re-execution is."
+- The gate re-runs the suite only when the verification-loop capability is active.
+  - `awbp/pre_submit_gate.py` > _verification_loop: "if "verification-loop" in capabilities:"
 
 ## Related
 `deadend-loop-77-to-100-retracted`, `deadend-scaffolding-no-correctness-lift`, `tool-pre-submit-gate`, `rule-reexecution-not-reported-green`, `tool-awbp-evidence`, `tool-awbp-evidence-done`

@@ -13,8 +13,8 @@
 - lite: advisory answers and trivial mechanical or documentation edits (at most 4 requirements and 2 files, a heuristic boundary, not a measured threshold); minimal core, compact ledger and completion gate.
 - standard: every other change that mutates code (features, parsers, public contracts, security-sensitive changes, wide refactors, multi-session work); precision context pack plus the verification loop.
 - critical: only critical blast radius (deploys, credential rotation, production data rollouts, cross-system releases); standard plus a human scope gate and an independent verifier. Explaining, planning or dry-running a deploy is not a deploy.
-- Two axes attach capabilities without changing the mode: clarity (an underspecified task gets spec synthesis with a frozen requirement ledger) and continuity (multi-session work gets durable checkpoints and handoff). Breadth never raises a task above standard, but a doc or mechanical edit beyond the lite boundary (more than 4 requirements or more than 2 changed files) routes to standard, not lite (changed files count only when the router is given them, as <earned-green>/awbp/adaptive_router.py --changed-path or <earned-green>/tools/route.ps1 -ChangedPath do; awbp.py task gives none).
-- See the routing for a task without writing anything: python -B <earned-green>/awbp/adaptive_router.py --task "<task>".
+- Two axes attach capabilities without changing the mode: clarity (an underspecified task gets spec synthesis with a frozen requirement ledger) and continuity (multi-session work gets durable checkpoints and handoff). Breadth never raises a task above standard, but a doc or mechanical edit beyond the lite boundary (more than 4 requirements or more than 2 changed files) routes to standard, not lite (changed files count only when the router is given them, as <earned-green>/awbp/adaptive_router.py --changed-path does; awbp.py task gives none).
+- Print the routing for a task (--output writes it to a file): python -B <earned-green>/awbp/adaptive_router.py --task "<task>".
 
 ## Limits
 - Modes set cost and governance, not correctness: the mode ladder measured zero correctness lift.
@@ -22,7 +22,7 @@
 - In awbp a lite task gets no baseline snapshot or check suite (awbp task says so; finishing it with awbp task --finish and starting it again with --force-mode standard gets both), and an advisory lite task gets no pre-submit gate script either, only a read-only instruction in .agentic.
 
 ## Evidence
-mechanism: Setup/adaptive-modes.md (the release 0.4.0 architecture, which the manifest notes keep authoritative); the machine-readable Runtime/adaptive-modes.json is itself marked candidate. Setup/adaptive-modes.md says only consequence selects a mode, but the code also uses breadth: adaptive_router.analyze keeps a doc or mechanical edit lite only when it is narrow with at most 4 requirements, and prepare_context._route_within_scope escalates a lite route to standard past 4 compiled requirements or 2 changed paths, but awbp task passes no changed paths (awbp._run_prepare), so in awbp only the requirement count applies; this card follows the code. Run on 2026-09-28: adaptive_router.py routed 'Fix the typo in the docs' lite with one --changed-path .md and standard with three, while awbp task, with three .md files modified in the working copy, routed it lite; in awbp task a four-item typo list (lite in the router, 5 compiled requirements) and a five-item one routed standard; consequence was low in all. The mode ladder measured zero correctness lift (release 0.6.3 lists mode ladders among the three mechanisms measured at exactly zero); per-family numbers are not published.
+mechanism: Setup/adaptive-modes.md, whose status note keeps its architecture authoritative; release 0.7.0 made the machine-readable Runtime/adaptive-modes.json stable as operational routing only, with no correctness claim. Setup/adaptive-modes.md says only consequence selects a mode, but the code also uses breadth: adaptive_router.analyze keeps a doc or mechanical edit lite only when it is narrow with at most 4 requirements, and prepare_context._route_within_scope escalates a lite route to standard past 4 compiled requirements or 2 changed paths, but awbp task passes no changed paths (awbp._run_prepare), so in awbp only the requirement count applies; this card follows the code. The mode ladder measured zero correctness lift (release 0.6.3 lists mode ladders among the three mechanisms measured at exactly zero); per-family numbers are not published.
 
 ## Sources
 - Modes are for cost and governance.
@@ -34,15 +34,43 @@ mechanism: Setup/adaptive-modes.md (the release 0.4.0 architecture, which the ma
 - Only critical consequence buys the human gate; explaining, planning or dry-running a deploy is not a deploy.
   - `Setup/adaptive-modes.md` > The three modes: "Only **consequence** selects a mode, and only critical consequence buys the human gate. Explaining, planning or dry-running a deploy is not a deploy."
 - Clarity and continuity attach capabilities without changing the mode.
-  - `Setup/adaptive-modes.md` > The three modes: "Two axes attach capabilities without changing the mode: **clarity** (an underspecified task gets spec synthesis with a frozen requirement ledger"
+  - `Setup/adaptive-modes.md` > The three modes: "Two axes attach capabilities without changing the mode: **clarity** (an underspecified task gets spec synthesis with a frozen requirement ledger — a guardrail against silent scope-shrink, not a quality claim) and **continuity** (multi-session work gets durable checkpoints and handoff)."
 - Mode ladders measured at exactly zero.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "the three mechanisms this programme measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code) all tried to change model behaviour"
 - In the router a mechanical or doc edit is lite only when its breadth is narrow and it has at most 4 requirements.
   - `awbp/adaptive_router.py` > analyze: "elif (matched["mechanical"] or doc_only) and breadth == "narrow" and reqs <= 4:"
-- prepare_context escalates a lite route to standard past the lite boundary's requirement or changed-path count (awbp task passes no changed paths).
+- prepare_context escalates a lite route to standard past the lite boundary's changed-path count (awbp task passes no changed paths).
   - `awbp/prepare_context.py` > _route_within_scope: "or len(changed_paths) > boundary.get("max_changed_files", 2)):"
+- prepare_context also escalates a lite route to standard past the lite boundary's requirement count, 4 by default.
+  - `awbp/prepare_context.py` > _route_within_scope: "if (len(ledger["requirements"]) > boundary.get("max_requirements", 4)"
 - awbp task gives prepare_context.py the task file and workspace (plus a baseline cap or forced mode), never a changed path.
   - `awbp/awbp.py` > _run_prepare: "prepare_args = ["--task-file", str(task_file), "--workspace", str(context.workspace)]"
+- The standard row of the mode table.
+  - `Setup/adaptive-modes.md` > The three modes: "| **standard** | Everything else that mutates code — features, parsers, public contracts, security-sensitive changes, wide refactors, multi-session work | Precision context pack + **the verification loop** |"
+- In adaptive_router.analyze the critical mode is chosen on critical consequence with execution intent.
+  - `awbp/adaptive_router.py` > analyze: "mode, selection_reason = "critical", "critical consequence with execution intent""
+- adaptive_router.py takes changed paths as repeatable --changed-path arguments.
+  - `awbp/adaptive_router.py` > main: "parser.add_argument("--changed-path", action="append", default=[])"
+- adaptive_router.py writes the routing to the file named by --output.
+  - `awbp/adaptive_router.py` > main: "args.output.write_text(rendered + "\n", encoding="utf-8")"
+- BENCHMARKS.md: on the internal board app the spec-derived instrument scored both builds near-identically.
+  - `BENCHMARKS.md` > Family 4 — internal board app: "Two arms, spec-derived instrument (rank 2). Both builds scored near-identically."
+- BENCHMARKS.md calls that result rank-2 saturation.
+  - `BENCHMARKS.md` > Family 4 — internal board app: "This is what rank-2 saturation looks like"
+- awbp says a lite task freezes no check suite and takes no baseline snapshot.
+  - `awbp/awbp.py` > lite_hint: "this task was routed 'lite', which freezes no check suite and takes no baseline"
+- awbp says to get both by finishing the lite task and starting it again with --force-mode standard.
+  - `awbp/awbp.py` > lite_hint: "snapshot. For both, finish it and start it again with --force-mode standard:"
+- An advisory task gets no requirement ledger, check suite, baseline snapshot or pre-submit gate.
+  - `awbp/awbp.py` > _say_advisory: "not a change to make, so no requirement ledger, check suite, baseline snapshot or pre-submit gate"
+- An advisory task's first step is to read the appendix, which says the task is read-only.
+  - `awbp/awbp.py` > next_steps: "read {appendix}: this task is advisory (read-only), so change no file"
+- That appendix is agent_prompt_appendix.txt in the .agentic folder.
+  - `awbp/awbp.py` > next_steps: "appendix = context.display(context.agentic / "agent_prompt_appendix.txt")"
+- Release 0.7.0 made the adaptive mode files, Runtime/adaptive-modes.json among them, stable as operational routing with no correctness claim.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "THE ADAPTIVE MODE FILES ARE STABLE AS OPERATIONAL ROUTING, WITH NO CORRECTNESS CLAIM (#18, issue-candidate-files-referenced-by-stable). Runtime/adaptive-modes.json and Router/catalog/adaptive-modules.json said status candidate"
+- Setup/adaptive-modes.md's status note: the architecture is unchanged and still authoritative.
+  - `Setup/adaptive-modes.md` > Adaptive agent modes — the verification loop: "The architecture below is unchanged and still authoritative"
 
 ## Related
 `deadend-mode-ladder-zero-lift`, `tool-route-context-pack`, `rule-human-approval-irreversible-actions`

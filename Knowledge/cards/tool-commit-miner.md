@@ -3,7 +3,7 @@
 
 `tool-commit-miner` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** Searching history for past bug fixes to turn into checks: commit_miner ranks recent commits by how well each would replay as a check (fix-like message, one or a few focused source files, a single parent) and gives before and after refs for oracle_cli derive; which commits matter stays judgement.
+**Summary:** Searching history for past bug fixes to turn into checks: commit_miner ranks recent commits by how well each would replay as a check (fix-like message, few source files, a single parent) and gives before and after refs for oracle_cli derive; which commits matter stays judgement.
 
 **Applies when:** looking through a repository's git history for past bug fixes that could become checks for a change to the same behaviour (commit_miner)
 
@@ -19,10 +19,10 @@
 ## Limits
 - A heuristic over commit subjects and file statistics; it cannot tell whether a fix is observable or whether replaying it would leak the answer to a task.
 - Only commits touching .py, .js, .mjs, .cjs, .ts, .tsx, .jsx, .go, .rs, .cs or .sql files are ranked; other languages yield no candidates, so zero candidates does not mean history holds no replayable fix.
-- Runs one hardened git log in the target; writes only with --output, which saves every candidate, not only the --top shown. Its closing line counts the commits git log returned. On a folder that is not a git repository the CLI dies with a RuntimeError traceback (exit 1), while eg_commit_miner answers NOT A GIT REPOSITORY.
+- Runs one git log in the target; writes only with --output, which saves every candidate, not only the --top shown. Its closing line counts the commits git log returned. On a folder that is not a git repository the CLI dies with a RuntimeError traceback (exit 1), while eg_commit_miner answers NOT A GIT REPOSITORY.
 
 ## Evidence
-mechanism: Promoted in release 0.6.0, self-validated by surfacing the commit the repository's own fixture was hand-built from. CAPABILITIES.md files it under wired, unmeasured: no controlled comparison, and not credited with the two derive wins, which the release 0.6.2 notes (Runtime/stable/release-notes/0.6.2.md) credit to predicates mined by oracle_cli derive. CAPABILITIES.md still calls those notes release_0_6_2_delta, the manifest key release 0.7.1 replaced with that file. Scoring: fix-like subject 3 points, one or two source files 2 (otherwise 1), churn 10 to 400 lines 1; merges, commits touching more than the source-file cap and churn under 5 lines are skipped.
+mechanism: Promoted in release 0.6.0, self-validated by surfacing the commit the repository's own fixture was hand-built from. CAPABILITIES.md files it under wired, unmeasured: no controlled comparison, and not credited with the two derive wins, which the release 0.6.2 notes (Runtime/stable/release-notes/0.6.2.md) credit to predicates mined by oracle_cli derive. CAPABILITIES.md still calls those notes release_0_6_2_delta, the manifest key release 0.7.1 replaced with that file. Scoring: fix-like subject 3 points, one or two source files 2 (otherwise 1), churn 10 to 400 lines 1; merges, commits touching more than the source-file cap and one-line tweaks are skipped.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/commit_miner.py --repo <repo> [--limit N] [--top N]
@@ -34,7 +34,7 @@ mechanism: Promoted in release 0.6.0, self-validated by surfacing the commit the
 - commit_miner in the 0.6.0 promotion.
   - `Runtime/stable/manifest.json` > notes: "commit_miner (ranks history's replay-worthy fixes; self-validated by surfacing the commit our own fixture was hand-built from)"
 - Not credited with the derive wins.
-  - `CAPABILITIES.md` > C. Wired, unmeasured: "not credited with the two wins: release_0_6_2_delta names `oracle_cli derive`"
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "not credited with the two wins: release notes 0.6.2 name `oracle_cli derive`"
 - It ranks; a person chooses.
   - `Setup/oracle-guide.md` > What this measurably is NOT: "`awbp/commit_miner.py` ranks candidates, you choose."
 - The CLI raises RuntimeError when git log fails.
@@ -43,6 +43,38 @@ mechanism: Promoted in release 0.6.0, self-validated by surfacing the commit the
   - `awbp/mcp_capabilities.py` > h_commit_miner: "NOT A GIT REPOSITORY: git could not read a history here (the folder"
 - No controlled comparison; self-validated on the repository's own fixture.
   - `CAPABILITIES.md` > C. Wired, unmeasured: "no controlled comparison; self-validated by surfacing the commit a fixture was hand-built from"
+- Release 0.7.1 moved each release_X_Y_Z_delta string out of the manifest into Runtime/stable/release-notes/<version>.md.
+  - `Runtime/stable/release-notes/0.7.1.md` > Release 0.7.1: "the notes of each release, until now a release_X_Y_Z_delta string inside Runtime/stable/manifest.json, are now a file of their own, Runtime/stable/release-notes/<version>.md"
+- A commit without exactly one parent (a merge or an initial commit) is not a candidate.
+  - `awbp/commit_miner.py` > score: "if len(commit["parents"]) != 1:"
+- A commit with no source file, or more than the source-file cap, is not a candidate.
+  - `awbp/commit_miner.py` > score: "if not source or len(source) > max_source_files:"
+- A one-line tweak is not a candidate.
+  - `awbp/commit_miner.py` > score: "return None  # a one-line tweak is not a task"
+- Points: 3 for a fix-like subject, 2 for one or two source files (otherwise 1), 1 for churn of 10 to 400 lines.
+  - `awbp/commit_miner.py` > score: "points = (3 if fixish else 0) + (2 if len(source) <= 2 else 1) + (1 if 10 <= churn <= 400 else 0)"
+- Each candidate's before_ref is its short sha followed by ^.
+  - `awbp/commit_miner.py` > score: ""before_ref": f"{commit['sha'][:12]}^","
+- Each candidate's after_ref is its short sha.
+  - `awbp/commit_miner.py` > score: ""after_ref": commit["sha"][:12],"
+- The CLI default for --limit is 400.
+  - `awbp/commit_miner.py` > main: "parser.add_argument("--limit", type=int, default=400)"
+- Only files with these suffixes count as source.
+  - `awbp/commit_miner.py` > _SOURCE_SUFFIXES: "_SOURCE_SUFFIXES = {".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".go", ".rs", ".cs", ".sql"}"
+- mine reads history with one git log call.
+  - `awbp/commit_miner.py` > mine: "raw = _git(repo, "log", f"--format={_LOG_FORMAT}", "--numstat", "--no-show-signature","
+- --output writes the whole result, every candidate included.
+  - `awbp/commit_miner.py` > main: "args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2)"
+- Only the first --top candidates are printed.
+  - `awbp/commit_miner.py` > main: "for row in result["candidates"][:top]:"
+- The closing line counts candidates and the commits scanned.
+  - `awbp/commit_miner.py` > main: "candidate(s) from {result['commits_scanned']} commits scanned")"
+- commits_scanned is the number of commits git log returned.
+  - `awbp/commit_miner.py` > mine: ""commits_scanned": len(commits),"
+- The CLI default for --max-source-files is 4.
+  - `awbp/commit_miner.py` > main: "parser.add_argument("--max-source-files", type=int, default=4)"
+- The CLI default for --top is 15.
+  - `awbp/commit_miner.py` > main: "parser.add_argument("--top", type=int, default=15)"
 
 ## Related
 `tool-oracle-cli-derive`, `procedure-oracle-cli-pins`, `finding-diff-derived-predicates-narrow`

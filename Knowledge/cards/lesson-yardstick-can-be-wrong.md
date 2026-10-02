@@ -20,7 +20,7 @@
 - Incidents in one tool's development; no rate is claimed.
 
 ## Evidence
-operational-lesson: Release 0.6.7: on Earned Green itself a naive git grep said 9 test files where 11 exist and was wrong twice (it missed a file in tests/ and wrongly excluded test_fixture_admission.py by filename). Release 0.6.6: guessing versions gave 49 and then 651 against an 89-file count that turned out to be a bad yardstick; the real answer was 651. The rebuilt discovery was cross-checked against git on four structurally different repositories, with an exact match against an independent count on the largest (668 test files in a 4,925-commit JS monorepo); the counts of 11 (this repository), 4 (a React app) and 156 (an Airflow repository) were cross-checked, not independently matched.
+operational-lesson: Release 0.6.7: on Earned Green itself a naive git grep said 9 test files where 11 exist and was wrong twice (it missed a file in tests/ and wrongly excluded test_fixture_admission.py by filename). Release 0.6.6: guessing versions gave 49 and then 651 against an 89-file count that turned out to be a bad yardstick; the real answer was 651. The rebuilt discovery was cross-checked against git on four structurally different repositories, with an exact match against an independent count on the largest (668 test files in a 4,925-commit JS monorepo); the counts of 11 (this repository), 4 (a React app) and 156 (an Airflow repository) are given as cross-checked against git, with no independent count named.
 
 ## Sources
 - The yardstick was broken three times.
@@ -31,6 +31,12 @@ operational-lesson: Release 0.6.7: on Earned Green itself a naive git grep said 
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "before the real answer turned out to be 651 and the 89 turned out to be a bad yardstick of mine"
 - Exact match on the largest repository.
   - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "a 4,925-commit JS monorepo with playwright (668, exact match against an independent count, zero difference in either direction)"
+- On one repository the versions that guessed gave 49 and then 651, against 89 tracked.
+  - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "every version that guessed got the number wrong in BOTH directions on the same repository within one hour (49, then 651 against 89 tracked"
+- The rebuilt discovery was verified on four structurally different repositories, its counts cross-checked against git.
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "VERIFIED ON FOUR STRUCTURALLY DIFFERENT REPOSITORIES, counts cross-checked against git rather than asserted"
+- The other counts were a React app with 4 and an Airflow repository with 156.
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "a React app (4), an Airflow repo (156)"
 
 ## Related
 `lesson-instrument-wrong-more-than-work`, `lesson-silent-under-counting`, `tool-oracle-plan-test-discovery`

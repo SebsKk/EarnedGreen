@@ -23,7 +23,7 @@
 - In Earned Green itself, commit_miner can be called over MCP as eg_commit_miner, but only by name; neither it nor oracle_cli derive runs automatically (awbp task's Next list only names the derive command as a step), so by this lesson neither is running.
 
 ## Evidence
-operational-lesson: CAPABILITIES.md capability audit (a root guide). Its finding: the half of the measured win that builds the oracle is the half nothing calls. The release 0.6.2 wins on vextrum-era-v3-gen4 and portal-insights-era-v1 came from a verification loop forcing predicates that oracle_cli derive mined from each repository's history. The audit counts the forcing half (awbp check and the pre-submit gate) as running by itself because both are steps of every standard or critical task, but no hook or scheduler runs either: the agent runs them from the numbered Next list awbp task prints, and task --finish still finishes, with a WARNING, when their verdicts do not show the work done. oracle_cli derive runs only when someone names it: when the ORACLE PLAN's strongest source is diff-derived, that Next list names its command as the step before implementing (seen on a throwaway repository on 2026-09-28), but nothing runs it and the gate does not ask for it. commit_miner, which the audit does not credit with the wins, is named only in the oracle plan's advice. The mode ladder, measured at zero, runs on every task. The rule that activation decides what is part of the environment is the audit's framing, not a measured result; the portable framing for scheduled and default behaviour is this card's.
+operational-lesson: CAPABILITIES.md capability audit (a root guide). Its finding: the half of the measured win that builds the oracle is the half nothing calls. The release 0.6.2 wins on vextrum-era-v3-gen4 and portal-insights-era-v1 came from a verification loop forcing predicates that oracle_cli derive mined from each repository's history. The audit counts the forcing half (awbp check and the pre-submit gate) as running by itself because both re-run the frozen suite on every standard or critical task; the agent runs them from the numbered Next list awbp task prints, and task --finish still finishes, with a WARNING, when their verdicts do not show the work done. oracle_cli derive runs only when someone names it: when the ORACLE PLAN's strongest source is diff-derived, that Next list names its command as the step before implementing, but nothing runs it. commit_miner, which the audit does not credit with the wins, is named in the oracle plan's advice and callable over MCP by name. The mode ladder, measured at zero, runs on every task. The rule that activation decides what is part of the environment is the audit's framing, not a measured result; the portable framing for scheduled and default behaviour is this card's.
 
 ## Sources
 - The activation column is the one that matters.
@@ -38,14 +38,30 @@ operational-lesson: CAPABILITIES.md capability audit (a root guide). Its finding
   - `awbp/mcp_capabilities.py` > SPECS: ""name": "eg_commit_miner", "title": "Commits worth replaying""
 - The audit says the forcing half of the win runs by itself.
   - `CAPABILITIES.md` > The finding this audit exists to state: "mined from the repository's own history. The forcing half runs by itself:"
-- oracle_plan prints the commit_miner and oracle_cli derive commands and nothing runs them.
+- CAPABILITIES.md: for the predicate half, oracle_plan prints a runnable commit_miner command.
+  - `CAPABILITIES.md` > The finding this audit exists to state: "predicate half does not: `oracle_plan` prints runnable `commit_miner` and"
+- CAPABILITIES.md: the oracle_cli derive commands are printed in its advice, and nothing runs them.
   - `CAPABILITIES.md` > The finding this audit exists to state: "`oracle_cli derive` commands in its advice and stops, and nothing runs them."
 - commit_miner is not credited with the two wins.
-  - `CAPABILITIES.md` > C. Wired, unmeasured: "not credited with the two wins: release_0_6_2_delta names `oracle_cli derive`"
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "not credited with the two wins: release notes 0.6.2 name `oracle_cli derive`"
 - When the ORACLE PLAN's strongest source is diff-derived, awbp task's Next list names the derive command as the step before implementing; it runs nothing.
   - `awbp/awbp.py` > _oracle_step: "before you implement, build the oracle from diff-derived, as the ORACLE PLAN says"
 - task --finish still finishes, with a WARNING, when the probe or gate verdict does not show the work done.
   - `START-HERE.md` > 7. Finish the task: "verdict does not show the work is done, it prints a WARNING and still finishes: the user decides"
+- Release 0.6.2: the predicates derive from history via oracle_cli derive.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "predicates derive from history via oracle_cli derive"
+- Release 0.6.2: on vextrum-era-v3-gen4 a verification loop iterating against a frozen suite of diff-derived predicates beat well-configured vanilla 88.7 vs 33.3.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "(vextrum-era-v3-gen4, admitted PASS, before=17/after=100/alt=100) the FULL ENVIRONMENT — verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates — beat WELL-CONFIGURED VANILLA 88.7 vs 33.3"
+- Release 0.6.2: on portal-insights-era-v1 the oracle loop scored a mean 71.3 against 43.0 for well-configured vanilla.
+  - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "13 pre-registered calls on portal-insights-era-v1 - third repo, API-analytics domain, instrument admitted PASS on its FIRST build because every family-2 lesson was designed in): oracle-loop mean 71.3 vs well-configured vanilla 43.0"
+- CAPABILITIES.md: awbp check and the pre-submit gate re-run the frozen suite on every standard or critical task.
+  - `CAPABILITIES.md` > The finding this audit exists to state: "`awbp check` and the pre-submit gate re-run the frozen suite on every standard or"
+- CAPABILITIES.md: that sentence ends with critical task, citing section A rows 2 and 3.
+  - `CAPABILITIES.md` > The finding this audit exists to state: "critical task (section A, rows 2 and 3, where the gate also carries the one envelope"
+- awbp task's numbered Next steps include awbp check.
+  - `awbp/awbp.py` > next_steps: "steps.append({"step": "check", "label": "awbp check", "command": awbp_command(context, "check"),"
+- awbp task's numbered Next steps include the pre-submit gate.
+  - `awbp/awbp.py` > next_steps: "steps.append({"step": "gate", "label": "the pre-submit gate", "command": gate_command(context),"
 
 ## Related
 `lesson-unmeasured-mechanism-ships-disabled`, `rule-verify-final-state`, `deadend-mode-ladder-zero-lift`

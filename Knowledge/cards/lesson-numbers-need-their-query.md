@@ -33,6 +33,10 @@ operational-lesson: Release 0.6.5 fact_ledger: every asserted fact is the return
   - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "| data-provenance fact ledger | promoted in 0.6.5; no A/B |"
 - CAPABILITIES.md: the fact ledger was built after a client document carried four numbers no query had produced.
   - `CAPABILITIES.md` > C. Wired, unmeasured: "promoted in 0.6.5; built after a client document carried four numbers no query had produced"
+- Release 0.6.5 made the last two patterns from the 2026-07-21 client instrument repo-agnostic, the fact ledger first among them.
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "THE LAST TWO PATTERNS FROM THE 2026-07-21 CLIENT INSTRUMENT ARE NOW REPO-AGNOSTIC, and the detector that routes to them was corrected four times under a test suite it never had. (1) fact_ledger.py"
+- fact_ledger.py --demo shows the audit finding an invented number.
+  - `awbp/fact_ledger.py` > main: "help="show the audit finding an invented number""
 
 ## Related
 `lesson-state-a-numbers-scope`, `lesson-empty-result-is-not-a-pass`, `tool-fact-ledger`

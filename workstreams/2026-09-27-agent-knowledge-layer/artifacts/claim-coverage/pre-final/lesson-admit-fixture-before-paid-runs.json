@@ -1,0 +1,230 @@
+{
+  "id": "lesson-admit-fixture-before-paid-runs",
+  "type": "lesson",
+  "title": "Prove a new benchmark fixture discriminates before any paid run",
+  "summary": "Built or edited a benchmark fixture or grader and about to spend paid runs on it: first prove through the real grading path that a known-bad control fails, the reference passes, and hostile candidates are scored on every dimension without crashing the grader; only then spend the canary call.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Benchmark protocol in Setup/adaptive-modes.md and the pre-spend admission and fixture standard in Setup/benchmarking/benchmarking-handbook.md (guides, not Core). Release 0.6.2: on vextrum-dataflow-era-v1 the recording stub served rows in the reference's column aliases and pinned a fix-invented watermark schema, and every arm was flat at 43, a defect the before/after/alt admission trio could not see. CAPABILITIES.md lists fixture_admission as infrastructure that nothing calls."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "building or editing a benchmark, evaluation set, test fixture or grader before spending paid model calls or compute on it, where a broken grader would waste the runs or score bad work as good",
+  "situations": [
+    "build a new benchmark fixture and start the paid model runs tonight",
+    "I edited the hidden grader and want to launch the comparison campaign",
+    "the grader crashed on the first exception and scored every dimension zero",
+    "every arm scored a flat 43, which turned out to be a broken stub",
+    "check that a known wrong solution fails the hidden tests before spending on runs",
+    "make sure the reference and an alternative correct solution both pass the grader",
+    "write an eval set for the code model and run it on three providers",
+    "the eval harness rejects a valid alternative implementation that uses different names",
+    "a candidate fails at import and the scorer throws instead of reporting each dimension",
+    "six paid calls were wasted on a fixture with ambiguous task text",
+    "validate the new test fixture through the real grading path before the GPU job",
+    "the starter code fails the public tests, so it says nothing about the hidden grading"
+  ],
+  "concerns": [
+    "evaluation-validity",
+    "cost-control",
+    "broken-instrument"
+  ],
+  "phases": [
+    "research",
+    "verify"
+  ],
+  "do": [
+    "Keep a known-bad control: an implementation that passes the public tests but is wrong (an unfinished starter that fails the public tests does not test the hidden grading). Grade it through the exact path real runs use; it must fail the hidden grading and score inside the band you declared for it.",
+    "Grade the reference solution and at least one behaviourally valid alternative (a different but correct implementation) through the same path; both must pass, so the grader rewards behaviour rather than the reference's spelling.",
+    "Run a hostile battery against the grader: a candidate that fails at import, one that raises in the first function called, one that returns wrong types; for each, the grader must still report every scored dimension and score it below the reference, never crash or collapse every dimension into one exception path.",
+    "Record the result with its date and revalidate after any edit to the fixture; only then spend the one canary call (rule-canary-call-before-paid-comparison).",
+    "For fixtures in Earned Green's layout (fixture-contract.json, hidden/reference, hidden/reference-alt with its ALT-NOTES.json, and negative-controls/<id> for each control listed in expected_controls with its min_score and max_score), python -B <earned-green>/awbp/fixture_admission.py --fixture <dir> runs these checks in temporary workspaces, writes its record to <earned-green>/evidence/fixture-admission-<id>.json (or to --output <file>) and exits 0 only on PASS; a control counts only if it passes the public tests, fails the hidden grader and scores inside its band; a missing alternative or ALT-NOTES.json is a FAIL, and so is a fixture with no negative-control folder at all; an expected control whose negative-controls/<id> folder is absent is skipped, not failed, so check that every control you expect was actually graded."
+  ],
+  "check": [
+    {
+      "text": "A validity record newer than the fixture's last edit shows the known-bad control failing, the reference and a valid alternative passing and every hostile candidate scored on every dimension without a grader crash, dated before the first paid call.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Admission shows the fixture separates bad from good; it does not see everything: on vextrum-dataflow-era-v1 a recording stub that served rows in the reference's column aliases and pinned a fix-invented schema passed the before/after/alt trio.",
+    "A lesson from guides and incidents, not a measured result; the known-good and known-hollow calibration of the grader itself is on tool-calibration-gate."
+  ],
+  "claims": [
+    {
+      "text": "The admission gate.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Benchmark protocol",
+        "quote": "- **The admission gate.** A fixture proves it discriminates before it costs money: the known-bad control must fail, the reference must pass, and graders must survive a hostile battery."
+      },
+      "section_hash": "303be572a1c0e5a3"
+    },
+    {
+      "text": "Admission catches a brand-new or freshly edited fixture before any paid call is made.",
+      "source": {
+        "path": "Setup/benchmarking/benchmarking-handbook.md",
+        "locator": "Fixture admission (pre-spend)",
+        "quote": "This is what catches a brand-new or freshly edited fixture that was never semantically validated outside its authoring context, before any paid call is made."
+      },
+      "section_hash": "c64c419c07b0ab0f"
+    },
+    {
+      "text": "Campaign creation and every stage approval refuse a fixture without a fresh validity record.",
+      "source": {
+        "path": "Setup/benchmarking/benchmarking-handbook.md",
+        "locator": "Fixture admission (pre-spend)",
+        "quote": "Hard requirement. Campaign creation and every stage approval refuse any fixture that lacks a fresh validity record"
+      },
+      "section_hash": "c64c419c07b0ab0f"
+    },
+    {
+      "text": "Fixtures must not reject valid alternatives.",
+      "source": {
+        "path": "Setup/benchmarking/benchmarking-handbook.md",
+        "locator": "Fixture standard",
+        "quote": "Reject fixtures that enforce undocumented implementation details, reject valid alternatives, depend on flaky services or reward memorization."
+      },
+      "section_hash": "ecdd1eef930bec5d"
+    },
+    {
+      "text": "The admission trio missed the recording stub's over-constraint.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "invisible to the before/after/alt admission trio"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "Release 0.6.2: on vextrum-dataflow-era-v1 every arm was flat at 43 because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "every arm flat at 43 because the recording stub served rows in the reference's column aliases and pinned the fix-invented watermark schema"
+      },
+      "section_hash": "36d6f06ccf217311"
+    },
+    {
+      "text": "CAPABILITIES.md lists fixture_admission in its infrastructure table with nothing calling it.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "E. Infrastructure, not a correctness mechanism",
+        "quote": "| `fixture_admission` | **nothing calls it** | benchmark fixture validity |"
+      },
+      "section_hash": "878135a704e5f101"
+    },
+    {
+      "text": "fixture_admission.py exits 0 only when the verdict is PASS.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "main",
+        "quote": "raise SystemExit(0 if record[\"verdict\"] == \"PASS\" else 1)"
+      },
+      "section_hash": "8e7a9e4d59698d9a"
+    },
+    {
+      "text": "The default record path is <checkout>/evidence/fixture-admission-<id>.json.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "default_record_path",
+        "quote": "\"\"\"<checkout>/evidence/fixture-admission-<id>.json"
+      },
+      "section_hash": "9d5eee61e60a6497"
+    },
+    {
+      "text": "Each overlay is graded in a temporary workspace: public files plus the overlay, then the public test and the hidden grader.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.grade_overlay",
+        "quote": "\"\"\"Copy public + overlays into a temp workspace, run public test and grader.\"\"\""
+      },
+      "section_hash": "a0766000d87fa5e2"
+    },
+    {
+      "text": "A negative control counts only if it passes the public tests, the hidden grader rejects it and its score is inside its band.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.check_negative_controls",
+        "quote": "\"ok\": outcome[\"public_pass\"] and outcome[\"hidden_exit\"] != 0 and in_band,"
+      },
+      "section_hash": "adbf47f7612e88c6"
+    },
+    {
+      "text": "An expected control whose negative-controls/<id> folder is absent is skipped, not graded.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.check_negative_controls",
+        "quote": "continue  # non-control entries (e.g. the reference band) are verified elsewhere"
+      },
+      "section_hash": "adbf47f7612e88c6"
+    },
+    {
+      "text": "The negative-control check fails when no control was graded.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.check_negative_controls",
+        "quote": "passed = bool(rows) and all(row[\"ok\"] for row in rows)"
+      },
+      "section_hash": "adbf47f7612e88c6"
+    },
+    {
+      "text": "A missing alternative overlay or a missing ALT-NOTES.json fails the reference-alt check.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.check_reference",
+        "quote": "\"hidden/reference-alt/ALT-NOTES.json missing: the alt must declare its interpretation differences\""
+      },
+      "section_hash": "cff9a8b11c64deca"
+    },
+    {
+      "text": "The reference check fails when its overlay directory is missing.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.check_reference",
+        "quote": "return {\"id\": check_id, \"passed\": False, \"detail\": f\"missing overlay directory: {overlay}\"}"
+      },
+      "section_hash": "cff9a8b11c64deca"
+    },
+    {
+      "text": "The verdict is PASS only when every check passed.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "Gate.run",
+        "quote": "verdict = \"PASS\" if all(row[\"passed\"] for row in checks) else \"FAIL\""
+      },
+      "section_hash": "c104916d4bcb2a84"
+    },
+    {
+      "text": "fixture_admission.py writes its record to --output when given, else to the default record path.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "main",
+        "quote": "output = args.output or default_record_path(record[\"fixture\"])"
+      },
+      "section_hash": "8e7a9e4d59698d9a"
+    },
+    {
+      "text": "fixture_admission.py requires --fixture, the fixture directory containing fixture-contract.json.",
+      "source": {
+        "path": "awbp/fixture_admission.py",
+        "locator": "main",
+        "quote": "parser.add_argument(\"--fixture\", type=Path, required=True, help=\"fixture directory containing fixture-contract.json\")"
+      },
+      "section_hash": "8e7a9e4d59698d9a"
+    }
+  ],
+  "related": [
+    "rule-canary-call-before-paid-comparison",
+    "tool-calibration-gate",
+    "rule-validate-the-validator-first",
+    "lesson-instrument-pins-reference-quirks",
+    "tool-fixture-admission"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "guidance-fixture-admission-gate"
+  ],
+  "tool": null
+}

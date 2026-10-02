@@ -25,10 +25,18 @@ operational-lesson: Release 0.6.5: the worst error of that campaign was reading 
 ## Sources
 - One store reported as the estate.
   - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "when more than one layer is registered every fact must name its layer (the worst error of that day was reading one store, finding a small number, and reporting it as the size of the estate)"
-- A date filter nobody wrote down discarded 947 rows, and the figure understated a real archive by twenty-seven years.
+- A figure understated a real archive by twenty-seven years because of a date filter.
+  - `BENCHMARKS.md` > The meta-result: "A figure that understated a real archive by twenty-seven years, because a date"
+- That date filter, which nobody wrote down, discarded 947 rows; the figure has a single source.
   - `BENCHMARKS.md` > The meta-result: "filter nobody wrote down discarded 947 rows. Its only source is the"
 - BENCHMARKS.md says the figure's only source does not say whether that query belonged to the instrument or to the work.
   - `BENCHMARKS.md` > The meta-result: "not say whether the query belonged to the instrument or to the work; the"
+- Release 0.6.5, whose worst error of the day it names, makes the last two patterns from the 2026-07-21 client instrument repo-agnostic.
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "THE LAST TWO PATTERNS FROM THE 2026-07-21 CLIENT INSTRUMENT ARE NOW REPO-AGNOSTIC"
+- That source is the awbp/fact_ledger.py docstring, from the 2026-07-21 client deliverable.
+  - `BENCHMARKS.md` > The meta-result: "`awbp/fact_ledger.py` docstring (the 2026-07-21 client deliverable), which does"
+- The manifest does not itemise the date-filter figure.
+  - `BENCHMARKS.md` > The meta-result: "manifest does not itemise it."
 
 ## Related
 `lesson-numbers-need-their-query`, `lesson-instrument-wrong-more-than-work`, `tool-fact-ledger`

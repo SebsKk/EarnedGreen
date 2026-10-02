@@ -18,13 +18,13 @@
 - [judgement] Each hardcoded domain constant added in the change has one named definition, cites its authoritative source, and has a test of the invariant it encodes.
 
 ## Evidence
-stable-rule: Closing rule of Suspicious patterns in the generalization-assurance policy, and Core runtime rule 4 for discovery samples (release 0.6.8).
+stable-rule: Closing rule of Suspicious patterns in the generalization-assurance policy, and Core runtime rule 4 for discovery samples.
 
 ## Sources
 - Real constants are allowed, with conditions.
   - `Core/policies/generalization-assurance.md` > Suspicious patterns: "Hardcoding a real constant is allowed. It must be named, isolated, traceable to an authoritative source and tested for the intended invariant."
-- Discovery samples never become production allowlists.
-  - `Core/runtime.md` > Stable Runtime Core: "Never turn discovery samples into production allowlists."
+- Core rule 4 says discovery samples never become production allowlists.
+  - `Core/runtime.md` > Stable Runtime Core: "4. **Classify before generalizing.** Decide whether the domain is closed-world or open-world. Never turn discovery samples into production allowlists."
 - Literal lists built from discovery output are a suspicious pattern.
   - `Core/policies/generalization-assurance.md` > Suspicious patterns: "Large literal lists created from discovery output."
 

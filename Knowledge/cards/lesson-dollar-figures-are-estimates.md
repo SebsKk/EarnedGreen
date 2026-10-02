@@ -23,10 +23,20 @@
 operational-lesson: BENCHMARKS.md: Earned Green's campaigns ran the Claude Code CLI in a dedicated WSL distro on a subscription; the adapter's default cost basis is 'not-reported-by-subscription-cli', and each run record notes that provider-reported USD may differ from the subscription charge.
 
 ## Sources
-- What the dollar figures are.
+- BENCHMARKS.md: the dollar amounts are the CLI's token-value estimate, useful for comparing arms.
   - `BENCHMARKS.md` > How to read this: "amounts below are the CLI's **token-value estimate**, useful for comparing arms"
-- Subscription, not metered calls.
+- BENCHMARKS.md: the runs execute the Claude Code CLI.
+  - `BENCHMARKS.md` > How to read this: "These runs execute the **Claude Code CLI inside a"
+- BENCHMARKS.md: in a dedicated WSL distro on a subscription, not metered API calls.
   - `BENCHMARKS.md` > How to read this: "dedicated WSL distro on a subscription**, not metered API calls."
+- BENCHMARKS.md: the estimate is useless as an invoice; the real budget is subscription quota.
+  - `BENCHMARKS.md` > How to read this: "against each other and useless as an invoice. The real budget is subscription"
+- BENCHMARKS.md: the real budget is quota and wall-clock time.
+  - `BENCHMARKS.md` > How to read this: "quota and wall-clock time."
+- BENCHMARKS.md: the adapter's default cost basis is the string not-reported-by-subscription-cli.
+  - `BENCHMARKS.md` > How to read this: "default cost basis is the string `not-reported-by-subscription-cli`, and every run"
+- BENCHMARKS.md: every run record carries provider-reported-usd; subscription charge may differ.
+  - `BENCHMARKS.md` > How to read this: "record carries `"provider-reported-usd; subscription charge may differ"`"
 
 ## Related
 `finding-strategy-comparison-n1-no-winner`

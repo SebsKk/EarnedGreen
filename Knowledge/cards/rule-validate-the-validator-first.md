@@ -21,17 +21,21 @@
 - One seed example from a single postmortem; derive this task's own risks rather than treating seeds as a checklist.
 
 ## Evidence
-stable-rule: Risk-discovery module of the stable Core (release 0.6.8): seed examples from one real product postmortem with 22 defects in one build.
+stable-rule: Risk-discovery module of the stable Core: seed examples from one real product postmortem with 22 defects in one build.
 
 ## Sources
-- Verifier-validity seed.
+- One real case of a verifier trusted without known-answer tests: a broken regex cross-check.
+  - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "trusted without known-answer tests. Real cases: a broken regex cross-check"
+- That cross-check was the confidence arbiter and mis-parsed 1,332 as 332.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "was the confidence arbiter (mis-parsed "1,332" as 332, took max-id instead of"
-- False flags.
+- The cross-check false-flagged 48 of 57 records, and a case-sensitive offline check missed a value.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "count, false-flagged 48/57 records); a case-sensitive offline check missed"
-- Validate the validator.
-  - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "nearly caused a "fix" of a non-bug. Validate the validator first."
+- The case-sensitive check nearly caused a fix of a non-bug; the module says to validate the validator first.
+  - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: ""eKW" and nearly caused a "fix" of a non-bug. Validate the validator first."
 - Seeds are not a rubric.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "must never be treated as a rubric or a coverage checklist."
+- The module's seed examples come from a real product postmortem with 22 defects in one build.
+  - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "SEED EXAMPLES from a real product postmortem (22 defects in one"
 
 ## Related
 `rule-task-evaluator-disagreement`, `tool-calibration-gate`, `lesson-instrument-wrong-more-than-work`, `rule-derive-risks-from-real-surfaces`

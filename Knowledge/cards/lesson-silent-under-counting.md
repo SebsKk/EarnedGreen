@@ -38,12 +38,16 @@ operational-lesson: Earned Green's test discovery, releases 0.6.5 to 0.6.7: the 
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "`git ls-files` is the authoritative answer to what a repository's own material is"
 - Monorepo suites dropped; only nested .git kept.
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "Every package in a monorepo has one, so ten first-party suites were dropped silently, by reporting a smaller number. `.git` is now the only nested-repository signal kept, because it is the only one that means what it says."
-- Overlapping globs over-counted (51 suites reported where 27 exist): the opposite sign, the same failure.
+- Overlapping globs over-counted (51 suites reported where 27 exist).
   - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "overlapping test globs summed their matches, so the evidence line reported 51 suites where 27 exist"
 - An end-to-end directory hidden.
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "`*.spec.ts` MATCHED NO GLOB AT ALL, hiding an entire end-to-end directory."
-- The root-only glob under-reported, and both signs are one failure.
+- Under-reporting is the same failure as over-reporting with the sign flipped.
   - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "Under-reporting sends a run to a weaker oracle than it had, which is the same failure as over-reporting with the sign flipped."
+- The root-only glob had reported Earned Green's repository WEAK while its suites sat at tools/<area>/tests/.
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "the root-only glob had previously reported this repo WEAK while its own suites sat at tools/<area>/tests/"
+- The rebuilt test discovery prints near misses: anything test-adjacent that matched nothing is counted and named in the report.
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "NEAR MISSES ARE PRINTED, NOT FILED. Anything test-adjacent that matched nothing is counted and named in the report."
 
 ## Related
 `lesson-yardstick-can-be-wrong`, `lesson-long-warning-list-is-no-warning`, `lesson-parser-silently-matches-nothing`

@@ -2,11 +2,11 @@
   "id": "procedure-clone-to-ready-setup",
   "type": "procedure",
   "title": "Set up a fresh Windows clone of Earned Green",
-  "summary": "To develop Earned Green itself or run its benchmarks on Windows (not needed to use the harness on your own repository), run setup.ps1 -InstallCodex -GlobalPointers (it rewrites the user's global Claude and Codex instruction files), then -LoginCodex, then setup.ps1 alone.",
+  "summary": "To develop Earned Green itself or run its benchmarks on Windows, run setup.ps1 -InstallCodex -GlobalPointers (it writes the user's global pointers, not the repository's), then -LoginCodex, then setup.ps1 alone.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Setup/README.md, Clone-to-ready, and Setup/bootstrap/setup.ps1 as of 2026-09-29: re-running setup is idempotent; core_ready (exit 0) is true exactly when none of four rows is FAIL: command:git, command:python (3.11 or newer), repo-pointers (tools/init.ps1 exited 0) and infrastructure-gate (tools/release-gate.ps1 -Mode infrastructure passed every check except wsl-isolation and knowledge-check, which setup reports in rows of its own; -SkipSelfTest leaves it out). WSL, Codex in WSL, its login and the WSL isolation proof are optional and reported as PASS, WARN or INFO. setup.ps1 also runs Evals/test-wsl-isolation.ps1 when WSL is usable and writes Evals/local/setup-status.json (plus isolation-proof.json and provider-settings.json when WSL is usable). Run from another folder on a scratch copy of the checkout on 2026-09-29 with a sandboxed home, each command as written in do: -InstallCodex -GlobalPointers with -Distro naming a missing distribution and -SkipSelfTest (so nothing was installed in the real WSL) exited 0, core_ready true, codex-install WARN, global pointers written to the test home; -LoginCodex listed codex-login in optional_failed and, in three runs on 2026-09-29 (two by the fixer, one by the re-audit), exited 1 with core_ready false because the gate's awbp-tests check failed on test_org_platform_tools.py (15/16 core checks), a test that passed when run on its own afterwards; why is not known; setup with no options then exited 0, core_ready true, 16/16 core gate checks passed, wsl-isolation PASS in Ubuntu, knowledge-check WARN and not counted; preflight then reported local-setup PASS. The final re-audit D's first plain setup run (after -InstallCodex -GlobalPointers, no -LoginCodex) exited 1 the same way; its immediate rerun exited 0, 16/16 (issue-setup-gate-platform-tools-intermittent). The relative Setup/benchmark.ps1 does not start from another folder; powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/Setup/benchmark.ps1 -RefreshProviderCatalog started and stopped at the missing AgenticBench distribution (exit 1). Not measured."
+    "detail": "Setup/README.md > Clone-to-ready and Setup/bootstrap/setup.ps1 as of 2026-09-29: re-running setup is idempotent; core_ready (exit 0) is true exactly when none of four rows is FAIL: command:git, command:python (3.11 or newer), repo-pointers (tools/init.ps1 exited 0) and infrastructure-gate (tools/release-gate.ps1 -Mode infrastructure passed every check except wsl-isolation and knowledge-check; -SkipSelfTest leaves it out). WSL, Codex in WSL and its login are optional and reported as PASS, WARN or INFO. Not measured."
   },
   "tier": "reference",
   "scope": "earned-green-internal",
@@ -18,7 +18,7 @@
     "configure"
   ],
   "do": [
-    "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/setup.ps1 -InstallCodex -GlobalPointers; then powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/setup.ps1 -LoginCodex (interactive); then powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/setup.ps1 with no options. Add -Distro <name> to use a WSL distribution other than the default. Run setup again only when preflight reports setup_required."
+    "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/setup.ps1 -InstallCodex -GlobalPointers; then powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/setup.ps1 -LoginCodex (interactive); then powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/setup.ps1 with no options. Run setup again only when preflight reports setup_required. Add -Distro <name> to choose the WSL distribution: setup runs the WSL isolation proof for it, and a distribution that is not usable is reported as a command:wsl WARN."
   ],
   "check": [
     {
@@ -27,9 +27,9 @@
     }
   ],
   "limits": [
-    "-InstallCodex installs Codex (with npm) and Node (with n) only inside the WSL user's ~/.local in the WSL default distribution (or -Distro); npm must already be installed there unless Node is already in that ~/.local, network access is needed, and login is a human step. Without a usable WSL distribution it installs nothing and reports WARN; setup still exits 0 when the core checks pass.",
-    "-GlobalPointers rewrites the managed block in the user's global ~/.claude/CLAUDE.md and ~/.codex/AGENTS.md and leaves the repository's pointers alone; without it the repository's AGENTS.md block is refreshed, and CLAUDE.md only when none of its lines is exactly @AGENTS.md (Earned Green's has that line). Every run writes Evals/local/setup-status.json; with a usable WSL it also writes isolation-proof.json and overwrites provider-settings.json, the benchmark snapshot, with a record benchmark preflight rejects (no expiry, no Codex and Claude entries), so run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/Setup/benchmark.ps1 -RefreshProviderCatalog before the next benchmark. The release gate's own report goes to the temp folder.",
-    "core_ready needs only git, Python 3.11 or newer, tools/init.ps1 exiting 0 and the infrastructure gate minus its wsl-isolation and knowledge-check checks; a drifting card or an out-of-date generated knowledge file is setup's own knowledge-check WARN row and never decides core_ready. A failed WSL isolation proof is setup's own wsl-isolation WARN row, named in optional_failed, and makes benchmark_ready false; tools/release-gate.ps1 still fails on it in every mode, run on its own and as -Mode promotion, which tools/promote-candidate.ps1 runs for a promotion. setup.ps1 -LoginCodex runs codex login --device-auth in WSL when the Codex CLI is there, which waits for a person to finish the sign-in, and otherwise attempts no login and reports codex-login WARN; codex-login never decides core_ready. Even so, in agent sandbox runs on 2026-09-29 the infrastructure gate's awbp-tests check failed intermittently on test_org_platform_tools.py, which passes when run on its own: three setup.ps1 -LoginCodex runs and one plain setup.ps1 run exited 1 with core_ready false, and a plain rerun right after passed 16/16. The cause is open (issue-setup-gate-platform-tools-intermittent). The last step, setup.ps1 with no options, is the run whose exit and core_ready count; when it fails only on awbp-tests, run it again."
+    "-InstallCodex installs the current official Codex npm release and a compatible Node LTS only inside the WSL user's ~/.local, and login is a separate interactive step. When it finds no usable WSL distribution, or Codex is still missing after the installer, setup reports codex-install WARN in optional_failed; that never decides core_ready.",
+    "With -GlobalPointers, setup's pointer step writes the global pointers only, not the repository's. Setup writes machine-local provider and isolation status only under the ignored Evals/local/, and records core_ready in Evals/local/setup-status.json.",
+    "core_ready needs only git on PATH, Python 3.11 or newer, tools/init.ps1 exiting 0 and the infrastructure gate minus its wsl-isolation and knowledge-check checks; the knowledge data check is setup's own knowledge-check row, PASS or WARN, and never decides core_ready. A failed WSL isolation proof is setup's own wsl-isolation WARN row, listed in optional_failed, and benchmark_ready needs no failed optional capability; tools/release-gate.ps1 still fails on it, run on its own and as -Mode promotion, which tools/promote-candidate.ps1 runs for a promotion. When setup.ps1 -LoginCodex finds no Codex CLI to log in with, or the login does not complete, it reports codex-login WARN in optional_failed. The last step, setup.ps1 with no options, is the run whose exit and core_ready count; when it fails only on awbp-tests, run it again."
   ],
   "claims": [
     {
@@ -51,11 +51,11 @@
       "section_hash": "ebc3c35bc1a34c1a"
     },
     {
-      "text": "WSL, Codex in WSL and its login are optional.",
+      "text": "WSL, Codex in WSL and its login are optional: setup reports them as PASS, WARN or INFO and never lets them decide whether the core setup is ready.",
       "source": {
         "path": "Setup/README.md",
         "locator": "Clone-to-ready",
-        "quote": "WSL, Codex in WSL and its login are optional: setup reports them as PASS, WARN or INFO"
+        "quote": "WSL, Codex in WSL and its login are optional: setup reports them as PASS, WARN or INFO and never lets them decide whether the core setup"
       },
       "section_hash": "ebc3c35bc1a34c1a"
     },
@@ -94,6 +94,123 @@
         "quote": "$gateArgs = @('-Mode', 'promotion', '-OutputPath', $gateReportPath)"
       },
       "section_hash": "bf9a1675a3699ff8"
+    },
+    {
+      "text": "The repo-pointers row is tools/init.ps1 exiting 0; it writes the repository's pointers, or with -GlobalPointers the global ones only.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "- `repo-pointers`: `tools/init.ps1` exited 0 (the repository's pointers, or with `-GlobalPointers` the global ones only)."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "Run setup.ps1 only when preflight reports setup_required.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "Run `setup.ps1` only when preflight reports `setup_required`"
+      },
+      "section_hash": "ddf8812172bfddba"
+    },
+    {
+      "text": "The first setup command installs the current official Codex npm release and a compatible Node LTS only inside the WSL user's ~/.local.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "The first command installs the current official Codex npm release and a compatible Node LTS only inside the WSL user's `~/.local`"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "codex-install and codex-login are WARN rows in optional_failed: -InstallCodex found no usable WSL distribution or Codex was still missing after the installer; -LoginCodex found no Codex CLI to log in with or the login did not complete.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "`codex-install` (`-InstallCodex` found no usable WSL distribution, or Codex was still missing after the installer), `codex-login` (`-LoginCodex` found no Codex CLI to log in with, or the login did not complete)"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "Setup writes machine-local provider and isolation status only under the ignored Evals/local/.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "writes machine-local provider/isolation status only under ignored `Evals/local/`"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "The command:git row: git is on PATH.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "- `command:git`: git is on PATH."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "The command:python row: a Python 3.11 or newer.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "- `command:python`: a Python 3.11 or newer"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "The knowledge data check is setup's own knowledge-check row, PASS or WARN, and never decides core_ready.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "is reported in setup's own `knowledge-check` row, PASS or WARN, and never decides `core_ready`"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "A failed WSL isolation proof is setup's own wsl-isolation WARN row and is listed in optional_failed.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "reports it in its own `wsl-isolation` row: WARN when it fails, and then also listed in `optional_failed`"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "benchmark_ready also needs the Codex login and no failed optional capability.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "`benchmark_ready` also needs the Codex login and no failed optional capability."
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "When WSL is usable, setup runs the isolation proof itself, for -Distro when given.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "The WSL isolation proof is optional too. When WSL is usable, setup runs it itself (for `-Distro` when given)"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "command:wsl is a WARN row in optional_failed when -Distro names a distribution that is not usable.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "`command:wsl` (`-Distro` names a distribution that is not usable)"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
+    },
+    {
+      "text": "optional_failed lists every optional capability that was requested and failed, each with a WARN row.",
+      "source": {
+        "path": "Setup/README.md",
+        "locator": "Clone-to-ready",
+        "quote": "`optional_failed` lists every optional capability that was requested and failed, each with a WARN row"
+      },
+      "section_hash": "ebc3c35bc1a34c1a"
     }
   ],
   "related": [

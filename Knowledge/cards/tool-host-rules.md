@@ -23,7 +23,7 @@
 - The test-file skip is by file name only: a non-test file that merely sits in a tests/ folder can still be offered.
 
 ## Evidence
-mechanism: Release 0.6.5 (provenance host, rank 3), generalised from a 2026-07-21 client deliverable where extraction versus hand transcription was the only mechanically measurable difference between two arms. That result (one client document, one trial per arm) was obtained with a per-repo reference extractor; awbp/host_rules.py generalised it in 0.6.5 and has no measurement of its own. BENCHMARKS.md lists it as promoted on one task, one axis, one trial per arm, and no longer labels it measured positive; CAPABILITIES.md files it under one trial per arm, exploratory and not a verdict, and calls one axis on one task thin for a rank-3 claim. At one trial per arm it is inconclusive (see finding-host-conventions-extracted). Since 2026-09-27 discovery skips test files with oracle_plan's test-file name matcher, and since 2026-09-28 it keeps only files oracle_plan's ownership rule counts as the repository's own source.
+mechanism: Release 0.6.5 (provenance host, rank 3) made it repo-agnostic from the 2026-07-21 client instrument; on the source campaign it was the only mechanically measurable difference between two arms producing the same document (one task, one trial per arm). host_rules.py was promoted in 0.6.5 without a verdict. BENCHMARKS.md lists it as promoted on one task, one axis, one trial per arm; CAPABILITIES.md files it under one trial per arm, exploratory and not a verdict, and calls one axis on one task thin for a rank-3 claim. At one trial per arm it is inconclusive (see finding-host-conventions-extracted). Discovery skips test files with oracle_plan's test-file name matcher and keeps only files oracle_plan's ownership rule counts as the repository's own source.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/host_rules.py --repo <repo> --discover | --file <path>
@@ -32,13 +32,13 @@ mechanism: Release 0.6.5 (provenance host, rank 3), generalised from a 2026-07-2
 - read_only: True
 
 ## Sources
-- host_rules in release 0.6.5.
+- Release 0.6.5 item (2) is host_rules.py, provenance host, rank 3: mechanical extraction of house conventions.
   - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "(2) host_rules.py, provenance `host`, rank 3. Mechanical extraction of house conventions from the files the product already renders from"
-- Zero rules is unusable, not empty.
+- Zero rules from a file that exists is reported usable false, never as an empty rule set.
   - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "Extraction of ZERO rules from a file that exists is reported `usable: false`, never as an empty rule set, because a document checked against no rules passes all of them."
-- BENCHMARKS.md lists it as promoted on one task, one axis, one trial per arm, not as measured positive.
+- BENCHMARKS.md lists it as promoted on one task, one axis, one trial per arm.
   - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "| mechanical extraction of host rules | promoted; one task, one axis, one trial per arm |"
-- The measured campaign (the client document where extracted brand rules won brand conformance) ran one trial per arm.
+- The client-document campaign ran one task, one trial per arm.
   - `BENCHMARKS.md` > Client-facing document, three arms: "One task, one trial per arm."
 - CAPABILITIES.md files it under one trial per arm, exploratory and not a verdict, and calls one axis on one task thin for a rank-3 claim.
   - `CAPABILITIES.md` > A2. One trial per arm: exploratory, not a verdict: "**YES** — one axis on one task is thin for a rank-3 claim"
@@ -48,6 +48,46 @@ mechanism: Release 0.6.5 (provenance host, rank 3), generalised from a 2026-07-2
   - `awbp/host_rules.py` > discover: "if hit.is_file() and own_source(repo, hit) and contained(repo, hit) and hit not in found:"
 - oracle_plan's ownership rule is the one host_rules' discovery uses.
   - `awbp/oracle_plan.py` > own_source: "The one ownership rule: host_rules' discovery uses it too"
+- Release 0.6.5 made the last two patterns from the 2026-07-21 client instrument repo-agnostic.
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "THE LAST TWO PATTERNS FROM THE 2026-07-21 CLIENT INSTRUMENT ARE NOW REPO-AGNOSTIC"
+- On the source campaign host extraction was the only mechanically measurable difference between two arms producing the same document.
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "On the source campaign this was the ONLY mechanically-measurable difference between two arms producing the same document."
+- CAPABILITIES.md: host_rules was promoted in 0.6.5 without a verdict.
+  - `CAPABILITIES.md` > A2. One trial per arm: exploratory, not a verdict: "promoted in 0.6.5 without a verdict"
+- node_modules, dist and build are excluded folders.
+  - `awbp/oracle_plan.py` > EXCLUDED_PARTS: "EXCLUDED_PARTS = {"node_modules", ".git", "dist", "build", "__pycache__", ".venv","
+- third_party is an excluded folder.
+  - `awbp/oracle_plan.py` > EXCLUDED_PARTS: ""third_party", "thirdparty", "externals", "bower_components","
+- .agentic is an excluded folder.
+  - `awbp/oracle_plan.py` > EXCLUDED_PARTS: "                  ".agentic"}"
+- A path under a folder named for fixtures is not the repository's own source.
+  - `awbp/oracle_plan.py` > own_source: "if any("fixture" in part.lower() for part in parts[:-1]):"
+- own_source rejects vendored, generated or nested paths.
+  - `awbp/oracle_plan.py` > own_source: "True when `path` is this repo's own source: not vendored, generated, or nested."
+- When discovery finds no host file, host_rules says so.
+  - `awbp/host_rules.py` > main: "print("no host files found. This repo's strongest oracle is not 'host'. To see what it ""
+- It prints the runnable oracle_plan command.
+  - `awbp/host_rules.py` > main: "f"does have: {oracle_plan_command(args.repo.resolve())}  (over MCP: eg_oracle_plan)")"
+- Then it exits 1.
+  - `awbp/host_rules.py` > main: "            raise SystemExit(1)"
+- Release 0.6.5 names the four extractors: js_exports, json_tokens, css_variables, directives.
+  - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "js_exports (string-aware balanced-literal reader, so a brace inside a quoted tagline no longer truncates the rule set), json_tokens, css_variables, directives."
+- A .md file goes to the directives extractor.
+  - `awbp/host_rules.py` > EXTRACTORS: "".md": extract_directives,"
+- A directive is a line containing MUST NOT, MUST, NEVER, ALWAYS, DO NOT or REQUIRED.
+  - `awbp/host_rules.py` > DIRECTIVE: "(MUST NOT|MUST|NEVER|ALWAYS|DO NOT|REQUIRED)"
+- A .css file goes to the css_variables extractor.
+  - `awbp/host_rules.py` > EXTRACTORS: "".css": extract_css_variables,"
+- Discovery stops at 12 files by default.
+  - `awbp/host_rules.py` > discover: "def discover(repo: Path, limit: int = 12) -> list[Path]:"
+- Discovery patterns include tokens*.json, theme*.js, theme*.json and brand book names.
+  - `awbp/host_rules.py` > DISCOVERY: "DISCOVERY = ("**/tokens*.json", "**/theme*.js", "**/theme*.json", "**/*brandBook*","
+- They include brand-book, design-system and tailwind config names.
+  - `awbp/host_rules.py` > DISCOVERY: ""**/*brand-book*", "**/design-system*", "**/tailwind.config.*","
+- They end with *.tokens.*, CONVENTIONS.md and STYLEGUIDE.md; no pattern matches a stylesheet.
+  - `awbp/host_rules.py` > DISCOVERY: ""**/*.tokens.*", "**/CONVENTIONS.md", "**/STYLEGUIDE.md")"
+- The test-file skip matches the file name only.
+  - `awbp/host_rules.py` > discover: "if TEST_FILE.match(hit.name):"
 
 ## Related
 `finding-host-conventions-extracted`, `tool-oracle-plan`, `lesson-read-the-evidence-not-the-verdict`, `lesson-empty-result-is-not-a-pass`

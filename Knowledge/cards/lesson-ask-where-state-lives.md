@@ -12,8 +12,8 @@
 ## Do
 - At task start, write down where user-visible state lives in production and who else can see it.
 - If the answer is browser-only or local, record it as a deliberate demo choice and state it in the report.
-- In Earned Green, record it with python -B <earned-green>/awbp/awbp.py task "<task>" --state-lives-in "<answer>" (writes the answer to state.json in the task's .agentic folder; the same command also routes the task and, on a standard or critical route only, copies the pre-change workspace into .agentic, leaving out .env files and, in a git work tree, git-ignored files, and freezes a check suite; a lite route writes neither and says so, and --force-mode standard overrides it; a new task is refused with exit 3 while a lite task started earlier is still live, so finish that one first with python -B <earned-green>/awbp/awbp.py task --finish). On a repository not yet initialised (no project.json in its .agentic folder) the command first runs init, which runs the project's test suite; unless a test command is found and that run comes back green it stops with exit 1 before recording the answer. init has then written project.json into .agentic, so re-running the same command proceeds.
-- When the answer needs the code read first, give it to the live task instead: python -B <earned-green>/awbp/awbp.py task --state-lives-in "<answer>" with no task text writes only state.json in .agentic, also refreshes the task's last activity in task.lock, and starts nothing. It answers only for a live task: when the task here is finished (task --finish, or a pre-submit gate PASS written after its last activity on a change the gate measured as not empty; a lite task's PASS never finishes it, because with no baseline snapshot the change is not measured) or abandoned (no awbp activity for longer than AWBP_TASK_IDLE_HOURS, default 4), it exits 2 naming that state and leaves the task unchanged, so the answer never makes it live again; it also exits 2 when no task is here or the answer is blank.
+- In Earned Green, record it with python -B <earned-green>/awbp/awbp.py task "<task>" --state-lives-in "<answer>" (writes the answer to state.json in the task's .agentic folder; the same command also routes and prepares the task; a task routed lite freezes no check suite and takes no baseline snapshot and says so, and --force-mode standard overrides it; a new task is refused with exit 3 while a lite task started earlier is still live, so finish that one first with python -B <earned-green>/awbp/awbp.py task --finish). On a repository not yet initialised (no project.json in its .agentic folder) the command first runs init, which runs the project's test suite; unless a test command is found and that run comes back green it stops before recording the answer. init has then written project.json into .agentic, so re-running the same command proceeds.
+- When the answer needs the code read first, give it to the live task instead: python -B <earned-green>/awbp/awbp.py task --state-lives-in "<answer>" with no task text writes only state.json in .agentic, also refreshes the task's last activity in task.lock, and starts nothing. It answers only for a live task: when the task here is finished (task --finish, or a pre-submit gate PASS written after its last activity on a change the gate measured as not empty; a lite task's PASS never finishes it, because with no baseline snapshot the change is not measured) or abandoned (no awbp activity for longer than AWBP_TASK_IDLE_HOURS, default 4), it exits 2 naming that state and leaves the task unchanged, so the answer never makes it live again; it also records nothing when no task is here or the answer is blank.
 
 ## Check
 - [judgement] The plan names the production storage location for user-visible state and who can read it.
@@ -23,18 +23,18 @@
 - The release 0.7.0 notes say the no-text form touches only state.json; release 0.7.1 corrects them: it also refreshes the task's activity time in task.lock, and it answers only for a live task.
 
 ## Evidence
-operational-lesson: Release 0.6.3, from the idea-tracker from-scratch build (one incident). Earned Green's task command records the answer; 'browser-only (demo)' is a valid answer but must be chosen explicitly. Release 0.7.1 item (3) corrected the 0.7.0 wording of the no-text --state-lives-in form; run on throwaway repositories on 2026-10-01: a live task took the answer (exit 0, only state.json and task.lock changed), while a task finished by task --finish, one finished by a gate PASS and one abandoned under AWBP_TASK_IDLE_HOURS=0.0005 each got exit 2 with nothing in .agentic changed; after a lite task's gate PASS the task was still live and took the answer.
+operational-lesson: Release 0.6.3, earned by the idea-tracker task (the first from-scratch regime measured) and the production build that followed it (one incident). Earned Green's task command records the answer; 'browser-only (demo)' is a valid answer but must be chosen explicitly. Release 0.7.1 item (3) corrected the 0.7.0 wording of the no-text --state-lives-in form; its test covers the live answer, task --finish and the gate PASS, and the abandoned case is shown by the code and by a probe on a scratch copy.
 
 ## Sources
 - The field.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "STATE_LIVES_IN (awbp task --state-lives-in): one field, asked at task START"
 - Browser-only must be chosen.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "'browser-only (demo)' is a valid answer that must be CHOSEN."
-- The incident.
+- Release 0.6.3: a polished team board stored the team's ideas in one person's browser, and nobody noticed until the owner asked whether it worked in production.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "a polished TEAM board storing the team's ideas in one person's browser; nobody noticed until the owner asked whether it worked in production"
 - With no task text, the answer goes to the task already prepared here and is written to state.json.
   - `awbp/awbp.py` > record_state_current: "question for the task already prepared here. Writes only state.json (and refreshes the"
-- Release 0.7.0: with no task text, --state-lives-in answers the state question for the live task.
+- Release 0.7.0: with no task text, --state-lives-in answers for the live task, touching only its .agentic/state.json.
   - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "awbp task --state-lives-in <where> without task text answers the state question for the live task, touching only its .agentic/state.json."
 - It also refreshes the task's activity time in task.lock.
   - `START-HERE.md` > 2. Start the task: "(it writes only `.agentic/state.json`, and refreshes the task's activity time in `task.lock`)"
@@ -54,6 +54,44 @@ operational-lesson: Release 0.6.3, from the idea-tracker from-scratch build (one
   - `awbp/awbp.py` > _unfinishing_pass: "its pre-submit gate PASS does not finish it: the change was not measured"
 - The change goes unmeasured when there is no baseline snapshot.
   - `awbp/awbp.py` > gate_change_known_nonempty: "`change_unmeasured` reason (no baseline snapshot, so the gate could not"
+- Release 0.6.3: the incident came from a spec line, local-first is fine and expected, that was correct as scope.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "Earned by a spec line ('local-first is fine and expected') that was correct as scope"
+- Release 0.6.3: its mechanisms were earned by the idea-tracker task, the first from-scratch regime measured, and the production build that followed it.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "earned by family-4 (idea-tracker, the first from-scratch regime measured) and by the production build that followed it"
+- Release 0.7.1 item (3): a test covers the live answer, task --finish and the gate PASS; the abandoned case is shown by the code and by a probe on a scratch copy.
+  - `Runtime/stable/release-notes/0.7.1.md` > Release 0.7.1: "Test: awbp/tests/test_org_state_lives_in_live.py (the live answer, task --finish and the gate PASS); the abandoned case is shown by the code and by a probe on a scratch copy."
+- A task routed lite freezes no check suite and takes no baseline snapshot, and awbp says so.
+  - `awbp/awbp.py` > lite_hint: "this task was routed 'lite', which freezes no check suite and takes no baseline"
+- The lite message says to finish the task and start it again with --force-mode standard to get both.
+  - `awbp/awbp.py` > lite_hint: "snapshot. For both, finish it and start it again with --force-mode standard"
+- A new awbp task with text is refused (exit 3) while a lite task is live.
+  - `awbp/awbp.py` > lite_next: "`task "<text>"` alone is refused while the lite task is live (exit 3), so it"
+- On a repository with no project.json, awbp task says it has not been initialised and runs init first.
+  - `awbp/awbp.py` > cmd_task: "say("This repository has not been initialised. Running init first ...", YELLOW)"
+- That init runs project_detect.py on the workspace and checks its exit code.
+  - `awbp/awbp.py` > cmd_task: "if run_step("project_detect.py", ["--workspace", str(context.workspace)]) != 0:"
+- When project detection fails, awbp task concludes init-failed and stops.
+  - `awbp/awbp.py` > cmd_task: "conclude("init-failed", awbp_command(context, "init"), {"project": context.project})"
+- Project detection counts the result usable only when a test command was found and the baseline run came back green (or no baseline run was recorded).
+  - `awbp/project_detect.py` > main: "usable = bool(test.get("command")) and (run.get("green") is True or not verified)"
+- Project detection exits 0 only when usable, else 1.
+  - `awbp/project_detect.py` > main: "raise SystemExit(0 if usable else 1)"
+- init writes project.json into .agentic.
+  - `awbp/project_detect.py` > init: "(agentic / "project.json").write_text("
+- idle_hours gives the hours without awbp activity after which a task counts as abandoned.
+  - `awbp/awbp.py` > idle_hours: """"Hours without awbp activity after which a task counts as abandoned.""""
+- idle_hours reads the value from the environment variable IDLE_ENV names.
+  - `awbp/awbp.py` > idle_hours: "raw = os.environ.get(IDLE_ENV, "").strip()"
+- When the variable is unset, idle_hours takes DEFAULT_IDLE_HOURS.
+  - `awbp/awbp.py` > idle_hours: "value = float(raw) if raw else DEFAULT_IDLE_HOURS"
+- The idle limit's environment variable is AWBP_TASK_IDLE_HOURS.
+  - `awbp/awbp.py` > IDLE_ENV: "IDLE_ENV = "AWBP_TASK_IDLE_HOURS""
+- The default idle limit is 4 hours.
+  - `awbp/awbp.py` > DEFAULT_IDLE_HOURS: "DEFAULT_IDLE_HOURS = 4.0"
+- With no task here, the no-text answer records nothing and says to start one.
+  - `awbp/awbp.py` > record_state_current: "say(f"No current task to record the state for. Start one:  {start}", RED)"
+- A blank answer is a usage error and records nothing.
+  - `awbp/awbp.py` > record_state_current: "conclude("usage", state_command(context), error="an empty --state-lives-in")"
 
 ## Related
 `finding-from-scratch-has-no-measured-oracle`, `tool-awbp-task`

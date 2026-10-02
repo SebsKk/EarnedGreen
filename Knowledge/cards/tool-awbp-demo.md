@@ -10,14 +10,14 @@
 **Concerns:** self-grading | **Phases:** orient, report
 
 ## Do
-- python -B <earned-green>/awbp/awbp.py demo prints the demo. For a machine-readable summary run python -B <earned-green>/awbp/awbp.py demo --json: stdout then holds one JSON object with the demo's result under detail, and the prose goes to stderr (python -B <earned-green>/awbp/demo.py --json prints the prose first and its JSON object last, so its stdout is not one JSON document). Over MCP the eg_demo tool takes no arguments.
+- python -B <earned-green>/awbp/awbp.py demo prints the demo. For a machine-readable summary run python -B <earned-green>/awbp/awbp.py demo --json: stdout then holds one JSON object with the demo's result under detail, and the prose goes to stderr (python -B <earned-green>/awbp/demo.py --json prints the prose first and its JSON object last, so its stdout is not one JSON document). Over MCP the eg_demo tool uses no arguments.
 
 ## Limits
 - A fixed illustration; its numbers are not a campaign result.
-- It executes shipped fixture code in-process; awbp.py demo writes nothing, with or without -B. demo.py run directly without -B writes __pycache__ under awbp/demo.
+- It executes shipped fixture code in-process: awbp.py demo imports demo.py and calls its main. Over MCP, eg_demo writes nothing.
 
 ## Evidence
-mechanism: README.md; the demo runs only the shipped fixture under awbp/demo, never the user's repository. It illustrates the idea and measures nothing: its silent_defect_rate (0.22 against 0.00) describes this 30-line fixture only. Run on 2026-09-29 from a throwaway folder outside the checkout (sandboxed home and TEMP): awbp.py demo exited 0 and wrote no file; awbp.py demo --json exited 0 and its stdout parsed as one JSON object; demo.py --json exited 0 and its stdout did not parse as JSON.
+mechanism: README.md; the demo runs only the shipped fixture under awbp/demo, never the user's repository. It illustrates the idea and measures nothing: its silent_defect_rate (0.22 against 0.00) describes this 30-line fixture only.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/awbp.py demo
@@ -26,7 +26,7 @@ mechanism: README.md; the demo runs only the shipped fixture under awbp/demo, ne
 - read_only: True
 
 ## Sources
-- No install, key, network or config.
+- No install, key, network or config, and it runs in under a second.
   - `README.md` > Earned Green: "No install, no API key, no network, no config. It runs in under a second and"
 - Two verdicts on one change.
   - `README.md` > Earned Green: "Same change. Same repository. Two verdicts. **The disagreement is the product.**"
@@ -36,6 +36,30 @@ mechanism: README.md; the demo runs only the shipped fixture under awbp/demo, ne
   - `awbp/awbp.py` > cmd_demo: "awbp's one object, and its prose goes to stderr with every other human line."
 - demo.py prints its JSON object last.
   - `awbp/awbp.py` > cmd_demo: "# demo.py prints its JSON object last, indented"
+- The change's self-written suite passes 7 of 7 and reports done.
+  - `README.md` > Earned Green: "7 of 7 checks pass.  VERDICT: done."
+- Arm 2 is predicates derived from the module's own repair history.
+  - `README.md` > Earned Green: "── ARM 2   predicates derived from this module's own repair history ───────"
+- One arm 2 predicate fails: the returned rows must match the repaired behaviour.
+  - `README.md` > Earned Green: "FAIL  the returned rows must match the repaired behaviour"
+- The other fails too: the caller's list must be left exactly as it was passed.
+  - `README.md` > Earned Green: "FAIL  the caller's list must be left exactly as it was passed"
+- The demo runs against the shipped fixture, never the user's repository.
+  - `awbp/awbp.py` > cmd_demo: "Runs against the shipped fixture, never the user's repo."
+- The fixture is awbp/demo/: 30 lines before, 30 lines after.
+  - `README.md` > Layout: "| [`awbp/demo/`](awbp/demo/) | the fixture above. 30 lines before, 30 lines after"
+- The demo's silent_defect_rate is 0.22 for arm 1 and 0.00 for arm 2.
+  - `README.md` > Earned Green: "silent_defect_rate    arm 1: 0.22      arm 2: 0.00"
+- eg_demo is read-only: it writes nothing and runs only the shipped fixture.
+  - `awbp/mcp_capabilities.py` > SPECS: ""Read-only: it writes nothing and runs only Earned Green's shipped fixture."),"
+- awbp.py demo imports demo.py in-process.
+  - `awbp/awbp.py` > cmd_demo: "import demo as demo_module"
+- Without --json it returns demo.py's main run with no arguments.
+  - `awbp/awbp.py` > cmd_demo: "return demo_module.main([])"
+- eg_demo's handler leaves its arguments unused.
+  - `awbp/mcp_capabilities.py` > h_demo: "def h_demo(_arguments: dict, _roots) -> str:"
+- It runs the demo's main with no arguments.
+  - `awbp/mcp_capabilities.py` > h_demo: "demo_module.main([])"
 
 ## Related
 `deadend-agent-authored-checks`

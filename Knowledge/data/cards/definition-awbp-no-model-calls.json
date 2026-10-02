@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "START-HERE.md, Setup/earned-green.md and the code. START-HERE.md says no step of the harness sequence makes a network or model call and that the only model call is the subagent the agent chooses to spawn in step 5, where the optional author brief and the optional adversary brief are named; awbp.py support emits briefs for a declared reviewer or council strategy and refuses an undeclared one. None of them makes a provider call. Since retrieval P1, knowledge.retrieve accepts an embedding provider (awbp/eg_embeddings.py); the only one that calls a model, OpenAIEmbeddings, refuses before every request and every retry unless EG_EMBEDDINGS is exactly 1 (true or yes leave it off), EG_OPENAI_API_KEY or OPENAI_API_KEY is set, hermes_ai_meter imports with installed() true, and the request URL passes host_refusal exactly as the meter will see it (https, a plain lower-case host with no port, user, trailing dot or IP address, a canonical path, and the meter's map says openai; without the map only api.openai.com). There is no override. It is reached from eg_retrieve on an MCP server started with EG_EMBEDDINGS=1, and from python -B <earned-green>/awbp/awbp.py knowledge retrieve when also passed --embeddings openai (default none). Every request runs inside hermes_ai_meter.scope with product Operations, and the answer's dense.metered is true only when a request would pass every check. The watchdog, the stop flag and the one exit wait are stated in limits[1] from the code. On 2026-10-01, run from a sandboxed folder outside the checkout with EG_EMBEDDINGS and both key variables unset, knowledge retrieve --embeddings openai exited 0 with dense.used false and the reason 'ProviderUnavailable: EG_EMBEDDINGS is not set to 1: embedding calls are paid and off by default', and made no request. A design property of the tool, not a measurement."
+    "detail": "START-HERE.md, Setup/earned-green.md and the code. START-HERE.md says the only model call is the subagent the agent chooses to spawn. Since retrieval P1, knowledge.retrieve accepts an embedding provider (awbp/eg_embeddings.py); the only one that calls a model, OpenAIEmbeddings, refuses before every request and every retry unless EG_EMBEDDINGS is exactly 1 (true or yes leave it off), EG_OPENAI_API_KEY or OPENAI_API_KEY is set, hermes_ai_meter imports with installed() true, and the request URL passes host_refusal exactly as the meter will see it (https, a plain lower-case host with no port, user, trailing dot or IP address, a canonical path, and the meter's map says openai; without the map only api.openai.com). There is no override. It is reached from eg_retrieve on an MCP server started with EG_EMBEDDINGS=1, and from python -B <earned-green>/awbp/awbp.py knowledge retrieve when also passed --embeddings openai (default none). Every request runs inside hermes_ai_meter.scope with product Operations, and the answer's dense.metered is true only when a request would pass every check. The watchdog, the stop flag and the one exit wait are stated in limits[1] from the code. A design property of the tool, not a measurement."
   },
   "tier": "reference",
   "scope": "portable",
@@ -42,12 +42,12 @@
     }
   ],
   "limits": [
-    "The no-network property covers awbp's own steps. init, task, check and probe run the repository's test suite; admit runs each proposed check on the pre-change snapshot of the repository; adversary <reply-file> runs the attack's witness and the frozen suite in a scratch copy of the repository; evidence requirement --command and evidence run run the command they are given in the repository; and the pre-submit gate re-runs the frozen suite and the recorded commands. Those may call the network or write files, and while an e2e check runs awbp itself polls the check's ready_url over HTTP until the app answers.",
-    "The no-model-call property holds by default, not unconditionally. With EG_EMBEDDINGS=1, a key and a recording meter, eg_retrieve on the MCP server calls OpenAI's /embeddings for the texts not yet cached, and knowledge retrieve does so when passed --embeddings openai; 429 and 5xx answers are retried up to 3 attempts in all. Before every request and retry the provider refuses without the meter module, with installed() false, or for a URL the meter would not record as OpenAI (OPENAI_BASE_URL included; httpx may percent-encode the path or lower-case the scheme, which the meter records the same way). A watchdog shuts down a request's sockets 20 s after it is sent, at any stage (TLS, upload, headers, body), and the meter records a cut one as failed; a connection that completes only after the cut (a slow lookup or connect) is closed before anything is sent. So nothing is sent after 20 s and no request is on the wire past 22 s; a slow lookup or connect can hold the worker longer, but that request never sends, so nothing is billed for it. Past the dense deadline (20 s by default; --embeddings-timeout, or EG_EMBEDDINGS_TIMEOUT on the server) no new request or retry starts; at exit the process waits once, up to 30 s, for a request already sent (knowledge retrieve after printing, the MCP server when its loop ends, else the atexit hook), then flushes the meter, so the call is stored. A process killed outright skips that wait. Refused, failed or late, retrieval answers BM25 alone and says why; in the long-lived MCP server a failed provider is not asked again for 60 s."
+    "The no-network property covers awbp's own steps. init runs the repository's tests, check runs the frozen suite and probe reruns the frozen checks; admit runs each proposed check on the pre-change snapshot of the repository; adversary <reply-file> runs the attack's witness and the frozen suite in a scratch copy of the repository; evidence requirement --command and evidence run run the command they are given in the repository; and the pre-submit gate re-runs the frozen suite and the recorded commands. Those may call the network or write files, and while an e2e check runs awbp itself polls the check's ready_url over HTTP until the app answers.",
+    "The no-model-call property holds by default, not unconditionally. With EG_EMBEDDINGS=1, a key and a recording meter, eg_retrieve on the MCP server calls OpenAI's /embeddings, and knowledge retrieve does so when passed --embeddings openai; 429 and 5xx answers are retried up to 3 attempts in all. Before every request and retry the provider refuses without the meter module, with installed() false, or for a URL the meter would not record as OpenAI (OPENAI_BASE_URL included; httpx may percent-encode the path or lower-case the scheme, which the meter records the same way). A watchdog shuts down a request's sockets 20 s after it is sent, at any stage (TLS, upload, headers, body), and the meter records a cut one as failed; a connection that completes only after the cut (a slow lookup or connect) is closed before anything is sent. So nothing is sent after 20 s and no request is on the wire past 22 s; a slow lookup or connect can hold the worker longer, but that request never sends, so nothing is billed for it. Past the dense deadline (20 s by default) no new request or retry starts; at exit the process waits once, up to 30 s, for a request already sent (knowledge retrieve after printing, the MCP server when its loop ends, else the atexit hook), then flushes the meter, so the call is stored. A process killed outright skips that wait. Refused, failed or late, retrieval answers BM25 alone and says why; in the long-lived MCP server a failed provider is not asked again for 60 s."
   ],
   "claims": [
     {
-      "text": "START-HERE.md: no step of the harness sequence makes a network or model call; the only model call it names is a subagent the agent chooses to spawn.",
+      "text": "START-HERE.md: the only model call is the subagent the agent chooses to spawn.",
       "source": {
         "path": "START-HERE.md",
         "locator": "If something breaks",
@@ -251,7 +251,7 @@
         "locator": "retrieve",
         "quote": "if embeddings is not None:"
       },
-      "section_hash": "631e2fa70f55d12e"
+      "section_hash": "059434b01e265db8"
     },
     {
       "text": "Without a provider, retrieve is unchanged.",
@@ -260,7 +260,7 @@
         "locator": "retrieve",
         "quote": "Without a provider nothing changes."
       },
-      "section_hash": "631e2fa70f55d12e"
+      "section_hash": "059434b01e265db8"
     },
     {
       "text": "knowledge retrieve defaults to --embeddings none.",
@@ -269,7 +269,7 @@
         "locator": "main",
         "quote": "rv.add_argument(\"--embeddings\", default=\"none\", choices=(\"none\", \"openai\"),"
       },
-      "section_hash": "3acaa0ffe90f334e"
+      "section_hash": "d9a7786332769575"
     },
     {
       "text": "knowledge retrieve --embeddings openai builds the OpenAI provider.",
@@ -278,7 +278,7 @@
         "locator": "_run",
         "quote": "provider = eg_embeddings.OpenAIEmbeddings()"
       },
-      "section_hash": "fea984f8fa5f03ff"
+      "section_hash": "cf2de3c0c7bc9613"
     },
     {
       "text": "eg_retrieve on the MCP server is BM25 only unless EG_EMBEDDINGS=1.",
@@ -585,6 +585,33 @@
         "quote": "raise httpcore.ConnectError(f\"cut by the watchdog at {REQUEST_MAX_SECONDS:g} s before anything was sent\")"
       },
       "section_hash": "db977c0fcf33a25c"
+    },
+    {
+      "text": "init runs the repository's tests once.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "1. Initialise the repository (once per repo)",
+        "quote": "This detects the stack, then **runs the repo's tests once** to confirm they are green today."
+      },
+      "section_hash": "9b4df8b7a717c3d2"
+    },
+    {
+      "text": "The probe reruns the frozen behavioural checks.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "5. Prove the green was earned",
+        "quote": "change, one at a time, and reruns the frozen behavioural checks (acceptance, differential,"
+      },
+      "section_hash": "d117070792a3e042"
+    },
+    {
+      "text": "START-HERE.md: the frozen suite's verdict, green or red, comes from awbp check.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "8. Report honestly",
+        "quote": "what the frozen suite says (green or red, from `awbp check`"
+      },
+      "section_hash": "0cd57b031813dc43"
     }
   ],
   "related": [

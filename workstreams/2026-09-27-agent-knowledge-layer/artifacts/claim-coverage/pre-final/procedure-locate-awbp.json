@@ -1,0 +1,215 @@
+{
+  "id": "procedure-locate-awbp",
+  "type": "procedure",
+  "title": "Run Earned Green's awbp tool from the repository you work in",
+  "summary": "Running Earned Green's awbp first in a session, on a new machine or from another repository: resolve <earned-green>/awbp/awbp.py once and run python -B <that path> <command> from the repository being changed, no install needed; awbp writes .agentic/ there and, on admit, check files under checks/.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "START-HERE.md step 0 and README.md. Every Next: line awbp prints, and cli in the answer of eg_status, is this command with the real paths filled in, except when the first awbp on PATH is an editable install of that same checkout (Setup/install.md): then they print the short awbp <command>, and AWBP_CLI_FORM=path keeps the full form (eg_paths.cli_command). START-HERE.md step 0 now says the same: after an editable install from the clone the printed lines take the short form awbp <command>, and both forms run the same tool. awbp/awbp.ps1 is a PowerShell shim that finds Python and forwards to the awbp CLI. Release 0.6.6 recorded a baseline run that rewrote four tracked files of the repository under test. Not measured."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "running Earned Green's awbp commands for the first time in a session, on a new machine or from another repository: where the entry point is, which Python, Windows shell quirks",
+  "situations": [
+    "first time running the verification harness on a new laptop; where is the entry point",
+    "python3 on Windows opens the Microsoft Store instead of running the script",
+    "chained two harness commands with && in Windows PowerShell and got a parser error",
+    "run the harness against a repo in another folder without changing directory",
+    "python -m awbp fails with module not found when run from the target repository",
+    "the printed Next line uses a short command, but the tool is not installed on PATH here",
+    "hand a cloned tooling folder to a new agent and tell it how to start",
+    "need to know what files the harness will write into the client repository and home folder",
+    "the PowerShell shim is the easier way to start the harness on this Windows machine"
+  ],
+  "concerns": [
+    "environment-setup"
+  ],
+  "phases": [
+    "orient",
+    "configure"
+  ],
+  "do": [
+    "Resolve AWBP as <earned-green>/awbp/awbp.py; if neither exists, say the environment is not present and stop.",
+    "Change into the target repository and run python -B <earned-green>/awbp/awbp.py <command>; -B keeps Python from writing bytecode into the Earned Green folder, and a --workspace <repo> option placed before the command targets another directory. A printed Next: line runs as shown: it is this command with the paths filled in, or the short awbp <command> when the first awbp on PATH is an editable install of that same checkout (AWBP_CLI_FORM=path always prints the full form).",
+    "Use Python 3.11 or newer: on Windows the name is python (python3 there is often a Microsoft Store placeholder that runs nothing), on macOS and Linux usually python3. Windows PowerShell has no &&, so chain with ; or run one command per line.",
+    "A person handing a cloned environment to an agent only needs to say: Read START-HERE.md and use it.",
+    "The PowerShell shim finds Python and forwards to the awbp CLI: powershell -ExecutionPolicy Bypass -File <earned-green>/awbp/awbp.ps1 <command> on Windows, pwsh -File <earned-green>/awbp/awbp.ps1 <command> on macOS, Linux and WSL."
+  ],
+  "check": [
+    {
+      "text": "python -B <earned-green>/awbp/awbp.py --help runs from the target repository and lists the subcommands and the exit codes.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "awbp writes .agentic/ and, on admit, <repo>/checks/, and outside the repository a freeze anchor under ~/.earned-green/anchors (AWBP_ANCHOR_DIR moves it). The repository's own suite, when awbp runs it, can write files: in the release 0.6.6 run a baseline run triggered a code-generation step that rewrote four tracked files, and nothing said so."
+  ],
+  "claims": [
+    {
+      "text": "Run from the repository you are working in.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "0. Find the tool (once)",
+        "quote": "Run every command below **from the repository you are working in**, like this:"
+      },
+      "section_hash": "40b6bb35dab0bc1e"
+    },
+    {
+      "text": "Windows PowerShell has no &&: chain with ; or run one command per line.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "0. Find the tool (once)",
+        "quote": "Windows PowerShell has no `&&`; chain with `;` or run one command per line."
+      },
+      "section_hash": "40b6bb35dab0bc1e"
+    },
+    {
+      "text": "Python 3.11 or newer, and python rather than python3 on Windows.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "0. Find the tool (once)",
+        "quote": "Use Python 3.11 or newer. On Windows the name is `python`: `python3` there is often a Microsoft"
+      },
+      "section_hash": "40b6bb35dab0bc1e"
+    },
+    {
+      "text": "The one-line handover is: Read START-HERE.md and use it.",
+      "source": {
+        "path": "README.md",
+        "locator": "Layout",
+        "quote": "> **\"Read `START-HERE.md` and use it.\"**"
+      },
+      "section_hash": "1051bcb5a11608c1"
+    },
+    {
+      "text": "The freeze anchor lives outside the workspace, under the home folder unless AWBP_ANCHOR_DIR is set.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "anchor_root",
+        "quote": "<home>/.earned-green/anchors, or AWBP_ANCHOR_DIR when set (tests must set it)."
+      },
+      "section_hash": "2defeae664260629"
+    },
+    {
+      "text": "-B keeps bytecode out of the Earned Green folder.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "0. Find the tool (once)",
+        "quote": "`-B` keeps Python from writing bytecode into the Earned Green folder."
+      },
+      "section_hash": "40b6bb35dab0bc1e"
+    },
+    {
+      "text": "--workspace goes before the command.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "0. Find the tool (once)",
+        "quote": "For a repository that is not the current folder, put `--workspace <repo>` before the command."
+      },
+      "section_hash": "40b6bb35dab0bc1e"
+    },
+    {
+      "text": "Printed next steps and eg_status's cli are a plain awbp command only when the first awbp on PATH is the editable install of that same clone.",
+      "source": {
+        "path": "Setup/install.md",
+        "locator": "What awbp prints",
+        "quote": "`awbp ...` only when the first `awbp` on PATH is the editable install of that same clone. Otherwise"
+      },
+      "section_hash": "edce8789fedf0ab4"
+    },
+    {
+      "text": "Otherwise awbp prints the full-path form, so a printed command always runs as shown.",
+      "source": {
+        "path": "Setup/install.md",
+        "locator": "What awbp prints",
+        "quote": "it prints the fallback below with the full paths, so a printed command always runs as shown. Set"
+      },
+      "section_hash": "edce8789fedf0ab4"
+    },
+    {
+      "text": "AWBP_CLI_FORM=path always gives the full-path form.",
+      "source": {
+        "path": "Setup/install.md",
+        "locator": "What awbp prints",
+        "quote": "`AWBP_CLI_FORM=path` to always get the full-path form."
+      },
+      "section_hash": "edce8789fedf0ab4"
+    },
+    {
+      "text": "cli_command prints awbp and the arguments when awbp is installed here, else the interpreter and path form.",
+      "source": {
+        "path": "awbp/eg_paths.py",
+        "locator": "cli_command",
+        "quote": "return join_command([\"awbp\", *args] if _installed_here() else cli_argv(*args))"
+      },
+      "section_hash": "769fb500737e7eb6"
+    },
+    {
+      "text": "START-HERE.md step 0: after an editable install from the clone, the printed lines take the short form awbp <command>.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "0. Find the tool (once)",
+        "quote": "editable install from this clone), those lines print the short form `awbp <command>` instead;"
+      },
+      "section_hash": "40b6bb35dab0bc1e"
+    },
+    {
+      "text": "In the repository awbp writes only .agentic/, and checks/ with the optional awbp admit.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "0. Find the tool (once)",
+        "quote": "repository awbp writes only `.agentic/`, and `checks/` if you use the optional `awbp admit`."
+      },
+      "section_hash": "40b6bb35dab0bc1e"
+    },
+    {
+      "text": "No step installs anything, changes PATH, or makes a network or model call.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "0. Find the tool (once)",
+        "quote": "No step installs anything, changes PATH, or makes a network or model call."
+      },
+      "section_hash": "40b6bb35dab0bc1e"
+    },
+    {
+      "text": "awbp/awbp.ps1 is a PowerShell shim that finds Python and forwards to the awbp CLI.",
+      "source": {
+        "path": "awbp/mcp_exclusions.json",
+        "locator": "excluded/52",
+        "quote": "a PowerShell shim that finds Python and forwards to the awbp CLI"
+      },
+      "section_hash": "89916e0830867c32"
+    },
+    {
+      "text": "In the release 0.6.6 end-to-end run, the baseline run triggered a code-generation step that rewrote four tracked files, and nothing said so.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "The baseline run triggered a code-generation step that rewrote four tracked files, and nothing said so."
+      },
+      "section_hash": "533b13b3d3d6c652"
+    }
+  ],
+  "related": [
+    "procedure-awbp-harness-workflow",
+    "tool-awbp-init",
+    "definition-awbp-no-model-calls"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "procedure-locate-awbp-tool",
+    "procedure-windows-command-chaining",
+    "procedure-python-interpreter-fallback",
+    "tool-ps1-awbp-shim",
+    "procedure-agent-onboarding-one-line",
+    "guidance-stop-if-tool-missing"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/awbp.py <command>",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "any"
+  },
+  "placement": "harness"
+}

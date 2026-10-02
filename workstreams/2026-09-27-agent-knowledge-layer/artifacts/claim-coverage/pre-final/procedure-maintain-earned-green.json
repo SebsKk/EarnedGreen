@@ -1,0 +1,590 @@
+{
+  "id": "procedure-maintain-earned-green",
+  "type": "procedure",
+  "title": "Maintaining Earned Green: owner's rules, suites, knowledge cards, Stable",
+  "summary": "When changing Earned Green itself, stop at the working tree, show each fix's check red then green, run every suite with run_all.py, change a shared list only where it lives, repair broken cards before acking drift, rebuild the knowledge layer, and change Stable only through a candidate package.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "CONTRIBUTING.md, the maintainers' guide added in the 2026-09-28 org-readiness round (release 0.7.0 notes, item 9; sections The owner's rules, Run everything, Adding a test, Single sources of truth, After a doc or code edit, Changing Stable), read against awbp/tests/run_all.py (exit 0 only when every row is PASS or SKIP; the knowledge check and tracked-files rows) and awbp/knowledge.py (check sorts broken data before drift; build refuses broken data only). Core/runtime.md > Startup, a Stable file, states that research writes candidate packages only, never Stable. CONTRIBUTING.md itself is not on the Stable list it gives. Not measured."
+  },
+  "tier": "reference",
+  "scope": "earned-green-internal",
+  "applies_when": "you are changing Earned Green's own code, documents, tests, knowledge cards or Stable files, as a maintainer or as an agent working in its checkout",
+  "concerns": [
+    "research-governance",
+    "evidence-provenance",
+    "regression-risk"
+  ],
+  "phases": [
+    "implement",
+    "verify",
+    "handoff"
+  ],
+  "do": [
+    "Stop at the working tree and report the files you changed: never stage, commit, push or rewrite history, since git is the owner's step. Records and logs name no machine: write paths repo-relative or as <earned-green>/..., <temp>/... or ~/..., never with a user name. Run Python with -B, keep temporary files out of the checkout, never weaken a check to reach green, and run each fix's new check on the code before the fix (red), after it (green), and with the fix reverted in a scratch copy.",
+    "Run every suite from the checkout root with python -B awbp/tests/run_all.py (exit 0 only when every row is PASS or SKIP; --only <pattern> narrows it). It adds a knowledge check row and a tracked-files row that stays red until the owner commits new files (--no-tracked leaves it out). A new suite is awbp/tests/test_<area>_<what>.py: hermetic (AWBP_ANCHOR_DIR pointed at a temporary folder whenever it starts a harness task), ending with the line N passed, M failed.",
+    "Change a shared list or table only where CONTRIBUTING.md's Single sources of truth table says it lives (the risk phrases in awbp/risk-signals.json, the exit codes in EXIT_CODES in awbp/awbp.py, the provenance ladder in coverage_manifest.PROVENANCE_RANK, the runnable command in eg_paths.cli_command, the MCP tools in mcp_server.TOOLS and mcp_capabilities.SPECS, the cards in Knowledge/data); the tests it names fail when a copy drifts.",
+    "After a doc or code edit run, from the checkout root, python -B awbp/awbp.py knowledge check. Fix each BROKEN card first (a quote gone from its locator, a missing source or field) by correcting its quote or locator; for DRIFT re-read the changed section and run python -B awbp/awbp.py knowledge ack <card-id> only if the card still holds, otherwise rewrite it; give a whole-file code claim (WARN) a def, class, assignment or function locator. Then python -B awbp/awbp.py knowledge build, and python -B awbp/awbp.py knowledge install-skill to refresh the installed skill.",
+    "Change Stable (Runtime, Core, Router, Models, Research/sources, AGENTS.md, CLAUDE.md and the two BOOTSTRAP.md files) only through a candidate package under Research/candidate-packages and powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> (on macOS and Linux: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id>, with no recorded run there): commit the working tree first, preview with -CheckReleaseGate (it runs tools/release-gate.ps1 -Mode promotion, writes the gate's report to the temp folder and nothing into the checkout, and exits 3 when the gate passes; when the gate fails it stops with an error naming each failing check instead of exiting 3); add -Approve -ApprovedBy <name> only with the owner's approval, then run knowledge build and re-sync the cards that cite what changed (rule-research-promotion)."
+  ],
+  "check": [
+    {
+      "text": "python -B awbp/tests/run_all.py ends with every row PASS or SKIP (the tracked-files row excepted until the owner commits), and python -B awbp/awbp.py knowledge check prints no FAIL or WARN line naming a card you touched.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "Nothing was staged, committed or pushed by the contributor: every change is in the working tree and listed in the report.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Applies only to work on Earned Green itself; to use the harness on another repository, START-HERE.md and procedure-awbp-harness-workflow apply instead.",
+    "knowledge check exits 1 on drift as well as broken data, and its generated-file rows clear only after knowledge build; build refuses broken data and not drift.",
+    "On Windows keep TEMP short: about 100 characters deep, git inside several suites fails with Filename too long. Keep the checkout's path short too, or enable long paths: nested fixture folders pushed past the 260-character limit show up as a failing or hanging suite."
+  ],
+  "claims": [
+    {
+      "text": "Git is the owner's step; contributors stop at the working tree.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The owner's rules",
+        "quote": "**Git is the owner's step.** Contributors and agents stop at the working tree and report the"
+      },
+      "section_hash": "6186a75c778d46b9"
+    },
+    {
+      "text": "They do not stage, commit, push or rewrite history.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The owner's rules",
+        "quote": "files they changed. They do not stage, commit, push or rewrite history."
+      },
+      "section_hash": "6186a75c778d46b9"
+    },
+    {
+      "text": "Every fix comes with a check seen failing.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The owner's rules",
+        "quote": "**Every fix comes with a check seen failing.** Run the new check on the code before the fix"
+      },
+      "section_hash": "6186a75c778d46b9"
+    },
+    {
+      "text": "Run the new check before the fix (red), after it (green), and once more with the fix reverted in a scratch copy.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The owner's rules",
+        "quote": "(red), after it (green), and once more with the fix reverted in a scratch copy, to show it"
+      },
+      "section_hash": "6186a75c778d46b9"
+    },
+    {
+      "text": "Run Python with -B and keep temporary files out of the checkout.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The owner's rules",
+        "quote": "**Run Python with `-B`**, and keep temporary files out of the checkout."
+      },
+      "section_hash": "6186a75c778d46b9"
+    },
+    {
+      "text": "Never weaken a check to reach green.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The owner's rules",
+        "quote": "- **Never weaken a check to reach green.** Do not weaken tests, hide failed checks or mark"
+      },
+      "section_hash": "6186a75c778d46b9"
+    },
+    {
+      "text": "Records and logs name no machine.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The owner's rules",
+        "quote": "- **Records and logs name no machine.** Workstream logs, reports under `Evals/reports/`, candidate"
+      },
+      "section_hash": "6186a75c778d46b9"
+    },
+    {
+      "text": "Paths are written repo-relative or as <earned-green>/..., <temp>/... and ~/..., never with the user name.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The owner's rules",
+        "quote": "(or `<earned-green>/...`), the temp folder `<temp>/...`, the home folder `~/...`, never the user"
+      },
+      "section_hash": "6186a75c778d46b9"
+    },
+    {
+      "text": "Stable changes only through a candidate package and promote-candidate.ps1.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The owner's rules",
+        "quote": "**Stable changes only through a candidate package and `tools/promote-candidate.ps1`**, with the"
+      },
+      "section_hash": "6186a75c778d46b9"
+    },
+    {
+      "text": "Stable includes Runtime/, Core/, Router/, Models/, Research/sources/ and AGENTS.md.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The owner's rules",
+        "quote": "Stable is `Runtime/`, `Core/`, `Router/`, `Models/`, `Research/sources/`, `AGENTS.md`,"
+      },
+      "section_hash": "6186a75c778d46b9"
+    },
+    {
+      "text": "Stable also includes CLAUDE.md, Claude/BOOTSTRAP.md and Codex/BOOTSTRAP.md.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The owner's rules",
+        "quote": "`CLAUDE.md`, `Claude/BOOTSTRAP.md` and `Codex/BOOTSTRAP.md`."
+      },
+      "section_hash": "6186a75c778d46b9"
+    },
+    {
+      "text": "run_all.py discovers every awbp/tests/test_*.py and runs each with -B.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Python suites",
+        "quote": "It discovers every `awbp/tests/test_*.py`, runs each as `<this interpreter> -B <suite>` in"
+      },
+      "section_hash": "4253896bb4f0cfaa"
+    },
+    {
+      "text": "run_all.py takes --only PATTERN to narrow the run.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Python suites",
+        "quote": "or SKIP. Options: `--jobs N`, `--json PATH`, `--only PATTERN` (a glob such as `\"test_mcp_*\"` or a"
+      },
+      "section_hash": "4253896bb4f0cfaa"
+    },
+    {
+      "text": "run_all.py is ok only when it has rows and every row's status is one of OK_STATUSES; it then returns 0.",
+      "source": {
+        "path": "awbp/tests/run_all.py",
+        "locator": "main",
+        "quote": "ok = bool(rows) and all(r[\"status\"] in OK_STATUSES for r in rows)"
+      },
+      "section_hash": "54b27f0d604ce3af"
+    },
+    {
+      "text": "OK_STATUSES are PASS and SKIP.",
+      "source": {
+        "path": "awbp/tests/run_all.py",
+        "locator": "OK_STATUSES",
+        "quote": "OK_STATUSES = {\"PASS\", \"SKIP\"}"
+      },
+      "section_hash": "4ff1c80dbca2cfa5"
+    },
+    {
+      "text": "--no-tracked leaves out the tracked-files row.",
+      "source": {
+        "path": "awbp/tests/run_all.py",
+        "locator": "main",
+        "quote": "help=\"leave out the tracked-files row\""
+      },
+      "section_hash": "54b27f0d604ce3af"
+    },
+    {
+      "text": "The awbp knowledge check row fails while any knowledge card is broken or drifted.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Python suites",
+        "quote": "- `awbp knowledge check`: fails while any knowledge card is broken or drifted (see \"After a doc or"
+      },
+      "section_hash": "4253896bb4f0cfaa"
+    },
+    {
+      "text": "The tracked-files row turns green only after the owner commits the new files.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Python suites",
+        "quote": "green only after the owner commits the new files."
+      },
+      "section_hash": "4253896bb4f0cfaa"
+    },
+    {
+      "text": "On Windows keep TEMP short; the problem shows with TEMP about 100 characters deep, for git inside several suites.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Python suites",
+        "quote": "On Windows, keep `TEMP` short. With `TEMP` about 100 characters deep, git inside several suites"
+      },
+      "section_hash": "4253896bb4f0cfaa"
+    },
+    {
+      "text": "Git there fails with Filename too long and those suites crash; keep the checkout's path short too.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Python suites",
+        "quote": "fails with `Filename too long` and those suites crash. Keep the checkout's path short too (for"
+      },
+      "section_hash": "4253896bb4f0cfaa"
+    },
+    {
+      "text": "A deep checkout can push nested fixture folders past the 260-character path limit, which shows up as a failing or hanging suite.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Python suites",
+        "quote": "file system can push them past the 260-character path limit, which shows up as a failing or hanging"
+      },
+      "section_hash": "4253896bb4f0cfaa"
+    },
+    {
+      "text": "A suite that runs awbp task must point AWBP_ANCHOR_DIR at a temporary folder.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Adding a test",
+        "quote": "runs `awbp task` must point `AWBP_ANCHOR_DIR` at a temporary folder (otherwise `awbp task`"
+      },
+      "section_hash": "4506448a1a6f7d2d"
+    },
+    {
+      "text": "A new suite is named awbp/tests/test_<area>_<what>.py, and the runner finds every test_*.py there.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Adding a test",
+        "quote": "- Name it `awbp/tests/test_<area>_<what>.py`. The runner finds every `test_*.py` in that folder."
+      },
+      "section_hash": "4506448a1a6f7d2d"
+    },
+    {
+      "text": "A suite's summary line is N passed, M failed, and one parenthetical may follow.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Adding a test",
+        "quote": "`N passed, M failed` (one parenthetical may follow, such as `(12 s)`). Exit non-zero when any"
+      },
+      "section_hash": "4506448a1a6f7d2d"
+    },
+    {
+      "text": "Change a list or table only where it lives.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Single sources of truth",
+        "quote": "Change a list or table in the one place that holds it. The tests named in the right column fail"
+      },
+      "section_hash": "f857462b2ba9af8c"
+    },
+    {
+      "text": "knowledge check lists broken data first, then drift.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "After a doc or code edit: the knowledge layer",
+        "quote": "1. `python -B awbp/awbp.py knowledge check`. It lists broken data first, then drift, coverage and"
+      },
+      "section_hash": "0b60e1c1fc8bc5b7"
+    },
+    {
+      "text": "A broken card is fixed by correcting the quote or the locator, or by restoring the source.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "After a doc or code edit: the knowledge layer",
+        "quote": "`Knowledge/data/cards/<id>.json`, by correcting the quote or the locator, or restore the"
+      },
+      "section_hash": "0b60e1c1fc8bc5b7"
+    },
+    {
+      "text": "For drift, re-read the changed section first.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "After a doc or code edit: the knowledge layer",
+        "quote": "3. **Drift** (the quoted section changed, the quote is still there): re-read the section. If the"
+      },
+      "section_hash": "0b60e1c1fc8bc5b7"
+    },
+    {
+      "text": "When the card still holds, run knowledge ack <card-id>, which prints each section it re-hashes.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "After a doc or code edit: the knowledge layer",
+        "quote": "card still holds, run `python -B awbp/awbp.py knowledge ack <card-id>`. It prints each section"
+      },
+      "section_hash": "0b60e1c1fc8bc5b7"
+    },
+    {
+      "text": "build is blocked by broken data, not by drift.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "After a doc or code edit: the knowledge layer",
+        "quote": "`skill/SKILL.md`. Drift does not block it; broken data does (it prints `not built` and exits 1)."
+      },
+      "section_hash": "0b60e1c1fc8bc5b7"
+    },
+    {
+      "text": "knowledge install-skill refreshes the installed earned-green skill.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "After a doc or code edit: the knowledge layer",
+        "quote": "5. `python -B awbp/awbp.py knowledge install-skill` refreshes the installed `earned-green` skill"
+      },
+      "section_hash": "0b60e1c1fc8bc5b7"
+    },
+    {
+      "text": "A code claim with an empty locator hashes the whole file, so any edit to that file drifts it.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "After a doc or code edit: the knowledge layer",
+        "quote": "A code claim with an empty locator hashes the whole file, so any edit to that file drifts it;"
+      },
+      "section_hash": "0b60e1c1fc8bc5b7"
+    },
+    {
+      "text": "knowledge check prints a WARN for each such claim, and the fix is a locator naming a def, class or assignment.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "After a doc or code edit: the knowledge layer",
+        "quote": "`knowledge check` prints a WARN for each one. Give such a claim a locator (the name of a def,"
+      },
+      "section_hash": "0b60e1c1fc8bc5b7"
+    },
+    {
+      "text": "Commit the working tree first: the promotion gate fails on files a clone needs that git does not track.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "2. Commit the working tree: the promotion gate fails on files a clone needs that git does not track."
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "The -CheckReleaseGate preview runs tools/release-gate.ps1 -Mode promotion and prints the plan with the gate's result.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "runs `tools/release-gate.ps1 -Mode promotion` (minutes), prints the plan with the gate's result,"
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "The preview writes nothing into the checkout and exits 3; a failing gate stops it naming each failing check.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "writes nothing into the checkout and exits 3; a failing gate stops it naming each failing check. Without"
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "In the preview the gate's report path comes from Get-EGReportPath.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "$gateReportPath = Get-EGReportPath 'promotion-release-gate-preview'"
+      },
+      "section_hash": "bf9a1675a3699ff8"
+    },
+    {
+      "text": "That report path is in the temp folder.",
+      "source": {
+        "path": "tools/_python.ps1",
+        "locator": "Get-EGReportPath",
+        "quote": "$folder = Join-Path ([IO.Path]::GetTempPath()) 'earned-green-reports'"
+      },
+      "section_hash": "3bb8600256cee986"
+    },
+    {
+      "text": "A failing gate throws an error naming each failing check and refusing promotion.",
+      "source": {
+        "path": "tools/promote-candidate.ps1",
+        "locator": "Invoke-ReleaseGate",
+        "quote": "throw \"release-gate.ps1 -Mode promotion failed ($($gate.checks_failed) blocking check(s): $($failedRows -join '; ')); refusing promotion.$hint Report: $gateReportPath\""
+      },
+      "section_hash": "bf9a1675a3699ff8"
+    },
+    {
+      "text": "-Approve -ApprovedBy <name> is added only with the owner's approval.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "4. Only with the owner's approval: add `-Approve -ApprovedBy <name>`. That runs the promotion gate"
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "After a promotion, rebuild the knowledge index with knowledge build.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "5. After a promotion, rebuild the knowledge index (`knowledge build`), because it records the"
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "After a promotion, re-sync the cards that cite what changed.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Changing Stable",
+        "quote": "release, and re-sync the cards that cite what changed."
+      },
+      "section_hash": "b6e78f08aa35c370"
+    },
+    {
+      "text": "On macOS and Linux use pwsh in place of powershell.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "On macOS and Linux use `pwsh` in place of `powershell`;"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "These scripts were tested under Windows PowerShell 5.1, and no run under pwsh on macOS or Linux is recorded.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "The Evals and the release gate (PowerShell)",
+        "quote": "these scripts were tested under Windows PowerShell 5.1, and no run under `pwsh` on macOS or Linux"
+      },
+      "section_hash": "cd6167840ac0da5b"
+    },
+    {
+      "text": "Research writes candidate packages only, never Stable.",
+      "source": {
+        "path": "Core/runtime.md",
+        "locator": "Startup",
+        "quote": "research writes candidate packages only, never Stable."
+      },
+      "section_hash": "ddf8812172bfddba"
+    },
+    {
+      "text": "The tests named in the table's right column fail on a drifted copy.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Single sources of truth",
+        "quote": "The tests named in the right column fail"
+      },
+      "section_hash": "f857462b2ba9af8c"
+    },
+    {
+      "text": "They fail when a copy drifts; places are named by symbol, not line number.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Single sources of truth",
+        "quote": "when a copy drifts. Places are named by symbol, not line number"
+      },
+      "section_hash": "f857462b2ba9af8c"
+    },
+    {
+      "text": "The task-risk phrase lists live in awbp/risk-signals.json.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Single sources of truth",
+        "quote": "| task-risk phrase lists (security, payments, data loss, mechanical and more) | `awbp/risk-signals.json`"
+      },
+      "section_hash": "f857462b2ba9af8c"
+    },
+    {
+      "text": "The oracle provenance ladder lives in coverage_manifest.PROVENANCE_RANK.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Single sources of truth",
+        "quote": "| the oracle provenance ladder | `coverage_manifest.PROVENANCE_RANK`"
+      },
+      "section_hash": "f857462b2ba9af8c"
+    },
+    {
+      "text": "The awbp exit codes live in EXIT_CODES in awbp/awbp.py.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Single sources of truth",
+        "quote": "| awbp exit codes | `EXIT_CODES` in `awbp/awbp.py`"
+      },
+      "section_hash": "f857462b2ba9af8c"
+    },
+    {
+      "text": "The runnable command lives in eg_paths.cli_command (with find_root, cli_command_powershell and join_command).",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Single sources of truth",
+        "quote": "| the checkout root and the runnable command | `eg_paths.find_root`, `cli_command`, `cli_command_powershell` and `join_command` in `awbp/eg_paths.py`"
+      },
+      "section_hash": "f857462b2ba9af8c"
+    },
+    {
+      "text": "The MCP tools live in mcp_server.TOOLS and mcp_capabilities.SPECS.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Single sources of truth",
+        "quote": "| the MCP tools | knowledge tools in `mcp_server.TOOLS`, capability tools in `mcp_capabilities.SPECS`"
+      },
+      "section_hash": "f857462b2ba9af8c"
+    },
+    {
+      "text": "The knowledge cards live in Knowledge/data/, and knowledge check fails when a rendered file differs from a fresh render.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "Single sources of truth",
+        "quote": "| knowledge cards | `Knowledge/data/` (cards, concerns, issues, exclusions, `skill.template.md`); everything else under `Knowledge/` is rendered from it | `knowledge check` fails when a rendered file differs from a fresh render |"
+      },
+      "section_hash": "f857462b2ba9af8c"
+    },
+    {
+      "text": "knowledge check exits 1 on any problem.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "After a doc or code edit: the knowledge layer",
+        "quote": "and ends with `N cards, M problems`. It exits 1 on any"
+      },
+      "section_hash": "0b60e1c1fc8bc5b7"
+    },
+    {
+      "text": "Drift counts as a problem for that exit code.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "After a doc or code edit: the knowledge layer",
+        "quote": "problem, drift included."
+      },
+      "section_hash": "0b60e1c1fc8bc5b7"
+    },
+    {
+      "text": "knowledge build renders Knowledge/*.md, index.json and skill/SKILL.md.",
+      "source": {
+        "path": "CONTRIBUTING.md",
+        "locator": "After a doc or code edit: the knowledge layer",
+        "quote": "`python -B awbp/awbp.py knowledge build` renders `Knowledge/*.md`, `index.json` and"
+      },
+      "section_hash": "0b60e1c1fc8bc5b7"
+    },
+    {
+      "text": "Research may write only inside a new Research/candidate-packages/<run-id>/ directory and dated research outputs.",
+      "source": {
+        "path": "Core/knowledge-modules/research-candidate.md",
+        "locator": "Research Candidate Governance",
+        "quote": "Research may write only inside a new `Research/candidate-packages/<run-id>/` directory and dated research-outputs."
+      },
+      "section_hash": "5addb1fb256ed22d"
+    },
+    {
+      "text": "Release 0.7.0 item 9: the org-readiness rounds of 2026-09-28 changed awbp code, tools, hooks, tests and documents, not a Stable file.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "The org-readiness rounds of 2026-09-28 changed awbp code, tools, hooks, tests and documents, not a Stable file"
+      },
+      "section_hash": "bc285b399ac51832"
+    },
+    {
+      "text": "Release 0.7.0's organisation-readiness item records CONTRIBUTING.md as new.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.0.md",
+        "locator": "Release 0.7.0",
+        "quote": "CONTRIBUTING.md is new (O7-docs.json)"
+      },
+      "section_hash": "bc285b399ac51832"
+    }
+  ],
+  "related": [
+    "rule-research-promotion",
+    "tool-release-gate",
+    "tool-promote-and-rollback",
+    "rule-never-weaken-checks",
+    "lesson-check-must-be-seen-red",
+    "procedure-earned-green-startup"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": null
+}

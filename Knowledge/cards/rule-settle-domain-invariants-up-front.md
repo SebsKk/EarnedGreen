@@ -20,17 +20,19 @@
 - One seed example from a single postmortem; derive this task's own risks rather than treating seeds as a checklist.
 
 ## Evidence
-stable-rule: Risk-discovery module of the stable Core (release 0.6.8): seed examples from one real product postmortem with 22 defects in one build.
+stable-rule: Risk-discovery module of the stable Core: seed examples from one real product postmortem with 22 defects in one build.
 
 ## Sources
-- Domain-invariants seed.
+- Semantics discovered mid-flight destabilize everything built before them.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "semantics discovered mid-flight destabilize everything built before them."
-- Double counting.
+- Amendments double-counted about 3%, one of the module's real cases.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "cross-document deltas were non-monotonic; amendments double-counted ~3%."
 - Up front.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "These belong in `convention_inventory` and `decision_points` up front."
 - Seeds are not a rubric.
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "must never be treated as a rubric or a coverage checklist."
+- The module's seed examples come from a real product postmortem with 22 defects in one build.
+  - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "SEED EXAMPLES from a real product postmortem (22 defects in one"
 
 ## Related
 `rule-failing-data-property-is-a-requirement`, `rule-derive-risks-from-real-surfaces`

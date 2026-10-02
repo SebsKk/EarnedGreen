@@ -32,7 +32,7 @@
     "report"
   ],
   "do": [
-    "python -B <earned-green>/awbp/objective_compiler.py --task \"<task text>\" prints a draft ledger (--output F writes it); over MCP eg_compile_objective with {task}.",
+    "python -B <earned-green>/awbp/objective_compiler.py --task \"<task text>\" prints a draft ledger (--output F writes it); over MCP eg_compile_objective.",
     "Review the draft against the task and the conversation: add requirements stated implicitly, drop rows for prose that cannot change the outcome, and keep the ids stable from then on."
   ],
   "check": [
@@ -42,7 +42,7 @@
     }
   ],
   "limits": [
-    "The compiler takes explicit list items, the objective from a line starting '# Task:' and prose sentences with normative keywords, all outside code fences (fenced lines and other headings are skipped); when it finds none of these it falls back to one row holding the whole task, and requirements stated implicitly are missed, so review its draft.",
+    "The compiler takes explicit list items, the objective from a line starting '# Task:' and prose sentences with normative keywords, all outside code fences (fenced lines are skipped); when it finds none of these it falls back to one row holding the whole task, and requirements stated implicitly are missed, so review its draft.",
     "Infrastructure, not a correctness mechanism, and not measured (CAPABILITIES.md)."
   ],
   "claims": [
@@ -72,6 +72,114 @@
         "quote": "if in_fence or not stripped:"
       },
       "section_hash": "3ef261476431ac18"
+    },
+    {
+      "text": "eg_compile_objective turns a task statement into a requirement ledger with one stable id per requirement.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "Turns a task statement into a requirement ledger: one stable id per requirement, the"
+      },
+      "section_hash": "a920776a6a5892c3"
+    },
+    {
+      "text": "The ledger also holds the evidence each requirement needs and the material ambiguities to resolve before starting.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "evidence each needs, and the material ambiguities to resolve before starting."
+      },
+      "section_hash": "a920776a6a5892c3"
+    },
+    {
+      "text": "The MCP tool that compiles a task into requirements is eg_compile_objective.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "{\"name\": \"eg_compile_objective\", \"title\": \"Compile a task into requirements\","
+      },
+      "section_hash": "a920776a6a5892c3"
+    },
+    {
+      "text": "The ledger's coverage strategy is: explicit list items, task objective and normative prose outside code fences.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "compile_ledger",
+        "quote": "\"strategy\": \"explicit list items, task objective and normative prose outside code fences\","
+      },
+      "section_hash": "1e7bf2fc3793b793"
+    },
+    {
+      "text": "The compiler tests each line for a '# Task:' prefix.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "candidate_statements",
+        "quote": "if stripped.lower().startswith(\"# task:\"):"
+      },
+      "section_hash": "3ef261476431ac18"
+    },
+    {
+      "text": "Such a line becomes a task-objective row.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "candidate_statements",
+        "quote": "rows.append((number, stripped.split(\":\", 1)[1].strip(), \"task-objective\"))"
+      },
+      "section_hash": "3ef261476431ac18"
+    },
+    {
+      "text": "extract_requirements adds a fallback row when it found no requirement.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "extract_requirements",
+        "quote": "if not requirements:"
+      },
+      "section_hash": "4a7f5adee4f204f2"
+    },
+    {
+      "text": "The fallback row's statement is the whole normalized task.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "extract_requirements",
+        "quote": "statement = normalized(task)"
+      },
+      "section_hash": "4a7f5adee4f204f2"
+    },
+    {
+      "text": "The fallback row's source_kind is whole-task-fallback.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "extract_requirements",
+        "quote": "\"source_kind\": \"whole-task-fallback\","
+      },
+      "section_hash": "4a7f5adee4f204f2"
+    },
+    {
+      "text": "The CLI takes --task.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "main",
+        "quote": "group.add_argument(\"--task\")"
+      },
+      "section_hash": "92a7d3b5343140c3"
+    },
+    {
+      "text": "The CLI takes --output.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "main",
+        "quote": "parser.add_argument(\"--output\", type=Path)"
+      },
+      "section_hash": "92a7d3b5343140c3"
+    },
+    {
+      "text": "With --output the ledger text is written to that file.",
+      "source": {
+        "path": "awbp/objective_compiler.py",
+        "locator": "main",
+        "quote": "args.output.write_text(text + "
+      },
+      "section_hash": "92a7d3b5343140c3"
     }
   ],
   "related": [

@@ -17,7 +17,7 @@
 - [mechanical] A test makes one part of the report or gate raise and asserts the overall result fails and names the error, not only that the part is marked unavailable, empty or skipped.
 
 ## Limits
-- Earned Green fixed one path: in pre_submit_gate._coverage a ValueError from coverage_manifest.build adds a gate failure beside the unavailable field, while an ImportError of coverage_manifest is still recorded as unavailable without a failure.
+- Earned Green fixed one path: in pre_submit_gate._coverage a ValueError from coverage_manifest.build adds a gate failure beside the unavailable field, while an ImportError of coverage_manifest is caught in a separate branch that records it as unavailable and adds no failure.
 - One recorded incident; no measurement of how often swallowed errors hide defects.
 
 ## Evidence
@@ -38,6 +38,12 @@ operational-lesson: Release 0.6.3: pre_submit_gate used to record a ValueError f
   - `awbp/coverage_manifest.py` > build: "raise ManifestError(f"duplicate dimension ids: {duplicates}."
 - Its refusal is a ValueError.
   - `awbp/coverage_manifest.py` > ManifestError: "class ManifestError(ValueError):"
+- pre_submit_gate._coverage catches an ImportError in its own except branch, apart from the ValueError branch.
+  - `awbp/pre_submit_gate.py` > _coverage: "except ImportError as error:"
+- _coverage records the caught error in the unavailable field.
+  - `awbp/pre_submit_gate.py` > _coverage: "coverage = {"unavailable": f"{type(error).__name__}: {error}"}"
+- On a ValueError, _coverage also appends a coverage-manifest failure.
+  - `awbp/pre_submit_gate.py` > _coverage: "failures.append({"id": "coverage-manifest","
 
 ## Related
 `lesson-empty-result-is-not-a-pass`, `tool-pre-submit-gate`, `tool-coverage-manifest`

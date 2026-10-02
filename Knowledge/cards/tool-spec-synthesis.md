@@ -22,7 +22,7 @@
 - compile always writes; validate writes only with --freeze or --output.
 
 ## Evidence
-mechanism: CAPABILITIES.md: measured on one from-scratch build (the idea-tracker internal board app), saturated: two builds scored near-identically while a human found four defects by eye. A spec is provenance spec, rank 2, below the independence floor (release 0.6.3). tools/spec-synthesis.ps1 is a thin launcher for the same commands.
+mechanism: CAPABILITIES.md: measured on idea-tracker, which release 0.6.3 names as the first from-scratch task measured, saturated: two builds scored near-identically while a human found four defects by eye. A spec is provenance spec, rank 2, below the independence floor (release 0.6.3). tools/spec-synthesis.ps1 is a launcher that forwards every argument to the same script.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/spec_synthesis.py compile|validate ...
@@ -41,6 +41,42 @@ mechanism: CAPABILITIES.md: measured on one from-scratch build (the idea-tracker
   - `awbp/spec_synthesis.py` > main: "output_dir = args.output_dir or (args.workspace / ".agentic")"
 - validate reads --spec as given, relative to the current folder.
   - `awbp/spec_synthesis.py` > main: "spec = json.loads(args.spec.read_text(encoding="utf-8-sig"))"
+- compile's scaffold holds an empty list for surfaces (surface_inventory).
+  - `awbp/spec_synthesis.py` > compile_spec: ""surface_inventory": [],"
+- compile's scaffold holds an empty list for conventions (convention_inventory).
+  - `awbp/spec_synthesis.py` > compile_spec: ""convention_inventory": [],"
+- compile's scaffold holds an empty list for decision points (decision_points).
+  - `awbp/spec_synthesis.py` > compile_spec: ""decision_points": [],"
+- compile's scaffold holds an empty list for a risk register (risk_register).
+  - `awbp/spec_synthesis.py` > compile_spec: ""risk_register": [],"
+- compile's scaffold holds an empty list for acceptance tests (acceptance_tests).
+  - `awbp/spec_synthesis.py` > compile_spec: ""acceptance_tests": [],"
+- validate is a fail-closed validation of a filled spec.
+  - `awbp/spec_synthesis.py` > validate_spec: "Fail-closed structural + traceability validation of a filled spec."
+- A decision point marked as needing the owner fails validation: completion is blocked until the owner pins it.
+  - `awbp/spec_synthesis.py` > validate_spec: "owner decision required and unresolved: completion is blocked until the owner pins this choice"
+- compile writes spec.json.
+  - `awbp/spec_synthesis.py` > main: "(output_dir / "spec.json").write_text("
+- compile writes spec.md.
+  - `awbp/spec_synthesis.py` > main: "(output_dir / "spec.md").write_text(render_spec_md(spec), encoding="utf-8")"
+- validate writes the freeze record only through --freeze.
+  - `awbp/spec_synthesis.py` > main: "args.freeze.write_text(json.dumps(record"
+- validate writes its result to a file only through --output.
+  - `awbp/spec_synthesis.py` > main: "args.output.write_text(rendered"
+- The gate adds every validate failure of the spec as a failure of its own.
+  - `awbp/pre_submit_gate.py` > _spec_first_checks: "failures.append({"id": f"spec:{failure['id']}", "reason": failure["reason"]})"
+- tools/spec-synthesis.ps1 is a launcher that forwards every argument to awbp/spec_synthesis.py.
+  - `awbp/mcp_exclusions.json` > excluded/49: "a launcher that forwards every argument to awbp/spec_synthesis.py"
+- Over MCP the read-only validate is exposed as eg_validate_spec.
+  - `awbp/mcp_exclusions.json` > excluded/49: ""read_only_form": "eg_validate_spec""
+- CAPABILITIES.md records spec_synthesis as measured on idea-tracker.
+  - `CAPABILITIES.md` > B. Measured at zero: "task description into predicates | yes, idea-tracker"
+- Release 0.6.3 names idea-tracker as the first from-scratch regime measured.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "family-4 (idea-tracker, the first from-scratch regime measured)"
+- Release 0.6.3 ranks the provenance spec at 2.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "spec=2, authored/council=1, model-review=0"
+- Release 0.6.3 sets the independence floor above spec.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "with the independence floor set ABOVE spec"
 
 ## Related
 `tool-oracle-plan`, `lesson-ask-where-state-lives`

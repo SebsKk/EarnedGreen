@@ -23,12 +23,16 @@
 operational-lesson: Release 0.6.3: a viewport-overflow predicate was correctly rejected as vacuous and its dimension correctly landed in the unverified column; the owner found that exact defect by eye minutes later. Earned Green's coverage report now opens with 'NOT MECHANICALLY COVERED' and the behaviours by name, then the independence percentage, then green. Release 0.6.6: the report printed bare dimension ids where no statement was supplied; it now says so.
 
 ## Sources
-- Nobody read the unverified column.
+- Nobody read the unverified column because the summary opened with green, and the owner found that exact defect by eye minutes later.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "the machinery worked perfectly and nobody read it, because the summary opened with green; the owner found that exact defect by eye minutes later"
 - The report now opens with the gap.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "first line is 'NOT MECHANICALLY COVERED — N behaviour(s) you asked for', by name, then the independence percentage, then green"
 - Bare ids withheld what was uncovered.
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "The flagship report also printed bare dimension ids where no statement was supplied, telling the reader that something was uncovered while withholding what; it now says so."
+- Release 0.6.3 was earned on the idea-tracker build, the first from-scratch regime measured.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "earned by family-4 (idea-tracker, the first from-scratch regime measured)"
+- On the idea-tracker build a viewport-overflow predicate was correctly rejected as vacuous and its dimension correctly landed in the unverified column.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "on family-4 a viewport-overflow predicate was written, was CORRECTLY rejected as vacuous, and its dimension CORRECTLY landed in the unverified column"
 
 ## Related
 `deadend-single-reference-oracle-wide-rework`, `finding-silent-defect-rate-medi-ny`, `tool-coverage-manifest`

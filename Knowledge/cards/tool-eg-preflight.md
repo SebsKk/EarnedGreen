@@ -3,7 +3,7 @@
 
 `tool-eg-preflight` | tool | status: current | tier: reference | scope: earned-green-internal
 
-**Summary:** tools/preflight.ps1 checks an Earned Green install before substantive work (stable manifest targets, doctor, objective integrity, local setup, and the checkout's workstream handoff when the target is the checkout); benchmark mode adds a provider-record check and live login and WSL isolation checks.
+**Summary:** Starting a session in Earned Green or preparing a benchmark run: tools/preflight.ps1 checks the install before substantive work; it checks the stable manifest's targets and runs doctor and objective-check itself; benchmark mode adds live authentication and isolation checks.
 
 **Applies when:** starting a session in Earned Green or preparing a benchmark run
 
@@ -11,17 +11,16 @@
 
 ## Do
 - powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <repo> [-Json] [-NoWrite] (pwsh -File on macOS, Linux and WSL).
-- On setup_required, report it: its next_action names the setup command for this machine (setup.ps1, with -GlobalPointers when Claude Code or Codex is installed here, and on Windows with WSL but no Codex an optional -InstallCodex). With -GlobalPointers setup rewrites the user's global Claude and Codex instruction files (CLAUDE.md in ~/.claude, AGENTS.md in ~/.codex); -InstallCodex installs the Codex CLI into the default WSL distribution (-Distro names another). Run it only with the user's consent. Otherwise resolve the failed checks without reinstalling components that pass.
+- On setup_required, report it: its next_action names the setup command for this machine (setup.ps1, with -GlobalPointers when Claude Code or Codex is installed here, and on Windows with wsl but no codex on PATH an optional -InstallCodex). With -GlobalPointers setup refreshes the global pointers and leaves the repository's untouched; -InstallCodex installs the Codex CLI inside WSL. Run it only with the user's consent. Otherwise resolve the failed checks without reinstalling components that pass.
 
 ## Check
 - [mechanical] Preflight reports failures=0 before substantive work.
 
 ## Limits
-- Writes Evals/local/preflight-status.json unless -NoWrite; benchmark mode also writes Evals/local/agenticbench-status.json even with -NoWrite, and checks live logins. Exits 2 when any check fails, otherwise 0, even when setup_required is set.
-- Written for Windows PowerShell; on macOS, Linux and WSL run it with pwsh -File (PowerShell 7); no run there is recorded yet. It runs doctor, objective-check and handoff-check as child processes; handoff-check runs only when -TargetRepo is the checkout or a folder in it (absolute, relative such as ., or with a trailing separator); for any other repository the handoff is reported as INFO, not checked.
+- Written for Windows PowerShell; on macOS, Linux and WSL run it with pwsh -File (PowerShell 7); no run there is recorded yet.
 
 ## Evidence
-mechanism: Core/runtime.md > Startup steps 2 and 5. Core mode's child scripts (doctor, objective-check, handoff-check) only read; the preflight itself writes a status file unless -NoWrite. Not measured.
+mechanism: Core/runtime.md > Startup steps 2 and 5. Not measured.
 
 ## Tool
 - cli: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core|benchmark [-TargetRepo DIR] [-Json] [-NoWrite]
@@ -38,8 +37,14 @@ mechanism: Core/runtime.md > Startup steps 2 and 5. Core mode's child scripts (d
   - `Core/runtime.md` > Startup: "run `tools/preflight.ps1 -Mode benchmark`; it adds live authentication and isolation checks."
 - The recommended setup adds -GlobalPointers only when Claude Code or Codex is installed here.
   - `tools/preflight.ps1` > Get-SetupCommand: "if ((Test-AgentInstalled "claude" ".claude") -or (Test-AgentInstalled "codex" ".codex")) { $command += " -GlobalPointers" }"
-- Codex in WSL is an optional extra.
+- The optional advice is to add -InstallCodex, which installs the Codex CLI inside WSL.
   - `tools/preflight.ps1` > Get-SetupOptionalAdvice: "return " (optional: add -InstallCodex to install the Codex CLI inside WSL)""
+- The -InstallCodex advice is given only on Windows with wsl on PATH and no codex on PATH.
+  - `tools/preflight.ps1` > Get-SetupOptionalAdvice: "if ($env:OS -eq "Windows_NT" -and (Get-Command wsl -ErrorAction SilentlyContinue) -and -not (Get-Command codex -ErrorAction SilentlyContinue)) {"
+- With -GlobalPointers setup runs tools/init.ps1 for the global pointers only, not the repository's.
+  - `Setup/README.md` > Clone-to-ready: "`repo-pointers`: `tools/init.ps1` exited 0 (the repository's pointers, or with `-GlobalPointers` the global ones only)."
+- On macOS and Linux these scripts need PowerShell 7, and no run there is recorded yet.
+  - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "need PowerShell 7 (`pwsh` in place of `powershell`); no run there is recorded yet."
 
 ## Related
 `procedure-earned-green-startup`, `tool-eg-doctor`

@@ -2,11 +2,11 @@
   "id": "tool-claims-ledger",
   "type": "tool",
   "title": "Check which Earned Green rules have research backing",
-  "summary": "claims_ledger validates Earned Green's claims-to-rules traceability map: unknown claims, missing artifacts, expired rechecks and rules with no supporting claim.",
+  "summary": "Auditing which Earned Green rules are backed by research claims: claims_ledger validates the claims-to-rules traceability map, flags unknown claims, missing artifacts and expired rechecks, and lists the rules marked unsupported.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Research infrastructure; CAPABILITIES.md lists it under infrastructure, reached through the MCP tool eg_claims_ledger on request and listed only inside this checkout; nothing runs it automatically. The default map is Research/claims/claims-rules-map.json in the Earned Green checkout, found from the script's own location. Not measured."
+    "detail": "Research infrastructure; CAPABILITIES.md lists it under infrastructure, reached through the MCP tool eg_claims_ledger on request and listed only inside this checkout. The default map is Research/claims/claims-rules-map.json in the Earned Green checkout, found from the script's own location. Not measured."
   },
   "tier": "reference",
   "scope": "earned-green-internal",
@@ -54,13 +54,94 @@
       "section_hash": "fb6b848be1c6635b"
     },
     {
-      "text": "Outside the checkout the server lists 25 tools and keeps the checkout-only ones callable by name.",
+      "text": "Outside the checkout the server lists 25 tools and keeps the checkout-only ones callable by name; AWBP_MCP_ALL_TOOLS=1 lists all 34.",
       "source": {
         "path": "CAPABILITIES.md",
         "locator": "E. Infrastructure, not a correctness mechanism",
         "quote": "started outside this checkout it lists 25 and keeps the 9 that read this checkout callable by name (`AWBP_MCP_ALL_TOOLS=1` lists all 34)"
       },
       "section_hash": "878135a704e5f101"
+    },
+    {
+      "text": "A rule that references an unknown claim is an error.",
+      "source": {
+        "path": "awbp/claims_ledger.py",
+        "locator": "validate",
+        "quote": "errors.append(f\"rule {rid}: references unknown claim {cid}\")"
+      },
+      "section_hash": "e2174833b3a83236"
+    },
+    {
+      "text": "A rule whose artifact does not exist is an error.",
+      "source": {
+        "path": "awbp/claims_ledger.py",
+        "locator": "validate",
+        "quote": "errors.append(f\"rule {rid}: artifact does not exist: {artifact}\")"
+      },
+      "section_hash": "e2174833b3a83236"
+    },
+    {
+      "text": "A claim past its recheck date is added to the warnings, not the errors.",
+      "source": {
+        "path": "awbp/claims_ledger.py",
+        "locator": "validate",
+        "quote": "warnings.append(f\"claim {cid} is past its recheck date ({claim['recheck_at']})\")"
+      },
+      "section_hash": "e2174833b3a83236"
+    },
+    {
+      "text": "The result lists the ids of the rules marked unsupported.",
+      "source": {
+        "path": "awbp/claims_ledger.py",
+        "locator": "validate",
+        "quote": "\"unsupported_rule_ids\": sorted(unsupported),"
+      },
+      "section_hash": "e2174833b3a83236"
+    },
+    {
+      "text": "The verdict is FAIL when any error was recorded, otherwise PASS.",
+      "source": {
+        "path": "awbp/claims_ledger.py",
+        "locator": "validate",
+        "quote": "\"verdict\": \"FAIL\" if errors else \"PASS\","
+      },
+      "section_hash": "e2174833b3a83236"
+    },
+    {
+      "text": "With no --map, the map is DEFAULT_MAP under the root repo_root finds.",
+      "source": {
+        "path": "awbp/claims_ledger.py",
+        "locator": "main",
+        "quote": "parser.add_argument(\"--map\", type=Path, default=repo_root() / DEFAULT_MAP)"
+      },
+      "section_hash": "fb6b848be1c6635b"
+    },
+    {
+      "text": "repo_root finds the checkout starting from HERE.",
+      "source": {
+        "path": "awbp/claims_ledger.py",
+        "locator": "repo_root",
+        "quote": "return find_root(HERE)"
+      },
+      "section_hash": "514adfa67d309dcc"
+    },
+    {
+      "text": "HERE is the script's own folder.",
+      "source": {
+        "path": "awbp/claims_ledger.py",
+        "locator": "HERE",
+        "quote": "HERE = Path(__file__).resolve().parent"
+      },
+      "section_hash": "31701891196b39cb"
+    },
+    {
+      "text": "It writes the result to a file only under --output.",
+      "source": {
+        "path": "awbp/claims_ledger.py",
+        "locator": "main",
+        "quote": "args.output.write_text(rendered"
+      },
+      "section_hash": "fb6b848be1c6635b"
     }
   ],
   "related": [

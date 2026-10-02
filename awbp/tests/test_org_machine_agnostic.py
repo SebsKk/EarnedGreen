@@ -31,7 +31,10 @@ no git), record folders included, and fails on:
 - ANY absolute home folder of ANY user (C:\\Users\\<name>, /home/<name>, /Users/<name>) whose name
   is not one of the obviously fictional fixture names below or the product's own account, so a
   second developer's path is caught too. Vendored third-party packages (a node_modules folder) are
-  held to the first rule only: their authors' example paths are not ours.
+  held to the first rule only: their authors' example paths are not ours. So is the upstream code
+  copied into a foreign fixture (Evals/fixtures/foreign-*: public/ except .eg-fixture/, and
+  hidden/reference/ and hidden/tests-overlay/) when its hidden/task-provenance.json names the
+  upstream repository; a self-test proves the fixture's own files and every other path are still caught.
 
     python -B tests/test_org_machine_agnostic.py
 """
@@ -63,6 +66,28 @@ PRODUCT_ACCOUNTS = {"agenticbench"}
 # An absolute home folder: not preceded by a name, a variable or a dot ("$root/home/.codex" is a sandbox folder).
 HOME_RX = re.compile(r"(?<![\w}$.])(?:[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2}|/home/|/Users/|/mnt/[a-z]/Users/|/[a-z]/Users/)"
                      r"([^\\/\s\"'`<>|:*?,;&)\]]+)", re.I)
+# Upstream code copied verbatim into a foreign fixture of the outcome measurement (Evals/fixtures/foreign-*,
+# built by workstreams/.../outcome-measurement/s0/build_fixtures.py): the public repository's parent tree, the
+# fix's reference files and the fix's own tests. Like node_modules, these are held to the first rule only (this
+# machine): their authors' example paths are not ours. Only those three places, only in a fixture whose
+# hidden/task-provenance.json names the upstream repository; the fixture's own files (hidden/grade.py, its
+# config, public/.eg-fixture/) are scanned in full.
+FOREIGN_UPSTREAM_RX = re.compile(r"^(Evals/fixtures/foreign-[a-z0-9-]+)/(?:public/(?!\.eg-fixture/)|hidden/reference/|"
+                                 r"hidden/tests-overlay/)")
+
+
+def foreign_upstream(rel: str, root: Path | None = None) -> bool:
+    """True for a file of upstream code inside a foreign fixture that records where it came from."""
+    match = FOREIGN_UPSTREAM_RX.match(rel)
+    if not match:
+        return False
+    provenance = (root or ROOT) / match.group(1) / "hidden" / "task-provenance.json"
+    try:
+        return bool(json.loads(provenance.read_text(encoding="utf-8")).get("repo"))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
 # Text formats the any-user check reads (every file, binary included, is searched for this machine).
 TEXT_SUFFIXES = {".py", ".ps1", ".psm1", ".sh", ".cmd", ".bat", ".md", ".json", ".jsonl", ".toml", ".txt", ".yml",
                  ".yaml", ".js", ".mjs", ".cjs", ".ts", ".html", ".css", ".cfg", ".ini", ".csv", ".tsv", ".xml",
@@ -356,6 +381,44 @@ def read_text(path: Path) -> str:
     return text
 
 
+def other_homes(rel: str, text: str, root: Path | None = None) -> list[str]:
+    """Absolute home folders of any user that `text` (the file `rel`) names, unless the file is vendored."""
+    vendored = "node_modules/" in f"/{rel}" or foreign_upstream(rel, root)
+    if vendored or not (Path(rel).suffix.lower() in TEXT_SUFFIXES or Path(rel).name.startswith(".")):
+        return []
+    found = []
+    for match in HOME_RX.finditer(text):
+        name = match.group(1).strip()
+        if text[match.end():match.end() + 2] in ("\\u", "\\U"):
+            continue                  # a fixture name written with an escape (józef), not a real folder
+        if (name.lower() not in {u.lower() for u in FIXTURE_USERS | PRODUCT_ACCOUNTS}
+                and not name.startswith(("<", "$", "%", "{", "."))):
+            found.append(f"{rel}:{text[:match.start()].count(chr(10)) + 1} {match.group(0)[:60]}")
+    return found
+
+
+def foreign_fixture_exclusion_is_narrow(box: Path) -> None:
+    """The foreign fixture exclusion skips only upstream code in a fixture with a provenance record."""
+    fixture = box / "Evals" / "fixtures" / "foreign-demo-1"
+    (fixture / "hidden").mkdir(parents=True)
+    text = "path = '/home/" + "realdev/project/x'\n"   # joined at run time, so this file names no home folder
+    up = "Evals/fixtures/foreign-demo-1/public/tests/test_x.py"
+    check("foreign fixture: without a provenance record, upstream-looking code is still scanned",
+          bool(other_homes(up, text, box)))
+    (fixture / "hidden" / "task-provenance.json").write_text('{"repo": "someone/demo"}', encoding="utf-8")
+    check("foreign fixture: the upstream parent tree, reference and fix tests are held to the first rule only",
+          all(not other_homes(f"Evals/fixtures/foreign-demo-1/{p}", text, box)
+              for p in ("public/tests/test_x.py", "hidden/reference/src/x.py", "hidden/tests-overlay/tests/t.py")))
+    ours = ["Evals/fixtures/foreign-demo-1/hidden/grade.py", "Evals/fixtures/foreign-demo-1/hidden/grader-config.json",
+            "Evals/fixtures/foreign-demo-1/public/.eg-fixture/run_tests.py", "Evals/fixtures/foreign-demo-1/hidden/x.md",
+            "Evals/fixtures/other-fixture/public/tests/test_x.py", "Evals/fixtures/foreign-demo-1x/public/a.py",
+            "workstreams/demo/outcome-measurement/s0/grader-image/Dockerfile", "awbp/foreign-demo-1/public/a.py"]
+    caught = [p for p in ours if other_homes(p, text, box)]
+    check("foreign fixture: a real home folder in the fixture's own files or anywhere else is still caught",
+          len(caught) == len(ours), f"caught {len(caught)} of {len(ours)}: missed "
+          + ", ".join(sorted(set(ours) - set(caught))))
+
+
 def scan() -> None:
     files = shipped_files()
     check("the scan covers every shipped file: code, docs, cards, Stable, setup, tests AND the records",
@@ -375,16 +438,7 @@ def scan() -> None:
                 line = lower[:lower.find(marker.lower())].count("\n") + 1
                 own.append(f"{rel}:{line} names this machine ({'the user name' if os.sep not in marker and '/' not in marker else 'the home folder'})")
                 break
-        vendored = "node_modules/" in f"/{rel}"
-        if vendored or not (Path(rel).suffix.lower() in TEXT_SUFFIXES or Path(rel).name.startswith(".")):
-            continue
-        for match in HOME_RX.finditer(text):
-            name = match.group(1).strip()
-            if text[match.end():match.end() + 2] in ("\\u", "\\U"):
-                continue                  # a fixture name written with an escape (józef), not a real folder
-            if (name.lower() not in {u.lower() for u in FIXTURE_USERS | PRODUCT_ACCOUNTS}
-                    and not name.startswith(("<", "$", "%", "{", "."))):
-                foreign.append(f"{rel}:{text[:match.start()].count(chr(10)) + 1} {match.group(0)[:60]}")
+        foreign += other_homes(rel, text)
     check("no shipped file names this machine's home folder or user name", not own,
           f"{len(own)} files: " + "; ".join(own[:15]))
     check("no shipped file names any user's absolute home folder (use Path.home(), ~ or a placeholder)",
@@ -397,6 +451,7 @@ def main() -> int:
     try:
         for step in (lambda: converters(shell, box / "c"), lambda: run_all_json(box / "r"),
                      lambda: knowledge_round(box / "k"), report_writers_use_the_converter,
+                     lambda: foreign_fixture_exclusion_is_narrow(box / "ff"),
                      *((lambda: release_gate_and_promote(shell, box / "g"),
                         lambda: platform_portability(shell, box / "pp")) if shell else ())):
             try:

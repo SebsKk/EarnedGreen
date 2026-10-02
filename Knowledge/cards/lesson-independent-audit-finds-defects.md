@@ -26,8 +26,16 @@ operational-lesson: Setup/evidence-and-external-corroboration.md: the defects we
 ## Sources
 - An independent adversarial audit.
   - `Setup/evidence-and-external-corroboration.md` > What we still do not claim: "* This package was audited adversarially by an independent model, which found"
-- Eight defects, two critical.
+- The audit found eight defects including two critical ones, one a block verdict that unblocked done.
   - `Setup/evidence-and-external-corroboration.md` > What we still do not claim: "eight defects including two critical ones (a `block` verdict that unblocked"
+- The other critical defect was mechanisms with no production caller; the defects are fixed and pinned by tests.
+  - `Setup/evidence-and-external-corroboration.md` > What we still do not claim: "done, and mechanisms with no production caller). They are fixed and pinned by"
+- The tests are named after the findings.
+  - `Setup/evidence-and-external-corroboration.md` > What we still do not claim: "tests named after the findings; the audit is why those tests exist."
+- The tiered loop and council are implemented and unit-tested, not measured.
+  - `Setup/evidence-and-external-corroboration.md` > What we still do not claim: "The tiered loop and council are **implemented and unit-tested, not measured**,"
+- They are candidate-only.
+  - `Setup/evidence-and-external-corroboration.md` > What we still do not claim: "and candidate-only (release 0.6.3, 0.6.4): they, the T2 review gate, the capture"
 
 ## Related
 `deadend-model-review-not-certifying`, `lesson-attack-the-suite-with-a-witness`

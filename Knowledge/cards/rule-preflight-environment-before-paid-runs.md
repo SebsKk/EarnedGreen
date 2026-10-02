@@ -14,21 +14,21 @@
 - Check each live, immediately before the run: call every command for its version, test every required variable is set and non-empty, run the provider's own login-status command, and probe the sandbox for the access it must not have.
 - Stop with no paid call while any check fails, and record only booleans and versions, never credentials, account ids or raw login output.
 - In an unattended loop, re-check before each run: authentication loss, provider drift or an isolation failure stops the loop before the next run.
-- In Earned Green: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode benchmark (Windows, with its dedicated WSL distribution); do not start when it fails (exit 2). Benchmark mode adds an unexpired local provider record naming Codex and Claude and the live login and isolation doctor to the core checks: the manifest targets, doctor on -TargetRepo (default the current directory), the objective check, the local setup record, and the workstreams/current.json handoff only when the target is the Earned Green checkout itself, where its age only warns. It writes preflight-status.json under Evals/local in the Earned Green clone (skip with -NoWrite), and benchmark mode also writes agenticbench-status.json there.
+- In Earned Green: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode benchmark (Windows, with its dedicated WSL distribution); do not start when it fails. On top of the core checks (the manifest's targets, tools/doctor.ps1 and tools/objective-check.ps1) it fails closed on an expired provider snapshot, either missing login, a provider CLI failure or isolation drift.
 
 ## Check
 - [mechanical] A passing preflight record made immediately before the first paid call names each checked command, variable, login and isolation property, and holds no secret values.
 
 ## Limits
-- A preflight sees the environment, not the task: Earned Green lost six paid calls to a fixture with ambiguous task text and a grader that collapsed every dimension on the first exception, which its mechanical preflight could not see (header of awbp/fixture_admission.py), so fixtures need their own admission (lesson-admit-fixture-before-paid-runs).
+- A preflight sees the environment, not the task: fixtures need their own admission (lesson-admit-fixture-before-paid-runs).
 - Earned Green's benchmark preflight is Windows and WSL specific; the portable list above is a generalisation of its checks, not a measured procedure.
 
 ## Evidence
-stable-rule: Step 5 of Core/runtime.md > Startup (the stable bootstraps stated it until release 0.7.0 made Startup the only statement of the steps) requires tools/preflight.ps1 -Mode benchmark immediately before a provider-backed benchmark run; its live checks (both CLIs, both logins, dedicated user, no sudo, no Windows interop, no mounted C:) are listed in Setup/README.md. The portable checklist generalises that preflight. Its environment-variable item is this card's generalisation too: in release 0.6.3 an unset VITE_API_BASE_URL that would have scored every arm a believable zero is one of five instrument defects the manifest cites as earning the calibration gate (re-grade known-good and known-hollow before grading; tool-calibration-gate), not an environment preflight. Not measured.
+stable-rule: Step 5 of Core/runtime.md > Startup (the stable bootstraps stated it until release 0.7.0 made Startup the only statement of the steps) requires tools/preflight.ps1 -Mode benchmark immediately before a provider-backed benchmark run; its live checks (both CLIs, both logins, dedicated user, no sudo, no Windows interop, no mounted C:) are listed in Setup/README.md. The portable checklist generalises that preflight. Its environment-variable item is this card's generalisation too: in release 0.6.3 an unset VITE_API_BASE_URL that would have scored every arm a believable zero is one of five instrument defects the release notes cite as earning the calibration gate (re-grade known-good and known-hollow before grading; tool-calibration-gate), not an environment preflight. Not measured.
 
 ## Sources
 - Earned Green's Startup step 5: immediately before a provider-backed benchmark run, run preflight in benchmark mode, which adds live authentication and isolation checks.
-  - `Core/runtime.md` > Startup: "Immediately before a provider-backed benchmark run, run `tools/preflight.ps1 -Mode benchmark`; it adds live authentication and isolation checks."
+  - `Core/runtime.md` > Startup: "5. **Benchmarks.** Immediately before a provider-backed benchmark run, run `tools/preflight.ps1 -Mode benchmark`; it adds live authentication and isolation checks."
 - What the benchmark doctor verifies before a run.
   - `Setup/README.md` > Subscription benchmark environment: "Before a benchmark, `doctor-agenticbench.ps1` verifies the dedicated user, private home, missing `sudo`, disabled Windows interop, unmounted `C:`, root-owned runner, both CLIs and both authentication booleans."
 - An unset environment variable was one of the instrument defects that earned the calibration gate.
@@ -37,6 +37,14 @@ stable-rule: Step 5 of Core/runtime.md > Startup (the stable bootstraps stated i
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "before grading anything, re-grade the known-good and known-hollow fixtures through the SAME path"
 - Loss of login, drift or isolation failure stops the loop before the next run.
   - `Setup/benchmarking/benchmarking-handbook.md` > Canary rule: "Authentication loss, provider drift, isolation failure or any ceiling stops before the next run."
+- Release 0.7.0 made Core/runtime.md > Startup the only statement of the steps.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "Core/runtime.md > Startup is now the only statement of the steps"
+- Release 0.6.3 says five instrument defects in one day earned the calibration gate.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "Earned by five instrument defects in one day"
+- Core preflight checks the manifest's targets and runs doctor and the objective check.
+  - `Core/runtime.md` > Startup: "It checks the manifest's targets and runs `tools/doctor.ps1` and `tools/objective-check.ps1`, so do not run those two again."
+- Benchmark preflight fails closed on expired provider snapshots, a missing login, provider CLI failure or isolation drift.
+  - `Setup/benchmarking/benchmarking-handbook.md` > Subscription setup: "The preflight fails closed on expired provider snapshots, either missing login, provider CLI failure or isolation drift."
 
 ## Related
 `procedure-benchmark-environment`, `tool-eg-preflight`, `lesson-admit-fixture-before-paid-runs`, `rule-canary-call-before-paid-comparison`, `lesson-instrument-wrong-more-than-work`, `tool-calibration-gate`, `procedure-earned-green-startup`

@@ -17,7 +17,7 @@
 - [mechanical] Each claim in the ledger has exactly one verifier verdict.
 
 ## Evidence
-stable-rule: Research-candidate module of the stable Core (release 0.6.8).
+stable-rule: Research-candidate module of the stable Core.
 
 ## Sources
 - Source registry snapshot and proposed updates.
@@ -28,6 +28,14 @@ stable-rule: Research-candidate module of the stable Core (release 0.6.8).
   - `Core/knowledge-modules/research-candidate.md` > Research Candidate Governance: "impact and rollback analysis,"
 - Report.
   - `Core/knowledge-modules/research-candidate.md` > Research Candidate Governance: "Markdown report and PDF with clickable source links."
+- A candidate holds a run manifest and tool and model versions.
+  - `Core/knowledge-modules/research-candidate.md` > Research Candidate Governance: "run manifest and tool/model versions,"
+- A candidate holds rejected and unresolved claims.
+  - `Core/knowledge-modules/research-candidate.md` > Research Candidate Governance: "rejected and unresolved claims,"
+- A candidate holds proposed guidance changes as a diff or patch.
+  - `Core/knowledge-modules/research-candidate.md` > Research Candidate Governance: "proposed guidance changes as a diff or patch,"
+- A candidate holds an eval and ablation plan.
+  - `Core/knowledge-modules/research-candidate.md` > Research Candidate Governance: "eval and ablation plan,"
 
 ## Related
 `rule-research-promotion`

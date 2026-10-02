@@ -7,12 +7,13 @@
 
 **Applies when:** writing or relying on a parser, regex, scanner or config reader that extracts patterns from files or text, where matching nothing or the wrong thing could still look like success
 
-**Concerns:** broken-instrument, open-world-inputs | **Phases:** implement, verify
+**Concerns:** broken-instrument, open-world-inputs, performance | **Phases:** implement, verify
 
 ## Do
 - Feed each parser the real files it will read (quoted keys, nested brackets, extended globs) and assert on what it extracts, not only that it ran.
 - Keep a demo or test that must fail; if it passes, suspect the scanner.
 - When a pattern language cannot be translated exactly, prefer a translation that over-matches to one that under-matches, and say so.
+- For a regular expression, also time it on a long input to expose catastrophic backtracking, test multiline text, characters that need escaping and near misses that must not match, and keep one must-match and one must-not-match example as tests.
 
 ## Check
 - [mechanical] Each parser has a test asserting correct, non-empty extraction from a real-shaped input.
@@ -32,6 +33,10 @@ operational-lesson: Release 0.6.7: package.json keys are quoted, so a pattern de
   - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "jest extglob (`?(...)`, `+(...)`) is not fnmatch, so each group is now loosened to `*`, which over-matches slightly and never under-matches"
 - A demo written to fail passed.
   - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "The fact ledger's own demo was written to fail and passed, because a trailing lookahead made a sentence-final number invisible to the scanner"
+- Regex challenges.
+  - `Core/policies/generalization-assurance.md` > Required challenges: "For regexes, test long inputs, multiline behavior, escaping, false positives and catastrophic backtracking risk."
+- Array capture stopped at the first ], cutting a glob with a character class down to a pattern matching nothing.
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "array capture stopped at the FIRST `]`, cutting `**/?(*.)+(weird).[jt]s` down to a pattern matching nothing, because character classes are idiomatic inside these globs"
 
 ## Related
 `lesson-check-must-be-seen-red`, `lesson-silent-under-counting`, `lesson-empty-result-is-not-a-pass`, `tool-instrument-hygiene`

@@ -1,0 +1,201 @@
+{
+  "id": "lesson-fixture-leak-inflates-score",
+  "type": "lesson",
+  "title": "Audit a benchmark fixture for leaks of the intended fix before trusting scores",
+  "summary": "About to trust an eval or benchmark score when the inputs, samples or prompts the agent sees might reveal the expected answer: Earned Green's medi-ny sample builder leaked the fix's shape, so its 100/100/100 loop score is not published as clean; audit fixtures for such leaks.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "BENCHMARKS.md, the envelope measurement (the one campaign where silent_defect_rate separated the arms, which the manifest names the real medi-ny campaign): the fixture's sample builder leaks the shape of the intended fix, a caveat BENCHMARKS.md calls unrepaired; the 100/100/100 score is therefore not published as clean. Separately, the correctness-lift framing derived from it was retracted in release 0.6.0 after the null replicated on two further families; the silent_defect_rate result (0.00 with the harness vs 0.25 bare, which the manifest credits to regression protection) survives because it does not depend on the leak. Setup/benchmarking/verification-loop-results.md adds that the leak was arm-symmetric (the delta unbiased, the absolute scores inflated) and says it was repaired in fixture v2, which BENCHMARKS.md does not reflect. Setup/benchmarking/benchmarking-handbook.md requires a leakage review for every private fixture, invalidates an experiment on hidden leakage (its secure hidden grading section requires the grader, reference solution and other arms to be unreadable by the agent), and says never to present a contaminated public score (its example, SWE-bench Verified) as the primary real-world proof. Setup/evidence-and-external-corroboration.md cites external benchmark-validity work on replay effects and over-optimization (secondhand, not re-checked here) as the reason fixtures carry a leak audit."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "building or scoring an evaluation, benchmark, held out test set or replayed past change where the inputs, samples or prompts the agent sees may reveal the expected answer, or the benchmark may be contaminated",
+  "situations": [
+    "the sample inputs given to the agent reveal the shape of the expected fix",
+    "the eval scored 100, but the prompt contains a hint of the answer",
+    "check whether the benchmark task is contaminated before quoting the score",
+    "the hidden reference solution was readable from the agent's workspace",
+    "a naive solution that copies the fixture's samples scored well",
+    "build a held out test set from past commits without leaking the fix",
+    "the public benchmark score may be inflated by training data contamination",
+    "the agent saw the expected output file while solving the task",
+    "do a leakage review of the private fixture before publishing results",
+    "replay a past bug fix as a benchmark where the issue text names the fix",
+    "the leak is the same for every arm, so differences hold but absolute scores are inflated",
+    "the ML test split overlaps with the training data and accuracy looks too good"
+  ],
+  "concerns": [
+    "evaluation-validity",
+    "honest-reporting"
+  ],
+  "phases": [
+    "research",
+    "verify"
+  ],
+  "do": [
+    "Read the fixture's inputs, samples and prompts as the agent sees them and ask whether they reveal the expected output's shape; record this leakage review with the fixture.",
+    "Score a deliberately naive solution that copies whatever the fixture exposes; if it scores well, the fixture leaks.",
+    "Publish a leaked score only with the leak stated next to it; if hidden material (the grader, hidden checks or reference solution) was readable by the agent, invalidate the experiment rather than caveat the score.",
+    "Do not present a score on a public benchmark that may be contaminated as the primary proof; keep it a disclosed regression lane (the handbook's example is SWE-bench Verified)."
+  ],
+  "check": [
+    {
+      "text": "The benchmark report states whether a leakage review was done and what it found.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "One leaked fixture is recorded; the naive-solution probe is a suggested method, not one Earned Green measured.",
+    "A leak that every arm sees equally inflates absolute scores but not necessarily the difference between arms (verification-loop-results.md calls the medi-ny leak arm-symmetric); the sources disagree on whether it was repaired.",
+    "External (secondhand): benchmark-validity work on coding agents documents replay effects and over-optimization pressure, the stated reason fixtures carry a leak audit."
+  ],
+  "claims": [
+    {
+      "text": "The leak.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "**Caveat, unrepaired and stated in full.** The fixture's sample builder leaks the"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "The framing was retracted after the null replicated.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "from it was **retracted** in release 0.6.0 after the null replicated on two"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "The manifest names the silent_defect_rate campaign medi-ny.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "The medi-ny leak was arm-symmetric; this report says it was repaired in fixture v2.",
+      "source": {
+        "path": "Setup/benchmarking/verification-loop-results.md",
+        "locator": "Verification loop — measurement report",
+        "quote": "unbiased, absolute scores inflated; repaired in fixture v2), and the result was tuned and measured"
+      },
+      "section_hash": "5d5aa643f55ce143"
+    },
+    {
+      "text": "Every private fixture needs a leakage review.",
+      "source": {
+        "path": "Setup/benchmarking/benchmarking-handbook.md",
+        "locator": "Fixture standard",
+        "quote": "stable requirement IDs, deterministic bounded grading, no production side effects and a leakage review."
+      },
+      "section_hash": "ecdd1eef930bec5d"
+    },
+    {
+      "text": "Hidden material must be unreadable by the agent.",
+      "source": {
+        "path": "Setup/benchmarking/benchmarking-handbook.md",
+        "locator": "Secure hidden grading",
+        "quote": "The benchmark repo, grader, reference solution and other arms are unreadable."
+      },
+      "section_hash": "98710118ddc0f9c9"
+    },
+    {
+      "text": "Hidden leakage invalidates the experiment.",
+      "source": {
+        "path": "Setup/benchmarking/benchmarking-handbook.md",
+        "locator": "Failure handling",
+        "quote": "- Hidden leakage: invalidate the experiment."
+      },
+      "section_hash": "e497c59ac7d842a0"
+    },
+    {
+      "text": "A contaminated public score is not the primary proof.",
+      "source": {
+        "path": "Setup/benchmarking/benchmarking-handbook.md",
+        "locator": "SWE-bench family",
+        "quote": "Never present a contaminated public score as the primary real-world proof."
+      },
+      "section_hash": "731633eeb7e22417"
+    },
+    {
+      "text": "External (secondhand): benchmark-validity work documents replay effects and over-optimization.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "4. The loop's value is real, and it is bounded by difficulty",
+        "quote": "**Theirs.** Benchmark-validity work on coding agents documents replay effects and"
+      },
+      "section_hash": "e3715783adb29b93"
+    },
+    {
+      "text": "BENCHMARKS.md: the leak concerns the 100/100/100 headline from this family's score axis.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "shape of the intended fix. The 100/100/100 headline from this family's score axis"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "BENCHMARKS.md: that headline is therefore not published as clean.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "is therefore **not** published as clean, and the correctness-lift framing derived"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "BENCHMARKS.md: the parser rework is the one campaign where silent_defect_rate separated the arms.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "The one campaign where `silent_defect_rate` separated the arms."
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "BENCHMARKS.md: what survives from this campaign is the envelope number.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "further families. What survives from this campaign is the envelope number above,"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "BENCHMARKS.md: the envelope number does not depend on the leak.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "which does not depend on the leak."
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "The manifest credits the medi-ny silent_defect_rate result to regression protection.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "(1) REGRESSION PROTECTION - mechanical and deployable: before-state differentials + envelope guards (oracle_cli guards) mined from the current code; silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
+      },
+      "section_hash": "4d21894fa909489d"
+    }
+  ],
+  "related": [
+    "deadend-loop-77-to-100-retracted",
+    "finding-silent-defect-rate-medi-ny",
+    "procedure-preregister-comparisons"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "deadend-family1-fixture-leak",
+    "extev-benchmark-validity-replay"
+  ],
+  "tool": null
+}

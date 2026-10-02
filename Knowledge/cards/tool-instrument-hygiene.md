@@ -23,7 +23,7 @@
 - The pre-submit gate checks only frozen checks that carry a pattern and a must_fire_on or red_on example; a check without an example (or without a pattern) is skipped silently, and a note appears only when no frozen check carries both a pattern and an example.
 
 ## Evidence
-mechanism: Release 0.6.4, after a 2026-07-21 checker rule whose word boundaries had been written as literal backspace bytes matched nothing and reported PASS for its whole life. No A/B test (CAPABILITIES.md). pre_submit_gate.py runs selftest on frozen checks that carry a pattern and a must_fire_on or red_on example (a check without an example or without a pattern is skipped, and a no-examples note appears only when no frozen check carries both a pattern and an example) and fails on a dead one. Since 2026-09-27 awbp task copies instrument_hygiene.py into .agentic beside the gate (since 2026-09-28 every task pack with a gate, all but an advisory one, carries the same module list), so the task-pack gate runs this check too. Run in a task pack on 2026-09-28: a check with must_fire_on and no pattern gave the no-examples note, a pattern with a dead example failed the gate, and a pattern with a red_on example that fires reported OK.
+mechanism: Release 0.6.4, after a checker rule whose word boundaries had been written as literal backspace bytes matched nothing and reported PASS for its whole life. Not measured (CAPABILITIES.md). pre_submit_gate.py runs selftest on frozen checks that carry a pattern and a must_fire_on or red_on example (a check without an example or without a pattern is skipped, and a no-examples note appears only when no frozen check carries both a pattern and an example) and fails on a dead one. instrument_hygiene.py is on the module list every task pack with a gate (all but an advisory one) copies into .agentic beside the gate, so the task-pack gate runs this check too.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/instrument_hygiene.py --selftest-demo (library: rule_from_pattern, selftest, evaluate)
@@ -32,16 +32,46 @@ mechanism: Release 0.6.4, after a 2026-07-21 checker rule whose word boundaries 
 - read_only: True
 
 ## Sources
-- selftest and evaluate.
+- selftest requires every predicate to carry an example it must match, and evaluate refuses to grade while any rule is dead.
   - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "`selftest` requires every predicate to carry an example it MUST match, and `evaluate` refuses to grade at all while any rule is dead"
-- The dead predicate that earned it.
+- A predicate with its word boundaries written as literal backspace bytes could never fire and reported PASS for its whole life.
   - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "One predicate had its word boundaries written into the source as literal backspace bytes and could therefore never fire, reporting PASS for its whole life."
-- Every task pack with a gate copies instrument_hygiene.py beside it (one module list for every such pack).
+- PACK_MODULES lists instrument_hygiene.py.
   - `awbp/prepare_context.py` > PACK_MODULES: ""instrument_hygiene.py","
-- An advisory task stops after the routing, before the module copies, so its pack has no gate.
+- An advisory task stops after the routing.
   - `awbp/prepare_context.py` > prepare: "function, in the order it runs; an advisory task stops after the routing."
 - The gate selftests only a check that carries both a pattern and an example.
   - `awbp/pre_submit_gate.py` > _instrument_hygiene: "What is selftested: only a frozen check that carries BOTH a regex `pattern`"
+- _copy_pack_modules goes through every module in PACK_MODULES.
+  - `awbp/prepare_context.py` > _copy_pack_modules: "for module in PACK_MODULES:"
+- It copies each into the pack.
+  - `awbp/prepare_context.py` > _copy_pack_modules: "shutil.copyfile(HERE / module, output / module)"
+- CAPABILITIES.md records instrument_hygiene as not measured.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "| **`instrument_hygiene`** — predicates must prove they can fire | no |"
+- If any rule does not fire on its own example, the gate fails (instrument-hygiene).
+  - `awbp/pre_submit_gate.py` > _instrument_hygiene: "example the gate FAILS (instrument-hygiene)"
+- A check with no example, or no pattern, is skipped silently.
+  - `awbp/pre_submit_gate.py` > _instrument_hygiene: "pattern, is skipped silently and is not named"
+- Only when no check qualifies does the gate report no-examples.
+  - `awbp/pre_submit_gate.py` > _instrument_hygiene: "qualifies is that reported, as instrument_hygiene {"status": "no-examples"},"
+- That report never fails the gate.
+  - `awbp/pre_submit_gate.py` > _instrument_hygiene: "which never fails the gate."
+- rule_from_pattern takes name, pattern, must_fire_on and an optional budget.
+  - `awbp/instrument_hygiene.py` > rule_from_pattern: "def rule_from_pattern(name: str, pattern: str, must_fire_on: str, budget: int = 0,"
+- selftest marks a rule without an example NO-EXAMPLE.
+  - `awbp/instrument_hygiene.py` > selftest: ""status": "NO-EXAMPLE","
+- selftest marks a rule that does not fire on its example DEAD.
+  - `awbp/instrument_hygiene.py` > selftest: ""status": "OK" if hits else "DEAD","
+- The demo includes a rule that is dead on purpose.
+  - `awbp/instrument_hygiene.py` > main: ""this rule is dead and must be reported as such""
+- The demo exits 1 when a rule is dead.
+  - `awbp/instrument_hygiene.py` > main: "raise SystemExit(0 if health["usable"] else 1)"
+- Given text, eg_predicate_selftest grades it against the rules' budgets once they pass.
+  - `awbp/mcp_capabilities.py` > SPECS: "dead. Give `text` to grade it against the rules' budgets once they pass."
+- For an advisory task, prepare returns early with advisory true and an empty module list.
+  - `awbp/prepare_context.py` > prepare: "return {"mode": decision["mode"], "advisory": True, "context_characters": 0, "requirements": 0, "modules": []}"
+- eg_predicate_selftest reports a rule that does not match its own example DEAD and gives no grade while any rule is dead.
+  - `awbp/mcp_capabilities.py` > SPECS: "match its own example or it is reported DEAD, and no grade is given while any rule is"
 
 ## Related
 `lesson-check-must-be-seen-red`, `tool-calibration-gate`, `tool-pre-submit-gate`, `tool-read-only-fingerprint`, `lesson-parser-silently-matches-nothing`

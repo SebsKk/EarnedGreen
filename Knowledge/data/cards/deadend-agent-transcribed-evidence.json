@@ -2,11 +2,11 @@
   "id": "deadend-agent-transcribed-evidence",
   "type": "dead-end",
   "title": "Making the agent transcribe evidence spent its budget on paperwork",
-  "summary": "Designing a workflow where the agent writes evidence rows, checklists or completion claims by hand: let the harness record check runs instead. In an earlier Earned Green design, measured before release 0.4.0, the heavyweight scaffold spent its turn budget on paperwork, ran out mid-fix and scored 88.",
+  "summary": "Designing a workflow where the agent writes evidence rows, checklists or completion claims by hand: let the harness record check runs instead. In an earlier Earned Green design the heavyweight scaffold spent its turn budget on paperwork, ran out mid-fix and scored 88.",
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
-    "detail": "Setup/adaptive-modes.md, section on generated evidence: an earlier design, replaced by the release 0.4.0 architecture; the source names neither the task nor the trial count. Since the harness re-executes every check, the harness writes the evidence and the agent owns the judgement (material ambiguities, what it verified at a consumer site). In the code today that holds for standard and critical tasks, whose gate re-runs the frozen suite and records that re-run as the evidence; a requirement no check proves still needs an evidence row, and a lite task keeps all its evidence in evidence.json in .agentic. Both record it with awbp evidence commands, never by hand (START-HERE.md step 6)."
+    "detail": "Setup/adaptive-modes.md, section on generated evidence: an earlier design, replaced by the release 0.4.0 architecture; the source names neither the task nor the trial count. Since the harness re-executes every check, the harness writes the evidence and the agent owns the judgement (material ambiguities, what it verified at a consumer site). In the code today, when the verification-loop capability is active, the pre-submit gate re-runs every independent check of the frozen suite itself, and only that re-execution is evidence, not a green report the agent wrote; a requirement no check proves still needs an evidence row, and a lite task keeps all its evidence in evidence.json in .agentic. Both record it with awbp evidence commands, never by hand (START-HERE.md step 6)."
   },
   "tier": "reference",
   "scope": "portable",
@@ -39,7 +39,7 @@
     }
   ],
   "limits": [
-    "A single reported score (88, scale 0 to 100) on an unnamed task; the trial count is not recorded."
+    "A single reported score (88) on an unnamed task; the trial count is not recorded."
   ],
   "claims": [
     {
@@ -77,6 +77,42 @@
         "quote": "Never edit `.agentic/evidence.json` by hand: `evidence` keeps its other keys, replaces the row for"
       },
       "section_hash": "7c756d55436d1b17"
+    },
+    {
+      "text": "Since the harness re-executes every check, the harness writes the evidence.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Evidence is generated, not transcribed",
+        "quote": "Since the harness re-executes every check anyway, **the harness writes the evidence**."
+      },
+      "section_hash": "fab490014ad8f3e6"
+    },
+    {
+      "text": "The gate verifies the frozen suite's integrity and re-runs every independent check itself.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "suite's integrity and RE-RUNS every independent check itself. A green"
+      },
+      "section_hash": "4e5189952ac87ce4"
+    },
+    {
+      "text": "A green loop report the agent wrote is not evidence; only the gate's re-execution is.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "loop report the agent wrote is not evidence; only this re-execution is."
+      },
+      "section_hash": "4e5189952ac87ce4"
+    },
+    {
+      "text": "The gate re-runs the suite only when the verification-loop capability is active.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_loop",
+        "quote": "if \"verification-loop\" in capabilities:"
+      },
+      "section_hash": "4e5189952ac87ce4"
     }
   ],
   "related": [

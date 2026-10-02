@@ -10,19 +10,19 @@
 **Concerns:** environment-setup | **Phases:** orient, configure
 
 ## Do
-- Run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <current-repo> at the start of substantive work (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <current-repo>, untested there); it runs doctor.ps1 and objective-check.ps1 itself, so neither is run again, and it writes preflight-status.json under Evals/local in the Earned Green clone (add -NoWrite to avoid that write).
+- Run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <current-repo> at the start of substantive work (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <current-repo>, untested there); it runs doctor.ps1 and objective-check.ps1 itself, so neither is run again, and it writes preflight-status.json under Evals/local in the Earned Green clone unless -NoWrite is given.
 - When the persistent checks pass, continue without asking the user to redo setup or log in again.
-- When preflight reports setup_required, report it with its next_action: from the Earned Green root, powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1 (when preflight itself ran under pwsh: pwsh -NoProfile -ExecutionPolicy Bypass -File setup.ps1 on Windows, pwsh -NoProfile -File setup.ps1 on macOS and Linux, untested there), plus -GlobalPointers when the claude or codex command is on PATH or a .claude or .codex folder exists in the home folder; on Windows with WSL but no Codex it offers -InstallCodex as optional. Setup writes setup-status.json under Evals/local, where core_ready (exit 0) is true when none of four rows fails: git, Python 3.11 or newer, the pointers (tools/init.ps1 exits 0; the checkout's own block, or with -GlobalPointers the global ones instead) and, unless -SkipSelfTest, the infrastructure release gate with every check passed except wsl-isolation and knowledge-check (its report goes to the temp folder); setup reports both in rows of its own instead (WARN when they fail, never FAIL). WSL, Codex in WSL, its login and the WSL isolation proof are optional: a failed proof is setup's own wsl-isolation WARN row and never decides core_ready, though the release gate, run on its own and as -Mode promotion for a promotion, still fails on it.
-- Ask the user before running setup with -GlobalPointers or -InstallCodex: the first rewrites a managed Earned Green block in CLAUDE.md in the home .claude folder and AGENTS.md in the home .codex folder, the second installs the Codex CLI in the WSL user's home, both outside the repository (Core rule 9 keeps human approval for outward-facing actions; the Startup steps themselves do not mention consent).
+- When preflight reports setup_required, report it with its next_action: from the Earned Green root, powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1 (when preflight itself ran under pwsh: pwsh -NoProfile -ExecutionPolicy Bypass -File setup.ps1 on Windows, pwsh -NoProfile -File setup.ps1 on macOS and Linux, untested there), plus -GlobalPointers when the claude or codex command is on PATH or a .claude or .codex folder exists in the home folder; on Windows with WSL but no Codex it offers -InstallCodex as optional. Setup writes setup-status.json under Evals/local, where core_ready (exit 0) is true when none of four rows fails: git, Python 3.11 or newer, the pointers (tools/init.ps1 exits 0; the repository's pointers, or with -GlobalPointers the global ones only) and, unless -SkipSelfTest, the infrastructure release gate with every check passed except wsl-isolation and knowledge-check (its report goes to the temp folder); setup reports both in rows of its own instead (WARN when they fail), and no row but the four can be FAIL. WSL, Codex in WSL, its login and the WSL isolation proof are optional: a failed proof is setup's own wsl-isolation WARN row and never decides core_ready, though the release gate, run on its own and as -Mode promotion for a promotion, still fails on it.
+- Ask the user before running setup with -GlobalPointers or -InstallCodex: the first writes the global pointer files, the second installs the Codex npm release only inside the WSL user's ~/.local, both outside the repository (Core rule 9 keeps human approval for outward-facing actions).
 
 ## Check
 - [mechanical] Preflight ran in this session before the first substantive edit.
 
 ## Limits
-- On macOS and Linux preflight and setup need PowerShell 7 (pwsh); they were tested only under Windows PowerShell 5.1, and no pwsh run is recorded.
+- On macOS, Linux and WSL preflight and setup need PowerShell 7 (pwsh); the PowerShell scripts were tested under Windows PowerShell 5.1, and no pwsh run on macOS or Linux is recorded.
 
 ## Evidence
-stable-rule: Step 2 of Core/runtime.md > Startup, the only statement of the startup steps since release 0.7.0, which reconciled the bootstraps' preflight-first steps with Core's older doctor-first list; the setup command preflight recommends and what setup does are read from tools/preflight.ps1, Setup/bootstrap/setup.ps1, Setup/README.md and CONTRIBUTING.md. Core preflight run on a scratch copy of the checkout on 2026-09-29, a throwaway git repository as -TargetRepo and a sandboxed home: with no setup record it exited 0 with local-setup WARN and next_action 'From the repository root run: powershell -NoProfile -ExecutionPolicy Bypass -File setup.ps1' plus the optional -InstallCodex note; once the test home had a .claude folder, -GlobalPointers joined it (and doctor failed on the missing global CLAUDE.md, so preflight exited 2).
+stable-rule: Step 2 of Core/runtime.md > Startup, the only statement of the startup steps since release 0.7.0, which reconciled startup steps that differed between the bootstraps and Core (doctor first or preflight first); the setup command preflight recommends and what setup does are read from tools/preflight.ps1, Setup/bootstrap/setup.ps1, Setup/README.md and CONTRIBUTING.md.
 
 ## Sources
 - Run core preflight yourself before substantive work.
@@ -47,9 +47,9 @@ stable-rule: Step 2 of Core/runtime.md > Startup, the only statement of the star
   - `tools/preflight.ps1` > Get-SetupOptionalAdvice: "(optional: add -InstallCodex to install the Codex CLI inside WSL)"
 - WSL and Codex never decide core readiness.
   - `Setup/README.md` > Clone-to-ready: "WSL, Codex in WSL and its login are optional: setup reports them as PASS, WARN or INFO and never lets them decide whether the core setup (git, PowerShell, Python 3.11 or newer, pointers, the infrastructure gate) is ready."
-- core_ready is true exactly when none of four rows is FAIL.
+- Setup writes core_ready to Evals/local/setup-status.json; it is true exactly when none of four rows is FAIL, and no other row can be FAIL.
   - `Setup/README.md` > Clone-to-ready: "What decides `core_ready` (in `Evals/local/setup-status.json`; setup exits 0 when it is true and 1 when not): it is true exactly when none of these four rows is FAIL, and no other row can be FAIL."
-- The infrastructure gate row counts every check except wsl-isolation and knowledge-check.
+- The infrastructure gate row counts every check except wsl-isolation and knowledge-check, and -SkipSelfTest leaves the gate out.
   - `Setup/README.md` > Clone-to-ready: "- `infrastructure-gate`: `tools/release-gate.ps1 -Mode infrastructure` passed every check except `wsl-isolation` and `knowledge-check`. `-SkipSelfTest` leaves the gate out."
 - The release gate, run on its own and as -Mode promotion for a promotion, still fails on the isolation proof.
   - `Setup/README.md` > Clone-to-ready: "The release gate itself is unchanged: run on its own, and as `-Mode promotion` for a promotion, it still fails when the proof fails."
@@ -61,6 +61,34 @@ stable-rule: Step 2 of Core/runtime.md > Startup, the only statement of the star
   - `CONTRIBUTING.md` > The Evals and the release gate (PowerShell): "On macOS and Linux use `pwsh` in place of `powershell`;"
 - On macOS and Linux the PowerShell steps need pwsh, and no run there is recorded.
   - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "need PowerShell 7 (`pwsh` in place of `powershell`); no run there is recorded yet."
+- Core/runtime.md > Startup is the only statement of the startup steps.
+  - `Core/runtime.md` > Startup: "This is the only statement of the startup steps."
+- Release 0.7.0 made Core/runtime.md > Startup the only statement of the startup steps, reconciling bootstraps and Core that gave different steps (doctor first or preflight first).
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "AGENTS.md, the two platform bootstraps and Core gave different startup steps: doctor first or preflight first, re-read the manifest or not, a Context Pack or a task fingerprint. Core/runtime.md > Startup is now the only statement of the steps, and it reconciles them"
+- Preflight offers the optional -InstallCodex only on Windows when the wsl command exists and the codex command does not.
+  - `tools/preflight.ps1` > Get-SetupOptionalAdvice: "if ($env:OS -eq "Windows_NT" -and (Get-Command wsl -ErrorAction SilentlyContinue) -and -not (Get-Command codex -ErrorAction SilentlyContinue)) {"
+- One core_ready row: git is on PATH.
+  - `Setup/README.md` > Clone-to-ready: "- `command:git`: git is on PATH."
+- One core_ready row: a Python 3.11 or newer.
+  - `Setup/README.md` > Clone-to-ready: "- `command:python`: a Python 3.11 or newer"
+- One core_ready row: tools/init.ps1 exited 0, for the repository's pointers or, with -GlobalPointers, the global ones only.
+  - `Setup/README.md` > Clone-to-ready: "- `repo-pointers`: `tools/init.ps1` exited 0 (the repository's pointers, or with `-GlobalPointers` the global ones only)."
+- Setup reports the gate's knowledge-check in its own row, PASS or WARN, which never decides core_ready.
+  - `Setup/README.md` > Clone-to-ready: "is reported in setup's own `knowledge-check` row, PASS or WARN, and never decides `core_ready`"
+- Setup reports the WSL isolation proof in its own wsl-isolation row, WARN when it fails.
+  - `Setup/README.md` > Clone-to-ready: "reports it in its own `wsl-isolation` row: WARN when it fails"
+- The setup command with -InstallCodex installs the Codex npm release (and a Node LTS) only inside the WSL user's ~/.local.
+  - `Setup/README.md` > Clone-to-ready: "The first command installs the current official Codex npm release and a compatible Node LTS only inside the WSL user's `~/.local`"
+- Preflight writes Evals/local/preflight-status.json unless -NoWrite is given.
+  - `awbp/mcp_exclusions.json` > excluded/45/reason: "writes Evals/local/preflight-status.json unless -NoWrite"
+- README.md names Windows PowerShell 5.1 or PowerShell 7 (pwsh) for Windows, and asks macOS, Linux and WSL users to install
+  - `README.md` > Requirements: "Windows PowerShell 5.1 or PowerShell 7 (`pwsh`). On macOS, Linux and WSL, install"
+- that is PowerShell 7 (pwsh); without it the hooks fail closed.
+  - `README.md` > Requirements: "PowerShell 7 (`pwsh`): without it the hooks fail closed, so every edit and shell"
+- README.md: the PowerShell scripts were tested under Windows.
+  - `README.md` > Requirements: "pytest, none failing (3,766 checks). The PowerShell scripts were tested under Windows"
+- README.md: that is PowerShell 5.1, and no run under pwsh on macOS or Linux is recorded.
+  - `README.md` > Requirements: "PowerShell 5.1; no run under `pwsh` on macOS or Linux is recorded."
 
 ## Related
 `tool-eg-preflight`, `procedure-earned-green-startup`, `rule-human-approval-irreversible-actions`

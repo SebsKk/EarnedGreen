@@ -18,7 +18,7 @@
 - [judgement] Every behaviour-changing ambiguity found has a recorded resolution and its source.
 
 ## Evidence
-stable-rule: Objective-integrity module of the stable Core (release 0.6.8).
+stable-rule: Objective-integrity module of the stable Core.
 
 ## Sources
 - Ambiguity blocks completion.

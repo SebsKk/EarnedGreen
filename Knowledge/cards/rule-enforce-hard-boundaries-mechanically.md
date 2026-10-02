@@ -7,21 +7,23 @@
 
 **Applies when:** a rule must hold even if an agent, script or person ignores it: protected files, secrets, production access, destructive commands or branches nobody may push to
 
-**Concerns:** security-boundary, process-overhead | **Phases:** configure, implement
+**Concerns:** security-boundary, process-overhead, environment-setup | **Phases:** configure, implement
 
 ## Do
 - Decide which boundaries are hard, and put each in a sandbox, permission setting, CI check or hook rather than in instructions alone.
 - Make each hook fail closed for the exact action it protects and work on every platform in use.
 - Test each hook with malformed payloads and bypass variants (other spellings, paths, shells).
+- Example, Claude Code permissions: only Read(...) and Edit(...) path rules are consulted, so a rule naming Write, NotebookEdit, Glob or MultiEdit is accepted and protects nothing; a Read deny blocks edits but not notebook edits; a rule path with one leading slash is relative to the settings file, and an absolute path needs two; a path that must stay unreadable also needs the sandbox, since scripts and recursive greps bypass the rules.
 
 ## Check
 - [judgement] Each hard boundary the task relies on is enforced by a tested mechanism, not only stated in instructions.
 
 ## Limits
 - A generic command deny regex is not a sufficient boundary on its own.
+- The Claude Code permission semantics were checked against its permissions documentation on 2026-09-26 and can change between releases.
 
 ## Evidence
-stable-rule: Security-boundaries module of the stable Core (release 0.6.8).
+stable-rule: Security-boundaries module of the stable Core.
 
 ## Sources
 - Guidance is not enforcement.
@@ -30,6 +32,20 @@ stable-rule: Security-boundaries module of the stable Core (release 0.6.8).
   - `Core/knowledge-modules/security-boundaries.md` > Security Boundaries: "Hooks must fail closed for the exact protected action, be platform-compatible and have tests for malformed payloads and bypass variants."
 - No deny regex alone.
   - `Core/knowledge-modules/security-boundaries.md` > Security Boundaries: "Do not use a generic command deny regex as the only security boundary."
+- A Claude Code path rule written for Write, NotebookEdit, Glob or MultiEdit is accepted and then ignored, so a deny rule written that way protects nothing.
+  - `Core/knowledge-modules/security-boundaries.md` > Claude Code permission rules: "A path rule written for `Write`, `NotebookEdit`, `Glob` or `MultiEdit` is accepted and then ignored, so a deny rule written that way protects nothing"
+- A Read deny rule does not block notebook edits.
+  - `Core/knowledge-modules/security-boundaries.md` > Claude Code permission rules: "also blocks edits and writes to that path, but not notebook edits"
+- Unreadable paths need the sandbox.
+  - `Core/knowledge-modules/security-boundaries.md` > Claude Code permission rules: "For a path that must stay unreadable, use the sandbox."
+- A rule path with one leading slash is relative to the settings file; an absolute path needs two.
+  - `Core/knowledge-modules/security-boundaries.md` > Claude Code permission rules: "`/path` is relative to the settings file's location, not the drive root. An absolute path needs `//path`."
+- Claude Code checks file access against Read(path) and Edit(path) rules only.
+  - `Core/knowledge-modules/security-boundaries.md` > Claude Code permission rules: "File access is checked against `Read(path)` and `Edit(path)` rules only."
+- The permission rules do not stop a script that opens files itself, or a command such as a recursive grep that reads files without naming them.
+  - `Core/knowledge-modules/security-boundaries.md` > Claude Code permission rules: "These rules do not stop a script that opens files itself, or a command that reads files without naming them (`grep -r` from the parent folder)"
+- The Claude Code permission rules were checked against its permissions documentation on 2026-09-26.
+  - `Core/knowledge-modules/security-boundaries.md` > Claude Code permission rules: "Checked against [Configure permissions](https://code.claude.com/docs/en/permissions) on 2026-09-26."
 
 ## Related
 `rule-contain-mistakes`, `deadend-prose-instruction-inert`

@@ -11,9 +11,9 @@
 
 ## Do
 - Before the gate, read objective-ledger.json in .agentic and list each requirement id with its statement. A GREEN python -B <earned-green>/awbp/awbp.py check proves only the requirements a check in the suite names. Of the checks python -B <earned-green>/awbp/awbp.py task freezes, the symbol sweep and the repository's own public-tests check name none; a check the repository declares in harness-checks.json is frozen too and names one when it declares covers or requirement_ref.
-- In a standard or critical task, prove a requirement with a check that exercises it and names it with "requirement_ref": "<id>": freeze it with python -B <earned-green>/awbp/awbp.py author, then python -B <earned-green>/awbp/awbp.py admit <reply-file> (admit first runs it on the code before the change, where a new-behaviour check must fail), or append it to "checks" in check-suite.json in .agentic without "authored_by": "harness" (with that field the frozen digest changes, check exits 4 and the gate fails for integrity); an appended check skips that test, and the gate marks a requirement proven only by appended checks as weak.
+- In a standard or critical task, prove a requirement with a check that exercises it and names it with "requirement_ref": "<id>": freeze it with python -B <earned-green>/awbp/awbp.py author, then python -B <earned-green>/awbp/awbp.py admit <reply-file> (admit first runs it on the code before the change, where a new-behaviour check must fail), or append it to "checks" in check-suite.json in .agentic without "authored_by": "harness" (with that field check exits 4 and the gate fails for integrity); an appended check skips that test, and the gate marks a requirement proven only by appended checks as weak.
 - Or record it verified: python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command "<command>", with a command that fails without your change. It runs now and is recorded, as evidence of kind test (--kind migration for migration evidence), only when it exits 0; the gate re-runs it and fails when it exits non-zero (unless a certifying check already covers the requirement). When the ledger row also names documentation, observability or security in evidence_required, record that kind with the file that shows it: python -B <earned-green>/awbp/awbp.py evidence requirement <id> --kind documentation --path <file>. Only when the requirement truly does not apply: python -B <earned-green>/awbp/awbp.py evidence requirement <id> --not-applicable "<why>". Never edit evidence.json in .agentic by hand; tool-awbp-evidence has the command's exit codes.
-- In a task routed lite, record every requirement the same way (plus each other evidence kind its ledger row names), each material ambiguity with python -B <earned-green>/awbp/awbp.py evidence ambiguity <id> --resolution "<what was decided>" --authority "<who decided it>", at least one verification run with python -B <earned-green>/awbp/awbp.py evidence run --command "python3 -m unittest discover -s tests" (it runs now, is recorded only on exit 0, and the gate re-runs it), and last python -B <earned-green>/awbp/awbp.py evidence done --summary "<one line>", which exits 2 while the gate would fail on a requirement row, a verification run or an ambiguity resolution (it re-runs no command; the gate does). A lite PASS never finishes the task: run python -B <earned-green>/awbp/awbp.py task --finish.
+- In a task routed lite, record every requirement the same way (plus each other evidence kind its ledger row names), each material ambiguity with python -B <earned-green>/awbp/awbp.py evidence ambiguity <id> --resolution "<what was decided>" --authority "<who decided it>", at least one verification run with python -B <earned-green>/awbp/awbp.py evidence run --command "python3 -m unittest discover -s tests" (it runs now, is recorded only on exit 0, and the gate re-runs it), and last python -B <earned-green>/awbp/awbp.py evidence done --summary "<one line>", which is refused while the gate would fail on a requirement row, a verification run or an ambiguity resolution (it re-runs no command; the gate does). A lite PASS never finishes the task: run python -B <earned-green>/awbp/awbp.py task --finish.
 - Run the gate (powershell -ExecutionPolicy Bypass -File .agentic\run-pre-submit.ps1 on Windows, bash .agentic/run-pre-submit.sh on macOS, Linux and WSL) until PASS. In a standard or critical task each failure saying a requirement has no proof prints the two evidence requirement commands that record it; a missing or unverified row in a lite task, a missing evidence kind, a missing ambiguity resolution (in every mode), or a missing verification run or completion claim prints the evidence command that records it. Report which proof each requirement has, every proof requirement_proof.weak names, and every requirement proven only by not_applicable.
 
 ## Check
@@ -21,34 +21,36 @@
 - [judgement] Each covering check and each verified row's command fails on the code before the change, so it proves the requirement instead of merely running.
 
 ## Limits
-- A check proves a requirement because it names it: the gate re-runs it and needs it green, and nothing tests that it fails without the change (admit's vacuity gate does, but only for a check declared red-before-green-after; one declared green-before-green-after is admitted because it passes on the old code, and the gate never names it weak; an appended check skips admit), so even python3 -c pass naming the requirement passes. For a verified row the gate re-runs only evidence items of kind test or migration and accepts any exit 0; a row with no such item passes with nothing run when its files exist and every kind asked is recorded (a row with no evidence fails; a --path record keeps the row's earlier test items). In a standard or critical task the gate names an appended check and such a row in requirement_proof.weak and a requirement-proof-weak warning, without failing; a lite task gets no such warning. A row recorded with a command is never named weak, though its command was only seen to pass. The gate never judges a not_applicable reason, and a covering check whose provenance is reviewed-unverified never proves a requirement.
+- A check proves a requirement because it names it: the gate re-runs it and needs it green, and nothing tests that it fails without the change (admit's vacuity gate does, but only for a check declared red-before-green-after; one declared green-before-green-after is admitted because it passes on the old code, and the gate never names it weak; an appended check skips admit), so even python3 -c pass naming the requirement passes. For a verified row the gate re-runs only evidence items of kind test or migration and accepts any exit 0; a row with no such item passes with nothing run when its files exist and every kind asked is recorded (a row with no evidence fails; a --path record keeps the row's earlier test items). In a standard or critical task the gate names an appended check and such a row in requirement_proof.weak and a requirement-proof-weak warning, without failing. A row recorded with a command is never named weak, though its command was only seen to pass. The gate never judges a not_applicable reason, and a covering check whose provenance is reviewed-unverified never proves a requirement.
 - awbp task asks a requirement for documentation evidence when its statement uses document, docs/, guidance or readme (with no statement picked, the whole task becomes one requirement asking behavior only), and the gate then fails a verified row until every kind the ledger row names other than behavior is recorded (behavior is never required); evidence requirement records a command row anyway and prints the command for each missing kind. For a file the gate checks only that it exists in the workspace, never what it says.
 - It asks only for the requirements in the ledger awbp task compiled from the task text, so a requirement the ledger missed is never asked for (rule-requirement-ledger); and proving the requirements is not earning the green: the gate only warns when the probe never ran, is stale or found uncovered hunks.
 
 ## Evidence
-stable-rule: Core/runtime.md rule 3 and the objective-integrity module of the stable Core (release 0.7.0). START-HERE.md step 6 gives the three proofs and the awbp evidence commands. Since an owner decision of 2026-09-28 the gate enforces it for standard and critical tasks and names weak proofs without changing the verdict. Sandbox runs on 2026-09-29 (Windows PowerShell 5.1): an unproven requirement failed the gate, which printed both evidence requirement commands; an admitted check proved the requirement by_check; a row holding only a documentation file, for a requirement asking behavior and documentation, passed, named weak; a lite task passed only after evidence requirement, run and done, done exiting 2 while the run was missing. Not measured.
+stable-rule: Core/runtime.md rule 3, the stable Core's objective-integrity module and START-HERE.md step 6 (the three proofs). The gate enforces it in standard and critical tasks and names weak proofs without changing the verdict. Not measured.
 
 ## Sources
 - Never claim completion while an applicable requirement lacks proof.
   - `Core/runtime.md` > Stable Runtime Core: "Never claim completion while an applicable requirement lacks proof."
 - A pending applicable requirement blocks completion.
-  - `Core/knowledge-modules/objective-integrity.md` > Objective Integrity Gate: "Completion is blocked when an applicable requirement is pending, an ambiguity changes observable behavior, or claimed evidence cannot be reproduced."
+  - `Core/knowledge-modules/objective-integrity.md` > Objective Integrity Gate: "Completion is blocked when an applicable requirement is pending"
 - not_applicable requires a reason; green covers only what it exercises.
   - `Core/knowledge-modules/objective-integrity.md` > Objective Integrity Gate: "`not_applicable` requires a reason. Green tests cover only the requirements they actually exercise."
 - The gate fails while a requirement has no proof, and the failure prints the command that records it.
   - `START-HERE.md` > 6. Run the pre-submit gate: "gate fails while any of them has no proof, and the failure prints the command that records it."
-- An appended check must not claim authored_by harness.
+- An appended check must never be given authored_by harness: that changes the frozen digest.
   - `START-HERE.md` > 6. Run the pre-submit gate: "Never give an appended check `"authored_by": "harness"`: that changes the frozen digest, and"
+- Such an appended check makes awbp check exit 4 and the gate fail for integrity.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "both `awbp check` (exit 4) and the gate fail for integrity."
 - Proof 2 is a requirement recorded as verified by a command.
-  - `START-HERE.md` > 6. Run the pre-submit gate: "2. A requirement recorded as verified by a command. Pick a command that fails without your"
+  - `START-HERE.md` > 6. Run the pre-submit gate: "2. A requirement recorded as verified by a command."
 - The command runs now, is recorded only when it exits 0, and the gate re-runs it.
   - `START-HERE.md` > 6. Run the pre-submit gate: "change. It runs now and is recorded only when it exits 0; the gate re-runs it:"
 - A lite task keeps all its evidence in evidence.json, all of it recorded.
-  - `START-HERE.md` > 6. Run the pre-submit gate: "A **lite** task keeps all its evidence in `.agentic/evidence.json`, all of it recorded with the"
+  - `START-HERE.md` > 6. Run the pre-submit gate: "A **lite** task keeps all its evidence in `.agentic/evidence.json`, all of it recorded"
 - A lite PASS never finishes the task.
-  - `START-HERE.md` > 6. Run the pre-submit gate: "awbp command ran after it. A lite PASS never finishes it, because nothing measured the change:"
-- The gate's failure for an unproven requirement.
-  - `awbp/pre_submit_gate.py` > UNPROVEN: "{rid} has no proof: no check in the frozen suite covers it and .agentic/evidence.json records nothing"
+  - `START-HERE.md` > 6. Run the pre-submit gate: "A lite PASS never finishes it"
+- The unproven-requirement failure prints a command to record it verified and one to record it not applicable.
+  - `awbp/pre_submit_gate.py` > UNPROVEN: "which runs now and which the gate re-runs:  {verify}  ; or record it not applicable:"
 - In a harness-evidence task a covering check proves a requirement.
   - `awbp/pre_submit_gate.py` > _requirement_proof: "Harness-generated evidence: every ledger requirement is proven by a covering"
 - The gate reads the coverage manifest's verified list.
@@ -68,19 +70,19 @@ stable-rule: Core/runtime.md rule 3 and the objective-integrity module of the st
 - The gate names weak proofs without changing the verdict.
   - `awbp/pre_submit_gate.py` > _requirement_proof: "`weak` names the proofs that prove little (the verdict does not change; the policy"
 - A no-op appended check naming the requirement draws the requirement-proof-weak warning.
-  - `awbp/tests/test_org_gate_weak_proof.py` > end_to_end: "check("end to end: the gate's result warns requirement-proof-weak for a no-op appended check","
+  - `awbp/tests/test_org_gate_weak_proof.py` > end_to_end: "warns requirement-proof-weak for a no-op appended check"
 - The evidence requirement subcommand with --command records proof 2.
-  - `START-HERE.md` > 6. Run the pre-submit gate: "python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command "python3 -m unittest tests.test_total""
+  - `START-HERE.md` > 6. Run the pre-submit gate: "evidence requirement <id> --command "python3 -m unittest tests.test_total""
 - The same subcommand with --not-applicable records proof 3.
-  - `START-HERE.md` > 6. Run the pre-submit gate: "python -B <earned-green>/awbp/awbp.py evidence requirement <id> --not-applicable "<why>""
+  - `START-HERE.md` > 6. Run the pre-submit gate: "evidence requirement <id> --not-applicable "<why>""
 - --kind migration records the command as migration evidence.
-  - `START-HERE.md` > 6. Run the pre-submit gate: "`python3` with their own Python. `--kind migration` records it as migration evidence."
-- evidence.json is never edited by hand; the evidence subcommand keeps its other keys and replaces an existing row.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "`--kind migration` records it as migration evidence."
+- evidence.json is never edited by hand; evidence keeps its other keys and replaces the row.
   - `START-HERE.md` > 6. Run the pre-submit gate: "Never edit `.agentic/evidence.json` by hand: `evidence` keeps its other keys, replaces the row for"
 - The completion claim is recorded last, refused while anything above is missing.
   - `START-HERE.md` > 6. Run the pre-submit gate: "- last, the completion claim, refused while anything above is missing:"
-- evidence requirement names each other kind the ledger asks for, which the gate fails the row without.
-  - `awbp/awbp.py` > _record_requirement: "say(f"The ledger also asks {rid} for evidence of kind {', '.join(other)}; the gate fails the row until ""
+- evidence requirement names each other kind the ledger asks for.
+  - `awbp/awbp.py` > _record_requirement: "The ledger also asks {rid} for evidence of kind"
 - The gate fails a row that lacks an evidence kind the ledger asks for.
   - `awbp/pre_submit_gate.py` > _requirement_row: ""reason": "missing evidence kinds: " + ", ".join(missing)"
 - awbp task looks in the requirement's statement for document, docs/, guidance or readme.
@@ -90,27 +92,27 @@ stable-rule: Core/runtime.md rule 3 and the objective-integrity module of the st
 - In a task that is not lean the gate fails when no verification run is recorded.
   - `awbp/pre_submit_gate.py` > _verification_runs: "if not runs and not lean:"
 - That failure names the command that records a verification run.
-  - `awbp/pre_submit_gate.py` > _verification_runs: "failures.append({"id": "verification-runs", "reason": "no verification command recorded; record one: ""
+  - `awbp/pre_submit_gate.py` > _verification_runs: "no verification command recorded; record one"
 - The verification-runs failure can also be that lean evidence requires an executable check in the suite.
-  - `awbp/pre_submit_gate.py` > _lean_runs_missing: "return [{"id": "verification-runs", "reason": "lean evidence requires an executable check in the suite or at least ""
+  - `awbp/pre_submit_gate.py` > _lean_runs_missing: "lean evidence requires an executable check in the suite"
 - The gate fails a completion claim that is not ready only when the task is not lean.
   - `awbp/pre_submit_gate.py` > _completion_claim: "if not lean and claim.get("status") != "ready":"
 - That failure says the completion claim's status must be ready.
-  - `awbp/pre_submit_gate.py` > _completion_claim: "return [{"id": "completion-claim", "reason": "completion_claim.status must be ready; once the rest is ""
+  - `awbp/pre_submit_gate.py` > _completion_claim: "completion_claim.status must be ready"
 - A requirement whose ledger row names documentation also needs that kind, recorded with the file that shows it.
   - `START-HERE.md` > 6. Run the pre-submit gate: "`documentation`) also needs that kind, recorded with the file that shows it:"
 - evidence requirement with --kind documentation and --path records the file for that kind.
-  - `START-HERE.md` > 6. Run the pre-submit gate: "`python -B <earned-green>/awbp/awbp.py evidence requirement <id> --kind documentation --path docs/notes.md`."
+  - `START-HERE.md` > 6. Run the pre-submit gate: "evidence requirement <id> --kind documentation --path docs/notes.md"
 - evidence ambiguity records a material ambiguity's resolution and who decided it.
-  - `START-HERE.md` > 6. Run the pre-submit gate: "`python -B <earned-green>/awbp/awbp.py evidence ambiguity <id> --resolution "<what was decided>" --authority "<who decided it>"`;"
+  - `START-HERE.md` > 6. Run the pre-submit gate: "evidence ambiguity <id> --resolution "<what was decided>" --authority "<who decided it>""
 - A verification run is recorded only on exit 0, and the gate re-runs it.
   - `awbp/awbp.py` > _record_run: "and recorded only on exit 0; the gate re-runs it."
 - The gate fails a row whose recorded file is missing.
-  - `awbp/pre_submit_gate.py` > _requirement_row: "failures.append({"id": req["id"], "reason": f"evidence path missing: {item['path']}"})"
+  - `awbp/pre_submit_gate.py` > _requirement_row: "evidence path missing: {item['path']}"
 - A verified row with no evidence item of a kind the gate re-runs is named weak.
-  - `awbp/pre_submit_gate.py` > _requirement_proof: "f"the verified row has no evidence item of a kind the gate re-runs ({', '.join(sorted(_RUN_KINDS))}), ""
+  - `awbp/pre_submit_gate.py` > _requirement_proof: "the verified row has no evidence item of a kind the gate re-runs"
 - The gate fails a material ambiguity that has no resolution.
-  - `awbp/pre_submit_gate.py` > _ambiguities: "failures.append({"id": ambiguity["id"], "reason": "material ambiguity lacks an authoritative resolution; ""
+  - `awbp/pre_submit_gate.py` > _ambiguities: "material ambiguity lacks an authoritative resolution"
 - The gate checks ambiguities whatever the evidence model.
   - `awbp/pre_submit_gate.py` > validate: "failures += _ambiguities(ledger, evidence)"
 - The compiler can make a whole-task fallback requirement.
@@ -118,11 +120,11 @@ stable-rule: Core/runtime.md rule 3 and the objective-integrity module of the st
 - The whole-task fallback requirement asks for behavior evidence only.
   - `awbp/objective_compiler.py` > extract_requirements: ""evidence_required": ["behavior"],"
 - The recorded-evidence findings come from the gate's own rules, without re-running.
-  - `awbp/pre_submit_gate.py` > recorded_evidence_findings: "independent verifier's result), from the gate's own rules and without re-running any"
+  - `awbp/pre_submit_gate.py` > recorded_evidence_findings: "from the gate's own rules and without re-running any"
 - awbp evidence done refuses on exactly those findings.
   - `awbp/pre_submit_gate.py` > recorded_evidence_findings: "command. `awbp evidence done` refuses on exactly these (owner request E1)."
 - A requirement with no evidence row fails the row check, which prints the command that records it.
-  - `awbp/pre_submit_gate.py` > _requirement_row: "failures.append({"id": req["id"], "reason": "missing evidence row; record it: ""
+  - `awbp/pre_submit_gate.py` > _requirement_row: "missing evidence row; record it"
 - Only a task that is not lean needs a row per requirement.
   - `awbp/pre_submit_gate.py` > _requirement_evidence: "for req in [] if lean else ledger.get("requirements", []):"
 - A lean task's capabilities include harness-evidence.
@@ -132,13 +134,23 @@ stable-rule: Core/runtime.md rule 3 and the objective-integrity module of the st
 - Owner- and fixture-authored checks are imported verbatim.
   - `awbp/prepare_context.py` > compile_check_suite: "owner/fixture-authored) are imported verbatim so fixtures and real repos"
 - admit admits a check that passes on the baseline as a valid regression guard.
-  - `awbp/check_admission.py` > admit: "verdict, reason = "admitted", "passes on the baseline: a valid regression guard""
+  - `awbp/check_admission.py` > admit: "passes on the baseline: a valid regression guard"
 - A proof by check is weak only when none of its proving checks is among the harness checks.
   - `awbp/pre_submit_gate.py` > _requirement_proof: "if check_suite is not None and not set(proving.get(str(rid), [])) & harness_checks_ids:"
 - A verified row with no evidence fails: verified without evidence.
-  - `awbp/pre_submit_gate.py` > _requirement_row: "failures.append({"id": req["id"], "reason": "verified without evidence"})"
+  - `awbp/pre_submit_gate.py` > _requirement_row: "verified without evidence"
 - A new record keeps the row's items of other kinds.
   - `START-HERE.md` > 6. Run the pre-submit gate: "A new record replaces the row's items of the same kind and keeps the others."
+- admit rejects as vacuous a new-behaviour check that passes on the pre-change code.
+  - `awbp/check_admission.py` > admit: "VACUOUS: the check passes on the pre-change code, so it cannot be"
+- On macOS, Linux and WSL the gate runs under bash.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "macOS, Linux and WSL: `bash .agentic/run-pre-submit.sh`"
+- The gate counts a requirement in the coverage manifest's verified list as proven by check before reading its row.
+  - `awbp/pre_submit_gate.py` > _requirement_proof: "if str(rid) in verified:"
+- admit's vacuity test applies to a check whose expectation is RED_BEFORE.
+  - `awbp/check_admission.py` > admit: "if expectation == RED_BEFORE:"
+- RED_BEFORE is the expectation red-before-green-after.
+  - `awbp/check_admission.py` > RED_BEFORE: "RED_BEFORE = "red-before-green-after""
 
 ## Related
 `tool-pre-submit-gate`, `tool-coverage-manifest`, `procedure-awbp-harness-workflow`, `tool-awbp-author-admit`, `rule-green-covers-only-what-it-exercises`, `rule-requirement-ledger`, `rule-no-completion-without-proof`, `tool-awbp-evidence`, `tool-awbp-evidence-done`

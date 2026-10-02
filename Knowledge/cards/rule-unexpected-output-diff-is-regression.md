@@ -25,8 +25,8 @@
 stable-rule: Differential check kind in the verification-loop module, and Core runtime rule 10, of the stable Core (release 0.7.0, which defined when updating an expected output is not weakening a test).
 
 ## Sources
-- Differential check.
-  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "every output difference must be covered by the declared expected changes."
+- In the differential check the same command runs on the pre-change baseline and on the workspace, and every output difference must be covered by the declared expected changes.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "the same command runs on the pre-change baseline and on your workspace; every output difference must be covered by the declared expected changes."
 - Unexpected diff inside the differential check.
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "An unexpected diff is a silent regression: restore the behavior or, if the change is genuinely required by the task, say so to the owner — never widen the expectations yourself."
 - An owner-approved update with the expected output from an independent source is not weakening.
@@ -35,6 +35,8 @@ stable-rule: Differential check kind in the verification-loop module, and Core r
   - `Core/runtime.md` > Stable Runtime Core: "Updating an expected output for an intended behaviour change is not weakening a test when all three hold: the change is named in the report, the owner or requester approved it, and the new expected value comes from an independent source (a spec, a reference implementation or recorded real output), never from the new code's own output."
 - The definition is a documented risk reduction, not a measured benefit.
   - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "Promoted under REQ-EVAL-003 as a documented risk reduction, not as a measured benefit"
+- Release 0.7.0 defined in rule 10 when updating an expected output for an intended behaviour change is not weakening a test.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "Core/runtime.md rule 10 forbade weakening tests without defining it. It now says that updating an expected output for an intended behaviour change is not weakening"
 
 ## Related
 `rule-never-weaken-checks`, `finding-regression-guards-envelope`, `tool-oracle-cli-guards`

@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
-    "detail": "Security-boundaries module of the stable Core (release 0.6.8)."
+    "detail": "Security-boundaries module of the stable Core."
   },
   "tier": "headline",
   "scope": "portable",
@@ -26,7 +26,8 @@
   ],
   "concerns": [
     "security-boundary",
-    "process-overhead"
+    "process-overhead",
+    "environment-setup"
   ],
   "phases": [
     "configure",
@@ -35,7 +36,8 @@
   "do": [
     "Decide which boundaries are hard, and put each in a sandbox, permission setting, CI check or hook rather than in instructions alone.",
     "Make each hook fail closed for the exact action it protects and work on every platform in use.",
-    "Test each hook with malformed payloads and bypass variants (other spellings, paths, shells)."
+    "Test each hook with malformed payloads and bypass variants (other spellings, paths, shells).",
+    "Example, Claude Code permissions: only Read(...) and Edit(...) path rules are consulted, so a rule naming Write, NotebookEdit, Glob or MultiEdit is accepted and protects nothing; a Read deny blocks edits but not notebook edits; a rule path with one leading slash is relative to the settings file, and an absolute path needs two; a path that must stay unreadable also needs the sandbox, since scripts and recursive greps bypass the rules."
   ],
   "check": [
     {
@@ -44,7 +46,8 @@
     }
   ],
   "limits": [
-    "A generic command deny regex is not a sufficient boundary on its own."
+    "A generic command deny regex is not a sufficient boundary on its own.",
+    "The Claude Code permission semantics were checked against its permissions documentation on 2026-09-26 and can change between releases."
   ],
   "claims": [
     {
@@ -73,6 +76,69 @@
         "quote": "Do not use a generic command deny regex as the only security boundary."
       },
       "section_hash": "d43d22a9ad5bcb29"
+    },
+    {
+      "text": "A Claude Code path rule written for Write, NotebookEdit, Glob or MultiEdit is accepted and then ignored, so a deny rule written that way protects nothing.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "A path rule written for `Write`, `NotebookEdit`, `Glob` or `MultiEdit` is accepted and then ignored, so a deny rule written that way protects nothing"
+      },
+      "section_hash": "fe23f01735fb3e1c"
+    },
+    {
+      "text": "A Read deny rule does not block notebook edits.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "also blocks edits and writes to that path, but not notebook edits"
+      },
+      "section_hash": "fe23f01735fb3e1c"
+    },
+    {
+      "text": "Unreadable paths need the sandbox.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "For a path that must stay unreadable, use the sandbox."
+      },
+      "section_hash": "fe23f01735fb3e1c"
+    },
+    {
+      "text": "A rule path with one leading slash is relative to the settings file; an absolute path needs two.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "`/path` is relative to the settings file's location, not the drive root. An absolute path needs `//path`."
+      },
+      "section_hash": "fe23f01735fb3e1c"
+    },
+    {
+      "text": "Claude Code checks file access against Read(path) and Edit(path) rules only.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "File access is checked against `Read(path)` and `Edit(path)` rules only."
+      },
+      "section_hash": "fe23f01735fb3e1c"
+    },
+    {
+      "text": "The permission rules do not stop a script that opens files itself, or a command such as a recursive grep that reads files without naming them.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "These rules do not stop a script that opens files itself, or a command that reads files without naming them (`grep -r` from the parent folder)"
+      },
+      "section_hash": "fe23f01735fb3e1c"
+    },
+    {
+      "text": "The Claude Code permission rules were checked against its permissions documentation on 2026-09-26.",
+      "source": {
+        "path": "Core/knowledge-modules/security-boundaries.md",
+        "locator": "Claude Code permission rules",
+        "quote": "Checked against [Configure permissions](https://code.claude.com/docs/en/permissions) on 2026-09-26."
+      },
+      "section_hash": "fe23f01735fb3e1c"
     }
   ],
   "related": [

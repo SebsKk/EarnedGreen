@@ -22,7 +22,7 @@
 - Completion is blocked while a touched public symbol has call sites in files never inspected.
 
 ## Evidence
-stable-rule: Core runtime rule 5, the change-impact policy and the symbol-sweep check kind of the stable Core (release 0.6.8).
+stable-rule: Core runtime rule 5 and the change-impact policy of the stable Core.
 
 ## Sources
 - Core rule 5.

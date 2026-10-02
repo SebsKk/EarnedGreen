@@ -23,7 +23,7 @@ operational-lesson: Split from lesson-execute-instructions-on-unseen-repo (one i
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "Exit status followed whether a test command had been FOUND, not whether the oracle is usable. It now reports NOT READY, names the consequence, and exits non-zero"
 - A suite that did not run to a verdict reports NOT READY.
   - `awbp/awbp.py` > cmd_init: "NOT READY - the repository's tests did not run to a verdict"
-- That case covers a missing runner or a timed-out run.
+- A suite that exists but never produced a verdict covers a missing runner.
   - `awbp/awbp.py` > cmd_init: "The suite exists but never produced a verdict: runner missing, or the"
 - With --no-verify init says the baseline was not verified.
   - `awbp/awbp.py` > cmd_init: "Ready, but the baseline was NOT verified (--no-verify)."
@@ -31,6 +31,8 @@ operational-lesson: Split from lesson-execute-instructions-on-unseen-repo (one i
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "SAID 'Ready' ON A REPOSITORY WHOSE OWN SUITE IS RED."
 - init is usable only when a test command exists and the baseline ran green, or verification was skipped.
   - `awbp/project_detect.py` > main: "usable = bool(test.get("command")) and (run.get("green") is True or not verified)"
+- A timed-out run is neither treated as no test command nor as Ready.
+  - `awbp/awbp.py` > cmd_init: "run timed out. Neither is "no test command", and neither is Ready."
 
 ## Related
 `lesson-execute-instructions-on-unseen-repo`, `tool-awbp-init`

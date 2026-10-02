@@ -11,16 +11,16 @@
 
 ## Do
 - python -B <earned-green>/awbp/resolve_capability_profile.py --provider <anthropic-claude-code|openai-codex> --profile <profile> --risk <low|medium|high|critical>; profile ids are listed in Models/profiles.json (for example balanced-daily or deep-implementation), and any other name is refused as unknown. The answer is advice: recommendation_only true and automation_allowed false, with the reason in automation_blocked_by; Claude selectors are family aliases such as sonnet.
-- Windows equivalents: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-route.ps1 -Provider <p> -Profile <profile> [-Risk <r>] (a thin launcher that prints the Python resolver's JSON; -Risk defaults to low), and powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-refresh-plan.ps1 for catalogue expiry (pwsh -File on macOS, Linux and WSL). Over MCP: eg_resolve_model with {provider, profile, risk}, and eg_model_refresh_plan.
+- Windows equivalents: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-route.ps1 -Provider <p> -Profile <profile> [-Risk <r>] (a thin launcher that prints the Python resolver's JSON), and powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-refresh-plan.ps1 for catalogue expiry (pwsh -File on macOS, Linux and WSL). Over MCP: eg_resolve_model with {provider, profile, risk}, and eg_model_refresh_plan.
 
 ## Check
 - [mechanical] The resolved selector comes from an unexpired catalogue, or the expiry is recorded.
 
 ## Limits
-- All three only read Models/profiles.json and Models/providers.json; model-route.ps1 needs PowerShell and Python 3.11+, model-refresh-plan.ps1 PowerShell (tested under Windows PowerShell).
+- The resolver reads Models/profiles.json and Models/providers.json; model-route.ps1 needs PowerShell and Python, model-refresh-plan.ps1 PowerShell (tested under Windows PowerShell).
 
 ## Evidence
-mechanism: Release 0.6.4 wired profile resolution into the task pack; the cost router is wired and unmeasured (n=1). Since 2026-09-28 (owner decision) a resolved selector is advice: automation_allowed is false unless a caller opts in, because Models/README.md keeps automatic switching recommendation-only until A/B evals show it helps, and an expired catalogue blocks it even then. tools/model-route.ps1 is a thin launcher that prints the Python resolver's schema-2 JSON unchanged; its -Risk defaults to low, where the Python resolver requires --risk.
+mechanism: Release 0.6.4 wired profile resolution into the task pack; BENCHMARKS.md lists the cost router as wired, n=1, unmeasured. A resolved selector is advice: automation_allowed is false unless a caller opts in, because Models/README.md keeps automatic switching recommendation-only until A/B evals show it helps, and an expired catalogue blocks it even then. tools/model-route.ps1 is a thin launcher that prints the Python resolver's schema-2 JSON unchanged; the Python resolver requires --risk.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/resolve_capability_profile.py --provider P --profile PROFILE --risk R
@@ -29,9 +29,9 @@ mechanism: Release 0.6.4 wired profile resolution into the task pack; the cost r
 - read_only: True
 
 ## Sources
-- The broken link fixed in 0.6.4.
+- Release 0.6.4 item (3) fixed model resolution, the one broken link (prepare_context.py).
   - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "(3) MODEL RESOLUTION, the one broken link (prepare_context.py)."
-- Profiles, never volatile ids.
+- Stable policy selects a capability profile, never a volatile model id.
   - `Models/README.md` > Model Capability Router: "Stable policy selects a capability profile, never a volatile model ID."
 - Automatic switching stays recommendation-only until A/B evals show it helps.
   - `Models/README.md` > Decision order: "Automatic switching remains recommendation-only until repository A/B evals show better outcome quality"
@@ -39,6 +39,44 @@ mechanism: Release 0.6.4 wired profile resolution into the task pack; the cost r
   - `awbp/resolve_capability_profile.py` > UNMEASURED_SWITCHING: "automatic model switching is unmeasured, so it stays recommendation-only"
 - model-route.ps1 prints the Python resolver's JSON.
   - `awbp/tests/test_org_platform_tools.py` > test_model_route: "model-route.ps1 prints the resolver's JSON"
+- eg_model_refresh_plan says whether the model catalogue is due.
+  - `awbp/mcp_capabilities.py` > SPECS: "{"name": "eg_model_refresh_plan", "eg_only": True, "title": "Is the model catalogue due","
+- It covers tools/model-refresh-plan.ps1.
+  - `awbp/mcp_capabilities.py` > SPECS: ""covers": ["ps1:tools/model-refresh-plan.ps1"], "powershell": True,"
+- It says whether the model catalogue refresh is due.
+  - `awbp/mcp_capabilities.py` > SPECS: ""Says whether the model catalogue refresh is due and lists each provider's discovery ""
+- BENCHMARKS.md: the cost router (profile to model) is wired, n=1, unmeasured.
+  - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "| cost router (profile → model) | **wired, n=1, unmeasured**"
+- Unless the caller opts in, the unmeasured-switching reason blocks automation.
+  - `awbp/resolve_capability_profile.py` > resolve: "blocked = [] if allow_automation else [UNMEASURED_SWITCHING]"
+- An expired catalogue adds a blocking reason even then.
+  - `awbp/resolve_capability_profile.py` > resolve: "blocked.append(f"the model catalogue expired on {catalog['expires_at']}; refresh it")"
+- automation_allowed is true only when nothing blocks it.
+  - `awbp/resolve_capability_profile.py` > resolve: ""automation_allowed": not blocked,"
+- The blocking reasons are in automation_blocked_by.
+  - `awbp/resolve_capability_profile.py` > resolve: ""automation_blocked_by": blocked,"
+- recommendation_only is true whenever something blocks automation.
+  - `awbp/resolve_capability_profile.py` > resolve: ""recommendation_only": bool(blocked),"
+- The resolver's answer is schema 2.
+  - `awbp/resolve_capability_profile.py` > resolve: ""schema_version": 2,"
+- The Python resolver requires --risk.
+  - `awbp/resolve_capability_profile.py` > main: "parser.add_argument("--risk", choices=RISK_LEVELS, required=True)"
+- A profile not in Models/profiles.json is refused as unknown.
+  - `awbp/resolve_capability_profile.py` > resolve: "raise ValueError(f"unknown capability profile {profile!r}")"
+- The resolver reads Models/profiles.json.
+  - `awbp/resolve_capability_profile.py` > resolve: "profiles = json.loads((REPO / "Models/profiles.json").read_text(encoding="utf-8-sig"))"
+- The resolver reads Models/providers.json.
+  - `awbp/resolve_capability_profile.py` > resolve: "catalog = json.loads((REPO / "Models/providers.json").read_text(encoding="utf-8-sig"))"
+- balanced-daily is a profile in Models/profiles.json.
+  - `Models/profiles.json` > profiles/1: ""id": "balanced-daily""
+- deep-implementation is a profile in Models/profiles.json.
+  - `Models/profiles.json` > profiles/2: ""id": "deep-implementation""
+- CAPABILITIES.md: Claude slots name a family alias (haiku, sonnet, opus, fable).
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "Claude slots name a family alias (haiku, sonnet, opus, fable)"
+- eg_resolve_model resolves a capability profile to a model.
+  - `awbp/mcp_capabilities.py` > SPECS: "{"name": "eg_resolve_model", "eg_only": True, "title": "Resolve a capability profile to a model","
+- Its input schema, the last before eg_detect_project, requires provider, profile and risk.
+  - `awbp/mcp_capabilities.py` > SPECS: "}, ["provider", "profile", "risk"])},"
 
 ## Related
 `procedure-model-decision-order`, `tool-execution-strategy`

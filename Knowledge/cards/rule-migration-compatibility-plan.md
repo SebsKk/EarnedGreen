@@ -19,7 +19,7 @@
 - [judgement] The migration has a stated data-loss risk and a written rollback or forward-recovery path.
 
 ## Evidence
-stable-rule: Database-migration module of the stable Core (release 0.6.8).
+stable-rule: Database-migration module of the stable Core.
 
 ## Sources
 - Classify first.

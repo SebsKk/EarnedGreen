@@ -18,7 +18,7 @@
 - [judgement] Tests cover identity or tenant separation and a falsy-but-valid cached value.
 
 ## Evidence
-stable-rule: Reliability-contract module of the stable Core (release 0.6.8).
+stable-rule: Reliability-contract module of the stable Core.
 
 ## Sources
 - Cache and shared-state cases.

@@ -10,7 +10,7 @@
 **Concerns:** environment-setup, cost-control | **Phases:** orient
 
 ## Do
-- Create a context pack with powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task text>" -Repo <repo> (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/route.ps1 -Task "<task text>" -Repo <repo>, untested there) and read only the modules it selects; it writes <repo>/.agentic/context-pack.json in the target repository, and -NoWrite only prints.
+- Create a context pack with powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task text>" -Repo <repo> (on macOS, Linux and WSL: pwsh -NoProfile -File <earned-green>/tools/route.ps1 -Task "<task text>" -Repo <repo>, untested there) and read only the modules it selects; it writes <repo>/.agentic/context-pack.json in the target repository.
 - Then follow the target repository's own commands and conventions.
 - Leave the long Claude or Codex operating contracts, Shared/ and the research corpus unread unless a routed module points to them; they are reference material, not always-on rules.
 
@@ -18,7 +18,7 @@
 - [judgement] Beyond the context pack and the Core modules the router cannot reach, no reference material was loaded by default.
 
 ## Limits
-- Since release 0.6.9 the classic router can select objective-integrity, reliability-contract, verification-loop and risk-discovery, and the adaptive router workstream-logging and frontend-runtime; the adaptive catalogue still has no risk-discovery entry and neither catalogue lists Core/policies/instruction-precedence.md, so that policy is read directly when instructions conflict.
+- Since release 0.6.9 the classic router can select objective-integrity, reliability-contract, verification-loop and risk-discovery, and the adaptive router workstream-logging and frontend-runtime; release 0.6.9 gave risk-discovery no adaptive entry.
 - The new classic entries fire on phrases such as 'acceptance criteria', 'retry policy', 'check suite' or 'pre-mortem', not on bare words like requirement, loop or check; a task that needs one of those modules without such a phrase can still miss it, and the Core file is then read directly.
 
 ## Evidence
@@ -30,9 +30,9 @@ stable-rule: Core/runtime.md preamble and Startup section (steps 1, 4 and 6) and
 - The long operating contracts, Shared/ and research material are reference data and are not preloaded.
   - `Core/runtime.md` > Startup: "Do not preload the long `OPERATING_CONTRACT.md` files, `Shared/` or research material: they are reference data, and research writes candidate packages only, never Stable."
 - Startup step 4: for substantive work, create a context pack with tools/route.ps1 and read only the modules it selects.
-  - `Core/runtime.md` > Startup: "For substantive work, create a Context Pack with `tools/route.ps1` and read only the modules it selects."
+  - `Core/runtime.md` > Startup: "4. **Route.** For substantive work, create a Context Pack with `tools/route.ps1` and read only the modules it selects."
 - Startup step 6: then follow the target repository's own commands and conventions.
-  - `Core/runtime.md` > Startup: "Follow the target repository's commands and conventions."
+  - `Core/runtime.md` > Startup: "6. **Then the repository's own way.** Follow the target repository's commands and conventions."
 - Core/runtime.md > Startup is the only statement of the startup steps; AGENTS.md, CLAUDE.md and the two bootstraps point to it.
   - `Core/runtime.md` > Startup: "This is the only statement of the startup steps. `AGENTS.md`, `CLAUDE.md`, `Claude/BOOTSTRAP.md` and `Codex/BOOTSTRAP.md` point here and never repeat them."
 - The Claude contract is not always-on law.
@@ -51,6 +51,16 @@ stable-rule: Core/runtime.md preamble and Startup section (steps 1, 4 and 6) and
   - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "awbp/adaptive_router.py and tools/route.ps1 now always select security-boundaries when the task carries a security signal, in every adaptive mode (policy selected or forced) and in the classic router, displacing the lowest scored non-always module when the module budget or the classic character limit is full; with no security signal nothing changes."
 - The routed pack is written into the target repository.
   - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "(written to `<repo>/.agentic/context-pack.json`)."
+- Release 0.7.0 made Core/runtime.md > Startup the only statement of the startup steps.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "Core/runtime.md > Startup is now the only statement of the steps"
+- Release 0.6.9 fixed router reachability and changed no module text.
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "ROUTER REACHABILITY FIX; NO MODULE TEXT CHANGES."
+- Release 0.7.0 records pwsh on macOS and Linux as untested.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "Untested: pwsh on macOS and Linux"
+- Before release 0.6.9 risk-discovery.md was in no catalogue.
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "risk-discovery.md was in no catalog at all"
+- The new classic entries trigger on phrases such as 'acceptance criteria', 'retry policy', 'check suite' and 'pre-mortem'.
+  - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "for example 'acceptance criteria' and 'requirement ledger'; 'retry policy', 'idempotent', 'stale data' and 'times out'; 'check suite', 'differential check' and 'symbol sweep'; 'risk register', 'failure modes', 'pre-mortem' and 'known-answer tests'"
 
 ## Related
 `procedure-earned-green-startup`, `tool-route-context-pack`

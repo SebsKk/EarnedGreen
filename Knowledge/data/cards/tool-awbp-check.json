@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "START-HERE.md step 4, the Verification Loop module of the stable Core (release 0.7.0, which added e2e and derived to the module's list of check kinds and the 0.6.0 retraction scope) and Setup/adaptive-modes.md; awbp check maps the loop step's own exits (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one awbp exit table (0, 1, 5, 4). Check kinds are acceptance, differential, symbol-sweep, property, e2e, finding and derived. Default budgets: 5 iterations and a no-progress limit of 2 (prepare_context.py compile_check_suite). Release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks; the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on two measured-hard families. A run in a throwaway folder outside the checkout: check GREEN (exit 0); a changed function gave a symbol-sweep RED (exit 1) naming evidence inspected, an empty note exited 2, a noted one was recorded and check went GREEN; with a failing finding check added, the fifth iteration exited STOPPED (5); a raised max_iterations in the suite exited 4; for a finished task evidence inspected exited 2. A second run on the final code, same kind of sandbox: check GREEN (0); after a changed add() the symbol sweep went RED (1) and its reason named the evidence inspected command; an empty note exited 2; a noted inspection was recorded (0) and check went GREEN (0); a max_iterations raised by hand in check-suite.json exited 4 and check on the restored file exited 0; with a failing finding check added, the next check, the fifth iteration, exited STOPPED (5, iteration budget); for a finished task evidence inspected exited 2."
+    "detail": "START-HERE.md step 4, the Verification Loop module of the stable Core (release 0.7.0, which added e2e and derived to the module's list of check kinds and the 0.6.0 retraction scope) and Setup/adaptive-modes.md; awbp check maps the loop step's own exits (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one awbp exit table (0, 1, 5, 4). Check kinds are acceptance, differential, symbol-sweep, property, e2e, finding and derived. Default budgets: 5 iterations and a no-progress limit of 2 (prepare_context.py compile_check_suite). Release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks; the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on two measured-hard families."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -50,7 +50,7 @@
     }
   ],
   "limits": [
-    "Runs every check command (shell commands, and the app itself for e2e checks) after deleting __pycache__ folders and .pyc files across the workspace (by design: stale bytecode would mask source changes); green covers only what the frozen checks exercise. A derived check with self-describing pins runs under either layer, diff or relation (every task pack carries diff_oracle); only the relation layer's corpus form fails closed, saying it needs relation_oracle, which no awbp release ships.",
+    "Runs every check command (shell commands, and the app itself for e2e checks) after deleting __pycache__ folders and .pyc files across the workspace (by design: stale bytecode would mask source changes); green covers only what the frozen checks exercise. A derived check with self-describing pins runs under either layer, diff or relation; only the relation layer's corpus form fails closed, saying it needs relation_oracle, which no awbp release ships.",
     "An uncaught Python exception in the loop also exits 1 and prints RED with whatever loop-feedback.json holds, which may be an earlier run's failures; read the output above it. With no frozen suite it exits 2 before any run ('Missing: check-suite.json'); in a live lite-routed task the message names task --finish, then task again with --force-mode standard.",
     "The iteration count and no-progress history live in loop-state.json in .agentic for the current task; the next awbp task moves them into .agentic/archive/ with the rest of a finished or abandoned task, so each task starts its budget at zero. The loop step also records activity in .agentic/task.lock."
   ],
@@ -288,6 +288,321 @@
         "quote": "the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on its two measured-hard families"
       },
       "section_hash": "bc285b399ac51832"
+    },
+    {
+      "text": "eg_verify_suite runs verify_suite_integrity on .agentic/check-suite.json.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_verify_suite",
+        "quote": "problems = harness_checks.verify_suite_integrity(suite)"
+      },
+      "section_hash": "292b85dbb925a924"
+    },
+    {
+      "text": "verify_suite_integrity is the structural and tamper check run before the suite is trusted.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "verify_suite_integrity",
+        "quote": "\"\"\"Structural + tamper checks the gate runs before trusting the suite.\"\"\""
+      },
+      "section_hash": "efe703cbdcec0da5"
+    },
+    {
+      "text": "On macOS, Linux and WSL the gate is bash .agentic/run-pre-submit.sh.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "- macOS, Linux and WSL: `bash .agentic/run-pre-submit.sh`"
+      },
+      "section_hash": "7c756d55436d1b17"
+    },
+    {
+      "text": "A green last iteration makes the verdict green.",
+      "source": {
+        "path": "awbp/verification_loop.py",
+        "locator": "evaluate_state",
+        "quote": "if iterations and iterations[-1][\"green\"]:"
+      },
+      "section_hash": "9ae994373e67652b"
+    },
+    {
+      "text": "Otherwise, once the recorded iterations reach max_iterations,",
+      "source": {
+        "path": "awbp/verification_loop.py",
+        "locator": "evaluate_state",
+        "quote": "if len(iterations) >= max_iterations:"
+      },
+      "section_hash": "9ae994373e67652b"
+    },
+    {
+      "text": "the verdict is iteration-budget.",
+      "source": {
+        "path": "awbp/verification_loop.py",
+        "locator": "evaluate_state",
+        "quote": "return \"iteration-budget\""
+      },
+      "section_hash": "9ae994373e67652b"
+    },
+    {
+      "text": "The loop step exits 2 on iteration-budget or no-progress.",
+      "source": {
+        "path": "awbp/verification_loop.py",
+        "locator": "main",
+        "quote": "\"iteration-budget\": 2, \"no-progress\": 2"
+      },
+      "section_hash": "17c8f96d2a8e7364"
+    },
+    {
+      "text": "loop-feedback.json records the iteration.",
+      "source": {
+        "path": "awbp/verification_loop.py",
+        "locator": "step",
+        "quote": "\"iteration\": len(state[\"iterations\"]),"
+      },
+      "section_hash": "757335cf4817427e"
+    },
+    {
+      "text": "It records max_iterations too.",
+      "source": {
+        "path": "awbp/verification_loop.py",
+        "locator": "step",
+        "quote": "\"max_iterations\": budgets(suite)[0],"
+      },
+      "section_hash": "757335cf4817427e"
+    },
+    {
+      "text": "The step writes its feedback to loop-feedback.json.",
+      "source": {
+        "path": "awbp/verification_loop.py",
+        "locator": "step",
+        "quote": "dump(agentic / \"loop-feedback.json\", feedback)"
+      },
+      "section_hash": "757335cf4817427e"
+    },
+    {
+      "text": "verify_suite_integrity compares the freeze digest of the suite with the recorded one.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "verify_suite_integrity",
+        "quote": "elif harness_freeze_sha256(suite) != recorded:"
+      },
+      "section_hash": "efe703cbdcec0da5"
+    },
+    {
+      "text": "The freeze digest covers only the checks with authored_by harness, plus the loop budgets.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "harness_freeze_sha256",
+        "quote": "rows = [row for row in suite.get(\"checks\", []) if row.get(\"authored_by\") == \"harness\"]"
+      },
+      "section_hash": "04ff39d5258e93b7"
+    },
+    {
+      "text": "A missing pinned script fails its check with 'check script missing: <path>'.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_verify_check_files",
+        "quote": "failures.append({\"reason\": f\"check script missing: {row.get('path')}\""
+      },
+      "section_hash": "b117e6e6720ae304"
+    },
+    {
+      "text": "A loop exit outside the mapping becomes EXIT_RED.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_check",
+        "quote": "code = LOOP_EXIT_TO_AWBP.get(loop, EXIT_RED)"
+      },
+      "section_hash": "fe5f521118f8faed"
+    },
+    {
+      "text": "Such an exit is printed as UNEXPECTED EXIT, a crash or a code the step does not define.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_check",
+        "quote": "say(f\"UNEXPECTED EXIT {loop} - the check step crashed or exited with a code it does not \""
+      },
+      "section_hash": "fe5f521118f8faed"
+    },
+    {
+      "text": "It is not a proven integrity failure.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_check",
+        "quote": "\"define. This is NOT a proven integrity failure; read the output above.\", RED)"
+      },
+      "section_hash": "fe5f521118f8faed"
+    },
+    {
+      "text": "awbp's red exit code is 1.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "Machine-readable output and exit codes",
+        "quote": "| 1 | red: a check, the probe or a step failed; read the output, fix the cause, run it again |"
+      },
+      "section_hash": "af8841187842b684"
+    },
+    {
+      "text": "run_suite purges bytecode in the workspace before running the checks.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "run_suite",
+        "quote": "_purge_bytecode(workspace)"
+      },
+      "section_hash": "7e3562689f0a0f3e"
+    },
+    {
+      "text": "Purging deletes every __pycache__ folder in the workspace.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_purge_bytecode",
+        "quote": "for directory in list(workspace.rglob(\"__pycache__\")):"
+      },
+      "section_hash": "d77b045a7598f728"
+    },
+    {
+      "text": "It deletes every .pyc file there too.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_purge_bytecode",
+        "quote": "for stray in list(workspace.rglob(\"*.pyc\")):"
+      },
+      "section_hash": "d77b045a7598f728"
+    },
+    {
+      "text": "A loop exit 1 prints RED and points at loop-feedback.json.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_check",
+        "quote": "say(f\"RED - fix the causes in .agentic/loop-feedback.json, then:  {check_cmd}\", YELLOW)"
+      },
+      "section_hash": "fe5f521118f8faed"
+    },
+    {
+      "text": "A missing prerequisite prints 'Missing: <file>'.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "Context.require",
+        "quote": "say(f\"Missing: {path.name}. {hint}\", RED)"
+      },
+      "section_hash": "fca75ea969c0dac7"
+    },
+    {
+      "text": "A missing prerequisite stops with EXIT_USAGE.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "Context.require",
+        "quote": "Stop with EXIT_USAGE when `path` is missing."
+      },
+      "section_hash": "fca75ea969c0dac7"
+    },
+    {
+      "text": "Exit 2 is a usage error or a missing prerequisite.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "Machine-readable output and exit codes",
+        "quote": "| 2 | usage error, or a missing prerequisite (the output names the command to run first) |"
+      },
+      "section_hash": "af8841187842b684"
+    },
+    {
+      "text": "awbp check requires the frozen suite before it runs the step.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_check",
+        "quote": "require_task_state(context, context.suite, f\"No frozen check suite. Run:  {start}\")"
+      },
+      "section_hash": "fe5f521118f8faed"
+    },
+    {
+      "text": "In a lite task with no suite the first command named is task --finish,",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "lite_next",
+        "quote": "return [awbp_command(context, \"task\", \"--finish\"),"
+      },
+      "section_hash": "34ce122df7fc7b07"
+    },
+    {
+      "text": "then task again with --force-mode standard.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "lite_next",
+        "quote": "awbp_command(context, \"task\", raw=_TEXT + \" --force-mode standard\")]"
+      },
+      "section_hash": "34ce122df7fc7b07"
+    },
+    {
+      "text": "awbp task allows one task per working copy.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "build_parser",
+        "quote": "description=(\"Start a task in this working copy. One task per working copy: a finished or \""
+      },
+      "section_hash": "d75f931b5348d163"
+    },
+    {
+      "text": "A finished or abandoned previous task is archived into .agentic/archive/<UTC time>-<id>/.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "build_parser",
+        "quote": "\"abandoned previous task is archived into .agentic/archive/<UTC time>-<id>/ \""
+      },
+      "section_hash": "d75f931b5348d163"
+    },
+    {
+      "text": "The loop step refreshes the task's activity in .agentic/task.lock.",
+      "source": {
+        "path": "awbp/verification_loop.py",
+        "locator": "step",
+        "quote": "touch_task_lock(workspace / \".agentic\")"
+      },
+      "section_hash": "757335cf4817427e"
+    },
+    {
+      "text": "touch_task_lock refreshes last_activity in task.lock.",
+      "source": {
+        "path": "awbp/verification_loop.py",
+        "locator": "touch_task_lock",
+        "quote": "Refresh last_activity in <agentic>/task.lock."
+      },
+      "section_hash": "4173f0c4f5979f3c"
+    },
+    {
+      "text": "A regression test pins exit 2 for evidence inspected with an empty note.",
+      "source": {
+        "path": "awbp/tests/test_org_evidence_command.py",
+        "locator": "end_to_end",
+        "quote": "check(\"refused: an empty note (exit 2)\", code == 2, out + err)"
+      },
+      "section_hash": "c45a63ce46396535"
+    },
+    {
+      "text": "That test runs awbp evidence inspected with a note of only spaces.",
+      "source": {
+        "path": "awbp/tests/test_org_evidence_command.py",
+        "locator": "end_to_end",
+        "quote": "code, out, err = awbp(ws, \"evidence\", \"inspected\", \"use.py\", \"--note\", \"   \")"
+      },
+      "section_hash": "c45a63ce46396535"
+    },
+    {
+      "text": "A regression test pins exit 2 for evidence inspected once no task is live.",
+      "source": {
+        "path": "awbp/tests/test_org_evidence_command.py",
+        "locator": "end_to_end",
+        "quote": "check(\"refused: no live task (the gate PASS finished it), exit 2\""
+      },
+      "section_hash": "c45a63ce46396535"
+    },
+    {
+      "text": "That test runs awbp evidence inspected after the gate PASS has finished the task.",
+      "source": {
+        "path": "awbp/tests/test_org_evidence_command.py",
+        "locator": "end_to_end",
+        "quote": "code, out, err = awbp(ws, \"evidence\", \"inspected\", \"use.py\", \"--note\", \"late\")"
+      },
+      "section_hash": "c45a63ce46396535"
     }
   ],
   "related": [

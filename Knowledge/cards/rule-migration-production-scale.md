@@ -18,7 +18,7 @@
 - [judgement] Lock duration and run time were estimated from production-scale data.
 
 ## Evidence
-stable-rule: Database-migration module of the stable Core (release 0.6.8).
+stable-rule: Database-migration module of the stable Core.
 
 ## Sources
 - Production-scale cost.

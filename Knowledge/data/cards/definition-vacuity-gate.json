@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by the manifest notes), implemented by awbp admit. Admission filters vacuous checks; admitted agent-authored checks still measured zero correctness lift (release 0.6.3: 9 runs, all 92 on a 0 to 100 scale)."
+    "detail": "Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by the manifest notes), implemented by awbp admit. Admission filters vacuous checks; admitted agent-authored checks still measured zero correctness lift (release 0.6.3: 9 runs, all 92)."
   },
   "tier": "reference",
   "scope": "portable",
@@ -57,7 +57,7 @@
       "section_hash": "ab2d7706de6770cd"
     },
     {
-      "text": "Error-red is suspicious-red; authors import inside the test.",
+      "text": "That error-red is suspicious-red, not admitted on its own; authors import inside the test.",
       "source": {
         "path": "Setup/earned-green.md",
         "locator": "1. Vacuity gate — zero model calls",
@@ -66,7 +66,7 @@
       "section_hash": "ab2d7706de6770cd"
     },
     {
-      "text": "Admitted agent-authored checks measured zero lift.",
+      "text": "Admitted agent-authored checks measured zero lift (9 runs, all 92).",
       "source": {
         "path": "Runtime/stable/release-notes/0.6.3.md",
         "locator": "Release 0.6.3",
@@ -100,6 +100,78 @@
         "quote": "**Pure refactors have no \"red before\".** The gate degrades to differential + necessity probe"
       },
       "section_hash": "233a532146617c02"
+    },
+    {
+      "text": "awbp admit writes its result to admission-report.json in the .agentic folder.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_admit",
+        "quote": "dump(context.agentic / \"admission-report.json\", result)"
+      },
+      "section_hash": "ee529bea9b244719"
+    },
+    {
+      "text": "The admission result lists each round's rejected checks.",
+      "source": {
+        "path": "awbp/check_authoring.py",
+        "locator": "author",
+        "quote": "\"rejected\": [row[\"id\"] for row in result[\"rejected\"]],"
+      },
+      "section_hash": "0c993e24a1a6a2f2"
+    },
+    {
+      "text": "The admission result lists each round's suspicious-red checks.",
+      "source": {
+        "path": "awbp/check_authoring.py",
+        "locator": "author",
+        "quote": "\"suspicious\": [row[\"id\"] for row in result[\"suspicious\"]]})"
+      },
+      "section_hash": "0c993e24a1a6a2f2"
+    },
+    {
+      "text": "check_admission files suspicious-red checks under suspicious.",
+      "source": {
+        "path": "awbp/check_admission.py",
+        "locator": "admit",
+        "quote": "\"suspicious\": [row for row in rows if row[\"verdict\"] == \"suspicious-red\"],"
+      },
+      "section_hash": "28ea253d8e41b5bf"
+    },
+    {
+      "text": "Every check proposed through awbp admit runs against the pre-change baseline snapshot.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "Every check proposed through `awbp admit` runs against the **pre-change baseline snapshot** the"
+      },
+      "section_hash": "ab2d7706de6770cd"
+    },
+    {
+      "text": "The baseline failure must be an assertion.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "**The subtlety that makes it real:** the baseline failure must be an **assertion**, not an"
+      },
+      "section_hash": "ab2d7706de6770cd"
+    },
+    {
+      "text": "Not an import or collection error: importing a new module fails with ImportError, which is red.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "import/collection error. `import new_module` → `ImportError` → red; the agent then creates an"
+      },
+      "section_hash": "ab2d7706de6770cd"
+    },
+    {
+      "text": "An empty module then makes such a check green, which is vacuous, so an error-red is treated apart.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "empty module → green. Vacuous, and it sails through a naive gate. So an error-red is"
+      },
+      "section_hash": "ab2d7706de6770cd"
     }
   ],
   "related": [

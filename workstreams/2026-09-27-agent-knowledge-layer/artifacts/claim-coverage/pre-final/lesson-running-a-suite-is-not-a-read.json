@@ -1,0 +1,142 @@
+{
+  "id": "lesson-running-a-suite-is-not-a-read",
+  "type": "lesson",
+  "title": "Running another project's test suite can modify its files",
+  "summary": "About to run another project's test suite, build or generator assuming it only reads: on an unfamiliar repository the baseline run triggered code generation that rewrote four tracked files without notice. Compare the files across every run, ignored ones included, and name each file the run touched.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Release 0.6.6, one open-source repository (213 MB, 4,925 commits). Earned Green's init now compares git status --porcelain before and after the baseline run and names the files whose status line is new (the first six, then a count of the rest), stating that it did not write them."
+  },
+  "tier": "headline",
+  "scope": "portable",
+  "applies_when": "running a test suite, build or code generator in a repository you do not own or know well, assuming it only reads, when it may rewrite tracked or ignored files",
+  "situations": [
+    "run the test suite of an unfamiliar repo to get a baseline",
+    "the baseline test run rewrote four tracked files without notice",
+    "running the build regenerated code in the repo I was only inspecting",
+    "fingerprint every file before and after running someone else's tests",
+    "git status looked clean, but the test run changed ignored files",
+    "the snapshot tests updated their own snapshots when I ran them",
+    "run the code generator in a repo we do not own and report what changed",
+    "we assumed npm test is read only on the client's codebase",
+    "after running pytest the golden files had changed",
+    "the migration dry run modified the local database file"
+  ],
+  "concerns": [
+    "observability",
+    "irreversible-action",
+    "environment-setup"
+  ],
+  "phases": [
+    "orient",
+    "verify"
+  ],
+  "do": [
+    "Take a content fingerprint (path and hash of every file, git-ignored files included) before and after running a suite, build or generator; git status alone is not enough.",
+    "Name every file the run changed in the report and say which step changed it."
+  ],
+  "check": [
+    {
+      "text": "A content fingerprint (path and hash of every file, ignored files included) taken before the run matches one taken after it, or every difference is listed.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One repository; the lesson is the check, not a frequency estimate.",
+    "git status alone misses further edits to files that were already modified and any git-ignored output; Earned Green's init compares git status lines before and after the baseline run, so it has the same gap, reports nothing outside a git repository, and records nothing when the runner is missing or the run times out."
+  ],
+  "claims": [
+    {
+      "text": "The suite rewrote tracked files.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "(6) RUNNING SOMEBODY'S SUITE IS NOT A READ. The baseline run triggered a code-generation step that rewrote four tracked files, and nothing said so."
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "init now diffs the tree.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "`init` now diffs the working tree across the run and names every file the suite touched, stating plainly that awbp did not write them."
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "The release 0.6.6 run used a 213 MB, 4,925-commit open-source repository.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "a 213 MB, 4,925-commit open-source repository"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "init reads the working tree state as git status --porcelain lines, or an empty list where git cannot answer.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "_tracked_state",
+        "quote": "`git status --porcelain`, or an empty list where git cannot answer."
+      },
+      "section_hash": "24c0b8549cb394b3"
+    },
+    {
+      "text": "Outside a git repository that list is empty, so nothing is reported as touched.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "_tracked_state",
+        "quote": "Empty is the honest answer for a non-git directory: it means \"no evidence"
+      },
+      "section_hash": "24c0b8549cb394b3"
+    },
+    {
+      "text": "The touched files are the status lines present after the baseline run that were not there before it.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "verify_test_command",
+        "quote": "touched = sorted(set(_tracked_state(root)) - set(before))"
+      },
+      "section_hash": "e43425f230df1bf9"
+    },
+    {
+      "text": "A runner that is not installed returns before any touched-file list is taken.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "verify_test_command",
+        "quote": "return {\"ran\": False, \"runner_missing\": True, \"reason\": f\"runner not installed: {exc}\","
+      },
+      "section_hash": "e43425f230df1bf9"
+    },
+    {
+      "text": "A timed-out run also returns without a touched-file list.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "verify_test_command",
+        "quote": "return {\"ran\": False, \"reason\": f\"timed out after {timeout}s\","
+      },
+      "section_hash": "e43425f230df1bf9"
+    },
+    {
+      "text": "init prints the first six touched files, then a count of the rest.",
+      "source": {
+        "path": "awbp/project_detect.py",
+        "locator": "main",
+        "quote": "for line in touched[:6]:"
+      },
+      "section_hash": "ece72229c47f768c"
+    }
+  ],
+  "related": [
+    "lesson-execute-instructions-on-unseen-repo",
+    "lesson-evidence-write-once",
+    "definition-awbp-no-model-calls"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "lesson-running-suite-is-not-a-read"
+  ],
+  "tool": null
+}

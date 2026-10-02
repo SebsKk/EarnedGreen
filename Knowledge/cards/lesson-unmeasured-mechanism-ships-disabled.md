@@ -7,11 +7,12 @@
 
 **Applies when:** about to turn on a new workflow mechanism, gate, rule, router or automation for everyone by default, before it has been measured against the current behaviour
 
-**Concerns:** process-overhead, research-governance | **Phases:** configure
+**Concerns:** process-overhead, research-governance, model-choice | **Phases:** configure
 
 ## Do
 - Default new mechanisms to off or opt-in until a comparison against a baseline exists.
 - Print the measurement status in the mechanism's own output.
+- Example: an automatic model or effort router only recommends, with the user's explicit choice overriding it, until A/B evals on the repository's own tasks show better quality net of cost and latency.
 
 ## Check
 - [judgement] Each mechanism enabled by default cites a measurement; the rest are off or labelled unmeasured.
@@ -42,10 +43,34 @@ operational-lesson: Release 0.6.3: council_enabled stays false because an unmeas
   - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "A pack now carries concrete selectors (lite/low -> haiku, standard/medium -> sonnet, critical/critical -> opus + opus reviewer)"
 - The mode ladder, measured at zero, runs on every task.
   - `CAPABILITIES.md` > B. Measured at zero: "| **mode ladder** (`adaptive_router` tiers) | yes | **ZERO** for correctness | **every task, automatically** | no |"
-- The strategy proposal picked the arm that won nothing.
+- The proposal's prediction was falsified outright: it picked the reviewer arm, which won nothing.
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "falsified outright: the proposal picked the reviewer arm, which won nothing and"
 - The Stable pre_submit_gate does not call the tiered loop or council, and awbp has no review command.
   - `Setup/evidence-and-external-corroboration.md` > What we still do not claim: "The Stable `pre_submit_gate` does not call them and `awbp` has no `review`"
+- Automatic switching stays recommendation-only.
+  - `Models/README.md` > Decision order: "Automatic switching remains recommendation-only until repository A/B evals show better outcome quality after accounting for cost and latency."
+- The pack's model selection is advice only; nothing switches a model automatically.
+  - `awbp/prepare_context.py` > MODEL_ADVICE: "Advice only. These are suggested models, not settings: nothing here switches a model"
+- The resolver's reason for automation_allowed being false is that automatic model switching is unmeasured, so it stays recommendation-only.
+  - `awbp/resolve_capability_profile.py` > UNMEASURED_SWITCHING: "automatic model switching is unmeasured, so it stays recommendation-only"
+- The quickstart tells the user the same.
+  - `Setup/quickstart.md` > Normal workflow: "That is advice: automatic model switching stays off until a"
+- The tiered loop and support council remain candidate-only.
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the tiered loop and support council remain candidate-only"
+- The strategy declaration has no outcome correlation yet.
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the strategy declaration has no outcome correlation yet because nothing has been correlated"
+- The strategy proposal used to be applied whenever no strategy was given.
+  - `awbp/awbp.py` > _record_task_strategy: "benchmarked the arm it picked won nothing. It used to be applied whenever no"
+- That was when no --strategy was given, and it was recorded exactly like a declaration.
+  - `awbp/awbp.py` > _record_task_strategy: "--strategy was given, and recorded exactly like a declaration."
+- Release 0.7.0 records the owner decisions of 2026-09-28 that landed in code.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "(8) OWNER DECISIONS OF 2026-09-28 THAT LANDED IN CODE, NOT IN STABLE FILES"
+- Among them, decision #42 made the strategy proposal advice.
+  - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "(8.4) THE STRATEGY PROPOSAL IS ADVICE (#42;"
+- BENCHMARKS.md singles out one graded prediction as the one that mattered most.
+  - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "one confirmed for the wrong mechanism, and the one that mattered most —"
+- That prediction was that the environment's automatic strategy proposal picks the winning arm.
+  - `BENCHMARKS.md` > The execution-strategy benchmark (first half): ""the environment's automatic strategy proposal picks the winning arm" — was"
 
 ## Related
 `lesson-change-reporting-not-behaviour`, `finding-council-beat-reviewer-not-solo`, `lesson-keep-nulls-labelled`

@@ -2,11 +2,11 @@
   "id": "tool-route-context-pack",
   "type": "tool",
   "title": "Route an Earned Green task to a small Context Pack",
-  "summary": "tools/route.ps1 picks the Core and task modules a task needs: classic keyword routing over Router/catalog/modules.json by default, or -Adaptive, which uses prepare_or_route.py to choose a mode (lite, standard, critical), modules and capability profiles; the mode ladder measured zero for correctness.",
+  "summary": "tools/route.ps1 picks the Core and task modules a task needs: by default from Router/catalog/modules.json, or with -Adaptive from Router/catalog/adaptive-modules.json plus a mode (lite, standard, critical) and capability profiles; the mode ladder measured zero for correctness.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Core/runtime.md > Startup step 4 and Setup/adaptive-modes.md (in route.ps1 the adaptive layer is opt-in; awbp task always routes through it). BENCHMARKS.md Null 2: the mode ladder gave zero correctness lift wherever measured and is kept only as a scoping guardrail. Release 0.6.9 made six Core modules reachable that one router could never select: the classic catalogue gained objective-integrity, reliability-contract, verification-loop and risk-discovery, the adaptive one workstream-logging and frontend-runtime (22 of 22 positive probes load their module; 0 of 22 before). security-boundaries keeps a reserved slot in both routers, and in every adaptive mode, whenever the task carries a security signal. After promotion the two routers were given one shared security vocabulary, which both now read from awbp/risk-signals.json, and a single-word term also matches its plural (retry and retries); awbp/tests/test_owner_router_signals.py pins both. Release 0.7.0 made the adaptive mode files (Runtime/adaptive-modes.json, Router/catalog/adaptive-modules.json) stable as operational routing only, with no correctness claim; no mode, budget or catalog entry changed. Since 2026-09-28 the classic path writes its pack into the target repository's .agentic folder, not Runtime/session in the checkout."
+    "detail": "Core/runtime.md > Startup step 4 and Setup/adaptive-modes.md (in route.ps1 the adaptive layer is opt-in; awbp task always routes through it). BENCHMARKS.md Null 2: the mode ladder gave zero correctness lift across every family it was measured on and is kept only as a scoping guardrail. Release 0.6.9 made six Core modules reachable that one router could never select: the classic catalogue gained objective-integrity, reliability-contract, verification-loop and risk-discovery, the adaptive one workstream-logging and frontend-runtime (22 of 22 positive probes load their module; 0 of 22 before). security-boundaries keeps a reserved slot in both routers, and in every adaptive mode, whenever the task carries a security signal. After promotion the two routers were given one shared security vocabulary, which both now read from awbp/risk-signals.json, and a single-word term also matches its plural (retry and retries); awbp/tests/test_owner_router_signals.py pins both. Release 0.7.0 made the adaptive mode files (Runtime/adaptive-modes.json, Router/catalog/adaptive-modules.json) stable as operational routing only, with no correctness claim; no mode, budget or catalog entry changed. The classic path writes its pack into the target repository's .agentic folder."
   },
   "tier": "reference",
   "scope": "earned-green-internal",
@@ -20,8 +20,8 @@
   ],
   "do": [
     "Classic: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task \"<task>\" [-Repo <repo>] -NoWrite; on macOS, Linux and WSL the same script is written pwsh -NoProfile -File <earned-green>/tools/route.ps1 -Task \"<task>\" [-Repo <repo>] -NoWrite (untested there); without -NoWrite it writes the Context Pack as context-pack.json in the .agentic folder of -Repo (default: the current directory), never into Runtime/session.",
-    "Adaptive, read-only, three ways to the same routing JSON, each needing the task as text or a file (--task or --task-file, -Task or -TaskFile): python -B <earned-green>/awbp/adaptive_router.py --task \"<task>\" [--force-mode lite|standard|critical], python -B <earned-green>/awbp/prepare_or_route.py --task \"<task>\" --route-only, or powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task \"<task>\" -Adaptive -NoWrite [-ForceMode lite|standard|critical].",
-    "Without --route-only or -NoWrite the adaptive path writes into the repository's .agentic folder. An advisory task gets only mode-decision.json, a one-line agent_prompt_appendix.txt and, for a task given as text, task-contract.md; lite gets the whole pack but no baseline snapshot or check suite; standard and critical also get both, plus a freeze anchor outside the repository under ~/.earned-green/anchors (AWBP_ANCHOR_DIR overrides). Any mode may add relevant-findings.json.",
+    "Adaptive, read-only, three entry points, each needing the task as text or a file (--task or --task-file, -Task or -TaskFile): python -B <earned-green>/awbp/adaptive_router.py --task \"<task>\" [--force-mode lite|standard|critical], python -B <earned-green>/awbp/prepare_or_route.py --task \"<task>\" --route-only, or powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task \"<task>\" -Adaptive -NoWrite [-ForceMode lite|standard|critical].",
+    "Without --route-only or -NoWrite the adaptive path writes into the repository's .agentic folder. An advisory task gets only mode-decision.json, a one-line agent_prompt_appendix.txt and, for a task given as text, task-contract.md; lite gets the whole pack but no baseline snapshot or check suite, which come only with the verification loop; standard and critical have the loop and get both, plus a freeze anchor outside the repository under ~/.earned-green/anchors (AWBP_ANCHOR_DIR overrides). Any mode may add relevant-findings.json.",
     "Over MCP: eg_route_classic (route.ps1 -NoWrite) and eg_route_task (adaptive routing only; no pack or baseline is written)."
   ],
   "check": [
@@ -32,7 +32,7 @@
   ],
   "limits": [
     "The mode ladder is scoping and cost control only; it is not a correctness mechanism.",
-    "route.ps1 -Adaptive -ForceMode takes lite, standard or critical in any case since 2026-09-28 (-ForceMode Lite gives exactly what lite gives), while adaptive_router.py and prepare_or_route.py --force-mode take them in lower case only; any other name is refused up front, and -ForceMode without -Adaptive is refused.",
+    "route.ps1 -Adaptive -ForceMode takes lite, standard or critical in any case (-ForceMode Lite gives exactly what lite gives), while adaptive_router.py and prepare_or_route.py --force-mode take them in lower case only; any other name is refused up front, and -ForceMode without -Adaptive is refused.",
     "With a security signal (for example login, password or secret) security-boundaries displaces the lowest-scored module that is not always-on when the budget is full; in lite it is added beyond the one-module budget. With no signal selection is unchanged."
   ],
   "claims": [
@@ -46,7 +46,7 @@
       "section_hash": "ddf8812172bfddba"
     },
     {
-      "text": "The mode ladder is scoping only.",
+      "text": "BENCHMARKS.md: the mode ladder is retained only as a scoping guardrail, not a correctness mechanism.",
       "source": {
         "path": "BENCHMARKS.md",
         "locator": "Null 2 — the mode ladder",
@@ -64,11 +64,11 @@
       "section_hash": "601fe79c73d9ab0c"
     },
     {
-      "text": "A test forces every adaptive_router mode (lite, standard, critical) through route.ps1 -Adaptive -ForceMode.",
+      "text": "A test runs route.ps1 -Adaptive -NoWrite -ForceMode with each mode it forces.",
       "source": {
         "path": "awbp/tests/test_fix_route_forcemode.py",
         "locator": "test_each_current_mode_is_forced",
-        "quote": "for mode in sorted(adaptive_router.MODE_RANK):"
+        "quote": "done = run_route(repo, \"-Adaptive\", \"-NoWrite\", \"-ForceMode\", mode)"
       },
       "section_hash": "3a2c54b964b96a29"
     },
@@ -170,6 +170,204 @@
         "quote": "No mode, capability, budget or catalog entry changed, and neither router reads the status field."
       },
       "section_hash": "bc285b399ac51832"
+    },
+    {
+      "text": "Release 0.6.9: Router/catalog/modules.json is the classic route.ps1 path.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.9.md",
+        "locator": "Release 0.6.9",
+        "quote": "Router/catalog/modules.json (the classic tools/route.ps1 path)"
+      },
+      "section_hash": "2eb72eb0ec522864"
+    },
+    {
+      "text": "Release 0.6.9: Router/catalog/adaptive-modules.json is the route.ps1 -Adaptive path.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.9.md",
+        "locator": "Release 0.6.9",
+        "quote": "Router/catalog/adaptive-modules.json (tools/route.ps1 -Adaptive)"
+      },
+      "section_hash": "2eb72eb0ec522864"
+    },
+    {
+      "text": "BENCHMARKS.md: the mode ladder gave zero correctness lift across every family it was measured on.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 2 — the mode ladder",
+        "quote": "Zero correctness lift across every family it was measured on."
+      },
+      "section_hash": "f6309ff1fa1d19e3"
+    },
+    {
+      "text": "Release 0.6.9: the classic catalogue had no entry for objective-integrity, reliability-contract, verification-loop or risk-discovery.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.9.md",
+        "locator": "Release 0.6.9",
+        "quote": "had no entry for objective-integrity, reliability-contract, verification-loop or risk-discovery"
+      },
+      "section_hash": "2eb72eb0ec522864"
+    },
+    {
+      "text": "The adaptive catalogue had none for workstream-logging or frontend-runtime.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.9.md",
+        "locator": "Release 0.6.9",
+        "quote": "had none for workstream-logging or frontend-runtime"
+      },
+      "section_hash": "2eb72eb0ec522864"
+    },
+    {
+      "text": "After the fix 22 of 22 positive probes loaded their module, against 0 of 22 on the live catalogs.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.9.md",
+        "locator": "Release 0.6.9",
+        "quote": "22 of 22 positive probes load their module (0 of 22 on the live catalogs)"
+      },
+      "section_hash": "2eb72eb0ec522864"
+    },
+    {
+      "text": "A test checks that both routers use the same security vocabulary.",
+      "source": {
+        "path": "awbp/tests/test_owner_router_signals.py",
+        "locator": "main",
+        "quote": "check(\"both routers use the same security vocabulary\", classic == adaptive,"
+      },
+      "section_hash": "d4480726442e1028"
+    },
+    {
+      "text": "A test checks that retries matches the anchor retry.",
+      "source": {
+        "path": "awbp/tests/test_owner_router_signals.py",
+        "locator": "main",
+        "quote": "check(\"contains(): 'retries' matches the anchor 'retry'\""
+      },
+      "section_hash": "d4480726442e1028"
+    },
+    {
+      "text": "For a task given as text, the adaptive path writes it as task-contract.md.",
+      "source": {
+        "path": "awbp/prepare_or_route.py",
+        "locator": "main",
+        "quote": "task_path = output / \"task-contract.md\""
+      },
+      "section_hash": "c35f4dbf7238c846"
+    },
+    {
+      "text": "prepare writes mode-decision.json first.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "prepare",
+        "quote": "dump(output / \"mode-decision.json\", decision)"
+      },
+      "section_hash": "1ba2dae2c74ad536"
+    },
+    {
+      "text": "An advisory task's appendix is one line.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "prepare",
+        "quote": "Advisory read-only mode selected. Do not mutate files; answer with sources."
+      },
+      "section_hash": "1ba2dae2c74ad536"
+    },
+    {
+      "text": "relevant-findings.json is written when findings apply, before the advisory stop.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "prepare",
+        "quote": "dump(output / \"relevant-findings.json\", findings_section)"
+      },
+      "section_hash": "1ba2dae2c74ad536"
+    },
+    {
+      "text": "The baseline snapshot and the check suite are made only when the mode has a verification loop.",
+      "source": {
+        "path": "awbp/prepare_context.py",
+        "locator": "_freeze_check_suite",
+        "quote": "The forcing functions, when the mode has a verification loop: snapshot the"
+      },
+      "section_hash": "2132f5bba78703c7"
+    },
+    {
+      "text": "Lite gives a minimal core, a compact ledger and the completion gate.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "The three modes",
+        "quote": "| **lite** | Advisory answers; trivial mechanical or doc edits (≤4 requirements, ≤2 files) | Minimal core, compact ledger, completion gate |"
+      },
+      "section_hash": "8e53109fa75aff9b"
+    },
+    {
+      "text": "Standard gives a precision context pack plus the verification loop.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "The three modes",
+        "quote": "Precision context pack + **the verification loop**"
+      },
+      "section_hash": "8e53109fa75aff9b"
+    },
+    {
+      "text": "eg_route_classic runs route.ps1 with -NoWrite.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_route_classic",
+        "quote": "parameters = [(\"-Task\", arguments[\"task\"]), (\"-Repo\", str(REPO)), (\"-NoWrite\", None)]"
+      },
+      "section_hash": "9473c7e7fac82c2b"
+    },
+    {
+      "text": "eg_route_task calls adaptive_router.route.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "h_route_task",
+        "quote": "result = adaptive_router.route(arguments[\"task\"], list(arguments.get(\"changed_paths\", [])),"
+      },
+      "section_hash": "5d0f228ba1c225dc"
+    },
+    {
+      "text": "adaptive_router.py --force-mode takes only its MODES names.",
+      "source": {
+        "path": "awbp/adaptive_router.py",
+        "locator": "main",
+        "quote": "parser.add_argument(\"--force-mode\", choices=MODES)"
+      },
+      "section_hash": "8bf85542d8ce0134"
+    },
+    {
+      "text": "prepare_or_route.py --force-mode takes only the MODE_RANK names.",
+      "source": {
+        "path": "awbp/prepare_or_route.py",
+        "locator": "main",
+        "quote": "parser.add_argument(\"--force-mode\", choices=list(MODE_RANK))"
+      },
+      "section_hash": "c35f4dbf7238c846"
+    },
+    {
+      "text": "A test checks that route.ps1 itself refuses a legacy mode name, before argparse.",
+      "source": {
+        "path": "awbp/tests/test_fix_route_forcemode.py",
+        "locator": "test_legacy_name_refused_before_python",
+        "quote": "legacy name is refused by route.ps1 itself, not by argparse downstream"
+      },
+      "section_hash": "7f87b652008a484b"
+    },
+    {
+      "text": "A test checks that -ForceMode without -Adaptive is refused.",
+      "source": {
+        "path": "awbp/tests/test_fix_route_forcemode.py",
+        "locator": "test_forcemode_still_adaptive_only",
+        "quote": "-ForceMode without -Adaptive is still refused"
+      },
+      "section_hash": "647d61cba19573d8"
+    },
+    {
+      "text": "With a full budget, security takes the slot of the lowest-scored module that is not always-on.",
+      "source": {
+        "path": "awbp/adaptive_router.py",
+        "locator": "reserve_security_slot",
+        "quote": "A full budget gives up its lowest-scored non-always module."
+      },
+      "section_hash": "afbbda4c80ea203c"
     }
   ],
   "related": [

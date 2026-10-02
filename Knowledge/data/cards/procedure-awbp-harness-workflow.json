@@ -6,11 +6,11 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "START-HERE.md steps 0 to 8 and README.md; the sequence ran on 2026-09-28 in a throwaway git repository (every step; exits 3 for a second live task, 2 for a lite check, 4 for a modified suite, 5 STOPPED); the .sh gate under Git Bash on Windows, python3 being the Store alias, ran and exited 1 on the unproven requirement. Release 0.6.0 retracted every claim that loops, check authoring or admission gates improve correctness of new behaviour on in-context tasks; what stands is regression protection and refusing to certify an unearned green. Adding checks with author and admit is optional: agent-authored admitted checks measured zero lift (all nine runs 92 on the citation-rendering report-builder family). No step of this sequence calls a model; only subagents the driving agent spawns do. Run again on 2026-09-29, sandboxed outside the checkout, no git: a standard task: init (0), task (0), task --strategy (0), second task (3), check RED on the symbol sweep (1), evidence inspected (0), check GREEN (0), probe (1, NOT EARNED on a README hunk), both gate launchers FAIL (1) naming the unproven requirement, evidence requirement --command (0), evidence list (0), the .ps1 gate PASS (0), task --finish (0), task --strategy after finish (2); a lite task: check and probe (2), evidence done refused (2) listing what was missing, then requirement --command, --kind documentation --path, run, ambiguity and done (each 0) and the gate PASS (0); a critical task: evidence done refused (2) and the gate FAIL (1), both naming the missing approval and verification; after evidence approval (0), evidence verification --verdict PASS --report (0) and a requirement row the gate passed (0)."
+    "detail": "START-HERE.md steps 0 to 8 and README.md. Release 0.6.0 retracted every claim that loops, check authoring or admission gates improve correctness of new behaviour on in-context tasks. Adding checks with author and admit is optional: agent-authored gate-admitted checks measured zero lift (9 runs, all 92). No step of this sequence calls a model; only subagents the driving agent spawns do."
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "making a code change where a false 'done' would be costly (a bug fix, a feature, a migration) and running it through Earned Green's awbp harness from init to the pre-submit gate",
+  "applies_when": "making a code change where a false 'done' would be costly and running it through Earned Green's awbp harness from init to the pre-submit gate",
   "situations": [
     "fix a billing bug where a false done would cost us; run the full harness from init to the gate",
     "the gate failed because one requirement in the ledger has no recorded proof",
@@ -38,34 +38,25 @@
   ],
   "do": [
     "python -B <earned-green>/awbp/awbp.py init once per repository: it runs the repository's tests once; only 'Ready.' (exit 0) lets them become the frozen public-tests check. NOT READY or no test command exits 1: tell the human; the probe answers CANNOT PROBE until a behavioural check is added.",
-    "python -B <earned-green>/awbp/awbp.py task \"<one-sentence request>\" routes, snapshots the code and freezes the suite (while another task is LIVE in this working copy it exits 3 and prints a git worktree add command). Then, while that task is live, declare the strategy: python -B <earned-green>/awbp/awbp.py task --strategy <solo|reviewed|council|full> --reason \"<why this task, at least eight words>\" (exit 2 for a finished or abandoned task). A lite route has no suite (check and probe exit 2): run python -B <earned-green>/awbp/awbp.py task --finish, then the same task with --force-mode standard, or go on with the gate alone. An advisory (read-only) route has no gate either: answer from the code, then task --finish.",
-    "Implement without changing a test file that existed at task start (add new tests in new files), then python -B <earned-green>/awbp/awbp.py check until GREEN (exit 0; RED 1: fix what loop-feedback.json in .agentic lists; STOPPED 5: escalate; 4: .agentic/check-suite.json was modified, put it back; an edited old test file leaves check GREEN but fails the gate). A symbol-sweep RED names an existing file using a changed symbol: change it, or record python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note \"<what you checked in it>\" as the RED output prints. Then python -B <earned-green>/awbp/awbp.py probe: only a plain EARNED is earned (EARNED FOR THE PROBED HUNKS ONLY also exits 0: run the --max-hunks command it prints); cover a NOT EARNED hunk with a repository test in a new file.",
-    "From the repository root run the pre-submit gate: powershell -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1 on Windows, bash .agentic/run-pre-submit.sh on macOS, Linux and WSL, and re-run it until PASS (exit 0). In a standard or critical task it exits 1 while any requirement in objective-ledger.json has no proof, and the failure prints the command that records one. Prove each one with a check naming it with \"requirement_ref\", or with python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"<a test that fails without the change>\" (it runs now, is recorded only on exit 0, and the gate re-runs it), or with python -B <earned-green>/awbp/awbp.py evidence requirement <id> --not-applicable \"<why>\"; a kind the ledger row also names, such as documentation, takes python -B <earned-green>/awbp/awbp.py evidence requirement <id> --kind documentation --path <file>. Never edit evidence.json in .agentic by hand; python -B <earned-green>/awbp/awbp.py evidence list shows what is recorded. A lite task has no suite, so the gate reads evidence.json alone: record each requirement that way, each material ambiguity with python -B <earned-green>/awbp/awbp.py evidence ambiguity <id> --resolution \"<what was decided>\" --authority \"<who decided it>\", at least one run with python -B <earned-green>/awbp/awbp.py evidence run --command \"<the command that verifies the change>\", and last python -B <earned-green>/awbp/awbp.py evidence done --summary \"<one line>\", which is refused while anything else is missing (done re-runs no command; the gate does, so an accepted done can still meet a gate FAIL). A critical task also needs a person's scope approval and a separate, independent verifier's PASS, which the agent cannot give itself; once it has them, record them with python -B <earned-green>/awbp/awbp.py evidence approval --by \"<who approved>\" --scope \"<what they approved>\" and python -B <earned-green>/awbp/awbp.py evidence verification --by \"<the verifier>\" --verdict PASS --report <its report, a file inside the repository>; these record, never grant or decide, and evidence done and the gate both refuse while either is missing.",
-    "python -B <earned-green>/awbp/awbp.py task --finish prints the last probe and gate verdicts, warns when they do not show the work done, and marks the task finished (exit 0); report the check, probe and gate verdicts and every requirement the checks could not pin. Every subcommand exits 0 ok, 1 red, 2 usage or missing prerequisite, 3 refused, 4 integrity, 5 stopped."
+    "python -B <earned-green>/awbp/awbp.py task \"<one-sentence request>\" routes, snapshots the code and freezes the suite (while another task is LIVE in this working copy it exits 3 and prints a git worktree add command). Then, while that task is live, declare the strategy: python -B <earned-green>/awbp/awbp.py task --strategy <solo|reviewed|council|full> --reason \"<why this task, at least eight words>\" (refused for a finished or abandoned task). A lite route has no suite (check and probe exit 2): run python -B <earned-green>/awbp/awbp.py task --finish, then the same task with --force-mode standard, or go on with the gate alone. An advisory (read-only) route has no gate either: answer from the code, then task --finish.",
+    "Implement without changing a test file that existed at task start (add new tests in new files), then python -B <earned-green>/awbp/awbp.py check until GREEN (exit 0; RED 1: fix what loop-feedback.json in .agentic lists; STOPPED 5: escalate; 4: .agentic/check-suite.json was modified, put it back; an edited old test file fails the gate). A symbol-sweep RED names an existing file using a changed symbol: change it, or record python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note \"<what you checked in it>\" as the RED output prints. Then python -B <earned-green>/awbp/awbp.py probe: only a plain EARNED is earned (EARNED FOR THE PROBED HUNKS ONLY also exits 0: run the --max-hunks command it prints); cover a NOT EARNED hunk with a repository test in a new file.",
+    "From the repository root run the pre-submit gate: powershell -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1 on Windows, bash .agentic/run-pre-submit.sh on macOS, Linux and WSL, and re-run it until PASS (exit 0). It exits 1 while any requirement listed in .agentic/objective-ledger.json has no proof, and the failure prints the command that records one. Prove each one with a check naming it with \"requirement_ref\", or with python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"<a test that fails without the change>\" (it runs now, is recorded only on exit 0, and the gate re-runs it), or with python -B <earned-green>/awbp/awbp.py evidence requirement <id> --not-applicable \"<why>\"; a kind the ledger row also names, such as documentation, takes python -B <earned-green>/awbp/awbp.py evidence requirement <id> --kind documentation --path <file>. Never edit evidence.json in .agentic by hand; python -B <earned-green>/awbp/awbp.py evidence list shows what is recorded. A lite task has no suite, so the gate reads evidence.json alone: record each requirement that way, each material ambiguity with python -B <earned-green>/awbp/awbp.py evidence ambiguity <id> --resolution \"<what was decided>\" --authority \"<who decided it>\", at least one run with python -B <earned-green>/awbp/awbp.py evidence run --command \"<the command that verifies the change>\", and last python -B <earned-green>/awbp/awbp.py evidence done --summary \"<one line>\", which is refused while anything else is missing (done re-runs no command; the gate does, so an accepted done can still meet a gate FAIL). A critical task also needs a person's scope approval and a separate, independent verifier's PASS, which the agent cannot give itself; once it has them, record them with python -B <earned-green>/awbp/awbp.py evidence approval --by \"<who approved>\" --scope \"<what they approved>\" and python -B <earned-green>/awbp/awbp.py evidence verification --by \"<the verifier>\" --verdict PASS --report <its report file in the repository>; these record, never grant or decide, and evidence done and the gate both refuse while either is missing.",
+    "python -B <earned-green>/awbp/awbp.py task --finish prints the last probe and gate verdicts, warns when they do not show the work done, and marks the task finished (exit 0); report the check, probe and gate verdicts and every requirement the checks could not pin. Every subcommand uses one exit-code table, which --help prints."
   ],
   "check": [
     {
-      "text": "The report quotes the last awbp.py check verdict, the awbp.py probe verdict and the pre-submit gate verdict, and the task was finished with awbp.py task --finish.",
+      "text": "The report quotes the last awbp.py check, awbp.py probe and pre-submit gate verdicts, and the task was finished with awbp.py task --finish.",
       "kind": "mechanical"
     }
   ],
   "limits": [
-    "Writes .agentic/ (a copy of the workspace files minus .git, node_modules, caches, .env files and, in a git work tree, files git ignores; the next task moves a finished or abandoned task into .agentic/archive/), on admit check files into <repo>/checks/, and outside the repository a freeze anchor at ~/.earned-green/anchors/<key>/anchor.json (AWBP_ANCHOR_DIR moves it; a new task archives the old one, never deletes it); check and the gate delete __pycache__ folders and .pyc files across the workspace; the repository's own test suite runs and may itself modify files; probe runs the suite only in temporary copies.",
+    "The repository's own suite runs and may modify files. Writes .agentic/ (a later task archives it into .agentic/archive/) and, outside the repository, a freeze anchor under ~/.earned-green/anchors (AWBP_ANCHOR_DIR moves it); running checks deletes __pycache__ folders and .pyc files in the workspace; probe runs the suite only in temporary copies. The snapshot leaves out git-ignored files, .env files and tool and cache folders such as .git and node_modules.",
     "A gate PASS does not make a green earned: the gate only warns when the probe never ran, is stale or found uncovered hunks. Both gate launchers try python3, python, then py -3, each checked for Python 3.11 or newer, so under Git Bash on Windows the .sh gate skips the Store python3 alias and gates; either launcher exits 2 when no such Python is on PATH.",
     "A check you append to check-suite.json yourself, or a verified row with no test or migration evidence item, still counts as proof, but the gate adds a requirement-proof-weak warning; a check frozen with author then admit, or a row recorded with evidence requirement --command (a test item the gate re-runs), clears it."
   ],
   "claims": [
     {
-      "text": "README: unless the awbp command is installed, nothing is installed and no PATH is touched.",
-      "source": {
-        "path": "README.md",
-        "locator": "Use it on your own repository",
-        "quote": "Unless you install the command, nothing is installed and no PATH is touched, and"
-      },
-      "section_hash": "abcfcd920af157be"
-    },
-    {
-      "text": "The 0.6.0 retraction.",
+      "text": "0.6.0 retracted the correctness claims.",
       "source": {
         "path": "Runtime/stable/manifest.json",
         "locator": "notes",
@@ -74,25 +65,25 @@
       "section_hash": "4d21894fa909489d"
     },
     {
-      "text": "In the sequence, only a subagent the agent spawns calls a model.",
+      "text": "Only a subagent the agent spawns calls a model.",
       "source": {
         "path": "START-HERE.md",
         "locator": "If something breaks",
-        "quote": "network call or a model call — the only model call is the subagent *you* choose to spawn in"
+        "quote": "the only model call is the subagent *you* choose to spawn"
       },
       "section_hash": "ec8938a36148b13c"
     },
     {
-      "text": "The freeze anchor root is <home>/.earned-green/anchors, or AWBP_ANCHOR_DIR when set.",
+      "text": "Anchor root: ~/.earned-green/anchors, or AWBP_ANCHOR_DIR.",
       "source": {
         "path": "awbp/harness_checks.py",
         "locator": "anchor_root",
-        "quote": "<home>/.earned-green/anchors, or AWBP_ANCHOR_DIR when set (tests must set it)."
+        "quote": ".earned-green/anchors, or AWBP_ANCHOR_DIR when set"
       },
       "section_hash": "2defeae664260629"
     },
     {
-      "text": "A second task while one is live exits 3 and prints a git worktree command.",
+      "text": "A second live task exits 3, printing worktree add.",
       "source": {
         "path": "START-HERE.md",
         "locator": "2. Start the task",
@@ -101,16 +92,25 @@
       "section_hash": "651deff83ee519b4"
     },
     {
-      "text": "The gate fails while a requirement has no proof, and the failure prints the command that records it.",
+      "text": "Unproven requirement: the gate fails, printing the fix.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "gate fails while any of them has no proof, and the failure prints the command that records it."
+        "quote": "gate fails while any of them has no proof, and the failure prints the command"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "task --finish prints the last verdicts and marks the task finished.",
+      "text": ".agentic/objective-ledger.json lists the requirements.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "`.agentic/objective-ledger.json` lists the task's requirements."
+      },
+      "section_hash": "7c756d55436d1b17"
+    },
+    {
+      "text": "task --finish prints the last verdicts and finishes.",
       "source": {
         "path": "START-HERE.md",
         "locator": "7. Finish the task",
@@ -128,34 +128,34 @@
       "section_hash": "af8841187842b684"
     },
     {
-      "text": "The gate warns, and does not fail, when the probe never ran, is stale or found uncovered hunks.",
+      "text": "The gate only warns on a missing, stale or uncovered probe.",
       "source": {
         "path": "CAPABILITIES.md",
         "locator": "C. Wired, unmeasured",
         "quote": "the gate warns when the probe never ran, is stale, or found uncovered hunks, and does not fail for it"
       },
-      "section_hash": "00bd490352a09c3b"
+      "section_hash": "8dbf44b10731c7ec"
     },
     {
-      "text": "The .sh gate launcher tries python3, then python, then py -3, each version-checked for Python 3.11 or newer.",
+      "text": "Both launchers: python3, python, py -3, 3.11+.",
       "source": {
-        "path": "awbp/prepare_context.py",
-        "locator": "RUN_PRE_SUBMIT_SH",
-        "quote": "# Python 3.11+: python3, then python, then py -3, each version-checked (Earned Green's tools/_python.ps1 order)."
+        "path": "START-HERE.md",
+        "locator": "6. Run the pre-submit gate",
+        "quote": "Both scripts use the first Python 3.11 or newer they find as `python3`, `python` or `py -3`"
       },
-      "section_hash": "fd695062100f9a0c"
+      "section_hash": "7c756d55436d1b17"
     },
     {
       "text": "An advisory task has no pre-submit gate.",
       "source": {
         "path": "awbp/awbp.py",
         "locator": "ADVISORY_NO_GATE",
-        "quote": "ADVISORY_NO_GATE = \"not applicable: an advisory (read-only) task has no pre-submit gate\""
+        "quote": "an advisory (read-only) task has no pre-submit gate"
       },
       "section_hash": "265d4f2ac9b31456"
     },
     {
-      "text": "An advisory task's Next list says to answer from the code, naming the files and lines read.",
+      "text": "An advisory task answers from the code.",
       "source": {
         "path": "awbp/awbp.py",
         "locator": "next_steps",
@@ -164,43 +164,43 @@
       "section_hash": "fd98df696bac4488"
     },
     {
-      "text": "The gate lists weak proofs, and the verdict does not change for them.",
+      "text": "The gate names weak proofs; the verdict stays.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
         "locator": "_requirement_proof",
-        "quote": "`weak` names the proofs that prove little (the verdict does not change; the policy"
+        "quote": "`weak` names the proofs that prove little (the verdict does not change"
       },
       "section_hash": "5176a7d7f1c7eae7"
     },
     {
-      "text": "For appended-only proofs the gate advises freezing a check with awbp author then awbp admit.",
+      "text": "Weak-proof advice: awbp author then awbp admit.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
         "locator": "_requirement_proof",
-        "quote": "Freeze a check that does with awbp author then awbp admit (its vacuity gate), or record"
+        "quote": "with awbp author then awbp admit"
       },
       "section_hash": "5176a7d7f1c7eae7"
     },
     {
-      "text": "An advisory task's finish step marks the task finished; such a task has no check suite or probe.",
+      "text": "An advisory task has no suite or probe.",
       "source": {
         "path": "awbp/awbp.py",
         "locator": "next_steps",
-        "quote": "marks the task finished; an advisory task has no check suite, probe or pre-submit"
+        "quote": "an advisory task has no check suite, probe or pre-submit"
       },
       "section_hash": "fd98df696bac4488"
     },
     {
-      "text": "Proof by appended checks alone is named weak: nothing showed they fail without the change.",
+      "text": "Appended checks alone are a weak proof.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
         "locator": "_requirement_proof",
-        "quote": "only checks the agent appended prove it; nothing showed they fail without the change."
+        "quote": "only checks the agent appended prove it"
       },
       "section_hash": "5176a7d7f1c7eae7"
     },
     {
-      "text": "A verified row with no evidence item of a kind the gate re-runs is named weak.",
+      "text": "A verified row with nothing re-run is weak.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
         "locator": "_requirement_proof",
@@ -209,16 +209,7 @@
       "section_hash": "5176a7d7f1c7eae7"
     },
     {
-      "text": "The gate's other advice for that case: a verified row whose test command fails on the code before the change.",
-      "source": {
-        "path": "awbp/pre_submit_gate.py",
-        "locator": "_requirement_proof",
-        "quote": "a verified row whose test command fails on the code before the change"
-      },
-      "section_hash": "5176a7d7f1c7eae7"
-    },
-    {
-      "text": "The gate treats test and migration evidence items as the kinds it re-runs.",
+      "text": "The gate re-runs test and migration items.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
         "locator": "_RUN_KINDS",
@@ -227,47 +218,47 @@
       "section_hash": "bcdff4de378be63f"
     },
     {
-      "text": "A command proof runs now, is recorded only on exit 0, and the gate re-runs it.",
+      "text": "--command runs now, kept on exit 0, re-run by the gate.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "change. It runs now and is recorded only when it exits 0; the gate re-runs it:"
+        "quote": "It runs now and is recorded only when it exits 0; the gate re-runs it"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "The third proof: a requirement recorded as not applicable, with the reason.",
+      "text": "Third proof: not applicable, with the reason.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "3. A requirement recorded as not applicable, with the reason:"
+        "quote": "recorded as not applicable, with the reason"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "evidence.json is never edited by hand; the evidence command keeps its other keys.",
+      "text": "Never edit evidence.json by hand.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "Never edit `.agentic/evidence.json` by hand: `evidence` keeps its other keys, replaces the row for"
+        "quote": "Never edit `.agentic/evidence.json` by hand"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "Both gate scripts skip the Microsoft Store placeholder and exit 2 when no Python 3.11 or newer is found.",
+      "text": "Launchers skip the Store stub; no Python 3.11+ exits 2.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "version-checked (so the Microsoft Store placeholder is skipped), and exit 2 when there is none."
+        "quote": "so the Microsoft Store placeholder is skipped), and exit 2 when there is none"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "A declaration without task text is recorded only for a live task.",
+      "text": "A declaration without task text needs a live task.",
       "source": {
         "path": "awbp/awbp.py",
         "locator": "_answer_for_live_task",
-        "quote": "True when the task here is LIVE, so a declaration or an answer may be recorded for"
+        "quote": "True when the task here is LIVE, so a declaration"
       },
       "section_hash": "1c75264e6e4379c0"
     },
@@ -276,93 +267,93 @@
       "source": {
         "path": "awbp/awbp.py",
         "locator": "_answer_for_live_task",
-        "quote": "Otherwise it says why, concludes and returns False: a finished task"
+        "quote": "returns False: a finished task"
       },
       "section_hash": "1c75264e6e4379c0"
     },
     {
-      "text": "A kind the ledger row names in evidence_required is also needed.",
+      "text": "A kind the ledger row names is also needed.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "A requirement whose ledger row names another evidence kind in `evidence_required` (such as"
+        "quote": "ledger row names another evidence kind in `evidence_required`"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "A documentation kind is recorded with evidence requirement <id> --kind documentation --path <file>.",
+      "text": "Documentation proof: --kind documentation --path.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "`python -B <earned-green>/awbp/awbp.py evidence requirement <id> --kind documentation --path docs/notes.md`."
+        "quote": "--kind documentation --path docs/notes.md"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "A lite task keeps all its evidence in .agentic/evidence.json, all of it recorded with the evidence command.",
+      "text": "Lite evidence is all in evidence.json.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "A **lite** task keeps all its evidence in `.agentic/evidence.json`, all of it recorded with the"
+        "quote": "keeps all its evidence in `.agentic/evidence.json`"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "A lite task records each material ambiguity with evidence ambiguity <id> --resolution --authority.",
+      "text": "Lite: evidence ambiguity --resolution --authority.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "`python -B <earned-green>/awbp/awbp.py evidence ambiguity <id> --resolution \"<what was decided>\" --authority \"<who decided it>\"`;"
+        "quote": "evidence ambiguity <id> --resolution \"<what was decided>\" --authority"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "A lite task needs at least one verification run, which runs now and which the gate re-runs.",
+      "text": "Lite: one verification run or more, re-run.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "- at least one verification run, which runs now and which the gate re-runs:"
+        "quote": "at least one verification run, which runs now and which the gate re-runs"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "A verification run is recorded with evidence run --command.",
+      "text": "Run: evidence run --command.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "`python -B <earned-green>/awbp/awbp.py evidence run --command \"python3 -m unittest discover -s tests\"`;"
+        "quote": "evidence run --command"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "Last comes the completion claim, refused while anything above is missing.",
+      "text": "Last, the completion claim, refused while anything is missing.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "- last, the completion claim, refused while anything above is missing:"
+        "quote": "the completion claim, refused while anything above is missing"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "The completion claim is recorded with evidence done --summary.",
+      "text": "Done: evidence done --summary.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "`python -B <earned-green>/awbp/awbp.py evidence done --summary \"<one line>\"`."
+        "quote": "evidence done --summary \"<one line>\""
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "evidence done does not check the rest of the gate, such as the consumer sweep and protected files; run the gate.",
+      "text": "done does not check the rest of the gate.",
       "source": {
         "path": "awbp/awbp.py",
         "locator": "_record_done",
-        "quote": "done does not check the rest of the gate (the consumer sweep, protected files and the like); run the gate."
+        "quote": "done does not check the rest of the gate"
       },
       "section_hash": "9e3d44f4de4b32ad"
     },
     {
-      "text": "done refuses on a missing row or proof, ambiguity, run, approval or verifier result.",
+      "text": "done refuses on a missing row, proof, ambiguity, run, approval or result.",
       "source": {
         "path": "awbp/awbp.py",
         "locator": "_record_done",
@@ -371,61 +362,61 @@
       "section_hash": "9e3d44f4de4b32ad"
     },
     {
-      "text": "What done checks is found from the gate's own rules without re-running any command.",
+      "text": "done re-runs no command.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
         "locator": "recorded_evidence_findings",
-        "quote": "independent verifier's result), from the gate's own rules and without re-running any"
+        "quote": "from the gate's own rules and without re-running any"
       },
       "section_hash": "7110a9452049b4db"
     },
     {
-      "text": "A critical task also needs a person's approval, which the agent cannot give itself.",
+      "text": "Critical: a person's approval, not self-given.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "A **critical** task also needs two things the agent cannot give itself: a person's approval of the"
+        "quote": "two things the agent cannot give itself: a person's approval"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "It also needs a PASS from a separate, independent verifier; both are obtained first, then recorded.",
+      "text": "And a PASS from a separate, independent verifier.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "scope, and a PASS from a separate, independent verifier. Get them first; then record who and what"
+        "quote": "a PASS from a separate, independent verifier"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "The commands record, never grant or decide, the approval and verdict; never record one the agent lacks.",
+      "text": "The commands record, never grant or decide.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "(these commands record them, never grant or decide them; never record one you do not have):"
+        "quote": "these commands record them, never grant or decide them"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "The approval is recorded with evidence approval --by --scope.",
+      "text": "Approval: evidence approval --by --scope.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "`python -B <earned-green>/awbp/awbp.py evidence approval --by \"<who approved>\" --scope \"<what they approved>\"`"
+        "quote": "evidence approval --by \"<who approved>\" --scope"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "The verifier's result is recorded with evidence verification --by --verdict PASS --report <file>.",
+      "text": "Verifier: evidence verification --by --verdict PASS --report.",
       "source": {
         "path": "START-HERE.md",
         "locator": "6. Run the pre-submit gate",
-        "quote": "`python -B <earned-green>/awbp/awbp.py evidence verification --by \"<the verifier>\" --verdict PASS --report <its report file>`"
+        "quote": "evidence verification --by \"<the verifier>\" --verdict PASS --report"
       },
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "The gate fails a critical task while no human scope approval is recorded.",
+      "text": "The gate fails critical with no scope approval.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
         "locator": "_scope_approval",
@@ -434,20 +425,20 @@
       "section_hash": "2df77675cc251862"
     },
     {
-      "text": "The gate fails a critical task while no independent PASS with a verifier profile is recorded.",
+      "text": "The gate fails critical with no independent PASS.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
         "locator": "_independent_verifier",
-        "quote": "critical mode requires an independent PASS with verifier profile"
+        "quote": "critical mode requires an independent PASS"
       },
       "section_hash": "b4bb9f0cefdbeca9"
     },
     {
-      "text": "Exit 4 means the frozen check suite was modified.",
+      "text": "Exit 4: the frozen check suite was modified.",
       "source": {
         "path": "awbp/awbp.py",
         "locator": "EXIT_CODES",
-        "quote": "(EXIT_INTEGRITY, \"integrity failure: the frozen check suite was modified\"),"
+        "quote": "(EXIT_INTEGRITY, \"integrity failure: the frozen check suite was modified\")"
       },
       "section_hash": "8abb64c450b50d3d"
     },
@@ -461,38 +452,20 @@
       "section_hash": "f0154affb018e090"
     },
     {
-      "text": "A symbol-sweep RED prints the evidence inspected command.",
+      "text": "A symbol-sweep RED prints evidence inspected.",
       "source": {
         "path": "awbp/harness_checks.py",
         "locator": "CONSUMER_REMEDY",
-        "quote": "'with  ' + _INSPECTED + ' \"{path}\" --note \"<what you checked in it>\"  (it goes into '"
+        "quote": "_INSPECTED + ' \"{path}\" --note \"<what you checked in it>\""
       },
       "section_hash": "4c832ba3fbd75b3b"
-    },
-    {
-      "text": "Critical mode needs critical consequence with execution intent.",
-      "source": {
-        "path": "awbp/adaptive_router.py",
-        "locator": "analyze",
-        "quote": "mode, selection_reason = \"critical\", \"critical consequence with execution intent\""
-      },
-      "section_hash": "7e76af4d1218057b"
-    },
-    {
-      "text": "Execution intent is a phrase such as deploy to production.",
-      "source": {
-        "path": "awbp/risk-signals.json",
-        "locator": "vocabularies/adaptive.external_action",
-        "quote": "\"deploy to production\""
-      },
-      "section_hash": "4aff36ea9cee6b97"
     },
     {
       "text": "A --report outside the workspace is refused.",
       "source": {
         "path": "awbp/awbp.py",
         "locator": "_workspace_path",
-        "quote": "say(f\"{given} is outside the workspace {context.workspace}.\", RED)"
+        "quote": "is outside the workspace {context.workspace}"
       },
       "section_hash": "c063ef2c30f32cae"
     },
@@ -501,9 +474,207 @@
       "source": {
         "path": "awbp/awbp.py",
         "locator": "_record_verification",
-        "quote": "rel = _workspace_path(context, args.report, evidence_verification_command(context))"
+        "quote": "_workspace_path(context, args.report"
       },
       "section_hash": "ee674b5309fe6a90"
+    },
+    {
+      "text": "Authored admitted checks: zero lift, 9 runs, all 92.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.3.md",
+        "locator": "Release 0.6.3",
+        "quote": "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
+      },
+      "section_hash": "21fc150cad03315e"
+    },
+    {
+      "text": "init: green prints Ready. and exits 0.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "1. Initialise the repository (once per repo)",
+        "quote": "- Green: it prints `Ready.` and exits 0."
+      },
+      "section_hash": "9b4df8b7a717c3d2"
+    },
+    {
+      "text": "Red or no verdict prints NOT READY, exit 1.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "1. Initialise the repository (once per repo)",
+        "quote": "- Red, or no verdict: it prints `NOT READY` and exits 1."
+      },
+      "section_hash": "9b4df8b7a717c3d2"
+    },
+    {
+      "text": "init with no test command found exits 1.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "1. Initialise the repository (once per repo)",
+        "quote": "- No test command found: it says so and exits 1."
+      },
+      "section_hash": "9b4df8b7a717c3d2"
+    },
+    {
+      "text": "Repo tests become public-tests only if init recorded them.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "tests become the frozen `public-tests` check only if `awbp init` recorded them"
+      },
+      "section_hash": "651deff83ee519b4"
+    },
+    {
+      "text": "A strategy reason must be at least eight words.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "The reason must be at least eight words"
+      },
+      "section_hash": "651deff83ee519b4"
+    },
+    {
+      "text": "In a lite task check and probe exit 2.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "routes `lite`: no check suite and no snapshot, so `awbp check` and `awbp probe` exit 2"
+      },
+      "section_hash": "651deff83ee519b4"
+    },
+    {
+      "text": "--finish warns on a verdict not showing done.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "7. Finish the task",
+        "quote": "does not show the work is done, it prints a WARNING and still finishes"
+      },
+      "section_hash": "042ceeb498b5ba7a"
+    },
+    {
+      "text": "The next task archives a finished one.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "2. Start the task",
+        "quote": "The next `awbp task` then moves it into `.agentic/archive/"
+      },
+      "section_hash": "651deff83ee519b4"
+    },
+    {
+      "text": "Running checks purges bytecode first.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "run_suite",
+        "quote": "_purge_bytecode(workspace)"
+      },
+      "section_hash": "7e3562689f0a0f3e"
+    },
+    {
+      "text": "The purge removes every __pycache__ folder.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_purge_bytecode",
+        "quote": "workspace.rglob(\"__pycache__\")"
+      },
+      "section_hash": "d77b045a7598f728"
+    },
+    {
+      "text": "It also deletes every .pyc file.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_purge_bytecode",
+        "quote": "workspace.rglob(\"*.pyc\")"
+      },
+      "section_hash": "d77b045a7598f728"
+    },
+    {
+      "text": "The probe reverts each hunk in a temp directory.",
+      "source": {
+        "path": "awbp/necessity_probe.py",
+        "locator": "probe",
+        "quote": "tempfile.TemporaryDirectory(prefix=\"necessity-\")"
+      },
+      "section_hash": "24b97a7040d3666c"
+    },
+    {
+      "text": "_workspace_selection picks the files the harness snapshots:",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_workspace_selection",
+        "quote": "Workspace files the harness reads and snapshots"
+      },
+      "section_hash": "7617c49910d14077"
+    },
+    {
+      "text": "those git does not ignore,",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_workspace_selection",
+        "quote": "workspace files git does not ignore"
+      },
+      "section_hash": "7617c49910d14077"
+    },
+    {
+      "text": "minus .env files and tool/cache folders,",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "_workspace_selection",
+        "quote": "\", minus .env files and tool/cache folders\""
+      },
+      "section_hash": "7617c49910d14077"
+    },
+    {
+      "text": ".git and node_modules among them.",
+      "source": {
+        "path": "awbp/harness_checks.py",
+        "locator": "EXCLUDED_DIRS",
+        "quote": "\".git\", \"__pycache__\", \".pytest_cache\", \"node_modules\""
+      },
+      "section_hash": "33425dab579c3981"
+    },
+    {
+      "text": "Exit 5: stop, escalate to a human.",
+      "source": {
+        "path": "START-HERE.md",
+        "locator": "Machine-readable output and exit codes",
+        "quote": "| 5 | stopped: iteration budget spent or no progress; escalate to a human"
+      },
+      "section_hash": "af8841187842b684"
+    },
+    {
+      "text": "Truncated and earned: EARNED FOR THE PROBED HUNKS ONLY.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "probe_verdict",
+        "quote": "\"EARNED FOR THE PROBED HUNKS ONLY\" if report.get(\"truncated\")"
+      },
+      "section_hash": "10cf98a8286411a8"
+    },
+    {
+      "text": "The probe step exits 0 when earned.",
+      "source": {
+        "path": "awbp/necessity_probe.py",
+        "locator": "main",
+        "quote": "raise SystemExit(0 if result[\"earned\"] else 1)"
+      },
+      "section_hash": "b8f7b6621485ae90"
+    },
+    {
+      "text": "awbp probe then exits 0 too.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_probe",
+        "quote": "code = EXIT_OK if code == 0 else EXIT_RED"
+      },
+      "section_hash": "f7436074a7716288"
+    },
+    {
+      "text": "0.6.6: a baseline run rewrote four tracked files.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "a code-generation step that rewrote four tracked files"
+      },
+      "section_hash": "533b13b3d3d6c652"
     }
   ],
   "related": [

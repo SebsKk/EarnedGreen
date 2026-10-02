@@ -17,18 +17,22 @@
 - [judgement] No high-risk criterion was graded only by the agent that produced the work.
 
 ## Limits
-- A model reviewer does not certify: Earned Green never lets a model's review move a dimension into the verified column (release 0.6.3), citing judge studies it did not re-run that report 0.72-0.94 pass rates at 0.20 true accuracy (0 to 1 scale).
+- A model reviewer does not certify: Earned Green never lets a model's review move a dimension into the verified column (release 0.6.3, citing judges at 0.72 to 0.94 pass where true accuracy is 0.20; Setup/evidence-and-external-corroboration.md attributes these figures to an outside 2026 study of self-play verification).
 
 ## Evidence
-stable-rule: Loop-control module of the stable Core (release 0.6.8). The limit comes from release 0.6.3, whose non-certifying provenance cites external judge studies (secondhand, not re-measured here).
+stable-rule: Loop-control module of the stable Core. The limit comes from release 0.6.3, whose non-certifying provenance cites judges at 0.72-0.94 pass where true accuracy is 0.20, figures Setup/evidence-and-external-corroboration.md attributes to an outside 2026 study of self-play verification.
 
 ## Sources
 - Loop control: grader independence.
   - `Core/knowledge-modules/loop-control.md` > Loop Control: "The generator does not grade its own subjective work for high-risk tasks. Use deterministic graders first and an independent fresh-context evaluator where judgment is required."
 - Model review is non-certifying.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "a model's review never moves a dimension into the verified column"
-- Why model review is non-certifying.
+- Release 0.6.3 cites judges that report 0.72 to 0.94 pass at 0.20 true accuracy.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "judges report 0.72-0.94 pass at 0.20 true accuracy"
+- The outside source is a 2026 study of self-play verification.
+  - `Setup/evidence-and-external-corroboration.md` > 1. A model grading its own work is not verification: "A 2026 study of self-play verification reports pass rates of"
+- That study reports pass rates of 0.72 to 0.94 where true accuracy is 0.20.
+  - `Setup/evidence-and-external-corroboration.md` > 1. A model grading its own work is not verification: "0.72–0.94 where true accuracy is 0.20"
 
 ## Related
 `deadend-agent-authored-checks`, `deadend-model-review-not-certifying`, `rule-bound-automation`

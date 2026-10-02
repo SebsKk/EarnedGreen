@@ -17,7 +17,7 @@
 - [judgement] A multi-agent setup is compared against a solo arm on the same task before it becomes the default.
 
 ## Limits
-- One task, 3 trials per arm, recorded in BENCHMARKS.md but not the stable manifest.
+- One task, 3 trials per arm, recorded in BENCHMARKS.md.
 - External (secondhand): independent multi-agent systems amplified errors 17.2x and centralized ones about 4.4x; the same study reports a +80.9% gain on some task shapes and -39 to -70% losses on others, with no coding task in that suite.
 - The strong-executor `council` strategy has never been measured; only the cheap-executor `full` stack was.
 
@@ -25,9 +25,9 @@
 inconclusive: BENCHMARKS.md execution-strategy benchmark, first half: cheap + reviewer + council 13.7 real bindings, 2.0 invented (0.7 silent), 74 style violations, 3.5x cost; cheap + reviewer 6.0 real, 6.3 invented, 2.8x. BENCHMARKS.md calls this the council's first flight. The arm corresponds to the `full` strategy in awbp/execution_strategy.py (cheap executor + reviewer + council), whose record cites this campaign as family J; the `council` strategy (strong executor) has never been run: CAPABILITIES.md section D and Setup/evidence-and-external-corroboration.md section 5 say so, name the cheap-executor arm as the shape execution_strategy.py calls `full`, and keep the support council candidate-only (council_enabled false, manifest 0.6.3 and 0.6.4); propose()'s council note says the same. A task can declare --strategy full or --strategy council today; propose() never picks either. Separately, release 0.6.3 keeps the candidate tiered loop's support council unpromoted (council_enabled stays false) because an unmeasured mechanism does not ship enabled. The same Setup section cites external work (secondhand): independent multi-agent systems amplified errors 17.2x and centralized ones about 4.4x, with a +80.9% gain on some task shapes and -39 to -70% losses on others, no coding task in that suite; agent teams cost roughly 7x the tokens of one session.
 
 ## Sources
-- Council result.
+- BENCHMARKS.md: the full council stack consistently beat the reviewer alone and produced the best artifact.
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "full council stack consistently beat the reviewer alone and produced the best"
-- Council arm numbers.
+- BENCHMARKS.md: cheap + reviewer + council wired 13.7 real bindings, invented 2.0 (0.7 silently), had 74 style violations, at 3.5x cost.
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "| cheap + reviewer + council | 13.7 | 2.0 (0.7) | 74 | 3.5x |"
 - The candidate tiered loop's support council is not promoted and ships disabled.
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "council_enabled stays FALSE — an unmeasured mechanism does not ship enabled"
@@ -35,20 +35,34 @@ inconclusive: BENCHMARKS.md execution-strategy benchmark, first half: cheap + re
   - `Setup/evidence-and-external-corroboration.md` > 5. More agents is not more quality: "**Ours.** The `council` strategy (a strong executor with a support council) has"
 - External (secondhand): independent multi-agent systems amplified errors 17.2x, centralized about 4.4x.
   - `Setup/evidence-and-external-corroboration.md` > 5. More agents is not more quality: "families: **independent multi-agent systems amplified errors 17.2×**, centralized"
-- External (secondhand): agent teams cost roughly 7x the tokens of one session.
+- External (secondhand): no coding task in their suite; agent teams cost roughly 7x the tokens of one session.
   - `Setup/evidence-and-external-corroboration.md` > 5. More agents is not more quality: "caveat: no coding task in their suite). Agent teams also cost roughly **7× the"
 - BENCHMARKS.md: the council's first flight.
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "first flight ever is confirmed in provider telemetry (three models in one run)."
 - CAPABILITIES.md section D: the strong-executor `council` strategy has never been run.
   - `CAPABILITIES.md` > D. Never enabled: "the `council` strategy (a strong executor with a support council) has **never been run**"
-- External (secondhand): a help/harm split by task shape.
+- External (secondhand): a help/harm split by task shape of +80.9% / -39 to -70%.
   - `Setup/evidence-and-external-corroboration.md` > 5. More agents is not more quality: "ones ~4.4×, with a help/harm split by task shape of **+80.9% / −39…−70%**"
 - The `full` strategy (cheap executor, reviewer and council) records this campaign.
   - `awbp/execution_strategy.py` > STRATEGIES: ""measured": "family J, 3 trials (first flight, telemetry-confirmed): ""
-- Setup/evidence-and-external-corroboration.md: the cheap-executor `full` arm beat the reviewer arm and neither solo arm on that arm's strongest axis.
+- Setup/evidence-and-external-corroboration.md: the cheap-executor `full` arm beat the reviewer arm.
   - `Setup/evidence-and-external-corroboration.md` > 5. More agents is not more quality: "benchmark (BENCHMARKS.md, three trials): it beat the reviewer arm, beat neither"
 - CAPABILITIES.md section D: the support council stays candidate-only with council_enabled false.
   - `CAPABILITIES.md` > D. Never enabled: "the support council stays candidate-only, `council_enabled` false (manifest 0.6.3, 0.6.4)"
+- BENCHMARKS.md: that best artifact was the best single artifact of the campaign, at 3.5x solo cost.
+  - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "single artifact of the campaign, at 3.5x solo cost, without beating either solo"
+- execution_strategy.propose: council and full are never proposed automatically.
+  - `awbp/execution_strategy.py` > propose: "`council` and `full` are never proposed automatically."
+- execution_strategy.propose's note: ask for them explicitly with --strategy council or --strategy full.
+  - `awbp/execution_strategy.py` > propose: "Ask explicitly with --strategy council or --strategy full."
+- BENCHMARKS.md: cheap + reviewer wired 6.0 real bindings, invented 6.3 (3.3 silently), had 71 style violations, at 2.8x cost.
+  - `BENCHMARKS.md` > The execution-strategy benchmark (first half): "| cheap + reviewer | 6.0 | 6.3 (3.3) | 71 | 2.8x |"
+- Release 0.6.4's measured basis for strategy declaration is one task and one trial per arm on a client deliverable.
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "The measured basis, one task and one trial per arm on a real client deliverable"
+- CAPABILITIES.md section D: the `full` arm beat the reviewer arm and neither solo arm on that arm's strongest axis, at 3.5x solo cost.
+  - `CAPABILITIES.md` > D. Never enabled: "the `full` arm beat the reviewer arm and neither solo arm on that arm's strongest axis, at 3.5x solo cost"
+- CAPABILITIES.md: the execution_strategy measurements are one task with one trial per arm in release notes 0.6.4 and the 4-arm, 3-trial benchmark recorded in BENCHMARKS.md.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "two measurements: one task, one trial per arm (release notes 0.6.4), and the execution-strategy benchmark, 4 arms × 3 trials on one design task (BENCHMARKS.md)"
 
 ## Related
 `finding-honesty-depth-between-models`, `deadend-model-review-not-certifying`, `lesson-unmeasured-mechanism-ships-disabled`

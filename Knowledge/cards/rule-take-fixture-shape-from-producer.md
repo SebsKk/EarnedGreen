@@ -17,18 +17,20 @@
 - [judgement] Every fixture's shape (fields, types, nesting) matches a sample captured from its real producer; hand-made edge values inside that shape are fine.
 
 ## Limits
-- The Core rules state the principle; the specific discipline (take the shape from the producer, run it for real) comes from one recorded incident, and how often self-shaped fixtures hide defects is not measured.
+- The Core rules state the principle; the specific discipline (take the shape from the producer, run it for real) comes from one recorded incident.
 
 ## Evidence
-stable-rule: Stable Core (release 0.6.8): the verification-evidence and database-migration modules state the principle; Setup/evidence-and-external-corroboration.md adds the take-the-shape-from-the-producer discipline from one Earned Green incident (a suite that certified the author's consistency, not the system's behaviour).
+stable-rule: Stable Core: the verification-evidence and database-migration modules state the principle; Setup/evidence-and-external-corroboration.md adds the take-the-shape-from-the-producer discipline from one Earned Green incident (a suite that certified the author's consistency, not the system's behaviour).
 
 ## Sources
 - Tests from the implementation's own examples prove nothing general.
   - `Core/knowledge-modules/verification-evidence.md` > Verification and Evidence: "Tests written from the same examples as the implementation do not prove generalization."
 - Data shape does not come from local fixtures.
   - `Core/knowledge-modules/database-migration.md` > Database Migration Safety: "Never infer production data shape only from local fixtures."
-- Writing both implementation and fixture certified only self-consistency.
+- In Earned Green's own case, writing both the implementation and its fixture produced the suite the next claim describes.
   - `Setup/evidence-and-external-corroboration.md` > 2. Tests that agree with themselves prove nothing: "**Ours.** Writing both the implementation and its fixture produced a suite that"
+- That suite certified Earned Green's own consistency, not the system's behaviour.
+  - `Setup/evidence-and-external-corroboration.md` > 2. Tests that agree with themselves prove nothing: "certified our own consistency, not the system's behaviour; the discipline that"
 - The discipline: take the shape from the producer.
   - `Setup/evidence-and-external-corroboration.md` > 2. Tests that agree with themselves prove nothing: "came out of it is *take the shape from the producer and run it for real*."
 

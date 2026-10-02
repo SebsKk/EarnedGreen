@@ -23,10 +23,24 @@
 measured-positive: Release 0.6.0 notes and Setup/oracle-guide.md: with one valid variant (--valid-ref), 40 of 70 candidates died as format-pinning on the first fixture; with none, the pins file carries an explicit warning. One fixture.
 
 ## Sources
-- Filter result on first use.
+- Release 0.6.0 manifest notes: the valid-variant filter killed format-pinning, 40 of 70 candidates on first use.
   - `Runtime/stable/manifest.json` > notes: "the valid-variant filter kills format-pinning (40 of 70 candidates on first use)"
-- With no valid variant nothing protects against pinning.
+- Setup/oracle-guide.md: candidates died as format-pinning on the first fixture; it then states what happens with no valid variant.
   - `Setup/oracle-guide.md` > Layer 1 — predicates from your git history (`derive`): "70 candidates died as format-pinning on our first fixture; with none, nothing"
+- Setup/oracle-guide.md: derive gives predicates that are red on the before-state and green on the after state.
+  - `Setup/oracle-guide.md` > Layer 1 — predicates from your git history (`derive`): "What you get: predicates that are red on the before-state, green on the after"
+- Setup/oracle-guide.md: they must also be green on every --valid-ref, the over-constraint filter.
+  - `Setup/oracle-guide.md` > Layer 1 — predicates from your git history (`derive`): "and green on every `--valid-ref` — the over-constraint filter."
+- oracle_cli derive writes a warning into the pins file when no --valid-ref is given: nothing then filters predicates that pin incidental formatting.
+  - `awbp/oracle_cli.py` > cmd_derive: ""warning": ("with no --valid-ref, nothing filters predicates that pin incidental formatting; ""
+- oracle_cli derive takes --valid-ref, repeatable, for additional known-valid refs.
+  - `awbp/oracle_cli.py` > main: "help="additional KNOWN-VALID refs (over-constraint filter); repeatable")"
+- Setup/oracle-guide.md gives the derive command as python -B <earned-green>/awbp/oracle_cli.py derive with --valid-ref.
+  - `Setup/oracle-guide.md` > Layer 1 — predicates from your git history (`derive`): "python -B <earned-green>/awbp/oracle_cli.py derive --repo <your-repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <valid>"
+- With no valid variant, nothing protects against pinning incidental choices, and the pins file carries an explicit warning.
+  - `Setup/oracle-guide.md` > Layer 1 — predicates from your git history (`derive`): "protects you from pinning incidental choices (the pins file carries an explicit"
+- The pins file carries an explicit warning in that case.
+  - `Setup/oracle-guide.md` > Layer 1 — predicates from your git history (`derive`): "warning in that case)."
 
 ## Related
 `finding-diff-derived-predicates-narrow`, `lesson-instrument-pins-reference-quirks`, `tool-oracle-cli-derive`

@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Promoted in release 0.6.0 as the everywhere-deployable regression layer; envelope pins were green on 11/11 real implementations. The manifest notes list silent_defect_rate 0.0 vs 0.25 on the medi-ny campaign under this regression-protection regime (before-state differentials plus envelope guards), and CAPABILITIES.md's pre_submit_gate row files it under regression protection too, as evidence for that regime and not a measurement of today's oracle_cli guards. BENCHMARKS.md reports the number on the parser rework as a harness arm against a bare baseline, from the release 0.4.0 campaign, which predates oracle_cli (0.6.0): the number was not produced by today's guards command. Release 0.6.2 records that the envelope advantage was not differentiated on vextrum-era-v3-gen4 (0.0 both arms) and stands on medi-ny alone."
+    "detail": "Promoted in release 0.6.0 as the mechanical and deployable regression layer; envelope pins were green on 11/11 real implementations. Release 0.6.2: derive needs history with a before and after, while guards remain the everywhere-deployable layer. The manifest notes list silent_defect_rate 0.0 vs 0.25 on the medi-ny campaign under this regression-protection regime (before-state differentials plus envelope guards), and CAPABILITIES.md A files it under regression protection too, as evidence for that regime and not a measurement of today's oracle_cli guards. BENCHMARKS.md reports the number on the parser rework as a harness arm against a bare baseline, from the release 0.4.0 campaign, which predates oracle_cli (0.6.0): the number was not produced by today's guards command. Release 0.6.2 records that the envelope advantage was not differentiated on vextrum-era-v3-gen4 (0.0 both arms) and stands on medi-ny alone."
   },
   "tier": "headline",
   "scope": "portable",
@@ -34,7 +34,7 @@
   "do": [
     "python -B <earned-green>/awbp/oracle_cli.py guards --tree <repo> --output guards.json --capture \"{python}\" <abs-path>/capture.py (--capture goes last; keep the python placeholder in double quotes: unquoted, Windows PowerShell reads it as a script block and passes -encodedCommand arguments in its place, so the capture cannot start).",
     "Read the printed findings first: determinism (two identical runs differed) and totality (the capture reported an error for an input) are places to look now, not pins.",
-    "After the change: python -B <earned-green>/awbp/oracle_cli.py evaluate --pins guards.json --tree <repo>; exit 1 lists the pins whose output moved. When a move is intended, record why and regenerate the guards."
+    "After the change: python -B <earned-green>/awbp/oracle_cli.py evaluate --pins guards.json --tree <repo>; exit 1 means a pin went red, and the printed red list names the pins whose output moved. When a move is intended, record why and regenerate the guards."
   ],
   "check": [
     {
@@ -44,12 +44,12 @@
   ],
   "limits": [
     "Guards preserve what the code already does; they never demand more, and cannot say whether today's behaviour is right.",
-    "Runs your capture twice in the tree (executing repository code) and writes only the guards file.",
+    "Runs your capture twice in the tree and writes the guards file (the capture runs repository code that may write).",
     "Inputs whose output varies between runs are left unpinned, so nondeterministic behaviour is reported but not protected."
   ],
   "claims": [
     {
-      "text": "Regression protection regime.",
+      "text": "The manifest notes name regression protection, before-state differentials plus envelope guards (oracle_cli guards), as mechanical and deployable.",
       "source": {
         "path": "Runtime/stable/manifest.json",
         "locator": "notes",
@@ -58,7 +58,7 @@
       "section_hash": "4d21894fa909489d"
     },
     {
-      "text": "Envelope pins did not reject correct work.",
+      "text": "Envelope pins were green on 11/11 real implementations.",
       "source": {
         "path": "Runtime/stable/manifest.json",
         "locator": "notes",
@@ -103,7 +103,7 @@
       "section_hash": "df0cf71a0fc1a848"
     },
     {
-      "text": "BENCHMARKS.md: on the parser rework the arm that reached 0.00 is labelled the harness, against a bare baseline at 0.25.",
+      "text": "BENCHMARKS.md: on the parser rework the arm that reached 0.00 is labelled the harness.",
       "source": {
         "path": "BENCHMARKS.md",
         "locator": "The parser rework — the envelope measurement",
@@ -119,6 +119,105 @@
         "quote": "| 0.4.0 | lean verification loop (schema 4.1), promoted after the parser-rework campaign whose runs later gave the first envelope measurement |"
       },
       "section_hash": "1cc1996e2f519085"
+    },
+    {
+      "text": "The manifest notes describe release 0.6.0.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "Only the minimal Core is stable. Release 0.6.0 is THE HONEST MAP"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "The manifest notes list silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "silent_defect_rate 0.0 vs 0.25 on the real medi-ny campaign"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "BENCHMARKS.md: on the parser rework the bare baseline reached 0.25.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The parser rework — the envelope measurement",
+        "quote": "| bare baseline | **0.25** |"
+      },
+      "section_hash": "e4bca4341a31a756"
+    },
+    {
+      "text": "Windows PowerShell reads a bare {python} as a script block and never passes it on as that text.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "PowerShell reads a bare `{python}` as a script block and never passes it on as"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "In its place PowerShell passes -encodedCommand <base64>.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "`-encodedCommand <base64>` in its place and appends `-inputFormat xml -outputFormat`"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "oracle_cli then tries to start a program named -encodedCommand, so the capture cannot start.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "The one thing you write: a capture",
+        "quote": "a program named `-encodedCommand` and the capture cannot start. When the line"
+      },
+      "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "evaluate exits 1 when the pins are not green.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_evaluate",
+        "quote": "raise SystemExit(0 if outcome[\"green\"] else 1)"
+      },
+      "section_hash": "d50d1e0f1419da75"
+    },
+    {
+      "text": "evaluate prints the ids of the red pins.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_evaluate",
+        "quote": "\"red\": outcome[\"red_predicate_ids\"],"
+      },
+      "section_hash": "d50d1e0f1419da75"
+    },
+    {
+      "text": "guards writes its result to the --output file.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_guards",
+        "quote": "args.output.write_text(json.dumps(out, ensure_ascii=False, indent=1)"
+      },
+      "section_hash": "43c627bb2ca1ff65"
+    },
+    {
+      "text": "An input whose two runs differ is reported as a determinism finding instead of a pin.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_guards",
+        "quote": "\"suspicion\": \"two identical runs emitted different streams\"})"
+      },
+      "section_hash": "43c627bb2ca1ff65"
+    },
+    {
+      "text": "Release 0.6.2: derive is available where history provides a before/after; guards remain the everywhere-deployable layer.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.2.md",
+        "locator": "Release 0.6.2",
+        "quote": "available where history provides a before/after; guards remain the everywhere-deployable layer"
+      },
+      "section_hash": "36d6f06ccf217311"
     }
   ],
   "related": [

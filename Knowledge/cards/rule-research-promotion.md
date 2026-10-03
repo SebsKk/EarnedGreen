@@ -59,4 +59,4 @@ stable-rule: Instruction-precedence policy and research-candidate module of the 
   - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "$gateArgs = @('-Mode', 'promotion', '-OutputPath', $gateReportPath)"
 
 ## Related
-`rule-research-write-scope`, `rule-instruction-precedence`
+`rule-research-write-scope`, `rule-instruction-precedence`, `procedure-keep-review`

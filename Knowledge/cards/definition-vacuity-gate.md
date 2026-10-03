@@ -27,7 +27,11 @@ mechanism: Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by
 - A green-before-green-after check that fails on the baseline is rejected.
   - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "| `green-before-green-after` | **PASS** | asserts something already broken → rejected |"
 - That error-red is suspicious-red, not admitted on its own.
-  - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "`suspicious-red`: not admitted on its own. Authors are briefed to import *inside* the test and"
+  - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "`suspicious-red`: not admitted on its own. Importing a missing name inside a test body still"
+- Importing a missing name inside a test body still raises ImportError, an error, not an assertion.
+  - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "raises `ImportError`, an error, not an assertion. So authors are briefed to import the module, assert"
+- So the module is imported, the new name asserted to exist (for example with hasattr), then behaviour asserted, so the assertion is what fails.
+  - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "that the new name exists (for example with `hasattr`), then assert on behaviour, so the assertion is"
 - Admitted agent-authored checks measured zero lift (9 runs, all 92).
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
 - The gate proves discrimination, not correctness.

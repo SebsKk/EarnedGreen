@@ -228,11 +228,11 @@ that command finds (for Python's unittest, `tests/test_<name>.py`). The probe li
 files as check additions, never as uncovered code, and the product hunk your new test needs
 becomes necessary.
 
-Otherwise, freeze an extra check: `awbp author` writes a brief for a clean-context subagent, and
-`awbp admit <reply-file>` freezes only the checks the vacuity gate admits on the pre-change code
-(a new-behaviour check must fail there through an assertion; a regression guard must pass there;
-`Setup/earned-green.md`). Authoring checks is optional: self-authored admitted checks measured
-zero correctness lift.
+Otherwise, freeze an extra check (opt in): write the check as a test that fails on the old code,
+then admit it. `awbp admit <reply-file>` takes a JSON file with `"checks"` and `"files"` (the format
+`awbp/check_authoring.py` documents) and freezes only the checks the vacuity gate admits on the
+pre-change code (a new-behaviour check must fail there through an assertion; a regression guard must
+pass there; `Setup/earned-green.md`). Self-authored admitted checks measured zero correctness lift.
 
 EARNED is worth what the frozen suite is worth.
 
@@ -271,7 +271,8 @@ gate fails while any of them has no proof, and the failure prints the command th
 There are three proofs:
 
 1. A check that exercises the requirement and names it with `"requirement_ref": "<id>"`. Freeze it
-   with `awbp author` then `awbp admit`, or append it to `"checks"` in `.agentic/check-suite.json`:
+   by writing it as a test that fails on the old code and admitting it with `awbp admit` (opt in),
+   or append it to `"checks"` in `.agentic/check-suite.json`:
 
    ```json
    {"id": "discount-limit", "kind": "acceptance",
@@ -305,12 +306,13 @@ A **lite** task keeps all its evidence in `.agentic/evidence.json`, all of it re
 command:
 
 - each requirement verified (proof 2, plus any other kind it names) or not applicable (proof 3);
+  the gate proves the rows one by one and re-runs each recorded command;
 - each material ambiguity in the ledger:
-  `python -B <earned-green>/awbp/awbp.py evidence ambiguity <id> --resolution "<what was decided>" --authority "<who decided it>"`;
-- at least one verification run, which runs now and which the gate re-runs:
-  `python -B <earned-green>/awbp/awbp.py evidence run --command "python3 -m unittest discover -s tests"`;
-- last, the completion claim, refused while anything above is missing:
-  `python -B <earned-green>/awbp/awbp.py evidence done --summary "<one line>"`.
+  `python -B <earned-green>/awbp/awbp.py evidence ambiguity <id> --resolution "<what was decided>" --authority "<who decided it>"`.
+
+The gate does not demand a separate verification run (`evidence run`) or a completion claim
+(`evidence done`) for a lite task. `evidence done` still works as a check before the gate: it
+refuses while a row above is missing.
 
 A **critical** task also needs two things the agent cannot give itself: a person's approval of the
 scope, and a PASS from a separate, independent verifier. Get them first; then record who and what

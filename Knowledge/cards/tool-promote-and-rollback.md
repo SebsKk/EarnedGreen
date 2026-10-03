@@ -63,4 +63,4 @@ mechanism: Owner-gated release operations. Without -Approve neither changes Stab
   - `Runtime/stable/manifest.json` > promoted_by: "owner approval through tools/promote-candidate.ps1 -Approve; approver and time in Runtime/releases/"
 
 ## Related
-`rule-research-promotion`, `tool-release-gate`
+`rule-research-promotion`, `tool-release-gate`, `procedure-keep-review`

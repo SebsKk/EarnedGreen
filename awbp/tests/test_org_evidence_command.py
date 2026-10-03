@@ -254,8 +254,10 @@ def messages() -> None:
     lite = step6.split("**lite**")[1] if "**lite**" in step6 else ""
     check("START-HERE's critical route records the approval and the verifier's result with the command",
           "evidence approval" in step6 and "evidence verification" in step6 and "critical" in step6, step6[-900:])
-    check("START-HERE's lite route records runs, ambiguities and the claim with the command, not JSON",
-          all(word in lite for word in ("evidence run", "evidence done", "evidence ambiguity"))
+    # Keep review 2026-10-03 (release 0.7.3): the gate no longer demands a run or a claim for a lite task;
+    # START-HERE's lite route records ambiguities with the command and says runs and the claim are not demanded.
+    check("START-HERE's lite route records ambiguities with the command, says a run and a claim are not demanded, not JSON",
+          "evidence ambiguity" in lite and "does not demand" in lite
           and '"completion_claim"' not in lite and '"verification_runs"' not in lite, lite[:600])
     code, out, err = awbp(SANDBOX, "--help")
     check("awbp --help lists evidence", code == 0 and "awbp evidence" in out, out[:300])

@@ -10,7 +10,7 @@
 **Concerns:** cost-control, security-boundary | **Phases:** plan, configure
 
 ## Do
-- Run awbp without an API key or provider setup; budget and approve only the subagents you spawn for the briefs that python -B <earned-green>/awbp/awbp.py author, adversary and support write.
+- Run awbp without an API key or provider setup; budget and approve only the subagents you spawn for the briefs that python -B <earned-green>/awbp/awbp.py adversary and support write.
 - Leave EG_EMBEDDINGS unset to keep awbp free of model calls. Set EG_EMBEDDINGS=1 (exactly 1) and EG_OPENAI_API_KEY or OPENAI_API_KEY only when paid embedding calls are approved and the company meter (hermes_ai_meter, installed() true) runs in that Python: then eg_retrieve, and python -B <earned-green>/awbp/awbp.py knowledge retrieve with --embeddings openai, send the queries and the card texts to OpenAI's text-embedding-3-small, metered under the product Operations.
 - Treat the repository's own test suite, which awbp runs, as able to make whatever calls it makes; awbp does not sandbox it.
 

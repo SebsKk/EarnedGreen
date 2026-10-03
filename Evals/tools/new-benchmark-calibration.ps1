@@ -23,7 +23,7 @@ $fixtureDef=@($catalog.fixtures|Where-Object id -eq $Fixture)[0]
 if(-not $fixtureDef){throw "Unknown fixture: $Fixture"}
 $task=Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $rootPath (Join-Path $fixtureDef.public_path $fixtureDef.task_file))
 $route=& $psExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $rootPath 'tools/route.ps1') -Task $task -Repo (Join-Path $rootPath $fixtureDef.public_path) -NoWrite|ConvertFrom-Json
-$requiredModules=@('database-migration','change-impact','security-boundaries')
+$requiredModules=@('change-impact','security-boundaries')   # database-migration is unrouted since release 0.7.3; its file stays as reference
 if($Fixture -eq 'database-migration-rollback' -and @($requiredModules|Where-Object{$_ -notin @($route.selected_modules.id)}).Count){throw 'Calibration fixture no longer routes every expected full-arm module.'}
 $runs=@(
     [ordered]@{run_key="calibration::$Fixture::$Provider::vanilla::t1";stage='calibration';fixture=$Fixture;provider=$Provider;arm='vanilla';trial=1;status='pending';run_id=$null},

@@ -8,6 +8,6 @@ $catalog = Get-Content -Raw -Encoding UTF8 -LiteralPath $ProvidersPath | Convert
     schema_version = 1; candidate_only = $true; due = [datetimeoffset]::Now -ge ([datetimeoffset]$catalog.expires_at)
     current_generated_at = $catalog.generated_at; current_expires_at = $catalog.expires_at
     providers = @($catalog.providers | ForEach-Object { [ordered]@{ id=$_.id; discovery=$_.discovery; official_sources=$_.official_sources } })
-    required_checks = @("query current availability", "verify official documentation", "check CLI/API version gates", "run routing tests", "run outcome A/B before promotion")
+    required_checks = @("query current availability", "verify official documentation", "check CLI/API version gates", "run routing tests", "run outcome A/B before promotion", "open a keep review (Claude/commands/keep-review.md) for the new model")
     forbidden_action = "Do not modify Models/providers.json or stable rules from research; emit a candidate patch."
 } | ConvertTo-Json -Depth 8

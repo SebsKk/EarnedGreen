@@ -79,8 +79,8 @@ stable-rule: Core/runtime.md rule 3, the stable Core's objective-integrity modul
   - `START-HERE.md` > 6. Run the pre-submit gate: "`--kind migration` records it as migration evidence."
 - evidence.json is never edited by hand; evidence keeps its other keys and replaces the row.
   - `START-HERE.md` > 6. Run the pre-submit gate: "Never edit `.agentic/evidence.json` by hand: `evidence` keeps its other keys, replaces the row for"
-- The completion claim is recorded last, refused while anything above is missing.
-  - `START-HERE.md` > 6. Run the pre-submit gate: "- last, the completion claim, refused while anything above is missing:"
+- For a lite task the gate does not demand a completion claim; evidence done still works as a check before the gate, refusing while a row is missing.
+  - `START-HERE.md` > 6. Run the pre-submit gate: "(`evidence done`) for a lite task. `evidence done` still works as a check before the gate: it"
 - evidence requirement names each other kind the ledger asks for.
   - `awbp/awbp.py` > _record_requirement: "The ledger also asks {rid} for evidence of kind"
 - The gate fails a row that lacks an evidence kind the ledger asks for.

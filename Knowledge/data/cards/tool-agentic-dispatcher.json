@@ -18,7 +18,7 @@
     "configure"
   ],
   "do": [
-    "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>; list the files init would write with powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf before powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo>, then powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task \"<task>\". Always pass -TargetRepo, as these commands do. On macOS, Linux and WSL the same runs are pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>, pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo> and pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task \"<task>\" (no run recorded). Prove completion with the objective checker plus test and runtime evidence."
+    "powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>; list the files init would write with powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf before powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo>; only when a Context Pack is asked for, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task \"<task>\" (not for every task). Always pass -TargetRepo, as these commands do. On macOS, Linux and WSL the same runs are pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>, pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo> and pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task \"<task>\" (no run recorded). Prove completion with the objective checker plus test and runtime evidence."
   ],
   "check": [],
   "limits": [
@@ -34,16 +34,16 @@
         "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
         "quote": "- **Diagnose:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>`"
       },
-      "section_hash": "567acf9dc66d393c"
+      "section_hash": "10d1ceb0d5c51c64"
     },
     {
-      "text": "The dispatcher's route command routes a task to a Context Pack.",
+      "text": "The dispatcher's route command builds a Context Pack, on request only, not for every task.",
       "source": {
         "path": "Setup/quickstart.md",
         "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
-        "quote": "- **Route a task to a Context Pack:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task \"<task>\"`"
+        "quote": "- **Build a Context Pack, on request only (not for every task):** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task \"<task>\"`"
       },
-      "section_hash": "567acf9dc66d393c"
+      "section_hash": "10d1ceb0d5c51c64"
     },
     {
       "text": "The Context Pack is written to <repo>/.agentic/context-pack.json.",
@@ -52,7 +52,7 @@
         "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
         "quote": "(written to `<repo>/.agentic/context-pack.json`)."
       },
-      "section_hash": "567acf9dc66d393c"
+      "section_hash": "10d1ceb0d5c51c64"
     },
     {
       "text": "The scripts need PowerShell 7 there (pwsh in place of powershell), and no run there is recorded yet.",
@@ -61,7 +61,7 @@
         "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
         "quote": "need PowerShell 7 (`pwsh` in place of `powershell`); no run there is recorded yet."
       },
-      "section_hash": "567acf9dc66d393c"
+      "section_hash": "10d1ceb0d5c51c64"
     },
     {
       "text": "The dispatcher's init command installs the pointer block in a repository named with -TargetRepo.",
@@ -70,7 +70,7 @@
         "locator": "Guidance pointers for fresh sessions (PowerShell, optional)",
         "quote": "- **Install the pointer block:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo>`"
       },
-      "section_hash": "567acf9dc66d393c"
+      "section_hash": "10d1ceb0d5c51c64"
     },
     {
       "text": "agentic.ps1 is a dispatcher over the other tools; its preflight and route commands always write (no -NoWrite is passed), and init, promote, rollback and eval write.",
@@ -106,7 +106,7 @@
         "locator": "Set-ManagedBlock",
         "quote": "if ($PSCmdlet.ShouldProcess($Path, \"install or refresh managed pointer block\")) {"
       },
-      "section_hash": "d04b698b40f26080"
+      "section_hash": "451d0a6ae896ccac"
     },
     {
       "text": "tools/objective-check.ps1 checks the objective the manifest names, Earned Green's own repository-level ledger; a foreign repository uses its own.",
@@ -136,22 +136,22 @@
       "section_hash": "6f71c8a34e6db99c"
     },
     {
-      "text": "tools/init.ps1 writes the repository's CLAUDE.md block only when CLAUDE.md does not import AGENTS.md.",
+      "text": "tools/init.ps1 leaves a CLAUDE.md that imports AGENTS.md alone and gives any other CLAUDE.md its own block.",
       "source": {
-        "path": "tools/init.ps1",
-        "locator": "",
-        "quote": "if (-not $importsAgents) { Set-ManagedBlock $claudePath \"Claude\" }"
+        "path": "awbp/tests/test_org_platform_r_small_fixes.py",
+        "locator": "test_init",
+        "quote": "ok = after == body if left_alone else after.count(b\"AGENTIC-WORK:BEGIN\") == 1 and after.startswith(body.rstrip())"
       },
-      "section_hash": "952938c79eea5f3b"
+      "section_hash": "5962a408486f3e70"
     },
     {
-      "text": "tools/init.ps1: importing means a line that is exactly @AGENTS.md, spaces around it allowed.",
+      "text": "A line that is @AGENTS.md with spaces around it counts as importing AGENTS.md.",
       "source": {
-        "path": "tools/init.ps1",
-        "locator": "",
-        "quote": "# \"Imports\" means a line that is exactly @AGENTS.md, spaces around it allowed (see the help above)."
+        "path": "awbp/tests/test_org_platform_r_small_fixes.py",
+        "locator": "test_init",
+        "quote": "(\"alone with spaces around it\", b\"# claude\\n  @AGENTS.md  \\n\", True),"
       },
-      "section_hash": "952938c79eea5f3b"
+      "section_hash": "5962a408486f3e70"
     }
   ],
   "related": [
@@ -168,5 +168,6 @@
     "mcp_tool": null,
     "read_only": false,
     "platform": "windows"
-  }
+  },
+  "last_review": "2026-10-03"
 }

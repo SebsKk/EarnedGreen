@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "START-HERE.md step 4, the Verification Loop module of the stable Core (release 0.7.0, which added e2e and derived to the module's list of check kinds and the 0.6.0 retraction scope) and Setup/adaptive-modes.md; awbp check maps the loop step's own exits (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one awbp exit table (0, 1, 5, 4). Check kinds are acceptance, differential, symbol-sweep, property, e2e, finding and derived. Default budgets: 5 iterations and a no-progress limit of 2 (prepare_context.py compile_check_suite). Release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks; the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on two measured-hard families."
+    "detail": "START-HERE.md step 4, the Verification Loop module of the stable Core (release 0.7.0, which added e2e and derived to the module's list of check kinds and the 0.6.0 retraction scope), which since release 0.7.3 names awbp check and its exits in place of the loop step and Setup/adaptive-modes.md; awbp check maps the loop step's own exits (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one awbp exit table (0, 1, 5, 4). Check kinds are acceptance, differential, symbol-sweep, property, e2e, finding and derived. Default budgets: 5 iterations and a no-progress limit of 2 (prepare_context.py compile_check_suite). Release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks; the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on two measured-hard families."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -110,31 +110,40 @@
       "section_hash": "8dea37b9737747cd"
     },
     {
-      "text": "The loop step command.",
+      "text": "The Core module sends the agent to awbp check, whose runnable form is python -B <earned-green>/awbp/awbp.py check.",
       "source": {
         "path": "Core/knowledge-modules/verification-loop.md",
         "locator": "Verification Loop",
-        "quote": "python .agentic/verification_loop.py step --suite .agentic/check-suite.json --workspace ."
+        "quote": "The loop: implement, then run the check from the repository (the runnable form is `python -B <earned-green>/awbp/awbp.py check`):"
       },
-      "section_hash": "9fd4034614abe586"
+      "section_hash": "9a2d7b5eb0fc5c41"
     },
     {
-      "text": "Exit 0 and exit 1.",
+      "text": "Exit 0 leads to the probe and the gate; exit 1 means fix and run the check again.",
       "source": {
         "path": "Core/knowledge-modules/verification-loop.md",
         "locator": "Verification Loop",
-        "quote": "Exit 0 means every independent check passes: proceed to the pre-submit gate. Exit 1 means failures remain: read `.agentic/loop-feedback.json`, fix the listed failures at their cause, and run the step again."
+        "quote": "Exit 0 means every independent check passes: run `awbp probe`, then the pre-submit gate. Exit 1 means failures remain: read `.agentic/loop-feedback.json`, fix the listed failures at their cause, and run the check again."
       },
-      "section_hash": "9fd4034614abe586"
+      "section_hash": "9a2d7b5eb0fc5c41"
     },
     {
-      "text": "The loop step's own exit 2 (awbp check exit 5): stop, checkpoint, escalate.",
+      "text": "Exit 5: stop, checkpoint, escalate.",
       "source": {
         "path": "Core/knowledge-modules/verification-loop.md",
         "locator": "Verification Loop",
-        "quote": "Exit 2 means the loop terminated (iteration budget or no progress): stop mutating, checkpoint, and escalate to the owner with the remaining structured failures"
+        "quote": "Exit 5 means the loop stopped (iteration budget or no progress): stop mutating, checkpoint, and escalate to the owner with the remaining structured failures"
       },
-      "section_hash": "9fd4034614abe586"
+      "section_hash": "9a2d7b5eb0fc5c41"
+    },
+    {
+      "text": "Exit 4: the frozen checks were modified; restore them.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "Exit 4 means the frozen checks were modified: restore them."
+      },
+      "section_hash": "9a2d7b5eb0fc5c41"
     },
     {
       "text": "START-HERE.md step 4: out of iterations or making no progress, stop and tell the human.",
@@ -314,7 +323,7 @@
         "locator": "6. Run the pre-submit gate",
         "quote": "- macOS, Linux and WSL: `bash .agentic/run-pre-submit.sh`"
       },
-      "section_hash": "7c756d55436d1b17"
+      "section_hash": "71a499189701d59b"
     },
     {
       "text": "A green last iteration makes the verdict green.",
@@ -636,5 +645,6 @@
     "read_only": false,
     "platform": "any"
   },
-  "placement": "harness"
+  "placement": "harness",
+  "last_review": "2026-10-03"
 }

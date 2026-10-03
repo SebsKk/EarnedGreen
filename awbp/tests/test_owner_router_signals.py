@@ -66,11 +66,15 @@ def adaptive_security_words() -> tuple[set[str], str]:
     return set(risk_vocabularies(key)[key]), key
 
 
-def route(task: str, adaptive: bool) -> set[str]:
+def route_records(task: str, adaptive: bool) -> dict[str, dict]:
     cmd = [POWERSHELL, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "tools" / "route.ps1"),
            "-Task", task, "-NoWrite"] + (["-Adaptive"] if adaptive else [])
     out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180, cwd=ROOT).stdout
-    return {m["id"] for m in json.loads(out).get("selected_modules", [])}
+    return {m["id"]: m for m in json.loads(out).get("selected_modules", [])}
+
+
+def route(task: str, adaptive: bool) -> set[str]:
+    return set(route_records(task, adaptive))
 
 
 def main() -> int:
@@ -100,11 +104,16 @@ def main() -> int:
                   "security-boundaries" in route(security_task, adaptive_mode))
             check(f"{tag}: 'untrusted repository' loads security-boundaries",
                   "security-boundaries" in route("Run the linter on an untrusted repository a user uploaded", adaptive_mode))
-            check(f"{tag}: a restyle task with no security signal does not load security-boundaries",
-                  "security-boundaries" not in route("Restyle the checkout page buttons and spacing in the React app", adaptive_mode))
-            check(f"{tag}: an author-list edit does not load security-boundaries",
-                  "security-boundaries" not in route("Update the author list in the README credits section", adaptive_mode))
-        check("adaptive: a retries-and-timeouts task loads reliability-contract", "reliability-contract" in route(reliability_task, True))
+            # Release 0.7.3: security-boundaries is always on in both Stable catalogs, so a task with no security
+            # signal loads it too; the signal still shows in its reasons, and a near miss adds none.
+            check(f"{tag}: a restyle task with no security signal still loads security-boundaries (always on)",
+                  "security-boundaries" in route("Restyle the checkout page buttons and spacing in the React app", adaptive_mode))
+            author = route_records("Update the author list in the README credits section", adaptive_mode).get("security-boundaries")
+            author_reasons = [str(r) for r in (author or {}).get("reasons", [])]
+            check(f"{tag}: an author-list edit loads security-boundaries only as always on, with no 'auth' reason",
+                  author is not None and not any("auth" in r.lower() for r in author_reasons), str(author_reasons))
+        check("adaptive: reliability-contract is no longer routed (release 0.7.3), even for a retries-and-timeouts task",
+              "reliability-contract" not in route(reliability_task, True))
 
     for line in PASS:
         print(f"  ok    {line}")

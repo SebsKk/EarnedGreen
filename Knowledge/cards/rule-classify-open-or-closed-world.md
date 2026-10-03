@@ -22,8 +22,8 @@
 stable-rule: Core runtime rule 4 and the generalization-assurance policy of the stable Core.
 
 ## Sources
-- Core rule 4, classify before generalizing: decide whether the domain is closed-world or open-world, and never turn discovery samples into production allowlists.
-  - `Core/runtime.md` > Stable Runtime Core: "4. **Classify before generalizing.** Decide whether the domain is closed-world or open-world. Never turn discovery samples into production allowlists."
+- Core rule 4, classify before generalizing: decide whether the domain is closed-world or open-world, and do not turn discovery samples into production allowlists.
+  - `Core/runtime.md` > Stable Runtime Core: "4. **Classify before generalizing.** Decide whether the domain is closed-world or open-world, and when it can grow, handle unknowns and test unseen inputs instead of turning discovery samples into production allowlists."
 - Where the policy applies.
   - `Core/policies/generalization-assurance.md` > Generalization Assurance: "Apply to parsers, discovery, extraction, classification, mapping, regexes, providers, integrations and any behavior inferred from examples."
 - Closed-world handling.

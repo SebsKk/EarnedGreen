@@ -151,4 +151,4 @@ mechanism: CONTRIBUTING.md, the maintainers' guide added in the 2026-09-28 org-r
   - `README.md` > Requirements: "PowerShell 5.1; no run under `pwsh` on macOS or Linux is recorded."
 
 ## Related
-`rule-research-promotion`, `tool-release-gate`, `tool-promote-and-rollback`, `rule-never-weaken-checks`, `lesson-check-must-be-seen-red`, `procedure-earned-green-startup`
+`rule-research-promotion`, `tool-release-gate`, `tool-promote-and-rollback`, `rule-never-weaken-checks`, `lesson-check-must-be-seen-red`, `procedure-earned-green-startup`, `procedure-keep-review`

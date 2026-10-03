@@ -3,25 +3,27 @@
 
 `rule-orient-proportionally` | rule | status: retired | tier: supporting | scope: portable
 
-**Summary:** About to make the first edit in a repository, perhaps an unfamiliar one: first confirm the goal, the repository state, the architecture around the change and how it will be verified, scaling that discovery to the risk and skipping heavyweight ritual on trivial or read-only work.
+**Summary:** About to make the first edit in a repository, perhaps an unfamiliar one: first confirm the goal, the repository state and how the change will be verified, scaling that discovery to the risk and keeping it light on trivial or read-only work.
 
 **Applies when:** starting a code change, bug fix or feature in a repository, especially an unfamiliar one, before the first edit, while the goal, branch state, nearby architecture and how to verify the result are not yet clear
 
 **Concerns:** unfamiliar-codebase, process-overhead | **Phases:** orient, plan
 
 ## Do
-- State the goal, check the working tree and branch state, read the architecture around the change, and name the command or observation that will verify it, before the first edit.
+- State the goal, check the working tree and branch state, and name the command or observation that will verify the change, before the first edit.
 - Spend more discovery on risky, wide or unfamiliar changes and little on trivial edits or read-only questions.
 
 ## Check
 - [judgement] The plan names how the change will be verified before implementation starts.
 
 ## Evidence
-stable-rule: Core runtime rule 2 (release 0.6.8). A stable rule, not a measured result. Retired 2026-10-03: current Claude Code and Codex explore before the first edit and scale it to the task; Core runtime rule 2 keeps the sentence (keep review review-2026-10-03).
+stable-rule: Core runtime rule 2 (release 0.6.8; shortened in release 0.7.3 to one sentence: goal, repository state and verification path, scaled to risk). A stable rule, not a measured result. Retired 2026-10-03: current Claude Code and Codex explore before the first edit and scale it to the task; Core runtime rule 2 keeps the shortened sentence (keep review review-2026-10-03).
 
 ## Sources
 - Core rule 2.
-  - `Core/runtime.md` > Stable Runtime Core: "Confirm the goal, repository state, relevant architecture and verification path before changing anything. Scale discovery to risk; do not force heavyweight rituals on trivial or read-only work."
+  - `Core/runtime.md` > Stable Runtime Core: "2. **Orient proportionally.** Before changing anything, confirm the goal, the repository state and how you will verify the result, with discovery scaled to the risk."
+- Release 0.7.3 shortened rule 2 to the goal, the repository state and the verification path, scaled to risk.
+  - `Runtime/stable/release-notes/0.7.3.md` > Release 0.7.3: "Rule 2 keeps confirming the goal, the repository state and the verification path before a change, scaled to risk."
 
 ## Related
 `rule-analyze-change-impact`

@@ -22,8 +22,8 @@
 stable-rule: Core runtime rule 4 and the Required challenges of the generalization-assurance policy.
 
 ## Sources
-- Core rule 4.
-  - `Core/runtime.md` > Stable Runtime Core: "Handle unknowns and test unseen inputs when the domain can grow."
+- Core rule 4: when the domain can grow, handle unknowns and test unseen inputs.
+  - `Core/runtime.md` > Stable Runtime Core: "and when it can grow, handle unknowns and test unseen inputs instead of turning discovery samples into production allowlists."
 - Unseen values.
   - `Core/policies/generalization-assurance.md` > Required challenges: "Test values absent from initial discovery and development fixtures."
 - Edge-case inputs.

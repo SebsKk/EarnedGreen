@@ -26,7 +26,7 @@
 - The iteration count and no-progress history live in loop-state.json in .agentic for the current task; the next awbp task moves them into .agentic/archive/ with the rest of a finished or abandoned task, so each task starts its budget at zero. The loop step also records activity in .agentic/task.lock.
 
 ## Evidence
-mechanism: START-HERE.md step 4, the Verification Loop module of the stable Core (release 0.7.0, which added e2e and derived to the module's list of check kinds and the 0.6.0 retraction scope) and Setup/adaptive-modes.md; awbp check maps the loop step's own exits (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one awbp exit table (0, 1, 5, 4). Check kinds are acceptance, differential, symbol-sweep, property, e2e, finding and derived. Default budgets: 5 iterations and a no-progress limit of 2 (prepare_context.py compile_check_suite). Release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks; the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on two measured-hard families.
+mechanism: START-HERE.md step 4, the Verification Loop module of the stable Core (release 0.7.0, which added e2e and derived to the module's list of check kinds and the 0.6.0 retraction scope), which since release 0.7.3 names awbp check and its exits in place of the loop step and Setup/adaptive-modes.md; awbp check maps the loop step's own exits (0 green, 1 failures remain, 2 budget or no progress, 3 integrity) onto the one awbp exit table (0, 1, 5, 4). Check kinds are acceptance, differential, symbol-sweep, property, e2e, finding and derived. Default budgets: 5 iterations and a no-progress limit of 2 (prepare_context.py compile_check_suite). Release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks; the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on two measured-hard families.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/awbp.py check
@@ -47,12 +47,14 @@ mechanism: START-HERE.md step 4, the Verification Loop module of the stable Core
   - `START-HERE.md` > 4. Loop until green: "change too, change it. If it still works, record that (never edit `.agentic/evidence.json` by"
 - A file the sweep names that still works is recorded with awbp evidence inspected and a note.
   - `START-HERE.md` > 4. Loop until green: "python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note "<what you checked in it>""
-- The loop step command.
-  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "python .agentic/verification_loop.py step --suite .agentic/check-suite.json --workspace ."
-- Exit 0 and exit 1.
-  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "Exit 0 means every independent check passes: proceed to the pre-submit gate. Exit 1 means failures remain: read `.agentic/loop-feedback.json`, fix the listed failures at their cause, and run the step again."
-- The loop step's own exit 2 (awbp check exit 5): stop, checkpoint, escalate.
-  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "Exit 2 means the loop terminated (iteration budget or no progress): stop mutating, checkpoint, and escalate to the owner with the remaining structured failures"
+- The Core module sends the agent to awbp check, whose runnable form is python -B <earned-green>/awbp/awbp.py check.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "The loop: implement, then run the check from the repository (the runnable form is `python -B <earned-green>/awbp/awbp.py check`):"
+- Exit 0 leads to the probe and the gate; exit 1 means fix and run the check again.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "Exit 0 means every independent check passes: run `awbp probe`, then the pre-submit gate. Exit 1 means failures remain: read `.agentic/loop-feedback.json`, fix the listed failures at their cause, and run the check again."
+- Exit 5: stop, checkpoint, escalate.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "Exit 5 means the loop stopped (iteration budget or no progress): stop mutating, checkpoint, and escalate to the owner with the remaining structured failures"
+- Exit 4: the frozen checks were modified; restore them.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "Exit 4 means the frozen checks were modified: restore them."
 - START-HERE.md step 4: out of iterations or making no progress, stop and tell the human.
   - `START-HERE.md` > 4. Loop until green: "you are out of iterations or making no progress. Stop and tell the human what"
 - Evidence is recorded only for a live task.

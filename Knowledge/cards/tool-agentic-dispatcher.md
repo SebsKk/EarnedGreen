@@ -10,7 +10,7 @@
 **Concerns:** environment-setup | **Phases:** configure
 
 ## Do
-- powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>; list the files init would write with powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf before powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo>, then powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>". Always pass -TargetRepo, as these commands do. On macOS, Linux and WSL the same runs are pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>, pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo> and pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>" (no run recorded). Prove completion with the objective checker plus test and runtime evidence.
+- powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>; list the files init would write with powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf before powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo>; only when a Context Pack is asked for, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>" (not for every task). Always pass -TargetRepo, as these commands do. On macOS, Linux and WSL the same runs are pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>, pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo> and pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>" (no run recorded). Prove completion with the objective checker plus test and runtime evidence.
 
 ## Limits
 - It forwards to writing commands: its preflight and route commands always write (it passes no -NoWrite), preflight writing Evals/local/preflight-status.json in Earned Green and route the Context Pack to .agentic/context-pack.json in the target repository, and init, promote, rollback and eval write too. Written for Windows PowerShell; on macOS, Linux and WSL it needs PowerShell 7 (the pwsh commands above); no run there is recorded yet.
@@ -29,8 +29,8 @@ mechanism: Setup/quickstart.md, Guidance pointers for fresh sessions (optional, 
 ## Sources
 - Diagnose with the dispatcher's doctor command.
   - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "- **Diagnose:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>`"
-- The dispatcher's route command routes a task to a Context Pack.
-  - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "- **Route a task to a Context Pack:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>"`"
+- The dispatcher's route command builds a Context Pack, on request only, not for every task.
+  - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "- **Build a Context Pack, on request only (not for every task):** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>"`"
 - The Context Pack is written to <repo>/.agentic/context-pack.json.
   - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "(written to `<repo>/.agentic/context-pack.json`)."
 - The scripts need PowerShell 7 there (pwsh in place of powershell), and no run there is recorded yet.
@@ -51,10 +51,10 @@ mechanism: Setup/quickstart.md, Guidance pointers for fresh sessions (optional, 
   - `README.md` > Requirements: "Windows PowerShell 5.1 or PowerShell 7 (`pwsh`). On macOS, Linux and WSL, install"
 - README.md Requirements: that is PowerShell 7 (pwsh); without it the hooks fail closed.
   - `README.md` > Requirements: "PowerShell 7 (`pwsh`): without it the hooks fail closed, so every edit and shell"
-- tools/init.ps1 writes the repository's CLAUDE.md block only when CLAUDE.md does not import AGENTS.md.
-  - `tools/init.ps1` > (top): "if (-not $importsAgents) { Set-ManagedBlock $claudePath "Claude" }"
-- tools/init.ps1: importing means a line that is exactly @AGENTS.md, spaces around it allowed.
-  - `tools/init.ps1` > (top): "# "Imports" means a line that is exactly @AGENTS.md, spaces around it allowed (see the help above)."
+- tools/init.ps1 leaves a CLAUDE.md that imports AGENTS.md alone and gives any other CLAUDE.md its own block.
+  - `awbp/tests/test_org_platform_r_small_fixes.py` > test_init: "ok = after == body if left_alone else after.count(b"AGENTIC-WORK:BEGIN") == 1 and after.startswith(body.rstrip())"
+- A line that is @AGENTS.md with spaces around it counts as importing AGENTS.md.
+  - `awbp/tests/test_org_platform_r_small_fixes.py` > test_init: "("alone with spaces around it", b"# claude\n  @AGENTS.md  \n", True),"
 
 ## Related
 `tool-bootstrap-init`, `tool-route-context-pack`

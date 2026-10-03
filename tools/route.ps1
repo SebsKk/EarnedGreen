@@ -131,7 +131,6 @@ foreach ($module in $catalog.modules) {
     # do too. The data-loss keywords are qualified phrases, so benign edits like
     # "delete the unused import" do not match and do not load security.
     if ($module.id -eq "security-boundaries" -and ($riskFactors -contains "security" -or $riskFactors -contains "payments" -or $riskFactors -contains "data-loss")) { $score += 10; $reasons.Add("risk factor recall: security/payments/data-loss") }
-    if ($module.id -eq "database-migration" -and $riskFactors -contains "data-loss") { $score += 10; $reasons.Add("risk factor: data-loss") }
     if ($score -gt 0) {
         $scored += [pscustomobject]@{ module = $module; score = $score; reasons = @($reasons) }
     }
@@ -163,7 +162,8 @@ $selected = @($selected)
 # its catalog keywords or path patterns, or the security/payments/data-loss risk-factor recall
 # above. With a signal, security-boundaries is always selected: while the module budget or the
 # character hard limit is full, the lowest-ranked non-always module is displaced. With no signal,
-# nothing below runs and the selection is unchanged.
+# nothing below runs and the selection is unchanged. Since release 0.7.3 the Stable catalog marks
+# security-boundaries always on, so this slot only acts for a catalog passed with -CatalogPath that does not.
 $securityItem = @($scored | Where-Object { $_.module.id -eq "security-boundaries" }) | Select-Object -First 1
 if ($securityItem -and -not @($selected | Where-Object { $_.module.id -eq "security-boundaries" }).Count) {
     $securitySize = Get-ModuleSize $securityItem.module
@@ -187,7 +187,9 @@ $rejected = @($catalog.modules | Where-Object { $_.id -notin @($selected.module.
 # Confidence derives from match strength, not module count.
 $nonAlwaysScores = @($selected | Where-Object { -not $_.module.always } | ForEach-Object { $_.score })
 $topScore = if ($nonAlwaysScores.Count -gt 0) { ($nonAlwaysScores | Measure-Object -Maximum).Maximum } else { 0 }
-$riskModuleLoaded = @($selected | Where-Object { $_.module.id -in @("security-boundaries", "database-migration") }).Count -gt 0
+# Risk aligned: security-boundaries was selected for a reason of its own (a keyword, a path or the risk-factor
+# recall), not only because it is always on (release 0.7.3); an always-on module scores exactly 1000.
+$riskModuleLoaded = @($selected | Where-Object { $_.module.id -eq "security-boundaries" -and $_.score -gt $(if ($_.module.always) { 1000 } else { 0 }) }).Count -gt 0
 $riskAligned = ($riskFactors.Count -gt 0 -and $riskModuleLoaded)
 $routingConfidence = if (($topScore -ge 6 -and $riskAligned) -or $topScore -ge 9) { "high" }
     elseif ($topScore -ge 3) { "medium" }

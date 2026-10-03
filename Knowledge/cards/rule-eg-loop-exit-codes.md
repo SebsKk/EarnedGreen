@@ -24,13 +24,13 @@
 - An uncaught error inside the loop step also exits 1 and prints RED; read the step's output when loop-feedback.json does not explain the failure. Command details are on tool-awbp-check.
 
 ## Evidence
-stable-rule: Verification-loop module of the stable Core (it names the loop script's own codes) and START-HERE.md steps 2, 4 and 5 (release 0.7.0); awbp/awbp.py maps the loop script's codes onto the one exit-code table every awbp subcommand uses; measured scope from releases 0.6.0, 0.6.2 and 0.6.3.
+stable-rule: Verification-loop module of the stable Core (since release 0.7.3 it names awbp check and its exits 0, 1, 5 and 4; before that it named the loop script's own codes) and START-HERE.md steps 2, 4 and 5 (release 0.7.0); awbp/awbp.py maps the loop script's codes onto the one exit-code table every awbp subcommand uses; measured scope from releases 0.6.0, 0.6.2 and 0.6.3.
 
 ## Sources
-- Loop script exit 0 and exit 1.
-  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "Exit 0 means every independent check passes: proceed to the pre-submit gate. Exit 1 means failures remain: read `.agentic/loop-feedback.json`, fix the listed failures at their cause, and run the step again."
-- Loop script exit 2: stop and escalate.
-  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "Exit 2 means the loop terminated (iteration budget or no progress): stop mutating, checkpoint, and escalate to the owner with the remaining structured failures"
+- The Core module: awbp check exit 0 leads to the probe and the gate; exit 1 means fix the listed failures and run the check again.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "Exit 0 means every independent check passes: run `awbp probe`, then the pre-submit gate. Exit 1 means failures remain: read `.agentic/loop-feedback.json`, fix the listed failures at their cause, and run the check again."
+- The Core module: awbp check exit 5, stop and escalate.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "Exit 5 means the loop stopped (iteration budget or no progress): stop mutating, checkpoint, and escalate to the owner with the remaining structured failures"
 - START-HERE.md step 4: GREEN (exit 0) goes to step 5.
   - `START-HERE.md` > 4. Loop until green: "- **GREEN**, exit 0: go to step 5."
 - START-HERE.md step 5: run the probe after GREEN; it reverts each hunk.

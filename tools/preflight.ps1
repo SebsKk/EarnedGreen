@@ -166,7 +166,7 @@ $nextAction = if ($setupRequired) {
 } elseif ($failures -gt 0) {
     "Resolve the failed preflight check before substantive work. Do not reinstall components that already pass."
 } else {
-    "Ready. For a substantive task create a Context Pack with tools/route.ps1 -Task <task> -Repo <repo>."
+    "Ready. Follow Core/runtime.md > Startup; tools/route.ps1 -Task <task> -Repo <repo> builds a Context Pack on request."
 }
 $result = [ordered]@{
     schema_version = 1

@@ -3,28 +3,28 @@
 
 `tool-route-context-pack` | tool | status: current | tier: reference | scope: earned-green-internal
 
-**Summary:** tools/route.ps1 picks the Core and task modules a task needs: by default from Router/catalog/modules.json, or with -Adaptive from Router/catalog/adaptive-modules.json plus a mode (lite, standard, critical) and capability profiles; the mode ladder measured zero for correctness.
+**Summary:** tools/route.ps1 builds a Context Pack on request, not for every task: by default from Router/catalog/modules.json, or with -Adaptive from Router/catalog/adaptive-modules.json plus a mode (lite, standard, critical); security-boundaries is always on, and the mode ladder measured zero for correctness.
 
-**Applies when:** starting substantive work inside Earned Green and choosing which modules to load
+**Applies when:** a Context Pack is asked for inside Earned Green, or awbp task routes a task, and the router chooses which modules to load
 
 **Concerns:** cost-control, environment-setup | **Phases:** orient
 
 ## Do
-- Classic: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task>" [-Repo <repo>] -NoWrite; on macOS, Linux and WSL the same script is written pwsh -NoProfile -File <earned-green>/tools/route.ps1 -Task "<task>" [-Repo <repo>] -NoWrite (untested there); without -NoWrite it writes the Context Pack as context-pack.json in the .agentic folder of -Repo (default: the current directory), never into Runtime/session.
+- Only when a Context Pack is asked for (Core Startup step 4), classic: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task>" [-Repo <repo>] -NoWrite; on macOS, Linux and WSL the same script is written pwsh -NoProfile -File <earned-green>/tools/route.ps1 -Task "<task>" [-Repo <repo>] -NoWrite (untested there); without -NoWrite it writes the Context Pack as context-pack.json in the .agentic folder of -Repo (default: the current directory), never into Runtime/session.
 - Adaptive, read-only, three entry points, each needing the task as text or a file (--task or --task-file, -Task or -TaskFile): python -B <earned-green>/awbp/adaptive_router.py --task "<task>" [--force-mode lite|standard|critical], python -B <earned-green>/awbp/prepare_or_route.py --task "<task>" --route-only, or powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task>" -Adaptive -NoWrite [-ForceMode lite|standard|critical].
 - Without --route-only or -NoWrite the adaptive path writes into the repository's .agentic folder. An advisory task gets only mode-decision.json, a one-line agent_prompt_appendix.txt and, for a task given as text, task-contract.md; lite gets the whole pack but no baseline snapshot or check suite, which come only with the verification loop; standard and critical have the loop and get both, plus a freeze anchor outside the repository under ~/.earned-green/anchors (AWBP_ANCHOR_DIR overrides). Any mode may add relevant-findings.json.
 - Over MCP: eg_route_classic (route.ps1 -NoWrite) and eg_route_task (adaptive routing only; no pack or baseline is written). eg_route_task is marked deprecated, because its mode tier measured zero, and still works.
 
 ## Check
-- [judgement] Only the modules the route selected were loaded.
+- [judgement] A Context Pack was built because one was asked for (or the harness task command routed the task), not by default for every task.
 
 ## Limits
 - The mode ladder is scoping and cost control only; it is not a correctness mechanism.
 - route.ps1 -Adaptive -ForceMode takes lite, standard or critical in any case (-ForceMode Lite gives exactly what lite gives), while adaptive_router.py and prepare_or_route.py --force-mode take them in lower case only; any other name is refused up front, and -ForceMode without -Adaptive is refused.
-- With a security signal (for example login, password or secret) security-boundaries displaces the lowest-scored module that is not always-on when the budget is full; in lite it is added beyond the one-module budget. With no signal selection is unchanged.
+- Since release 0.7.3 security-boundaries is always on in both catalogs and each module budget grew by one (classic 7; adaptive lite 2, standard 5, critical 7), so it takes no topical slot; the reserved security slot, which gives security-boundaries the place of the lowest-scored module that is not always on, acts only for a catalog that does not mark it always on.
 
 ## Evidence
-mechanism: Core/runtime.md > Startup step 4 and Setup/adaptive-modes.md (in route.ps1 the adaptive layer is opt-in; awbp task always routes through it). BENCHMARKS.md Null 2: the mode ladder gave zero correctness lift across every family it was measured on and is kept only as a scoping guardrail. Release 0.6.9 made six Core modules reachable that one router could never select: the classic catalogue gained objective-integrity, reliability-contract, verification-loop and risk-discovery, the adaptive one workstream-logging and frontend-runtime (22 of 22 positive probes load their module; 0 of 22 before). security-boundaries keeps a reserved slot in both routers, and in every adaptive mode, whenever the task carries a security signal. After promotion the two routers were given one shared security vocabulary, which both now read from awbp/risk-signals.json, and a single-word term also matches its plural (retry and retries); awbp/tests/test_owner_router_signals.py pins both. Release 0.7.0 made the adaptive mode files (Runtime/adaptive-modes.json, Router/catalog/adaptive-modules.json) stable as operational routing only, with no correctness claim; no mode, budget or catalog entry changed. The classic path writes its pack into the target repository's .agentic folder.
+mechanism: Core/runtime.md > Startup step 4 (since release 0.7.3 the Context Pack is built on request, not for every task) and Setup/adaptive-modes.md (in route.ps1 the adaptive layer is opt-in; awbp task always routes through it). BENCHMARKS.md Null 2: the mode ladder gave zero correctness lift across every family it was measured on and is kept only as a scoping guardrail. Release 0.6.9 made six Core modules reachable that one router could never select: the classic catalogue gained objective-integrity, reliability-contract, verification-loop and risk-discovery, the adaptive one workstream-logging and frontend-runtime (22 of 22 positive probes load their module; 0 of 22 before). Release 0.7.3 removed reliability-contract, frontend-runtime and database-migration from both catalogs, made security-boundaries always on in both and grew each module budget by one; the reserved security slot stays and acts only for a catalog that does not mark it always on. After promotion the two routers were given one shared security vocabulary, which both now read from awbp/risk-signals.json, and a single-word term also matches its plural (retry and retries); awbp/tests/test_owner_router_signals.py pins both. Release 0.7.0 made the adaptive mode files (Runtime/adaptive-modes.json, Router/catalog/adaptive-modules.json) stable as operational routing only, with no correctness claim; no mode, budget or catalog entry changed. The classic path writes its pack into the target repository's .agentic folder.
 
 ## Tool
 - cli: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task T [-Repo R] [-NoWrite] | -Adaptive (-Task T | -TaskFile F) [-NoWrite]
@@ -33,8 +33,22 @@ mechanism: Core/runtime.md > Startup step 4 and Setup/adaptive-modes.md (in rout
 - read_only: False
 
 ## Sources
-- For substantive work, create a Context Pack with route.ps1 and read only the modules it selects.
-  - `Core/runtime.md` > Startup: "For substantive work, create a Context Pack with `tools/route.ps1` and read only the modules it selects."
+- Core Startup step 4: tools/route.ps1 builds a Context Pack on request.
+  - `Core/runtime.md` > Startup: "`tools/route.ps1` builds a Context Pack on request."
+- Release 0.7.3: step 4 no longer tells the agent to build a Context Pack for every substantive task.
+  - `Runtime/stable/release-notes/0.7.3.md` > Release 0.7.3: "step 4 no longer tells the agent to build a Context Pack with tools/route.ps1 for every substantive task."
+- tools/route.ps1 stays, unchanged in its interface and both its paths.
+  - `Runtime/stable/release-notes/0.7.3.md` > Release 0.7.3: "tools/route.ps1 stays, unchanged in its interface and both its paths"
+- awbp task still routes through it.
+  - `Runtime/stable/release-notes/0.7.3.md` > Release 0.7.3: "awbp task still routes through it."
+- Release 0.7.3: security-boundaries is always on in both catalogs.
+  - `Runtime/stable/release-notes/0.7.3.md` > Release 0.7.3: "security-boundaries is always on in Router/catalog/modules.json (always true) and in Router/catalog/adaptive-modules.json (always from lite, minimum mode lite)."
+- Each module budget grew by one so that security-boundaries takes no topical slot.
+  - `Runtime/stable/release-notes/0.7.3.md` > Release 0.7.3: "each module budget grows by one: classic max_modules 6 to 7; adaptive lite 1 to 2, standard 4 to 5, critical 6 to 7"
+- The reserved security slot acts only for a catalog that does not mark the module always on.
+  - `Runtime/stable/release-notes/0.7.3.md` > Release 0.7.3: "The reserved security slot stays in both routers and acts only for a catalog that does not mark the module always on."
+- Release 0.7.3: database-migration, frontend-runtime and reliability-contract are removed from both catalogs.
+  - `Runtime/stable/release-notes/0.7.3.md` > Release 0.7.3: "database-migration, frontend-runtime and reliability-contract are removed from both router catalogs."
 - BENCHMARKS.md: the mode ladder is retained only as a scoping guardrail, not a correctness mechanism.
   - `BENCHMARKS.md` > Null 2 — the mode ladder: "ladder is retained only as a scoping guardrail. It is not a correctness mechanism"
 - In route.ps1 the adaptive layer is opt-in; awbp task always routes through it.

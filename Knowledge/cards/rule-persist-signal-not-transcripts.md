@@ -21,8 +21,8 @@
 stable-rule: Core runtime rule 8 and the session-handoff module of the stable Core (release 0.6.8).
 
 ## Sources
-- Core rule 8.
-  - `Core/runtime.md` > Stable Runtime Core: "Do not log hidden reasoning or every low-value action."
+- Core rule 8: a checkpoint records decisions, evidence, blockers and one next action, not hidden reasoning.
+  - `Core/runtime.md` > Stable Runtime Core: "one concrete next action, not hidden reasoning, in the workstream log the repository sets"
 - Session handoff.
   - `Core/knowledge-modules/session-handoff.md` > Session Handoff: "Do not store private chain-of-thought. Raw transcripts are diagnostic artifacts, not primary project memory. Use event-driven checkpoints at meaningful state changes rather than logging every tool call into the repository."
 

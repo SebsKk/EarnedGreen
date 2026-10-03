@@ -23,8 +23,8 @@ stable-rule: Closing rule of Suspicious patterns in the generalization-assurance
 ## Sources
 - Real constants are allowed, with conditions.
   - `Core/policies/generalization-assurance.md` > Suspicious patterns: "Hardcoding a real constant is allowed. It must be named, isolated, traceable to an authoritative source and tested for the intended invariant."
-- Core rule 4 says discovery samples never become production allowlists.
-  - `Core/runtime.md` > Stable Runtime Core: "4. **Classify before generalizing.** Decide whether the domain is closed-world or open-world. Never turn discovery samples into production allowlists."
+- Core rule 4 says not to turn discovery samples into production allowlists.
+  - `Core/runtime.md` > Stable Runtime Core: "instead of turning discovery samples into production allowlists."
 - Literal lists built from discovery output are a suspicious pattern.
   - `Core/policies/generalization-assurance.md` > Suspicious patterns: "Large literal lists created from discovery output."
 

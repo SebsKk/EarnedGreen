@@ -27,8 +27,8 @@
 stable-rule: Core runtime rule 8, the workstream-logging policy and the session-handoff module of the stable Core.
 
 ## Sources
-- Core rule 8, keep state resumable, asks for a durable per-feature workstream log kept as the work happens.
-  - `Core/runtime.md` > Stable Runtime Core: "8. **Keep state resumable.** Record decisions, evidence, blockers and one concrete next action at meaningful checkpoints. Do not log hidden reasoning or every low-value action. For substantive feature, process or product work, maintain a durable per-feature **workstream** log as the work happens"
+- Core rule 8, keep state resumable, records each checkpoint in the workstream log the repository sets, pointing at the workstream-logging policy.
+  - `Core/runtime.md` > Stable Runtime Core: "At meaningful checkpoints record decisions, evidence, blockers and one concrete next action, not hidden reasoning, in the workstream log the repository sets (`Core/policies/workstream-logging.md`)."
 - When it applies.
   - `Core/policies/workstream-logging.md` > Workstream Logging: "any work substantial enough to span more than a single trivial edit, to touch more than one repository, or to be resumed later or by another agent."
 - One workstream across repositories.

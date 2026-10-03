@@ -25,7 +25,7 @@
 - A check you append to check-suite.json yourself, or a verified row with no test or migration evidence item, still counts as proof, but the gate adds a requirement-proof-weak warning; a check written as a test that fails on the old code and frozen with admit (opt in), or a row recorded with evidence requirement --command (a test item the gate re-runs), clears it.
 
 ## Evidence
-mechanism: START-HERE.md steps 0 to 8 and README.md. Release 0.6.0 retracted every claim that loops, check authoring or admission gates improve correctness of new behaviour on in-context tasks. Adding checks with author and admit is optional: agent-authored gate-admitted checks measured zero lift (9 runs, all 92). No step of this sequence calls a model; only subagents the driving agent spawns do. Keep review 2026-10-03: author deprecated, admit opt in, and the gate no longer demands a verification run or completion claim from a lite task.
+mechanism: START-HERE.md steps 0 to 8 and README.md. Release 0.6.0 retracted every claim that loops, check authoring or admission gates improve correctness of new behaviour on in-context tasks. Adding checks with admit is optional (author is deprecated): agent-authored gate-admitted checks measured zero lift (9 runs, all 92). No step of this sequence calls a model; only subagents the driving agent spawns do. Keep review 2026-10-03: author deprecated, admit opt in, and the gate no longer demands a verification run or completion claim from a lite task.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/awbp.py init|task|check|probe|evidence|admit|adversary|status

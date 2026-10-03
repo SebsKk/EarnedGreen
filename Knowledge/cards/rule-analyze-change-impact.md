@@ -10,8 +10,8 @@
 **Concerns:** change-impact, regression-risk | **Phases:** plan, implement, verify
 
 ## Do
-- Before editing, list definitions and declarations, direct and indirect call sites, implementers and consumers, imports, exports and generated artifacts.
-- List the tests and contract fixtures, compatibility, migration and rollback obligations, and the documentation and observability the change affects.
+- Before editing, record the changed thing's definitions, call sites, consumers, tests and generated files.
+- Record its compatibility, migration and rollback obligations, and the documentation it affects.
 - Search the repository for each touched public symbol and read every referencing file, or exclude it with recorded evidence.
 - Record an inspection only after actually reading the file, with a note of what was verified there; an empty note is not an inspection.
 
@@ -22,14 +22,14 @@
 - Completion is blocked while a touched public symbol has call sites in files never inspected.
 
 ## Evidence
-stable-rule: Core runtime rule 5 and the change-impact policy of the stable Core.
+stable-rule: Core runtime rule 5 and the change-impact policy of the stable Core. Since release 0.7.3 rule 5 names its scope and keeps the integrated path sentence; the list of what to record lives in the policy.
 
 ## Sources
-- Core rule 5.
-  - `Core/runtime.md` > Stable Runtime Core: "When changing a symbol, schema, contract or API, identify its definitions, call sites, consumers and compatibility obligations."
+- Core rule 5: when a symbol, schema, contract or API changes, validate the integrated path, not only the edited file.
+  - `Core/runtime.md` > Stable Runtime Core: "5. **Analyze impact of a changed symbol, schema, contract or API.** Validate the integrated path, not only the edited file."
 - When the policy applies.
   - `Core/policies/change-impact.md` > Change Impact Assurance: "Apply when a function signature, public symbol, data schema, API, event, configuration key, database contract or serialization format changes."
-- What to record.
+- What to record: definitions, call sites, consumers, tests and generated files, and the compatibility, migration and rollback obligations.
   - `Core/policies/change-impact.md` > Change Impact Assurance: "compatibility, migration and rollback obligations,"
 - Uninspected call sites block completion.
   - `Core/policies/change-impact.md` > Change Impact Assurance: "If a touched public symbol has call sites in files never inspected, completion is blocked until they are reviewed or explicitly excluded with evidence."

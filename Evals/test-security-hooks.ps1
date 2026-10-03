@@ -206,6 +206,56 @@ try {
         }
     }
 
+    # 2b. The opt in install (tools/init.ps1 -InstallHooks, release 0.7.3): the installed copy in a fresh repository
+    # carries the same hook commands and byte-identical hook files, and its commands block and allow exactly like
+    # the live ones. Without the switch nothing is installed, and a different existing settings file is never
+    # overwritten.
+    $initScript = Join-Path $root 'tools/init.ps1'
+    $installRepo = Join-Path $work 'installed hooks repo'
+    New-Item -ItemType Directory -Force -Path $installRepo | Out-Null
+    $initRun = Invoke-Native $psExe @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $initScript, '-TargetRepo', $installRepo, '-InstallHooks') '' $work
+    $installedSettingsPath = Join-Path $installRepo '.claude/settings.json'
+    $results += [pscustomobject]@{ id = 'init-install-hooks-runs'; passed = ($initRun.exit_code -eq 0 -and (Test-Path -LiteralPath $installedSettingsPath)); exit_code = $initRun.exit_code; stderr = $initRun.stderr }
+    $installedCommands = @()
+    if (Test-Path -LiteralPath $installedSettingsPath) {
+        $installedConfig = Get-Content -Raw -Encoding UTF8 -LiteralPath $installedSettingsPath | ConvertFrom-Json
+        $installedCommands = @($installedConfig.hooks.PreToolUse | ForEach-Object { $_.hooks } | ForEach-Object { $_.command })
+    }
+    $results += [pscustomobject]@{ id = 'init-installed-commands-match-template'; passed = ($installedCommands.Count -eq 2 -and (($installedCommands -join "`n") -eq ($templateCommands -join "`n"))) }
+    $notCopied = @(Get-ChildItem -LiteralPath (Join-Path $root 'Claude/hooks') -File | Where-Object {
+        $copy = Join-Path $installRepo "Claude/hooks/$($_.Name)"
+        -not (Test-Path -LiteralPath $copy) -or (Get-FileHash -LiteralPath $copy).Hash -ne (Get-FileHash -LiteralPath $_.FullName).Hash } | ForEach-Object { $_.Name })
+    $results += [pscustomobject]@{ id = 'init-installed-hook-files-identical'; passed = ($notCopied.Count -eq 0); differing_or_missing = $notCopied }
+    $installedEnv = @{ CLAUDE_PROJECT_DIR = $installRepo }
+    foreach ($hook in $hookCases) {
+        $configured = @($installedCommands | Where-Object { $_ -like "*$($hook.name).cmd*" })
+        if ($configured.Count -ne 1) { $results += [pscustomobject]@{ id = "init-installed-$($hook.name)-configured-once"; passed = $false }; continue }
+        $command = $configured[0].Replace('${CLAUDE_PROJECT_DIR}', $installRepo)
+        if ($shExe) {
+            Add-LauncherResult "init-installed-$($hook.name)-sh-allow" 0 (Invoke-Native $shExe @('-c', $command) $hook.allow $work $installedEnv)
+            Add-LauncherResult "init-installed-$($hook.name)-sh-block" 2 (Invoke-Native $shExe @('-c', $command) $hook.reject $work $installedEnv) $hook.reason
+        } else {
+            foreach ($suffix in 'sh-allow', 'sh-block') { Add-Skipped "init-installed-$($hook.name)-$suffix" 'no POSIX sh on this host' }
+        }
+        if ($onWindows) {
+            Add-LauncherResult "init-installed-$($hook.name)-powershell-shell-allow" 0 (Invoke-Native $psExe @('-NoProfile', '-Command', $command) $hook.allow $work $installedEnv)
+            Add-LauncherResult "init-installed-$($hook.name)-powershell-shell-block" 2 (Invoke-Native $psExe @('-NoProfile', '-Command', $command) $hook.reject $work $installedEnv) $hook.reason
+        } else {
+            foreach ($suffix in 'powershell-shell-allow', 'powershell-shell-block') { Add-Skipped "init-installed-$($hook.name)-$suffix" 'Claude Code uses a PowerShell hook shell only on Windows' }
+        }
+    }
+    $plainRepo = Join-Path $work 'plain init repo'
+    New-Item -ItemType Directory -Force -Path $plainRepo | Out-Null
+    $plainRun = Invoke-Native $psExe @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $initScript, '-TargetRepo', $plainRepo) '' $work
+    $results += [pscustomobject]@{ id = 'init-default-installs-no-hooks'; passed = ($plainRun.exit_code -eq 0 -and (Test-Path -LiteralPath (Join-Path $plainRepo 'AGENTS.md')) -and -not (Test-Path -LiteralPath (Join-Path $plainRepo '.claude')) -and -not (Test-Path -LiteralPath (Join-Path $plainRepo 'Claude'))) }
+    $ownRepo = Join-Path $work 'own settings repo'
+    New-Item -ItemType Directory -Force -Path (Join-Path $ownRepo '.claude') | Out-Null
+    $ownSettings = '{ "permissions": { "allow": [] } }'
+    [IO.File]::WriteAllText((Join-Path $ownRepo '.claude/settings.json'), $ownSettings)
+    $ownRun = Invoke-Native $psExe @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $initScript, '-TargetRepo', $ownRepo, '-InstallHooks') '' $work
+    $ownKept = [IO.File]::ReadAllText((Join-Path $ownRepo '.claude/settings.json')) -eq $ownSettings
+    $results += [pscustomobject]@{ id = 'init-install-hooks-never-overwrites-own-settings'; passed = ($ownRun.exit_code -ne 0 -and $ownKept -and -not (Test-Path -LiteralPath (Join-Path $ownRepo 'Claude')) -and -not (Test-Path -LiteralPath (Join-Path $ownRepo 'AGENTS.md'))); exit_code = $ownRun.exit_code }
+
     # 3. A hook that crashes (exit 1) or is missing blocks instead of letting the call through.
     $crashDir = Join-Path $work 'crash hooks'
     New-Item -ItemType Directory -Force -Path $crashDir | Out-Null

@@ -22,14 +22,14 @@
 stable-rule: Core runtime rule 8 and the session-handoff module of the stable Core.
 
 ## Sources
-- Core rule 8, keep state resumable: record decisions, evidence, blockers and one concrete next action at meaningful checkpoints.
-  - `Core/runtime.md` > Stable Runtime Core: "8. **Keep state resumable.** Record decisions, evidence, blockers and one concrete next action at meaningful checkpoints."
+- Core rule 8, keep state resumable: at meaningful checkpoints record decisions, evidence, blockers and one concrete next action.
+  - `Core/runtime.md` > Stable Runtime Core: "8. **Keep state resumable.** At meaningful checkpoints record decisions, evidence, blockers and one concrete next action"
 - High-signal state only.
   - `Core/knowledge-modules/session-handoff.md` > Session Handoff: "Persist only high-signal state:"
 - Exactly one next action.
   - `Core/knowledge-modules/session-handoff.md` > Session Handoff: "exactly one next action."
-- The Core says not to log hidden reasoning or every low-value action.
-  - `Core/runtime.md` > Stable Runtime Core: "Do not log hidden reasoning or every low-value action."
+- The Core says the checkpoint record holds no hidden reasoning and goes in the workstream log the repository sets.
+  - `Core/runtime.md` > Stable Runtime Core: "one concrete next action, not hidden reasoning, in the workstream log the repository sets"
 - Session handoff.
   - `Core/knowledge-modules/session-handoff.md` > Session Handoff: "Do not store private chain-of-thought. Raw transcripts are diagnostic artifacts, not primary project memory. Use event-driven checkpoints at meaningful state changes rather than logging every tool call into the repository."
 

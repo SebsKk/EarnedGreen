@@ -40,7 +40,7 @@ need PowerShell 7 (`pwsh` in place of `powershell`); no run there is recorded ye
 - **Diagnose:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>`
 - **Install the pointer block:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo>`
   (idempotent; the repository's existing rules remain).
-- **Route a task to a Context Pack:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>"`
+- **Build a Context Pack, on request only (not for every task):** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>"`
   (written to `<repo>/.agentic/context-pack.json`).
 
 ## Weekly research

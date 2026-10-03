@@ -33,4 +33,4 @@ stable-rule: Models/README.md, Refresh and promotion.
   - `Runtime/stable/release-notes/0.6.8.md` > Release 0.6.8: "max/ultra are recorded in notes but not encoded, because the blocking eval EV-REJ forbade them"
 
 ## Related
-`rule-research-promotion`, `tool-model-route`
+`rule-research-promotion`, `tool-model-route`, `procedure-keep-review`

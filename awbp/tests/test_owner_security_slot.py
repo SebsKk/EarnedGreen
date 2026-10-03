@@ -82,7 +82,10 @@ def ids(rows) -> list[str]:
 
 def adaptive_fixture() -> dict:
     live = load(ROOT / "Router/catalog/adaptive-modules.json")
-    security = next(m for m in live["modules"] if m["id"] == SEC)
+    # Release 0.7.3 made security-boundaries always on in the Stable catalog. The reserved slot still exists in the
+    # router for a catalog that does not, so the fixture keeps the live vocabulary with the entry not always on.
+    security = {k: v for k, v in next(m for m in live["modules"] if m["id"] == SEC).items() if k != "always_from_mode"}
+    security["minimum_mode"] = "standard"
 
     def entry(mid, path, positives=(), anchors=(), always=None):
         row = {"id": mid, "path": path, "minimum_mode": "lite" if always == "lite" else "standard",
@@ -112,7 +115,8 @@ def adaptive_fixture() -> dict:
 
 def classic_fixture(max_modules: int = 3, hard_limit: int = 28000, big_path: str | None = None) -> dict:
     live = load(ROOT / "Router/catalog/modules.json")
-    security = next(m for m in live["modules"] if m["id"] == SEC)
+    # Same as the adaptive fixture: the live vocabulary, with the entry not always on (release 0.7.3 made it so).
+    security = dict(next(m for m in live["modules"] if m["id"] == SEC), always=False)
     return {
         "schema_version": 1,
         "context_budget": {"max_modules": max_modules, "target_characters": 18000, "hard_limit_characters": hard_limit},
@@ -334,8 +338,12 @@ def test_end_to_end(tmp: Path, repo: Path) -> None:
               "on a multi-topic task with one security phrase", SEC in ids(out["selected_modules"]),
               f"mode={out['mode']} {ids(out['selected_modules'])}")
     if POWERSHELL is not None:
+        # Release 0.7.3: the live catalog marks security-boundaries always on, so with no signal it is still
+        # selected, as always on and not through the reserved slot.
         out = adaptive_cli("Fix a typo in the README.", repo)
-        check("E2 route.ps1 -Adaptive, no signal: security-boundaries not selected", SEC not in ids(out["selected_modules"]),
+        sec = [m for m in out["selected_modules"] if m["id"] == SEC]
+        check("E2 route.ps1 -Adaptive, no signal: security-boundaries selected as always on, not by the reserved slot",
+              len(sec) == 1 and not any("reserved security slot" in str(r) for r in sec[0].get("reasons", [])),
               str(ids(out["selected_modules"])))
 
     # The lite pack must still compile inside its character budget with the reserved slot.

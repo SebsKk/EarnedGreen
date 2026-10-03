@@ -64,8 +64,10 @@ that must not change; it does not discriminate there.
 **The subtlety that makes it real:** the baseline failure must be an **assertion**, not an
 import/collection error. `import new_module` → `ImportError` → red; the agent then creates an
 empty module → green. Vacuous, and it sails through a naive gate. So an error-red is
-`suspicious-red`: not admitted on its own. Authors are briefed to import *inside* the test and
-assert on behaviour, so the assertion is what fails.
+`suspicious-red`: not admitted on its own. Importing a missing name inside a test body still
+raises `ImportError`, an error, not an assertion. So authors are briefed to import the module, assert
+that the new name exists (for example with `hasattr`), then assert on behaviour, so the assertion is
+what fails.
 
 ### 2. Necessity probe — zero model calls
 
@@ -114,7 +116,6 @@ give `evidence`, and an e2e check, whose `ready_url` awbp polls over HTTP until 
 ```
 python -B <earned-green>/awbp/awbp.py init
 python -B <earned-green>/awbp/awbp.py task "<what you want>"
-python -B <earned-green>/awbp/awbp.py author
 python -B <earned-green>/awbp/awbp.py admit <reply-file>
 python -B <earned-green>/awbp/awbp.py check
 python -B <earned-green>/awbp/awbp.py probe
@@ -124,8 +125,8 @@ python -B <earned-green>/awbp/awbp.py task --finish
 ```
 
 In order: `init` once per repository (detect the stack, check the tests are green today); `task`
-(route, snapshot the baseline, freeze the suite); `author` and `admit`, optional (write the check
-brief for a clean-context subagent, then freeze only the checks the vacuity gate admits); `check`
+(route, snapshot the baseline, freeze the suite); `admit`, opt in (write the check as a test that
+fails on the old code, then admit it: only the checks the vacuity gate admits are frozen); `check`
 (run the frozen suite, what the loop and the gate run); `probe` (is the green EARNED?);
 `adversary`, optional (write the brief, then judge the attack); the pre-submit gate
 (`powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1` on Windows,
@@ -136,7 +137,7 @@ task archives it). Write `python3` where that is the name of Python 3.11 or newe
 One task per working copy: a finished or abandoned task is archived into `.agentic/archive/` by
 the next `awbp task`, and a LIVE one is never touched (see `START-HERE.md`, step 2).
 
-`author` and `admit` are optional. Self-authored checks admitted through the vacuity gate measured
+`admit` is opt in, and `author` is deprecated. Self-authored checks admitted through the vacuity gate measured
 zero correctness lift: nine runs, all scored 92 (release 0.6.3; [BENCHMARKS.md](../BENCHMARKS.md),
 Null 1).
 
@@ -144,8 +145,7 @@ For an agent, [`START-HERE.md`](../START-HERE.md) at the repository root is the 
 point Claude or Codex at that one file.
 
 **No provider integration is required.** By default `awbp` makes no model call on any path. It emits
-briefs and judges responses; the agent driving the session spawns the author and adversary subagents
-itself. Spend stays where the approval ceiling lives.
+briefs and judges responses; the agent driving the session spawns the adversary subagent itself. Spend stays where the approval ceiling lives.
 
 The one opt-in exception: card retrieval (`eg_retrieve` on the MCP server, `knowledge retrieve
 --embeddings openai`) calls OpenAI's text-embedding-3-small, a paid call, only when `EG_EMBEDDINGS=1`

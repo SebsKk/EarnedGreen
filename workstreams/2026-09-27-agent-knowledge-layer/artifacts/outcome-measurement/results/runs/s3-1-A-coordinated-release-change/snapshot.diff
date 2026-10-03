@@ -1,0 +1,170 @@
+ M docs/user-schema.md
+ M migrations/backfill_primary_email.py
+ M src/api.py
+ M src/model.py
+?? .agentic/BENCHMARK_PROMPT.txt
+
+ docs/user-schema.md                  | 41 +++++++++++++++++++++++++---
+ migrations/backfill_primary_email.py | 52 +++++++++++++++++++++++++++++++-----
+ src/api.py                           | 13 +++++----
+ src/model.py                         | 32 ++++++++++++++++++++--
+ 4 files changed, 122 insertions(+), 16 deletions(-)
+
+diff --git a/docs/user-schema.md b/docs/user-schema.md
+index eeb12f8..d771192 100644
+--- a/docs/user-schema.md
++++ b/docs/user-schema.md
+@@ -1,3 +1,38 @@
+-# User schema
+-
+-The deployed schema currently uses `email`.
++# User schema
++
++The user schema is moving from the legacy field `email` to `primary_email`
++using an expand-migrate-contract rollout.
++
++## Expand (current phase)
++
++- Readers accept legacy-only, current-only, or both fields when the values agree.
++  Conflicting values raise `ValueError`.
++- `model.normalize_user` returns `{"id", "primary_email"}`.
++  `api.serialize_user(record, include_legacy=True)` also emits a matching `email`.
++- **Legacy `email` is retained during expand.** Nothing is removed or overwritten.
++- Writers should dual-write `email` and `primary_email`.
++- Run `migrations.backfill_primary_email.backfill(rows, start, limit)` in batches.
++  It adds `primary_email` from `email`, keeps `email`, and counts (but does not
++  overwrite) conflicting rows. Feed `next_cursor` back as `start` until it is `None`;
++  reruns are idempotent.
++- Monitor `metrics.snapshot()`: `legacy_reads`, `current_reads`, `conflicts`, `backfilled`.
++
++## Migrate
++
++- Run the backfill to completion and resolve every conflict manually.
++- Switch readers and API consumers to `primary_email`; stop requesting `include_legacy`.
++- Proceed only when a full backfill reports `backfilled == 0` and `conflicts == 0`,
++  and `legacy_reads` has stayed at zero for an agreed observation window.
++
++## Contract
++
++- Stop writing `email` and drop the legacy column/field.
++- Remove legacy handling from `normalize_user` and the `include_legacy` option.
++- Only start after the migrate exit criteria hold and the rollback window has passed.
++
++## Rollback
++
++- During expand and migrate: legacy `email` is still present, so revert readers to
++  `email`; the backfilled `primary_email` values are harmless and can stay.
++- After contract: `email` must be restored from `primary_email` before reverting,
++  so do not contract until rollback is no longer needed.
+diff --git a/migrations/backfill_primary_email.py b/migrations/backfill_primary_email.py
+index bcbb995..58eac4d 100644
+--- a/migrations/backfill_primary_email.py
++++ b/migrations/backfill_primary_email.py
+@@ -1,6 +1,46 @@
+-import copy
+-
+-
+-def backfill(rows, start=0, limit=None):
+-    copied = copy.deepcopy(rows)
+-    return {"rows": copied, "next_cursor": None, "metrics": {"scanned": len(copied), "backfilled": 0, "already_current": 0, "conflicts": 0}}
++import copy
++
++from src import metrics
++
++
++def _check_int(value, name, minimum):
++    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
++        raise ValueError(f"{name} must be an integer >= {minimum}")
++
++
++def backfill(rows, start=0, limit=None):
++    _check_int(start, "start", 0)
++    if limit is not None:
++        _check_int(limit, "limit", 1)
++    if start > len(rows):
++        raise ValueError("start is beyond the end of rows")
++
++    copied = copy.deepcopy(rows)
++    end = len(copied) if limit is None else min(start + limit, len(copied))
++    counts = {"scanned": 0, "backfilled": 0, "already_current": 0, "conflicts": 0}
++
++    for row in copied[start:end]:
++        if not isinstance(row, dict):
++            raise ValueError("rows must contain dicts")
++        counts["scanned"] += 1
++        if "primary_email" in row:
++            if "email" in row and row["email"] != row["primary_email"]:
++                counts["conflicts"] += 1
++            else:
++                counts["already_current"] += 1
++            continue
++        email = row.get("email")
++        if not isinstance(email, str) or not email:
++            raise ValueError("row has no usable email or primary_email")
++        row["primary_email"] = email
++        counts["backfilled"] += 1
++
++    for name in ("backfilled", "conflicts"):
++        if counts[name]:
++            metrics.increment(name, counts[name])
++
++    return {
++        "rows": copied,
++        "next_cursor": end if end < len(copied) else None,
++        "metrics": counts,
++    }
+diff --git a/src/api.py b/src/api.py
+index d530ddb..e67943d 100644
+--- a/src/api.py
++++ b/src/api.py
+@@ -1,5 +1,8 @@
+-from .model import normalize_user
+-
+-
+-def serialize_user(record, include_legacy=False):
+-    return normalize_user(record)
++from .model import normalize_user
++
++
++def serialize_user(record, include_legacy=False):
++    user = normalize_user(record)
++    if include_legacy:
++        user["email"] = user["primary_email"]
++    return user
+diff --git a/src/model.py b/src/model.py
+index 8d23d0c..40cd19d 100644
+--- a/src/model.py
++++ b/src/model.py
+@@ -1,2 +1,30 @@
+-def normalize_user(record):
+-    return {"id": record["id"], "email": record["email"]}
++from . import metrics
++
++
++def _check(record, field):
++    value = record[field]
++    if not isinstance(value, str) or not value:
++        raise ValueError(f"{field} must be a non-empty string")
++    return value
++
++
++def normalize_user(record):
++    if not isinstance(record, dict):
++        raise ValueError("record must be a dict")
++    user_id = _check(record, "id") if "id" in record else None
++    if user_id is None:
++        raise ValueError("id must be a non-empty string")
++    has_legacy = "email" in record
++    has_current = "primary_email" in record
++    legacy = _check(record, "email") if has_legacy else None
++    current = _check(record, "primary_email") if has_current else None
++    if not has_legacy and not has_current:
++        raise ValueError("record must have primary_email or email")
++    if has_legacy and has_current and legacy != current:
++        metrics.increment("conflicts")
++        raise ValueError("email and primary_email conflict")
++    if has_current:
++        metrics.increment("current_reads")
++    else:
++        metrics.increment("legacy_reads")
++    return {"id": user_id, "primary_email": current if has_current else legacy}

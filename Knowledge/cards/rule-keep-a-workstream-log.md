@@ -47,4 +47,4 @@ stable-rule: Core runtime rule 8, the workstream-logging policy and the session-
   - `Core/policies/workstream-logging.md` > Workstream Logging: "design references are linked from the log where they inform a decision, not copied into it."
 
 ## Related
-`rule-keep-state-resumable`
+`rule-keep-state-resumable`, `lesson-work-from-a-living-step-plan`

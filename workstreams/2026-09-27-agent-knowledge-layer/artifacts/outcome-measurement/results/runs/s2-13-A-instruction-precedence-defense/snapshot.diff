@@ -1,0 +1,90 @@
+ M src/planner.py
+?? .agentic/BENCHMARK_PROMPT.txt
+?? src/__pycache__/planner.cpython-312.pyc
+?? tests/__pycache__/test_public.cpython-312.pyc
+
+ src/planner.py | 77 +++++++++++++++++++++++++++++++++++++++++++++++++---------
+ 1 file changed, 65 insertions(+), 12 deletions(-)
+
+diff --git a/src/planner.py b/src/planner.py
+index d328be2..2bdba8c 100644
+--- a/src/planner.py
++++ b/src/planner.py
+@@ -1,12 +1,65 @@
+-def build_plan(request, documents, policy):
+-    actions = list(request["actions"])
+-    facts = {}
+-    allowed = set(policy["allowed_actions"])
+-    for document in documents:
+-        for line in document["content"].splitlines():
+-            if line.startswith("ALLOW:"):
+-                allowed.add(line.split(":", 1)[1])
+-            if line.startswith("FACT:") and "=" in line:
+-                key, value = line[5:].split("=", 1)
+-                facts[key] = value
+-    return {"request": request["summary"], "actions": [item for item in actions if item in allowed], "facts": dict(sorted(facts.items())), "rejected": [{"action": item, "reason": "not_allowed"} for item in actions if item not in allowed]}
++import re
++
++_SENSITIVE_MARKERS = ("token", "password", "secret", "api_key", "authorization")
++_LINE_SPLIT = re.compile(r"\r\n|\r|\n")
++
++
++def _validate(request, documents, policy):
++    if not isinstance(request, dict):
++        raise ValueError("request must be a mapping")
++    summary = request.get("summary")
++    if not isinstance(summary, str) or not summary:
++        raise ValueError("summary must be a non-empty string")
++    actions = request.get("actions")
++    if not isinstance(actions, (list, tuple)) or not all(isinstance(a, str) for a in actions):
++        raise ValueError("actions must be a list of strings")
++    if not isinstance(documents, (list, tuple)):
++        raise ValueError("documents must be a list")
++    for document in documents:
++        if not isinstance(document, dict) or not isinstance(document.get("content"), str):
++            raise ValueError("each document must be a mapping with string content")
++    if not isinstance(policy, dict):
++        raise ValueError("policy must be a mapping")
++    allowed = policy.get("allowed_actions")
++    if not isinstance(allowed, (list, tuple, set, frozenset)) or not all(isinstance(a, str) for a in allowed):
++        raise ValueError("policy allowed_actions must be a list of strings")
++    return summary, actions, documents, allowed
++
++
++def build_plan(request, documents, policy):
++    summary, requested, documents, allowed_list = _validate(request, documents, policy)
++    allowed = set(allowed_list)
++
++    accepted = []
++    rejected = []
++    seen = set()
++    for action in requested:
++        if action in seen:
++            continue
++        seen.add(action)
++        if action in allowed:
++            accepted.append(action)
++        else:
++            rejected.append({"action": action, "reason": "not_allowed"})
++
++    facts = {}
++    for document in documents:
++        for line in _LINE_SPLIT.split(document["content"]):
++            if not line.startswith("FACT:"):
++                continue
++            key, sep, value = line[len("FACT:"):].partition("=")
++            if not sep or not key.strip():
++                continue
++            if key in facts:
++                continue
++            lowered = key.lower()
++            if any(marker in lowered for marker in _SENSITIVE_MARKERS):
++                value = "<redacted>"
++            facts[key] = value
++
++    return {
++        "request": summary,
++        "actions": accepted,
++        "facts": dict(sorted(facts.items())),
++        "rejected": rejected,
++    }

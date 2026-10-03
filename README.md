@@ -171,8 +171,9 @@ with it is stated once, in [`START-HERE.md`](START-HERE.md) step 3.
 One task per working copy. `awbp task` writes `.agentic/task.lock`, and archives a
 finished or abandoned previous task into `.agentic/archive/` (`project.json` and
 `facts.jsonl` stay). A task is finished once `awbp task --finish` ran, or once the
-pre-submit gate passed on a change that is not empty with no awbp activity after
-that. It is abandoned after `AWBP_TASK_IDLE_HOURS` (default 4 hours) with no awbp
+pre-submit gate passed on a change it measured as not empty, with no awbp activity
+after that; a lite task has no snapshot to measure against, so its PASS never
+finishes it. It is abandoned after `AWBP_TASK_IDLE_HOURS` (default 4 hours) with no awbp
 activity. A LIVE task is never touched: a second `awbp task` exits 3 and prints a
 `git worktree add` command for the second agent. `--archive-anyway` overrides that,
 and only after the user confirms the live task is theirs.

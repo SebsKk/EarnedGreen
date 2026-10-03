@@ -115,7 +115,9 @@ command. A second agent belongs in that worktree: run the printed command, then 
 the new folder (it runs `init` there first). A task stops being live when one of these happens:
 
 - `task --finish` ran (step 7);
-- the pre-submit gate passed on a change that is not empty, and no awbp command ran after it;
+- the pre-submit gate passed on a change it measured as not empty, and no awbp command ran after
+  it. With no snapshot to measure against (every lite task, or a snapshot skipped over its size
+  cap) the PASS never ends the task: run `task --finish`;
 - no awbp command ran for `AWBP_TASK_IDLE_HOURS` hours (default 4).
 
 The next `awbp task` then moves it into `.agentic/archive/<UTC time>-<short task id>/`;

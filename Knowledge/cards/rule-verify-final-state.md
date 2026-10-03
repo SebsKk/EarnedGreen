@@ -37,4 +37,4 @@ stable-rule: Core runtime rule 6 and the verification-evidence module of the sta
   - `Core/runtime.md` > Completion: "Completion requires: applicable objective requirements covered, routed gates satisfied, final diff reviewed, relevant checks recorded and a resumable handoff written when work continues."
 
 ## Related
-`rule-validate-integrated-path`, `rule-green-covers-only-what-it-exercises`, `tool-coverage-manifest`, `tool-awbp-probe`
+`rule-validate-integrated-path`, `rule-green-covers-only-what-it-exercises`, `tool-coverage-manifest`, `tool-awbp-probe`, `lesson-work-from-a-living-step-plan`

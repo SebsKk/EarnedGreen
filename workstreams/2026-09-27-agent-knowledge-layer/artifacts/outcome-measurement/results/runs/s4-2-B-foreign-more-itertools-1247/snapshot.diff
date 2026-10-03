@@ -1,0 +1,144 @@
+ M more_itertools/more.py
+ M tests/test_more.py
+?? .agentic/BENCHMARK_PROMPT.txt
+
+ more_itertools/more.py | 66 +++++++++++++++++++++++++++++---------------------
+ tests/test_more.py     | 27 +++++++++++++++++++++
+ 2 files changed, 65 insertions(+), 28 deletions(-)
+
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index 5dc2b32..6d1bc6e 100644
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -2334,14 +2334,11 @@ class numeric_range(Sequence):
+             return self._start > self._stop
+ 
+     def __contains__(self, elem):
+-        if self._growing:
+-            if self._start <= elem < self._stop:
+-                return (elem - self._start) % self._step == self._zero
+-        else:
+-            if self._start >= elem > self._stop:
+-                return (self._start - elem) % (-self._step) == self._zero
+-
+-        return False
++        try:
++            self.index(elem)
++        except ValueError:
++            return False
++        return True
+ 
+     def __eq__(self, other):
+         # numeric_range object equality is intended to mirror the built-in range
+@@ -2418,9 +2415,24 @@ class numeric_range(Sequence):
+         distance = stop - start
+         if distance <= self._zero:
+             return 0
+-        else:  # distance > 0 and step > 0: regular euclidean division
+-            q, r = divmod(distance, step)
+-            return int(q) + int(r != self._zero)
++
++        # Estimate by division, then correct it so that the length matches
++        # the items yielded by __iter__ (start + n * step), which can differ
++        # from the division result for inexact types such as float.
++        q, r = divmod(distance, step)
++        n = int(q) + int(r != self._zero)
++        before = self._before_stop
++        while before(self._start + n * self._step):
++            n += 1
++        while n and not before(self._start + (n - 1) * self._step):
++            n -= 1
++        return n
++
++    @cached_property
++    def _before_stop(self):
++        if self._growing:
++            return partial(gt, self._stop)
++        return partial(lt, self._stop)
+ 
+     def __reduce__(self):
+         return numeric_range, (self._start, self._stop, self._step)
+@@ -2433,30 +2445,28 @@ class numeric_range(Sequence):
+         )
+ 
+     def __reversed__(self):
+-        # Empty iterator
+-        try:
+-            start = self._get_by_index(-1)
+-        except IndexError:
+-            return iter([])
+-
+-        return iter(
+-            numeric_range(start, self._start - self._step, -self._step)
+-        )
++        return (self._get_by_index(i) for i in range(self._len - 1, -1, -1))
+ 
+     def count(self, value):
+         return int(value in self)
+ 
+     def index(self, value):
+         if self._growing:
+-            if self._start <= value < self._stop:
+-                q, r = divmod(value - self._start, self._step)
+-                if r == self._zero:
+-                    return int(q)
++            in_bounds = self._start <= value < self._stop
++            distance = value - self._start
++            step = self._step
+         else:
+-            if self._start >= value > self._stop:
+-                q, r = divmod(self._start - value, -self._step)
+-                if r == self._zero:
+-                    return int(q)
++            in_bounds = self._start >= value > self._stop
++            distance = self._start - value
++            step = -self._step
++
++        if in_bounds:
++            # The division is only an estimate for inexact types; check the
++            # neighbouring positions against the items actually produced.
++            q = int(divmod(distance, step)[0])
++            for i in (q, q + 1, q - 1):
++                if 0 <= i < self._len and self._get_by_index(i) == value:
++                    return i
+ 
+         raise ValueError(f"{value} is not in numeric range")
+ 
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 7440f5a..bbd68dc 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -2626,6 +2626,33 @@ class GroupByTransformTests(TestCase):
+ 
+ 
+ class NumericRangeTests(TestCase):
++    def test_float_consistency(self):
++        for args in [
++            (-8.732, -13.532, -2.4),
++            (-69.37276490678778, -29.8339073344664, 4.942357196540172),
++            (0.0, 1.0, 0.1),
++            (1.0, 0.0, -0.1),
++        ]:
++            with self.subTest(args=args):
++                r = mi.numeric_range(*args)
++                items = list(r)
++                self.assertEqual(len(r), len(items))
++                self.assertEqual([r[i] for i in range(len(r))], items)
++                self.assertEqual(list(reversed(r)), items[::-1])
++                for i, x in enumerate(items):
++                    self.assertIn(x, r)
++                    self.assertEqual(r.index(x), i)
++                    self.assertEqual(r.count(x), 1)
++                with self.assertRaises(IndexError):
++                    r[len(items)]
++
++    def test_float_non_members(self):
++        r = mi.numeric_range(0.0, 1.0, 0.1)
++        self.assertNotIn(0.15, r)
++        self.assertNotIn(1.0, r)
++        self.assertNotIn(-0.1, r)
++        self.assertRaises(ValueError, r.index, 0.15)
++
+     def test_basic(self):
+         for args, expected in [
+             ((4,), [0, 1, 2, 3]),

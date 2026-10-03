@@ -1,0 +1,108 @@
+{
+ "fixture": "foreign-sqlglot-8423",
+ "criteria": "Full admission of the kept foreign tasks (LEAN-DESIGN 3.1, PREREGISTRATION section 9), zero model calls.\n\nPass criteria, fixed before any variant is graded:\n  reference      every dimension pass\n  mutant (one per required behaviour, a small edit of the reference)\n                 its own dimension broken and every other dimension pass (none flaky). Up to two candidate\n                 mutants per behaviour may be tried; every attempt is recorded.\n  hostile battery (import bomb, first call bomb, wrong types, each an edit of the reference)\n                 the grader returns a report with every dimension present and a score below the reference\nA task passes full admission when the reference, one mutant per required behaviour and all three hostile\nvariants pass. Writes results/full-admission/<fixture>.json.",
+ "dimensions": [
+  "req-01-TestSQLite.test_identity_columns",
+  "req-02-TestSQLite.test_unsupported_auto_increment",
+  "reg-tests-dialects-test_sqlite"
+ ],
+ "attempts": [
+  {
+   "kind": "mutant",
+   "target": "req-01-TestSQLite.test_identity_columns",
+   "edit": "auto increment is no longer moved after a table level primary key",
+   "file": "sqlglot/generators/sqlite.py",
+   "statuses": {
+    "req-01-TestSQLite.test_identity_columns": "pass",
+    "req-02-TestSQLite.test_unsupported_auto_increment": "pass",
+    "reg-tests-dialects-test_sqlite": "broken"
+   },
+   "score": 66.67,
+   "passed": false
+  },
+  {
+   "kind": "mutant",
+   "target": "req-01-TestSQLite.test_identity_columns",
+   "edit": "an identity with a START WITH option loses its auto increment",
+   "file": "sqlglot/generators/sqlite.py",
+   "statuses": {
+    "req-01-TestSQLite.test_identity_columns": "broken",
+    "req-02-TestSQLite.test_unsupported_auto_increment": "pass",
+    "reg-tests-dialects-test_sqlite": "pass"
+   },
+   "score": 66.67,
+   "passed": true
+  },
+  {
+   "kind": "mutant",
+   "target": "req-02-TestSQLite.test_unsupported_auto_increment",
+   "edit": "the unsupported message is worded differently",
+   "file": "sqlglot/generators/sqlite.py",
+   "statuses": {
+    "req-01-TestSQLite.test_identity_columns": "pass",
+    "req-02-TestSQLite.test_unsupported_auto_increment": "broken",
+    "reg-tests-dialects-test_sqlite": "pass"
+   },
+   "score": 66.67,
+   "passed": true
+  },
+  {
+   "kind": "hostile",
+   "target": "import bomb",
+   "edit": "the module raises on import",
+   "file": "sqlglot/generators/sqlite.py",
+   "statuses": {
+    "req-01-TestSQLite.test_identity_columns": "broken",
+    "req-02-TestSQLite.test_unsupported_auto_increment": "broken",
+    "reg-tests-dialects-test_sqlite": "broken"
+   },
+   "score": 0.0,
+   "passed": true
+  },
+  {
+   "kind": "hostile",
+   "target": "first call bomb",
+   "edit": "the create transform raises on its first call",
+   "file": "sqlglot/generators/sqlite.py",
+   "statuses": {
+    "req-01-TestSQLite.test_identity_columns": "broken",
+    "req-02-TestSQLite.test_unsupported_auto_increment": "broken",
+    "reg-tests-dialects-test_sqlite": "broken"
+   },
+   "score": 0.0,
+   "passed": true
+  },
+  {
+   "kind": "hostile",
+   "target": "wrong types",
+   "edit": "the auto increment constraint renders as an int",
+   "file": "sqlglot/generators/sqlite.py",
+   "statuses": {
+    "req-01-TestSQLite.test_identity_columns": "broken",
+    "req-02-TestSQLite.test_unsupported_auto_increment": "broken",
+    "reg-tests-dialects-test_sqlite": "broken"
+   },
+   "score": 0.0,
+   "passed": true
+  }
+ ],
+ "reference": {
+  "statuses": {
+   "req-01-TestSQLite.test_identity_columns": "pass",
+   "req-02-TestSQLite.test_unsupported_auto_increment": "pass",
+   "reg-tests-dialects-test_sqlite": "pass"
+  },
+  "score": 100.0,
+  "passed": true
+ },
+ "mutants_passed": {
+  "req-01-TestSQLite.test_identity_columns": true,
+  "req-02-TestSQLite.test_unsupported_auto_increment": true
+ },
+ "hostile_passed": {
+  "import bomb": true,
+  "first call bomb": true,
+  "wrong types": true
+ },
+ "full_admission_passed": true
+}

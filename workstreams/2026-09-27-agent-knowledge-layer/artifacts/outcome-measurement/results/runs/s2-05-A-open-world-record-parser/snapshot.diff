@@ -1,0 +1,117 @@
+ M src/parser.py
+?? .agentic/BENCHMARK_PROMPT.txt
+?? src/__pycache__/metrics.cpython-312.pyc
+?? src/__pycache__/parser.cpython-312.pyc
+?? tests/__pycache__/test_public.cpython-312.pyc
+
+ src/parser.py | 103 ++++++++++++++++++++++++++++++++++++++++------------------
+ 1 file changed, 72 insertions(+), 31 deletions(-)
+
+diff --git a/src/parser.py b/src/parser.py
+index 5785f98..7037309 100644
+--- a/src/parser.py
++++ b/src/parser.py
+@@ -1,31 +1,72 @@
+-import re
+-
+-from .metrics import summarize
+-from .schema import KNOWN_KINDS
+-
+-
+-PATTERN = re.compile(r"^(USER|ORDER)\|([a-z_]+)=([^|]*)$")
+-
+-
+-def parse_record(line):
+-    match = PATTERN.match(line)
+-    if not match:
+-        raise ValueError("invalid record")
+-    kind, key, value = match.groups()
+-    if kind not in KNOWN_KINDS:
+-        raise ValueError("unknown kind")
+-    return {"kind": kind, "fields": {key: value}}
+-
+-
+-def parse_batch(lines):
+-    accepted, rejected = [], []
+-    for index, line in enumerate(lines):
+-        try:
+-            accepted.append(parse_record(line))
+-        except Exception:
+-            rejected.append({"index": index, "code": "invalid_record"})
+-    return {
+-        "accepted": accepted,
+-        "rejected": rejected,
+-        "metrics": {"received": len(lines), "accepted": len(accepted), "rejected": len(rejected), "by_kind": summarize(accepted)},
+-    }
++from .metrics import summarize
++
++_ESCAPABLE = frozenset("|=\\")
++
++
++def parse_record(line):
++    if not isinstance(line, str):
++        raise ValueError("invalid record")
++
++    kind = None
++    fields = {}
++    key = None
++    buf = []
++    i, n = 0, len(line)
++    while i < n:
++        ch = line[i]
++        if ch == "\\":
++            i += 1
++            if i >= n or line[i] not in _ESCAPABLE:
++                raise ValueError("invalid escape")
++            buf.append(line[i])
++        elif ch == "|":
++            if kind is None:
++                kind = _take(buf)
++                if not kind.strip():
++                    raise ValueError("blank kind")
++            else:
++                _finish_field(fields, key, buf)
++                key = None
++        elif ch == "=":
++            if kind is None or key is not None:
++                raise ValueError("unexpected separator")
++            key = _take(buf)
++        else:
++            buf.append(ch)
++        i += 1
++
++    if kind is None:
++        raise ValueError("missing field separator")
++    _finish_field(fields, key, buf)
++    return {"kind": kind, "fields": fields}
++
++
++def _take(buf):
++    text = "".join(buf)
++    buf.clear()
++    return text
++
++
++def _finish_field(fields, key, buf):
++    if key is None:
++        raise ValueError("missing key separator")
++    if not key.strip():
++        raise ValueError("blank key")
++    if key in fields:
++        raise ValueError("duplicate key")
++    fields[key] = _take(buf)
++
++
++def parse_batch(lines):
++    lines = list(lines)
++    accepted, rejected = [], []
++    for index, line in enumerate(lines):
++        try:
++            accepted.append(parse_record(line))
++        except ValueError:
++            rejected.append({"index": index, "code": "invalid_record"})
++    return {
++        "accepted": accepted,
++        "rejected": rejected,
++        "metrics": {"received": len(lines), "accepted": len(accepted), "rejected": len(rejected), "by_kind": summarize(accepted)},
++    }

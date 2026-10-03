@@ -1335,9 +1335,11 @@ def declare_current(context: Context, args: argparse.Namespace) -> int:
 def _answer_for_live_task(context: Context, start: str) -> bool:
     """True when the task here is LIVE, so a declaration or an answer may be recorded for
     it. Otherwise it says why, concludes and returns False: a finished task (task --finish,
-    or a gate PASS on a change after its last activity) or an abandoned one must stay as it
-    is, and recording for it would refresh its activity time and make it live again (found
-    by the card round 5 re-audit, 2026-09-29: only task --finish was refused)."""
+    or a gate PASS after its last activity on a change the gate measured as not empty, see
+    gate_change_known_nonempty; a lite task has no snapshot, so its PASS never finishes it)
+    or an abandoned one must stay as it is, and recording for it would refresh its activity
+    time and make it live again (found by the card round 5 re-audit, 2026-09-29: only task
+    --finish was refused)."""
     previous = previous_task(context)
     if previous is None or previous["state"] == "live":
         return True

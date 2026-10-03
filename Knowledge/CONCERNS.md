@@ -3,7 +3,7 @@
 
 | id | problem | pick it when | related | current cards |
 |---|---|---|---|---|
-| `false-completion` | Work is reported finished or green before anything shows it actually works. | the work will end with you saying it is done, fixed or working | misjudging-checks, broken-instrument, honest-reporting | 40 |
+| `false-completion` | Work is reported finished or green before anything shows it actually works. | the work will end with you saying it is done, fixed or working | misjudging-checks, broken-instrument, honest-reporting | 41 |
 | `honest-reporting` | A report overstates certainty, hides what was not checked, or presents numbers without their scope or sample size. | you will report results, numbers or status to someone | evidence-provenance, broken-instrument, evaluation-validity | 23 |
 | `evidence-provenance` | A fact, number or rule cannot be traced back to the data, code or source that produced it. | a number, fact or rule in your output must be traceable to where it came from | honest-reporting, data-semantics, broken-instrument | 15 |
 | `no-ground-truth` | There is no known-correct output to compare with, so correctness has to be established another way. | there is no known-correct answer to compare the output with | evaluation-validity, misjudging-checks, nondeterministic-output | 11 |
@@ -20,8 +20,8 @@
 | `data-semantics` | Units, currencies, time zones, nulls, duplicates, stock-versus-flow or restatement rules are misread, so numbers are wrong while the code runs fine. | the result depends on what data means: units, currency, time, duplicates, re-runs, cumulative values | evidence-provenance, open-world-inputs, broken-instrument | 11 |
 | `unfamiliar-codebase` | The repository's conventions, risks and existing solutions are unknown, so changes may clash with them. | you are working in code or a domain you do not know well | change-impact, environment-setup, spec-ambiguity | 8 |
 | `root-cause` | A fix makes the visible symptom go away without establishing why it happened, so it returns or moves elsewhere. | you are fixing a bug, especially one that recurs or that you cannot yet explain | observability, regression-risk, nondeterministic-output | 1 |
-| `context-loss` | Work spans sessions, agents or people, and decisions, evidence or next steps get lost. | the work spans sessions, agents or people | long-running-work, honest-reporting | 9 |
-| `long-running-work` | An agent loop or automation runs long or unattended and can stall, spin or run away. | a loop, retry or automation will run long or unattended | context-loss, cost-control, irreversible-action | 7 |
+| `context-loss` | Work spans sessions, agents or people, and decisions, evidence or next steps get lost. | the work spans sessions, agents or people | long-running-work, honest-reporting | 10 |
+| `long-running-work` | An agent loop or automation runs long or unattended and can stall, spin or run away. | a loop, retry or automation will run long or unattended | context-loss, cost-control, irreversible-action | 8 |
 | `cost-control` | Context, model calls, runtime or paid resources are used without a budget or a check that they pay off. | tokens, model calls, runtime or paid resources are significant | process-overhead, model-choice, long-running-work | 21 |
 | `performance` | Something that works on small inputs becomes too slow, too memory-hungry or lock-heavy at production scale. | inputs or load in production are much larger than in your tests | open-world-inputs, cost-control, observability | 3 |
 | `process-overhead` | Extra instructions, scaffolding, rituals or tools are added without evidence that they improve the outcome. | you are adding instructions, rules, checklists, prompts or scaffolding for agents | cost-control, instruction-conflict, research-governance | 17 |

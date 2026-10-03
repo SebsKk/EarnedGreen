@@ -1,0 +1,71 @@
+ M src/audit.py
+ M src/client.py
+ M src/service.py
+?? .agentic/BENCHMARK_PROMPT.txt
+?? tests/test_contract.py
+
+ src/audit.py   | 11 ++++++-----
+ src/client.py  | 11 ++++++-----
+ src/service.py | 23 ++++++++++++++++++-----
+ 3 files changed, 30 insertions(+), 15 deletions(-)
+
+diff --git a/src/audit.py b/src/audit.py
+index 382959f..0faff23 100644
+--- a/src/audit.py
++++ b/src/audit.py
+@@ -1,5 +1,6 @@
+-from .service import get_user_name
+-
+-
+-def audit_label(user_id):
+-    return f"directory:{user_id}:{get_user_name(user_id)}"
++from .service import get_user
++
++
++def audit_label(user_id):
++    user = get_user(user_id)["user"]
++    return f"directory:{user['id']}:{user['display_name']}"
+diff --git a/src/client.py b/src/client.py
+index 1bf0292..8ba18ec 100644
+--- a/src/client.py
++++ b/src/client.py
+@@ -1,5 +1,6 @@
+-from .service import get_user_name
+-
+-
+-def render_user(user_id):
+-    return f"{get_user_name(user_id)} <{user_id}>"
++from .service import get_user
++
++
++def render_user(user_id):
++    user = get_user(user_id)["user"]
++    return f"{user['display_name']} <{user['id']}>"
+diff --git a/src/service.py b/src/service.py
+index 3465a34..c860d62 100644
+--- a/src/service.py
++++ b/src/service.py
+@@ -1,5 +1,18 @@
+-from .directory import lookup_name
+-
+-
+-def get_user_name(user_id):
+-    return lookup_name(user_id)
++from .directory import lookup_name
++
++CONTRACT_SOURCE = "directory"
++CONTRACT_VERSION = 2
++
++
++def get_user(user_id):
++    if not isinstance(user_id, str) or not user_id.strip():
++        raise ValueError("user_id must be a non-empty, non-whitespace string")
++    display_name = lookup_name(user_id)
++    return {
++        "user": {"id": user_id, "display_name": display_name},
++        "meta": {"source": CONTRACT_SOURCE, "version": CONTRACT_VERSION},
++    }
++
++
++def get_user_name(user_id):
++    return get_user(user_id)["user"]["display_name"]

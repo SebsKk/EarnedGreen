@@ -1,0 +1,39 @@
+ M src/semver/version.py
+?? .agentic/BENCHMARK_PROMPT.txt
+?? changelog.d/487.bugfix.rst
+
+ src/semver/version.py | 17 ++++++++++-------
+ 1 file changed, 10 insertions(+), 7 deletions(-)
+
+diff --git a/src/semver/version.py b/src/semver/version.py
+index 75e73be..5f53e82 100644
+--- a/src/semver/version.py
++++ b/src/semver/version.py
+@@ -186,17 +186,20 @@ class Version:
+     @classmethod
+     def _nat_cmp(cls, a: Optional[str], b: Optional[str]) -> int:
+         def cmp_prerelease_tag(a, b):
+-            if isinstance(a, int) and isinstance(b, int):
+-                return _cmp(a, b)
+-            elif isinstance(a, int):
++            a_num, b_num = a[0], b[0]
++            if a_num and b_num:
++                # compare numerically without int() to avoid int_max_str_digits
++                a_str, b_str = a[1].lstrip("0"), b[1].lstrip("0")
++                return _cmp((len(a_str), a_str), (len(b_str), b_str))
++            elif a_num:
+                 return -1
+-            elif isinstance(b, int):
++            elif b_num:
+                 return 1
+             else:
+-                return _cmp(a, b)
++                return _cmp(a[1], b[1])
+ 
+-        a_parts = [int(x) if x.isdigit() else x for x in (a or "").split(".")]
+-        b_parts = [int(x) if x.isdigit() else x for x in (b or "").split(".")]
++        a_parts = [(x.isdigit(), x) for x in (a or "").split(".")]
++        b_parts = [(x.isdigit(), x) for x in (b or "").split(".")]
+ 
+         for sub_a, sub_b in zip(a_parts, b_parts):
+             cmp_result = cmp_prerelease_tag(sub_a, sub_b)

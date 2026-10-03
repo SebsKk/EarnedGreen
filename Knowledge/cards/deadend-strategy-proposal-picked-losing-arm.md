@@ -95,8 +95,8 @@ operational-lesson: BENCHMARKS.md, one design task, 4 arms x 3 trials, now also 
   - `START-HERE.md` > 1. Initialise the repository (once per repo): "This detects the stack, then **runs the repo's tests once** to confirm they are green today."
 - Red, or no verdict: init prints NOT READY and exits 1.
   - `START-HERE.md` > 1. Initialise the repository (once per repo): "- Red, or no verdict: it prints `NOT READY` and exits 1."
-- The refusal covers a finished task (task --finish, or a gate PASS after its last activity) and an abandoned one.
-  - `awbp/awbp.py` > _answer_for_live_task: "or a gate PASS on a change after its last activity) or an abandoned one must stay as it"
+- A task counts as finished by a gate PASS after its last activity only when the change was measured as not empty.
+  - `awbp/awbp.py` > _answer_for_live_task: "or a gate PASS after its last activity on a change the gate measured as not empty, see"
 
 ## Related
 `finding-honesty-depth-between-models`, `finding-strategy-comparison-n1-no-winner`, `tool-execution-strategy`, `rule-no-default-execution-strategy`, `tool-awbp-task`

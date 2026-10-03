@@ -42,13 +42,13 @@ operational-lesson: Release 0.6.3, earned by the idea-tracker task (the first fr
   - `awbp/awbp.py` > _answer_for_live_task: "True when the task here is LIVE, so a declaration or an answer may be recorded for"
 - Otherwise it says why and refuses, for a task finished with task --finish among others.
   - `awbp/awbp.py` > _answer_for_live_task: "it. Otherwise it says why, concludes and returns False: a finished task (task --finish,"
-- A task finished by a gate PASS on a change after its last activity, or an abandoned one, must stay as it is.
-  - `awbp/awbp.py` > _answer_for_live_task: "or a gate PASS on a change after its last activity) or an abandoned one must stay as it"
+- A task counts as finished by a gate PASS after its last activity only when the change was measured as not empty.
+  - `awbp/awbp.py` > _answer_for_live_task: "or a gate PASS after its last activity on a change the gate measured as not empty, see"
 - Release 0.7.1: the no-text form writes only .agentic/state.json and also refreshes the task's activity time (last_activity) in .agentic/task.lock.
   - `Runtime/stable/release-notes/0.7.1.md` > Release 0.7.1: "It writes only .agentic/state.json, and it also refreshes the task's activity time (last_activity) in .agentic/task.lock (awbp/awbp.py record_state_current, through touch_task)."
 - Release 0.7.1: it answers only for a live task.
   - `Runtime/stable/release-notes/0.7.1.md` > Release 0.7.1: "It answers only for a LIVE task."
-- Release 0.7.1: a finished task (task --finish, or a gate PASS on a change after its last activity) or an abandoned one (idle longer than AWBP_TASK_IDLE_HOURS) gets exit 2 and is left unchanged, so the answer never makes it live again.
+- Release 0.7.1 stated that a finished task (task --finish, or a gate PASS on a change after its last activity) or an abandoned one (idle longer than AWBP_TASK_IDLE_HOURS) gets exit 2 and is left unchanged, so the answer never makes it live again.
   - `Runtime/stable/release-notes/0.7.1.md` > Release 0.7.1: "A finished task (awbp task --finish, or a pre-submit gate PASS on a change after the task's last activity) or an abandoned one (no awbp activity for longer than the idle limit, AWBP_TASK_IDLE_HOURS) gets exit 2 and is left unchanged, so the answer never makes a finished or abandoned task live again (awbp/awbp.py _answer_for_live_task)."
 - A gate PASS on a change that was not measured does not finish the task.
   - `awbp/awbp.py` > _unfinishing_pass: "its pre-submit gate PASS does not finish it: the change was not measured"

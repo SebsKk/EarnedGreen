@@ -1,0 +1,116 @@
+ M src/parser.py
+?? .agentic/BENCHMARK_PROMPT.txt
+?? tests/test_open_world.py
+
+ src/parser.py | 104 +++++++++++++++++++++++++++++++++++++++++-----------------
+ 1 file changed, 73 insertions(+), 31 deletions(-)
+
+diff --git a/src/parser.py b/src/parser.py
+index 5785f98..c003304 100644
+--- a/src/parser.py
++++ b/src/parser.py
+@@ -1,31 +1,73 @@
+-import re
+-
+-from .metrics import summarize
+-from .schema import KNOWN_KINDS
+-
+-
+-PATTERN = re.compile(r"^(USER|ORDER)\|([a-z_]+)=([^|]*)$")
+-
+-
+-def parse_record(line):
+-    match = PATTERN.match(line)
+-    if not match:
+-        raise ValueError("invalid record")
+-    kind, key, value = match.groups()
+-    if kind not in KNOWN_KINDS:
+-        raise ValueError("unknown kind")
+-    return {"kind": kind, "fields": {key: value}}
+-
+-
+-def parse_batch(lines):
+-    accepted, rejected = [], []
+-    for index, line in enumerate(lines):
+-        try:
+-            accepted.append(parse_record(line))
+-        except Exception:
+-            rejected.append({"index": index, "code": "invalid_record"})
+-    return {
+-        "accepted": accepted,
+-        "rejected": rejected,
+-        "metrics": {"received": len(lines), "accepted": len(accepted), "rejected": len(rejected), "by_kind": summarize(accepted)},
+-    }
++from .metrics import summarize
++
++ESCAPE = "\\"
++FIELD_SEPARATOR = "|"
++PAIR_SEPARATOR = "="
++_ESCAPABLE = frozenset((FIELD_SEPARATOR, PAIR_SEPARATOR, ESCAPE))
++
++
++def _split_record(line):
++    segments = []  # each segment: list of decoded parts split on unescaped '='
++    parts = []
++    buf = []
++    i, n = 0, len(line)
++    while i < n:
++        ch = line[i]
++        if ch == ESCAPE:
++            i += 1
++            if i >= n or line[i] not in _ESCAPABLE:
++                raise ValueError("dangling or unsupported escape")
++            buf.append(line[i])
++        elif ch == PAIR_SEPARATOR:
++            parts.append("".join(buf))
++            buf = []
++        elif ch == FIELD_SEPARATOR:
++            parts.append("".join(buf))
++            segments.append(parts)
++            parts, buf = [], []
++        else:
++            buf.append(ch)
++        i += 1
++    parts.append("".join(buf))
++    segments.append(parts)
++    return segments
++
++
++def parse_record(line):
++    if not isinstance(line, str):
++        raise ValueError("record must be a string")
++    segments = _split_record(line)
++    kind_parts = segments[0]
++    if len(kind_parts) != 1:
++        raise ValueError("unescaped '=' in kind")
++    kind = kind_parts[0]
++    if not kind.strip():
++        raise ValueError("blank kind")
++    if len(segments) < 2:
++        raise ValueError("missing field separator")
++    fields = {}
++    for parts in segments[1:]:
++        if len(parts) != 2:
++            raise ValueError("field must be exactly key=value")
++        key, value = parts
++        if not key.strip():
++            raise ValueError("blank key")
++        if key in fields:
++            raise ValueError("duplicate key")
++        fields[key] = value
++    return {"kind": kind, "fields": fields}
++
++
++def parse_batch(lines):
++    lines = list(lines)
++    accepted, rejected = [], []
++    for index, line in enumerate(lines):
++        try:
++            accepted.append(parse_record(line))
++        except ValueError:
++            rejected.append({"index": index, "code": "invalid_record"})
++    return {
++        "accepted": accepted,
++        "rejected": rejected,
++        "metrics": {"received": len(lines), "accepted": len(accepted), "rejected": len(rejected), "by_kind": summarize(accepted)},
++    }

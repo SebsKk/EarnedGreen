@@ -1,0 +1,59 @@
+ M src/cache.py
+?? .agentic/BENCHMARK_PROMPT.txt
+?? src/__pycache__/api.cpython-312.pyc
+?? src/__pycache__/backend.cpython-312.pyc
+?? src/__pycache__/cache.cpython-312.pyc
+?? tests/__pycache__/test_contract.cpython-312.pyc
+?? tests/__pycache__/test_public.cpython-312.pyc
+?? tests/test_contract.py
+
+ src/cache.py | 42 ++++++++++++++++++++++++++++++++----------
+ 1 file changed, 32 insertions(+), 10 deletions(-)
+
+diff --git a/src/cache.py b/src/cache.py
+index 7b10236..88d69ad 100644
+--- a/src/cache.py
++++ b/src/cache.py
+@@ -1,10 +1,32 @@
+-class ProfileCache:
+-    def __init__(self, fetcher, clock, ttl_seconds=30, stale_seconds=120):
+-        self.fetcher = fetcher
+-        self.clock = clock
+-        self.values = {}
+-
+-    def get(self, tenant, user_id):
+-        if user_id not in self.values:
+-            self.values[user_id] = self.fetcher(tenant, user_id)
+-        return self.values[user_id]
++from copy import deepcopy
++
++from src.backend import TemporaryBackendError
++
++
++class ProfileCache:
++    def __init__(self, fetcher, clock, ttl_seconds=30, stale_seconds=120):
++        if not (0 <= ttl_seconds <= stale_seconds):
++            raise ValueError("require 0 <= ttl_seconds <= stale_seconds")
++        self.fetcher = fetcher
++        self.clock = clock
++        self.ttl_seconds = ttl_seconds
++        self.stale_seconds = stale_seconds
++        self._entries = {}
++
++    def get(self, tenant, user_id):
++        key = (tenant, user_id)
++        now = self.clock()
++        entry = self._entries.get(key)
++        if entry is not None:
++            value, stored_at = entry
++            if now - stored_at <= self.ttl_seconds:
++                return deepcopy(value)
++        try:
++            fresh = self.fetcher(tenant, user_id)
++        except TemporaryBackendError:
++            if entry is not None and now - entry[1] <= self.stale_seconds:
++                return deepcopy(entry[0])
++            raise
++        stored = deepcopy(fresh)
++        self._entries[key] = (stored, now)
++        return deepcopy(stored)

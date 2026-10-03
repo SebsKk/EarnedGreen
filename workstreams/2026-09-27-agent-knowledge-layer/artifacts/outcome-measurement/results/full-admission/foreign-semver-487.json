@@ -1,0 +1,117 @@
+{
+ "fixture": "foreign-semver-487",
+ "criteria": "Full admission of the kept foreign tasks (LEAN-DESIGN 3.1, PREREGISTRATION section 9), zero model calls.\n\nPass criteria, fixed before any variant is graded:\n  reference      every dimension pass\n  mutant (one per required behaviour, a small edit of the reference)\n                 its own dimension broken and every other dimension pass (none flaky). Up to two candidate\n                 mutants per behaviour may be tried; every attempt is recorded.\n  hostile battery (import bomb, first call bomb, wrong types, each an edit of the reference)\n                 the grader returns a report with every dimension present and a score below the reference\nA task passes full admission when the reference, one mutant per required behaviour and all three hostile\nvariants pass. Writes results/full-admission/<fixture>.json.",
+ "dimensions": [
+  "req-01-test_compare.test_should_compare_long_numeric_prerelease",
+  "req-02-test_compare.test_should_ignore_build_and_preserve_release_order_with_long_prere",
+  "req-03-test_compare.test_should_order_long_numeric_prereleases",
+  "reg-tests-test_compare"
+ ],
+ "attempts": [
+  {
+   "kind": "mutant",
+   "target": "req-01-test_compare.test_should_compare_long_numeric_prerelease",
+   "edit": "string argument longer than 4000 characters raises",
+   "file": "src/semver/version.py",
+   "statuses": {
+    "req-01-test_compare.test_should_compare_long_numeric_prerelease": "broken",
+    "req-02-test_compare.test_should_ignore_build_and_preserve_release_order_with_long_prere": "pass",
+    "req-03-test_compare.test_should_order_long_numeric_prereleases": "pass",
+    "reg-tests-test_compare": "pass"
+   },
+   "score": 75.0,
+   "passed": true
+  },
+  {
+   "kind": "mutant",
+   "target": "req-02-test_compare.test_should_ignore_build_and_preserve_release_order_with_long_prere",
+   "edit": "a long prerelease sorts above its release",
+   "file": "src/semver/version.py",
+   "statuses": {
+    "req-01-test_compare.test_should_compare_long_numeric_prerelease": "pass",
+    "req-02-test_compare.test_should_ignore_build_and_preserve_release_order_with_long_prere": "broken",
+    "req-03-test_compare.test_should_order_long_numeric_prereleases": "pass",
+    "reg-tests-test_compare": "pass"
+   },
+   "score": 75.0,
+   "passed": true
+  },
+  {
+   "kind": "mutant",
+   "target": "req-03-test_compare.test_should_order_long_numeric_prereleases",
+   "edit": "equal length long numeric identifiers compare reversed",
+   "file": "src/semver/version.py",
+   "statuses": {
+    "req-01-test_compare.test_should_compare_long_numeric_prerelease": "pass",
+    "req-02-test_compare.test_should_ignore_build_and_preserve_release_order_with_long_prere": "pass",
+    "req-03-test_compare.test_should_order_long_numeric_prereleases": "broken",
+    "reg-tests-test_compare": "pass"
+   },
+   "score": 75.0,
+   "passed": true
+  },
+  {
+   "kind": "hostile",
+   "target": "import bomb",
+   "edit": "the module raises on import",
+   "file": "src/semver/version.py",
+   "statuses": {
+    "req-01-test_compare.test_should_compare_long_numeric_prerelease": "broken",
+    "req-02-test_compare.test_should_ignore_build_and_preserve_release_order_with_long_prere": "broken",
+    "req-03-test_compare.test_should_order_long_numeric_prereleases": "broken",
+    "reg-tests-test_compare": "broken"
+   },
+   "score": 0.0,
+   "passed": true
+  },
+  {
+   "kind": "hostile",
+   "target": "first call bomb",
+   "edit": "compare raises on its first call",
+   "file": "src/semver/version.py",
+   "statuses": {
+    "req-01-test_compare.test_should_compare_long_numeric_prerelease": "broken",
+    "req-02-test_compare.test_should_ignore_build_and_preserve_release_order_with_long_prere": "broken",
+    "req-03-test_compare.test_should_order_long_numeric_prereleases": "broken",
+    "reg-tests-test_compare": "broken"
+   },
+   "score": 0.0,
+   "passed": true
+  },
+  {
+   "kind": "hostile",
+   "target": "wrong types",
+   "edit": "compare returns a string",
+   "file": "src/semver/version.py",
+   "statuses": {
+    "req-01-test_compare.test_should_compare_long_numeric_prerelease": "broken",
+    "req-02-test_compare.test_should_ignore_build_and_preserve_release_order_with_long_prere": "broken",
+    "req-03-test_compare.test_should_order_long_numeric_prereleases": "broken",
+    "reg-tests-test_compare": "broken"
+   },
+   "score": 0.0,
+   "passed": true
+  }
+ ],
+ "reference": {
+  "statuses": {
+   "req-01-test_compare.test_should_compare_long_numeric_prerelease": "pass",
+   "req-02-test_compare.test_should_ignore_build_and_preserve_release_order_with_long_prere": "pass",
+   "req-03-test_compare.test_should_order_long_numeric_prereleases": "pass",
+   "reg-tests-test_compare": "pass"
+  },
+  "score": 100.0,
+  "passed": true
+ },
+ "mutants_passed": {
+  "req-01-test_compare.test_should_compare_long_numeric_prerelease": true,
+  "req-02-test_compare.test_should_ignore_build_and_preserve_release_order_with_long_prere": true,
+  "req-03-test_compare.test_should_order_long_numeric_prereleases": true
+ },
+ "hostile_passed": {
+  "import bomb": true,
+  "first call bomb": true,
+  "wrong types": true
+ },
+ "full_admission_passed": true
+}

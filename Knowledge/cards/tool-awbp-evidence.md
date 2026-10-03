@@ -21,7 +21,7 @@
 
 ## Limits
 - It records that a command passes now, not that it fails without the change: the --command help asks for such a command, but only exit 0 now is checked, so a command that also passes on the old code is recorded as proof all the same. The gate re-runs every recorded verification run, and re-runs a requirement's recorded commands and checks its paths only when it reads that row: always in a lite task, and in a harness-evidence task (standard and critical) only for a requirement no certifying check covers. Neither shows the command exercises the requirement.
-- Writes only evidence.json in .agentic (a temporary file there, then a rename), though a recorded --command runs in the repository and may write files itself, and refreshes the task's activity in task.lock; a malformed evidence.json is left as it is (exit 2). Every write is refused (exit 2) with no task here and for a finished or abandoned task (task --finish, or a gate PASS on a change after its last activity). --path and --report accept any path that exists inside the repository, a folder included, and refuse one outside it. approval and verification check only for a non-empty --by and --scope and such a report path; a FAIL verdict is recorded too, with a warning that the gate fails until a PASS.
+- Writes only evidence.json in .agentic (a temporary file there, then a rename), though a recorded --command runs in the repository and may write files itself, and refreshes the task's activity in task.lock; a malformed evidence.json is left as it is (exit 2). Every write is refused (exit 2) with no task here and for a finished or abandoned task (task --finish, or a gate PASS after its last activity on a change the gate measured as not empty). --path and --report accept any path that exists inside the repository, a folder included, and refuse one outside it. approval and verification check only for a non-empty --by and --scope and such a report path; a FAIL verdict is recorded too, with a warning that the gate fails until a PASS.
 - A --command runs through the platform's shell; on Windows, and wherever python3 is missing, a leading python3 runs under awbp's Python.
 
 ## Evidence
@@ -44,8 +44,8 @@ mechanism: Owner request E1 replaced hand-written evidence.json with this comman
   - `awbp/awbp.py` > cmd_evidence: "say(f"No task here to record evidence for. Start one:  {start}", RED)"
 - _answer_for_live_task returns False, after saying why, for a task finished by task --finish.
   - `awbp/awbp.py` > _answer_for_live_task: "it. Otherwise it says why, concludes and returns False: a finished task (task --finish,"
-- It does so too for a task finished by a gate PASS on a change after its last activity, or an abandoned one, which must stay as it is.
-  - `awbp/awbp.py` > _answer_for_live_task: "or a gate PASS on a change after its last activity) or an abandoned one must stay as it"
+- A task counts as finished by a gate PASS after its last activity only when the change was measured as not empty.
+  - `awbp/awbp.py` > _answer_for_live_task: "or a gate PASS after its last activity on a change the gate measured as not empty, see"
 - A malformed evidence.json is not overwritten: the command says why.
   - `awbp/awbp.py` > _read_evidence: "say(f"{context.display(target)} cannot be updated without losing what it holds: " + "; ".join(problems), RED)"
 - evidence inspected refuses an empty note.

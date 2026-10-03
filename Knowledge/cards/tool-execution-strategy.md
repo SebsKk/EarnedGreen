@@ -11,7 +11,7 @@
 
 ## Do
 - python -B <earned-green>/awbp/execution_strategy.py --list shows each strategy with its recorded measurements (read-only); over MCP eg_execution_strategy with mode list, propose or declare (its declare only validates and records nothing for a task).
-- Declare before the work starts: python -B <earned-green>/awbp/awbp.py task --strategy reviewed --reason "<eight or more words about this task>" (no task text needed; the same flags can go with the task text when it starts). A shorter reason exits 2. The no-text form declares only for a live task: when the task here is finished (task --finish, or a gate PASS on a change after its last activity) or abandoned, it exits 2 naming that state and leaves the task unchanged. Until you declare, the task's strategy is undeclared, with no model roles, and python -B <earned-green>/awbp/awbp.py support exits 2.
+- Declare before the work starts: python -B <earned-green>/awbp/awbp.py task --strategy reviewed --reason "<eight or more words about this task>" (no task text needed; the same flags can go with the task text when it starts). A shorter reason exits 2. The no-text form declares only for a live task: when the task here is finished (task --finish, or a gate PASS after its last activity on a change the gate measured as not empty) or abandoned, it exits 2 naming that state and leaves the task unchanged. Until you declare, the task's strategy is undeclared, with no model roles, and python -B <earned-green>/awbp/awbp.py support exits 2.
 - For reviewed, council or full, python -B <earned-green>/awbp/awbp.py support writes a reviewer brief into .agentic, and for council or full also one brief per council member, for subagents; treat reviewer findings as evidence to resolve.
 
 ## Check
@@ -68,8 +68,8 @@ mechanism: Release 0.6.4, on one task with one trial per arm: the cheap-executor
   - `awbp/awbp.py` > _answer_for_live_task: "True when the task here is LIVE, so a declaration or an answer may be recorded for"
 - Otherwise it says why and refuses, for a task finished with task --finish among others.
   - `awbp/awbp.py` > _answer_for_live_task: "it. Otherwise it says why, concludes and returns False: a finished task (task --finish,"
-- A task finished by a gate PASS on a change after its last activity, or an abandoned one, must stay as it is.
-  - `awbp/awbp.py` > _answer_for_live_task: "or a gate PASS on a change after its last activity) or an abandoned one must stay as it"
+- A task counts as finished by a gate PASS after its last activity only when the change was measured as not empty.
+  - `awbp/awbp.py` > _answer_for_live_task: "or a gate PASS after its last activity on a change the gate measured as not empty, see"
 - awbp task shows a proposal as advice, and council and full are never proposed.
   - `CAPABILITIES.md` > C. Wired, unmeasured: "`awbp task` shows a proposal as advice, with its caveat and the irreversible floor (`council` and `full` never proposed)"
 - The 0.6.4 measured basis was one task and one trial per arm.

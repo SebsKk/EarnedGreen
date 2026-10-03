@@ -1,0 +1,63 @@
+ M src/semver/version.py
+ M tests/test_compare.py
+?? .agentic/BENCHMARK_PROMPT.txt
+?? changelog.d/487.bugfix.rst
+
+ src/semver/version.py | 20 ++++++++++++++------
+ tests/test_compare.py |  9 +++++++++
+ 2 files changed, 23 insertions(+), 6 deletions(-)
+
+diff --git a/src/semver/version.py b/src/semver/version.py
+index 75e73be..d0a5ca9 100644
+--- a/src/semver/version.py
++++ b/src/semver/version.py
+@@ -185,18 +185,26 @@ class Version:
+ 
+     @classmethod
+     def _nat_cmp(cls, a: Optional[str], b: Optional[str]) -> int:
++        def to_part(x):
++            # Numeric identifiers are compared without int(), which is limited
++            # by sys.set_int_max_str_digits.
++            if x.isdigit():
++                digits = x.lstrip("0")
++                return (digits, len(digits))
++            return x
++
+         def cmp_prerelease_tag(a, b):
+-            if isinstance(a, int) and isinstance(b, int):
+-                return _cmp(a, b)
+-            elif isinstance(a, int):
++            if isinstance(a, tuple) and isinstance(b, tuple):
++                return _cmp(a[1], b[1]) or _cmp(a[0], b[0])
++            elif isinstance(a, tuple):
+                 return -1
+-            elif isinstance(b, int):
++            elif isinstance(b, tuple):
+                 return 1
+             else:
+                 return _cmp(a, b)
+ 
+-        a_parts = [int(x) if x.isdigit() else x for x in (a or "").split(".")]
+-        b_parts = [int(x) if x.isdigit() else x for x in (b or "").split(".")]
++        a_parts = [to_part(x) for x in (a or "").split(".")]
++        b_parts = [to_part(x) for x in (b or "").split(".")]
+ 
+         for sub_a, sub_b in zip(a_parts, b_parts):
+             cmp_result = cmp_prerelease_tag(sub_a, sub_b)
+diff --git a/tests/test_compare.py b/tests/test_compare.py
+index dffa98b..c664181 100644
+--- a/tests/test_compare.py
++++ b/tests/test_compare.py
+@@ -327,3 +327,12 @@ def test_direct_compare_with_collections():
+ def test_direct_compare_with_invalid_type(other):
+     with pytest.raises(TypeError):
+         Version(1, 0, 0).compare(other)
++
++
++def test_compare_huge_numeric_prerelease_identifier():
++    big = "0.0.0-" + "1" * 5000
++    assert Version.is_valid(big)
++    assert Version.parse(big).compare(big) == 0
++    assert compare(big, "0.0.0-2") == 1
++    assert compare("0.0.0-" + "1" * 5001, big) == 1
++    assert compare(big, "0.0.0-alpha") == -1

@@ -1,0 +1,63 @@
+ M markdown_it/rules_block/heading.py
+ M markdown_it/rules_block/html_block.py
+ M tests/test_api/test_main.py
+?? .agentic/BENCHMARK_PROMPT.txt
+
+ markdown_it/rules_block/heading.py    |  5 ++++-
+ markdown_it/rules_block/html_block.py |  2 +-
+ tests/test_api/test_main.py           | 14 ++++++++++++++
+ 3 files changed, 19 insertions(+), 2 deletions(-)
+
+diff --git a/markdown_it/rules_block/heading.py b/markdown_it/rules_block/heading.py
+index afcf9ed..c22407c 100644
+--- a/markdown_it/rules_block/heading.py
++++ b/markdown_it/rules_block/heading.py
+@@ -19,9 +19,12 @@ def heading(state: StateBlock, startLine: int, endLine: int, silent: bool) -> bo
+     if state.is_code_block(startLine):
+         return False
+ 
++    if pos >= maximum:
++        return False
++
+     ch: str | None = state.src[pos]
+ 
+-    if ch != "#" or pos >= maximum:
++    if ch != "#":
+         return False
+ 
+     # count heading level
+diff --git a/markdown_it/rules_block/html_block.py b/markdown_it/rules_block/html_block.py
+index 3d43f6e..c80a950 100644
+--- a/markdown_it/rules_block/html_block.py
++++ b/markdown_it/rules_block/html_block.py
+@@ -44,7 +44,7 @@ def html_block(state: StateBlock, startLine: int, endLine: int, silent: bool) ->
+     if not state.md.options.get("html", None):
+         return False
+ 
+-    if state.src[pos] != "<":
++    if pos >= maximum or state.src[pos] != "<":
+         return False
+ 
+     lineText = state.src[pos:maximum]
+diff --git a/tests/test_api/test_main.py b/tests/test_api/test_main.py
+index dca3e8b..819182a 100644
+--- a/tests/test_api/test_main.py
++++ b/tests/test_api/test_main.py
+@@ -539,3 +539,17 @@ def test_rule_reading_pending_each_char_renders_correctly():
+     # the rule saw the text accumulate one character at a time
+     assert seen[:4] == [0, 1, 2, 3]
+     assert max(seen) == 9_999
++
++
++@pytest.mark.parametrize("html", [True, False])
++@pytest.mark.parametrize(
++    "text",
++    [
++        "> | a | b |\n> |---|---|\n>",
++        "> | a | b |\n> |---|---|\n> ",
++        "> > | a | b |\n> > |---|---|\n> >",
++        "> | a | b |\n> |---|---|\n> | 1 | 2 |\n>",
++    ],
++)
++def test_table_in_blockquote_at_eof(text, html):
++    MarkdownIt("commonmark", {"html": html}).enable("table").parse(text)

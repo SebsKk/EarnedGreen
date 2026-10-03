@@ -1,0 +1,49 @@
+ M more_itertools/more.py
+ M tests/test_more.py
+?? .agentic/BENCHMARK_PROMPT.txt
+
+ more_itertools/more.py | 6 ++++--
+ tests/test_more.py     | 6 ++++++
+ 2 files changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/more_itertools/more.py b/more_itertools/more.py
+index e90b893..9d8d9ed 100644
+--- a/more_itertools/more.py
++++ b/more_itertools/more.py
+@@ -1206,8 +1206,9 @@ class bucket:
+         while True:
+             # If we've cached some items that match the target value, emit
+             # the first one and evict it from the cache.
+-            if self._cache[value]:
+-                yield self._cache[value].popleft()
++            cached = self._cache.get(value)
++            if cached:
++                yield cached.popleft()
+             # Otherwise we need to advance the parent iterator to search for
+             # a matching item, caching the rest.
+             else:
+@@ -1218,6 +1219,7 @@ class bucket:
+                         return
+                     item_value = self._key(item)
+                     if item_value == value:
++                        self._cache.setdefault(value, deque())
+                         yield item
+                         break
+                     elif self._validator(item_value):
+diff --git a/tests/test_more.py b/tests/test_more.py
+index 4401dc6..e7f9805 100644
+--- a/tests/test_more.py
++++ b/tests/test_more.py
+@@ -1099,6 +1099,12 @@ class BucketTests(TestCase):
+         self.assertEqual(list(D[30]), [30, 31, 33])
+         self.assertEqual(set(D), {10, 20, 30})
+ 
++    def test_missing_keys_not_added(self):
++        D = mi.bucket(['a1', 'b1', 'a2'], key=lambda x: x[0])
++        self.assertNotIn('c', D)
++        self.assertEqual(list(D['zzz']), [])
++        self.assertEqual(sorted(D), ['a', 'b'])
++
+     def test_list_validator(self):
+         iterable = [10, 20, 30, 11, 21, 31, 12, 22, 23, 33]
+         key = lambda x: 10 * (x // 10)

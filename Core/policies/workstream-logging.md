@@ -5,6 +5,7 @@ Apply when developing a feature, process or product — any work substantial eno
 Maintain a durable **workstream**: a per-feature record kept current AS THE WORK HAPPENS, not reconstructed at the end. Each feature / process / product gets its own workstream, holding:
 
 - a log of what is done, what is in progress, what is left; decisions made and why; open questions;
+- each decision with an id, who made it and when, and what would reopen it; a reversed or rejected idea stays in the record with its reason, never deleted;
 - the exact files, tables, functions and contracts touched, per repository — a single feature usually spans several, and is recorded in ONE workstream, never fragmented per repo;
 - its artifacts (scripts, generated data, reports) kept WITH the log, not scattered elsewhere; design references are linked from the log where they inform a decision, not copied into it.
 

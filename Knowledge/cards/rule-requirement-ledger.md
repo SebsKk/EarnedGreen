@@ -45,4 +45,4 @@ stable-rule: Core runtime rule 3, the Completion section, AGENTS.md's Completion
   - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "All three now say the same: a repository-level objective ledger applies only where a repository has one (today Earned Green, checked by tools/objective-check.ps1); everywhere else the per-task requirement ledger does the job"
 
 ## Related
-`rule-no-completion-without-proof`, `rule-verdicts-need-evidence`, `procedure-requirement-ledger`
+`rule-no-completion-without-proof`, `rule-verdicts-need-evidence`, `procedure-requirement-ledger`, `lesson-work-from-a-living-step-plan`

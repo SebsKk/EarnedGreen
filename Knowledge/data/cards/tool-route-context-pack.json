@@ -22,7 +22,7 @@
     "Classic: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task \"<task>\" [-Repo <repo>] -NoWrite; on macOS, Linux and WSL the same script is written pwsh -NoProfile -File <earned-green>/tools/route.ps1 -Task \"<task>\" [-Repo <repo>] -NoWrite (untested there); without -NoWrite it writes the Context Pack as context-pack.json in the .agentic folder of -Repo (default: the current directory), never into Runtime/session.",
     "Adaptive, read-only, three entry points, each needing the task as text or a file (--task or --task-file, -Task or -TaskFile): python -B <earned-green>/awbp/adaptive_router.py --task \"<task>\" [--force-mode lite|standard|critical], python -B <earned-green>/awbp/prepare_or_route.py --task \"<task>\" --route-only, or powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task \"<task>\" -Adaptive -NoWrite [-ForceMode lite|standard|critical].",
     "Without --route-only or -NoWrite the adaptive path writes into the repository's .agentic folder. An advisory task gets only mode-decision.json, a one-line agent_prompt_appendix.txt and, for a task given as text, task-contract.md; lite gets the whole pack but no baseline snapshot or check suite, which come only with the verification loop; standard and critical have the loop and get both, plus a freeze anchor outside the repository under ~/.earned-green/anchors (AWBP_ANCHOR_DIR overrides). Any mode may add relevant-findings.json.",
-    "Over MCP: eg_route_classic (route.ps1 -NoWrite) and eg_route_task (adaptive routing only; no pack or baseline is written)."
+    "Over MCP: eg_route_classic (route.ps1 -NoWrite) and eg_route_task (adaptive routing only; no pack or baseline is written). eg_route_task is marked deprecated, because its mode tier measured zero, and still works."
   ],
   "check": [
     {
@@ -368,6 +368,24 @@
         "quote": "A full budget gives up its lowest-scored non-always module."
       },
       "section_hash": "afbbda4c80ea203c"
+    },
+    {
+      "text": "eg_route_task is marked deprecated in its title.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "\"title\": \"Route a task (adaptive, deprecated)\""
+      },
+      "section_hash": "fe7304d18624504c"
+    },
+    {
+      "text": "Its description gives the reason: the mode tier measured zero for correctness.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "Deprecated: its main output, the mode tier, measured zero for correctness (BENCHMARKS.md, "
+      },
+      "section_hash": "fe7304d18624504c"
     }
   ],
   "related": [
@@ -387,5 +405,6 @@
     "mcp_tool": "eg_route_classic",
     "read_only": false,
     "platform": "windows"
-  }
+  },
+  "last_review": "2026-10-03"
 }

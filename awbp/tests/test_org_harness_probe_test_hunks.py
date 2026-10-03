@@ -131,8 +131,13 @@ def main() -> int:
         check("B: the summary names the uncovered hunk and its lines",
               bool(uncovered) and uncovered[0] in str(report.get("summary")) and "lines" in str(report.get("summary")),
               report.get("summary"))
-        check("B: the remedy names author and admit as commands",
-              "author" in str(report.get("remedy")) and "admit" in str(report.get("remedy")), report.get("remedy"))
+        remedy = str(report.get("remedy"))
+        check("B: the remedy says to add a test that fails without the hunk, then probe again",
+              "test" in remedy and "probe" in remedy, remedy)
+        check("B: the remedy never names the deprecated author (keep review 2026-10-03)",
+              " author" not in remedy, remedy)
+        check("B: the remedy names admit only as the opt in for a requirement that needs a frozen check",
+              "admit" in remedy and "opt in" in remedy and "Only when a requirement needs" in remedy, remedy)
 
         # C. A change of only tests has nothing a check could need.
         ws = pack(root, "tests-only")

@@ -2,15 +2,15 @@
   "id": "rule-reexecution-not-reported-green",
   "type": "rule",
   "title": "Only a re-execution of the checks counts, not a reported green",
-  "summary": "Accepting a pull request, subagent result or handover whose checks someone said were passing: re-run the checks at acceptance time; a green that the worker, human or agent, reports or writes down is not evidence, only the re-execution is.",
+  "summary": "Accepting a pull request, subagent result, handover or closed finding that someone said was passing or fixed: re-run the checks, or the finding's proving command, at acceptance time; a reported green or an explanation is not evidence, only the re-execution is.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
-    "detail": "Core runtime rule 6 and the verification-loop module of the stable Core; Setup/adaptive-modes.md, a guide to the measured architecture of release 0.4.0, says the same of the completion gate."
+    "detail": "Core runtime rule 6 and the verification-loop module of the stable Core; Setup/adaptive-modes.md, a guide to the measured architecture of release 0.4.0, says the same of the completion gate. The finding check kind in the verification-loop module: a finding is resolved only by a command that proves the fix, re-executed by the harness, or an explicit owner waiver; prose never resolves one."
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "accepting, reviewing, merging or reporting on work, a pull request or a subagent's result whose tests or checks someone else, a CI log or an earlier step said were passing",
+  "applies_when": "accepting, reviewing, merging or reporting on work, a pull request or a subagent's result whose tests or checks someone else, a CI log or an earlier step said were passing; or closing open findings from a reviewer, auditor, QA or verifier, such as review comments, audit items or reported bugs, before the work counts as done",
   "situations": [
     "merge the pull request; the author says all tests pass",
     "the subagent reported its tests green, so accept its patch",
@@ -22,27 +22,43 @@
     "the worker wrote green in the status file but the suite was never executed",
     "verify the model eval numbers the vendor sent before we publish them",
     "the migration was reported verified in the ticket; check it before the release",
-    "the mobile build was marked passing in the chat but the device tests never ran"
+    "the mobile build was marked passing in the chat but the device tests never ran",
+    "the reviewer flagged a SQL injection, I fixed it and replied that it is resolved",
+    "audit items are marked fixed with only a comment explaining the change",
+    "the security scan finding was closed but the vulnerable path still exists",
+    "a verifier said the export drops rows, show that it no longer does",
+    "the owner agreed to accept a finding as is, record that decision",
+    "work through the list of issues the independent reviewer raised on the report",
+    "the eval grader flagged three tasks as failing and I explained why they are fine"
   ],
   "concerns": [
     "self-grading",
-    "false-completion"
+    "false-completion",
+    "honest-reporting"
   ],
   "phases": [
-    "verify"
+    "verify",
+    "report"
   ],
   "do": [
     "Re-run the check suite at acceptance time instead of trusting a pasted log or a status line.",
-    "Judge the requirements against the re-run result, not the reported one."
+    "Judge the requirements against the re-run result, not the reported one.",
+    "Close a reviewer's, auditor's or verifier's finding only with a named command whose result shows the fix, re-run by whoever checks it rather than accepted as pasted output; an explanation that it is fixed does not close it.",
+    "Where no such command exists, get an explicit, recorded owner waiver."
   ],
   "check": [
     {
       "text": "The acceptance verdict comes from a run executed at acceptance time.",
       "kind": "mechanical"
+    },
+    {
+      "text": "Every closed finding cites a re-runnable command or a recorded owner waiver.",
+      "kind": "mechanical"
     }
   ],
   "limits": [
-    "Earned Green's completion gate does this re-run automatically; elsewhere whoever accepts the work must re-run the checks."
+    "Earned Green's completion gate does this re-run automatically; elsewhere whoever accepts the work must re-run the checks.",
+    "In an Earned Green harness task the finding check kind enforces this: the command or waiver is recorded in the workspace's finding-resolutions file and the harness re-executes the command; outside a harness task nothing enforces it."
   ],
   "claims": [
     {
@@ -80,16 +96,37 @@
         "quote": "This is the measured architecture of release 0.4.0."
       },
       "section_hash": "98892a371650c6a9"
+    },
+    {
+      "text": "Prose never resolves a finding.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "names a command that proves the fix (re-executed by the harness) or records an explicit owner waiver. Prose never resolves a finding."
+      },
+      "section_hash": "9fd4034614abe586"
+    },
+    {
+      "text": "A finding stays failing until .agentic/finding-resolutions.json names a proving command.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-loop.md",
+        "locator": "Verification Loop",
+        "quote": "It stays failing until `.agentic/finding-resolutions.json` names a command"
+      },
+      "section_hash": "9fd4034614abe586"
     }
   ],
   "related": [
-    "rule-verify-final-state",
-    "rule-findings-close-by-proof-not-prose"
+    "rule-verify-final-state"
   ],
   "superseded_by": null,
   "covers": [
     "rule-gate-reexecution-is-evidence",
-    "guidance-only-re-execution-counts"
+    "guidance-only-re-execution-counts",
+    "rule-finding-resolution-requires-command-or-waiver",
+    "rule-prose-never-resolves-finding",
+    "definition-finding-check"
   ],
-  "tool": null
+  "tool": null,
+  "last_review": "2026-10-03"
 }

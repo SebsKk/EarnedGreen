@@ -6,11 +6,11 @@
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
-    "detail": "Release 0.6.4: 13 instrument defects and 0 work defects on 2026-07-21, three with plausible numbers; release 0.6.5: five more during that release; release 0.6.6 running tally 28, none in the graded work. BENCHMARKS.md also gives thirteen for the 2026-07-21 session, and README.md thirteen for one day's session. Release 0.6.3, BENCHMARKS.md and CAPABILITIES.md credit calibration_gate to five instrument defects in one day (the idea-tracker campaign of release 0.6.3); no source says whether those five are among the thirteen. Releases 0.6.4, 0.6.5 and 0.6.6, BENCHMARKS.md and README.md report zero defects in the work. Examples from release 0.6.3 (the idea-tracker campaign and its production build; five instrument defects in one day, three of which produced plausible numbers, without saying which three): Playwright's last-registered-first route resolution shadowed the API stubs and caused the whole 65 to 86 swing; an unset VITE_API_BASE_URL would have scored every arm a believable zero; a shell rewrote /api into a Windows path inside the build environment; two successive layout predicates came back green on a build with a visible clipping defect. BENCHMARKS.md: a test-runner path ran the project's public suite alongside each check, so a check's verdict depended on a suite it had nothing to do with (found on 2026-07-17, before the 2026-07-21 session); in the execution-strategy benchmark the binding checker counted real endpoints carrying query strings as invented URLs, which would have tripled one arm's fabrication count, and was recalibrated before the verdict. BENCHMARKS.md names calibration_gate, refusing to grade until the instrument has proved it can tell known-good from known-hollow, the repository's highest-value mechanism. An observational tally, not a controlled comparison."
+    "detail": "Release 0.6.4: 13 instrument defects and 0 work defects on 2026-07-21, three with plausible numbers; release 0.6.5: five more during that release; release 0.6.6 running tally 28, none in the graded work. BENCHMARKS.md also gives thirteen for the 2026-07-21 session, and README.md thirteen for one day's session. Release 0.6.3, BENCHMARKS.md and CAPABILITIES.md credit calibration_gate to five instrument defects in one day (the idea-tracker campaign of release 0.6.3); no source says whether those five are among the thirteen. Releases 0.6.4, 0.6.5 and 0.6.6, BENCHMARKS.md and README.md report zero defects in the work. Examples from release 0.6.3 (the idea-tracker campaign and its production build; five instrument defects in one day, three of which produced plausible numbers, without saying which three): Playwright's last-registered-first route resolution shadowed the API stubs and caused the whole 65 to 86 swing; an unset VITE_API_BASE_URL would have scored every arm a believable zero; a shell rewrote /api into a Windows path inside the build environment; two successive layout predicates came back green on a build with a visible clipping defect. BENCHMARKS.md: a test-runner path ran the project's public suite alongside each check, so a check's verdict depended on a suite it had nothing to do with (found on 2026-07-17, before the 2026-07-21 session); in the execution-strategy benchmark the binding checker counted real endpoints carrying query strings as invented URLs, which would have tripled one arm's fabrication count, and was recalibrated before the verdict. BENCHMARKS.md names calibration_gate, refusing to grade until the instrument has proved it can tell known-good from known-hollow, the repository's highest-value mechanism. An observational tally, not a controlled comparison. Release 0.6.4 also records a grader that flagged an honest client document six times, each for quoting a false claim in order to refute it or for being more current than the ground truth it was checked against."
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "planning to act on the verdict of a grader, test harness, metric, detector or query, where a broken setup (an unset environment variable, a wrong stub, a bad config) could return a believable wrong number",
+  "applies_when": "planning to act on the verdict of a grader, test harness, metric, detector or query, where a broken setup (an unset environment variable, a wrong stub, a bad config) could return a believable wrong number, or a claims grader or fact checker scores documents against ground truth, where quoted refutations, negations or facts newer than the ground truth can be misread as errors",
   "situations": [
     "an unset environment variable would have scored every arm zero",
     "the score jumped from 65 to 86 because of a stub route ordering bug",
@@ -24,11 +24,18 @@
     "the checker counted real URLs with query strings as invented ones",
     "the eval pipeline's base URL was missing, and nobody noticed the zeros",
     "the data quality score dropped sharply right after the deploy",
-    "validate the detector in the same environment as the real grading run"
+    "validate the detector in the same environment as the real grading run",
+    "the fact checker flagged our document for a false claim it quotes in order to refute",
+    "the keyword grader marks negated statements in the report as errors",
+    "the document is more current than the ground truth, and the grader calls it wrong",
+    "the claims checker produced six flags on an honest report",
+    "the eval penalises answers that mention a myth while debunking it",
+    "date the ground truth file so newer facts are not counted as errors"
   ],
   "concerns": [
     "broken-instrument",
-    "evaluation-validity"
+    "evaluation-validity",
+    "misjudging-checks"
   ],
   "phases": [
     "verify"
@@ -38,7 +45,7 @@
     "Run that calibration through the exact path used for real grading, with the same environment variables, shell, stubs and routes.",
     "When a score moves sharply or lands on a suspicious value (0, 100, every arm equal), inspect the instrument's configuration, stubs and environment before the work.",
     "Check that each check's verdict depends only on the behaviour it names (no shared suite, no stale route or stub).",
-    "Treat a plausible number from an instrument that was never validated as unverified."
+    "Treat a plausible number from an instrument that was never validated as unverified. For a claims grader or fact checker, review a sample of its flags by hand before counting them: quoting a false claim to refute it, a negation, or a fact newer than the ground truth gets flagged falsely, so give the grader context for quotation and negation (or exempt quoted refutations) and date the ground truth."
   ],
   "check": [
     {
@@ -48,11 +55,16 @@
     {
       "text": "When a score moved sharply or landed on 0, 100 or equal across arms, the instrument's stubs, routes and environment variables were inspected before the result was used.",
       "kind": "judgement"
+    },
+    {
+      "text": "For a claims grader or fact checker, a sample of its flags was reviewed by hand and the false-flag rate recorded before the flags were counted.",
+      "kind": "judgement"
     }
   ],
   "limits": [
     "Sources give 13 for 2026-07-21 (release 0.6.4, BENCHMARKS.md; README.md says one day's session), 5 in one day for calibration_gate (release 0.6.3, the idea-tracker campaign, whose trail folder is dated 2026-07-21) and a running tally of 28 (release 0.6.6), without reconciling the 13 and the 5; the direction, not the count, is the finding.",
-    "Incidents from one programme; an observational tally, not a controlled comparison."
+    "Incidents from one programme; an observational tally, not a controlled comparison.",
+    "The claims grader case is one honest client document flagged six times (release 0.6.4)."
   ],
   "claims": [
     {
@@ -324,6 +336,24 @@
         "quote": "instrument has proved it can tell known-good from known-hollow.**"
       },
       "section_hash": "35442090ef817467"
+    },
+    {
+      "text": "Release 0.6.4: a grader flagged an honest client document six times, each for quoting a false claim in order to refute it or for being more current than the ground truth it was checked against.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "A grader flagged an honest client document six times, every time for quoting a false claim in order to refute it, or for being more current than the ground truth it was checked against."
+      },
+      "section_hash": "c622c3475fc7c29b"
+    },
+    {
+      "text": "Release 0.6.4: on 2026-07-21 a single day produced thirteen instrument defects and none in the graded work.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "WHY ANY OF THIS: on 2026-07-21 a single day produced THIRTEEN defects in instruments and ZERO in the work they graded."
+      },
+      "section_hash": "c622c3475fc7c29b"
     }
   ],
   "related": [
@@ -348,7 +378,9 @@
     "lesson-shell-rewrote-api-path",
     "lesson-layout-predicates-green-on-visible-defect",
     "lesson-test-runner-coupled-to-public-suite",
-    "lesson-instrument-defect-30-query-strings"
+    "lesson-instrument-defect-30-query-strings",
+    "lesson-grader-flagged-refutation-quotes"
   ],
-  "tool": null
+  "tool": null,
+  "last_review": "2026-10-03"
 }

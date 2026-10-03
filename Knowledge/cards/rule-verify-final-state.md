@@ -5,12 +5,13 @@
 
 **Summary:** About to call a change done on the strength of a green status or someone's claim, which is not evidence by itself: verify the final state with checks suited to the change and record for each what ran, its verdict, what it proved and what stays unverified.
 
-**Applies when:** about to report a change, fix, feature or migration as complete or passing, where a green status or a claim could pass as proof; this card records what each check ran, proved and left unverified
+**Applies when:** about to report a change, fix, feature or migration as complete or passing, where a green status, a claim or a check that could not fail could pass as proof; this card records what each check ran, proved and left unverified
 
-**Concerns:** false-completion, honest-reporting, context-loss | **Phases:** verify, report
+**Concerns:** false-completion, honest-reporting, context-loss | **Phases:** plan, verify, report
 
 ## Do
 - Use compile or typecheck for undefined symbols and bad imports, focused tests for local behaviour, wider tests for regressions, and runtime observation at the public surface.
+- Pick each check from the risk and the surface this change touches: a check that could not fail if this change were wrong proves nothing.
 - For each check record the command or observation, its exit status or verdict, the behaviour it proves, what remains unverified, and the environment and relevant versions.
 - Say plainly when something is unproven.
 - After the last edit, read the full final diff for stray edits, debug leftovers and unintended files; if work continues, write a handoff before stopping.
@@ -18,9 +19,10 @@
 ## Check
 - [mechanical] The report names each command run with its exit status or verdict.
 - [judgement] The report states what remains unverified.
+- [judgement] Every check listed as evidence could have failed if this change were wrong.
 
 ## Evidence
-stable-rule: Core runtime rule 6 and the verification-evidence module of the stable Core; START-HERE.md step 8. A stable rule, not a measured result.
+stable-rule: Core runtime rule 6 and the verification-evidence module of the stable Core; START-HERE.md step 8. A stable rule, not a measured result; the verification-evidence module (release 0.6.8) also says to select checks from the risk and changed surface.
 
 ## Sources
 - Core rule 6.
@@ -35,6 +37,8 @@ stable-rule: Core runtime rule 6 and the verification-evidence module of the sta
   - `START-HERE.md` > 8. Report honestly: "If something is unproven, say it is unproven."
 - Completion requirements.
   - `Core/runtime.md` > Completion: "Completion requires: applicable objective requirements covered, routed gates satisfied, final diff reviewed, relevant checks recorded and a resumable handoff written when work continues."
+- No ceremony.
+  - `Core/knowledge-modules/verification-evidence.md` > Verification and Evidence: "Select checks from the risk and changed surface; do not run ceremonial commands that prove nothing."
 
 ## Related
 `rule-validate-integrated-path`, `rule-green-covers-only-what-it-exercises`, `tool-coverage-manifest`, `tool-awbp-probe`, `lesson-work-from-a-living-step-plan`

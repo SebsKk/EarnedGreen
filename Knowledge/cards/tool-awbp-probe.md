@@ -11,8 +11,8 @@
 
 ## Do
 - python -B <earned-green>/awbp/awbp.py probe [--max-hunks N] (needs the snapshot taken by awbp.py task).
-- NOT EARNED names each uncovered hunk and its lines: delete it, or cover it with a test in a new file the repository's test command finds (when init recorded the tests green, the frozen public-tests check runs it) or a check frozen with author and admit; then rerun check and probe.
-- NOTHING TO PROBE, INCONCLUSIVE and CANNOT PROBE are not passes: NOTHING TO PROBE means no hunk is substantive (an empty change, only comments, blank lines or imports, or only test files, files the check suite owns or files the probe skips); INCONCLUSIVE means every probed revert left the file unparseable, so no hunk was shown necessary; CANNOT PROBE means the suite has no behavioural (acceptance, differential or property) check, so add one.
+- NOT EARNED names each uncovered hunk and its lines: delete it, or cover it with a test in a new file the repository's test command finds (when init recorded the tests green, the frozen public-tests check runs it) then rerun check and probe (the next command NOT EARNED gives is the probe). Only when a requirement needs a check of its own in the frozen suite, write it as a test that fails on the old code and admit it (opt in).
+- NOTHING TO PROBE, INCONCLUSIVE and CANNOT PROBE are not passes: NOTHING TO PROBE means no hunk is substantive (an empty change, only comments, blank lines or imports, or only test files, files the check suite owns or files the probe skips); INCONCLUSIVE means every probed revert left the file unparseable, so no hunk was shown necessary; CANNOT PROBE means the suite has no behavioural (acceptance, differential or property) check, so add one to the frozen suite with python -B <earned-green>/awbp/awbp.py admit <reply-file>, its next command.
 - Only the first 40 substantive hunks are probed by default; a partial probe prints EARNED FOR THE PROBED HUNKS ONLY with the counts, and --max-hunks set to the substantive total probes them all.
 
 ## Check
@@ -131,6 +131,14 @@ mechanism: Release 0.5.0 (Setup/earned-green.md), whose earned-green mechanics t
   - `awbp/necessity_probe.py` > CHECK_ADDITION_NOTE: "necessary, so they are not themselves probed or counted as substantive"
 - A revert that does not compile makes the hunk inconclusive-structural.
   - `awbp/necessity_probe.py` > probe: "verdict, failures = "inconclusive-structural", []"
+- NOT EARNED's next command is the probe again.
+  - `awbp/awbp.py` > cmd_probe: "next_after = {"EARNED": gate_command(context), "NOT EARNED": probe_cmd,"
+- CANNOT PROBE's next command is admit.
+  - `awbp/awbp.py` > cmd_probe: ""CANNOT PROBE": awbp_command(context, "admit", raw="<reply-file>"),"
+- The NOT EARNED remedy names admit only when a requirement needs a check of its own in the frozen suite.
+  - `awbp/necessity_probe.py` > probe: "f"Then probe again: {_awbp(workspace, 'probe')}. Only when a requirement needs a check of its own ""
+- CANNOT PROBE says to add one to the frozen suite: a test that fails on the old code, then admit.
+  - `awbp/awbp.py` > cmd_probe: "f"the frozen suite: write it as a test that fails on the old code, then admit it ""
 
 ## Related
 `procedure-report-from-harness`, `tool-awbp-check`, `lesson-empty-result-is-not-a-pass`, `procedure-awbp-harness-workflow`

@@ -75,4 +75,4 @@ mechanism: Kinds as named in the stable Core verification-loop module (all seven
   - `awbp/pre_submit_gate.py` > _lean_runs_missing: "one recorded verification command; record one: "
 
 ## Related
-`rule-unexpected-output-diff-is-regression`, `rule-analyze-change-impact`, `rule-failing-data-property-is-a-requirement`, `rule-findings-close-by-proof-not-prose`, `rule-empty-check-suite-is-not-evidence`
+`rule-unexpected-output-diff-is-regression`, `rule-analyze-change-impact`, `rule-failing-data-property-is-a-requirement`, `rule-reexecution-not-reported-green`, `rule-empty-check-suite-is-not-evidence`

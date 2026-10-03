@@ -114,8 +114,10 @@ def test_probe_lines() -> None:
         check("item 3: ... in the probe report's own words (its summary: one source)",
               line.startswith(report["summary"]), f"{line!r} vs {report['summary']!r}")
     after = out.split(line, 1)[-1] if line else ""
-    check("item 3: ... followed by the exact remedy as runnable commands (author, admit, probe)",
-          str(AWBP_PY) in after and " author" in after and " admit " in after and " probe" in after, after[:600])
+    check("item 3: ... followed by the exact remedy as runnable commands (probe again; admit only as the opt in)",
+          str(AWBP_PY) in after and " probe" in after and " admit " in after and "opt in" in after, after[:600])
+    check("item 3: ... and the remedy no longer names the deprecated author (keep review 2026-10-03)",
+          " author" not in after, after[:600])
     if report.get("remedy"):
         remedy = str(report["remedy"]).strip()
         check("item 3: ... the probe report's own remedy (one source)", remedy[1:60] in after, after[:400])

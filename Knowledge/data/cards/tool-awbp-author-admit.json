@@ -1,21 +1,21 @@
 {
   "id": "tool-awbp-author-admit",
   "type": "tool",
-  "title": "Admit authored checks only when the pre-change code shows they discriminate",
-  "summary": "The repo's tests miss the changed behaviour and new checks are wanted as proof: awbp author briefs a clean-context subagent, and awbp admit freezes a new-behaviour check only if it fails on the pre-change snapshot by assertion, a regression guard only if it passes there; they measured zero lift.",
+  "title": "Admit a frozen check only when the pre-change code shows it discriminates",
+  "summary": "A requirement needs a check of its own in the frozen suite: awbp admit (opt in) freezes a new-behaviour check only if it fails on the pre-change snapshot by assertion, a guard only if it passes there. awbp author is deprecated: self-authored checks measured zero lift.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Release 0.5.0 mechanism (Setup/earned-green.md), node/JS hardening recorded in the manifest notes; a 2026-09-28 owner decision (release 0.7.0, item 8.3) added the external freeze anchor, so removing admitted checks with their refreezes record no longer passes the gate. BENCHMARKS.md Null 1 and release 0.6.3: agent-authored gate-admitted checks measured zero lift, 9 runs all scoring 92 on the citation-rendering family, silent_defect_rate 0.125 in every arm; the diagnosed cause is a clean-context author writing a weaker observable than the held-out oracle, so more loops cannot find a defect the suite cannot see."
+    "detail": "Release 0.5.0 mechanism (Setup/earned-green.md), node/JS hardening recorded in the manifest notes; a 2026-09-28 owner decision (release 0.7.0, item 8.3) added the external freeze anchor, so removing admitted checks with their refreezes record no longer passes the gate. BENCHMARKS.md Null 1 and release 0.6.3: agent-authored gate-admitted checks measured zero lift, 9 runs all scoring 92 on the citation-rendering family, silent_defect_rate 0.125 in every arm; the diagnosed cause is a clean-context author writing a weaker observable than the held-out oracle, so more loops cannot find a defect the suite cannot see. Keep review 2026-10-03: author deprecated for one release; admit kept, opt in."
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "the repo's tests do not cover the behaviour being added or changed, and new checks written by a clean context subagent should count as a requirement's proof only if they fail on the old code (awbp author and admit)",
+  "applies_when": "a requirement needs a check of its own in the frozen suite (no repository test can carry it, or the suite has no behavioural check), and the check should count only if it fails on the old code (awbp admit, opt in; awbp author is deprecated)",
   "situations": [
     "the repo's tests do not cover the new discount rule and I need checks I did not write myself",
-    "hand the spec to a fresh subagent to write tests without seeing my implementation",
+    "awbp author printed that it is deprecated: what to do instead",
     "the proposed check failed on the old code only through an import error and was not admitted",
-    "nothing was admitted, so I am tempted to write the checks myself and freeze them",
+    "nothing was admitted: fix the rejected checks from the admission report and admit them again",
     "a new test passes on the pre change snapshot, so it cannot show the feature works",
     "mark each new test as new behaviour that must fail before or as a guard that must pass before",
     "removed the admitted checks together with their refreeze record, and the gate still caught it",
@@ -32,10 +32,10 @@
     "verify"
   ],
   "do": [
-    "python -B <earned-green>/awbp/awbp.py author writes author-brief.md in .agentic; give it to a subagent with a clean context (one that has not read your reasoning).",
-    "Save the raw reply and run python -B <earned-green>/awbp/awbp.py admit <reply-file>. Every check needs a requirement_ref and an expectation: red-before-green-after (new behaviour) or green-before-green-after (a regression guard). A red-before check passing on the old code is rejected as vacuous; one red without an assertion (an error such as an import error, or unrecognised output) is suspicious and not admitted. An admitted check that names a requirement in requirement_ref is that requirement's proof for the pre-submit gate, which fails while a requirement has no proof.",
-    "If nothing is admitted, re-brief with admission-report.json from .agentic instead of writing the checks yourself.",
-    "Prefer a rank-4 source when one exists: a test in a new file the repository's test command finds (when init recorded the tests green, the frozen public-tests check runs it and the probe credits it), oracle_cli derive, or a fact ledger. Admitted authored checks are rank 1, and authoring is optional.",
+    "python -B <earned-green>/awbp/awbp.py author is deprecated and says so first; it still writes author-brief.md in .agentic this release. Instead write the check as a test that fails on the old code. Prefer a test in the repository's test folder that the frozen public-tests check runs; admit only when a requirement needs a check of its own in the frozen suite, or the probe says CANNOT PROBE.",
+    "Put the check in admit's reply format (JSON: \"checks\" and \"files\", see awbp/check_authoring.py) and run python -B <earned-green>/awbp/awbp.py admit <reply-file>. Every check needs a requirement_ref and an expectation: red-before-green-after (new behaviour) or green-before-green-after (a regression guard). A red-before check passing on the old code is rejected as vacuous; one red without an assertion (an error such as an import error, or unrecognised output) is suspicious and not admitted. An admitted check that names a requirement in requirement_ref is that requirement's proof for the pre-submit gate, which fails while a requirement has no proof.",
+    "If nothing is admitted, read admission-report.json in .agentic, fix the rejected checks and admit them again; a check that passes on the old code proves nothing.",
+    "Prefer a rank-4 source when one exists: a test in a new file the repository's test command finds (when init recorded the tests green, the frozen public-tests check runs it and the probe credits it), oracle_cli derive, or a fact ledger. Admitted checks the agent wrote are rank 1 (authored), and admit is opt in.",
     "admit re-freezes check-suite.json and appends the added ids to its refreezes record and to the task's external freeze anchor outside the repository (~/.earned-green/anchors/<key>/anchor.json, or under AWBP_ANCHOR_DIR when set); the pre-submit gate holds the suite's digest and refreezes record to that anchor and recomputes the digest back through the record to the task-time one, so admitted checks pass while a hand-edited suite (budget raised, a check rewritten or removed) still fails. Never edit enforcement.json or the anchor to make the gate pass."
   ],
   "check": [
@@ -282,7 +282,7 @@
         "locator": "classify_failure",
         "quote": "assertion | error | unknown - from a test runner's own vocabulary."
       },
-      "section_hash": "692c0333c2bf02d3"
+      "section_hash": "766007b4c17d857c"
     },
     {
       "text": "Import errors are among the error markers.",
@@ -300,7 +300,7 @@
         "locator": "UNPROVEN",
         "quote": "\"{rid} has no proof: no check in the frozen suite covers it and .agentic/evidence.json records nothing \""
       },
-      "section_hash": "3a5932187ec71e52"
+      "section_hash": "7a9b508eaae37fa5"
     },
     {
       "text": "The gate records that message as a failure for a requirement with no proof.",
@@ -309,7 +309,7 @@
         "locator": "_requirement_proof",
         "quote": "failures.append({\"id\": rid, \"reason\": UNPROVEN.format("
       },
-      "section_hash": "5176a7d7f1c7eae7"
+      "section_hash": "7cabfc3ca8121ff0"
     },
     {
       "text": "Once detection has run, only a test command init saw green on the pre-change code qualifies as the public-tests check.",
@@ -336,7 +336,7 @@
         "locator": "probe",
         "quote": "\"without it: a test in the repository's test folder that the frozen public-tests check runs \""
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "The gate assigns a provenance to a check whose own is not recognised.",
@@ -471,7 +471,7 @@
         "locator": "cmd_admit",
         "quote": "\"\", lambda _prompt: response, context.baseline, context.agentic / \"author-scratch\","
       },
-      "section_hash": "ee529bea9b244719"
+      "section_hash": "ea6a4c642862ad37"
     },
     {
       "text": "Admission copies the baseline snapshot into the scratch folder.",
@@ -498,7 +498,7 @@
         "locator": "cmd_admit",
         "quote": "require_task_state(context, context.baseline, _start_hint(context, \"it snapshots the pre-change code\"))"
       },
-      "section_hash": "ee529bea9b244719"
+      "section_hash": "ea6a4c642862ad37"
     },
     {
       "text": "A missing prerequisite stops with EXIT_USAGE.",
@@ -535,6 +535,51 @@
         "quote": "notice = (f\"WARNING: no external freeze anchor at {freeze_anchor['path']}"
       },
       "section_hash": "4e5189952ac87ce4"
+    },
+    {
+      "text": "awbp author is deprecated: self-authored checks measured no correctness lift.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "AUTHOR_DEPRECATED",
+        "quote": "AUTHOR_DEPRECATED = (\"awbp author is deprecated: self-authored checks measured no correctness lift (BENCHMARKS.md, \""
+      },
+      "section_hash": "4597925662a88bb6"
+    },
+    {
+      "text": "Instead: write the check as a test that fails on the old code, then admit it.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "AUTHOR_DEPRECATED",
+        "quote": "\"Null 1). Instead write the check as a test that fails on the old code, then admit it: {admit}\")"
+      },
+      "section_hash": "4597925662a88bb6"
+    },
+    {
+      "text": "admit is the opt in way to add checks to the frozen suite.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "build_parser",
+        "quote": "admit = command(\"admit\", help=\"opt in: add checks to the frozen suite, each run against the pre-change code \""
+      },
+      "section_hash": "e8cbdfcc37788f2f"
+    },
+    {
+      "text": "When the probe cannot probe (no behavioural check), its next command is admit.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_probe",
+        "quote": "\"CANNOT PROBE\": awbp_command(context, \"admit\", raw=\"<reply-file>\"),"
+      },
+      "section_hash": "8c79610b3e5d7a62"
+    },
+    {
+      "text": "The probe names admit only when a requirement needs a check of its own in the frozen suite.",
+      "source": {
+        "path": "awbp/necessity_probe.py",
+        "locator": "probe",
+        "quote": "f\"Then probe again: {_awbp(workspace, 'probe')}. Only when a requirement needs a check of its own \""
+      },
+      "section_hash": "16499879f8500b67"
     }
   ],
   "related": [
@@ -542,7 +587,7 @@
     "tool-awbp-task",
     "tool-oracle-cli-derive",
     "lesson-verify-refactor-by-differential",
-    "finding-external-calibration-gates"
+    "tool-calibration-gate"
   ],
   "superseded_by": null,
   "covers": [
@@ -559,10 +604,11 @@
     "guidance-rebrief-author-not-handwrite"
   ],
   "tool": {
-    "cli": "python -B <earned-green>/awbp/awbp.py author | admit <reply-file>",
+    "cli": "python -B <earned-green>/awbp/awbp.py admit <reply-file> | author (deprecated)",
     "mcp_tool": null,
     "read_only": false,
     "platform": "any"
   },
-  "placement": "harness"
+  "placement": "harness",
+  "last_review": "2026-10-03"
 }

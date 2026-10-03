@@ -1,0 +1,128 @@
+[
+  {
+    "card": "tool-awbp-author-admit",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "high",
+        "where": "do[1], claims[22..26]",
+        "what": "The card says a red without an assertion, such as an import error, is suspicious and not admitted. awbp/check_admission.py classify_failure counts any output holding FAILED as an assertion, and Python unittest prints FAILED (errors=1) for an error raised inside a test method. Reproduced in a sandbox (repo2, standard task): a red-before check whose body does from calc import subtract failed on the baseline only with ImportError and was ADMITTED (admission report: admitted 2 of 4, only a top level import was suspicious). The first run (repo1) admitted two checks that failed on the baseline with ModuleNotFoundError, one of which passes as soon as the module is importable. So for unittest checks, the commonest Python case, an import or other error red is admitted, which is exactly the vacuous case the gate exists to catch. Pre-existing code defect, not from this edit.",
+        "fix": "Fix the code (an error marker such as ImportError, ModuleNotFoundError, AttributeError, NameError, or unittest's errors= count without failures=, must not be read as an assertion) and add a test that puts the bug back; until then the card must say that with unittest an error inside a test method counts as an assertion and is admitted."
+      },
+      {
+        "severity": "low",
+        "where": "claims[11]",
+        "what": "Claim is backed, but its START-HERE.md step 6 section still says to freeze the check with awbp author then awbp admit (lines 273 to 274); START-HERE still sends agents to author (impl-A open item).",
+        "fix": "Rewrite START-HERE step 5 and 6 (owner of that file), then re-ack."
+      }
+    ]
+  },
+  {
+    "card": "tool-awbp-probe",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "do[2]",
+        "what": "CANNOT PROBE names admit as its next command and the card repeats it. In the commonest CANNOT PROBE case (init found no test command, sandbox repo4) admit refuses: 'no test command was detected', exit 1, so the named next step is a dead end there; the working route was evidence requirement --command plus evidence run.",
+        "fix": "Add: with no detected test command admit admits nothing; prove the requirement with evidence requirement --command instead."
+      }
+    ]
+  },
+  {
+    "card": "tool-awbp-evidence",
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "card": "tool-awbp-evidence-done",
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "card": "tool-pre-submit-gate",
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "card": "lesson-check-must-be-seen-red",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "medium",
+        "where": "do[0]",
+        "what": "do[0] says to keep a check only if it fails by an assertion, not an import error or missing symbol, and that admit does this. awbp/check_admission.py classify_failure counts any output holding FAILED as an assertion, and Python unittest prints FAILED (errors=1) for an error raised inside a test method. Reproduced in a sandbox (repo2, standard task): a red-before check whose body does from calc import subtract failed on the baseline only with ImportError and was ADMITTED (admission report: admitted 2 of 4, only a top level import was suspicious). The first run (repo1) admitted two checks that failed on the baseline with ModuleNotFoundError, one of which passes as soon as the module is importable. So for unittest checks, the commonest Python case, an import or other error red is admitted, which is exactly the vacuous case the gate exists to catch. Pre-existing code defect, not from this edit.",
+        "fix": "Fix the code (an error marker such as ImportError, ModuleNotFoundError, AttributeError, NameError, or unittest's errors= count without failures=, must not be read as an assertion) and add a test that puts the bug back; until then the card must say that with unittest an error inside a test method counts as an assertion and is admitted."
+      },
+      {
+        "severity": "low",
+        "where": "evidence.detail, claims[17..19]",
+        "what": "evidence.detail still describes START-HERE step 5 as 'awbp author, then awbp admit' with no word that author is deprecated in that sentence.",
+        "fix": "Say START-HERE still names author, which is deprecated, or drop the clause once START-HERE is rewritten."
+      }
+    ]
+  },
+  {
+    "card": "lesson-check-author-without-your-reasoning",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "medium",
+        "where": "do[0]",
+        "what": "The card's point is that someone who has not read your reasoning writes the checks, but do[0] now ends 'it is deprecated: write the check as a test that fails on the old code instead, then admit it', which reads as the implementer writing the check itself, the thing the title says not to do.",
+        "fix": "Say who writes it: have the clean context author write the check as a test that fails on the old code, then admit it; awbp author's brief is deprecated."
+      }
+    ]
+  },
+  {
+    "card": "rule-prove-every-ledger-requirement",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "claims[25], claims[32]",
+        "what": "claims[25] (completion claim recorded last, refused while anything is missing) is backed by START-HERE but no longer matches the gate, which demands no claim; claims[32] says 'can also be' though the empty suite fallback is now the only run demand. No card text relies on either.",
+        "fix": "Drop claims[25] or reword it as START-HERE text that is out of date; drop 'also' from claims[32]."
+      }
+    ]
+  },
+  {
+    "card": "procedure-awbp-harness-workflow",
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "card": "definition-vacuity-gate",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "high",
+        "where": "summary, applies_when, do[0], do[2]",
+        "what": "The card's guarantee is that an import or collection error red is suspicious-red, not admitted alone, and do[0] advises importing inside the test body so the failure is an assertion. awbp/check_admission.py classify_failure counts any output holding FAILED as an assertion, and Python unittest prints FAILED (errors=1) for an error raised inside a test method. Reproduced in a sandbox (repo2, standard task): a red-before check whose body does from calc import subtract failed on the baseline only with ImportError and was ADMITTED (admission report: admitted 2 of 4, only a top level import was suspicious). The first run (repo1) admitted two checks that failed on the baseline with ModuleNotFoundError, one of which passes as soon as the module is importable. So for unittest checks, the commonest Python case, an import or other error red is admitted, which is exactly the vacuous case the gate exists to catch. Pre-existing code defect, not from this edit. With unittest, importing inside the body is what turns an ImportError red into an admitted 'assertion'.",
+        "fix": "Fix the code (an error marker such as ImportError, ModuleNotFoundError, AttributeError, NameError, or unittest's errors= count without failures=, must not be read as an assertion) and add a test that puts the bug back; until then the card must say that with unittest an error inside a test method counts as an assertion and is admitted."
+      }
+    ]
+  },
+  {
+    "card": "definition-awbp-no-model-calls",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "do[0]",
+        "what": "Lists 'the briefs that awbp author, adversary and support write' with no word that author is deprecated. It budgets spend, it does not send the agent to author, so not a blocker.",
+        "fix": "Add '(deprecated)' after author or drop it."
+      }
+    ]
+  },
+  {
+    "card": "rule-protect-existing-test-files",
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "card": "rule-eg-frozen-suite-add-only",
+    "verdict": "PASS",
+    "findings": []
+  }
+]

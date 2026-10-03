@@ -6,11 +6,11 @@
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
-    "detail": "Core runtime rule 6 and the verification-evidence module of the stable Core; START-HERE.md step 8. A stable rule, not a measured result."
+    "detail": "Core runtime rule 6 and the verification-evidence module of the stable Core; START-HERE.md step 8. A stable rule, not a measured result; the verification-evidence module (release 0.6.8) also says to select checks from the risk and changed surface."
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "about to report a change, fix, feature or migration as complete or passing, where a green status or a claim could pass as proof; this card records what each check ran, proved and left unverified",
+  "applies_when": "about to report a change, fix, feature or migration as complete or passing, where a green status, a claim or a check that could not fail could pass as proof; this card records what each check ran, proved and left unverified",
   "situations": [
     "about to report the fix as done; what did I actually check?",
     "the build is green, so the feature works",
@@ -23,7 +23,12 @@
     "the migration is done; check the final row counts and schema in the database",
     "the mobile release is ready; was it observed running on a device?",
     "the agent said all good without saying which checks it ran",
-    "the report claims the data is correct but never queried the output table"
+    "the report claims the data is correct but never queried the output table",
+    "the tests passed, but none of them import the module I changed",
+    "verified the CSS fix by running the backend test suite",
+    "verify the data transform by checking that the script exits zero",
+    "run the full test suite to verify a change to the README wording",
+    "the pipeline is green but the changed config path is never loaded by any test"
   ],
   "concerns": [
     "false-completion",
@@ -31,11 +36,13 @@
     "context-loss"
   ],
   "phases": [
+    "plan",
     "verify",
     "report"
   ],
   "do": [
     "Use compile or typecheck for undefined symbols and bad imports, focused tests for local behaviour, wider tests for regressions, and runtime observation at the public surface.",
+    "Pick each check from the risk and the surface this change touches: a check that could not fail if this change were wrong proves nothing.",
     "For each check record the command or observation, its exit status or verdict, the behaviour it proves, what remains unverified, and the environment and relevant versions.",
     "Say plainly when something is unproven.",
     "After the last edit, read the full final diff for stray edits, debug leftovers and unintended files; if work continues, write a handoff before stopping."
@@ -47,6 +54,10 @@
     },
     {
       "text": "The report states what remains unverified.",
+      "kind": "judgement"
+    },
+    {
+      "text": "Every check listed as evidence could have failed if this change were wrong.",
       "kind": "judgement"
     }
   ],
@@ -105,6 +116,15 @@
         "quote": "Completion requires: applicable objective requirements covered, routed gates satisfied, final diff reviewed, relevant checks recorded and a resumable handoff written when work continues."
       },
       "section_hash": "d0888ffe12412bc4"
+    },
+    {
+      "text": "No ceremony.",
+      "source": {
+        "path": "Core/knowledge-modules/verification-evidence.md",
+        "locator": "Verification and Evidence",
+        "quote": "Select checks from the risk and changed surface; do not run ceremonial commands that prove nothing."
+      },
+      "section_hash": "8bbfcaa2024ce603"
     }
   ],
   "related": [
@@ -126,8 +146,10 @@
     "rule-record-environment-version",
     "rule-check-types-and-purpose",
     "guidance-say-unproven",
-    "rule-completion-requirements"
+    "rule-completion-requirements",
+    "rule-select-checks-by-risk-no-ceremony"
   ],
   "tool": null,
-  "placement": "basics"
+  "placement": "basics",
+  "last_review": "2026-10-03"
 }

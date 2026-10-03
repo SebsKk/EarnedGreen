@@ -39,4 +39,4 @@ operational-lesson: Release 0.6.7: on Earned Green itself a naive git grep said 
   - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "a React app (4), an Airflow repo (156)"
 
 ## Related
-`lesson-instrument-wrong-more-than-work`, `lesson-silent-under-counting`, `tool-oracle-plan-test-discovery`
+`lesson-instrument-wrong-more-than-work`, `lesson-silent-under-counting`, `tool-oracle-plan`

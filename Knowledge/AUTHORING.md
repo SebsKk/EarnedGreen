@@ -32,6 +32,7 @@ itself: a measured result gets a card once the manifest records it, a tool once 
 | `current` | applies now | yes | a passing independent re-audit | superseded or withdrawn |
 | `superseded` | another card replaces it | no | `superseded_by` names the replacement | never (kept as history) |
 | `withdrawn` | no longer true, and nothing replaces it | no | the reason and date in `evidence.detail` | never (kept as history) |
+| `retired` | still true, but no longer needed with the current model or tools | no | a keep review verdict: `last_review` and the reason in `evidence.detail` | a later review revives it, with a check |
 
 - **candidate.** The schema ties `status: candidate` to `evidence.strength: candidate`, so a new card
   states the strength it will carry in `evidence.detail` ("Proposed strength: mechanism."). `knowledge
@@ -52,6 +53,10 @@ itself: a measured result gets a card once the manifest records it, a tool once 
 - **withdrawn.** When a card is no longer true and no card replaces it (a result the manifest retracted
   with no dead-end card to carry it, a tool that was removed): set `status: withdrawn` and write
   "Withdrawn <date>: <reason> (<source>)." in `evidence.detail`.
+- **retired.** When a keep review finds a card still true but no longer needed (the current model gets it
+  right without the card, or its `retire_when` holds): set `status: retired`, `last_review: <date>` and
+  write "Retired <date>: <why no longer needed> (<evidence>)." in `evidence.detail`. Reviving it needs a
+  check that the failure came back. Safety, cost and verification cards are not retired this way.
 - **Never delete a card.** Other cards, concerns, issues, run records and MCP callers cite card ids. A
   superseded or withdrawn card stays in `Knowledge/data/cards/` and keeps validating, so its claims must
   still resolve: when its source is gone, repoint each claim at where the removal is recorded (a manifest
@@ -78,6 +83,7 @@ card passed its re-audit, and never end a round with a card edited but not re-au
 | One card turns out to carry several ideas | a re-audit note, or an agent in one of its moments not opening it | split it (below) |
 | An owner ruling settles a disagreement | the issue it settles | update the cards citing the issue, then retire the issue |
 | A tool defect is reproduced | a failing test or a re-audit | the lead opens an issue; cards that depend on the defective path cite it in `limits` |
+| A new flagship model, a quarter passes, or the same failure shows twice in real work | the keep review (below) | keep, change, retire or check each item; retire a card that is still true but no longer needed |
 
 ---
 
@@ -141,6 +147,11 @@ fixes, most of them commands that did not run exactly as written (workstream
   `knowledge check` validates those path names against the checkout it runs in, so a git-ignored file
   (Evals/local/...) passes where a run wrote it and breaks everywhere else. Check: hint H9; no named
   path sits under a folder .gitignore lists.
+- **C14. Still needed on the current model.** The card names a failure the current model or tools still
+  make, or an org fact a model cannot infer; a card the model now gets right without it, or one whose
+  `retire_when` holds, is retired (still true, no longer needed), never kept by habit. Safety, cost and
+  verification cards stay. Check: hint H10; `measured_on` and `last_review` on a card written or changed
+  in this round.
 
 ### Mechanical hints
 
@@ -159,6 +170,7 @@ verdicts; a hint that is wrong is recorded as a false positive.
 | H7 | C11 | two current cards share a `covers` entry and neither lists the other in `related` |
 | H8 | C11 | a superseded card's `superseded_by` names a card that is not current |
 | H9 | C13 | do or check names a file under `Evals/local/` |
+| H10 | C14 | `retire_when` names a condition, to check against the current model and tools |
 
 ---
 
@@ -322,6 +334,33 @@ The round, step by step:
    `knowledge check --installed-skills` and `python -B awbp/tests/run_all.py --only knowledge`, then logs
    the round in the workstream.
 
+## Keep review
+
+Only useful cards, skills and practices stay. The keep review asks of everything Earned Green puts in front
+of agents (cards, the skill, Core pages, MCP tools, harness commands, hooks, commands) whether the current
+model still needs it. It reuses what the repository already measured and never starts a measurement campaign.
+
+- **When.** A new flagship model; once a quarter otherwise; the same failure seen twice in real work.
+- **Plan.** `knowledge review --model <model> --since <previous review folder> --out <new folder>` lists every
+  item with its content hash, whether it is protected, the evidence lines in BENCHMARKS.md, CAPABILITIES.md
+  and the release notes, the current cards that name it, and signals (a measured-null or retracted card names
+  it, a `retire_when` is set, no evidence either way). Items the previous review judged and that did not
+  change are carried; a new model, or `--full`, works every item. It writes `inventory.json`, `REVIEW.md` and
+  two briefs, and changes nothing else.
+- **Verdicts.** One drafting session follows `DRAFTER-BRIEF.md` and writes `verdicts.json` (keep, change,
+  retire, check). A fresh session that did not draft follows `CHECKER-BRIEF.md` and writes `check.json`. The
+  lead applies only verdicts the checker agrees with; a disagreement goes to the owner.
+- **Evidence, cheapest first.** What the repository already measured, on the item's own scope (never re-run);
+  then common sense and outside sources (does the current model do it unaided?); only for a check verdict, a
+  small check: one real task with the item and once without, decision rule written first, at most 3 runs per
+  review, and a tie retires prose but keeps enforcement.
+- **Fixed rules.** Safety, security, cost, spend and verification controls stay unless something else enforces
+  the same thing. Before a retire, name every dependent. Anything another repository or the hosted service
+  uses is changed only with a regression test of that path, before and after.
+- **Applying.** A card becomes `retired` (C14) through the normal round and re-audit; code, Core and the skill
+  change through a Stable candidate, all removals of one review in one candidate. The review folder is kept
+  with the workstream; the next review takes `--since` it.
+
 ## Commands
 
 | command | does |
@@ -333,5 +372,6 @@ The round, step by step:
 | `python -B awbp/awbp.py knowledge split <spec.json> [--dry-run]` | splits a card carrying several ideas into one card per idea; refuses and writes nothing when anything would be lost |
 | `python -B awbp/awbp.py knowledge promote <card-id> ...` | makes re-audited candidates current with their proposed strength (all or none) |
 | `python -B awbp/awbp.py knowledge round ...` | writes the round's work list and briefs, outside `Knowledge/` |
+| `python -B awbp/awbp.py knowledge review --model <m> --since <folder> --out <folder>` | writes the keep review's inventory and briefs, outside `Knowledge/` |
 | `python -B awbp/awbp.py knowledge build` | renders `Knowledge/`; broken data blocks it (the lead's step) |
 | `python -B awbp/awbp.py knowledge install-skill` | refreshes the installed skill for Claude Code and Codex (the lead's step) |

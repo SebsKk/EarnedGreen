@@ -256,12 +256,12 @@ def propose(task: str, oracle_verdict: str = "", risk: str = "medium",
         signals.append("the signals do not agree; review is the cheaper mistake")
 
     # Consequence is a floor, never a ceiling.
-    floor_applies = bool(consequence or risk in ("high", "critical"))
+    floor = floor_check(task, risk)
+    floor_applies, floor_because = floor["applies"], floor["because"]
     if floor_applies and strategy == "solo":
         strategy = "reviewed"
         signals.append("raised to `reviewed`: consequence sets a floor regardless "
                        "of the other signals")
-    floor_because = consequence[:3] + ([f"risk {risk}"] if risk in ("high", "critical") else [])
 
     # Council and full are never proposed automatically. `council` (a strong
     # executor) has never been run; `full` ran once, in the execution-strategy
@@ -307,6 +307,23 @@ CAVEAT = ("a heuristic whose rules are unmeasured. On Earned Green's execution-s
 
 FLOOR_RULE = ("irreversible or outward-facing work (or risk high/critical) is never below "
               "reviewed")
+
+FLOOR_MINIMUM = "reviewed"
+
+
+def floor_check(task: str = "", risk: str = "medium") -> dict:
+    """The irreversible-work floor, on its own: irreversible or outward-facing work (words from
+    the strategy.consequence list in the task text, whole words or phrases) or risk high or
+    critical is never below `reviewed`. `propose()` raises to it; `declare()` records a choice
+    below it as `below_floor` with a warning, and never refuses (the agent's choice stands)."""
+    text = (task or "").lower()
+    tokens = set(re.findall(r"[a-z][a-z0-9'-]*", text))
+    hits = sorted({entry for entry in _CONSEQUENCE
+                   if (entry in text if " " in entry else entry in tokens)})
+    high = risk in ("high", "critical")
+    return {"rule": FLOOR_RULE, "minimum": FLOOR_MINIMUM, "applies": bool(hits or high),
+            "because": hits[:3] + ([f"risk {risk}"] if high else [])}
+
 
 UNDECLARED = "undeclared"
 
@@ -447,8 +464,12 @@ def resolve(strategy: str, risk: str = "medium", provider: str = "anthropic-clau
 
 
 def declare(strategy: str, reason: str, risk: str = "medium",
-            executor_profile: str | None = None) -> dict:
-    """Validate and build the declaration that gets written into the pack."""
+            executor_profile: str | None = None, task: str = "") -> dict:
+    """Validate and build the declaration that gets written into the pack.
+
+    The irreversible-work floor (`floor_check`) is checked here, from the risk and, when given,
+    the task text: a declaration below it is still accepted, and carries `below_floor` True and
+    a `floor_warning` sentence, so no reader can miss that the floor was tripped."""
     if strategy not in STRATEGIES:
         raise ValueError(f"unknown strategy {strategy!r}; expected one of {sorted(STRATEGIES)}")
     words = [w for w in reason.split() if w.strip()]
@@ -458,7 +479,9 @@ def declare(strategy: str, reason: str, risk: str = "medium",
             f"Say what about THIS task made you choose {strategy!r}. A choice nobody can "
             f"argue with later is a choice nobody can learn from.")
     resolved = resolve(strategy, risk, executor_profile=executor_profile)
-    return {
+    floor = floor_check(task, risk)
+    below = floor["applies"] and STRATEGIES[strategy]["rank"] < STRATEGIES[FLOOR_MINIMUM]["rank"]
+    record = {
         "schema_version": 1,
         "provenance": "authored",
         "strategy": strategy,
@@ -466,11 +489,17 @@ def declare(strategy: str, reason: str, risk: str = "medium",
         "reason": reason.strip(),
         "risk": risk,
         "models": resolved,
+        "floor": floor,
+        "below_floor": below,
         "note": ("The agent chose this. That is provenance `authored`, which this "
                  "programme has measured at zero for correctness three times. It is "
                  "recorded so the choice can be correlated with the outcome later, "
                  "not because choosing is itself worth anything."),
     }
+    if below:
+        record["floor_warning"] = (f"{FLOOR_RULE}, and this task trips it ({', '.join(floor['because'])}); "
+                                   f"{strategy} is below it. Accepted as your choice and recorded as below_floor.")
+    return record
 
 
 def main() -> None:

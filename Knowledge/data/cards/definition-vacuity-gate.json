@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by the manifest notes), implemented by awbp admit. Admission filters vacuous checks; admitted agent-authored checks still measured zero correctness lift (release 0.6.3: 9 runs, all 92)."
+    "detail": "Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by the manifest notes), implemented by awbp admit. Admission filters vacuous checks; admitted agent-authored checks still measured zero correctness lift (release 0.6.3: 9 runs, all 92). Keep review 2026-10-03: awbp author is deprecated (it prints so first) and admit is opt in."
   },
   "tier": "reference",
   "scope": "portable",
@@ -28,9 +28,9 @@
     "verify"
   ],
   "do": [
-    "Import the code under test inside the test body and assert on behaviour, so that on the pre-change code the failure is an assertion rather than an ImportError.",
+    "Make an assertion what fails on the pre-change code: import the module, assert the new name exists (for example with hasattr), then assert on behaviour; importing a missing name inside the test body still raises ImportError, which comes back suspicious-red.",
     "Mark each check red-before-green-after (new behaviour: must fail on the baseline) or green-before-green-after (behaviour to preserve: must pass on the baseline).",
-    "Run python -B <earned-green>/awbp/awbp.py admit <reply-file>; rejected and suspicious-red checks are listed in admission-report.json in the .agentic folder."
+    "Run python -B <earned-green>/awbp/awbp.py admit <reply-file> (opt in, for a check a requirement needs in the frozen suite); rejected and suspicious-red checks are listed in admission-report.json in the .agentic folder."
   ],
   "check": [],
   "limits": [
@@ -57,7 +57,7 @@
       "section_hash": "ab2d7706de6770cd"
     },
     {
-      "text": "That error-red is suspicious-red, not admitted on its own; authors import inside the test.",
+      "text": "That error-red is suspicious-red, not admitted on its own.",
       "source": {
         "path": "Setup/earned-green.md",
         "locator": "1. Vacuity gate — zero model calls",
@@ -108,7 +108,7 @@
         "locator": "cmd_admit",
         "quote": "dump(context.agentic / \"admission-report.json\", result)"
       },
-      "section_hash": "ee529bea9b244719"
+      "section_hash": "ea6a4c642862ad37"
     },
     {
       "text": "The admission result lists each round's rejected checks.",
@@ -172,6 +172,15 @@
         "quote": "empty module → green. Vacuous, and it sails through a naive gate. So an error-red is"
       },
       "section_hash": "ab2d7706de6770cd"
+    },
+    {
+      "text": "awbp admit is the opt in way to add checks to the frozen suite.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "build_parser",
+        "quote": "admit = command(\"admit\", help=\"opt in: add checks to the frozen suite, each run against the pre-change code \""
+      },
+      "section_hash": "e8cbdfcc37788f2f"
     }
   ],
   "related": [
@@ -185,5 +194,6 @@
     "definition-suspicious-red",
     "guidance-import-inside-test-assert-behaviour"
   ],
-  "tool": null
+  "tool": null,
+  "last_review": "2026-10-03"
 }

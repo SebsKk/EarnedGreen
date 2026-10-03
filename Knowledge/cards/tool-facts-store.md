@@ -75,4 +75,4 @@ mechanism: facts_store.py, owner-approved 2026-07-22 as a separate tool-consumed
   - `awbp/facts_store.py` > FactsStore.__init__: "if self.path.exists():"
 
 ## Related
-`tool-awbp-status`, `deadend-notes-transfer-style-only`, `rule-keep-state-resumable`
+`tool-awbp-status`, `deadend-prose-instruction-inert`, `rule-keep-state-resumable`

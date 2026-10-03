@@ -65,4 +65,4 @@ operational-lesson: Release 0.6.3 promoted six reporting and refusal mechanisms 
   - `BENCHMARKS.md` > Family 3 — analytics era rework on an existing API surface (Python): "raising a ceiling; it is refusing to let the work stop early."
 
 ## Related
-`deadend-scaffolding-no-correctness-lift`, `lesson-unmeasured-mechanism-ships-disabled`, `finding-host-conventions-extracted`, `finding-forcing-loop-hard-families`, `deadend-prose-instruction-inert`, `finding-house-style-instruction-sufficient`
+`deadend-scaffolding-no-correctness-lift`, `lesson-unmeasured-mechanism-ships-disabled`, `finding-host-conventions-extracted`, `finding-forcing-loop-hard-families`, `deadend-prose-instruction-inert`

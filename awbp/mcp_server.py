@@ -13,13 +13,15 @@ KNOWLEDGE TOOLS (in process; pure reads of Knowledge/data through knowledge.py):
     eg_catalogue         every current task card's line (id, title, when, summary), paged: the way to
                          find guidance (the agent reads every page and judges every card)
     eg_retrieve          the agent's queries (task, risks, imagined failure) fused into the
-                         top 30 cards, each with the situation it matched: search by words
+                         top 30 cards, each with the situation it matched: a word lookup and
+                         the shortlist when the catalogue is over its reading budget
     eg_find_guidance     the menu of cards for a task, the chosen concerns' first
     eg_check_plan        the same menu for a plan, plus the checklist to answer
     eg_get_card          one card in full, with its sources
     eg_get_cards         up to 12 cards in working form, with their checklist
     eg_list_cards        card ids and titles, filterable
-    eg_search            plain word search over the cards
+    eg_search            plain word search over every card, candidate, harness and basics
+                         cards included
 
 CAPABILITY TOOLS (in a child process, mcp_worker.py; spec, handler and validator
 in mcp_capabilities.py): every capability of this repository that is safe to
@@ -176,8 +178,8 @@ INSTRUCTIONS = (
     "when it is not. Then read the catalogue with eg_catalogue, EVERY page from 1 to `pages`, and mark every "
     "card yes, maybe or no for your task; open every yes card plus at most the two maybe cards most likely to "
     "matter with eg_get_cards, then answer each opened card's checklist in your plan: applied, or not "
-    "applicable with a reason. Apply page 1's `basics` in every task. eg_retrieve searches the cards by words; eg_check_plan (a menu of every card) "
-    "still works. eg_oracle_plan says what can check the work in this repository. "
+    "applicable with a reason. Apply page 1's `basics` in every task. eg_retrieve is only a word lookup (the "
+    "shortlist when the catalogue is over budget); eg_check_plan still works. eg_oracle_plan says what can check the work in this repository. "
     "To RUN the harness on a repository (checks you did not write, and whether the green is "
     f"earned), run from that repository's folder, where CLI is `{CLI}` (eg_status returns it as "
     "`cli`, and as `cli_powershell` for Windows PowerShell and pwsh; eg_catalogue with section harness is its "
@@ -412,15 +414,17 @@ TOOLS: list[dict] = [
                      "description": "catalogue (default): guidance for any task; harness: the harness manual"},
          "scope": _SCOPE_ARG,
      }, "additionalProperties": False}},
-    {"name": "eg_retrieve", "kind": "knowledge", "title": "Retrieve guidance for a task",
-     "description": ("Search Earned Green guidance by words. Give it 4 to 10 plain queries: the task in one "
+    {"name": "eg_retrieve", "kind": "knowledge", "title": "Look up catalogue cards by words",
+     "description": ("A word lookup over the current catalogue cards, and the shortlist to read when the catalogue "
+                     "is over its reading budget. It is not the way to pick cards for a task: read eg_catalogue "
+                     "for that (measured more complete). Give it 4 to 10 plain queries: the task in one "
                      "sentence, one per way the task could go wrong or look done when it is not, and one imagined "
                      "failure report (\"it shipped and then ...\"). Each query is matched against every card's "
                      "situations, title, summary and `when`, and the rankings are fused (reciprocal rank fusion); "
                      f"the top {knowledge.RETRIEVE_TOP} cards come back with their `when`, summary, the situation "
                      "that matched, which queries found them, and their closest card, in pages that each fit one "
-                     "answer (call again with page=2 up to `pages`). Mark every card yes, maybe or no; open yes "
-                     "and maybe with eg_get_cards. Deterministic."),
+                     "answer (call again with page=2 up to `pages`). Open the ones you need with eg_get_cards. "
+                     "Deterministic."),
      "inputSchema": {"type": "object", "properties": {
          "queries": {"type": "array", "minItems": knowledge.QUERIES_MIN, "maxItems": knowledge.QUERIES_MAX,
                      "items": {"type": "string", "minLength": 1, "maxLength": knowledge.QUERY_CHARS},
@@ -489,8 +493,9 @@ TOOLS: list[dict] = [
          "offset": {"type": "integer", "minimum": 0},
      }, "additionalProperties": False}},
     {"name": "eg_search", "kind": "knowledge", "title": "Search cards",
-     "description": ("Plain word search over card titles, summaries and actions, best matches first. "
-                     "Use it when no concern fits; eg_find_guidance ranks better when one does."),
+     "description": ("Plain word search over card titles, summaries and actions, best matches first. The only "
+                     "word lookup that also reaches candidate, harness and basics cards (eg_retrieve covers "
+                     "current catalogue cards only)."),
      "inputSchema": {"type": "object", "properties": {
          "query": {**_TEXT, "maxLength": 2000},
          "limit": {"type": "integer", "minimum": 1, "maximum": 25},

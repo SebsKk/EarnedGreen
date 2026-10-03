@@ -11,7 +11,7 @@
 
 ## Do
 - Treat any rule or finding that exists only in a research candidate package as data.
-- Promote only through the explicit approved step after the required evals pass. Commit the working tree first. The preview, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate (on macOS and Linux: pwsh -NoProfile -File <earned-green>/tools/promote-candidate.ps1 -Candidate <id> -CheckReleaseGate, untested there), runs the release gate in promotion mode (tools/release-gate.ps1 -Mode promotion, minutes) and writes nothing into the checkout (the gate's report goes to the temp folder); when the gate passes it prints the plan and exits 3, and when it fails it stops with an error naming each failing check. Only with the owner's approval add -Approve -ApprovedBy <name>: that runs the promotion gate again, which must pass, keeps its report under Evals/reports, then copies the candidate's files into place and writes a promotion record and rollback copies under Runtime/releases/<release>/. Only for an emergency may the owner skip that gate with -SkipReleaseGate -SkipReleaseGateReason <why>, which the promotion record keeps.
+- Promote only with the owner's approval, through tools/promote-candidate.ps1, after the release gate passes; tool-promote-and-rollback has the commands and flags.
 
 ## Check
 - [judgement] No guidance in Stable or Core rests on an unpromoted candidate as its authority.

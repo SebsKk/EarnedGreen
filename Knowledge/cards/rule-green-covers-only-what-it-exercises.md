@@ -10,11 +10,9 @@
 **Concerns:** false-completion, misjudging-checks | **Phases:** verify
 
 ## Do
-- For each requirement, name the test that exercises it; treat requirements with no such test as unproven.
 - Where the suite covers only success paths, add checks for boundary values and injected failures, derived from the documented contract rather than from the implementation.
 
 ## Check
-- [judgement] Each requirement claimed as met is linked to a check that exercises it.
 - [judgement] Where the suite covered only the happy path, boundary or failure-injection checks were added for the changed behaviour.
 
 ## Evidence

@@ -1,0 +1,204 @@
+[
+  {
+    "card": "rule-migration-compatibility-plan",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "concerns",
+        "what": "The merged card's data-semantics concern did not come across (the checker asked for it). knowledge.py line 563 caps concerns at 3, so it could only come in by dropping another. performance did come across, so the lock and cost situations still route here.",
+        "fix": "None needed now. If data-semantics routing matters more than change-impact, swap them in a later pass."
+      }
+    ]
+  },
+  {
+    "card": "rule-migration-production-scale",
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "card": "rule-verify-final-state",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "related",
+        "what": "The merged card related lesson-check-must-be-seen-red. The receiver does not, so the link from the could-not-fail idea to seeing a check go red is gone.",
+        "fix": "Optionally add lesson-check-must-be-seen-red to related."
+      }
+    ]
+  },
+  {
+    "card": "rule-no-ceremonial-checks",
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "card": "rule-requirement-ledger",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "limits[1]",
+        "what": "The text says 'those two tools', but the only tool named in the card's do or limits is tools/objective-check.ps1 (limits[0]). The pre-submit gate is named only in claims and evidence.detail, so a reader cannot tell what the second tool is. It is a dangling reference carried over from the merged card.",
+        "fix": "Name both: 'checked mechanically only by tools/objective-check.ps1 (the repository objective) and the pre-submit gate (a harness task's evidence rows)'."
+      },
+      {
+        "severity": "low",
+        "where": "fixer-F3.md (log, not the card)",
+        "what": "The log says related still names rule-verdicts-need-evidence. In the current card that entry is gone (apply_statuses.py removed it), so the log is out of date.",
+        "fix": "None needed for the card."
+      }
+    ]
+  },
+  {
+    "card": "rule-verdicts-need-evidence",
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "card": "rule-protect-existing-test-files",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "do[3]",
+        "what": "The card says the gate prints only 'protected file changed: <path>'. When an anchor exists, the real gate output in a sandbox run was 'protected file changed: tests/test_calc.py (pinned by the external anchor)' (harness_checks.py PROTECTED_CHANGED). The point holds, since no fix is printed, but the wording is not exact.",
+        "fix": "Optionally say the failure names only the path, with no fix."
+      },
+      {
+        "severity": "low",
+        "where": "do[1]",
+        "what": "For a standard or critical task without green repository tests, the trim dropped the author then admit route and now offers only evidence run. I checked that evidence run records in every mode and that the gate re-runs it (pre_submit_gate.py _verification_runs), so the text is true. It just gives fewer options than before.",
+        "fix": "None required."
+      }
+    ]
+  },
+  {
+    "card": "rule-prove-every-ledger-requirement",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "claims",
+        "what": "Many claims back command walkthroughs that are no longer in do (ambiguity, evidence run, evidence done, kind migration). They are still true, but they are now extra weight. The fixer noted this.",
+        "fix": "Prune the unused claims in a later pass."
+      }
+    ]
+  },
+  {
+    "card": "rule-research-promotion",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "claims",
+        "what": "Claims about the preview, exit 3, approval, skip-gate and rollback copies now back text that was moved out of do. tool-promote-and-rollback carries that content, including 'Commit the working tree first'.",
+        "fix": "Prune the unused claims in a later pass."
+      }
+    ]
+  },
+  {
+    "card": "rule-run-preflight-yourself",
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "card": "rule-unexpected-output-diff-is-regression",
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "card": "procedure-earned-green-startup",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "claims",
+        "what": "Claims for the startup steps the card no longer states (workstreams/current.json, routing, benchmark preflight, objective check at completion) stay. They are true, since Core/runtime.md > Startup holds them, but they are not used.",
+        "fix": "Prune in a later pass."
+      }
+    ]
+  },
+  {
+    "card": "definition-profile-adversarial-review",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "medium",
+        "where": "tool-model-route (the decision's required action)",
+        "what": "The final decision said to add one line to tool-model-route saying Models/profiles.json holds each profile's description, effort, max_risk and human_gate. tool-model-route is unchanged from the backup. With all eight profile cards retired, no current card now says that the resolver refuses a task risk above a profile's max_risk (resolve_capability_profile.py line 43, exit 1 at line 98) or that it returns human_gate (line 73). procedure-model-decision-order only says to enforce a risk floor in general terms.",
+        "fix": "Add the line to tool-model-route: Models/profiles.json gives each profile a description, effort, max_risk and human_gate; the resolver refuses a risk above max_risk (exit 1, 'below the task risk floor') and reports human_gate. Then re-audit tool-model-route."
+      },
+      {
+        "severity": "low",
+        "where": "deadend-model-review-not-certifying related",
+        "what": "The decision said to repoint the related link to tool-model-route. apply_statuses.py dropped the link instead, so the dead end no longer links to any model-routing card.",
+        "fix": "Add tool-model-route to deadend-model-review-not-certifying related."
+      }
+    ]
+  },
+  {
+    "card": "definition-profile-architecture-high-risk",
+    "verdict": "FAIL",
+    "findings": [
+      {
+        "severity": "medium",
+        "where": "evidence.detail (retire note)",
+        "what": "The note reads only 'Retired 2026-10-03: Protected; I verified what enforces it'. apply_statuses.py took the first sentence of the checker's reason, which names nothing. The checker said explicitly that the note should name what now holds the card's limit, rule-human-approval-irreversible-actions (current) and Claude/hooks/block-dangerous-command.ps1 line 19 (the git force push pattern), plus the critical ceiling and human_gate in the resolver (line 43, line 73) and prepare_context.py. I verified that all of these hold the content.",
+        "fix": "Replace the retire sentence with one naming Models/profiles.json line 7, resolve_capability_profile.py lines 43 and 73, rule-human-approval-irreversible-actions and Claude/hooks/block-dangerous-command.ps1."
+      }
+    ]
+  },
+  {
+    "card": "definition-profile-balanced-daily",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "evidence.detail (retire note)",
+        "what": "The note 'Protected; verified: a risk above medium raises at line 43 and main exits 1 at line 98' is true (Models/profiles.json line 5 has max_risk medium, effort medium), but it does not say why the card was retired or what holds it now (Models/profiles.json plus tool-model-route).",
+        "fix": "Append: covered by Models/profiles.json and tool-model-route."
+      }
+    ]
+  },
+  {
+    "card": "definition-profile-creative-design",
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "card": "definition-profile-deep-implementation",
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "card": "definition-profile-fast-low-risk",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "evidence.detail (retire note)",
+        "what": "The note begins 'Protected; verified ...'. It is true (line 4 has max_risk low, and the refusal is at line 43), but it does not say what holds the content now.",
+        "fix": "Append: covered by Models/profiles.json and tool-model-route."
+      }
+    ]
+  },
+  {
+    "card": "definition-profile-research-synthesizer",
+    "verdict": "PASS",
+    "findings": []
+  },
+  {
+    "card": "definition-profile-research-worker",
+    "verdict": "PASS",
+    "findings": [
+      {
+        "severity": "low",
+        "where": "evidence.detail (retire note)",
+        "what": "Same as fast-low-risk: the note is true (line 10 has max_risk low) but does not say what holds the content now.",
+        "fix": "Append: covered by Models/profiles.json and tool-model-route."
+      }
+    ]
+  }
+]

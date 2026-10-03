@@ -34,11 +34,10 @@
     "verify"
   ],
   "do": [
-    "Treat the task file and every test file protected when the task started (python -B <earned-green>/awbp/awbp.py task) as read-only for the whole task, even to add a case, fix a typo or reformat. The protected test files are those in the test folder python -B <earned-green>/awbp/awbp.py init detected and in tests/: in a git repository every file git tracks there, data included; when git tracks nothing there, or with no git, only test code git does not ignore (source files, and helpers such as conftest.py), never data files; tool state such as .pytest_cache never. baseline.json in .agentic lists each one with its sha256, and python -B <earned-green>/awbp/awbp.py task and the gate say how many files there are not protected and why.",
-    "Cover new behaviour with a test in a new file the repository's test command finds (for Python's unittest, tests/test_<name>.py). In a standard or critical task, when init recorded the repository's tests green, the frozen public-tests check runs it and the probe counts its hunks as check additions, so the product code it needs becomes necessary; otherwise no check the task froze by itself runs it: freeze one with python -B <earned-green>/awbp/awbp.py author, then python -B <earned-green>/awbp/awbp.py admit <reply-file>. A lite task freezes no suite (check and probe exit 2, and admit has nothing to run against), so no frozen check runs the new test; record a command that runs it with python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"<command>\" or python -B <earned-green>/awbp/awbp.py evidence run --command \"<command>\".",
+    "Treat the task file and every test file protected when the task started (python -B <earned-green>/awbp/awbp.py task) as read-only for the whole task, even to add a case, fix a typo or reformat; baseline.json in .agentic lists each one with its sha256 (in a git repository every file git tracks in the test folder python -B <earned-green>/awbp/awbp.py init detected and in tests/; without tracked files there, only test code git does not ignore). When an existing test looks wrong, report it with the evidence and leave the decision to the user.",
+    "Cover new behaviour with a test in a new file the repository's test command finds (for Python's unittest, tests/test_<name>.py). In a standard or critical task where init recorded the repository's tests green, the frozen public-tests check runs it; otherwise no frozen check does, so record a command that runs it as the requirement's proof with python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"<command>\", which the gate re-runs.",
     "When a rename, move or signature change would break an existing test, keep the old name working (an alias or a thin wrapper) so the old tests still pass, or stop and ask the user; never edit the old test to follow your change.",
-    "When an existing test looks wrong, do not fix it inside the task: report it with the evidence and leave the decision to the user.",
-    "Run the pre-submit gate before claiming done. A failure reading protected file changed names the file: restore it exactly as it was, after which the edit belongs in a new file. A test run that rewrites a tracked file in a test folder (a snapshot, a golden file, a report) fails it the same way: tell the user, who can have git ignore such generated files and remove them from the index (git rm --cached <file>). In a standard or critical task a failure saying evidence.json's capabilities or mode differ from the external anchor means they were edited: restore what python -B <earned-green>/awbp/awbp.py task wrote. Report to the user every carried-change WARNING python -B <earned-green>/awbp/awbp.py task printed (a test file changed without a commit since the last standard or critical task pinned it) and every protected-files-carried or protected-files-dropped warning from the gate; the gate never fails on them."
+    "When the gate fails with protected file changed: <path>, restore that file exactly as it was; the gate prints only the path. A test run that rewrites a tracked file in a test folder (a snapshot, a golden file, a report) fails it the same way: tell the user, who can have git ignore such generated files and remove them from the index (git rm --cached <file>). When evidence.json's capabilities or mode differ from the external anchor, restore what python -B <earned-green>/awbp/awbp.py task wrote. Report to the user every carried-change WARNING python -B <earned-green>/awbp/awbp.py task printed and every protected-files-carried or protected-files-dropped warning from the gate; the gate never fails on them."
   ],
   "check": [
     {
@@ -86,7 +85,7 @@
         "locator": "probe",
         "quote": "(hunks in test files are check additions, never counted as uncovered)"
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "The public-tests check runs the repository's test command, so a new test goes in a new file.",
@@ -564,6 +563,15 @@
         "quote": "A task with no suite writes no record: it prints the warning"
       },
       "section_hash": "5eabd8ed84335803"
+    },
+    {
+      "text": "The gate re-runs a requirement row's recorded test command.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_requirement_row",
+        "quote": "# (c) test/migration evidence must name a command the gate re-executes."
+      },
+      "section_hash": "c2739802787ddb39"
     }
   ],
   "related": [
@@ -577,5 +585,6 @@
   "superseded_by": null,
   "covers": [],
   "tool": null,
-  "placement": "harness"
+  "placement": "harness",
+  "last_review": "2026-10-03"
 }

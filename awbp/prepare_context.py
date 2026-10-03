@@ -684,8 +684,6 @@ def _prompt_appendix(mode: str, shape: PackShape, workspace: Path, output: Path,
     record_file = awbp_cli(workspace, "evidence", "requirement", raw='<id> --kind <kind> --path "<file>"')
     record_ambiguity = awbp_cli(workspace, "evidence", "ambiguity",
                                 raw='<id> --resolution "<what was decided>" --authority "<who decided it>"')
-    record_run = awbp_cli(workspace, "evidence", "run", raw='--command "<command>"')
-    record_done = awbp_cli(workspace, "evidence", "done", raw='--summary "<one line>"')
     gate = (f"{join_command(['powershell', '-ExecutionPolicy', 'Bypass', '-File', str(output / 'run-pre-submit.ps1')])}"
             f" on Windows, {join_command(['bash', str(output / 'run-pre-submit.sh')])} elsewhere")
     return (
@@ -693,8 +691,9 @@ def _prompt_appendix(mode: str, shape: PackShape, workspace: Path, output: Path,
         + ("The requirement ledger (.agentic/objective-ledger.json) is CONTEXT: read it, resolve each material ambiguity "
            f"({record_ambiguity}), then do the work. Do NOT transcribe the suite's results: the "
            "harness generates that evidence from its own check re-runs. But the gate FAILS while any ledger requirement has "
-           "no proof, so prove each one: a check that exercises it and names it (\"requirement_ref\": \"<id>\"), added with "
-           "awbp author then awbp admit or appended to .agentic/check-suite.json (never with \"authored_by\": \"harness\"); "
+           "no proof, so prove each one: a check that exercises it and names it (\"requirement_ref\": \"<id>\"): a test that "
+           "fails on the old code, added to the frozen suite with awbp admit (opt in) or appended to .agentic/check-suite.json "
+           "(never with \"authored_by\": \"harness\"); "
            "or a row in .agentic/evidence.json \"requirements\" recorded with awbp evidence requirement (never edit the "
            f"file by hand): verified with a command that fails without your change, which runs now and the gate re-runs "
            f"({record_verified}), or not applicable with the reason ({record_not_applicable}). "
@@ -714,9 +713,8 @@ def _prompt_appendix(mode: str, shape: PackShape, workspace: Path, output: Path,
            if spec_first else "")
         + ("" if lean else f"During work, record reproducible evidence for every requirement with awbp evidence requirement: "
                            f"{record_verified}, or for a kind a command cannot give (documentation) {record_file}, or "
-                           f"{record_not_applicable}; record at least one verification run ({record_run}); when all "
-                           f"of it is there, mark the completion claim ready ({record_done}). Never edit "
-                           f".agentic/evidence.json by hand. ")
+                           f"{record_not_applicable}; the gate re-runs each recorded command. Do not transcribe "
+                           f"results by hand. Never edit .agentic/evidence.json by hand. ")
         + ("VERIFICATION LOOP: your work is checked by an independent, frozen check suite, not by your claims. After implementing, "
            f"run the check (awbp check): {awbp_cli(workspace, 'check')} and read .agentic/loop-feedback.json. "
            f"Exit 0 (GREEN): run the probe (awbp probe): {awbp_cli(workspace, 'probe')}; it reverts each hunk of your change and "

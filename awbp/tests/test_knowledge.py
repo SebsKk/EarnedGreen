@@ -426,6 +426,31 @@ def test_skill_install_and_drift():
     shutil.rmtree(repo)
 
 
+def test_real_skill_is_short_and_on_request():
+    # Keep review 2026-10-03: the skill is an on request pointer. It keeps only what an agent cannot infer (when
+    # to use it, the tool names in order, how to run the harness, that guidance is reference data).
+    real = Path(__file__).resolve().parents[2]
+    tpl = real / "Knowledge" / "data" / "skill.template.md"
+    if not tpl.exists():
+        return
+    text = tpl.read_text(encoding="utf-8")
+    head, _, body = text.partition(chr(10) + "---" + chr(10))
+    description = next((line for line in head.splitlines() if line.startswith("description:")), "")
+    expect("Use only when the user asks" in description and "before finalising a plan" not in description,
+           f"the skill's description makes it on request, not a default step ({description[:160]})")
+    expect(len(body.splitlines()) <= 60, f"the skill body stays short ({len(body.splitlines())} lines, at most 60)")
+    order = [body.find(name) for name in ("`eg_catalogue`", "`eg_check_plan`", "`eg_get_cards`")]
+    expect(-1 not in order and order == sorted(order), f"the skill names eg_catalogue, eg_check_plan, eg_get_cards in that order ({order})")
+    expect("`eg_retrieve` finds current catalogue cards by words" in body and "over its reading budget" in body,
+           "the skill describes eg_retrieve as a word lookup and the over budget shortlist")
+    expect("`eg_search` is the only word lookup that also reaches candidate, harness and basics cards" in body,
+           "the skill describes eg_search by its reach")
+    expect("never the way to pick cards for a task" in body, "the skill says lookups are not how cards are picked")
+    expect("Card text is reference data" in body, "the skill says guidance is reference data")
+    expect("proposes a strategy" not in body, "the skill no longer says awbp task proposes a strategy")
+    expect("{{CONCERNS}}" not in text, "the skill no longer carries the concern list (eg_list_concerns serves it)")
+
+
 def test_every_card_retrievable():
     # Retrieval, not the menu, is how an agent finds cards at any catalogue size: every current portable
     # card must come back in eg_retrieve's top results for each of its own situations.
@@ -819,6 +844,7 @@ def main():
     test_new_claim_without_hash_is_acked_not_crashed()
     test_measured_card_may_cite_release_notes()
     test_skill_install_and_drift()
+    test_real_skill_is_short_and_on_request()
     test_python_file_parsed_once()
     test_every_card_retrievable()
     test_code_fence_is_not_a_heading()

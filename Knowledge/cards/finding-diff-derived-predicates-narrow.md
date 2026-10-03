@@ -58,4 +58,4 @@ measured-positive: Release 0.6.0 notes: 9/9 defective solutions red, reference a
   - `awbp/oracle_cli.py` > cmd_derive: ""written": str(args.output)}, indent=2))"
 
 ## Related
-`finding-valid-variant-kills-format-pinning`, `finding-forcing-loop-hard-families`, `deadend-single-reference-oracle-wide-rework`, `finding-regression-guards-envelope`
+`tool-oracle-cli-derive`, `finding-forcing-loop-hard-families`, `deadend-single-reference-oracle-wide-rework`, `finding-regression-guards-envelope`

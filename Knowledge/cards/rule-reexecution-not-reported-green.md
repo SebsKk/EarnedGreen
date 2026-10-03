@@ -3,24 +3,28 @@
 
 `rule-reexecution-not-reported-green` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** Accepting a pull request, subagent result or handover whose checks someone said were passing: re-run the checks at acceptance time; a green that the worker, human or agent, reports or writes down is not evidence, only the re-execution is.
+**Summary:** Accepting a pull request, subagent result, handover or closed finding that someone said was passing or fixed: re-run the checks, or the finding's proving command, at acceptance time; a reported green or an explanation is not evidence, only the re-execution is.
 
-**Applies when:** accepting, reviewing, merging or reporting on work, a pull request or a subagent's result whose tests or checks someone else, a CI log or an earlier step said were passing
+**Applies when:** accepting, reviewing, merging or reporting on work, a pull request or a subagent's result whose tests or checks someone else, a CI log or an earlier step said were passing; or closing open findings from a reviewer, auditor, QA or verifier, such as review comments, audit items or reported bugs, before the work counts as done
 
-**Concerns:** self-grading, false-completion | **Phases:** verify
+**Concerns:** self-grading, false-completion, honest-reporting | **Phases:** verify, report
 
 ## Do
 - Re-run the check suite at acceptance time instead of trusting a pasted log or a status line.
 - Judge the requirements against the re-run result, not the reported one.
+- Close a reviewer's, auditor's or verifier's finding only with a named command whose result shows the fix, re-run by whoever checks it rather than accepted as pasted output; an explanation that it is fixed does not close it.
+- Where no such command exists, get an explicit, recorded owner waiver.
 
 ## Check
 - [mechanical] The acceptance verdict comes from a run executed at acceptance time.
+- [mechanical] Every closed finding cites a re-runnable command or a recorded owner waiver.
 
 ## Limits
 - Earned Green's completion gate does this re-run automatically; elsewhere whoever accepts the work must re-run the checks.
+- In an Earned Green harness task the finding check kind enforces this: the command or waiver is recorded in the workspace's finding-resolutions file and the harness re-executes the command; outside a harness task nothing enforces it.
 
 ## Evidence
-stable-rule: Core runtime rule 6 and the verification-loop module of the stable Core; Setup/adaptive-modes.md, a guide to the measured architecture of release 0.4.0, says the same of the completion gate.
+stable-rule: Core runtime rule 6 and the verification-loop module of the stable Core; Setup/adaptive-modes.md, a guide to the measured architecture of release 0.4.0, says the same of the completion gate. The finding check kind in the verification-loop module: a finding is resolved only by a command that proves the fix, re-executed by the harness, or an explicit owner waiver; prose never resolves one.
 
 ## Sources
 - Core rule 6: a reported green is not evidence.
@@ -31,6 +35,10 @@ stable-rule: Core runtime rule 6 and the verification-loop module of the stable 
   - `Setup/adaptive-modes.md` > The verification loop: "The completion gate re-runs the whole suite itself, so a green report the agent wrote proves nothing"
 - Setup/adaptive-modes.md describes the measured architecture of release 0.4.0.
   - `Setup/adaptive-modes.md` > Adaptive agent modes — the verification loop: "This is the measured architecture of release 0.4.0."
+- Prose never resolves a finding.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "names a command that proves the fix (re-executed by the harness) or records an explicit owner waiver. Prose never resolves a finding."
+- A finding stays failing until .agentic/finding-resolutions.json names a proving command.
+  - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "It stays failing until `.agentic/finding-resolutions.json` names a command"
 
 ## Related
-`rule-verify-final-state`, `rule-findings-close-by-proof-not-prose`
+`rule-verify-final-state`

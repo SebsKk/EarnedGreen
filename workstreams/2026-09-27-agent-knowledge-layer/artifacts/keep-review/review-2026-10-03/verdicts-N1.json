@@ -1,0 +1,690 @@
+[
+  {
+    "id": "skill:earned-green",
+    "verdict": "change",
+    "reason": "First pass row 6, verified change. The cost reason holds (0.74 vs 0.24 USD, 17.2 vs 7.6 turns), outcome not shown, and the skill itself was not measured, only the workflow it prescribes. 94 lines for what should be an on request pointer.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:58", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/outcome-measurement/RESULT.md:93", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/outcome-measurement/RESULT.md:136", "Knowledge/skill/SKILL.md:3"],
+    "dependents": ["Knowledge/skill/SKILL.md:16", "awbp/mcp_server.py:179"],
+    "action": "Shorten Knowledge/skill/SKILL.md to an on request pointer, state cost as the reason, keep its tool names in step with eg_retrieve (kept, row 14b) and eg_search (deprecated, row 14a); update the installed copy in the user's skills folder too."
+  },
+  {
+    "id": "core:database-migration",
+    "verdict": "change",
+    "reason": "First pass row 19, verified change (rung 5). The 4 to 10.7x prompt null measured other prompt forms. Destructive migration approval survives in security-boundaries once that is always on; the data loss and rollback points can live in a card.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:300", "Setup/adaptive-modes.md:23", "Core/knowledge-modules/database-migration.md:3", "tools/route.ps1:190"],
+    "dependents": ["Router/catalog/modules.json:50", "Router/catalog/adaptive-modules.json:122", "Evals/cases.json:64", "Evals/cases.json:88", "tools/route.ps1:134", "tools/route.ps1:190"],
+    "action": "Write the database-migration card first, then unroute; update Evals/cases.json (case database-migration-rollback) and the risk module check at tools/route.ps1:190 in the same candidate."
+  },
+  {
+    "id": "core:frontend-runtime",
+    "verdict": "change",
+    "reason": "First pass row 19, verified change (rung 5): restates what the current model does by default; its rules already live in cards (rule-frontend-real-browser-flow, rule-check-accessibility-keyboard).",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:300", "Setup/adaptive-modes.md:23"],
+    "dependents": ["Router/catalog/modules.json:120", "Router/catalog/adaptive-modules.json:196", "Evals/cases.json:9"],
+    "action": "Stop routing it; update the frontend-real-flow case in Evals/cases.json in the same candidate (blocking eval EV-EVALS)."
+  },
+  {
+    "id": "core:loop-control",
+    "verdict": "keep",
+    "reason": "First pass row 4, verified keep. Protected cost and automation control: maximum turns, time and cost, kill switch, failure limits, isolation boundary. Core rule 9 does not carry maximum cost, allowed actions, isolation boundary or the independent evaluator rule.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:36", "Core/knowledge-modules/loop-control.md:8", "Core/knowledge-modules/loop-control.md:15"],
+    "dependents": ["Router/catalog/modules.json:70", "Router/catalog/adaptive-modules.json:305", "Evals/cases.json:96"],
+    "action": "none. A fold into rule 9 is allowed only with every listed bound kept and Evals/cases.json:96 updated in the same candidate."
+  },
+  {
+    "id": "core:objective-integrity",
+    "verdict": "keep",
+    "reason": "Not in the first pass. States the rule the pre-submit gate enforces (completion blocked while an applicable requirement is pending, not_applicable needs a reason) and the two ledger scopes that Core Completion relies on. Like verification-evidence (row 5) it is the agent facing statement of a verification control, 11 lines.",
+    "evidence": ["Core/knowledge-modules/objective-integrity.md:7", "awbp/pre_submit_gate.py:1098", "awbp/pre_submit_gate.py:1149", "Core/runtime.md:31"],
+    "dependents": ["awbp/pre_submit_gate.py:1098", "tools/preflight.ps1:65", "Router/catalog/adaptive-modules.json:37", "Core/runtime.md:31", "awbp/tests/test_owner_security_slot.py:102"],
+    "action": "none"
+  },
+  {
+    "id": "core:reliability-contract",
+    "verdict": "change",
+    "reason": "First pass row 19, verified change (rung 5): restated defaults for the current model; its rules are in cards (rule-cache-and-shared-state-cases, rule-green-covers-only-what-it-exercises).",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:300", "Setup/adaptive-modes.md:23"],
+    "dependents": ["Router/catalog/modules.json:130", "Router/catalog/adaptive-modules.json:349"],
+    "action": "Stop routing it, in the same candidate as the other row 19 modules, with any Evals/cases.json case that requires it updated."
+  },
+  {
+    "id": "core:research-candidate",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Org governance a model cannot infer: research writes only inside a new candidate package, never Stable, Core or sibling repos, and promotion is a separate human approved step. The package contents list matches what tools/promote-candidate.ps1 requires, so the page tells researchers what the enforcing script will demand. A blocking eval case requires it.",
+    "evidence": ["Core/knowledge-modules/research-candidate.md:3", "Core/knowledge-modules/research-candidate.md:16", "tools/promote-candidate.ps1:20", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/final.md:31"],
+    "dependents": ["Router/catalog/modules.json:140", "Router/catalog/adaptive-modules.json:406", "Evals/cases.json:96"],
+    "action": "none"
+  },
+  {
+    "id": "core:risk-discovery",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Ships only inside spec first task packs (copied by prepare_context) and is named by the spec scaffold; it carries real postmortem incidents (an org record a model cannot infer) and is explicitly framed as seeds, not a checklist. The prose null measured other prompt forms for correctness (row 19 reading). Code copies the file, so removal breaks prepare_context.",
+    "evidence": ["Core/knowledge-modules/risk-discovery.md:3", "awbp/prepare_context.py:618", "awbp/prepare_context.py:622", "Setup/adaptive-modes.md:23"],
+    "dependents": ["awbp/prepare_context.py:141", "awbp/prepare_context.py:622", "awbp/prepare_context.py:709", "awbp/awbp.py:348", "awbp/spec_synthesis.py:130", "Router/catalog/modules.json:110"],
+    "action": "none. If row 20b takes spec first off the default path, this page follows it there; do not delete the file."
+  },
+  {
+    "id": "core:security-boundaries",
+    "verdict": "keep",
+    "reason": "First pass row 2, verified keep. Protected: approval rules for credentials, production, deletion and outward messages plus Claude Code permission pitfalls, which a model cannot infer. Today it reaches agents only through the reserved security slot in both routers.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:14", "Core/knowledge-modules/security-boundaries.md:6", "Core/knowledge-modules/security-boundaries.md:14"],
+    "dependents": ["tools/route.ps1:190", "awbp/adaptive_router.py:1", "awbp/tests/test_owner_security_slot.py:1", "Router/catalog/modules.json:60", "Router/catalog/adaptive-modules.json:154", "Evals/cases.json:56", "Evals/cases.json:64", "Evals/test-runtime-controls.ps1:48"],
+    "action": "Deliver it in every task (basics placement or Core rule 7) in the same batched candidate that de-routes route.ps1, never after it."
+  },
+  {
+    "id": "core:session-handoff",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Says what state to persist for resumable work, which Core rule 8 and Completion require and handoff-check verifies; the living step plan section is recent (0.7.1, 0.7.2), checked against its source on 2026-10-02 and labelled as unmeasured. Multi session drift is a failure the current model still shows (the observed Now line drift). Routed for continuity work only.",
+    "evidence": ["Core/knowledge-modules/session-handoff.md:3", "Core/knowledge-modules/session-handoff.md:18", "Core/runtime.md:12", "Runtime/stable/release-notes/0.7.2.md:3"],
+    "dependents": ["Router/catalog/modules.json:90", "Router/catalog/adaptive-modules.json:229", "Knowledge/data/cards/lesson-work-from-a-living-step-plan.json:1", "Knowledge/data/cards/rule-keep-state-resumable.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "core:verification-evidence",
+    "verdict": "keep",
+    "reason": "First pass row 5, verified keep. Protected: states the verdict meanings that objective-check.ps1 and the pre-submit gate enforce.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:47", "Core/knowledge-modules/verification-evidence.md:15", "tools/objective-check.ps1:49", "awbp/pre_submit_gate.py:358"],
+    "dependents": ["Router/catalog/modules.json:10", "Router/catalog/adaptive-modules.json:21", "Evals/cases.json:8"],
+    "action": "none"
+  },
+  {
+    "id": "core:verification-loop",
+    "verdict": "change",
+    "reason": "Not in the first pass. The agent manual for the forcing loop, part of the measured win (0.6.2), always loaded from standard mode; the check kinds and the scope of claim stay. But it still tells the agent to run python .agentic/verification_loop.py step with exit 2 meaning stop, while the task appendix was moved off that path to awbp check (exit 0, 1, 5, 4) because the direct step never named the probe or task --finish. Two different instructions for the same step.",
+    "evidence": ["Core/knowledge-modules/verification-loop.md:10", "Core/knowledge-modules/verification-loop.md:13", "awbp/prepare_context.py:678", "Setup/adaptive-modes.md:39", "Setup/adaptive-modes.md:48"],
+    "dependents": ["Router/catalog/modules.json:80", "Router/catalog/adaptive-modules.json:333", "awbp/tests/test_owner_security_slot.py:103", "Knowledge/data/cards/tool-awbp-check.json:1", "Knowledge/data/cards/definition-eg-check-kinds.json:1", "Knowledge/data/cards/lesson-verify-refactor-by-differential.json:1"],
+    "action": "In the batched candidate, change the run line and exit paragraph to awbp check with its exit table (then awbp probe and the gate); keep the check kinds and the claim scope; re-ack tool-awbp-check, which quotes line 10."
+  },
+  {
+    "id": "core:change-impact",
+    "verdict": "change",
+    "reason": "First pass row 16, verified change with a correction: the page holds a completion blocking rule (public symbol call sites in uninspected files block completion) and compatibility, migration and rollback obligations; the symbol sweep runs only inside awbp tasks, so a bare one line pointer would remove that control outside the harness.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:267", "Core/policies/change-impact.md:15"],
+    "dependents": ["Router/catalog/modules.json:40", "Router/catalog/adaptive-modules.json:91", "Evals/cases.json:24", "Evals/cases.json:48", "Knowledge/data/cards/rule-analyze-change-impact.json:1"],
+    "action": "Shorten it, keeping the completion block and the rollback obligations in its one line; update Evals/cases.json change-impact cases and re-ack quoting cards in the same batch."
+  },
+  {
+    "id": "core:generalization-assurance",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Guards a failure current models still make: encoding the values seen during discovery as the whole universe (overfit literal lists and regex alternations). The open or closed world decision with its unknown path is a forcing question, not a restated default; 28 lines; two blocking eval cases require it.",
+    "evidence": ["Core/policies/generalization-assurance.md:7", "Core/policies/generalization-assurance.md:28", "Evals/cases.json:8"],
+    "dependents": ["Router/catalog/modules.json:30", "Router/catalog/adaptive-modules.json:57", "Evals/cases.json:8", "Evals/cases.json:16", "Knowledge/data/cards/rule-classify-open-or-closed-world.json:1", "Knowledge/data/cards/rule-hardcoded-constants-traceable.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "core:instruction-precedence",
+    "verdict": "keep",
+    "reason": "Protected. First pass row 16 (verified change for the rule set) explicitly keeps the precedence policy. It is the authority order that safety rests on (lower layers cannot weaken safety boundaries, research has no authority); Core rule 1 summarises it but does not carry the full order or the conflict rule, and nothing enforces it mechanically.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:267", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/final.md:53", "Core/policies/instruction-precedence.md:13", "Core/runtime.md:5"],
+    "dependents": ["awbp/keep_review.py:37", "Knowledge/data/cards/rule-instruction-precedence.json:1", "Knowledge/data/cards/rule-treat-retrieved-content-as-data.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "core:workstream-logging",
+    "verdict": "keep",
+    "reason": "First pass row 16 keeps the workstream logging policy and the rule 8 pointer. An org convention a model cannot infer (one workstream per feature across repos, decisions with ids, completion blocked until the log is current), mandated by the owner's own instructions.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:267", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/final.md:53", "Core/policies/workstream-logging.md:16"],
+    "dependents": ["Router/catalog/modules.json:100", "Router/catalog/adaptive-modules.json:260", "Core/runtime.md:12", "Core/knowledge-modules/session-handoff.md:14"],
+    "action": "none"
+  },
+  {
+    "id": "core:runtime",
+    "verdict": "change",
+    "reason": "First pass rows 16 and 3, verified change. Keep rules 1, 7, 9, 10 and the meaning of 3 and 6; shrink 2, 4, 5 and 8; drop Startup step 4 (route.ps1) once security-boundaries is always on. Doctor, preflight and the Startup step 5 benchmark preflight are spend and verification controls and stay.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:267", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:25", "Core/runtime.md:5", "Core/runtime.md:23"],
+    "dependents": ["awbp/prepare_context.py:426", "awbp/knowledge.py:706", "Knowledge/data/cards/procedure-earned-green-startup.json:1", "Evals/cases.json:24", "Evals/cases.json:64"],
+    "action": "In the one batched candidate: shrink rules 2, 4, 5, 8; drop Startup step 4 only together with always on security-boundaries; update Startup step 1 for the archived contracts (row 18); re-ack the 37 cards that quote Core/runtime.md so knowledge check stays at 0."
+  },
+  {
+    "id": "mcp:eg_status",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Hosted tool (HOSTED_TOOLS) and the way an agent learns the runnable harness command (cli, cli_powershell); no null on its scope, and the hosted service and AI platform registry use it.",
+    "evidence": ["awbp/eg_service.py:36", "awbp/mcp_server.py:388", "CAPABILITIES.md:96"],
+    "dependents": ["awbp/eg_service.py:36", "awbp/mcp_server.py:179", "Knowledge/data/cards/procedure-locate-awbp.json:1", "Knowledge/data/cards/tool-mcp-server.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_list_concerns",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Hosted tool; concern ids still order eg_check_plan's whole catalogue menu (concern cards first). Only the concerns only menu_scope value was measured worse and is deprecated (row 14c); listing concerns is not that.",
+    "evidence": ["awbp/eg_service.py:36", "awbp/mcp_server.py:395", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:201"],
+    "dependents": ["awbp/eg_service.py:36", "awbp/mcp_server.py:448", "Knowledge/data/cards/tool-mcp-server.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_catalogue",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Hosted tool and the measured best path: judging the whole catalogue (v12) gave 52/62 TUNE and 0.90 dev, beating every narrowing method; the hosted design names it as the retrieval path.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/retrieval-095/FINAL-REPORT.md:48", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/retrieval-095/FINAL-REPORT.md:65", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/retrieval-095/HOSTED-DESIGN.md:9"],
+    "dependents": ["awbp/eg_service.py:36", "awbp/mcp_server.py:179", "awbp/mcp_server.py:400"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_retrieve",
+    "verdict": "change",
+    "reason": "First pass row 14b, verified change (proposed retire did not hold). Lower recall was measured only for search as a replacement for judging the catalogue; its word lookup and the planned over budget shortlist were not measured null. Hosted tool.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:190", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/retrieval-095/HOSTED-DESIGN.md:9", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/retrieval-095/FINAL-REPORT.md:119", "awbp/knowledge.py:1525"],
+    "dependents": ["awbp/eg_service.py:36", "awbp/mcp_server.py:179", "awbp/mcp_server.py:415", "Knowledge/skill/SKILL.md:16", "Knowledge/data/cards/definition-awbp-no-model-calls.json:35", "Knowledge/data/cards/tool-mcp-server.json:37", "awbp/tests/test_retrieval_dense.py:1"],
+    "action": "Keep the tool; describe it only as word lookup and the over budget shortlist, never as the way to pick cards for a task. Hosted: run the before and after regression against hosted-baseline (hosted_baseline.py, baseline-answers.json, ai-platform-checks.txt)."
+  },
+  {
+    "id": "mcp:eg_find_guidance",
+    "verdict": "keep",
+    "reason": "Not a row of its own; final.md row 14 keeps it because by default it lists the whole catalogue, the measured best method. Hosted tool. Its schema carries the menu_scope value that row 14c deprecates.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/final.md:51", "awbp/knowledge.py:1527", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:201"],
+    "dependents": ["awbp/eg_service.py:36", "awbp/mcp_server.py:433", "awbp/mcp_server.py:444"],
+    "action": "Keep the tool; drop menu_scope concerns from its schema after the one release deprecation (row 14c), with the hosted before and after regression against hosted-baseline."
+  },
+  {
+    "id": "mcp:eg_check_plan",
+    "verdict": "keep",
+    "reason": "Not a row of its own; final.md row 14 keeps it (a menu of every card, the measured best method). Hosted tool and the entry point the server instructions and skill name.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/final.md:51", "awbp/mcp_server.py:448", "CAPABILITIES.md:96"],
+    "dependents": ["awbp/eg_service.py:36", "awbp/mcp_server.py:459", "Knowledge/skill/SKILL.md:1"],
+    "action": "Keep the tool; drop menu_scope concerns from its schema after the one release deprecation (row 14c), with the hosted before and after regression against hosted-baseline."
+  },
+  {
+    "id": "mcp:eg_get_card",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Hosted tool to open one card; no null on its scope. Its not found error text names eg_search, which row 14a deprecates.",
+    "evidence": ["awbp/mcp_server.py:462", "awbp/mcp_server.py:810", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:179"],
+    "dependents": ["awbp/eg_service.py:36", "Knowledge/data/cards/tool-mcp-server.json:1"],
+    "action": "Change the error hint at awbp/mcp_server.py:810 to eg_list_cards or eg_retrieve when eg_search is deprecated; hosted before and after regression against hosted-baseline."
+  },
+  {
+    "id": "mcp:eg_get_cards",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Hosted tool; the open step of the measured v12 method (open yes cards and up to two maybes).",
+    "evidence": ["awbp/mcp_server.py:469", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/retrieval-095/FINAL-REPORT.md:131", "CAPABILITIES.md:96"],
+    "dependents": ["awbp/eg_service.py:36", "awbp/mcp_server.py:179"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_list_cards",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Hosted tool for listing cards by id and filter; the natural replacement for eg_search in error hints; no null on its scope.",
+    "evidence": ["awbp/mcp_server.py:482", "awbp/eg_service.py:36"],
+    "dependents": ["awbp/eg_service.py:36", "awbp/mcp_server.py:810"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_search",
+    "verdict": "deprecate",
+    "reason": "First pass row 14a, verified deprecate. Plain word search duplicating eg_retrieve's BM25; search before judging measured lower recall than judging the whole catalogue. Hosted tool, so it goes only after a release and a regression test.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:179", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/retrieval-095/FINAL-REPORT.md:60", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/retrieval-095/FINAL-REPORT.md:65", "awbp/mcp_server.py:491"],
+    "dependents": ["awbp/eg_service.py:37", "awbp/mcp_server.py:22", "awbp/mcp_server.py:369", "awbp/mcp_server.py:810", "awbp/mcp_server.py:835", "awbp/mcp_server.py:930", "Knowledge/data/cards/tool-mcp-server.json:37", "awbp/tests/test_mcp_v2.py:1", "awbp/tests/test_bundle.py:1"],
+    "action": "Mark deprecated in its description and change the eg_get_card error hint now; next release remove it from HOSTED_TOOLS and the server with tests, the tool-mcp-server card and the AI platform registry entry updated, after a before and after regression against hosted-baseline."
+  },
+  {
+    "id": "mcp:eg_oracle_plan",
+    "verdict": "keep",
+    "reason": "First pass row 8, verified keep. +55.4 and +28.3 are credited to oracle_cli derive; oracle_plan is the routing question that points at it but prints the commands and stops.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:80", "CAPABILITIES.md:44", "CAPABILITIES.md:108"],
+    "dependents": ["awbp/mcp_capabilities.py:149", "Knowledge/data/cards/tool-oracle-plan.json:1"],
+    "action": "Make oracle_plan (and the awbp task oracle step) offer to run derive and admit the predicates, as CAPABILITIES step 1 says; no benchmark needed."
+  },
+  {
+    "id": "mcp:eg_host_rules",
+    "verdict": "keep",
+    "reason": "First pass row 25a, verified keep. A verification oracle builder wired into awbp task's Next list, not prose; one trial only, and the owner rules out re-testing.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:388", "CAPABILITIES.md:52", "awbp/awbp.py:1746"],
+    "dependents": ["awbp/mcp_capabilities.py:160", "awbp/harness_checks.py:1042", "Knowledge/data/cards/tool-oracle-plan.json:1"],
+    "action": "Label it exploratory (one trial) in its card."
+  },
+  {
+    "id": "mcp:eg_check_calibration",
+    "verdict": "keep",
+    "reason": "First pass row 22, verified keep. Protected instrument and spend control: refuses to grade until good and hollow separate.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:355", "CAPABILITIES.md:74"],
+    "dependents": ["awbp/mcp_capabilities.py:171", "awbp/keep_review.py:41"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_coverage_manifest",
+    "verdict": "keep",
+    "reason": "First pass row 22, verified keep. Protected verification control: names uncovered dimensions so green never quietly claims them.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:355", "CAPABILITIES.md:75"],
+    "dependents": ["awbp/mcp_capabilities.py:181"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_demo",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Read only, no provider call, under a second; shows in one output why an agent's own checks are not evidence. Cheap, infrastructure (CAPABILITIES section E: the shop window), no context cost unless called.",
+    "evidence": ["awbp/mcp_capabilities.py:197", "CAPABILITIES.md:97"],
+    "dependents": ["awbp/awbp.py:2373", "awbp/tests/test_demo.py:1", "Knowledge/data/cards/tool-awbp-demo.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_repo_status",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Read only form of awbp status; answers where a task stands without running anything, and the server instructions name it. Its description mentions the strategy proposal that row 11a retires.",
+    "evidence": ["awbp/mcp_capabilities.py:206", "awbp/mcp_server.py:179", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:113"],
+    "dependents": ["awbp/mcp_server.py:179", "Knowledge/data/cards/tool-awbp-status.json:1"],
+    "action": "When row 11a lands, drop 'undeclared with the proposal as advice only' from its description."
+  },
+  {
+    "id": "mcp:eg_facts",
+    "verdict": "keep",
+    "reason": "First pass row 22 (facts_store), verified keep: built because prose notes measured zero; it measures its own rediscovery.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:355", "CAPABILITIES.md:80"],
+    "dependents": ["awbp/mcp_capabilities.py:217", "Knowledge/data/cards/tool-facts-store.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_api_catalog",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Read only, on request; reads the endpoints a FastAPI service actually mounts, a fact a model cannot infer from stale docs. Infrastructure, no context cost unless called, no null on its scope.",
+    "evidence": ["awbp/mcp_capabilities.py:226", "CAPABILITIES.md:101"],
+    "dependents": ["Knowledge/data/cards/tool-api-catalog.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_predicate_selftest",
+    "verdict": "keep",
+    "reason": "First pass row 22 (instrument hygiene), verified keep. Protected verification control: a predicate must prove it can fire before it grades.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:355", "CAPABILITIES.md:79"],
+    "dependents": ["awbp/mcp_capabilities.py:238", "awbp/keep_review.py:41"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_claims_ledger",
+    "verdict": "keep",
+    "reason": "First pass row 25c, verified keep. Validates the map from Core rules to the research claims behind them, the trace a keep review needs; on request, Earned Green only.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:410", "CAPABILITIES.md:98"],
+    "dependents": ["awbp/mcp_capabilities.py:261", "Claude/commands/weekly-hygiene.md:38"],
+    "action": "Use it in the keep review command; label as research infrastructure."
+  },
+  {
+    "id": "mcp:eg_commit_miner",
+    "verdict": "keep",
+    "reason": "First pass row 8, verified keep. Feeds oracle_cli derive, the measured win; never runs automatically today.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:80", "CAPABILITIES.md:73"],
+    "dependents": ["awbp/mcp_capabilities.py:268"],
+    "action": "Wire it with oracle_cli derive through oracle_plan, as row 8 says."
+  },
+  {
+    "id": "mcp:eg_route_task",
+    "verdict": "retire",
+    "reason": "First pass row 15a, verified retire. Its job is advising the mode tier, which measured zero for correctness; the critical human gate moves to an explicit flag (row 10). Not a hosted tool.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:212", "awbp/mcp_capabilities.py:282", "BENCHMARKS.md:183"],
+    "dependents": ["awbp/mcp_capabilities.py:687", "awbp/mcp_capabilities.py:1593", "awbp/mcp_server.py:32", "README.md:235", "awbp/tests/test_mcp_capabilities.py:1", "awbp/tests/test_mcp_parity.py:43"],
+    "action": "Remove the tool; add an mcp_exclusions.json entry for py:adaptive_router with a reason so test_mcp_parity passes; update README, the mcp_server docstring, the CAPABILITIES tool count and the tool-mcp-server card. Only after row 10's explicit critical flag exists."
+  },
+  {
+    "id": "mcp:eg_compile_objective",
+    "verdict": "keep",
+    "reason": "First pass row 20c, verified keep: objective_compiler generates no predicates; it compiles the per task requirement ledger that rule 3 and Completion require.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:333", "awbp/objective_compiler.py:2", "Core/runtime.md:31"],
+    "dependents": ["awbp/mcp_capabilities.py:1243", "awbp/prepare_context.py:37", "awbp/spec_synthesis.py:42"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_validate_spec",
+    "verdict": "keep",
+    "reason": "First pass row 20b changes spec_synthesis but keeps its validate and freeze half, which the gate uses as the scope guard; this tool is that validate half.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:322", "awbp/pre_submit_gate.py:229", "awbp/mcp_capabilities.py:300"],
+    "dependents": ["awbp/mcp_capabilities.py:1280", "Knowledge/data/cards/tool-spec-synthesis.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_execution_strategy",
+    "verdict": "change",
+    "reason": "First pass row 15c, verified change (proposed retire did not hold). The propose mode goes with the retired proposal (row 11a); list and declare stay while the declaration is kept (row 11b, owner decision #42).",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:234", "awbp/mcp_capabilities.py:313", "awbp/mcp_capabilities.py:321"],
+    "dependents": ["awbp/awbp.py:3032", "awbp/mcp_server.py:32", "awbp/tests/test_mcp_parity.py:43"],
+    "action": "Drop the propose mode from the tool schema and description; keep list and declare; keep the irreversible floor as a check in declare or a card (row 11a)."
+  },
+  {
+    "id": "mcp:eg_resolve_model",
+    "verdict": "keep",
+    "reason": "First pass row 25e, verified keep. Advice only with switching off; no null, no mispick; its RISK constants are imported widely.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:432", "CAPABILITIES.md:72"],
+    "dependents": ["awbp/mcp_capabilities.py:1347", "awbp/awbp.py:1284", "Evals/run-model-routing.ps1:15"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_detect_project",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Read only wrapper over project_detect, the same detection awbp init uses (infrastructure, CAPABILITIES section E); tells an agent the test command and its evidence, a repository fact.",
+    "evidence": ["awbp/mcp_capabilities.py:348", "CAPABILITIES.md:92"],
+    "dependents": ["awbp/awbp.py:1182", "Knowledge/data/cards/tool-awbp-init.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_verify_suite",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Protected verification control: checks the frozen suite's integrity and freeze digest before a green is trusted. The gate checks the same at completion, but this is the only read only check during work over MCP; it is the integrity half of the measured forcing loop.",
+    "evidence": ["awbp/mcp_capabilities.py:355", "CAPABILITIES.md:45"],
+    "dependents": ["Knowledge/data/cards/tool-awbp-check.json:1", "Knowledge/data/cards/tool-mcp-server.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_notes_bank",
+    "verdict": "change",
+    "reason": "First pass rows 13 and 15d, verified change. notes_bank is process memory only (manifest 0.6.0); the tool description still offers lessons ready to paste into a brief, which is the advice path measured at zero.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:245", "CAPABILITIES.md:59", "awbp/mcp_capabilities.py:363"],
+    "dependents": ["awbp/mcp_server.py:39", "README.md:242", "Knowledge/data/cards/tool-notes-bank.json:1"],
+    "action": "Reword the tool description as process memory, not advice for briefs."
+  },
+  {
+    "id": "mcp:eg_process_metrics",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Campaign instrumentation, on request, read only (CAPABILITIES section E). It measures claim versus grader gaps, so it supports the verification record; no null on its scope and no context cost unless called.",
+    "evidence": ["awbp/mcp_capabilities.py:375", "CAPABILITIES.md:99", "CAPABILITIES.md:143"],
+    "dependents": ["Knowledge/data/cards/tool-process-metrics.json:1"],
+    "action": "Label it research infrastructure, as CAPABILITIES step 5 asks."
+  },
+  {
+    "id": "mcp:eg_vault_hygiene",
+    "verdict": "keep",
+    "reason": "First pass row 25d, verified keep. Staleness scan including registry next_check; the planned card staleness listing builds on it.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:421", "CAPABILITIES.md:102"],
+    "dependents": ["awbp/mcp_capabilities.py:390", "Claude/commands/weekly-hygiene.md:26"],
+    "action": "Extend vault_hygiene to list stale cards (last_review)."
+  },
+  {
+    "id": "mcp:eg_doctor",
+    "verdict": "keep",
+    "reason": "Protected. Wrapper over tools/doctor.ps1, which first pass row 3 keeps as a spend and verification control; Earned Green only, so no context cost elsewhere.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:25", "awbp/mcp_capabilities.py:401"],
+    "dependents": ["awbp/mcp_capabilities.py:1536", "Knowledge/data/cards/tool-eg-doctor.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_handoff_check",
+    "verdict": "keep",
+    "reason": "First pass row 25f, verified keep. Protected: verifies the resumable handoff Completion requires.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:443", "tools/handoff-check.ps1:1"],
+    "dependents": ["awbp/mcp_capabilities.py:412", "awbp/mcp_capabilities.py:1544"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_model_refresh_plan",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Thin Earned Green only wrapper over tools/model-refresh-plan.ps1, which is the model change trigger for the keep review (final.md section 1). The wrapper stays; the script's output changes.",
+    "evidence": ["awbp/mcp_capabilities.py:418", "awbp/mcp_capabilities.py:1548", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/final.md:8"],
+    "dependents": ["Knowledge/data/cards/tool-model-route.json:1"],
+    "action": "none (follows script:model-refresh-plan)."
+  },
+  {
+    "id": "mcp:eg_objective_check",
+    "verdict": "keep",
+    "reason": "Protected verification control: wrapper over tools/objective-check.ps1, which enforces the verdict meanings first pass row 5 keeps (real evidence, reasons on not_applicable). Earned Green only.",
+    "evidence": ["awbp/mcp_capabilities.py:425", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:47", "tools/objective-check.ps1:49"],
+    "dependents": ["awbp/mcp_capabilities.py:1566", "Knowledge/data/cards/tool-objective-check.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "mcp:eg_route_classic",
+    "verdict": "keep",
+    "reason": "First pass row 15b, verified keep (proposed retire did not hold). It follows route.ps1, which row 3 keeps as an on demand tool; Earned Green only, so no context cost elsewhere.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:223", "awbp/mcp_capabilities.py:433"],
+    "dependents": ["awbp/mcp_capabilities.py:1570", "README.md:244", "awbp/tests/test_mcp_parity.py:43"],
+    "action": "none (retire it only if route.ps1 itself is retired, with an mcp_exclusions.json entry)."
+  },
+  {
+    "id": "script:agentic",
+    "verdict": "keep",
+    "reason": "Not in the first pass. A 53 line dispatcher over the other tools; the quickstart's PowerShell pointers and a card use it, and a test guards it. It adds no guidance and costs nothing unless run.",
+    "evidence": ["tools/agentic.ps1:3", "Setup/quickstart.md:40"],
+    "dependents": ["Setup/quickstart.md:40", "Setup/quickstart.md:43", "awbp/mcp_exclusions.json:234", "awbp/tests/test_org_platform_tools.py:143", "Knowledge/data/cards/tool-agentic-dispatcher.json:5"],
+    "action": "none. When row 3 takes route.ps1 off the default path, reword the quickstart route pointer (Setup/quickstart.md:43) as on demand; the dispatcher keeps its route command."
+  },
+  {
+    "id": "script:doctor",
+    "verdict": "keep",
+    "reason": "First pass row 3, verified: doctor is a spend and verification control and stays. Protected.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:25", "Core/runtime.md:23"],
+    "dependents": ["tools/agentic.ps1:27", "awbp/mcp_capabilities.py:1536", "tools/preflight.ps1:1"],
+    "action": "Before the operating contracts are archived (row 18), remove the legacy contract size check at tools/doctor.ps1:145, or doctor and preflight crash."
+  },
+  {
+    "id": "script:handoff-check",
+    "verdict": "keep",
+    "reason": "First pass row 25f, verified keep. Protected: verification of the resumable handoff; preflight calls it.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:443", "Core/runtime.md:29"],
+    "dependents": ["tools/preflight.ps1:84", "Evals/test-runtime-controls.ps1:45", "awbp/mcp_capabilities.py:412", "tools/agentic.ps1:35"],
+    "action": "none"
+  },
+  {
+    "id": "script:init",
+    "verdict": "change",
+    "reason": "First pass rows 1, 3 and 17. Row 1: the hooks protect only this checkout; installing them elsewhere must be an explicit opt in switch, since the hooks fail closed. Rows 3 and 17: the pointer block init writes into other repos and the global CLAUDE.md still tells agents to run route.ps1.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:3", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:25", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:278", "tools/init.ps1:90", "tools/init.ps1:92"],
+    "dependents": ["tools/agentic.ps1:26", "Knowledge/data/cards/procedure-clone-to-ready-setup.json:1", "Knowledge/data/cards/tool-agentic-dispatcher.json:1", "Evals/test-security-hooks.ps1:1"],
+    "action": "Add an opt in switch that copies Claude/templates/settings.json and Claude/hooks/ into the target repo and extend Evals/test-security-hooks.ps1 to cover the installed copy; drop or reword the route line in the pointer block (in the same batch that makes security-boundaries always on) and re-run init on repos that carry it."
+  },
+  {
+    "id": "script:loop-checkpoint",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Protected cost control: enforces the loop manifest's kill switch, iteration, failure, no progress, time and cost budgets, and refuses completion without evidence. It is the mechanical half of loop-control (row 4, kept); nothing else enforces these bounds for loops outside awbp.",
+    "evidence": ["tools/loop-checkpoint.ps1:35", "tools/loop-checkpoint.ps1:41", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:36"],
+    "dependents": ["tools/agentic.ps1:36", "tools/agentic.ps1:51", "awbp/keep_review.py:41", "Knowledge/data/cards/procedure-loop-manifest.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "script:model-refresh-plan",
+    "verdict": "change",
+    "reason": "Not a first pass row; final.md section 1 (the agreed process) sets it. It is the model change trigger, but its required_checks still include 'run outcome A/B before promotion', a measurement campaign step that the owner ruling (nothing measured is re-tested) and the keep review replace.",
+    "evidence": ["tools/model-refresh-plan.ps1:9", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/final.md:8", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/final.md:68"],
+    "dependents": ["awbp/mcp_capabilities.py:1548", "Knowledge/data/cards/tool-model-route.json:1"],
+    "action": "Make its output say 'open a keep review' and remove the outcome A/B check; keep the forbidden_action line (no direct edit of Models/providers.json)."
+  },
+  {
+    "id": "script:model-route",
+    "verdict": "keep",
+    "reason": "First pass row 25e, verified keep: launcher for resolve_capability_profile, advice only, no null, no mispick.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:432", "tools/model-route.ps1:9"],
+    "dependents": ["tools/agentic.ps1:30", "Evals/run-model-routing.ps1:15"],
+    "action": "none"
+  },
+  {
+    "id": "script:objective-check",
+    "verdict": "keep",
+    "reason": "Protected verification control. Enforces the verdict meanings first pass row 5 keeps (duplicate ids, real evidence on verified rows, reasons on not_applicable); preflight calls it.",
+    "evidence": ["tools/objective-check.ps1:49", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:47"],
+    "dependents": ["tools/preflight.ps1:59", "awbp/mcp_capabilities.py:1566", "tools/agentic.ps1:28", "awbp/tests/test_org_platform_tools.py:145"],
+    "action": "none"
+  },
+  {
+    "id": "script:preflight",
+    "verdict": "keep",
+    "reason": "First pass row 3, verified: preflight and the Startup step 5 benchmark preflight are spend and verification controls and stay. Protected.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:25", "Core/runtime.md:24"],
+    "dependents": ["tools/agentic.ps1:25", "Knowledge/data/cards/rule-preflight-environment-before-paid-runs.json:1", "Knowledge/data/cards/procedure-benchmark-environment.json:1"],
+    "action": "In row 3's batch, change the ready message at tools/preflight.ps1:169 so it no longer sends agents to route.ps1."
+  },
+  {
+    "id": "script:promote-candidate",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Protected: the human approval gate for every Stable change (owner approval, release gate, required package files); the keep review itself applies Stable verdicts through it. Nothing else enforces promotion.",
+    "evidence": ["tools/promote-candidate.ps1:20", "tools/promote-candidate.ps1:81", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/final.md:13"],
+    "dependents": ["tools/agentic.ps1:33", "Claude/commands/README.md:3", "Knowledge/data/cards/procedure-maintain-earned-green.json:1", "Knowledge/data/cards/rule-eg-model-mapping-changes-gated.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "script:release-gate",
+    "verdict": "keep",
+    "reason": "First pass row 22, verified keep. Protected promotion and verification control; promote-candidate refuses without it.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:355", "tools/promote-candidate.ps1:81"],
+    "dependents": ["tools/promote-candidate.ps1:81"],
+    "action": "none"
+  },
+  {
+    "id": "script:rollback-release",
+    "verdict": "keep",
+    "reason": "First pass row 22, verified keep. Protected: the way back from a bad promotion.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:355"],
+    "dependents": ["tools/agentic.ps1:34", "Knowledge/data/cards/tool-promote-and-rollback.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "script:route",
+    "verdict": "change",
+    "reason": "First pass row 3, verified change: take it off the default startup path, keep the script. The cited null is closer to Setup/adaptive-modes.md lines 16 to 17 (context pack plus ledger plus loop scored the same as loop only). Benchmark tools and evals call it, so it cannot be retired.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:25", "Setup/adaptive-modes.md:16", "Setup/adaptive-modes.md:17", "Core/runtime.md:23"],
+    "dependents": ["tools/init.ps1:61", "tools/init.ps1:92", "tools/preflight.ps1:169", "AGENTS.md:12", "Evals/run-evals.ps1:20", "Evals/run-model-routing.ps1:10", "Evals/tools/new-run.ps1:26", "Evals/test-runtime-controls.ps1:48", "awbp/mcp_capabilities.py:433", "README.md:311"],
+    "action": "In one batch: move security-boundaries to always on delivery, drop Startup step 4 from Core/runtime.md, change the route line in the tools/init.ps1 block, tools/preflight.ps1:169 and AGENTS.md:12, keep tools/route.ps1 as an on demand tool, re-ack the cards that quote Startup."
+  },
+  {
+    "id": "script:spec-synthesis",
+    "verdict": "change",
+    "reason": "First pass row 20b, verified change: predicate generation measured saturated, but validate and freeze are the gate's scope guard.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:322", "CAPABILITIES.md:61", "tools/spec-synthesis.ps1:11"],
+    "dependents": ["awbp/pre_submit_gate.py:229", "awbp/prepare_context.py:132", "awbp/mcp_capabilities.py:1280"],
+    "action": "Stop generating predicates by default; keep validate and freeze."
+  },
+  {
+    "id": "script:vault-hygiene",
+    "verdict": "keep",
+    "reason": "First pass row 25d, verified keep: launcher for the staleness scan that weekly-hygiene runs.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:421", "CAPABILITIES.md:102"],
+    "dependents": ["Claude/commands/weekly-hygiene.md:14"],
+    "action": "none"
+  },
+  {
+    "id": "command:init",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Sets up a repository for the harness (project_detect, test command, .agentic/project.json); every measured loop run starts from it, and the server instructions name it as step one. Infrastructure, no guidance text.",
+    "evidence": ["awbp/awbp.py:1182", "CAPABILITIES.md:92", "awbp/mcp_server.py:179"],
+    "dependents": ["awbp/mcp_server.py:179", "Knowledge/data/cards/tool-awbp-init.json:1", "Knowledge/data/cards/definition-earned-green.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "command:task",
+    "verdict": "keep",
+    "reason": "First pass row 9, verified keep. Freeze and frozen re-run are the forcing half of the measured win; the routed mode is load bearing (a lite route freezes no suite), and the router also detects read only advisory tasks and the critical human gate.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:91", "CAPABILITIES.md:45", "awbp/awbp.py:1835", "awbp/prepare_context.py:473"],
+    "dependents": ["awbp/prepare_context.py:470", "awbp/awbp.py:970", "awbp/pre_submit_gate.py:930"],
+    "action": "Replace automatic tier routing with a fixed default of standard, keep advisory (read only) detection and a --force-mode critical flag, stop calling execution_strategy.propose, drop the declare step from the default Next list (row 11b)."
+  },
+  {
+    "id": "command:author",
+    "verdict": "retire",
+    "reason": "First pass row 12a, verified retire. Measured null on its own scope: 9 runs, all 92, same failed dimension, silent_defect_rate 0.125 in every arm.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:135", "BENCHMARKS.md:160", "CAPABILITIES.md:58", "awbp/awbp.py:3065"],
+    "dependents": ["awbp/awbp.py:2095", "awbp/awbp.py:2096", "awbp/check_adversary.py:46", "awbp/check_adversary.py:152", "Knowledge/data/cards/tool-awbp-author-admit.json:1", "README.md:17"],
+    "action": "Remove the author command and brief from the advice path; change probe's next step (awbp.py:2095) to 'add a test that is red on the old code'; keep check_authoring.py or move the helpers check_adversary imports; fix the related links on the ten cards that relate tool-awbp-author-admit."
+  },
+  {
+    "id": "command:admit",
+    "verdict": "deprecate",
+    "reason": "First pass row 12b, verified deprecate (proposed retire did not hold). The null covers author plus admit for correctness, but admit is a verification control: the vacuity gate admits only checks that fail on the old code, and it is one of two harness paths that add checks to a frozen suite with a verified refreeze record. Protected, so it stays callable.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:146", "CAPABILITIES.md:58", "awbp/awbp.py:3068", "awbp/harness_checks.py:171"],
+    "dependents": ["awbp/harness_checks.py:168", "Knowledge/data/cards/definition-vacuity-gate.json:1", "Knowledge/data/cards/rule-eg-frozen-suite-add-only.json:1"],
+    "action": "Take admit off the default advice path, keep the command callable, label it opt in. Keep check_admission.py: the gate's new tests must be red check imports it (row 12c)."
+  },
+  {
+    "id": "command:check",
+    "verdict": "keep",
+    "reason": "First pass row 9, verified keep. Protected: the frozen re-run is the forcing half of the measured win (+55.4, +28.3 with derive).",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:91", "CAPABILITIES.md:45"],
+    "dependents": ["Core/knowledge-modules/verification-loop.md:10", "Knowledge/data/cards/tool-awbp-check.json:1", "awbp/mcp_server.py:179"],
+    "action": "none"
+  },
+  {
+    "id": "command:probe",
+    "verdict": "keep",
+    "reason": "First pass row 22, verified keep. Protected verification control (revert each hunk, demand a check notices); warning only in the gate. Its next step for NOT EARNED points at awbp author, which row 12a retires.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:355", "CAPABILITIES.md:76"],
+    "dependents": ["awbp/awbp.py:2095", "Knowledge/data/cards/definition-necessity-probe.json:1"],
+    "action": "Change the next step at awbp/awbp.py:2095 when author is retired (row 12a)."
+  },
+  {
+    "id": "command:adversary",
+    "verdict": "check",
+    "reason": "First pass row 23, verified check. Unmeasured and opt in, one end to end run recorded. It is a verification control (can a different implementation pass the suite), so the worst outcome is off the advice path, not retired.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:366", "CAPABILITIES.md:77", "awbp/awbp.py:2190"],
+    "dependents": ["awbp/check_adversary.py:46", "Knowledge/data/cards/definition-adversary-verdicts.json:1", "Knowledge/data/cards/lesson-attack-the-suite-with-a-witness.json:1"],
+    "action": "Smallest check: a usage count of awbp adversary runs outside Evals (task archives, workstream logs). If unused, unlist it from advice and keep the CLI; check_adversary needs check_authoring kept (row 12a)."
+  },
+  {
+    "id": "command:status",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Read only report of where a task stands (lock, last check, probe, gate verdicts); the 0.7.2 release added it, and it guards concurrent agents clobbering a live task. Infrastructure.",
+    "evidence": ["awbp/awbp.py:2304", "Runtime/stable/release-notes/0.7.2.md:3"],
+    "dependents": ["awbp/mcp_capabilities.py:206", "Knowledge/data/cards/tool-awbp-status.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "command:demo",
+    "verdict": "keep",
+    "reason": "Not in the first pass. The shop window (CAPABILITIES section E): one shipped fixture, no provider call, shows why self written checks are not evidence. Cheap, tested.",
+    "evidence": ["awbp/awbp.py:2373", "CAPABILITIES.md:97"],
+    "dependents": ["awbp/mcp_capabilities.py:197", "awbp/tests/test_demo.py:1", "Knowledge/data/cards/tool-awbp-demo.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "command:support",
+    "verdict": "keep",
+    "reason": "Not a first pass row, but row 11b keeps the declaration as an opt in input to awbp support. It writes reviewer or council briefs only after an explicit --strategy, and refuses an undeclared one, so council and full (a 3.5x cost arm) stay behind an explicit choice. That refusal is a cost control.",
+    "evidence": ["awbp/awbp.py:2400", "awbp/awbp.py:2413", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:124", "CAPABILITIES.md:86"],
+    "dependents": ["Knowledge/data/cards/tool-execution-strategy.json:1", "Knowledge/data/cards/rule-no-default-execution-strategy.json:1"],
+    "action": "none (ask the owner before any change to the declaration, owner decision #42)."
+  },
+  {
+    "id": "command:facts",
+    "verdict": "keep",
+    "reason": "First pass row 22 (facts_store), verified keep.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:355", "CAPABILITIES.md:80"],
+    "dependents": ["awbp/mcp_capabilities.py:217", "Knowledge/data/cards/tool-facts-store.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "command:mcp",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Starts the MCP server, the delivery path for every eg_ tool, including the copy the hosted service and the AI platform registry serve. Infrastructure.",
+    "evidence": ["awbp/awbp.py:2959", "CAPABILITIES.md:96", "awbp/eg_service.py:34"],
+    "dependents": ["awbp/eg_service.py:34", "Knowledge/data/cards/tool-mcp-server.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "command:knowledge",
+    "verdict": "keep",
+    "reason": "Not in the first pass. The knowledge build, check, round and review commands that maintain the cards; the keep review itself runs through knowledge review, and every applied verdict must pass knowledge check. No model calls.",
+    "evidence": ["awbp/awbp.py:2927", "awbp/knowledge.py:3251", "Claude/commands/keep-review.md:16"],
+    "dependents": ["Claude/commands/keep-review.md:16", "Claude/commands/weekly-hygiene.md:46", "Knowledge/data/cards/procedure-maintain-earned-green.json:1"],
+    "action": "none"
+  },
+  {
+    "id": "command:evidence",
+    "verdict": "change",
+    "reason": "First pass row 20a, verified change. Agent written paperwork scored 88 by burning turns, and the harness writes run evidence itself; approval, verifier, consumer inspection, ambiguity and not_applicable reason records still need judgement. Protected, so the change keeps every control part.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:311", "Setup/adaptive-modes.md:70", "Setup/adaptive-modes.md:72", "awbp/awbp.py:2477"],
+    "dependents": ["awbp/pre_submit_gate.py:1120", "awbp/prepare_context.py:681", "Knowledge/data/cards/procedure-awbp-harness-workflow.json:1"],
+    "action": "Drop the subcommands that make the agent write verification rows (run, done) from the default path; keep inspected, requirement (with --not-applicable), ambiguity, approval and verification records; change the gate findings that demand agent rows in the same candidate."
+  },
+  {
+    "id": "hook:block-dangerous-command",
+    "verdict": "keep",
+    "reason": "First pass row 1, verified keep. Protected, tested enforcement (launcher fails closed, bypass cases covered). Today it protects only this checkout.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:3", "Claude/templates/settings.json:2", ".claude/settings.json:2", "Evals/test-security-hooks.ps1:1"],
+    "dependents": ["awbp/tests/test_org_machine_agnostic.py:97", "awbp/tests/test_org_platform_r2_hygiene.py:231"],
+    "action": "Install into other repos only through an explicit opt in switch in tools/init.ps1, never by default; extend Evals/test-security-hooks.ps1 to cover the installed copy."
+  },
+  {
+    "id": "hook:protect-files",
+    "verdict": "keep",
+    "reason": "First pass row 1, verified keep. Protected, tested enforcement. It blocks test file edits, which is why install elsewhere must be opt in.",
+    "evidence": ["workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/first-pass-verified.json:3", "Claude/templates/settings.json:2", "Evals/test-security-hooks.ps1:1"],
+    "dependents": ["awbp/tests/test_org_machine_agnostic.py:97", "awbp/tests/test_org_platform_r2_hygiene.py:231"],
+    "action": "Same as block-dangerous-command: opt in install switch in tools/init.ps1 with the eval extended."
+  },
+  {
+    "id": "slash:keep-review",
+    "verdict": "keep",
+    "reason": "Not in the first pass. The promoted command for this process (final.md section 1); it encodes the owner rulings (no re-tests, controls stay, no commit). Staged content only: it is not installed in .claude/commands, so it costs no context until the owner copies it.",
+    "evidence": ["Claude/commands/keep-review.md:5", "Claude/commands/keep-review.md:30", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/final.md:7"],
+    "dependents": ["Claude/commands/README.md:1", "awbp/knowledge.py:3251"],
+    "action": "none. Owner decision whether to copy it into .claude/commands."
+  },
+  {
+    "id": "slash:weekly-hygiene",
+    "verdict": "keep",
+    "reason": "Not in the first pass. Runs the report only hygiene scan, the claims validator and the card round plan; it is the quarterly fallback trigger's intended home in final.md. Staged only (not in .claude/commands), so until it is installed the quarterly date is the trigger.",
+    "evidence": ["Claude/commands/weekly-hygiene.md:5", "Claude/commands/weekly-hygiene.md:55", "workstreams/2026-09-27-agent-knowledge-layer/artifacts/keep-review/final.md:9"],
+    "dependents": ["Claude/commands/README.md:10", "tools/vault-hygiene.ps1:1", "awbp/vault_hygiene.py:170"],
+    "action": "none. Owner decision whether to install it; then the quarterly fallback can be dropped."
+  }
+]

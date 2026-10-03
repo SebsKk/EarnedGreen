@@ -3,27 +3,27 @@
 
 `tool-awbp-evidence-done` | tool | status: current | tier: supporting | scope: portable | placement: harness
 
-**Summary:** An accepted awbp evidence done looks final: done marks the completion claim ready, refusing while the gate would fail on recorded requirement, ambiguity, verification-run, approval or verifier evidence. It re-runs nothing and does not check consumer inspections, so the gate can still fail after it.
+**Summary:** An accepted awbp evidence done looks final: done marks the completion claim ready (the gate no longer reads it), refusing while the gate would fail on recorded evidence. It re-runs nothing and skips consumer inspections, so the gate can still fail after it.
 
 **Applies when:** about to mark an awbp task's evidence done, where an accepted done could pass as success while the pre-submit gate still fails on a consumer, a protected file or a failing command; also listing evidence.json
 
 **Concerns:** false-completion, evidence-provenance | **Phases:** verify, report
 
 ## Do
-- Once everything else is recorded, from the repository: python -B <earned-green>/awbp/awbp.py evidence done --summary "<one line>" marks the completion claim ready. It refuses (Not ready, exit 2, naming each item and why, most with the command that records it) on these gate findings: a missing or incomplete requirement row (lite; a recorded file that is gone is named with no command); a requirement with no certifying covering check and no accepted row (standard, critical); an unresolved material ambiguity (every mode); a missing verification run (lite, or a standard or critical task whose suite has no executable check); a missing scope approval or verifier PASS, or verifier findings in .agentic not ingested into the check suite (critical). An empty --summary exits 2.
+- Once everything else is recorded, from the repository: python -B <earned-green>/awbp/awbp.py evidence done --summary "<one line>" marks the completion claim ready; it is optional, since the gate does not read the claim in any mode. It refuses (Not ready, exit 2, naming each item and why, most with the command that records it) on these gate findings: a missing or incomplete requirement row (lite; a recorded file that is gone is named with no command); a requirement with no certifying covering check and no accepted row (standard, critical); an unresolved material ambiguity (every mode); a missing verification run (only a standard or critical task whose suite has no executable check); a missing scope approval or verifier PASS, or verifier findings in .agentic not ingested into the check suite (critical). An empty --summary exits 2.
 - python -B <earned-green>/awbp/awbp.py evidence list shows the inspections, requirement rows (in text a row shows its commands, or its reason when it is not applicable, and not its --path items), ambiguity resolutions, verification runs and completion claim, and the requirements with no row, with a note that a check naming one proves it too (true only in a harness-evidence task).
-- done re-runs no command and not the suite, and checks only its five parts: a requirement row or proof, an ambiguity, a verification run, the approval, the verifier result (un-ingested verifier findings included). done does not check the rest of the gate, for example the consumer sweep, the protected files (the task file and the test files baseline.json pinned; rule-protect-existing-test-files says which) and, in a multi-session task routed standard or critical (never lite), the ready checkpoint and handoff, so the gate is always run after done, from the repository: powershell -NoProfile -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 on Windows, bash .agentic/run-pre-submit.sh elsewhere. It re-runs each recorded verification run and fails on one that fails now; it re-runs a requirement's recorded command only when it reads that row: always in a lite task, and in a harness-evidence task (standard, critical) only for a requirement no certifying check covers. A lite gate also fails on the completion claim until done ran.
+- done re-runs no command and not the suite, and checks only its five parts: a requirement row or proof, an ambiguity, a verification run, the approval, the verifier result (un-ingested verifier findings included). done does not check the rest of the gate, for example the consumer sweep, the protected files (the task file and the test files baseline.json pinned; rule-protect-existing-test-files says which) and, in a multi-session task routed standard or critical (never lite), the ready checkpoint and handoff, so the gate is always run after done, from the repository: powershell -NoProfile -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 on Windows, bash .agentic/run-pre-submit.sh elsewhere. It re-runs each recorded verification run and fails on one that fails now; it re-runs a requirement's recorded command only when it reads that row: always in a lite task, and in a harness-evidence task (standard, critical) only for a requirement no certifying check covers. No gate fails on the completion claim, and none demands a verification run in a lite task: its requirement rows, re-run by the gate, are the proof.
 
 ## Check
 - [mechanical] python -B <earned-green>/awbp/awbp.py evidence list shows, in a lite task, every requirement row verified or not_applicable, none pending; in a standard or critical task (harness-evidence) a pending row, or a requirement under 'No row for', is fine only when a check in the suite whose covers names it (or whose requirement_ref does, when covers is empty), with a provenance other than reviewed-unverified, certifies it.
 - [mechanical] evidence done exited 0 and the pre-submit gate run after it exited 0 (PASS).
 
 ## Limits
-- With harness-evidence the gate re-runs the check suite and demands no completion claim; it demands a row for a requirement no certifying check in the suite names (a check of provenance reviewed-unverified does not count), and a verification run only when the suite holds no check of kind acceptance, differential, property or finding. done then says the gate does not read the claim.
+- With harness-evidence the gate re-runs the check suite and demands no completion claim; it demands a row for a requirement no certifying check in the suite names (a check of provenance reviewed-unverified does not count), and a verification run only when the suite holds no check of kind acceptance, differential, property or finding. done says in every mode that the gate does not read the claim.
 - list reads a finished task's file and is refused for want of a task only when evidence.json, task.lock and the task file are all absent; done, like every write, is refused for a finished or abandoned task.
 
 ## Evidence
-mechanism: Owner request E1: done refuses on the gate's own findings (pre_submit_gate.recorded_evidence_findings). Release 0.7.1: the continuity capabilities go only to a task routed standard or critical, and the gate then requires a ready checkpoint and handoff, which done does not check.
+mechanism: Owner request E1: done refuses on the gate's own findings (pre_submit_gate.recorded_evidence_findings). Release 0.7.1: the continuity capabilities go only to a task routed standard or critical, and the gate then requires a ready checkpoint and handoff, which done does not check. Keep review 2026-10-03 (command:evidence, the checker's narrower change): the gate no longer demands a verification run or a completion claim from a lite task; evidence run and the empty-suite fallback (_lean_runs_missing) stay.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/awbp.py evidence done --summary S | list [--json]
@@ -34,8 +34,8 @@ mechanism: Owner request E1: done refuses on the gate's own findings (pre_submit
 ## Sources
 - Refused, done says the gate would fail on what is still missing and lists each.
   - `awbp/awbp.py` > _record_done: "say("Not ready: the gate would fail on what is still missing. Record each, then run this again:", RED)"
-- For a task whose evidence is harness-generated, done says the gate does not read the completion claim.
-  - `awbp/awbp.py` > _record_done: "say("This task's evidence is harness-generated: the gate does not read the completion claim.", DIM)"
+- done says the gate does not read the completion claim, in every mode.
+  - `awbp/awbp.py` > _record_done: "say("The gate does not read the completion claim; run the gate:  " + gate_command(context), DIM)"
 - A recorded file that is gone is named as missing, with no command.
   - `awbp/pre_submit_gate.py` > _requirement_row: "failures.append({"id": req["id"], "reason": f"evidence path missing: {item['path']}"})"
 - evidence list names the ledger requirements with no row, adding that a check naming one proves it too.
@@ -56,10 +56,10 @@ mechanism: Owner request E1: done refuses on the gate's own findings (pre_submit
   - `awbp/pre_submit_gate.py` > unproven_commands: "UNPROVEN's two `awbp evidence requirement` commands for `rid` (owner request E1),"
 - In _requirement_evidence, harness-generated (lean) evidence skips the per-requirement row check.
   - `awbp/pre_submit_gate.py` > _requirement_evidence: "for req in [] if lean else ledger.get("requirements", []):"
-- _verification_runs demands a recorded run only without harness-evidence.
-  - `awbp/pre_submit_gate.py` > _verification_runs: "if not runs and not lean:"
-- With harness-evidence the gate demands no completion claim marked ready.
-  - `awbp/pre_submit_gate.py` > _completion_claim: "if not lean and claim.get("status") != "ready":"
+- _verification_runs demands no recorded run; it re-runs the recorded ones.
+  - `awbp/pre_submit_gate.py` > _verification_runs: "No run is demanded here (keep review 2026-10-03, command:evidence): an agent does not"
+- The gate demands no completion claim marked ready.
+  - `awbp/pre_submit_gate.py` > _completion_claim: """"The completion claim is no longer demanded (keep review 2026-10-03, command:evidence):"
 - The gate passes every recorded verification run to its command check.
   - `awbp/pre_submit_gate.py` > _verification_runs: "_verify_command_entry(run, "verification-runs", workspace, cache, failures, reexecute)"
 - The command check fails a recorded command that fails when the gate re-executes it.
@@ -116,8 +116,6 @@ mechanism: Owner request E1: done refuses on the gate's own findings (pre_submit
   - `awbp/pre_submit_gate.py` > _verification_loop: "report = harness_checks.run_suite(check_suite, workspace, evidence=evidence)"
 - The suite's symbol sweep fails a consumer file that references touched symbols and was neither changed nor recorded as inspected.
   - `awbp/harness_checks.py` > _check_symbol_sweep: "f"consumer file references touched symbols but was neither changed nor recorded as ""
-- The gate checks the completion claim, which only a task without harness-evidence needs.
-  - `awbp/pre_submit_gate.py` > validate: "failures += _completion_claim(evidence, lean)"
 - A caller that imports the module from the checkout passes gate_dir, since HERE is then the checkout.
   - `awbp/pre_submit_gate.py` > recorded_evidence_findings: "this module from the checkout passes it, since HERE is then the checkout, not the workspace."
 - gate_dir is the workspace's .agentic folder, where the gate reads verifier-findings.json.
@@ -154,6 +152,8 @@ mechanism: Owner request E1: done refuses on the gate's own findings (pre_submit
   - `START-HERE.md` > Machine-readable output and exit codes: "| 2 | usage error, or a missing prerequisite (the output names the command to run first) |"
 - Each missing item is printed with its reason.
   - `awbp/awbp.py` > _record_done: "say(f"  {item}: {why}")"
+- The one run the gate still demands is the fallback for a harness-evidence suite with no executable check.
+  - `awbp/pre_submit_gate.py` > _verification_runs: "is the fallback that never accepts nothing: a harness-evidence suite with no executable"
 
 ## Related
 `tool-awbp-evidence`, `tool-pre-submit-gate`, `rule-prove-every-ledger-requirement`, `rule-protect-existing-test-files`

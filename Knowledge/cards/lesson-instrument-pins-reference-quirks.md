@@ -39,4 +39,4 @@ operational-lesson: Release 0.6.2: the recording stub served rows in the referen
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "FAMILY-2 FINAL (2026-07-20, 27 calls across three instrument generations"
 
 ## Related
-`lesson-easy-tasks-cannot-show-lift`, `finding-valid-variant-kills-format-pinning`, `lesson-instrument-wrong-more-than-work`
+`lesson-easy-tasks-cannot-show-lift`, `tool-oracle-cli-derive`, `lesson-instrument-wrong-more-than-work`

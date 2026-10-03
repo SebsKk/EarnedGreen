@@ -660,6 +660,38 @@ def test_instructions_text() -> None:
           "eg_catalogue" in text[:512] and "EVERY page" in text[:512])
 
 
+def test_keep_review_descriptions() -> None:
+    """Keep review 2026-10-03: what each kept tool says it is for. Behaviour is unchanged; these pin the words."""
+    import mcp_capabilities as caps
+    import mcp_server
+    by_name = {t["name"]: t for t in mcp_server.TOOLS}
+    retrieve = by_name["eg_retrieve"]["description"]
+    check("eg_retrieve: described as a word lookup and the shortlist when the catalogue is over its reading budget",
+          "word lookup" in retrieve and "over its reading budget" in retrieve, retrieve[:200])
+    check("eg_retrieve: says picking cards for a task is done by reading eg_catalogue, not by it",
+          "not the way to pick cards for a task" in retrieve and "eg_catalogue" in retrieve, retrieve[:300])
+    check("eg_retrieve: no longer asks for a yes, maybe or no mark (that belongs to the catalogue)",
+          "yes, maybe or no" not in retrieve, retrieve[-200:])
+    rest = mcp_server.INSTRUCTIONS.partition("To RUN the harness")[0]
+    check("instructions: eg_retrieve is only a word lookup, the shortlist when the catalogue is over budget",
+          "eg_retrieve is only a word lookup" in rest and "over budget" in rest, rest[-300:])
+    search = by_name["eg_search"]["description"]
+    check("eg_search: says it is the only word lookup that reaches candidate, harness and basics cards",
+          "only" in search and all(w in search for w in ("candidate", "harness", "basics")), search)
+    route = by_name["eg_route_task"]
+    check("eg_route_task: deprecated in its title and description, citing the zero measurement",
+          "deprecated" in route["title"].lower() and route["description"].startswith("Deprecated")
+          and "Null 2" in route["description"], route["title"] + " | " + route["description"][:160])
+    check("eg_route_task: still has its handler (kept working)", "eg_route_task" in caps.HANDLERS)
+    classic = by_name["eg_route_classic"]["description"]
+    check("eg_route_classic: no longer sends the agent to eg_route_task without saying it is deprecated",
+          "use eg_route_task" not in classic and "deprecated" in classic, classic)
+    notes = by_name["eg_notes_bank"]
+    check("eg_notes_bank: process memory, not lessons to paste into a brief",
+          "process memory" in notes["description"] and "ready to paste" not in notes["description"]
+          and "Measured lessons" not in notes["title"], notes["title"] + " | " + notes["description"][:200])
+
+
 # ── P2: root confinement ───────────────────────────────────────────────────────
 def _tool_names(env_roots, cwd=None) -> set:
     by_id, _, _ = exchange([msg("initialize", {"protocolVersion": "2025-11-25"}, 1), msg("tools/list", {}, 2)],
@@ -854,6 +886,7 @@ def main(argv: list[str]) -> int:
         test_tool_errors_are_actionable()
         test_response_cap_in_process()
         test_instructions_text()
+        test_keep_review_descriptions()
     test_p2_root_confinement()
     test_p2_root_rules_in_process()
     test_p1_walk_is_bounded()

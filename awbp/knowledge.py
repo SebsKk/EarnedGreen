@@ -69,7 +69,9 @@ REPO = Path(__file__).resolve().parent.parent
 TYPES = ["rule", "finding", "dead-end", "lesson", "procedure", "tool", "definition"]
 PREFIX = {"rule": "rule-", "finding": "finding-", "dead-end": "deadend-", "lesson": "lesson-",
           "procedure": "procedure-", "tool": "tool-", "definition": "definition-"}
-STATUSES = ["current", "superseded", "withdrawn", "candidate"]
+# retired: still true, but no longer needed with the current model or tools (keep review, owner ruling 2026-10-03);
+# withdrawn: no longer true. Neither is served.
+STATUSES = ["current", "superseded", "withdrawn", "candidate", "retired"]
 STRENGTHS = ["stable-rule", "mechanism", "measured-positive", "measured-null", "inconclusive", "unmeasured",
              "retracted-claim", "operational-lesson", "external", "candidate"]
 ALLOWED_STRENGTH = {
@@ -101,7 +103,12 @@ CARD_FIELDS = {
     "scope": str, "applies_when": str, "situations": list, "concerns": list, "phases": list, "do": list, "check": list,
     "limits": list, "claims": list, "related": list, "superseded_by": (str, type(None)), "covers": list,
     "tool": (dict, type(None)), "placement": str, "enforced_by": list,
+    "last_review": str, "measured_on": str, "retire_when": str,
 }
+# Keep review fields (Knowledge/AUTHORING.md, "Keep review"): when the card was last judged still needed, what it
+# was measured on (model and date), and the condition that would make it unneeded. Maintenance data, never reading.
+REVIEW_FIELDS = ("last_review", "measured_on", "retire_when")
+REVIEW_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 REQUIRED = ["id", "type", "title", "summary", "status", "evidence", "tier", "scope", "applies_when",
             "concerns", "phases", "do", "claims"]
 
@@ -440,7 +447,7 @@ def validate_card(card: dict, concern_ids: set, card_ids: set, repo: Path) -> li
 CARD_MAX_CHARS = 24_000
 # Fields that are never reading material: situations are retrieval index, placement and enforced_by route the
 # card (the catalogue's `enforced` list carries enforced_by). eg_get_card leaves them out; the size ignores them.
-NOT_READING = ("_file", "situations", "placement", "enforced_by")
+NOT_READING = ("_file", "situations", "placement", "enforced_by", "last_review", "measured_on", "retire_when")
 
 
 # v11 retrieval (workstream 2026-09-27-agent-knowledge-layer, retrieval-095 amendment 4): each card may carry
@@ -546,6 +553,13 @@ def validate_card_parts(card: dict, concern_ids: set, card_ids: set,
         e.append(f"a {t} cannot have evidence.strength {st}")
     if card["status"] == "superseded" and not card.get("superseded_by"):
         e.append("status superseded requires superseded_by")
+    if "last_review" in card and not REVIEW_DATE.fullmatch(card["last_review"]):
+        e.append("last_review must be a date, YYYY-MM-DD")
+    for k in ("measured_on", "retire_when"):
+        if k in card and not card[k].strip():
+            e.append(f"{k} is empty: leave the field out instead")
+    if card["status"] == "retired" and (not card.get("last_review") or "Retired " not in ev.get("detail", "")):
+        e.append("status retired requires last_review and \"Retired <date>: <why no longer needed>\" in evidence.detail")
     if not (1 <= len(card["concerns"]) <= 3):
         e.append("concerns must have 1-3 entries")
     for c in card["concerns"]:
@@ -2260,6 +2274,11 @@ CARD_CHECKLIST = [
      "do and check name only files present in a fresh clone: `knowledge check` validates those path names "
      "against the checkout it runs in, so a git-ignored file (Evals/local/...) passes where a run wrote it "
      "and breaks everywhere else. Check: hint H9; no named path sits under a folder .gitignore lists."),
+    ("C14", "Still needed on the current model",
+     "The card names a failure the current model or tools still make, or an org fact a model cannot infer; "
+     "a card the model now gets right without it, or one whose retire_when holds, is retired (still true, no "
+     "longer needed), never kept by habit. Safety, cost and verification cards stay. Check: hint H10; "
+     "measured_on and last_review on a card written or changed in this round."),
 ]
 
 # Mechanical pre-scan: prompts for a human or agent to verify, never verdicts. Each one
@@ -2275,6 +2294,7 @@ HINT_RULES = {
     "H7": ("C11", "shares a covers entry with another current card, and neither lists the other in related"),
     "H8": ("C11", "superseded_by names a card that is not current"),
     "H9": ("C13", "do or check names a file under Evals/local/, which exists only where a run wrote it"),
+    "H10": ("C14", "retire_when names a condition: check whether it holds now"),
 }
 _H1 = re.compile(r"\bpowershell(?:\.exe)?\b(?P<mid>[^\n;|]*?)\s-File\b", re.I)
 _H2 = re.compile(r"\bpython3?(?:\.exe)?\s+(?!-)[^\s\"'`]*\.py\b")
@@ -2326,6 +2346,8 @@ def card_hints(card: dict, cards: dict) -> list[str]:
             add("H4", where, _H4.search(text).group(0))
         if where.startswith(("do[", "check[")) and "Evals/local/" in text:
             add("H9", where)
+    if card.get("retire_when"):
+        add("H10", "retire_when", card["retire_when"][:120])
     seen: dict[tuple, int] = {}
     for i, cl in enumerate(card.get("claims", [])):
         src = cl.get("source") if isinstance(cl, dict) else None
@@ -3107,6 +3129,16 @@ def main(argv=None, repo: Path | None = None) -> int:
                    help="a new folder for the round's files (default: a new folder under the temp directory)")
     r.add_argument("--keywords", default="", metavar="A,B",
                    help="more words for the behaviour review, matched as case-sensitive substrings of card text")
+    kr = sub.add_parser("review", help="plan a keep review: every card, skill, Core page, MCP tool, command and hook "
+                                       "with the evidence the repo holds, plus a drafter and a checker brief "
+                                       "(writes only into --out, changes nothing)")
+    kr.add_argument("--since", default="none", metavar="none|REVIEW-FOLDER",
+                    help="the previous review's folder: unchanged items it judged are carried, not worked again")
+    kr.add_argument("--model", default="", metavar="NAME",
+                    help="the model the review judges for; a different model from the previous review works every item")
+    kr.add_argument("--full", action="store_true", help="work every item, carry nothing")
+    kr.add_argument("--out", type=Path, metavar="DIR",
+                    help="a new folder for the review's files (default: a new folder under the temp directory)")
     args = ap.parse_args(argv)
     kb = Knowledge(repo) if repo is not None else Knowledge()
     try:
@@ -3208,7 +3240,38 @@ def _run(kb: Knowledge, args: argparse.Namespace) -> int:
         return 0
     if args.cmd == "round":
         return _run_round(kb, args)
+    if args.cmd == "review":
+        return _run_review(kb, args)
     return 2
+
+
+def _run_review(kb: Knowledge, args: argparse.Namespace) -> int:
+    import tempfile
+    import time
+    import keep_review
+    if args.out:
+        out = Path(args.out).resolve()
+    else:
+        base = Path(tempfile.gettempdir()) / "earned-green-keep-review" / time.strftime("%Y%m%d-%H%M%S")
+        out, n = base, 1
+        while out.exists():
+            n += 1
+            out = base.with_name(f"{base.name}-{n}")
+    root = Path(kb.root).resolve()
+    if out == root or root in out.parents:
+        raise RoundUsage(f"--out {out.as_posix()} is inside Knowledge/; a review writes nothing there")
+    if out.exists() and not out.is_dir():
+        raise RoundUsage(f"--out {out.as_posix()} is a file")
+    if (out / keep_review.INVENTORY).exists():
+        raise RoundUsage(f"--out {out.as_posix()} already holds a review ({keep_review.INVENTORY}); give a new folder")
+    plan = keep_review.review_plan(kb, since=args.since, model=args.model, full=args.full)
+    written = keep_review.write_review(kb, plan, out)
+    print(f"Keep review: {len(plan['items'])} items, {len(plan['work'])} to work, {len(plan['carried'])} carried"
+          + (" (new model: every item)" if plan["model_changed"] else "") + ".")
+    for k in ("summary", "inventory", "drafter", "checker"):
+        print(f"{k:<10}{written[k]}")
+    print(f"The next review takes --since {out}. Nothing else was written.")
+    return 0
 
 
 if __name__ == "__main__":

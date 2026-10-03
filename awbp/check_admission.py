@@ -52,13 +52,82 @@ _ERROR_MARKERS = (
 _ASSERTION_MARKERS = ("AssertionError", "ERR_ASSERTION", "FAILED", "FAIL:", "assert ")
 
 
+def errors_only(output: str) -> bool:
+    """Whether the runner's own summary counts errors and no failures (unittest "FAILED (errors=1)", pytest
+    "1 error" without "failed"): the test raised something other than an assertion (an ImportError inside a
+    test method, for one), which the word FAILED alone would make look like an assertion."""
+    unittest_summary = re.findall(r"FAILED \(([^)]*)\)", output)
+    if unittest_summary:
+        return all("failures=" not in summary for summary in unittest_summary)
+    # pytest's count line: "===== 1 error in 0.1s =====", or bare with -q ("1 error in 0.1s").
+    pytest_summary = _PYTEST_COUNT.findall(output)
+    if pytest_summary:
+        last = pytest_summary[-1]
+        return bool(re.search(r"\d+ errors?\b", last)) and not re.search(r"\d+ failed\b", last)
+    return False
+
+
+_PYTEST_COUNT = re.compile(r"^=*\s*((?:\d+ [a-z]+(?:, )?)+ in [\d.]+s)(?: \([^)]*\))?\s*=*\s*$", re.M)
+# What really failed, which the word FAILED (printed for every failure) and an echoed "assert" source line cannot
+# say. pytest names each failure's type in its short summary ("FAILED path::test - Type: message", printed in every
+# --tb style) and, in the default style, at the end of the traceback ("path:line: Type"). node's test runner prints
+# the error's "name: 'Type'".
+# A test id may hold spaces (a parametrize id such as test_s[three minus one]), so the id runs to the first " - ".
+_PYTEST_SUMMARY = re.compile(r"^(?:FAILED|ERROR) .+? - (.*)$", re.M)
+# A doctest failure lists each failed example with either the output it got ("Got:", a wrong answer: an assertion)
+# or "Exception raised:" (the example errored). unittest and pytest wrap both in an AssertionError, so the wrapper
+# says nothing.
+_DOCTEST_GOT = re.compile(r"^Got:", re.M)
+_DOCTEST_RAISED = re.compile(r"^Exception raised:", re.M)
+_PYTEST_RAISED = re.compile(r"^[^\s:][^:\n]*:\d+: ([A-Za-z_][\w.]*)\s*$", re.M)
+_NODE_NAME = re.compile(r"^\s*name: '([A-Za-z_]\w*)'\s*$", re.M)
+_TYPE_HEAD = re.compile(r"([A-Za-z_][\w.]*)(?::|$)")
+# pytest.raises without a raise ("DID NOT RAISE") and pytest.fail report the type Failed: an assertion about
+# behaviour, not an error.
+ASSERTION_TYPES = {"AssertionError", "Failed"}
+
+
+def raised_types(output: str) -> list[str]:
+    """The exception type of every failure the runner names (pytest summary and traceback lines, node's name
+    field). An "assert ..." summary message is an AssertionError."""
+    types = []
+    for message in _PYTEST_SUMMARY.findall(output):
+        message = message.strip()
+        if message.startswith("assert "):
+            types.append("AssertionError")
+        elif (head := _TYPE_HEAD.match(message)) and head.group(1)[:1].isupper():
+            types.append(head.group(1))
+    types += _PYTEST_RAISED.findall(output) + _NODE_NAME.findall(output)
+    return [name.rsplit(".", 1)[-1] for name in types]
+
+
+def pytest_raised(output: str) -> list[str]:
+    """Kept for callers of the first version: the same as raised_types."""
+    return raised_types(output)
+
+
 def classify_failure(output: str) -> str:
     """assertion | error | unknown - from a test runner's own vocabulary.
 
-    An assertion marker wins over an error marker: pytest prints a traceback for
-    a plain AssertionError too, so the presence of a traceback alone must not
-    demote a genuine assertion failure.
+    The runner's own account decides first: a unittest summary with errors and no
+    failures is an error, and the failure types the runner names (raised_types:
+    pytest's summary and traceback lines, node's name field) decide next, an
+    assertion type (ASSERTION_TYPES) among them making it an assertion and any other
+    type an error, because the runners print FAILED for an error too. Without those,
+    an assertion marker wins over an error marker: pytest prints a traceback for a
+    plain AssertionError too, so the presence of a traceback alone must not demote
+    a genuine assertion failure.
     """
+    if errors_only(output):
+        return "error"
+    if "Failed example:" in output:
+        if _DOCTEST_GOT.search(output):
+            return "assertion"
+        if _DOCTEST_RAISED.search(output):
+            return "error"
+    raised = raised_types(output)
+    if raised:
+        return "assertion" if ASSERTION_TYPES & set(raised) else "error"
     if any(marker in output for marker in _ASSERTION_MARKERS):
         return "assertion"
     if any(marker in output for marker in _ERROR_MARKERS):

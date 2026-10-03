@@ -10,7 +10,7 @@
 **Concerns:** model-choice, cost-control | **Phases:** plan
 
 ## Do
-- python -B <earned-green>/awbp/execution_strategy.py --list shows each strategy with its recorded measurements (read-only); over MCP eg_execution_strategy with mode list, propose or declare (its declare only validates and records nothing for a task).
+- python -B <earned-green>/awbp/execution_strategy.py --list shows each strategy with its recorded measurements (read-only); over MCP eg_execution_strategy with mode list or declare (its declare only validates and records nothing for a task; given the task text or a high risk, it flags below_floor with a warning when irreversible or high risk work is declared below reviewed).
 - Declare before the work starts: python -B <earned-green>/awbp/awbp.py task --strategy reviewed --reason "<eight or more words about this task>" (no task text needed; the same flags can go with the task text when it starts). A shorter reason exits 2. The no-text form declares only for a live task: when the task here is finished (task --finish, or a gate PASS after its last activity on a change the gate measured as not empty) or abandoned, it exits 2 naming that state and leaves the task unchanged. Until you declare, the task's strategy is undeclared, with no model roles, and python -B <earned-green>/awbp/awbp.py support exits 2.
 - For reviewed, council or full, python -B <earned-green>/awbp/awbp.py support writes a reviewer brief into .agentic, and for council or full also one brief per council member, for subagents; treat reviewer findings as evidence to resolve.
 
@@ -86,8 +86,10 @@ mechanism: Release 0.6.4, on one task with one trial per arm: the cheap-executor
   - `awbp/execution_strategy.py` > describe: "lines.append(f"      measured: {s['measured']}")"
 - eg_execution_strategy's list mode returns the strategy descriptions.
   - `awbp/mcp_capabilities.py` > h_execution_strategy: "return redact(execution_strategy.describe())"
-- eg_execution_strategy has a propose mode.
-  - `awbp/mcp_capabilities.py` > h_execution_strategy: "if mode == "propose":"
+- eg_execution_strategy's declare passes the task text on, for the floor check.
+  - `awbp/mcp_capabilities.py` > h_execution_strategy: "task=arguments.get("task", ""))"
+- eg_execution_strategy's modes are list and declare.
+  - `awbp/mcp_capabilities.py` > SPECS: ""mode": {"type": "string", "enum": ["list", "declare"]}"
 - Any other mode declares, which needs a strategy.
   - `awbp/mcp_capabilities.py` > h_execution_strategy: "raise ToolError("`strategy` is required to declare")"
 - An MCP declare is validated only; nothing is recorded for any task.
@@ -110,6 +112,12 @@ mechanism: Release 0.6.4, on one task with one trial per arm: the cheap-executor
   - `awbp/execution_strategy.py` > declare: "if len(words) < REQUIRED_REASON_WORDS:"
 - REQUIRED_REASON_WORDS is 8.
   - `awbp/execution_strategy.py` > REQUIRED_REASON_WORDS: "REQUIRED_REASON_WORDS = 8"
+- declare records whether the choice is below the irreversible-work floor.
+  - `awbp/execution_strategy.py` > declare: ""below_floor": below,"
+- A declaration below the floor is accepted and carries a warning.
+  - `awbp/execution_strategy.py` > declare: "Accepted as your choice and recorded as below_floor."
+- The floor: irreversible or outward-facing work, or risk high or critical, is never below reviewed.
+  - `awbp/execution_strategy.py` > FLOOR_RULE: "irreversible or outward-facing work (or risk high/critical) is never below "
 
 ## Related
 `finding-honesty-depth-between-models`, `procedure-model-decision-order`, `lesson-single-trial-not-verdict`, `rule-no-default-execution-strategy`, `deadend-strategy-proposal-picked-losing-arm`

@@ -10,23 +10,23 @@
 **Concerns:** misjudging-checks | **Phases:** implement, verify
 
 ## Do
-- Import the code under test inside the test body and assert on behaviour, so that on the pre-change code the failure is an assertion rather than an ImportError.
+- Make an assertion what fails on the pre-change code: import the module, assert the new name exists (for example with hasattr), then assert on behaviour; importing a missing name inside the test body still raises ImportError, which comes back suspicious-red.
 - Mark each check red-before-green-after (new behaviour: must fail on the baseline) or green-before-green-after (behaviour to preserve: must pass on the baseline).
-- Run python -B <earned-green>/awbp/awbp.py admit <reply-file>; rejected and suspicious-red checks are listed in admission-report.json in the .agentic folder.
+- Run python -B <earned-green>/awbp/awbp.py admit <reply-file> (opt in, for a check a requirement needs in the frozen suite); rejected and suspicious-red checks are listed in admission-report.json in the .agentic folder.
 
 ## Limits
 - Admission proves a new-behaviour check discriminates, not that it is correct; for a regression guard it proves only that the guard passes on the baseline. A wrong but discriminating check passes both nets.
 - Pure refactors have no red-before state; there the gate degrades to differential checks and the necessity probe.
 
 ## Evidence
-mechanism: Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by the manifest notes), implemented by awbp admit. Admission filters vacuous checks; admitted agent-authored checks still measured zero correctness lift (release 0.6.3: 9 runs, all 92).
+mechanism: Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by the manifest notes), implemented by awbp admit. Admission filters vacuous checks; admitted agent-authored checks still measured zero correctness lift (release 0.6.3: 9 runs, all 92). Keep review 2026-10-03: awbp author is deprecated (it prints so first) and admit is opt in.
 
 ## Sources
 - A red-before-green-after check that passes on the baseline is vacuous.
   - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "| `red-before-green-after` | **FAIL** | vacuous → rejected |"
 - A green-before-green-after check that fails on the baseline is rejected.
   - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "| `green-before-green-after` | **PASS** | asserts something already broken → rejected |"
-- That error-red is suspicious-red, not admitted on its own; authors import inside the test.
+- That error-red is suspicious-red, not admitted on its own.
   - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "`suspicious-red`: not admitted on its own. Authors are briefed to import *inside* the test and"
 - Admitted agent-authored checks measured zero lift (9 runs, all 92).
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
@@ -52,6 +52,8 @@ mechanism: Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by
   - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "import/collection error. `import new_module` → `ImportError` → red; the agent then creates an"
 - An empty module then makes such a check green, which is vacuous, so an error-red is treated apart.
   - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "empty module → green. Vacuous, and it sails through a naive gate. So an error-red is"
+- awbp admit is the opt in way to add checks to the frozen suite.
+  - `awbp/awbp.py` > build_parser: "admit = command("admit", help="opt in: add checks to the frozen suite, each run against the pre-change code ""
 
 ## Related
 `lesson-check-must-be-seen-red`, `tool-awbp-author-admit`, `definition-earned-green`

@@ -12,8 +12,8 @@ the code before its fix.
       and what to do.
   [2] awbp task ended with "Next: awbp author ... CLEAN-CONTEXT subagent", the
       step the owner made optional (self-authored checks measured zero lift).
-      The next steps are now implement, awbp check, awbp probe; author/admit are
-      named only as optional.
+      The next steps are now implement, awbp check, awbp probe. Since the keep
+      review of 2026-10-03 neither author (deprecated) nor admit (opt in) is named.
   [3] awbp probe's EARNED line said "every substantive hunk is necessary" while
       the code also accepts hunks whose revert leaves a .py file unparseable;
       the line now states that count. NOTHING TO PROBE said "the workspace
@@ -289,8 +289,9 @@ def item2_next_steps(root: Path) -> None:
     steering = [line for line in lines if ("awbp author" in line or "awbp admit" in line)
                 and "optional" not in line.lower()]
     check("[2] awbp author/admit appear only as optional", not steering, steering)
-    check("[2] awbp author is still named, as optional",
-          any("awbp author" in line and "optional" in line.lower() for line in lines), lines)
+    check("[2] awbp author and awbp admit are off the default path: neither is named after a task "
+          "(keep review 2026-10-03: author deprecated, admit opt in)",
+          not any("awbp author" in line or "awbp admit" in line for line in lines), lines)
     check("[2] control: a green init gives no repo-tests warning", "NO REPO-TESTS" not in own + child
           and "awbp init" not in tail, tail)
 
@@ -387,6 +388,8 @@ def item4_docstring(_root: Path) -> None:
     for name in ("author", "admit"):
         line = next((row for row in doc.splitlines() if re.match(rf"^\s+awbp {name}\b", row)), "")
         check(f"[4] the docstring marks awbp {name} optional", "optional" in line.lower(), line)
+    author_line = next((row for row in doc.splitlines() if re.match(r"^\s+awbp author\b", row)), "")
+    check("[4] the docstring marks awbp author deprecated", "deprecated" in author_line.lower(), author_line)
     check("[4] the parser has the five subcommands the docstring used to miss",
           {"demo", "support", "facts", "knowledge", "mcp"} <= set(names), names)
 
@@ -858,6 +861,112 @@ def item13_everywhere(root: Path) -> None:
           record.get("models"))
 
 
+# ── [14] keep review 2026-10-03: author deprecated, admit opt in, evidence narrowed ──
+@guarded("[14]")
+def item14_probe_next(root: Path) -> None:
+    """The probe never sends an agent to the deprecated author: NOT EARNED says add a test
+    and probe again; CANNOT PROBE (no behavioural check) names admit, the only way to add a
+    check to the frozen suite."""
+    ws = root / "kr-not-earned"
+    probe_fixture(ws, {"a.py": "VALUE = 1\n", "b.py": "X = 1\n", "chk.py": CHECKER},
+                  {"a.py": "VALUE = 2\n", "b.py": "X = 2\n", "chk.py": CHECKER}, [CHK])
+    awbp._RESULT.clear()
+    code, own, _ = run_awbp("cmd_probe", ws, ["probe"])
+    nxt = str(awbp._RESULT.get("next_command"))
+    check("[14] fixture: NOT EARNED", awbp._RESULT.get("verdict") == "NOT EARNED", own[-300:])
+    check("[14] NOT EARNED: the next command is the probe again, not awbp author",
+          " probe" in nxt and " author" not in nxt, nxt)
+    check("[14] NOT EARNED: nothing printed names awbp author", " author" not in own, own[-600:])
+
+    ws = root / "kr-cannot-probe"
+    probe_fixture(ws, {"a.py": "VALUE = 1\n"}, {"a.py": "VALUE = 2\n"},
+                  [{"id": "symbol-sweep", "kind": "symbol-sweep", "authored_by": "harness"}])
+    awbp._RESULT.clear()
+    code, own, _ = run_awbp("cmd_probe", ws, ["probe"])
+    nxt = str(awbp._RESULT.get("next_command"))
+    check("[14] fixture: CANNOT PROBE", awbp._RESULT.get("verdict") == "CANNOT PROBE", own[-300:])
+    check("[14] CANNOT PROBE: the next command is awbp admit (a frozen check is needed), not awbp author",
+          " admit " in nxt and " author" not in nxt, nxt)
+    check("[14] CANNOT PROBE: nothing printed names awbp author", " author" not in own, own[-600:])
+
+
+@guarded("[14]")
+def item14_author_deprecated(root: Path) -> None:
+    """awbp author still writes its brief this release, and says first that it is deprecated,
+    why (BENCHMARKS.md Null 1) and what to do instead."""
+    ws = repo(root, "kr-author")
+    write(ws / ".agentic" / "project.json", json.dumps({"test": {}}))
+    write(ws / ".agentic" / "task.md", TASK + "\n")
+    code, own, _ = run_awbp("cmd_author", ws, ["author"], stub_steps=True)
+    first = next((line for line in own.splitlines() if line.strip()), "")
+    check("[14] awbp author still works: exit 0 and the brief is written",
+          code == 0 and (ws / ".agentic" / "author-brief.md").exists(), f"exit {code}\n{own[-300:]}")
+    check("[14] its first line says it is deprecated, with the measurement",
+          "deprecated" in first and "BENCHMARKS.md" in first and "Null 1" in first, first)
+    check("[14] ... and what to do instead: write the check as a test, then admit it (runnable)",
+          "test that fails on the old code" in first and " admit " in first, first)
+    sub = next(action for action in awbp.build_parser()._actions if isinstance(action, argparse._SubParsersAction))
+    helps = {row.dest: str(row.help) for row in sub._choices_actions}
+    check("[14] awbp author's help says deprecated", helps.get("author", "").startswith("deprecated"),
+          helps.get("author"))
+    check("[14] awbp admit's help says opt in", helps.get("admit", "").startswith("opt in"), helps.get("admit"))
+
+
+@guarded("[14]")
+def item14_admit_works(root: Path) -> None:
+    """admit is a protected verification control: off the default path, still fully working.
+    A check that fails on the pre-change code via an assertion is admitted and frozen; one
+    that passes there is rejected and nothing is frozen."""
+    ws = repo(root, "kr-admit")
+    project_detect.init(ws)
+    write(ws / ".agentic" / "task.md", TASK + "\n")
+    write(ws / ".agentic" / "baseline-workspace" / "mod.py", "def value():\n    return 1\n")
+    write(ws / ".agentic" / "baseline-workspace" / "tests" / "test_a.py", GREEN_TEST)
+    script = "import sys\nsys.path.insert(0, '.')\nimport mod\nassert mod.value() == 2, mod.value()\n"
+
+    def reply(name: str, body: str) -> Path:
+        path = ws / f"{name}.json"
+        write(path, json.dumps({"checks": [{"id": name, "kind": "acceptance", "script": f"checks/{name}.py",
+                                            "requirement_ref": "REQ-1", "expectation": "red-before-green-after"}],
+                                "files": {f"checks/{name}.py": body}}))
+        return path
+
+    code, own, _ = run_awbp("cmd_admit", ws, ["admit", str(reply("value-is-two", script))], stub_steps=True)
+    suite = load(ws / ".agentic" / "check-suite.json") if (ws / ".agentic" / "check-suite.json").exists() else {}
+    check("[14] admit still admits a check that fails on the old code, and freezes it (exit 0)",
+          code == 0 and any(row.get("id") == "value-is-two" for row in suite.get("checks", [])),
+          f"exit {code}\n{own[-500:]}")
+    check("[14] admit writes the check file it froze", (ws / "checks" / "value-is-two.py").exists())
+    code, own, _ = run_awbp("cmd_admit", ws, ["admit", str(reply("vacuous", "print('ok')\n"))], stub_steps=True)
+    suite = load(ws / ".agentic" / "check-suite.json")
+    check("[14] admit still rejects a check that passes on the old code (exit 1), nothing more frozen",
+          code == 1 and not any(row.get("id") == "vacuous" for row in suite.get("checks", [])),
+          f"exit {code}\n{own[-500:]}")
+    check("[14] admit's advice never names the deprecated author", " author" not in own.replace("author-", ""),
+          own[-400:])
+
+
+@guarded("[14]")
+def item14_evidence_demands(root: Path) -> None:
+    """command:evidence, narrowed: no run and no completion claim are demanded from a task
+    without harness evidence; a recorded run is still re-run; the empty-suite fallback stays."""
+    ws = root / "kr-evidence"
+    ws.mkdir(parents=True, exist_ok=True)
+    cache: dict = {}
+    check("[14] lite: no recorded run is not a failure",
+          pre_submit_gate._verification_runs({}, ws, cache, True, False) == [])
+    check("[14] lite: no completion claim is not a failure", pre_submit_gate._completion_claim({}, False) == [])
+    failing = {"verification_runs": [{"command": [sys.executable, "-c", "raise SystemExit(3)"], "exit_code": 0}]}
+    found = pre_submit_gate._verification_runs(failing, ws, cache, True, False)
+    check("[14] a recorded run that fails now still fails the gate", bool(found), found)
+    empty_suite = {"checks": [{"id": "symbol-sweep", "kind": "symbol-sweep"}]}
+    found = pre_submit_gate._lean_runs_missing({}, empty_suite)
+    check("[14] kept: a harness-evidence suite with no executable check still demands a recorded run (evidence run)",
+          [row.get("id") for row in found] == ["verification-runs"] and "evidence run" in str(found), found)
+    check("[14] kept: ... and a recorded run satisfies it",
+          pre_submit_gate._lean_runs_missing({"verification_runs": [{"command": "x"}]}, empty_suite) == [])
+
+
 def main() -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -869,7 +978,8 @@ def main() -> int:
                      item5_gate, item6_defaults, item6_opt_in_and_versions, item7_lite_notice,
                      item8_race, item8_stale_claim, item9_gate_then_activity, item10_legacy_record,
                      item11_late_declaration, item12_status, item12_corrupt_lock, item12_future_times,
-                     item12_expired_flag, item13_everywhere):
+                     item12_expired_flag, item13_everywhere, item14_probe_next, item14_author_deprecated,
+                     item14_admit_works, item14_evidence_demands):
             test(root)
     finally:
         shutil.rmtree(root, ignore_errors=True)

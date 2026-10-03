@@ -35,10 +35,9 @@
     "verify"
   ],
   "do": [
-    "Before editing, choose inputs that reach the code being restructured (documented examples, recorded real samples, edge cases) and capture what the old code outputs for each. In Earned Green, write a capture program that prints one JSON object {\"input_id\": [output piece, ...]}, where a piece may be a string, a number, null, a boolean or an object and pin the old outputs before the edit with python -B <earned-green>/awbp/oracle_cli.py guards --tree <repo> --output <pins.json> --capture \"{python}\" <capture.py> (--capture goes last; \"{python}\" stands for the interpreter and needs the double quotes, because Windows PowerShell reads the unquoted token as a script block and passes -encodedCommand arguments in its place, so the capture cannot start; the capture runs with <repo> as its working directory, so give its absolute path). It captures twice and lists inputs that error or differ between the two runs as findings, not pins, so those inputs are not guarded.",
-    "After the refactor, run the new code on the same inputs and diff the outputs; treat every difference the task did not ask for as a regression to restore. In Earned Green: python -B <earned-green>/awbp/oracle_cli.py evaluate --pins <pins.json> --tree <repo> exits 0 when every pinned stream is unchanged and 1 when any is red; the pins keep the captured values as they are, so a stream of numbers, null or objects stays green on an unchanged tree.",
-    "Revert each changed hunk on its own in a scratch copy and rerun the behavioural checks. A hunk whose revert no check notices is one of three things: dead code (drop it), code the inputs miss (add an input that reaches it), or behaviour-neutral by construction, such as the call-site hunk of an extracted function, whose lone revert restores the identical inline code; keep that last kind, since dropping it undoes the refactor, and name it in the report.",
-    "In Earned Green the probe needs a baseline snapshot and a suite with a behavioural check: python -B <earned-green>/awbp/awbp.py task \"<text>\" --force-mode standard from the project root before editing (a task routed lite takes no pre-change snapshot of the workspace, though it still pins its protected files in baseline.json, and probe then exits 2 and names the two commands that get one: task --finish, then the same task with --force-mode standard), then python -B <earned-green>/awbp/awbp.py probe after it. task writes .agentic/ in the project and on an uninitialised repo first runs the init step of python -B <earned-green>/awbp/awbp.py init, stopping there unless it finds the repo's test command and that run comes back green. Probe reports NOT EARNED for any substantive hunk no check notices, including behaviour-neutral ones (hunks in test files count as check additions and are never probed), NOTHING TO PROBE (exit 1) when no hunk is substantive outside test files, the suite's own files and the files the probe skips, INCONCLUSIVE (exit 1) when every probed revert leaves a file unparseable, and probes only the first 40 substantive hunks unless given --max-hunks N (EARNED FOR THE PROBED HUNKS ONLY).",
+    "Before editing, choose inputs that reach the code being restructured (documented examples, recorded real samples, edge cases) and capture what the old code outputs for each; in Earned Green the oracle_cli guards command pins them (tool-oracle-cli-guards gives the command; Setup/oracle-guide.md gives the capture program's output format).",
+    "After the refactor, run the new code on the same inputs and diff the outputs; treat every difference the task did not ask for as a regression to restore. In Earned Green: python -B <earned-green>/awbp/oracle_cli.py evaluate --pins <pins.json> --tree <repo> exits 0 when every pinned stream is unchanged and 1 when any is red.",
+    "Revert each changed hunk on its own in a scratch copy and rerun the behavioural checks. A hunk whose revert no check notices is one of three things: dead code (drop it), code the inputs miss (add an input that reaches it), or behaviour-neutral by construction, such as the call-site hunk of an extracted function, whose lone revert restores the identical inline code; keep that last kind, since dropping it undoes the refactor, and name it in the report. In Earned Green, python -B <earned-green>/awbp/awbp.py probe does these reverts, on a task started before the first edit with --force-mode standard (a lite task takes no snapshot and probe exits 2); tool-awbp-probe gives its verdicts.",
     "Do not present a test that passes both before and after as proof of the refactor; it is a regression guard, and its worth depends on the inputs reaching the changed code."
   ],
   "check": [
@@ -101,51 +100,6 @@
         "quote": "**`necessity_probe`** — revert each hunk, demand a check notices"
       },
       "section_hash": "8dbf44b10731c7ec"
-    },
-    {
-      "text": "Hunks in the test folder awbp init detected are check additions.",
-      "source": {
-        "path": "awbp/necessity_probe.py",
-        "locator": "CHECK_ADDITION_NOTE",
-        "quote": "folder awbp init detected) are CHECK ADDITIONS: they are what makes other hunks"
-      },
-      "section_hash": "0336bfdd0a35384c"
-    },
-    {
-      "text": "Check-addition hunks are not themselves probed or counted as substantive.",
-      "source": {
-        "path": "awbp/necessity_probe.py",
-        "locator": "CHECK_ADDITION_NOTE",
-        "quote": "necessary, so they are not themselves probed or counted as substantive"
-      },
-      "section_hash": "0336bfdd0a35384c"
-    },
-    {
-      "text": "NOTHING TO PROBE, exit 1: no hunk is substantive.",
-      "source": {
-        "path": "START-HERE.md",
-        "locator": "5. Prove the green was earned",
-        "quote": "- **NOTHING TO PROBE**, exit 1: no hunk is substantive. The change is empty; or it holds only"
-      },
-      "section_hash": "d117070792a3e042"
-    },
-    {
-      "text": "In a lite task the first command named is task --finish.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "lite_next",
-        "quote": "return [awbp_command(context, \"task\", \"--finish\"),"
-      },
-      "section_hash": "34ce122df7fc7b07"
-    },
-    {
-      "text": "In a lite task the second command named is the task again with --force-mode standard.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "lite_next",
-        "quote": "awbp_command(context, \"task\", raw=_TEXT + \" --force-mode standard\")]"
-      },
-      "section_hash": "34ce122df7fc7b07"
     },
     {
       "text": "The task file and the test files that were in the repository's test folder when the task started are protected.",
@@ -229,96 +183,6 @@
       "section_hash": "564dceb8386df6e9"
     },
     {
-      "text": "{python} is written \"{python}\" with double quotes.",
-      "source": {
-        "path": "Setup/oracle-guide.md",
-        "locator": "The one thing you write: a capture",
-        "quote": "a portable interpreter reference, written `\"{python}\"` with double quotes:"
-      },
-      "section_hash": "0cbec176a043e3d6"
-    },
-    {
-      "text": "PowerShell reads a bare {python} as a script block and never passes it on.",
-      "source": {
-        "path": "Setup/oracle-guide.md",
-        "locator": "The one thing you write: a capture",
-        "quote": "PowerShell reads a bare `{python}` as a script block and never passes it on as"
-      },
-      "section_hash": "0cbec176a043e3d6"
-    },
-    {
-      "text": "The result is a program named -encodedCommand, and the capture cannot start.",
-      "source": {
-        "path": "Setup/oracle-guide.md",
-        "locator": "The one thing you write: a capture",
-        "quote": "a program named `-encodedCommand` and the capture cannot start. When the line"
-      },
-      "section_hash": "0cbec176a043e3d6"
-    },
-    {
-      "text": "A capture's stream can mix strings with numbers, null, booleans and objects.",
-      "source": {
-        "path": "awbp/diff_oracle.py",
-        "locator": "_key",
-        "quote": "stream can mix strings with numbers, null, booleans and objects"
-      },
-      "section_hash": "c7c85f4c6dd74362"
-    },
-    {
-      "text": "evaluate compares each pin's projection of the new capture with the value the pin expects.",
-      "source": {
-        "path": "awbp/diff_oracle.py",
-        "locator": "evaluate",
-        "quote": "green = actual == predicate[\"expected\"]"
-      },
-      "section_hash": "d4435e05ce6c4296"
-    },
-    {
-      "text": "guards pins each stream as captured, under the seq projection.",
-      "source": {
-        "path": "awbp/oracle_cli.py",
-        "locator": "cmd_guards",
-        "quote": "\"projection\": \"seq\", \"expected\": stream})"
-      },
-      "section_hash": "43c627bb2ca1ff65"
-    },
-    {
-      "text": "The pre-change workspace snapshot is taken only when the mode has a verification loop.",
-      "source": {
-        "path": "awbp/prepare_context.py",
-        "locator": "_freeze_check_suite",
-        "quote": "The forcing functions, when the mode has a verification loop: snapshot the"
-      },
-      "section_hash": "2132f5bba78703c7"
-    },
-    {
-      "text": "A task routed lite has no check suite and no baseline snapshot.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "lite_next",
-        "quote": "In a task routed lite (no suite, no baseline): the two commands that get both, in"
-      },
-      "section_hash": "34ce122df7fc7b07"
-    },
-    {
-      "text": "prepare writes the protected inputs for every task past the advisory stop, lite included, before the mode-dependent snapshot.",
-      "source": {
-        "path": "awbp/prepare_context.py",
-        "locator": "prepare",
-        "quote": "_write_protected_inputs(output, task_path, workspace)"
-      },
-      "section_hash": "1ba2dae2c74ad536"
-    },
-    {
-      "text": "The protected inputs are baseline.json: the task file and the protected test files, which the gate requires unchanged.",
-      "source": {
-        "path": "awbp/prepare_context.py",
-        "locator": "_write_protected_inputs",
-        "quote": "\"\"\"baseline.json: the task file and the test files (protected_test_selection: those git"
-      },
-      "section_hash": "ac0e6c22b6d68e47"
-    },
-    {
       "text": "Setup/earned-green.md describes the release 0.5.0 mechanics, which it says the current Stable release still names authoritative.",
       "source": {
         "path": "Setup/earned-green.md",
@@ -335,42 +199,6 @@
         "quote": "0.5.0 earned-green mechanics and 0.4.0 loop architecture unchanged and still authoritative."
       },
       "section_hash": "4d21894fa909489d"
-    },
-    {
-      "text": "guards runs the capture twice; instability and crashes surface as findings.",
-      "source": {
-        "path": "Setup/oracle-guide.md",
-        "locator": "Layer 2 — guards for code with NO history (`guards`)",
-        "quote": "Runs your capture twice. Instability and crashes surface as FINDINGS (somewhere"
-      },
-      "section_hash": "f5072506535f4cd5"
-    },
-    {
-      "text": "Only what is stable is pinned.",
-      "source": {
-        "path": "Setup/oracle-guide.md",
-        "locator": "Layer 2 — guards for code with NO history (`guards`)",
-        "quote": "to look right now, no oracle needed); everything stable is pinned as the"
-      },
-      "section_hash": "f5072506535f4cd5"
-    },
-    {
-      "text": "capture runs the command in the folder it is given.",
-      "source": {
-        "path": "awbp/oracle_cli.py",
-        "locator": "capture",
-        "quote": "completed = _run(resolved, cwd)"
-      },
-      "section_hash": "2acc7f15cced246d"
-    },
-    {
-      "text": "That command runs with the folder as its working directory.",
-      "source": {
-        "path": "awbp/oracle_cli.py",
-        "locator": "_run",
-        "quote": "return subprocess.run(command, cwd=cwd,"
-      },
-      "section_hash": "70739c0b02aa68cd"
     },
     {
       "text": "evaluate exits 0 when every pin is green and 1 otherwise.",
@@ -391,67 +219,13 @@
       "section_hash": "0fad9a1232d5b339"
     },
     {
-      "text": "On an uninitialised repository task runs the init step first.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "cmd_task",
-        "quote": "say(\"This repository has not been initialised. Running init first ...\", YELLOW)"
-      },
-      "section_hash": "37df92d4f145b70b"
-    },
-    {
-      "text": "When that step fails, task concludes init-failed and points at init.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "cmd_task",
-        "quote": "conclude(\"init-failed\", awbp_command(context, \"init\"), {\"project\": context.project})"
-      },
-      "section_hash": "37df92d4f145b70b"
-    },
-    {
-      "text": "The init step is usable only with a test command and a green baseline run, or with verification skipped.",
-      "source": {
-        "path": "awbp/project_detect.py",
-        "locator": "main",
-        "quote": "usable = bool(test.get(\"command\")) and (run.get(\"green\") is True or not verified)"
-      },
-      "section_hash": "ece72229c47f768c"
-    },
-    {
-      "text": "It exits 1 when not usable.",
-      "source": {
-        "path": "awbp/project_detect.py",
-        "locator": "main",
-        "quote": "raise SystemExit(0 if usable else 1)"
-      },
-      "section_hash": "ece72229c47f768c"
-    },
-    {
-      "text": "probe exits 0 only when the probe step reports earned, and 1 otherwise.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "cmd_probe",
-        "quote": "code = EXIT_OK if code == 0 else EXIT_RED"
-      },
-      "section_hash": "f7436074a7716288"
-    },
-    {
-      "text": "The probe step exits 0 only for an earned result.",
-      "source": {
-        "path": "awbp/necessity_probe.py",
-        "locator": "main",
-        "quote": "raise SystemExit(0 if result[\"earned\"] else 1)"
-      },
-      "section_hash": "b8f7b6621485ae90"
-    },
-    {
       "text": "INCONCLUSIVE says no hunk was shown necessary.",
       "source": {
         "path": "awbp/awbp.py",
         "locator": "cmd_probe",
         "quote": "say(f\"INCONCLUSIVE - no hunk was shown necessary: all {report.get('inconclusive_structural', 0)} \""
       },
-      "section_hash": "f7436074a7716288"
+      "section_hash": "8c79610b3e5d7a62"
     },
     {
       "text": "It is printed when all probed reverts left the file unparseable.",
@@ -460,43 +234,7 @@
         "locator": "cmd_probe",
         "quote": "f\"probed reverts left the file unparseable, so no check's verdict says anything about \""
       },
-      "section_hash": "f7436074a7716288"
-    },
-    {
-      "text": "The probe probes 40 substantive hunks unless --max-hunks says otherwise.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "cmd_probe",
-        "quote": "\"--max-hunks\", str(getattr(args, \"max_hunks\", 40))])"
-      },
-      "section_hash": "f7436074a7716288"
-    },
-    {
-      "text": "A run with more substantive hunks than max-hunks is marked truncated.",
-      "source": {
-        "path": "awbp/necessity_probe.py",
-        "locator": "probe",
-        "quote": "truncated = len(substantive) > max_hunks"
-      },
-      "section_hash": "24b97a7040d3666c"
-    },
-    {
-      "text": "Only the first max-hunks substantive hunks are probed.",
-      "source": {
-        "path": "awbp/necessity_probe.py",
-        "locator": "probe",
-        "quote": "for hunk in substantive[:max_hunks]:"
-      },
-      "section_hash": "24b97a7040d3666c"
-    },
-    {
-      "text": "An earned but truncated probe reads EARNED FOR THE PROBED HUNKS ONLY.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "probe_verdict",
-        "quote": "verdict = \"EARNED FOR THE PROBED HUNKS ONLY\" if report.get(\"truncated\") else \"EARNED\""
-      },
-      "section_hash": "10cf98a8286411a8"
+      "section_hash": "8c79610b3e5d7a62"
     },
     {
       "text": "CANNOT PROBE, exit 1, means the suite has no behavioural check.",
@@ -515,33 +253,6 @@
         "quote": "if path.suffix != \".py\":"
       },
       "section_hash": "168e8b821471fe7a"
-    },
-    {
-      "text": "guards runs the capture in the --tree folder.",
-      "source": {
-        "path": "awbp/oracle_cli.py",
-        "locator": "cmd_guards",
-        "quote": "first = capture(args.capture, tree)"
-      },
-      "section_hash": "43c627bb2ca1ff65"
-    },
-    {
-      "text": "NOTHING TO PROBE also covers a change of only comments, blank lines or imports, or one touching only test files or files the check suite owns.",
-      "source": {
-        "path": "START-HERE.md",
-        "locator": "5. Prove the green was earned",
-        "quote": "comments, blank lines or imports; or it touches only test files, files the check suite owns, or"
-      },
-      "section_hash": "d117070792a3e042"
-    },
-    {
-      "text": "The list continues with files the probe skips (such as .png, .pdf, .pyc and .env files and git-ignored files).",
-      "source": {
-        "path": "START-HERE.md",
-        "locator": "5. Prove the green was earned",
-        "quote": "files the probe skips (`.png`, `.pdf` and `.pyc` files, `.env` files, git-ignored files, and the"
-      },
-      "section_hash": "d117070792a3e042"
     }
   ],
   "related": [
@@ -557,5 +268,6 @@
   "covers": [
     "guidance-pure-refactor-no-red-before"
   ],
-  "tool": null
+  "tool": null,
+  "last_review": "2026-10-03"
 }

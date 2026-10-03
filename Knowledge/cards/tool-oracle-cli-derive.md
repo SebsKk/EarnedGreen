@@ -14,6 +14,7 @@
 - Give a --valid-ref (a different but correct implementation of the same behaviour) whenever history has one; without it the pins carry a warning that nothing filtered incidental formatting.
 - For a wide change add --relational; text dimensions with no countable observable stay unverified and belong in the coverage manifest as named gaps.
 - Read the printed summary (admitted, relational_admitted, rejected_format_pinning, driver_errors) before using the pins.
+- With no valid variant in history, treat the derived pins as possibly over-constrained and review each failure on correct-looking work before calling it a defect.
 
 ## Check
 - [mechanical] The pins list at least one admitted predicate and were derived with a --valid-ref, or the missing valid-ref is stated.
@@ -24,7 +25,7 @@
 - Predicates show a solution matches the historical fix; they do not show the fix was the right behaviour.
 
 ## Evidence
-mechanism: Release 0.6.0: on narrow behavioural changes diff-derived predicates were near-perfect oracles (9/9 defective solutions red, the reference and a valid variant green, zero model calls); the valid-variant filter removed 40 of 70 candidates as format-pinning on first use. Release 0.6.1 added --relational (kinds the reference gained must be present; per-kind count direction) for wide changes. Release 0.6.2: a loop forcing derived predicates (a frozen suite of 30 relational ones on vextrum-era-v3-gen4) beat well-configured vanilla on vextrum-era-v3-gen4 (88.7 vs 33.3) and portal-insights-era-v1 (71.3 vs 43.0), 3 valid trials per arm, about 2.5x token cost on the first; vextrum-dataflow-era-v1 was untestable as hard. Easy tasks saturate (hermes-etl all 100), so the lift is claimed only for hard tasks. Those results are for predicates plus a forcing loop, not for derive alone. The oracle guide reproduced the quoting in Windows PowerShell 5.1: there, and in cmd.exe and bash, the double-quoted "{python}" reaches oracle_cli as the text {python}.
+mechanism: Release 0.6.0: on narrow behavioural changes diff-derived predicates were near-perfect oracles (9/9 defective solutions red, the reference and a valid variant green, zero model calls); the valid-variant filter removed 40 of 70 candidates as format-pinning on first use (one fixture, per Setup/oracle-guide.md; the ratio will differ elsewhere), and with no valid variant nothing guards against pins of incidental formatting or ordering beyond the warning in the pins file. Release 0.6.1 added --relational (kinds the reference gained must be present; per-kind count direction) for wide changes. Release 0.6.2: a loop forcing derived predicates (a frozen suite of 30 relational ones on vextrum-era-v3-gen4) beat well-configured vanilla on vextrum-era-v3-gen4 (88.7 vs 33.3) and portal-insights-era-v1 (71.3 vs 43.0), 3 valid trials per arm, about 2.5x token cost on the first; vextrum-dataflow-era-v1 was untestable as hard. Easy tasks saturate (hermes-etl all 100), so the lift is claimed only for hard tasks. Those results are for predicates plus a forcing loop, not for derive alone. The oracle guide reproduced the quoting in Windows PowerShell 5.1: there, and in cmd.exe and bash, the double-quoted "{python}" reaches oracle_cli as the text {python}.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/oracle_cli.py derive --repo R --before-ref A --after-ref B [--valid-ref V]... [--relational] --output F --capture CMD...
@@ -105,6 +106,20 @@ mechanism: Release 0.6.0: on narrow behavioural changes diff-derived predicates 
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "Reproduced in Windows PowerShell 5.1; there, and in cmd.exe and bash, the"
 - There, and in cmd.exe and bash, a double-quoted "{python}" reaches oracle_cli as the text {python}.
   - `Setup/oracle-guide.md` > The one thing you write: a capture: "double-quoted `"{python}"` reaches oracle_cli as the text `{python}`."
+- Setup/oracle-guide.md: candidates died as format-pinning on the first fixture; it then states what happens with no valid variant.
+  - `Setup/oracle-guide.md` > Layer 1 — predicates from your git history (`derive`): "70 candidates died as format-pinning on our first fixture; with none, nothing"
+- Setup/oracle-guide.md: they must also be green on every --valid-ref, the over-constraint filter.
+  - `Setup/oracle-guide.md` > Layer 1 — predicates from your git history (`derive`): "and green on every `--valid-ref` — the over-constraint filter."
+- oracle_cli derive writes a warning into the pins file when no --valid-ref is given: nothing then filters predicates that pin incidental formatting.
+  - `awbp/oracle_cli.py` > cmd_derive: ""warning": ("with no --valid-ref, nothing filters predicates that pin incidental formatting; ""
+- oracle_cli derive takes --valid-ref, repeatable, for additional known-valid refs.
+  - `awbp/oracle_cli.py` > main: "help="additional KNOWN-VALID refs (over-constraint filter); repeatable")"
+- Setup/oracle-guide.md gives the derive command as python -B <earned-green>/awbp/oracle_cli.py derive with --valid-ref.
+  - `Setup/oracle-guide.md` > Layer 1 — predicates from your git history (`derive`): "python -B <earned-green>/awbp/oracle_cli.py derive --repo <your-repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <valid>"
+- With no valid variant, nothing protects against pinning incidental choices, and the pins file carries an explicit warning.
+  - `Setup/oracle-guide.md` > Layer 1 — predicates from your git history (`derive`): "protects you from pinning incidental choices (the pins file carries an explicit"
+- The pins file carries an explicit warning in that case.
+  - `Setup/oracle-guide.md` > Layer 1 — predicates from your git history (`derive`): "warning in that case)."
 
 ## Related
-`procedure-oracle-cli-pins`, `procedure-write-capture`, `tool-commit-miner`, `finding-diff-derived-predicates-narrow`, `finding-forcing-loop-hard-families`, `deadend-agent-authored-checks`, `deadend-single-reference-oracle-wide-rework`, `finding-valid-variant-kills-format-pinning`
+`procedure-oracle-cli-pins`, `procedure-write-capture`, `tool-commit-miner`, `finding-diff-derived-predicates-narrow`, `finding-forcing-loop-hard-families`, `deadend-agent-authored-checks`, `deadend-single-reference-oracle-wide-rework`

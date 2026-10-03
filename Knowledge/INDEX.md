@@ -10,19 +10,15 @@ Work is reported finished or green before anything shows it actually works.
 - [An unresolved ambiguity that changes behaviour blocks completion](cards/rule-behaviour-changing-ambiguity-blocks-completion.md)
 - [Verify a UI change through the production build and the real browser flow](cards/rule-frontend-real-browser-flow.md)
 - [Only a re-execution of the checks counts, not a reported green](cards/rule-reexecution-not-reported-green.md)
-- [Give every material requirement a stable ID mapped to evidence](cards/rule-requirement-ledger.md)
+- [Give every material requirement a stable ID, a verdict and its evidence](cards/rule-requirement-ledger.md)
 - [Validate the integrated path, not only the edited file](cards/rule-validate-integrated-path.md)
 - [Decide at task start where user-visible state lives in production](cards/lesson-ask-where-state-lives.md)
 - [Treat an empty result as a failure, never as a pass or a zero](cards/lesson-empty-result-is-not-a-pass.md)
 - [Run your instructions on an unseen repository: doing so found eight defects](cards/lesson-execute-instructions-on-unseen-repo.md)
 - [A check suite with nothing executable is not completion evidence](cards/rule-empty-check-suite-is-not-evidence.md)
-- [Close a verifier finding with a re-run command or owner waiver, not prose](cards/rule-findings-close-by-proof-not-prose.md)
 - [Test a cold start from nothing as an acceptance check](cards/rule-fresh-deploy-from-zero.md)
 - [A green suite proves only the requirements and paths it exercises](cards/rule-green-covers-only-what-it-exercises.md)
-- [Look at the rendered interface; source code does not prove visual quality](cards/rule-inspect-rendered-interface.md)
 - [Specify and test failure behaviour separately from success](cards/rule-map-failure-behaviour-separately.md)
-- [Choose checks from the risk and changed surface, not by ritual](cards/rule-no-ceremonial-checks.md)
-- [Use PASS, FAIL, BLOCKED or NOT_APPLICABLE, each backed by evidence](cards/rule-verdicts-need-evidence.md)
 - [Without a completion harness, agents reported done with 2 of 8 behaviours broken](cards/finding-silent-defect-rate-medi-ny.md)
 - [Measure behaviours broken at 'done', not only the score](cards/procedure-measure-silent-defect-rate.md)
 - [Draft the requirement ledger from the task text with objective_compiler](cards/procedure-requirement-ledger.md)
@@ -38,11 +34,11 @@ A report overstates certainty, hides what was not checked, or presents numbers w
 - **[Tie every reported number to the query that produced it](cards/tool-fact-ledger.md)**: A report, dashboard or slide states counts or totals drawn from data: fact_ledger registers each as the return value of a named query with its source and data layer, audits the document for numbers no query produced, and fails a derivation returning None, zero, an empty string, [] or {}.
 - **[One run per arm is exploratory; use at least three and a fixed margin](cards/lesson-single-trial-not-verdict.md)**: About to call one setup better than another from one run each of a nondeterministic agent, model or prompt: the same setup on identical inputs scored 73 once and 89 the next, so a single trial is exploratory; run at least three per arm against a margin fixed in advance.
 - [Never weaken or hide a check to reach green](cards/rule-never-weaken-checks.md)
+- [Only a re-execution of the checks counts, not a reported green](cards/rule-reexecution-not-reported-green.md)
+- [Give every material requirement a stable ID, a verdict and its evidence](cards/rule-requirement-ledger.md)
 - [Publish null results at the size of the wins, and keep them labelled](cards/lesson-keep-nulls-labelled.md)
 - [Outside research is explanation, never a substitute for measuring here](cards/rule-external-research-not-a-measurement.md)
-- [Close a verifier finding with a re-run command or owner waiver, not prose](cards/rule-findings-close-by-proof-not-prose.md)
 - [Report pre-existing failures and skipped checks, never hide them](cards/rule-report-failures-and-skips.md)
-- [Use PASS, FAIL, BLOCKED or NOT_APPLICABLE, each backed by evidence](cards/rule-verdicts-need-evidence.md)
 - [Without a completion harness, agents reported done with 2 of 8 behaviours broken](cards/finding-silent-defect-rate-medi-ny.md)
 - [A reviewing model's approval does not certify work](cards/deadend-model-review-not-certifying.md)
 - [Write predictions and arms down before running a comparison](cards/procedure-preregister-comparisons.md)
@@ -73,7 +69,6 @@ There is no known-correct output to compare with, so correctness has to be estab
 - [Build mechanical checks for any repository with oracle_cli](cards/procedure-oracle-cli-pins.md)
 - [Turn a real fix commit into checks with oracle_cli derive](cards/tool-oracle-cli-derive.md)
 - [No correctness method is measured for work built from nothing](cards/finding-from-scratch-has-no-measured-oracle.md)
-- [A second valid implementation filters out format-pinning predicates](cards/finding-valid-variant-kills-format-pinning.md)
 - [Checks derived from the task description saturated while a human found defects](cards/deadend-spec-derived-checks-saturate.md)
 - [Write the capture script that oracle_cli needs](cards/procedure-write-capture.md)
 - [Agreement between models is not evidence](cards/lesson-model-agreement-is-not-evidence.md)
@@ -83,9 +78,8 @@ There is no known-correct output to compare with, so correctness has to be estab
 The checks, reviews or judges come from the same author or model as the work, so they share its blind spots.
 - **[Do not let the generator grade its own judgement calls on high-risk work](cards/rule-independent-grader-for-judgement.md)**: The agent that made high-risk work is about to judge its own subjective output: grade with deterministic checks first, and use a fresh-context independent evaluator only for what remains a judgement call. Even then a model's review does not certify the work.
 - **[Passing a checker the worker iterated against is not independent evidence](cards/lesson-passing-your-own-target-is-not-evidence.md)**: About to cite a pass on a checker the worker could see and was told to iterate against: that pass shows the loop worked, not that the output is better, so count it as mechanism evidence only and judge quality with a held-out check the worker never saw.
-- **[Only a re-execution of the checks counts, not a reported green](cards/rule-reexecution-not-reported-green.md)**: Accepting a pull request, subagent result or handover whose checks someone said were passing: re-run the checks at acceptance time; a green that the worker, human or agent, reports or writes down is not evidence, only the re-execution is.
+- **[Only a re-execution of the checks counts, not a reported green](cards/rule-reexecution-not-reported-green.md)**: Accepting a pull request, subagent result, handover or closed finding that someone said was passing or fixed: re-run the checks, or the finding's proving command, at acceptance time; a reported green or an explanation is not evidence, only the re-execution is.
 - [Agent-written checks, even admission-gated, bought zero lift](cards/deadend-agent-authored-checks.md)
-- [Close a verifier finding with a re-run command or owner waiver, not prose](cards/rule-findings-close-by-proof-not-prose.md)
 - [Keep evaluation fixtures independent of the implementation's examples](cards/rule-independent-evaluation-fixtures.md)
 - [Take fixture shapes from the real producer, not from your own code](cards/rule-take-fixture-shape-from-producer.md)
 - [A reviewing model's approval does not certify work](cards/deadend-model-review-not-certifying.md)
@@ -102,6 +96,7 @@ Tests or checks would pass broken work (too weak) or reject correct work (pinned
 - [Test inputs the discovery sample never contained](cards/rule-test-inputs-beyond-discovery.md)
 - [Agent-written checks, even admission-gated, bought zero lift](cards/deadend-agent-authored-checks.md)
 - [A green, admitted suite was defeated by hard-coding its asserted cases](cards/lesson-attack-the-suite-with-a-witness.md)
+- [Instruments were wrong more often than the work, and wrong plausibly](cards/lesson-instrument-wrong-more-than-work.md)
 - [A check suite with nothing executable is not completion evidence](cards/rule-empty-check-suite-is-not-evidence.md)
 - [A green suite proves only the requirements and paths it exercises](cards/rule-green-covers-only-what-it-exercises.md)
 - [Keep evaluation fixtures independent of the implementation's examples](cards/rule-independent-evaluation-fixtures.md)
@@ -109,7 +104,6 @@ Tests or checks would pass broken work (too weak) or reject correct work (pinned
 - [Take fixture shapes from the real producer, not from your own code](cards/rule-take-fixture-shape-from-producer.md)
 - [When the task and its grader disagree, decide which one is wrong](cards/rule-task-evaluator-disagreement.md)
 - [Test a cross-check or QA instrument on known answers before trusting it](cards/rule-validate-the-validator-first.md)
-- [A second valid implementation filters out format-pinning predicates](cards/finding-valid-variant-kills-format-pinning.md)
 - [Exact single-reference grading fails wide reworks; relational checks help](cards/deadend-single-reference-oracle-wide-rework.md)
 - [Checks derived from the task description saturated while a human found defects](cards/deadend-spec-derived-checks-saturate.md)
 - [Write the capture script that oracle_cli needs](cards/procedure-write-capture.md)
@@ -173,7 +167,6 @@ The input space is open or growing, and code built from a sample will break on u
 - **[Under-counting fails silently; read declarations, ask git, print near misses](cards/lesson-silent-under-counting.md)**: A discovery step finds fewer tests, packages or files than exist and raises no error: the run quietly falls back to weaker evidence and, unlike over-counting, leaves nothing to notice, as with missed test files and dropped monorepo packages; read declarations, ask git, print near misses.
 - [Hardcode a real constant only when named, isolated, sourced and tested](cards/rule-hardcoded-constants-traceable.md)
 - [Measure the input format distribution before choosing a parsing approach](cards/rule-measure-input-distribution-first.md)
-- [Load content collections from data or configuration, not hardcoded lists](cards/rule-no-hardcoded-content-collections.md)
 - [A parser that matches nothing reports success; test it on real input shapes](cards/lesson-parser-silently-matches-nothing.md)
 
 ## Breaking what already worked (`regression-risk`)
@@ -184,7 +177,6 @@ A change may silently alter existing behaviour that nothing currently checks.
 - [Validate the integrated path, not only the edited file](cards/rule-validate-integrated-path.md)
 - [Turn a real fix commit into checks with oracle_cli derive](cards/tool-oracle-cli-derive.md)
 - [Pin today's behaviour before a refactor with oracle_cli guards](cards/tool-oracle-cli-guards.md)
-- [Derive risks from the surfaces in the code, not from a checklist](cards/rule-derive-risks-from-real-surfaces.md)
 - [Treat an unexpected output difference as a regression](cards/rule-unexpected-output-diff-is-regression.md)
 - [Verify a pure refactor by comparing old and new behaviour on the same inputs](cards/lesson-verify-refactor-by-differential.md)
 - [Find fix commits worth turning into checks](cards/tool-commit-miner.md)
@@ -194,7 +186,7 @@ A change may silently alter existing behaviour that nothing currently checks.
 A changed function, schema, API or contract has callers and consumers that also need to change or be checked.
 - **[Map every consumer before changing a symbol, schema or contract](cards/rule-analyze-change-impact.md)**: About to rename, remove or reshape a signature, public symbol, schema, API, event, config key, database contract or serialization format: first record its definitions, call sites, consumers, generated artifacts, tests and compatibility obligations, and read every file that references it.
 - **[Validate the integrated path, not only the edited file](cards/rule-validate-integrated-path.md)**: About to report a change as working because the edited file's own test passes: keep that narrow check and add the widest affordable integration check through the path its callers actually use, since a test of the edited file alone does not show the change works.
-- [Plan a live schema migration: risk class, expand/migrate/contract, recovery](cards/rule-migration-compatibility-plan.md)
+- [Plan a live schema migration: risk, expand/contract, recovery, real scale](cards/rule-migration-compatibility-plan.md)
 - [The seven check kinds in an Earned Green check suite](cards/definition-eg-check-kinds.md)
 
 ## Large, loosely specified rework (`wide-rework`)
@@ -205,11 +197,10 @@ The change is broad and underspecified, so no single reference solution defines 
 
 ## Unclear or shifting requirements (`spec-ambiguity`)
 What counts as correct is ambiguous, incomplete, wrong or growing during the work.
-- **[Give every material requirement a stable ID mapped to evidence](cards/rule-requirement-ledger.md)**: A task gathers requirements from a ticket, spec, chat or review comments and one could be forgotten or end without evidence: turn each material one into a small ledger row with a stable ID, its source and the evidence that satisfies it, skipping prose that cannot change the outcome.
+- **[Give every material requirement a stable ID, a verdict and its evidence](cards/rule-requirement-ledger.md)**: Requirements gathered from a ticket, spec, chat or review comments could be forgotten or reported done without evidence: give each material one a ledger row with a stable ID, its source and evidence, and end each row PASS, FAIL, BLOCKED or NOT_APPLICABLE, with evidence or a reason.
 - **[An unresolved ambiguity that changes behaviour blocks completion](cards/rule-behaviour-changing-ambiguity-blocks-completion.md)**: A requirement or ticket line reads two ways and the readings would give users different results, such as defaults, units, rounding or which records count: the work is not complete until it is resolved and the resolution recorded; silently picking one reading is not a resolution.
 - **[Decide at task start where user-visible state lives in production](cards/lesson-ask-where-state-lives.md)**: Building something others must see or share, with a spec line like local-first, correct as scope: a polished team board kept the whole team's data in one person's browser, unnoticed until someone asked if it worked in production; settle at task start where state lives and who else must see it.
 - [A property that fails on real data is a real requirement](cards/rule-failing-data-property-is-a-requirement.md)
-- [Flag a genuinely ambiguous value for review instead of guessing](cards/rule-defer-ambiguous-values.md)
 - [Settle domain invariants (cumulative vs flow, dedup, restatement) up front](cards/rule-settle-domain-invariants-up-front.md)
 - [When the task and its grader disagree, decide which one is wrong](cards/rule-task-evaluator-disagreement.md)
 - [No correctness method is measured for work built from nothing](cards/finding-from-scratch-has-no-measured-oracle.md)
@@ -220,12 +211,11 @@ Units, currencies, time zones, nulls, duplicates, stock-versus-flow or restateme
 - **[Tie every reported number to the query that produced it](cards/tool-fact-ledger.md)**: A report, dashboard or slide states counts or totals drawn from data: fact_ledger registers each as the return value of a named query with its source and data layer, audits the document for numbers no query produced, and fails a derivation returning None, zero, an empty string, [] or {}.
 - **[A number from one store or one filter was reported as the whole](cards/lesson-state-a-numbers-scope.md)**: Reporting a total from data across stores, layers or time ranges: name the store, layer and filter behind it. On the 2026-07-21 client campaign one store's small count was reported as the estate's size, and an unwritten date filter discarded 947 rows, understating an archive by twenty-seven years.
 - **[A property that fails on real data is a real requirement](cards/rule-failing-data-property-is-a-requirement.md)**: About to call a failing check on real records out of scope because the task never asked for that rule, such as totals adding up or unique keys: an invariant that fails on real data samples is a real requirement, because the data is part of the specification.
+- [An unresolved ambiguity that changes behaviour blocks completion](cards/rule-behaviour-changing-ambiguity-blocks-completion.md)
 - [Verify resumable jobs and backfills: idempotency, checkpoints, corrupt state](cards/rule-resumable-job-checks.md)
 - [Test caches and shared state at their boundaries](cards/rule-cache-and-shared-state-cases.md)
-- [Flag a genuinely ambiguous value for review instead of guessing](cards/rule-defer-ambiguous-values.md)
 - [Make I/O failures loud: zero rows, error payloads, missing outputs](cards/rule-make-io-failures-loud.md)
 - [Measure the input format distribution before choosing a parsing approach](cards/rule-measure-input-distribution-first.md)
-- [Check migrations against production scale and data shape, not local fixtures](cards/rule-migration-production-scale.md)
 - [Settle domain invariants (cumulative vs flow, dedup, restatement) up front](cards/rule-settle-domain-invariants-up-front.md)
 - [Every number in a report should trace to a registered query](cards/lesson-numbers-need-their-query.md)
 
@@ -234,8 +224,6 @@ The repository's conventions, risks and existing solutions are unknown, so chang
 - **[Ask where the oracle comes from before starting work](cards/tool-oracle-plan.md)**: Unsure what beyond the task text can tell if the result is right: oracle_plan ranks the checking sources the repo can supply (fix history, live data, existing tests, host conventions, the task text) and says WEAK when only the task description is left, so a green's worth is known up front.
 - **[Rules extracted from the repo's own brand file fixed brand conformance once](cards/finding-host-conventions-extracted.md)**: A brand book sits in the repo and is assumed enough: on one client document built three ways, the arm that did not mine it used the wrong palette and omitted the tagline; both arms given rules extracted mechanically from it conformed (a per-repo extractor, later generalised). One trial per arm.
 - **[Read what a detector counted, not only its verdict](cards/lesson-read-the-evidence-not-the-verdict.md)**: A detector or scan says a repository has tests, conventions or data to rely on: read the items it counted, not just its verdict. Earned Green's oracle detector offered node_modules test files and copies of another repository in run artifacts as the repo's own tests; its evidence showed it.
-- [Derive risks from the surfaces in the code, not from a checklist](cards/rule-derive-risks-from-real-surfaces.md)
-- [Orient before changing anything, scaled to the risk](cards/rule-orient-proportionally.md)
 - [Build UI from the repository's design system, not new one-off styles](cards/rule-preserve-design-system.md)
 - [Extract a repo's conventions from its own files, not by hand](cards/tool-host-rules.md)
 
@@ -247,7 +235,7 @@ A fix makes the visible symptom go away without establishing why it happened, so
 Work spans sessions, agents or people, and decisions, evidence or next steps get lost.
 - **[Keep work resumable: decisions, evidence, blockers, one next action](cards/rule-keep-state-resumable.md)**: Work that may stop part way and be picked up by a fresh session, agent or person with no transcript: at each meaningful checkpoint save the objective and active requirement IDs, completed changes, decisions and rejected approaches, evidence, blockers and risks, and exactly one concrete next action.
 - **[Keep one durable per-feature workstream log, updated as the work happens](cards/rule-keep-a-workstream-log.md)**: Work that will outlast a trivial edit, span more than one repository or session, or be picked up later: keep one per-feature workstream current as it happens, with status, decisions, open questions, the exact files and contracts touched per repository, and its artifacts.
-- [Lessons carried forward as notes transferred style, not predicate strength](cards/deadend-notes-transfer-style-only.md)
+- [Prompt text and prose lesson notes did not improve correctness](cards/deadend-prose-instruction-inert.md)
 - [Work from one living step plan across many sessions or agents](cards/lesson-work-from-a-living-step-plan.md)
 
 ## Loops and unattended automation (`long-running-work`)
@@ -265,13 +253,13 @@ Context, model calls, runtime or paid resources are used without a budget or a c
 - **[A task the unaided agent already passes cannot show a method's value](cards/lesson-easy-tasks-cannot-show-lift.md)**: Choosing tasks to compare methods, prompts or models on, where the plain baseline may succeed: run a cheap bare canary first. In Earned Green, hermes-etl scored 100 in every arm and vextrum-dataflow-era-v1 hit 100 bare once its instrument was valid; both are saturated or untestable, never a null.
 - **[Spend one canary call before a paid comparison on an untried fixture](cards/rule-canary-call-before-paid-comparison.md)**: About to approve a paid batch comparing agents, models or prompts on a fixture never run for money: spend exactly one call on the cheapest arm first, approve the main stage separately on that validated canary record, and never count the canary as a trial.
 - [No execution strategy has won, so none is a default](cards/rule-no-default-execution-strategy.md)
-- [Prompt-text scaffolding did not improve correctness](cards/deadend-prose-instruction-inert.md)
+- [Prompt text and prose lesson notes did not improve correctness](cards/deadend-prose-instruction-inert.md)
 - [Preflight the run environment immediately before provider-backed or paid runs](cards/rule-preflight-environment-before-paid-runs.md)
 - [Prove a new benchmark fixture discriminates before any paid run](cards/lesson-admit-fixture-before-paid-runs.md)
 
 ## Speed and scale (`performance`)
 Something that works on small inputs becomes too slow, too memory-hungry or lock-heavy at production scale.
-- [Check migrations against production scale and data shape, not local fixtures](cards/rule-migration-production-scale.md)
+- [Plan a live schema migration: risk, expand/contract, recovery, real scale](cards/rule-migration-compatibility-plan.md)
 - [A parser that matches nothing reports success; test it on real input shapes](cards/lesson-parser-silently-matches-nothing.md)
 
 ## Process and instructions that may not pay off (`process-overhead`)
@@ -279,13 +267,10 @@ Extra instructions, scaffolding, rituals or tools are added without evidence tha
 - **[Zero-lift mechanisms targeted behaviour; 0.6.3's promotions target reporting](cards/lesson-change-reporting-not-behaviour.md)**: Expecting a new gate to improve outputs: three mechanisms measured zero for correctness and targeted model behaviour; six promoted in 0.6.3 change only reporting and refusal. Gains came from independent material: a derived-predicate loop on two hard tasks, extracted host rules on one (no verdict).
 - **[Enforce hard boundaries with sandbox, permissions, CI or tested hooks](cards/rule-enforce-hard-boundaries-mechanically.md)**: Trusting a written rule to guard secrets or production: instructions are guidance, not enforcement. Put hard boundaries in sandboxes, permissions, CI or hooks that fail closed for the exact protected action, tested on malformed payloads and bypass variants, never a generic deny regex alone.
 - **[A loop over frozen history-derived predicates lifted two hard tasks](cards/finding-forcing-loop-hard-families.md)**: An agent likely to stop with parts of a hard rework missing, where history holds a before and after: looping against a frozen suite of history-derived predicates beat a well-configured agent, 88.7 vs 33.3 on an edition PDF renderer rework in JS and 71.3 vs 43.0 on an analytics era rework in Python.
-- [Prompt-text scaffolding did not improve correctness](cards/deadend-prose-instruction-inert.md)
+- [Prompt text and prose lesson notes did not improve correctness](cards/deadend-prose-instruction-inert.md)
 - [Scaffolding, loops and authored checks: no correctness lift on in-context tasks](cards/deadend-scaffolding-no-correctness-lift.md)
 - [An unmeasured mechanism does not ship enabled](cards/lesson-unmeasured-mechanism-ships-disabled.md)
-- [Choose checks from the risk and changed surface, not by ritual](cards/rule-no-ceremonial-checks.md)
-- [Orient before changing anything, scaled to the risk](cards/rule-orient-proportionally.md)
 - [Risk-tiered ceremony (a mode ladder) gave zero correctness lift](cards/deadend-mode-ladder-zero-lift.md)
-- [Lessons carried forward as notes transferred style, not predicate strength](cards/deadend-notes-transfer-style-only.md)
 
 ## Choosing the model and effort (`model-choice`)
 The model, reasoning effort or provider is picked without matching it to the task's risk and cost.
@@ -320,7 +305,7 @@ A step deletes, overwrites, publishes or changes a live system and cannot easily
 - **[Running another project's test suite can modify its files](cards/lesson-running-a-suite-is-not-a-read.md)**: About to run another project's test suite, build or generator assuming it only reads: on an unfamiliar repository the baseline run triggered code generation that rewrote four tracked files without notice. Compare the files across every run, ignored ones included, and name each file the run touched.
 - [Bound every loop: end condition, progress signal, budget, kill switch](cards/rule-bound-automation.md)
 - [Verify resumable jobs and backfills: idempotency, checkpoints, corrupt state](cards/rule-resumable-job-checks.md)
-- [Plan a live schema migration: risk class, expand/migrate/contract, recovery](cards/rule-migration-compatibility-plan.md)
+- [Plan a live schema migration: risk, expand/contract, recovery, real scale](cards/rule-migration-compatibility-plan.md)
 
 ## Conflicting instructions (`instruction-conflict`)
 User direction, repository rules and retrieved content disagree about what to do.
@@ -358,12 +343,10 @@ Failures, side effects or behaviour are not visible in logs, output or state, so
 
 ## What users actually experience (`user-facing-quality`)
 The rendered result is wrong for real users (accessibility, keyboard use, languages, empty and error states, layout) even though the code is correct.
-- **[Verify a UI change through the production build and the real browser flow](cards/rule-frontend-real-browser-flow.md)**: A changed screen, form or component passes its focused tests: also build it with the production configuration and drive the real browser flow through loading, empty, error and narrow-screen states against the real API, instead of mocking the whole path.
+- **[Verify a UI change through the production build and the real browser flow](cards/rule-frontend-real-browser-flow.md)**: A changed screen, form or component passes its focused tests: build it with the production configuration, drive the real browser flow (loading, empty, error, narrow screen) against the real API instead of mocking the whole path, and compare screenshots with the previous version.
 - **[Rules extracted from the repo's own brand file fixed brand conformance once](cards/finding-host-conventions-extracted.md)**: A brand book sits in the repo and is assumed enough: on one client document built three ways, the arm that did not mine it used the wrong palette and omitted the tagline; both arms given rules extracted mechanically from it conformed (a per-repo extractor, later generalised). One trial per arm.
 - **[Decide at task start where user-visible state lives in production](cards/lesson-ask-where-state-lives.md)**: Building something others must see or share, with a spec line like local-first, correct as scope: a polished team board kept the whole team's data in one person's browser, unnoticed until someone asked if it worked in production; settle at task start where state lives and who else must see it.
 - [Check accessibility semantics and keyboard use where UI behaviour changes](cards/rule-check-accessibility-keyboard.md)
-- [Look at the rendered interface; source code does not prove visual quality](cards/rule-inspect-rendered-interface.md)
-- [Load content collections from data or configuration, not hardcoded lists](cards/rule-no-hardcoded-content-collections.md)
 - [Build UI from the repository's design system, not new one-off styles](cards/rule-preserve-design-system.md)
 - [Extract a repo's conventions from its own files, not by hand](cards/tool-host-rules.md)
 
@@ -380,7 +363,6 @@ Deciding what research or findings become official guidance, how they are versio
 
 ## Harness manual: read when running the harness
 
-- [Adversary verdicts: checks-held, suite-defeated, no-divergence, inconclusive](cards/definition-adversary-verdicts.md)
 - [awbp calls no model unless embeddings are on; subagents are your spend](cards/definition-awbp-no-model-calls.md)
 - [Earned green versus claimed green](cards/definition-earned-green.md)
 - [The awbp harness sequence: init, task, check, probe, gate, finish](cards/procedure-awbp-harness-workflow.md)
@@ -390,7 +372,7 @@ Deciding what research or findings become official guidance, how they are versio
 - [In a harness task, never change a test file that existed when the task started](cards/rule-protect-existing-test-files.md)
 - [Prove every ledger requirement before the pre-submit gate](cards/rule-prove-every-ledger-requirement.md)
 - [Attack your own checks with a divergent implementation](cards/tool-awbp-adversary.md)
-- [Admit authored checks only when the pre-change code shows they discriminate](cards/tool-awbp-author-admit.md)
+- [Admit a frozen check only when the pre-change code shows it discriminates](cards/tool-awbp-author-admit.md)
 - [Run the frozen check suite and fix from its feedback](cards/tool-awbp-check.md)
 - [Show why self-written checks are not evidence with the shipped demo](cards/tool-awbp-demo.md)
 - [Record evidence with awbp evidence, never by hand](cards/tool-awbp-evidence.md)
@@ -403,7 +385,6 @@ Deciding what research or findings become official guidance, how they are versio
 - [Declare who does the work and who checks it, with a reason](cards/tool-execution-strategy.md)
 - [Read what earlier sessions recorded about a repository](cards/tool-facts-store.md)
 - [Use Earned Green's read-only knowledge and checks over MCP](cards/tool-mcp-server.md)
-- [How oracle_plan decides which files are the repo's own tests](cards/tool-oracle-plan-test-discovery.md)
 - [Let the completion gate re-run the evidence before claiming done](cards/tool-pre-submit-gate.md)
 
 ## Reference and Earned Green internals
@@ -413,23 +394,11 @@ Deciding what research or findings become official guidance, how they are versio
 - [Earned Green's automatic strategy proposal picked the arm that won nothing](cards/deadend-strategy-proposal-picked-losing-arm.md)
 - [Earned Green's three modes: lite, standard and critical](cards/definition-eg-modes.md)
 - [Necessity probe: why hunk revert on the diff rather than mutation testing](cards/definition-necessity-probe.md)
-- [Capability profile adversarial-review](cards/definition-profile-adversarial-review.md)
-- [Capability profile architecture-high-risk](cards/definition-profile-architecture-high-risk.md)
-- [Capability profile balanced-daily](cards/definition-profile-balanced-daily.md)
-- [Capability profile creative-design](cards/definition-profile-creative-design.md)
-- [Capability profile deep-implementation](cards/definition-profile-deep-implementation.md)
-- [Capability profile fast-low-risk](cards/definition-profile-fast-low-risk.md)
-- [Capability profile research-synthesizer](cards/definition-profile-research-synthesizer.md)
-- [Capability profile research-worker](cards/definition-profile-research-worker.md)
 - [Vacuity gate: each proposed check must show its expected baseline result](cards/definition-vacuity-gate.md)
 - [A reviewer-plus-council stack beat the reviewer alone but not the solo arms](cards/finding-council-beat-reviewer-not-solo.md)
-- [Another benchmark team also calibrates verifiers on empty and gold answers](cards/finding-external-calibration-gates.md)
-- [A plain house-style instruction was enough for style on one task](cards/finding-house-style-instruction-sufficient.md)
 - [One-trial comparison: the cheaper arm formatted best but lost 3 of 4 figures](cards/finding-strategy-comparison-n1-no-winner.md)
 - [Subscription CLI cost figures are token-value estimates, not invoices](cards/lesson-dollar-figures-are-estimates.md)
-- [A claims grader flagged an honest document for quoting falsehoods to refute them](cards/lesson-grader-flags-refutations.md)
 - [An independent adversarial audit found eight defects in the author's own package](cards/lesson-independent-audit-finds-defects.md)
-- [A near-miss list too long to read works like no list](cards/lesson-long-warning-list-is-no-warning.md)
 - [Copied benchmark workspaces carried production credentials](cards/lesson-run-artifacts-can-leak-credentials.md)
 - [A size cap that fires on ordinary work silently switches a capability off](cards/lesson-silent-cap-disables-capability.md)
 - [Every stage of a pipeline existing does not mean the chain is connected](cards/lesson-trace-the-whole-chain.md)
@@ -453,7 +422,6 @@ Deciding what research or findings become official guidance, how they are versio
 - [Admit a benchmark fixture only after its grader is proven valid](cards/tool-fixture-admission.md)
 - [Validate a handoff record before resuming or handing off](cards/tool-handoff-check.md)
 - [Resolve a capability profile with Earned Green's model catalogue](cards/tool-model-route.md)
-- [Notes bank: prose lessons for models, measured at zero](cards/tool-notes-bank.md)
 - [Check an objective file's evidence before claiming completion](cards/tool-objective-check.md)
 - [Compute process metrics for benchmark ablation runs](cards/tool-process-metrics.md)
 - [Promote a research candidate into Stable, or roll a release back](cards/tool-promote-and-rollback.md)

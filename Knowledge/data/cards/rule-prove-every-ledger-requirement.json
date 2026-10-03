@@ -14,7 +14,7 @@
   "situations": [
     "awbp check is GREEN but the pre-submit gate says a requirement has no proof",
     "how do I record evidence for a requirement that no frozen check names in an awbp task?",
-    "the gate fails on a lite task because there is no verification run recorded",
+    "a standard task's suite has no executable check and the gate asks for a verification run",
     "a ledger requirement asks for documentation evidence and the gate rejects the row",
     "mark an objective-ledger.json requirement not applicable in the harness task",
     "the gate named my appended check weak in requirement_proof",
@@ -32,11 +32,11 @@
     "report"
   ],
   "do": [
-    "Before the gate, read objective-ledger.json in .agentic and list each requirement id with its statement. A GREEN python -B <earned-green>/awbp/awbp.py check proves only the requirements a check in the suite names. Of the checks python -B <earned-green>/awbp/awbp.py task freezes, the symbol sweep and the repository's own public-tests check name none; a check the repository declares in harness-checks.json is frozen too and names one when it declares covers or requirement_ref.",
-    "In a standard or critical task, prove a requirement with a check that exercises it and names it with \"requirement_ref\": \"<id>\": freeze it with python -B <earned-green>/awbp/awbp.py author, then python -B <earned-green>/awbp/awbp.py admit <reply-file> (admit first runs it on the code before the change, where a new-behaviour check must fail), or append it to \"checks\" in check-suite.json in .agentic without \"authored_by\": \"harness\" (with that field check exits 4 and the gate fails for integrity); an appended check skips that test, and the gate marks a requirement proven only by appended checks as weak.",
-    "Or record it verified: python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"<command>\", with a command that fails without your change. It runs now and is recorded, as evidence of kind test (--kind migration for migration evidence), only when it exits 0; the gate re-runs it and fails when it exits non-zero (unless a certifying check already covers the requirement). When the ledger row also names documentation, observability or security in evidence_required, record that kind with the file that shows it: python -B <earned-green>/awbp/awbp.py evidence requirement <id> --kind documentation --path <file>. Only when the requirement truly does not apply: python -B <earned-green>/awbp/awbp.py evidence requirement <id> --not-applicable \"<why>\". Never edit evidence.json in .agentic by hand; tool-awbp-evidence has the command's exit codes.",
-    "In a task routed lite, record every requirement the same way (plus each other evidence kind its ledger row names), each material ambiguity with python -B <earned-green>/awbp/awbp.py evidence ambiguity <id> --resolution \"<what was decided>\" --authority \"<who decided it>\", at least one verification run with python -B <earned-green>/awbp/awbp.py evidence run --command \"python3 -m unittest discover -s tests\" (it runs now, is recorded only on exit 0, and the gate re-runs it), and last python -B <earned-green>/awbp/awbp.py evidence done --summary \"<one line>\", which is refused while the gate would fail on a requirement row, a verification run or an ambiguity resolution (it re-runs no command; the gate does). A lite PASS never finishes the task: run python -B <earned-green>/awbp/awbp.py task --finish.",
-    "Run the gate (powershell -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1 on Windows, bash .agentic/run-pre-submit.sh on macOS, Linux and WSL) until PASS. In a standard or critical task each failure saying a requirement has no proof prints the two evidence requirement commands that record it; a missing or unverified row in a lite task, a missing evidence kind, a missing ambiguity resolution (in every mode), or a missing verification run or completion claim prints the evidence command that records it. Report which proof each requirement has, every proof requirement_proof.weak names, and every requirement proven only by not_applicable."
+    "Before the gate, read objective-ledger.json in .agentic and list each requirement id. A GREEN python -B <earned-green>/awbp/awbp.py check proves only the requirements a check in the suite names: the symbol sweep and the repository's public-tests check name none, and a check declared in harness-checks.json names one only when it declares covers or requirement_ref.",
+    "Proof by check (standard or critical task): a check that exercises the requirement and names it with \"requirement_ref\": \"<id>\", written as a test that fails on the old code and frozen with python -B <earned-green>/awbp/awbp.py admit <reply-file>, the opt in way to add a check to the frozen suite (admit first runs it on the code before the change, where a new-behaviour check must fail), or appended to \"checks\" in check-suite.json in .agentic without \"authored_by\": \"harness\"; the gate marks a requirement proven only by appended checks as weak.",
+    "Proof by verified row: python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"<command>\", with a command that fails without your change, plus each other evidence kind the ledger row names; tool-awbp-evidence has the commands, kinds and exit codes. Never edit evidence.json in .agentic by hand.",
+    "Proof by not applicable, only when the requirement truly does not apply: python -B <earned-green>/awbp/awbp.py evidence requirement <id> --not-applicable \"<why>\". In a task routed lite every requirement needs one of these two rows, and a lite PASS never finishes the task: run python -B <earned-green>/awbp/awbp.py task --finish.",
+    "Run the gate (powershell -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1 on Windows, bash .agentic/run-pre-submit.sh on macOS, Linux and WSL) until PASS; a failure for a requirement with no proof, a missing or unverified row, a missing evidence kind, an unresolved ambiguity, or a missing verification run (only when a frozen suite holds no executable check) prints the evidence command that records it. Report which proof each requirement has, every proof requirement_proof.weak names, and every requirement proven only by not_applicable."
   ],
   "check": [
     {
@@ -151,7 +151,7 @@
         "locator": "UNPROVEN",
         "quote": "which runs now and which the gate re-runs:  {verify}  ; or record it not applicable:"
       },
-      "section_hash": "3a5932187ec71e52"
+      "section_hash": "7a9b508eaae37fa5"
     },
     {
       "text": "In a harness-evidence task a covering check proves a requirement.",
@@ -160,7 +160,7 @@
         "locator": "_requirement_proof",
         "quote": "Harness-generated evidence: every ledger requirement is proven by a covering"
       },
-      "section_hash": "5176a7d7f1c7eae7"
+      "section_hash": "7cabfc3ca8121ff0"
     },
     {
       "text": "The gate reads the coverage manifest's verified list.",
@@ -169,7 +169,7 @@
         "locator": "_requirement_proof",
         "quote": "verified = {str(row.get(\"id\")) for row in (coverage or {}).get(\"verified\") or []}"
       },
-      "section_hash": "5176a7d7f1c7eae7"
+      "section_hash": "7cabfc3ca8121ff0"
     },
     {
       "text": "A check covers a requirement through covers or requirement_ref.",
@@ -232,7 +232,7 @@
         "locator": "_requirement_proof",
         "quote": "`weak` names the proofs that prove little (the verdict does not change; the policy"
       },
-      "section_hash": "5176a7d7f1c7eae7"
+      "section_hash": "7cabfc3ca8121ff0"
     },
     {
       "text": "A no-op appended check naming the requirement draws the requirement-proof-weak warning.",
@@ -325,22 +325,22 @@
       "section_hash": "00ed020f139313dd"
     },
     {
-      "text": "In a task that is not lean the gate fails when no verification run is recorded.",
+      "text": "The gate demands no verification run in a task that is not lean.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
         "locator": "_verification_runs",
-        "quote": "if not runs and not lean:"
+        "quote": "No run is demanded here (keep review 2026-10-03, command:evidence): an agent does not"
       },
-      "section_hash": "04f78f492ffd5691"
+      "section_hash": "773253fa613bb954"
     },
     {
-      "text": "That failure names the command that records a verification run.",
+      "text": "The one demand left is for a harness-evidence suite with no executable check.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
         "locator": "_verification_runs",
-        "quote": "no verification command recorded; record one"
+        "quote": "is the fallback that never accepts nothing: a harness-evidence suite with no executable"
       },
-      "section_hash": "04f78f492ffd5691"
+      "section_hash": "773253fa613bb954"
     },
     {
       "text": "The verification-runs failure can also be that lean evidence requires an executable check in the suite.",
@@ -352,22 +352,13 @@
       "section_hash": "fc765ea2ba5902bc"
     },
     {
-      "text": "The gate fails a completion claim that is not ready only when the task is not lean.",
+      "text": "The gate demands no completion claim, lean or not.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
         "locator": "_completion_claim",
-        "quote": "if not lean and claim.get(\"status\") != \"ready\":"
+        "quote": "\"\"\"The completion claim is no longer demanded (keep review 2026-10-03, command:evidence):"
       },
-      "section_hash": "ae39fec98a8d82a0"
-    },
-    {
-      "text": "That failure says the completion claim's status must be ready.",
-      "source": {
-        "path": "awbp/pre_submit_gate.py",
-        "locator": "_completion_claim",
-        "quote": "completion_claim.status must be ready"
-      },
-      "section_hash": "ae39fec98a8d82a0"
+      "section_hash": "c321336a2e328976"
     },
     {
       "text": "A requirement whose ledger row names documentation also needs that kind, recorded with the file that shows it.",
@@ -421,7 +412,7 @@
         "locator": "_requirement_proof",
         "quote": "the verified row has no evidence item of a kind the gate re-runs"
       },
-      "section_hash": "5176a7d7f1c7eae7"
+      "section_hash": "7cabfc3ca8121ff0"
     },
     {
       "text": "The gate fails a material ambiguity that has no resolution.",
@@ -538,7 +529,7 @@
         "locator": "_requirement_proof",
         "quote": "if check_suite is not None and not set(proving.get(str(rid), [])) & harness_checks_ids:"
       },
-      "section_hash": "5176a7d7f1c7eae7"
+      "section_hash": "7cabfc3ca8121ff0"
     },
     {
       "text": "A verified row with no evidence fails: verified without evidence.",
@@ -583,7 +574,7 @@
         "locator": "_requirement_proof",
         "quote": "if str(rid) in verified:"
       },
-      "section_hash": "5176a7d7f1c7eae7"
+      "section_hash": "7cabfc3ca8121ff0"
     },
     {
       "text": "admit's vacuity test applies to a check whose expectation is RED_BEFORE.",
@@ -602,6 +593,15 @@
         "quote": "RED_BEFORE = \"red-before-green-after\""
       },
       "section_hash": "9632d2629c51196b"
+    },
+    {
+      "text": "The unproven failure names admit, opt in, for a check added to the frozen suite.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "UNPROVEN",
+        "quote": "code, added to the frozen suite with awbp admit (opt in) or appended to .agentic/check-suite.json "
+      },
+      "section_hash": "7a9b508eaae37fa5"
     }
   ],
   "related": [
@@ -618,5 +618,6 @@
   "superseded_by": null,
   "covers": [],
   "tool": null,
-  "placement": "harness"
+  "placement": "harness",
+  "last_review": "2026-10-03"
 }

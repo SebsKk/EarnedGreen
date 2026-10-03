@@ -33,4 +33,4 @@ stable-rule: Risk-discovery module of the stable Core: seed examples from one re
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "Real case: the original parser targeted the RAREST"
 
 ## Related
-`rule-classify-open-or-closed-world`, `rule-derive-risks-from-real-surfaces`
+`rule-classify-open-or-closed-world`

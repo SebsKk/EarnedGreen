@@ -21,6 +21,14 @@ Provider calls are injected, never made here: `author()` takes a `responder`
 callable. That keeps this module fully testable at zero spend, and keeps spend
 accounting in the campaign runner where the approval ceiling lives.
 
+Status (keep review 2026-10-03): `awbp author`, which writes this module's brief, is
+deprecated (self-authored checks measured no correctness lift, BENCHMARKS.md Null 1) and
+goes after one release. This module stays: `awbp admit`, the opt in way to add a check to
+the frozen suite with a verified refreeze, reads the reply format in _DEFAULT_DELIVERY (one
+JSON object: "checks", each with id, kind, script, requirement_ref and expectation, and
+"files", each script's full content under checks/) through parse_proposal, author() and
+merge(); check_adversary.py imports its helpers too.
+
 Exit codes: 0 suite authored and fully admitted | 1 otherwise.
 """
 from __future__ import annotations
@@ -109,8 +117,9 @@ def build_brief(task: str, root: Path, ledger: dict[str, Any],
         "  - A check you mark `red-before-green-after` MUST FAIL now. If it passes now, it proves",
         "    nothing about the task and is DISCARDED.",
         "  - It must fail via an ASSERTION, not an ImportError. A check that fails only because a",
-        "    symbol does not exist goes green the moment an empty stub exists. Import inside the test",
-        "    and assert on behaviour, so that the assertion is what fails.",
+        "    symbol does not exist goes green the moment an empty stub exists. Import the module, then",
+        "    assert the new name exists (for example hasattr) and assert on behaviour, so that an",
+        "    assertion is what fails: importing a missing name inside the test still raises ImportError.",
         "  - A check you mark `green-before-green-after` MUST PASS now (it guards existing behaviour).",
         "Every check must name a `requirement_ref` from the list above.",
         "",

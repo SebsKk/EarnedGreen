@@ -10,7 +10,7 @@
 **Concerns:** self-grading, misjudging-checks | **Phases:** plan, verify
 
 ## Do
-- Give the check author the requirements and the pre-change state, not your plan or reasoning; in Earned Green, python -B <earned-green>/awbp/awbp.py author (after init and task) writes that brief for a fresh subagent.
+- Give the check author the requirements and the pre-change state, not your plan or reasoning; in Earned Green, python -B <earned-green>/awbp/awbp.py author (after init and task) still writes that brief for a fresh subagent this release, but it is deprecated: have that clean-context author write the check as a test that fails on the old code instead, then admit it.
 - Do not count a clean-context author's checks as independent evidence on their own; keep the repository's own tests and any checks derived from history or data alongside them.
 
 ## Check
@@ -21,7 +21,7 @@
 - Earned Green's release 0.6.3 provenance rank puts authored checks at 1, below its independence floor, and repository tests or history- and data-derived checks at 4; a clean context does not lift an authored check over that floor.
 
 ## Evidence
-operational-lesson: The instruction and its reason live in Earned Green's opt-in author command (awbp/awbp.py) and awbp/check_authoring.py; START-HERE.md has no authoring step between the task command and implementing against the suite the task froze; its step 5 offers the author command only as an optional way to freeze an extra check. Independence of the author has not been measured on its own. The only measurement, release 0.6.3 (the citation-rendering family, 3 arms x 3 trials per BENCHMARKS.md), found clean-context authored, gate-admitted checks at zero lift (9 runs, all 92 on a 0 to 100 scale): the author checked a weaker observable than the held-out oracle.
+operational-lesson: The instruction and its reason live in Earned Green's opt-in author command (awbp/awbp.py) and awbp/check_authoring.py; START-HERE.md has no authoring step between the task command and implementing against the suite the task froze; its step 5 offers the author command only as an optional way to freeze an extra check. Independence of the author has not been measured on its own. The only measurement, release 0.6.3 (the citation-rendering family, 3 arms x 3 trials per BENCHMARKS.md), found clean-context authored, gate-admitted checks at zero lift (9 runs, all 92 on a 0 to 100 scale): the author checked a weaker observable than the held-out oracle. Keep review 2026-10-03: awbp author is deprecated (it prints so first) and admit is opt in.
 
 ## Sources
 - The check-authoring brief tells its author that it will not implement the task.
@@ -48,6 +48,10 @@ operational-lesson: The instruction and its reason live in Earned Green's opt-in
   - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "**The measurement.** The citation-rendering family. Three arms — bare, well-configured, full loop with"
 - BENCHMARKS.md: three trials each.
   - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "authored-and-admitted checks — three trials each."
+- awbp author is deprecated: self-authored checks measured no correctness lift.
+  - `awbp/awbp.py` > AUTHOR_DEPRECATED: "AUTHOR_DEPRECATED = ("awbp author is deprecated: self-authored checks measured no correctness lift (BENCHMARKS.md, ""
+- Instead: write the check as a test that fails on the old code, then admit it.
+  - `awbp/awbp.py` > AUTHOR_DEPRECATED: ""Null 1). Instead write the check as a test that fails on the old code, then admit it: {admit}")"
 
 ## Related
 `tool-awbp-author-admit`, `deadend-agent-authored-checks`, `rule-independent-grader-for-judgement`

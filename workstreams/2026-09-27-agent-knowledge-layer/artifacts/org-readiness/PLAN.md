@@ -212,3 +212,9 @@ Found during P1 (hybrid retrieval), deferred:
 - A pip-installable `awbp` command (pyproject) versus the runnable-path messages this round adds.
 - The tracked files: commit the untracked working tree (the knowledge layer, MCP v2, 32 test files, releases
   0.6.8/0.6.9); untrack node_modules; decide whether sealed evaluation sets belong in the organisation's repo.
+
+## Logged lows from the keep review (2026-10-03)
+
+- admit classification (keep-review/review-2026-10-03/reaudit-final-T3.json): a test that prints a fake pytest summary line can be admitted under the default traceback (needs an adversarial author); pytest -rN --tb=no on a real assertion is refused as unknown (fails safe); node's spec reporter has no name field (TAP, the harness default, has it).
+- test_gate_new_tests_red N17 skips inside a private APPDATA (PYTHONUSERBASE from site.getuserbase()).
+- Card lows in reaudit-F1, F2, F3 and reaudit-final-A, B (wording, leftover covers on superseded cards).

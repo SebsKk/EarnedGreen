@@ -1,0 +1,77 @@
+{
+  "reviewer": "reaudit-final-T2",
+  "date": "2026-10-03",
+  "method": "Real awbp init, task and admit on 37 throwaway git repos in a fresh sandbox under scratchpad/reT2 (private HOME, USERPROFILE, TEMP, TMP, LOCALAPPDATA, APPDATA, AWBP_ANCHOR_DIR, GIT_CONFIG_GLOBAL; PYTHONPATH at the user site so pytest 9.1.1 imports pygments). The 11 cases of reT/drive.py plus 26 probes: pytest addopts -v and -v -v, --tb=short, line, native and no, parametrised, custom exception, TypeError, fixture error, pytest.raises DID NOT RAISE, pytest.fail, unittest TestCase under pytest, and five node --test checks (node 22.16). Driver scratchpad/reT2/drive.py, raw results scratchpad/reT2/results.json. Raw pytest output per --tb style captured by hand and fed to classify_failure. Then knowledge check, the four cards read against the code, and awbp/tests/test_admit_error_red.py run with and without pytest importable.",
+  "results": [
+    {
+      "item": "1 code: admit classifies error-in-body reds",
+      "verdict": "FAIL",
+      "findings": [
+        {
+          "severity": "info",
+          "text": "All 11 original cases now come out right through the real commands: u_import_in_body, u_attr_error, u_module_import, p_import_in_body, p_module_import, p_attr_error suspicious-red; u_assertion, p_assertion admitted; the three mixed cases admitted. Also right: pytest effectively without -q (addopts -v cancels -q) and with -v, parametrised import in body, custom exception, TypeError, fixture error, unittest TestCase under pytest (both directions), parametrised assertion, node assertion, node TypeError in body, node dynamic import in body, node static import of a missing export."
+        },
+        {
+          "severity": "medium",
+          "text": "A repository whose pytest addopts set --tb=short, --tb=line, --tb=native or --tb=no gets the old bug back: an ImportError inside the test body was ADMITTED in all four sandboxes (x_tbshort_import, x_tbline_import, x_tbnative_import, x_tbno_import). None of these styles prints a bare 'path:line: Type' line (short prints 'path:line: in test_s', line prints 'path:line: ImportError: message', native and no print none), so pytest_raised returns nothing and the FAILED marker wins. The short test summary line 'FAILED path::test - ImportError: ...' is printed in every style and is never read; reading the type after ' - ' there would close this."
+        },
+        {
+          "severity": "medium",
+          "text": "Valid pytest checks are now refused: a red-before check whose old-code failure is pytest.raises 'DID NOT RAISE' (x_did_not_raise) or pytest.fail(...) (x_pytest_fail) came back suspicious-red, because pytest reports both as 'path:line: Failed' and classify_failure treats any type other than AssertionError as an error. 'New code must raise ValueError on bad input' written with pytest.raises is an ordinary new-behaviour check and is now unadmittable. Failed (pytest's outcome exception) should count as an assertion."
+        },
+        {
+          "severity": "medium",
+          "text": "Node checks are still classified by the marker list alone: a node --test check failing only by 'TypeError: calc.subtract is not a function' was ADMITTED when the test name contained 'assert ' or 'FAILED' (n_typeerror_named_assert), because node echoes the test name ('not ok 1 - assert subtract ...') and the bare markers FAILED and 'assert ' match it. Node's own field name: 'TypeError' and failureType: 'testCodeFailure' are ignored. Without such a name the same check is suspicious-red (n_typeerror_body), so the result depends on the test's title."
+        },
+        {
+          "severity": "low",
+          "text": "awbp/pre_submit_gate.py _errors_only is a stale copy that still reads only an '=' rule line; harmless today because the gate then calls check_admission.classify_failure, which does the -q read, but the two copies have already diverged once."
+        },
+        {
+          "severity": "low",
+          "text": "A wrapped check still passes: assert.doesNotThrow in node, or catching ImportError and raising AssertionError in Python (x_import_then_assert_msg admitted), turns a missing symbol into an assertion. Not fixable by output reading; acceptable, but no card names it."
+        }
+      ]
+    },
+    {
+      "item": "2 cards: tool-awbp-author-admit, definition-vacuity-gate, lesson-check-must-be-seen-red, lesson-check-author-without-your-reasoning",
+      "verdict": "PASS",
+      "findings": [
+        {
+          "severity": "info",
+          "text": "knowledge check: 215 cards, 0 problems, 2 warnings, both on tool-agentic-dispatcher; none of the four cards is named."
+        },
+        {
+          "severity": "info",
+          "text": "definition-vacuity-gate do[0] and the check_authoring.py brief now say the truth: import the module, assert the name exists (hasattr), assert on behaviour; an import inside the body still raises ImportError and comes back suspicious-red. Verified: the hasattr form classifies as assertion under --tb=auto, short and no, and p_import_in_body is suspicious-red. tool-awbp-author-admit do[1] (red without an assertion is suspicious, not admitted) matches the default configuration. lesson-check-author-without-your-reasoning makes no claim about what admit refuses beyond 'a test that fails on the old code, then admit it', which is true."
+        },
+        {
+          "severity": "low",
+          "text": "tool-awbp-author-admit do[1] and definition-vacuity-gate's summary inherit the item 1 gaps: false for a pytest repo with a non default --tb addopts, and silent on pytest.raises and pytest.fail being refused. Fix the code rather than the cards."
+        },
+        {
+          "severity": "low",
+          "text": "lesson-check-must-be-seen-red do[0] tells the reader to keep a check only if it fails by assertion, not a missing symbol, then in the same breath says the pre-submit gate runs each new test on the old snapshot. That gate counts a missing name the change adds as 'red on old code' (pre_submit_gate._old_code_outcome, _MISSING_NAME). The card's literal claim (it fails a cited test that is green there) is true, but a reader can take the gate as enforcing the assertion rule, which it does not."
+        }
+      ]
+    },
+    {
+      "item": "3 awbp/tests/test_admit_error_red.py tests real pytest output",
+      "verdict": "PASS",
+      "findings": [
+        {
+          "severity": "info",
+          "text": "P1 to P6 use the real pytest -q shape (bare '1 failed in 0.17s', 'path:line: ImportError', short summary), matching what pytest 9.1.1 printed in this sandbox; L1 and L2 run admit on a live pytest check and pass (suspicious-red for the body import, admitted for the assertion). 16 passed, 0 failed."
+        },
+        {
+          "severity": "low",
+          "text": "When pytest cannot be imported (here: sandboxed APPDATA hides the user site, pytest is found but pygments is not) the live cases L1 and L2 are replaced by L0, which is appended to PASS, so the file reports '15 passed, 0 failed' with no live pytest run at all. A skip should be reported as a skip, not a pass."
+        },
+        {
+          "severity": "low",
+          "text": "No case covers a non -q traceback style or pytest's Failed outcome, so the item 1 gaps pass the suite unseen."
+        }
+      ]
+    }
+  ]
+}

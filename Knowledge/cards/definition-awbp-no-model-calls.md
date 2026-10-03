@@ -48,7 +48,7 @@ mechanism: START-HERE.md, Setup/earned-green.md and the code. START-HERE.md says
 - The pre-submit gate re-runs recorded test and migration commands.
   - `awbp/pre_submit_gate.py` > _requirement_row: "# (c) test/migration evidence must name a command the gate re-executes."
 - The pre-submit gate re-executes recorded verification runs.
-  - `awbp/pre_submit_gate.py` > _verification_runs: "Verification runs must be present, claim success, and re-execute"
+  - `awbp/pre_submit_gate.py` > _verification_runs: """"(b) Every recorded verification run must claim success and re-execute successfully."
 - An e2e check's readiness wait requests its ready_url over HTTP.
   - `awbp/harness_checks.py` > _wait_until_ready: "with urllib.request.urlopen(url, timeout=2) as response:"
 - OpenAIEmbeddings refuses unless EG_EMBEDDINGS is set to 1: embedding calls are paid and off by default.

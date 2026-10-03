@@ -6,11 +6,11 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Release 0.6.4 (oracle_plan.py, asked before the mode); ladder from release 0.6.3: diff-derived, data and repo-tests rank 4; host, relation, acceptance and finding 3; spec 2; authored and council 1; model review 0. The ladder rests on measurements of the sources, not of this tool: diff-derived predicates with a forcing loop on vextrum-era-v3-gen4 (88.7 vs 33.3) and portal-insights-era-v1 (71.3 vs 43.0), 3 valid trials per arm; agent-authored admitted checks zero lift (9 runs); spec-derived grading saturated on idea-tracker (both arms near-perfect) while the owner found four defects by eye. CAPABILITIES.md files the tool itself as infrastructure, not a correctness mechanism; detector defects have been fixed since release 0.6.4 (in the code now: data counts only when reached; fix commits are matched as whole words). Repo tests count only against the baseline awbp init recorded, and only for the tests green in it: on a repository where init never ran, or ran with --no-verify, repo tests alone do not make the plan STRONG, and the advice says why they are not counted."
+    "detail": "Release 0.6.4 (oracle_plan.py, asked before the mode); ladder from release 0.6.3: diff-derived, data and repo-tests rank 4; host, relation, acceptance and finding 3; spec 2; authored and council 1; model review 0. The ladder rests on measurements of the sources, not of this tool: diff-derived predicates with a forcing loop on vextrum-era-v3-gen4 (88.7 vs 33.3) and portal-insights-era-v1 (71.3 vs 43.0), 3 valid trials per arm; agent-authored admitted checks zero lift (9 runs); spec-derived grading saturated on idea-tracker (both arms near-perfect) while the owner found four defects by eye. CAPABILITIES.md files the tool itself as infrastructure, not a correctness mechanism; detector defects have been fixed since release 0.6.4 (in the code now: data counts only when reached; fix commits are matched as whole words). Repo tests count only against the baseline awbp init recorded, and only for the tests green in it: on a repository where init never ran, or ran with --no-verify, repo tests alone do not make the plan STRONG, and the advice says why they are not counted. Test discovery was rebuilt across releases 0.6.4 to 0.6.7 after silent under- and over-reports on real repositories (vendored node_modules tests counted as own tests, ten monorepo suites dropped, *.spec.ts matching nothing); release 0.6.7 reads the test patterns declared in config, matches test names by token, prints near misses, and cross-checked counts against git on four structurally different repositories (668 test files on a 4,925-commit JS monorepo, an exact match with an independent count). Release 0.6.6 states the known limit that a vendored copy with a manifest, no .git and an unconventional directory name is counted."
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "starting work on a repository unsure whether anything beyond the task text can tell if the result is right: what history, data, tests or conventions can grade it and what a green will be worth (oracle_plan)",
+  "applies_when": "starting work on a repository unsure whether anything beyond the task text can tell if the result is right: what history, data, tests or conventions can grade it, what a green will be worth, and whether its count of the repo's own tests is too low or too high (oracle_plan)",
   "situations": [
     "new to this repo and unsure whether anything beyond the ticket text can tell if my change is right",
     "before planning checks, find out whether git history has fix commits for this behaviour",
@@ -20,7 +20,14 @@
     "decide up front what a green test run on this client repo will be worth",
     "weak oracle: say in the final report that green only means the work matches its own description",
     "which tests in this repo were red at baseline and so cannot vouch for my change",
-    "pick the strongest grading source for a data pipeline change: history, live data or tests"
+    "pick the strongest grading source for a data pipeline change: history, live data or tests",
+    "the plan says this monorepo has 3 tests, but I can see hundreds of spec files",
+    "vendored node_modules tests were counted as the repo's own test suite",
+    "*.spec.ts files under packages were not matched as tests",
+    "review near miss files that look like tests but matched no declared pattern",
+    "a benchmark run copy of the repo inside the tree inflated the test count",
+    "jest config declares a custom testMatch pattern; did the count pick it up",
+    "a vendored copy of a library with its own tests sits in a third_party folder without .git"
   ],
   "concerns": [
     "no-ground-truth",
@@ -34,7 +41,7 @@
   "do": [
     "Run python -B <earned-green>/awbp/oracle_plan.py --repo <repo> [--task-file task.txt]; add --out plan.json only to keep the full plan with the full near-miss list (it writes plan.json). Over MCP the same plan is eg_oracle_plan with repo and an optional task.",
     "Run python -B <earned-green>/awbp/awbp.py init from the repository root (or python -B <earned-green>/awbp/awbp.py --workspace <repo> init) first when its own tests should count; init runs the repo's suite and records the per-test baseline in project.json in the repository's .agentic folder. oracle_plan reads that baseline; without it the tests show as [ ? ] (present, not counted) and cannot make the plan STRONG.",
-    "Read each evidence line (how many commits look like fixes, which files counted as tests and which config declared them, the baseline state and any tests listed as red at baseline, which host files exist), not only the STRONG, WORKABLE or WEAK verdict.",
+    "Read each evidence line (how many commits look like fixes, which files counted as tests with an example file and which config declared them, the baseline state and any tests listed as red at baseline, which host files exist), not only the STRONG, WORKABLE or WEAK verdict. Compare the test count with how it is built (git-tracked files; patterns declared in jest, vitest, playwright, pytest or mocha config; test name shapes matched by token; code files under a test folder such as tests, __tests__, spec or e2e) and review the near-miss list of test-adjacent files that matched no pattern (more than five are summarised; --out writes the full list).",
     "STRONG: check which rank-4 source earned it, then build the oracle from that source before writing code (oracle_cli derive from a fix commit, the repo's tests that were green at baseline, or a fact ledger over live data). WORKABLE: extract host conventions with host_rules instead of copying them by hand.",
     "WEAK: proceed if needed, but state in the plan and in the final report that a green only means the work agrees with its own description."
   ],
@@ -45,7 +52,7 @@
     }
   ],
   "limits": [
-    "It ranks sources and builds no checks, by heuristics: diff-derived (enough for STRONG) when any of the last 200 commit subjects holds fix, bug, correct, repair or regress as a whole word or inflection (bugfix and hotfix included). Repo tests count toward STRONG only for the tests green in the baseline run awbp init recorded; tests red at baseline are named and not counted, and a suite all red, red with no per-test results, never run, or with no baseline recorded never makes the plan STRONG on repo tests.",
+    "It ranks sources and builds no checks, by heuristics: diff-derived (enough for STRONG) when any of the last 200 commit subjects holds fix, bug, correct, repair or regress as a whole word or inflection (bugfix and hotfix included). Repo tests count toward STRONG only for the tests green in the baseline run awbp init recorded; tests red at baseline are named and not counted, and a suite all red, red with no per-test results, never run, or with no baseline recorded never makes the plan STRONG on repo tests. Test discovery is heuristic beyond what the repo declares: a vendored copy with a manifest, no .git and an unconventional directory name is still counted, and a jest extglob group is loosened to a wildcard (over-matches slightly, never under-matches).",
     "data counts only when reached: a fact-ledger JSON with provenance data holding a derived fact, or a real SQLite file in the repo. A .env, alembic.ini, docker-compose.yml, migrations folder or *schema*.sql is shown as 'store hinted, NOT shown reachable' and never makes the plan STRONG.",
     "Spec ranks 2 because spec-derived grading saturated on idea-tracker (both arms near-perfect while the owner found four defects by eye). It runs git ls-files and git log through safe_git, a hardened git wrapper."
   ],
@@ -183,7 +190,7 @@
         "locator": "E. Infrastructure, not a correctness mechanism",
         "quote": "| `oracle_plan` | start of every task | the routing question |"
       },
-      "section_hash": "878135a704e5f101"
+      "section_hash": "915e21aff1386049"
     },
     {
       "text": "Release 0.6.4 records detector defects found and fixed.",
@@ -381,7 +388,7 @@
         "locator": "SPECS",
         "quote": "         + READ_ONLY),"
       },
-      "section_hash": "a920776a6a5892c3"
+      "section_hash": "fe7304d18624504c"
     },
     {
       "text": "awbp init runs the repository's suite and diffs the working tree across the run.",
@@ -445,10 +452,153 @@
         "quote": "0.6.2), came from a loop forcing predicates that `oracle_cli derive`"
       },
       "section_hash": "ed94ba514c84dea5"
+    },
+    {
+      "text": "Release 0.6.7 reads the test patterns jest, vitest, playwright, pytest and mocha config declare.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "(1) READ WHAT THE REPOSITORY DECLARES. Test patterns are configuration, not folklore: jest/vitest testMatch and include, playwright testMatch and testDir, pytest python_files and testpaths, mocha spec, across 20 config files."
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "Near misses are printed, not filed.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "(3) NEAR MISSES ARE PRINTED, NOT FILED. Anything test-adjacent that matched nothing is counted and named in the report."
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "The walk asks git first.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "(3) THE WALK NOW ASKS GIT FIRST. `git ls-files` is the authoritative answer to what a repository's own material is"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Release 0.6.4: the first oracle_plan counted vendored node_modules tests as the repo's own.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.4.md",
+        "locator": "Release 0.6.4",
+        "quote": "it offered `node_modules/.pnpm/core-js/...test.js` as 'the repo's own tests' on a JS project"
+      },
+      "section_hash": "c622c3475fc7c29b"
+    },
+    {
+      "text": "Release 0.6.6: the nested-manifest rule silently dropped ten first-party monorepo suites.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "so ten first-party suites were dropped silently"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Release 0.6.6: *.spec.ts matched no glob at all.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "`*.spec.ts` MATCHED NO GLOB AT ALL"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Release 0.6.6 states the vendored-copy limit.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.6.md",
+        "locator": "Release 0.6.6",
+        "quote": "a vendored copy with a manifest, no .git and an unconventional directory name is counted"
+      },
+      "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "Release 0.6.7 cross-checked counts against git: 668, an exact match, on a 4,925-commit JS monorepo.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "VERIFIED ON FOUR STRUCTURALLY DIFFERENT REPOSITORIES, counts cross-checked against git rather than asserted: a 4,925-commit JS monorepo with playwright (668, exact match against an independent count"
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "Release 0.6.7: matching is by token, never substring.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.6.7.md",
+        "locator": "Release 0.6.7",
+        "quote": "Matching is by TOKEN, never substring"
+      },
+      "section_hash": "11c3d9fc5d9adea6"
+    },
+    {
+      "text": "The test folders are test, tests, __tests__, spec, specs, e2e,",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "TEST_DIR_NAMES",
+        "quote": "TEST_DIR_NAMES = {\"test\", \"tests\", \"__tests__\", \"spec\", \"specs\", \"e2e\","
+      },
+      "section_hash": "d95d11055b3465ab"
+    },
+    {
+      "text": "integration-tests, unit-tests, testing and acceptance.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "TEST_DIR_NAMES",
+        "quote": "\"integration-tests\", \"unit-tests\", \"testing\", \"acceptance\"}"
+      },
+      "section_hash": "d95d11055b3465ab"
+    },
+    {
+      "text": "The evidence line names the test file count and an example test file.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_repo_tests_row",
+        "quote": "evidence = f\"{len(tests)} test files, e.g. {tests[0]}\""
+      },
+      "section_hash": "da8bae2155205b7d"
+    },
+    {
+      "text": "It names the config files whose declared patterns were read.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_repo_tests_row",
+        "quote": "evidence += (f\"; patterns declared in {', '.join(scan['declared_in'])} \""
+      },
+      "section_hash": "da8bae2155205b7d"
+    },
+    {
+      "text": "The report prints at most five near misses.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "render",
+        "quote": "for miss in misses[:5]:"
+      },
+      "section_hash": "22494d3f14285fc7"
+    },
+    {
+      "text": "A jest extglob group is loosened to a wildcard.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_matches_declared",
+        "quote": "pattern = _EXTGLOB.sub(\"*\", pattern)"
+      },
+      "section_hash": "f68817427190bc68"
+    },
+    {
+      "text": "That over-matches slightly and never under-matches.",
+      "source": {
+        "path": "awbp/oracle_plan.py",
+        "locator": "_matches_declared",
+        "quote": "That over-matches slightly and never under-matches"
+      },
+      "section_hash": "f68817427190bc68"
     }
   ],
   "related": [
-    "tool-oracle-plan-test-discovery",
     "tool-oracle-cli-derive",
     "tool-host-rules",
     "finding-diff-derived-predicates-narrow",
@@ -464,12 +614,19 @@
     "mechanism-spec-only-repo-reported-weak",
     "procedure-oracle-plan",
     "definition-oracle-plan-weak",
-    "deadend-spec-derived-saturated-family4"
+    "deadend-spec-derived-saturated-family4",
+    "mechanism-read-declared-test-config",
+    "mechanism-test-directory-rule",
+    "mechanism-near-misses-printed-not-filed",
+    "mechanism-git-ls-files-first",
+    "mechanism-single-walk-regex-test-shapes",
+    "lesson-detector-counting-vendored-files"
   ],
   "tool": {
     "cli": "python -B <earned-green>/awbp/oracle_plan.py --repo <repo> [--task-file F]",
     "mcp_tool": "eg_oracle_plan",
     "read_only": true,
     "platform": "any"
-  }
+  },
+  "last_review": "2026-10-03"
 }

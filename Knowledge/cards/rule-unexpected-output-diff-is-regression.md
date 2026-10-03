@@ -12,7 +12,7 @@
 ## Do
 - Declare the expected output changes before comparing, then run the pre-change baseline and the changed code on the same inputs and diff the outputs.
 - Restore the behaviour behind every difference the declared changes do not cover.
-- If an uncovered difference is genuinely required by the task, say so to the owner instead of widening the declared expected changes yourself; update the expected output only after the owner or requester approves, name the change in the report, and take the new value from an independent source (a spec, a reference implementation or recorded real output), never from the changed code's own output.
+- For an uncovered difference the task truly requires, follow rule-never-weaken-checks.
 
 ## Check
 - [judgement] Every output difference outside the declared expected changes was restored or reported to the owner, and the declared changes were not widened by the worker.

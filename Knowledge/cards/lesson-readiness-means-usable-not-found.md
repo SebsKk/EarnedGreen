@@ -12,6 +12,9 @@
 ## Do
 - Make readiness depend on the thing being usable (for example a green baseline), not on it being found.
 
+## Check
+- [mechanical] A test runs the readiness signal against a dependency that is found but not usable (for example a test command whose suite is red) and asserts it reports not ready and exits non-zero.
+
 ## Limits
 - Release 0.6.6 fixed init for a red suite only; init is ready only when the baseline run came back green (or verification was skipped with --no-verify), and a missing runner or a timed-out run reports NOT READY with the reason.
 

@@ -2,7 +2,7 @@
   "id": "rule-frontend-real-browser-flow",
   "type": "rule",
   "title": "Verify a UI change through the production build and the real browser flow",
-  "summary": "A changed screen, form or component passes its focused tests: also build it with the production configuration and drive the real browser flow through loading, empty, error and narrow-screen states against the real API, instead of mocking the whole path.",
+  "summary": "A changed screen, form or component passes its focused tests: build it with the production configuration, drive the real browser flow (loading, empty, error, narrow screen) against the real API instead of mocking the whole path, and compare screenshots with the previous version.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,7 +10,7 @@
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "a new or changed screen, page, form or component could pass its tests yet break in the built app: with real API data, while loading, when empty, on error or on a small screen",
+  "applies_when": "a new or changed screen, page, form or component could pass its tests yet break in the built app: with real API data, while loading, when empty, on error or on a small screen; or a change affects only what users see (layout, styles, charts, copy, icons or themes in a page, app screen or rendered report), where reading the code cannot show how it looks",
   "situations": [
     "add a new settings page to the React app",
     "the component tests pass but the production build fails on a type error",
@@ -23,7 +23,15 @@
     "the feature worked in the dev server but not after vite build",
     "add pagination to the orders table in the dashboard",
     "the new chart crashes when one field is null in real API data",
-    "the modal state is wrong after navigating back in the browser"
+    "the modal state is wrong after navigating back in the browser",
+    "switch the web app over to the new dark theme colors",
+    "the code looked right but the button text overflowed on screen",
+    "replace the icons in the top navigation bar of the app",
+    "the generated PDF report had overlapping table columns nobody saw",
+    "update copy on the onboarding screens of the mobile app",
+    "approve the redesign from a code review without opening the page",
+    "tweak the CSS spacing on the pricing page",
+    "review the email template rendering in common clients"
   ],
   "concerns": [
     "user-facing-quality",
@@ -35,12 +43,17 @@
   "do": [
     "Build with the production configuration and fix what the build reports.",
     "Drive the changed flow in a real browser through loading, empty, error and narrow-screen states.",
-    "Exercise the real API integration and state transitions for the changed flow; do not mock the entire path."
+    "Exercise the real API integration and state transitions for the changed flow; do not mock the entire path.",
+    "Take screenshots of the changed screens, or inspect the rendered page or report, and compare them with the previous version; source code alone does not show visual quality, so a visual change is never signed off from the code."
   ],
   "check": [
     {
       "text": "The production build succeeded and the changed flow was driven in a browser.",
       "kind": "mechanical"
+    },
+    {
+      "text": "Screenshots or a rendered inspection of each changed screen were reviewed against the previous version.",
+      "kind": "judgement"
     }
   ],
   "limits": [],
@@ -71,17 +84,27 @@
         "quote": "Validate API integration and state transitions rather than mocking the entire path."
       },
       "section_hash": "390e3906e1ef8075"
+    },
+    {
+      "text": "Rendered, not source.",
+      "source": {
+        "path": "Core/knowledge-modules/frontend-runtime.md",
+        "locator": "Frontend Runtime and Visual QA",
+        "quote": "Compare screenshots or inspect the rendered interface; source code alone does not prove visual quality."
+      },
+      "section_hash": "390e3906e1ef8075"
     }
   ],
   "related": [
-    "rule-inspect-rendered-interface",
     "rule-validate-integrated-path"
   ],
   "superseded_by": null,
   "covers": [
     "rule-verify-production-build",
     "rule-exercise-real-browser-flow",
-    "rule-validate-api-integration-not-mock-all"
+    "rule-validate-api-integration-not-mock-all",
+    "rule-inspect-rendered-interface"
   ],
-  "tool": null
+  "tool": null,
+  "last_review": "2026-10-03"
 }

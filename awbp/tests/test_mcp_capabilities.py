@@ -294,9 +294,10 @@ def cases(fx: dict) -> dict:
         "eg_validate_spec": {"ok": {"repo": repo, "task": "add a column", "spec_file": "spec.json"},
                              "expect": "verdict", "bad": {"repo": repo, "task": "x", "spec": [1]},
                              "outside": {"repo": outside, "task": "x", "spec": {}}},
-        "eg_execution_strategy": {"ok": {"mode": "propose", "task": "write the client report",
-                                         "oracle_verdict": "WEAK"}, "expect": "reviewed",
-                                  "bad": {"mode": "declare", "strategy": "yolo"}, "outside": None},
+        # propose was dropped (keep review 2026-10-03): list and declare remain, and declare carries the floor.
+        "eg_execution_strategy": {"ok": {"mode": "declare", "strategy": "reviewed", "reason": FLOOR_REASON,
+                                         "task": "write the client report"}, "expect": "\"below_floor\":false",
+                                  "bad": {"mode": "propose", "task": "write the client report"}, "outside": None},
         "eg_resolve_model": {"ok": {"provider": "anthropic-claude-code", "profile": "balanced-daily", "risk": "low"},
                              "expect": "selector", "bad": {"provider": "x", "profile": "y", "risk": "extreme"},
                              "outside": None},
@@ -365,6 +366,52 @@ def test_every_new_tool(fx: dict, client: StdioClient, checkout: Path) -> dict:
              f"read-only, cap and path checks on those answers, were not checked; each was checked to answer "
              f"{NOT_AVAILABLE} instead, and its argument and root checks ran")
     return answers
+
+
+FLOOR_REASON = "the report goes to a client and nothing mechanical can say whether it reads well"
+
+
+def test_execution_strategy_floor_and_no_propose(client: Client) -> None:
+    """Keep review 2026-10-03: the propose mode is gone from eg_execution_strategy, and the proposal's one
+    kept rule (irreversible or high risk work is never below reviewed) now lives in declare as a warning."""
+    spec = next(t for t in caps.SPECS if t["name"] == "eg_execution_strategy")
+    props = spec["inputSchema"]["properties"]
+    check("eg_execution_strategy: modes are list and declare only", props["mode"]["enum"] == ["list", "declare"],
+          str(props["mode"]["enum"]))
+    check("eg_execution_strategy: no propose-only argument is left in the schema",
+          not {"oracle_verdict", "available_sources"} & set(props), str(sorted(props)))
+    check("eg_execution_strategy: the description no longer offers propose", "propose" not in spec["description"])
+    text, is_error = client.call("eg_execution_strategy", {"mode": "propose", "task": "write the client report"})
+    check("eg_execution_strategy: mode propose is a readable tool error", is_error and "Traceback" not in text,
+          text[:200])
+
+    def declared(arguments: dict) -> dict:
+        text, is_error = client.call("eg_execution_strategy", {"mode": "declare", "reason": FLOOR_REASON, **arguments})
+        try:
+            return {} if is_error else json.loads(unframed(text))
+        except ValueError:
+            return {"unparsed": text[:200]}
+
+    irreversible = "deploy the billing migration to production"
+    solo = declared({"strategy": "solo", "task": irreversible})
+    check("declare: solo on irreversible work is accepted but recorded below_floor, with a warning",
+          solo.get("declared") is True and solo.get("below_floor") is True
+          and "reviewed" in str(solo.get("floor_warning")) and "deploy" in (solo.get("floor") or {}).get("because", []),
+          json.dumps(solo)[:400])
+    reviewed = declared({"strategy": "reviewed", "task": irreversible})
+    check("declare: reviewed on the same work meets the floor (no warning)",
+          reviewed.get("below_floor") is False and "floor_warning" not in reviewed, json.dumps(reviewed)[:300])
+    high = declared({"strategy": "solo", "risk": "high"})
+    check("declare: risk high alone trips the floor, with no task text",
+          high.get("below_floor") is True and "risk high" in (high.get("floor") or {}).get("because", []),
+          json.dumps(high)[:300])
+    plain = declared({"strategy": "solo", "task": "rename a helper in the parser"})
+    check("declare: solo on ordinary medium-risk work is not below the floor",
+          plain.get("below_floor") is False and (plain.get("floor") or {}).get("applies") is False,
+          json.dumps(plain)[:300])
+    text, is_error = client.call("eg_execution_strategy", {"mode": "declare", "strategy": "yolo"})
+    check("declare: an unknown strategy is still a readable tool error", is_error and "Traceback" not in text,
+          text[:200])
 
 
 def test_cap_is_respected_when_lowered(fx: dict, client: Client) -> None:
@@ -709,6 +756,7 @@ def main() -> int:
         test_catastrophic_regex_is_killed_by_its_own_limit(fx, client)
         test_commit_miner_on_a_non_git_folder(fx, client)
         test_cap_is_respected_when_lowered(fx, client)
+        test_execution_strategy_floor_and_no_propose(client)
         test_junctions_do_not_leak(fx, client)
         test_validate_spec_cannot_probe_the_disk(fx, client)
         test_hostile_git_config_executes_nothing(fx, client)

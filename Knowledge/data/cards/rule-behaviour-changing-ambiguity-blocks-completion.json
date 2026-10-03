@@ -6,11 +6,11 @@
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
-    "detail": "Objective-integrity module of the stable Core."
+    "detail": "Objective-integrity module of the stable Core. The defer-or-flag rule for ambiguous source values is a seed example in the stable Core risk-discovery module, from one product postmortem (22 defects in one build), where guessing gave tier-dependent, unstable results; a prompt for thinking about a task's surfaces, not a checklist item."
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "a requirement, ticket or spec line can be read more than one way and the readings would give users or callers different results, such as unclear defaults, units, rounding, ordering or which records count",
+  "applies_when": "a requirement, ticket or spec line can be read more than one way and the readings would give users or callers different results, such as unclear defaults, units, rounding, ordering or which records count; or a single source value met while importing or parsing specs, documents or spreadsheets can be read more than one way and picking one would be a guess, such as dual ratings, mixed units, ranges or unclear qualifiers",
   "situations": [
     "the ticket says round prices but not whether to round half up or to even",
     "spec says show recent orders without saying how many days counts as recent",
@@ -23,28 +23,45 @@
     "ambiguous whether the CLI flag should overwrite existing files or skip them",
     "the metric definition could include or exclude test accounts and the totals differ",
     "the grader expected inclusive date ranges but I implemented exclusive ones",
-    "product asked for deduplicated customers without saying which fields define a duplicate"
+    "product asked for deduplicated customers without saying which fields define a duplicate",
+    "import generator specs where some rows list two power ratings in one cell",
+    "a spreadsheet column mixes kW and hp with no unit marker on some rows",
+    "a datasheet says 2,500 ekW with 2,250 standby and we need one capacity value",
+    "extracted ratings changed between runs because the model guessed which value was meant",
+    "some contract dates are written so day and month could be swapped",
+    "need a review queue for values the importer cannot resolve with confidence",
+    "the parser picked the first number from a range like 10 to 15 kg"
   ],
   "concerns": [
     "spec-ambiguity",
-    "false-completion"
+    "false-completion",
+    "data-semantics"
   ],
   "phases": [
     "plan",
+    "implement",
     "verify"
   ],
   "do": [
     "List each ambiguity whose readings would change what a user or caller observes.",
     "Resolve it from an authoritative source or by asking the owner, and record the resolution next to the requirement.",
-    "Leave ambiguities that cannot change observable behaviour alone."
+    "Leave ambiguities that cannot change observable behaviour alone.",
+    "For source values met at run time while importing or parsing, decide in advance which count as genuinely ambiguous (a dual rating such as 2,500 ekW with 2,250 standby) and route them to a flagged, reviewable state, never a guess, with a test that an ambiguous input is flagged, not resolved to one reading."
   ],
   "check": [
     {
       "text": "Every behaviour-changing ambiguity found has a recorded resolution and its source.",
       "kind": "judgement"
+    },
+    {
+      "text": "A test feeds a genuinely ambiguous source value and asserts it is flagged for review.",
+      "kind": "mechanical"
     }
   ],
-  "limits": [],
+  "limits": [
+    "Applies to genuinely ambiguous values; a value a documented rule resolves should be resolved by that rule.",
+    "The defer-or-flag case is one real case from one postmortem; the risk-discovery list is a seed for thinking, not a rubric."
+  ],
   "claims": [
     {
       "text": "Ambiguity blocks completion.",
@@ -54,6 +71,51 @@
         "quote": "Completion is blocked when an applicable requirement is pending, an ambiguity changes observable behavior, or claimed evidence cannot be reproduced."
       },
       "section_hash": "068ccf8fddb0d380"
+    },
+    {
+      "text": "Ambiguity defer: the pinned behaviour is defer or flag.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "**ambiguity-defer** — when a value is genuinely ambiguous (e.g. dual ratings"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The example is a dual rating such as 2,500 ekW (2,250 standby); the pinned behaviour is defer or flag for review.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "\"2,500 ekW (2,250 standby)\"), the pinned behavior is DEFER/flag for review,"
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "Guessing made results unstable.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "never guess; guessing produced tier-dependent, unstable results."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The seed list is not a checklist.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "must never be treated as a rubric or a coverage checklist."
+      },
+      "section_hash": "acc39b4e4d52d365"
+    },
+    {
+      "text": "The risk-discovery seed examples come from one real product postmortem with 22 defects in one build.",
+      "source": {
+        "path": "Core/knowledge-modules/risk-discovery.md",
+        "locator": "Risk discovery — failure modes that really happened",
+        "quote": "SEED EXAMPLES from a real product postmortem (22 defects in one"
+      },
+      "section_hash": "acc39b4e4d52d365"
     }
   ],
   "related": [
@@ -61,6 +123,9 @@
     "rule-task-evaluator-disagreement"
   ],
   "superseded_by": null,
-  "covers": [],
-  "tool": null
+  "covers": [
+    "definition-ambiguity-defer"
+  ],
+  "tool": null,
+  "last_review": "2026-10-03"
 }

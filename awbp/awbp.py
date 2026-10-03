@@ -13,12 +13,17 @@
   awbp check                run the frozen suite once (what the loop and the gate run)
   awbp probe                after green: is it EARNED? revert each hunk and demand
                             that some check notices
-  awbp author               OPTIONAL: write the check-authoring brief for a
-                            clean-context subagent (no provider call is made here);
-                            self-authored checks measured zero correctness lift
-  awbp admit <response>     OPTIONAL: admit the subagent's checks against the
-                            pre-change code: a new-behaviour check only if it FAILS
-                            there via an assertion, a regression guard only if it passes
+  awbp author               DEPRECATED, optional: write the check-authoring brief for
+                            a clean-context subagent (no provider call is made here);
+                            self-authored checks measured no correctness lift
+                            (BENCHMARKS.md, Null 1). Write the check as a test that
+                            fails on the old code instead, then admit it
+  awbp admit <response>     OPTIONAL, opt in: add checks to the frozen suite with a
+                            verified refreeze, when a requirement needs a frozen check.
+                            Each runs against the pre-change code: a new-behaviour check
+                            only if it FAILS there via an assertion, a regression guard
+                            only if it passes. <response> is a JSON reply: "checks" and
+                            "files" (check_authoring.py, _DEFAULT_DELIVERY)
   awbp adversary [response] brief, then evaluate, an attack on the frozen checks
   awbp evidence inspected <path> --note "<what you checked>"
                             record a consumer file the symbol sweep named as read and
@@ -30,9 +35,11 @@
                             evidence of a kind a command cannot give
   awbp evidence ambiguity <id> --resolution "<...>" --authority "<who>"
   awbp evidence run --command "<command>"
-                            a verification run (lite tasks), re-run by the gate
+                            a verification run, re-run by the gate; the gate demands
+                            one only when a frozen suite holds no executable check
   awbp evidence done --summary "<one line>"
-                            completion claim ready, once the gate's rows are there
+                            optional: mark the completion claim ready; the gate no
+                            longer demands it
   awbp evidence approval --by "<who>" --scope "<what>"
                             critical tasks: RECORD a human's scope approval you have
   awbp evidence verification --by "<verifier>" --verdict PASS --report <file>
@@ -959,11 +966,18 @@ def not_earned_remedy(context: Context, report: dict | None = None) -> str:
     own = str((report or {}).get("remedy") or "").strip()
     if own:
         return own[0].upper() + own[1:] + ("" if own.endswith(".") else ".")
-    return (f"Each uncovered hunk is unneeded code or untested code. Remove it, or freeze a check that fails "
-            f"without it: {awbp_command(context, 'author')} writes a brief for a clean-context subagent, then "
-            f"{awbp_command(context, 'admit', raw='<reply-file>')} freezes the checks it wrote; then probe again: "
-            f"{awbp_command(context, 'probe')}. If an uncovered hunk is itself a new test, removing it breaks no "
-            f"check: say so in your report.")
+    return (f"Each uncovered hunk is unneeded code or untested code. Remove it, or add a test that fails "
+            f"without it, in the repository's test folder where the frozen public-tests check runs it; then probe "
+            f"again: {awbp_command(context, 'probe')}. Only when a requirement needs a check of its own in the "
+            f"frozen suite, admit it: {awbp_command(context, 'admit', raw='<reply-file>')} (opt in). If an "
+            f"uncovered hunk is itself a new test, removing it breaks no check: say so in your report.")
+
+
+# awbp author is deprecated (keep review 2026-10-03): self-authored checks measured no
+# correctness lift (BENCHMARKS.md, Null 1). It still works this release and prints this
+# line first; nothing else in awbp sends an agent to it.
+AUTHOR_DEPRECATED = ("awbp author is deprecated: self-authored checks measured no correctness lift (BENCHMARKS.md, "
+                     "Null 1). Instead write the check as a test that fails on the old code, then admit it: {admit}")
 
 
 def advisory_pack(context: Context) -> bool:
@@ -1702,13 +1716,11 @@ def _say_prepared(context: Context, plan: dict, task_file: Path, lock: dict) -> 
     # suite, the probe), the gate and --finish. It used to say "1. implement"
     # right under an ORACLE PLAN that said "build the oracle before any code", and
     # never named the appendix, the gate or --finish. Self-authored checks
-    # (author, admit) measured zero correctness lift, so the owner made them
-    # optional; they are named as such, never as a step.
+    # (author, admit) measured no correctness lift (BENCHMARKS.md, Null 1): author
+    # is deprecated and admit is opt in (keep review 2026-10-03), so neither is
+    # named here at all.
     say("\nPrepared. Next:", GREEN)
     say_steps(steps)
-    say(f"  Optional, not a default step: awbp author ({awbp_command(context, 'author')}), then awbp admit "
-        f"({awbp_command(context, 'admit', raw='<reply-file>')}), freeze extra checks a clean-context subagent "
-        f"writes; self-authored checks measured zero correctness lift.", DIM)
     repo_tests = (suite or {}).get("repo_tests") or {}
     if repo_tests.get("notice"):
         # prepare_context printed the full NO REPO-TESTS CHECK notice above.
@@ -1870,9 +1882,11 @@ def _start_hint(context: Context, what: str = "") -> str:
 
 
 def cmd_author(context: Context, args: argparse.Namespace) -> int:
-    """Emit the brief. No provider call: the caller decides who answers it."""
+    """Emit the brief. No provider call: the caller decides who answers it.
+    Deprecated: it works this release and says so first (AUTHOR_DEPRECATED)."""
     import check_authoring
 
+    say(AUTHOR_DEPRECATED.format(admit=awbp_command(context, "admit", raw="<reply-file>")), YELLOW)
     touch_task(context)
     context.require(context.project, f"Run:  {awbp_command(context, 'init')}", awbp_command(context, "init"))
     context.require(context.task_file, _start_hint(context), awbp_command(context, "task", raw=_TEXT))
@@ -1917,7 +1931,7 @@ def cmd_admit(context: Context, args: argparse.Namespace) -> int:
             say(f"  {reason}: {check_id}", colour)
     if not result["checks"]:
         say("\nNothing was admitted. A check that passes before the feature exists proves nothing.", YELLOW)
-        say("Re-brief the author with .agentic/admission-report.json and try again.", YELLOW)
+        say("Read .agentic/admission-report.json, fix the checks it rejected, and admit them again.", YELLOW)
         return 1
 
     suite = load(context.suite) if context.suite.exists() else {"schema_version": 1, "config": {}, "checks": []}
@@ -1932,8 +1946,8 @@ def cmd_admit(context: Context, args: argparse.Namespace) -> int:
     coverage = result.get("requirement_coverage")
     if coverage and not coverage["complete"]:
         say(f"Still uncovered: {', '.join(coverage['uncovered_requirement_ids'])}", YELLOW)
-        say(f"Brief for those again ({awbp_command(context, 'author')}), or accept that they are unproven.",
-            YELLOW)
+        say("Write a test for each that fails on the old code and admit it the same way, or accept that they "
+            "are unproven.", YELLOW)
     say(f"\nNext: implement, then  {awbp_command(context, 'check')}")
     return EXIT_OK
 
@@ -2092,8 +2106,11 @@ def cmd_probe(context: Context, args: argparse.Namespace) -> int:
         return EXIT_RED
     code = EXIT_OK if code == 0 else EXIT_RED
     judged = probe_verdict(report)
-    next_after = {"EARNED": gate_command(context), "NOT EARNED": awbp_command(context, "author"),
-                  "CANNOT PROBE": awbp_command(context, "author"),
+    # NOT EARNED: add a test that fails without the uncovered hunk, then probe again.
+    # CANNOT PROBE: the suite has no behavioural check, so one must be added to the
+    # frozen suite, which only admit does (author is deprecated: AUTHOR_DEPRECATED).
+    next_after = {"EARNED": gate_command(context), "NOT EARNED": probe_cmd,
+                  "CANNOT PROBE": awbp_command(context, "admit", raw="<reply-file>"),
                   "EARNED FOR THE PROBED HUNKS ONLY": awbp_command(
                       context, "probe", "--max-hunks", str(judged["substantive"]))}
     conclude(judged["verdict"], next_after.get(judged["verdict"]), files,
@@ -2141,9 +2158,9 @@ def cmd_probe(context: Context, args: argparse.Namespace) -> int:
         # The probe refused to run, so no hunk was judged. "NOT EARNED - some hunks
         # are covered by no check" pointed at hunks nobody had reverted.
         say(f"CANNOT PROBE - {report['problem']}.", YELLOW)
-        say(f"Only an acceptance, differential or property check can say whether a hunk is needed. Add one "
-            f"({awbp_command(context, 'author')}, then {awbp_command(context, 'admit', raw='<reply-file>')}), "
-            f"then probe again:  {probe_cmd}", YELLOW)
+        say(f"Only an acceptance, differential or property check can say whether a hunk is needed. Add one to "
+            f"the frozen suite: write it as a test that fails on the old code, then admit it "
+            f"({awbp_command(context, 'admit', raw='<reply-file>')}); then probe again:  {probe_cmd}", YELLOW)
     elif code == 0 and report.get("truncated"):
         # A partial probe is not called EARNED without the caveat in the same line.
         if unjudged:
@@ -2786,7 +2803,6 @@ def _record_done(context: Context, args: argparse.Namespace, current: dict) -> i
         conclude("usage", retry, error="an empty --summary")
         return EXIT_USAGE
     ledger = load(context.ledger) if context.ledger.exists() else {}
-    lean = "harness-evidence" in set(current.get("capabilities") or [])
     suite = load(context.suite) if context.suite.exists() else None
     # The gate's own rules (pre_submit_gate.recorded_evidence_findings), never a second copy:
     # done refuses on exactly the gate's findings in those parts of what the agent records.
@@ -2802,8 +2818,9 @@ def _record_done(context: Context, args: argparse.Namespace, current: dict) -> i
         return EXIT_USAGE
     claim = current.get("completion_claim") if isinstance(current.get("completion_claim"), dict) else {}
     current["completion_claim"] = {**claim, "status": "ready", "summary": summary}
-    if lean:
-        say("This task's evidence is harness-generated: the gate does not read the completion claim.", DIM)
+    # The gate demands no completion claim in any task since the keep review of 2026-10-03
+    # (command:evidence); done stays as a check, before the gate, of what the agent records.
+    say("The gate does not read the completion claim; run the gate:  " + gate_command(context), DIM)
     return _recorded(context, current, f"completion claim ready: {summary}", bool(claim), claim=current["completion_claim"])
 
 
@@ -3062,11 +3079,14 @@ def build_parser() -> argparse.ArgumentParser:
     json_flag(task)
     task.set_defaults(handler=cmd_task)
 
-    author = command("author", help="write the check-authoring brief (no provider call)")
+    author = command("author", help="deprecated: write the check-authoring brief (no provider call); write the "
+                                    "check as a test that fails on the old code, then admit it")
     author.set_defaults(handler=cmd_author)
 
-    admit = command("admit", help="admit an author's checks against the pre-change code")
-    admit.add_argument("response", help="file holding the subagent's raw reply")
+    admit = command("admit", help="opt in: add checks to the frozen suite, each run against the pre-change code "
+                                  "first (a verified refreeze)")
+    admit.add_argument("response", help='a JSON reply with "checks" and "files" (the format check_authoring.py '
+                                        "documents in _DEFAULT_DELIVERY)")
     admit.set_defaults(handler=cmd_admit)
 
     check = command("check", help="run the frozen suite once")
@@ -3139,13 +3159,15 @@ def build_parser() -> argparse.ArgumentParser:
     json_flag(ambiguity)
     run_parser = evidence_sub.add_parser(
         "run", formatter_class=raw, epilog=EXIT_TABLE,
-        help="record a verification run: the command runs now, is recorded only on exit 0, and the gate re-runs it")
+        help="record a verification run: the command runs now, is recorded only on exit 0, and the gate re-runs it; "
+             "the gate demands one only when a frozen suite holds no executable check")
     run_parser.add_argument("--command", required=True, help="the command that verifies the change")
     json_flag(run_parser)
     done = evidence_sub.add_parser(
         "done", formatter_class=raw, epilog=EXIT_TABLE,
-        help="mark the completion claim ready; refused while a requirement row, a verification run, an "
-             "ambiguity resolution, or (critical tasks) the approval or the verifier's result the gate reads is missing")
+        help="optional: mark the completion claim ready (the gate does not read it); refused while a requirement "
+             "row, a verification run, an ambiguity resolution, or (critical tasks) the approval or the verifier's "
+             "result the gate reads is missing")
     done.add_argument("--summary", required=True, help="one line: what was done")
     json_flag(done)
     approval = evidence_sub.add_parser(

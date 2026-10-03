@@ -10,10 +10,9 @@
 **Concerns:** regression-risk, misjudging-checks | **Phases:** implement, verify
 
 ## Do
-- Before editing, choose inputs that reach the code being restructured (documented examples, recorded real samples, edge cases) and capture what the old code outputs for each. In Earned Green, write a capture program that prints one JSON object {"input_id": [output piece, ...]}, where a piece may be a string, a number, null, a boolean or an object and pin the old outputs before the edit with python -B <earned-green>/awbp/oracle_cli.py guards --tree <repo> --output <pins.json> --capture "{python}" <capture.py> (--capture goes last; "{python}" stands for the interpreter and needs the double quotes, because Windows PowerShell reads the unquoted token as a script block and passes -encodedCommand arguments in its place, so the capture cannot start; the capture runs with <repo> as its working directory, so give its absolute path). It captures twice and lists inputs that error or differ between the two runs as findings, not pins, so those inputs are not guarded.
-- After the refactor, run the new code on the same inputs and diff the outputs; treat every difference the task did not ask for as a regression to restore. In Earned Green: python -B <earned-green>/awbp/oracle_cli.py evaluate --pins <pins.json> --tree <repo> exits 0 when every pinned stream is unchanged and 1 when any is red; the pins keep the captured values as they are, so a stream of numbers, null or objects stays green on an unchanged tree.
-- Revert each changed hunk on its own in a scratch copy and rerun the behavioural checks. A hunk whose revert no check notices is one of three things: dead code (drop it), code the inputs miss (add an input that reaches it), or behaviour-neutral by construction, such as the call-site hunk of an extracted function, whose lone revert restores the identical inline code; keep that last kind, since dropping it undoes the refactor, and name it in the report.
-- In Earned Green the probe needs a baseline snapshot and a suite with a behavioural check: python -B <earned-green>/awbp/awbp.py task "<text>" --force-mode standard from the project root before editing (a task routed lite takes no pre-change snapshot of the workspace, though it still pins its protected files in baseline.json, and probe then exits 2 and names the two commands that get one: task --finish, then the same task with --force-mode standard), then python -B <earned-green>/awbp/awbp.py probe after it. task writes .agentic/ in the project and on an uninitialised repo first runs the init step of python -B <earned-green>/awbp/awbp.py init, stopping there unless it finds the repo's test command and that run comes back green. Probe reports NOT EARNED for any substantive hunk no check notices, including behaviour-neutral ones (hunks in test files count as check additions and are never probed), NOTHING TO PROBE (exit 1) when no hunk is substantive outside test files, the suite's own files and the files the probe skips, INCONCLUSIVE (exit 1) when every probed revert leaves a file unparseable, and probes only the first 40 substantive hunks unless given --max-hunks N (EARNED FOR THE PROBED HUNKS ONLY).
+- Before editing, choose inputs that reach the code being restructured (documented examples, recorded real samples, edge cases) and capture what the old code outputs for each; in Earned Green the oracle_cli guards command pins them (tool-oracle-cli-guards gives the command; Setup/oracle-guide.md gives the capture program's output format).
+- After the refactor, run the new code on the same inputs and diff the outputs; treat every difference the task did not ask for as a regression to restore. In Earned Green: python -B <earned-green>/awbp/oracle_cli.py evaluate --pins <pins.json> --tree <repo> exits 0 when every pinned stream is unchanged and 1 when any is red.
+- Revert each changed hunk on its own in a scratch copy and rerun the behavioural checks. A hunk whose revert no check notices is one of three things: dead code (drop it), code the inputs miss (add an input that reaches it), or behaviour-neutral by construction, such as the call-site hunk of an extracted function, whose lone revert restores the identical inline code; keep that last kind, since dropping it undoes the refactor, and name it in the report. In Earned Green, python -B <earned-green>/awbp/awbp.py probe does these reverts, on a task started before the first edit with --force-mode standard (a lite task takes no snapshot and probe exits 2); tool-awbp-probe gives its verdicts.
 - Do not present a test that passes both before and after as proof of the refactor; it is a regression guard, and its worth depends on the inputs reaching the changed code.
 
 ## Check
@@ -39,16 +38,6 @@ operational-lesson: Setup/earned-green.md (release 0.5.0 mechanics, kept authori
   - `Setup/earned-green.md` > 2. Necessity probe — zero model calls: "**behavioural** check goes red. An uncovered hunk is either **unnecessary code** or **untested"
 - necessity_probe reverts each hunk and demands a check notices; CAPABILITIES.md lists it as wired, unmeasured.
   - `CAPABILITIES.md` > C. Wired, unmeasured: "**`necessity_probe`** — revert each hunk, demand a check notices"
-- Hunks in the test folder awbp init detected are check additions.
-  - `awbp/necessity_probe.py` > CHECK_ADDITION_NOTE: "folder awbp init detected) are CHECK ADDITIONS: they are what makes other hunks"
-- Check-addition hunks are not themselves probed or counted as substantive.
-  - `awbp/necessity_probe.py` > CHECK_ADDITION_NOTE: "necessary, so they are not themselves probed or counted as substantive"
-- NOTHING TO PROBE, exit 1: no hunk is substantive.
-  - `START-HERE.md` > 5. Prove the green was earned: "- **NOTHING TO PROBE**, exit 1: no hunk is substantive. The change is empty; or it holds only"
-- In a lite task the first command named is task --finish.
-  - `awbp/awbp.py` > lite_next: "return [awbp_command(context, "task", "--finish"),"
-- In a lite task the second command named is the task again with --force-mode standard.
-  - `awbp/awbp.py` > lite_next: "awbp_command(context, "task", raw=_TEXT + " --force-mode standard")]"
 - The task file and the test files that were in the repository's test folder when the task started are protected.
   - `START-HERE.md` > 3. Implement: "The task file and the test files that were in the repository's test folder when the task started"
 - That test folder is the one awbp init detected, and tests/; the gate fails if one of them changes.
@@ -67,76 +56,22 @@ operational-lesson: Setup/earned-green.md (release 0.5.0 mechanics, kept authori
   - `START-HERE.md` > 3. Implement: "reports, outputs) are not protected in that case, so a test run that writes one never fails the"
 - Put a new test in a new file.
   - `START-HERE.md` > 3. Implement: "test in a new file (step 5)."
-- {python} is written "{python}" with double quotes.
-  - `Setup/oracle-guide.md` > The one thing you write: a capture: "a portable interpreter reference, written `"{python}"` with double quotes:"
-- PowerShell reads a bare {python} as a script block and never passes it on.
-  - `Setup/oracle-guide.md` > The one thing you write: a capture: "PowerShell reads a bare `{python}` as a script block and never passes it on as"
-- The result is a program named -encodedCommand, and the capture cannot start.
-  - `Setup/oracle-guide.md` > The one thing you write: a capture: "a program named `-encodedCommand` and the capture cannot start. When the line"
-- A capture's stream can mix strings with numbers, null, booleans and objects.
-  - `awbp/diff_oracle.py` > _key: "stream can mix strings with numbers, null, booleans and objects"
-- evaluate compares each pin's projection of the new capture with the value the pin expects.
-  - `awbp/diff_oracle.py` > evaluate: "green = actual == predicate["expected"]"
-- guards pins each stream as captured, under the seq projection.
-  - `awbp/oracle_cli.py` > cmd_guards: ""projection": "seq", "expected": stream})"
-- The pre-change workspace snapshot is taken only when the mode has a verification loop.
-  - `awbp/prepare_context.py` > _freeze_check_suite: "The forcing functions, when the mode has a verification loop: snapshot the"
-- A task routed lite has no check suite and no baseline snapshot.
-  - `awbp/awbp.py` > lite_next: "In a task routed lite (no suite, no baseline): the two commands that get both, in"
-- prepare writes the protected inputs for every task past the advisory stop, lite included, before the mode-dependent snapshot.
-  - `awbp/prepare_context.py` > prepare: "_write_protected_inputs(output, task_path, workspace)"
-- The protected inputs are baseline.json: the task file and the protected test files, which the gate requires unchanged.
-  - `awbp/prepare_context.py` > _write_protected_inputs: """"baseline.json: the task file and the test files (protected_test_selection: those git"
 - Setup/earned-green.md describes the release 0.5.0 mechanics, which it says the current Stable release still names authoritative.
   - `Setup/earned-green.md` > Earned green: when a green counts: "*Release 0.5.0. The current Stable release still names these mechanics authoritative (see"
 - The manifest notes keep the 0.5.0 earned-green mechanics authoritative.
   - `Runtime/stable/manifest.json` > notes: "0.5.0 earned-green mechanics and 0.4.0 loop architecture unchanged and still authoritative."
-- guards runs the capture twice; instability and crashes surface as findings.
-  - `Setup/oracle-guide.md` > Layer 2 — guards for code with NO history (`guards`): "Runs your capture twice. Instability and crashes surface as FINDINGS (somewhere"
-- Only what is stable is pinned.
-  - `Setup/oracle-guide.md` > Layer 2 — guards for code with NO history (`guards`): "to look right now, no oracle needed); everything stable is pinned as the"
-- capture runs the command in the folder it is given.
-  - `awbp/oracle_cli.py` > capture: "completed = _run(resolved, cwd)"
-- That command runs with the folder as its working directory.
-  - `awbp/oracle_cli.py` > _run: "return subprocess.run(command, cwd=cwd,"
 - evaluate exits 0 when every pin is green and 1 otherwise.
   - `awbp/oracle_cli.py` > cmd_evaluate: "raise SystemExit(0 if outcome["green"] else 1)"
 - In a task routed lite, awbp check and awbp probe exit 2.
   - `START-HERE.md` > 2. Start the task: "routes `lite`: no check suite and no snapshot, so `awbp check` and `awbp probe` exit 2"
-- On an uninitialised repository task runs the init step first.
-  - `awbp/awbp.py` > cmd_task: "say("This repository has not been initialised. Running init first ...", YELLOW)"
-- When that step fails, task concludes init-failed and points at init.
-  - `awbp/awbp.py` > cmd_task: "conclude("init-failed", awbp_command(context, "init"), {"project": context.project})"
-- The init step is usable only with a test command and a green baseline run, or with verification skipped.
-  - `awbp/project_detect.py` > main: "usable = bool(test.get("command")) and (run.get("green") is True or not verified)"
-- It exits 1 when not usable.
-  - `awbp/project_detect.py` > main: "raise SystemExit(0 if usable else 1)"
-- probe exits 0 only when the probe step reports earned, and 1 otherwise.
-  - `awbp/awbp.py` > cmd_probe: "code = EXIT_OK if code == 0 else EXIT_RED"
-- The probe step exits 0 only for an earned result.
-  - `awbp/necessity_probe.py` > main: "raise SystemExit(0 if result["earned"] else 1)"
 - INCONCLUSIVE says no hunk was shown necessary.
   - `awbp/awbp.py` > cmd_probe: "say(f"INCONCLUSIVE - no hunk was shown necessary: all {report.get('inconclusive_structural', 0)} ""
 - It is printed when all probed reverts left the file unparseable.
   - `awbp/awbp.py` > cmd_probe: "f"probed reverts left the file unparseable, so no check's verdict says anything about ""
-- The probe probes 40 substantive hunks unless --max-hunks says otherwise.
-  - `awbp/awbp.py` > cmd_probe: ""--max-hunks", str(getattr(args, "max_hunks", 40))])"
-- A run with more substantive hunks than max-hunks is marked truncated.
-  - `awbp/necessity_probe.py` > probe: "truncated = len(substantive) > max_hunks"
-- Only the first max-hunks substantive hunks are probed.
-  - `awbp/necessity_probe.py` > probe: "for hunk in substantive[:max_hunks]:"
-- An earned but truncated probe reads EARNED FOR THE PROBED HUNKS ONLY.
-  - `awbp/awbp.py` > probe_verdict: "verdict = "EARNED FOR THE PROBED HUNKS ONLY" if report.get("truncated") else "EARNED""
 - CANNOT PROBE, exit 1, means the suite has no behavioural check.
   - `START-HERE.md` > 5. Prove the green was earned: "- **CANNOT PROBE**, exit 1: the suite has no behavioural check, for example after a red `init`."
 - The parse check returns early, as parseable, for any file that is not .py.
   - `awbp/necessity_probe.py` > _compiles: "if path.suffix != ".py":"
-- guards runs the capture in the --tree folder.
-  - `awbp/oracle_cli.py` > cmd_guards: "first = capture(args.capture, tree)"
-- NOTHING TO PROBE also covers a change of only comments, blank lines or imports, or one touching only test files or files the check suite owns.
-  - `START-HERE.md` > 5. Prove the green was earned: "comments, blank lines or imports; or it touches only test files, files the check suite owns, or"
-- The list continues with files the probe skips (such as .png, .pdf, .pyc and .env files and git-ignored files).
-  - `START-HERE.md` > 5. Prove the green was earned: "files the probe skips (`.png`, `.pdf` and `.pyc` files, `.env` files, git-ignored files, and the"
 
 ## Related
 `rule-protect-existing-test-files`, `rule-unexpected-output-diff-is-regression`, `finding-regression-guards-envelope`, `tool-awbp-probe`, `definition-necessity-probe`, `lesson-check-must-be-seen-red`, `tool-awbp-author-admit`

@@ -44,4 +44,4 @@ operational-lesson: Release 0.6.4: oracle_plan offered node_modules/.pnpm/core-j
   - `awbp/mcp_capabilities.py` > h_host_rules: "hits = host_rules.discover(repo)"
 
 ## Related
-`lesson-silent-under-counting`, `lesson-instrument-wrong-more-than-work`, `tool-oracle-plan-test-discovery`, `tool-host-rules`
+`lesson-silent-under-counting`, `lesson-instrument-wrong-more-than-work`, `tool-oracle-plan`, `tool-host-rules`

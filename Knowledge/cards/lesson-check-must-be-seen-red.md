@@ -10,7 +10,7 @@
 **Concerns:** misjudging-checks, broken-instrument | **Phases:** implement, verify
 
 ## Do
-- Run each new check against the pre-change code or a deliberately hollow version and keep it only if it fails there by an assertion about behaviour, not an import error or missing symbol; in Earned Green, python -B <earned-green>/awbp/awbp.py admit <reply-file> does this. admit needs the baseline snapshot that python -B <earned-green>/awbp/awbp.py task "<text>" takes on a standard or critical route (a lite-routed task has none and says so; finish it with python -B <earned-green>/awbp/awbp.py task --finish, then start it again with --force-mode standard), writes the admitted check files under checks/ in the repository, overwriting same-named files, and re-freezes the suite, recording the step both in the suite and in the task's external freeze anchor outside the repository (under ~/.earned-green/anchors, or AWBP_ANCHOR_DIR when set), which the pre-submit gate holds the suite to.
+- Run each new check against the pre-change code or a deliberately hollow version and keep it only if it fails there by an assertion about behaviour, not an import error or missing symbol. In Earned Green, python -B <earned-green>/awbp/awbp.py admit <reply-file> (opt in) does this for a check added to the frozen suite on a task routed standard or critical (a lite task has no snapshot: finish it with python -B <earned-green>/awbp/awbp.py task --finish and start it again with --force-mode standard), and the pre-submit gate runs each new or changed test file on a copy of the pre-change snapshot, failing when a requirement's proof cites a test that is green there and warning otherwise; the gate checks only that the test is red there, not that it fails by an assertion, so the assertion rule is admit's.
 - Give every pattern-based predicate an example it must match (must_fire_on): instrument_hygiene's selftest reports a rule that cannot fire on it as DEAD and its evaluate refuses to grade (demo: python -B <earned-green>/awbp/instrument_hygiene.py --selftest-demo). Earned Green's pre-submit gate, including the copy placed in a task's .agentic folder, runs that selftest on frozen checks carrying both a pattern and an example, and fails on a dead one; a check missing either is skipped without a message, and only when no frozen check carries both does the gate report no-examples (in its instrument_hygiene field), which does not fail.
 - Confirm that a check's thresholds can actually trigger under its own default settings.
 
@@ -23,7 +23,7 @@
 - In calibration_gate.py the minimum-separation check cannot fire under the default bands (good at least 0.70, hollow at most 0.40, on a 0 to 1 scale), and the tool says so.
 
 ## Evidence
-operational-lesson: Release 0.6.4: the backspace-byte predicate could never fire and reported PASS for its whole life (README.md: it matched nothing); instrument_hygiene's selftest requires every predicate to carry an example it must match, and its evaluate refuses to grade while any rule is dead; awbp/pre_submit_gate.py runs its selftest on frozen checks with a pattern and a must_fire_on example and fails on a dead one, and CAPABILITIES.md now says so; the task pack's module list (PACK_MODULES in prepare_context.py) holds instrument_hygiene.py beside the gate, so the gate copy in .agentic runs it too. Release 0.6.3 harness-authoring rules (a candidate document): a predicate that has not been red on something broken is worth zero, proved twice in one hour on the same defect; and in calibration_gate.py the minimum-separation check cannot fire under its own default bands, which reads like a guarantee and is not one. Setup/earned-green.md vacuity gate (release 0.5.0 mechanics, still authoritative): every proposed check runs against the pre-change baseline snapshot, and a new-behaviour check is admitted only if it fails there by an assertion (a regression guard is admitted because it passes there, and does not discriminate there); an import-error red is suspicious-red and not admitted on its own. START-HERE.md makes writing its own checks optional (step 5: awbp author, then awbp admit), because self-authored checks measured zero correctness lift (BENCHMARKS.md: the clean-context author wrote a check on a weaker observable than the oracle's); seeing a check red makes it discriminate, not strong. Every harness re-freeze (admit through check_authoring.merge, and ingest_findings) is recorded in the suite and in an external freeze anchor, and the gate holds the suite to the external record (awbp/harness_checks.py).
+operational-lesson: Release 0.6.4: the backspace-byte predicate could never fire and reported PASS for its whole life (README.md: it matched nothing); instrument_hygiene's selftest requires every predicate to carry an example it must match, and its evaluate refuses to grade while any rule is dead; awbp/pre_submit_gate.py runs its selftest on frozen checks with a pattern and a must_fire_on example and fails on a dead one, and CAPABILITIES.md now says so; the task pack's module list (PACK_MODULES in prepare_context.py) holds instrument_hygiene.py beside the gate, so the gate copy in .agentic runs it too. Release 0.6.3 harness-authoring rules (a candidate document): a predicate that has not been red on something broken is worth zero, proved twice in one hour on the same defect; and in calibration_gate.py the minimum-separation check cannot fire under its own default bands, which reads like a guarantee and is not one. Setup/earned-green.md vacuity gate (release 0.5.0 mechanics, still authoritative): every proposed check runs against the pre-change baseline snapshot, and a new-behaviour check is admitted only if it fails there by an assertion (a regression guard is admitted because it passes there, and does not discriminate there); an import-error red is suspicious-red and not admitted on its own. START-HERE.md makes writing its own checks optional (step 5: awbp author, then awbp admit), because self-authored checks measured zero correctness lift (BENCHMARKS.md: the clean-context author wrote a check on a weaker observable than the oracle's); seeing a check red makes it discriminate, not strong. awbp/pre_submit_gate.py also runs each new or changed test file on a copy of the pre-change snapshot (tested by awbp/tests/test_gate_new_tests_red.py): green there fails the gate when a requirement's proof cites the test, and is a warning otherwise. Keep review 2026-10-03: awbp author is deprecated (it prints so first) and admit is opt in.
 
 ## Sources
 - Release 0.6.4: one predicate had its word boundaries written as literal backspace bytes, so it could never fire and reported PASS for its whole life.
@@ -46,10 +46,6 @@ operational-lesson: Release 0.6.4: the backspace-byte predicate could never fire
   - `Setup/earned-green.md` > 1. Vacuity gate — zero model calls: "`suspicious-red`: not admitted on its own."
 - Self-authored checks have a measured ceiling, and the author sets it.
   - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "Self-authored checks have a measured ceiling, and it is set by the author's"
-- A harness re-freeze is recorded twice: in the suite and in the external anchor.
-  - `awbp/harness_checks.py` > record_refreeze: "The step is recorded twice: in the suite, and in the external anchor the"
-- The external record is what the gate holds the suite's copy to.
-  - `awbp/harness_checks.py` > record_refreeze: "works; the external one is what the gate holds it to."
 - prepare_context.py's PACK_MODULES, the modules copied into a task pack, include pre_submit_gate.py.
   - `awbp/prepare_context.py` > PACK_MODULES: ""pre_submit_gate.py","
 - PACK_MODULES also include instrument_hygiene.py.
@@ -76,22 +72,8 @@ operational-lesson: Release 0.6.4: the backspace-byte predicate could never fire
   - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "hardest dimension, the clean-context author wrote a check grounded in a *weaker"
 - BENCHMARKS.md: the observable was weaker than the oracle's: layout geometry, where the oracle read what was emitted.
   - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "observable than the oracle's* — layout geometry where the oracle read emitted"
-- awbp admit merges the admitted checks into the suite through check_authoring.merge.
-  - `awbp/awbp.py` > cmd_admit: "merged = check_authoring.merge(suite, result, detected)"
-- check_authoring.merge re-freezes the suite through record_refreeze.
-  - `awbp/check_authoring.py` > merge: "harness_checks.record_refreeze(merged, [check["id"] for check in result["checks"]],"
-- ingest_findings re-freezes the suite through record_refreeze.
-  - `awbp/verification_loop.py` > ingest_findings: "harness_checks.record_refreeze(suite, added, "verification_loop.ingest_findings")"
 - awbp admit stops without the baseline snapshot of the pre-change code.
   - `awbp/awbp.py` > cmd_admit: "require_task_state(context, context.baseline, _start_hint(context, "it snapshots the pre-change code"))"
-- awbp admit writes the admitted check files into the workspace.
-  - `awbp/awbp.py` > cmd_admit: "check_authoring.materialize(result, context.workspace)"
-- materialize writes each file's bytes to its path in the workspace with write_bytes, which replaces a file already there.
-  - `awbp/check_authoring.py` > materialize: "target.write_bytes(content.encode("utf-8"))"
-- Authored check files must live under checks/.
-  - `awbp/check_authoring.py` > _validate_path: "raise AuthoringError(f"author supplied {rel!r}: check files must live under {_CHECK_ROOT!r}")"
-- The external anchors live under <home>/.earned-green/anchors, or AWBP_ANCHOR_DIR when set.
-  - `awbp/harness_checks.py` > anchor_root: """"<home>/.earned-green/anchors, or AWBP_ANCHOR_DIR when set (tests must set it).""""
 - instrument_hygiene's selftest reports a rule that does not fire on its own example as DEAD.
   - `awbp/instrument_hygiene.py` > selftest: """"Every rule fires on its own example, or it is reported DEAD.""""
 - instrument_hygiene.py takes --selftest-demo.
@@ -102,6 +84,24 @@ operational-lesson: Release 0.6.4: the backspace-byte predicate could never fire
   - `awbp/pre_submit_gate.py` > _instrument_hygiene: "qualifies is that reported, as instrument_hygiene {"status": "no-examples"},"
 - That no-examples report never fails the gate.
   - `awbp/pre_submit_gate.py` > _instrument_hygiene: "which never fails the gate."
+- In a lite task the first command named is task --finish.
+  - `awbp/awbp.py` > lite_next: "return [awbp_command(context, "task", "--finish"),"
+- In a lite task the second command named is the task again with --force-mode standard.
+  - `awbp/awbp.py` > lite_next: "awbp_command(context, "task", raw=_TEXT + " --force-mode standard")]"
+- A task routed lite has no check suite and no baseline snapshot.
+  - `awbp/awbp.py` > lite_next: "In a task routed lite (no suite, no baseline): the two commands that get both, in"
+- The pre-submit gate's rule: a new or changed test must fail on the code before the change, or it does not show the change works.
+  - `awbp/pre_submit_gate.py` > NEW_TEST_RULE: "a new or changed test must fail on the code before the change, or it does not show the change "
+- Green on the old code fails the gate when a requirement's proof cites the test.
+  - `awbp/pre_submit_gate.py` > NEW_TEST_RULE: "works. Green on the old code FAILS the gate when a requirement's proof cites the test, and is a "
+- Otherwise it is a warning, since a refactor or characterisation test is meant to pass on both.
+  - `awbp/pre_submit_gate.py` > NEW_TEST_RULE: "warning otherwise (a refactor or a characterisation test is meant to pass on both)."
+- The gate runs the new test files in a copy of the baseline snapshot.
+  - `awbp/pre_submit_gate.py` > _new_tests_red: "shutil.copytree(baseline_dir, scratch)"
+- awbp admit is opt in.
+  - `awbp/awbp.py` > build_parser: "admit = command("admit", help="opt in: add checks to the frozen suite, each run against the pre-change code ""
+- awbp author is deprecated: self-authored checks measured no correctness lift.
+  - `awbp/awbp.py` > AUTHOR_DEPRECATED: "AUTHOR_DEPRECATED = ("awbp author is deprecated: self-authored checks measured no correctness lift (BENCHMARKS.md, ""
 
 ## Related
 `lesson-instrument-wrong-more-than-work`, `deadend-agent-authored-checks`, `lesson-parser-silently-matches-nothing`, `tool-instrument-hygiene`, `tool-awbp-author-admit`

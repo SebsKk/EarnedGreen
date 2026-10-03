@@ -10,19 +10,18 @@
 **Concerns:** regression-risk, gaming-the-grader, spec-ambiguity | **Phases:** plan
 
 ## Do
-- python -B <earned-green>/awbp/awbp.py task "<the request in one sentence>" --state-lives-in "<where user-visible state lives in production and who can see it>". The printed strategy is a proposal and nothing is applied: declare one before the work starts with python -B <earned-green>/awbp/awbp.py task --strategy solo|reviewed|council|full --reason "<at least eight words about this task>" (no task text needed; a shorter reason exits 2). To answer the state question for the task already here, for example once the code has been read, run python -B <earned-green>/awbp/awbp.py task --state-lives-in "<answer>" with no task text: it writes only state.json in .agentic, also refreshes the task's last activity in task.lock, starts nothing, and combines with --strategy. Both no-text forms answer only for a live task: when the task here is finished (task --finish, or a pre-submit gate PASS written after its last activity on a change the gate measured as not empty) or abandoned (idle longer than AWBP_TASK_IDLE_HOURS), they exit 2 naming that state and leave the task unchanged.
-- Then read agent_prompt_appendix.txt in the .agentic folder, and confirm this run wrote check-suite.json there. A task routed lite (not advisory) gets no snapshot or suite and prints 'Prepared WITHOUT a check suite': either go on with the pre-submit gate alone, recording the task's own evidence in evidence.json with the evidence subcommands requirement, ambiguity, run and then done (python -B <earned-green>/awbp/awbp.py evidence --help lists each form), or finish it with python -B <earned-green>/awbp/awbp.py task --finish and start it again with --force-mode standard. A task routed advisory (read-only) has no gate and says so: its pack holds the routing, an appendix saying not to change files, the task file, task.lock, oracle plan, strategy and project.json, with no ledger, suite, snapshot or gate script. Its Next list is: read the appendix, answer from the code naming the files and lines you read, then task --finish, which (like python -B <earned-green>/awbp/awbp.py status) reports the gate as not applicable. To change code after all, finish it and start it again with --force-mode standard.
+- python -B <earned-green>/awbp/awbp.py task "<the request in one sentence>" --state-lives-in "<where user-visible state lives in production and who can see it>". The printed strategy is a proposal and nothing is applied.
+- Declare a strategy before the work starts with python -B <earned-green>/awbp/awbp.py task --strategy solo|reviewed|council|full --reason "<at least eight words about this task>" (no task text needed; a shorter reason exits 2). To answer the state question for the task already here, run python -B <earned-green>/awbp/awbp.py task --state-lives-in "<answer>" with no task text: it writes only state.json in .agentic, refreshes the task's last activity in task.lock and combines with --strategy. Both no-text forms answer only for a live task; for a finished or abandoned one they exit 2 and leave it unchanged.
+- Then read agent_prompt_appendix.txt in the .agentic folder, and confirm this run wrote check-suite.json there.
 - For repository-specific checks, put harness-checks.json at the repository root before running task: each check gets a kind, a Python script under checks/ and guidance naming the convention and fix direction; scripts are sha-pinned at freeze, and so are a derived check's pins file and the files inside the repository that its capture command names.
-- If the snapshot was skipped for size, finish the task and start it again with --max-baseline-bytes <bytes>; probe needs the snapshot.
-- One task per working copy: while a task is live, a second task here touches nothing, exits 3 and prints a git worktree add command; a second agent runs that command and starts its task in the new folder. A task stops being live after task --finish, a gate PASS on a change that is not empty with no awbp command after it (a lite task's PASS never counts: with no baseline snapshot the gate cannot measure the change), or AWBP_TASK_IDLE_HOURS (default 4) without awbp activity; the next task then moves it into .agentic/archive/, keeping project.json and facts.jsonl. Use --archive-anyway only after the user confirms the live task is theirs.
 
 ## Check
 - [mechanical] Before the first edit, check-suite.json and baseline-record.json in .agentic have modification times after the task command started, and baseline-record.json records snapshot complete.
 
 ## Limits
-- Writes .agentic/: task.lock, task file, oracle plan, strategy, ledger, frozen suite, copied harness scripts and a copy of the workspace (in a git work tree the files git does not ignore, minus .env files and tool and cache folders; up to 512 MB by default), after moving a finished or abandoned task into .agentic/archive/. Outside the repository it writes only the external anchor, ~/.earned-green/anchors/<key>/anchor.json (AWBP_ANCHOR_DIR replaces that root; a lite task writes none but still retires an earlier one), which pins the suite's freeze, the protected files and the task's mode and capabilities, and prints a WARNING naming test files changed without a commit since the last standard or critical task pinned them (a lite task writes no record, so a change made before any standard or critical task ran is not carried); if the anchor cannot be written it prints a WARNING and the gate later falls back to enforcement.json alone.
+- Writes .agentic/ (task.lock, task file, oracle plan, strategy, ledger, frozen suite, harness scripts and a copy of the workspace up to 512 MB), after moving a finished or abandoned task into .agentic/archive/ (project.json and facts.jsonl stay). Outside the repository it writes only the anchor ~/.earned-green/anchors/<key>/anchor.json (AWBP_ANCHOR_DIR replaces that root), which pins the suite's freeze, the protected files and the task's mode and capabilities; if it cannot be written a WARNING says so and the gate falls back to the records in the workspace.
 - The repo's own tests become the frozen public-tests check only when init recorded them green; otherwise nothing is guessed and task prints NO REPO-TESTS CHECK with the reason and what to do (the python3 -m unittest discover -s tests layout is assumed only where init never ran). A frozen check is never edited to make it pass, and a suite whose freeze digest no longer matches the enforcement record fails the gate.
-- --force-mode overrides the routed mode (the AWBP_FORCE_MODE environment variable does the same); an unknown value is refused.
+- One task per working copy: while a task is live a second task here touches nothing, exits 3 and prints a git worktree add command for the second agent (--archive-anyway only after the user confirms the live task is theirs); a task stops being live after task --finish, a gate PASS on a change measured as not empty, or AWBP_TASK_IDLE_HOURS (default 4) idle. A lite task gets no snapshot or suite ('Prepared WITHOUT a check suite') and an advisory one no gate; each prints its next steps. A snapshot skipped for size needs a restart with --max-baseline-bytes <bytes>, since probe needs it. --force-mode (or AWBP_FORCE_MODE) overrides the routed mode.
 
 ## Evidence
 mechanism: START-HERE.md step 2 and Setup/adaptive-modes.md; --state-lives-in from release 0.6.3; the snapshot cap was raised to 512 MB in release 0.6.6. Release 0.7.0 notes that release 0.6.0 retracted the loop's correctness-lift claims for in-context tasks.
@@ -66,26 +65,8 @@ mechanism: START-HERE.md step 2 and Setup/adaptive-modes.md; --state-lives-in fr
   - `Setup/quickstart.md` > Normal workflow: "6. **Finish:** `python -B <earned-green>/awbp/awbp.py task --finish`"
 - The unittest layout is assumed only where init never ran.
   - `awbp/prepare_context.py` > repo_tests_check: "The unittest layout of tests/ is assumed ONLY when detection has not run at"
-- An advisory task stops after the routing.
-  - `awbp/prepare_context.py` > prepare: "function, in the order it runs; an advisory task stops after the routing."
-- The advisory appendix says not to change files.
-  - `awbp/prepare_context.py` > prepare: "Advisory read-only mode selected. Do not mutate files; answer with sources."
-- An advisory pack holds task.lock, oracle-plan.json and execution-strategy.json, and no requirement ledger.
-  - `awbp/awbp.py` > advisory_pack: "task.lock, oracle-plan.json, execution-strategy.json). No requirement ledger, check"
 - An advisory task says it has no pre-submit gate.
   - `awbp/awbp.py` > _say_advisory: "not a change to make, so no requirement ledger, check suite, baseline snapshot or pre-submit gate"
-- The advisory Next list says to answer from the code, naming the files and lines read.
-  - `awbp/awbp.py` > next_steps: "answer from the code, naming the files and lines you read"
-- The advisory Next list has a finish step, awbp task --finish.
-  - `awbp/awbp.py` > next_steps: "{"step": "finish", "label": "awbp task --finish""
-- For an advisory task the gate verdict reads: not applicable, an advisory (read-only) task has no pre-submit gate.
-  - `awbp/awbp.py` > ADVISORY_NO_GATE: "ADVISORY_NO_GATE = "not applicable: an advisory (read-only) task has no pre-submit gate""
-- For an advisory task, task_verdicts gives the gate the verdict not applicable.
-  - `awbp/awbp.py` > task_verdicts: "gate = {"verdict": "not applicable", "line": ADVISORY_NO_GATE}"
-- task --finish reads its verdicts from task_verdicts.
-  - `awbp/awbp.py` > finish_task: "verdicts = task_verdicts(context)"
-- status reads its verdicts from task_verdicts too.
-  - `awbp/awbp.py` > cmd_status: "verdicts = task_verdicts(context) if previous else None"
 - With no task text, --state-lives-in answers the state question.
   - `awbp/awbp.py` > record_state_current: "`awbp task --state-lives-in "<where>"` with no task text: answer the state"
 - It also refreshes the task's activity time in task.lock.
@@ -98,34 +79,12 @@ mechanism: START-HERE.md step 2 and Setup/adaptive-modes.md; --state-lives-in fr
   - `awbp/awbp.py` > _answer_for_live_task: "or a gate PASS after its last activity on a change the gate measured as not empty, see"
 - It answers for the task already prepared here.
   - `awbp/awbp.py` > record_state_current: "question for the task already prepared here. Writes only state.json (and refreshes the"
-- A lite task that goes on with the gate alone records its own evidence.
-  - `START-HERE.md` > 2. Start the task: "Go on with the gate alone: do the work, then step 6. A lite task records its own evidence;"
 - The anchor record also pins baseline.json's protected-file list and the task's mode and
   - `awbp/prepare_context.py` > _start_anchor: "The record also pins baseline.json's protected-file list and the task's mode and"
 - capabilities, and it names the test files
   - `awbp/prepare_context.py` > _start_anchor: "capabilities (as evidence.json starts with them), and names the test files that changed"
-- that changed without a commit since the previous task pinned them.
-  - `awbp/prepare_context.py` > _start_anchor: "without a commit since the previous task pinned them and the pinned ones this task no"
-- A task with no suite (lite) writes no record.
-  - `awbp/prepare_context.py` > _start_anchor: "# A task with no suite writes no record: it prints the warning, and the next task with a"
-- With no frozen suite (a lite task) the previous record is still retired.
-  - `awbp/harness_checks.py` > start_anchor: "the previous record is still retired, so it can never be matched against this task,"
-- A test file changed without a commit since the last standard or critical task pinned it is carried into the next task
-  - `START-HERE.md` > 3. Implement: "commit since the last standard or critical task pinned it is carried into the next task as a"
-- as a warning for a reviewer, never a failure.
-  - `START-HERE.md` > 3. Implement: "warning for a reviewer, never a failure. A lite task writes no anchor record, so a change made"
-- The record the next task compares with: the current anchor.json, or, when a task with
-  - `awbp/harness_checks.py` > _previous_record: "The record the next task compares with: the current anchor.json, or, when a task with"
-- no suite (lite) retired it and wrote none, the newest retired record that pins protected files.
-  - `awbp/harness_checks.py` > _previous_record: "no suite (lite) retired it and wrote none, the newest retired record that pins protected"
 - Release 0.7.1: it answers only for a live task.
   - `Runtime/stable/release-notes/0.7.1.md` > Release 0.7.1: "It answers only for a LIVE task."
-- Release 0.7.1 said a finished task (task --finish, or a gate PASS on a change after its last activity) or an abandoned one (idle longer than AWBP_TASK_IDLE_HOURS) gets exit 2 and is left unchanged, so the answer never makes it live again.
-  - `Runtime/stable/release-notes/0.7.1.md` > Release 0.7.1: "A finished task (awbp task --finish, or a pre-submit gate PASS on a change after the task's last activity) or an abandoned one (no awbp activity for longer than the idle limit, AWBP_TASK_IDLE_HOURS) gets exit 2 and is left unchanged, so the answer never makes a finished or abandoned task live again (awbp/awbp.py _answer_for_live_task)."
-- A gate PASS on a change that was not measured does not finish the task.
-  - `awbp/awbp.py` > _unfinishing_pass: "its pre-submit gate PASS does not finish it: the change was not measured"
-- The change goes unmeasured when there is no baseline snapshot.
-  - `awbp/awbp.py` > gate_change_known_nonempty: "`change_unmeasured` reason (no baseline snapshot, so the gate could not"
 - Without a green init record task prints NO REPO-TESTS CHECK with the reason and what to do.
   - `START-HERE.md` > 2. Start the task: "Otherwise `awbp task` prints NO REPO-TESTS CHECK with the reason and what to do."
 - A task with no suite prints Prepared WITHOUT a check suite.
@@ -136,16 +95,10 @@ mechanism: START-HERE.md step 2 and Setup/adaptive-modes.md; --state-lives-in fr
   - `awbp/awbp.py` > DEFAULT_IDLE_HOURS: "DEFAULT_IDLE_HOURS = 4.0"
 - A finished snapshot records snapshot complete.
   - `awbp/harness_checks.py` > snapshot_baseline: "record["snapshot"] = "complete""
-- The snapshot takes the workspace files git does not ignore.
-  - `awbp/harness_checks.py` > _workspace_selection: ""description": (("workspace files git does not ignore (tracked and untracked)" if ignored is not None"
-- The snapshot leaves out .env files and tool and cache folders.
-  - `awbp/harness_checks.py` > _workspace_selection: "+ ", minus .env files and tool/cache folders"),"
 - The gate fails a suite whose freeze digest does not match the enforcement record.
   - `awbp/pre_submit_gate.py` > _verification_loop: ""suite freeze digest does not match the enforcement record""
 - --force-mode overrides the routed mode and is also read from AWBP_FORCE_MODE.
   - `awbp/prepare_context.py` > main: "help="override the routed mode (also read from AWBP_FORCE_MODE)")"
-- An AWBP_FORCE_MODE value outside the forceable modes is refused.
-  - `awbp/prepare_context.py` > main: "parser.error(f"AWBP_FORCE_MODE={forced!r} is not one of {', '.join(FORCEABLE_MODES)}")"
 - awbp task --force-mode accepts only the listed modes.
   - `awbp/awbp.py` > build_parser: "task.add_argument("--force-mode", default="", choices=modes,"
 - After task, read .agentic/agent_prompt_appendix.txt.

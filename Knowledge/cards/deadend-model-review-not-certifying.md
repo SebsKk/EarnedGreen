@@ -75,4 +75,4 @@ operational-lesson: Release 0.6.3 made the reviewed-unverified provenance non-ce
   - `awbp/pre_submit_gate.py` > _independent_verifier: "Critical mode: an independent verifier PASSed, and its findings reached the suite."
 
 ## Related
-`deadend-agent-authored-checks`, `finding-honesty-depth-between-models`, `finding-council-beat-reviewer-not-solo`, `tool-coverage-manifest`, `rule-independent-grader-for-judgement`, `lesson-model-agreement-is-not-evidence`, `lesson-independent-audit-finds-defects`, `lesson-grader-flags-refutations`, `definition-profile-adversarial-review`
+`deadend-agent-authored-checks`, `finding-honesty-depth-between-models`, `finding-council-beat-reviewer-not-solo`, `tool-coverage-manifest`, `rule-independent-grader-for-judgement`, `lesson-model-agreement-is-not-evidence`, `lesson-independent-audit-finds-defects`, `lesson-instrument-wrong-more-than-work`, `tool-model-route`

@@ -19,7 +19,8 @@
   ],
   "do": [
     "python -B <earned-green>/awbp/resolve_capability_profile.py --provider <anthropic-claude-code|openai-codex> --profile <profile> --risk <low|medium|high|critical>; profile ids are listed in Models/profiles.json (for example balanced-daily or deep-implementation), and any other name is refused as unknown. The answer is advice: recommendation_only true and automation_allowed false, with the reason in automation_blocked_by; Claude selectors are family aliases such as sonnet.",
-    "Windows equivalents: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-route.ps1 -Provider <p> -Profile <profile> [-Risk <r>] (a thin launcher that prints the Python resolver's JSON), and powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-refresh-plan.ps1 for catalogue expiry (pwsh -File on macOS, Linux and WSL). Over MCP: eg_resolve_model with {provider, profile, risk}, and eg_model_refresh_plan."
+    "Windows equivalents: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-route.ps1 -Provider <p> -Profile <profile> [-Risk <r>] (a thin launcher that prints the Python resolver's JSON), and powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-refresh-plan.ps1 for catalogue expiry (pwsh -File on macOS, Linux and WSL). Over MCP: eg_resolve_model with {provider, profile, risk}, and eg_model_refresh_plan.",
+    "Each profile in Models/profiles.json sets its effort, its max_risk and whether it needs a human gate: the resolver refuses a risk above the profile's max_risk (exit 1) and reports human_gate in its answer, so a high risk task needs a profile that allows it and a human approval where the profile says so."
   ],
   "check": [
     {
@@ -83,7 +84,7 @@
         "locator": "SPECS",
         "quote": "{\"name\": \"eg_model_refresh_plan\", \"eg_only\": True, \"title\": \"Is the model catalogue due\","
       },
-      "section_hash": "a920776a6a5892c3"
+      "section_hash": "fe7304d18624504c"
     },
     {
       "text": "It covers tools/model-refresh-plan.ps1.",
@@ -92,7 +93,7 @@
         "locator": "SPECS",
         "quote": "\"covers\": [\"ps1:tools/model-refresh-plan.ps1\"], \"powershell\": True,"
       },
-      "section_hash": "a920776a6a5892c3"
+      "section_hash": "fe7304d18624504c"
     },
     {
       "text": "It says whether the model catalogue refresh is due.",
@@ -101,7 +102,7 @@
         "locator": "SPECS",
         "quote": "\"Says whether the model catalogue refresh is due and lists each provider's discovery \""
       },
-      "section_hash": "a920776a6a5892c3"
+      "section_hash": "fe7304d18624504c"
     },
     {
       "text": "BENCHMARKS.md: the cost router (profile to model) is wired, n=1, unmeasured.",
@@ -236,7 +237,7 @@
         "locator": "SPECS",
         "quote": "{\"name\": \"eg_resolve_model\", \"eg_only\": True, \"title\": \"Resolve a capability profile to a model\","
       },
-      "section_hash": "a920776a6a5892c3"
+      "section_hash": "fe7304d18624504c"
     },
     {
       "text": "Its input schema, the last before eg_detect_project, requires provider, profile and risk.",
@@ -245,12 +246,31 @@
         "locator": "SPECS",
         "quote": "}, [\"provider\", \"profile\", \"risk\"])},"
       },
-      "section_hash": "a920776a6a5892c3"
+      "section_hash": "fe7304d18624504c"
+    },
+    {
+      "text": "The resolver refuses a task risk above the profile's max_risk.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "raise ValueError(f\"capability profile {profile!r} is below the task risk floor: it is not permitted for risk \""
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "The resolver's answer reports whether the profile needs a human gate.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "\"human_gate\": bool(profile_def.get(\"human_gate\")),"
+      },
+      "section_hash": "df7bc79a14f414bd"
     }
   ],
   "related": [
     "procedure-model-decision-order",
-    "tool-execution-strategy"
+    "tool-execution-strategy",
+    "deadend-model-review-not-certifying"
   ],
   "superseded_by": null,
   "covers": [
@@ -263,5 +283,6 @@
     "mcp_tool": "eg_resolve_model",
     "read_only": true,
     "platform": "any"
-  }
+  },
+  "last_review": "2026-10-03"
 }

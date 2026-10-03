@@ -12,6 +12,7 @@
 ## Do
 - python -B <earned-green>/awbp/resolve_capability_profile.py --provider <anthropic-claude-code|openai-codex> --profile <profile> --risk <low|medium|high|critical>; profile ids are listed in Models/profiles.json (for example balanced-daily or deep-implementation), and any other name is refused as unknown. The answer is advice: recommendation_only true and automation_allowed false, with the reason in automation_blocked_by; Claude selectors are family aliases such as sonnet.
 - Windows equivalents: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-route.ps1 -Provider <p> -Profile <profile> [-Risk <r>] (a thin launcher that prints the Python resolver's JSON), and powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-refresh-plan.ps1 for catalogue expiry (pwsh -File on macOS, Linux and WSL). Over MCP: eg_resolve_model with {provider, profile, risk}, and eg_model_refresh_plan.
+- Each profile in Models/profiles.json sets its effort, its max_risk and whether it needs a human gate: the resolver refuses a risk above the profile's max_risk (exit 1) and reports human_gate in its answer, so a high risk task needs a profile that allows it and a human approval where the profile says so.
 
 ## Check
 - [mechanical] The resolved selector comes from an unexpired catalogue, or the expiry is recorded.
@@ -77,6 +78,10 @@ mechanism: Release 0.6.4 wired profile resolution into the task pack; BENCHMARKS
   - `awbp/mcp_capabilities.py` > SPECS: "{"name": "eg_resolve_model", "eg_only": True, "title": "Resolve a capability profile to a model","
 - Its input schema, the last before eg_detect_project, requires provider, profile and risk.
   - `awbp/mcp_capabilities.py` > SPECS: "}, ["provider", "profile", "risk"])},"
+- The resolver refuses a task risk above the profile's max_risk.
+  - `awbp/resolve_capability_profile.py` > resolve: "raise ValueError(f"capability profile {profile!r} is below the task risk floor: it is not permitted for risk ""
+- The resolver's answer reports whether the profile needs a human gate.
+  - `awbp/resolve_capability_profile.py` > resolve: ""human_gate": bool(profile_def.get("human_gate")),"
 
 ## Related
-`procedure-model-decision-order`, `tool-execution-strategy`
+`procedure-model-decision-order`, `tool-execution-strategy`, `deadend-model-review-not-certifying`

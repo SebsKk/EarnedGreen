@@ -34,4 +34,4 @@ stable-rule: Core runtime rule 8 and the session-handoff module of the stable Co
   - `Core/knowledge-modules/session-handoff.md` > Session Handoff: "Do not store private chain-of-thought. Raw transcripts are diagnostic artifacts, not primary project memory. Use event-driven checkpoints at meaningful state changes rather than logging every tool call into the repository."
 
 ## Related
-`rule-keep-a-workstream-log`, `deadend-notes-transfer-style-only`, `lesson-work-from-a-living-step-plan`
+`rule-keep-a-workstream-log`, `deadend-prose-instruction-inert`, `lesson-work-from-a-living-step-plan`

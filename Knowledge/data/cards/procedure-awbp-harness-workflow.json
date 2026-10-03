@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "START-HERE.md steps 0 to 8 and README.md. Release 0.6.0 retracted every claim that loops, check authoring or admission gates improve correctness of new behaviour on in-context tasks. Adding checks with author and admit is optional: agent-authored gate-admitted checks measured zero lift (9 runs, all 92). No step of this sequence calls a model; only subagents the driving agent spawns do."
+    "detail": "START-HERE.md steps 0 to 8 and README.md. Release 0.6.0 retracted every claim that loops, check authoring or admission gates improve correctness of new behaviour on in-context tasks. Adding checks with author and admit is optional: agent-authored gate-admitted checks measured zero lift (9 runs, all 92). No step of this sequence calls a model; only subagents the driving agent spawns do. Keep review 2026-10-03: author deprecated, admit opt in, and the gate no longer demands a verification run or completion claim from a lite task."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -40,7 +40,7 @@
     "python -B <earned-green>/awbp/awbp.py init once per repository: it runs the repository's tests once; only 'Ready.' (exit 0) lets them become the frozen public-tests check. NOT READY or no test command exits 1: tell the human; the probe answers CANNOT PROBE until a behavioural check is added.",
     "python -B <earned-green>/awbp/awbp.py task \"<one-sentence request>\" routes, snapshots the code and freezes the suite (while another task is LIVE in this working copy it exits 3 and prints a git worktree add command). Then, while that task is live, declare the strategy: python -B <earned-green>/awbp/awbp.py task --strategy <solo|reviewed|council|full> --reason \"<why this task, at least eight words>\" (refused for a finished or abandoned task). A lite route has no suite (check and probe exit 2): run python -B <earned-green>/awbp/awbp.py task --finish, then the same task with --force-mode standard, or go on with the gate alone. An advisory (read-only) route has no gate either: answer from the code, then task --finish.",
     "Implement without changing a test file that existed at task start (add new tests in new files), then python -B <earned-green>/awbp/awbp.py check until GREEN (exit 0; RED 1: fix what loop-feedback.json in .agentic lists; STOPPED 5: escalate; 4: .agentic/check-suite.json was modified, put it back; an edited old test file fails the gate). A symbol-sweep RED names an existing file using a changed symbol: change it, or record python -B <earned-green>/awbp/awbp.py evidence inspected <file> --note \"<what you checked in it>\" as the RED output prints. Then python -B <earned-green>/awbp/awbp.py probe: only a plain EARNED is earned (EARNED FOR THE PROBED HUNKS ONLY also exits 0: run the --max-hunks command it prints); cover a NOT EARNED hunk with a repository test in a new file.",
-    "From the repository root run the pre-submit gate: powershell -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1 on Windows, bash .agentic/run-pre-submit.sh on macOS, Linux and WSL, and re-run it until PASS (exit 0). It exits 1 while any requirement listed in .agentic/objective-ledger.json has no proof, and the failure prints the command that records one. Prove each one with a check naming it with \"requirement_ref\", or with python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"<a test that fails without the change>\" (it runs now, is recorded only on exit 0, and the gate re-runs it), or with python -B <earned-green>/awbp/awbp.py evidence requirement <id> --not-applicable \"<why>\"; a kind the ledger row also names, such as documentation, takes python -B <earned-green>/awbp/awbp.py evidence requirement <id> --kind documentation --path <file>. Never edit evidence.json in .agentic by hand; python -B <earned-green>/awbp/awbp.py evidence list shows what is recorded. A lite task has no suite, so the gate reads evidence.json alone: record each requirement that way, each material ambiguity with python -B <earned-green>/awbp/awbp.py evidence ambiguity <id> --resolution \"<what was decided>\" --authority \"<who decided it>\", at least one run with python -B <earned-green>/awbp/awbp.py evidence run --command \"<the command that verifies the change>\", and last python -B <earned-green>/awbp/awbp.py evidence done --summary \"<one line>\", which is refused while anything else is missing (done re-runs no command; the gate does, so an accepted done can still meet a gate FAIL). A critical task also needs a person's scope approval and a separate, independent verifier's PASS, which the agent cannot give itself; once it has them, record them with python -B <earned-green>/awbp/awbp.py evidence approval --by \"<who approved>\" --scope \"<what they approved>\" and python -B <earned-green>/awbp/awbp.py evidence verification --by \"<the verifier>\" --verdict PASS --report <its report file in the repository>; these record, never grant or decide, and evidence done and the gate both refuse while either is missing.",
+    "From the repository root run the pre-submit gate: powershell -ExecutionPolicy Bypass -File .agentic\\run-pre-submit.ps1 on Windows, bash .agentic/run-pre-submit.sh on macOS, Linux and WSL, and re-run it until PASS (exit 0). It exits 1 while any requirement listed in .agentic/objective-ledger.json has no proof, and the failure prints the command that records one. Prove each one with a check naming it with \"requirement_ref\", or with python -B <earned-green>/awbp/awbp.py evidence requirement <id> --command \"<a test that fails without the change>\" (it runs now, is recorded only on exit 0, and the gate re-runs it), or with python -B <earned-green>/awbp/awbp.py evidence requirement <id> --not-applicable \"<why>\"; a kind the ledger row also names, such as documentation, takes python -B <earned-green>/awbp/awbp.py evidence requirement <id> --kind documentation --path <file>. Never edit evidence.json in .agentic by hand; python -B <earned-green>/awbp/awbp.py evidence list shows what is recorded. A lite task has no suite, so the gate reads evidence.json alone: record each requirement that way, each material ambiguity with python -B <earned-green>/awbp/awbp.py evidence ambiguity <id> --resolution \"<what was decided>\" --authority \"<who decided it>\". The gate demands no verification run and no completion claim from a lite task: it re-runs each requirement row's command. Never transcribe results by hand. A critical task also needs a person's scope approval and a separate, independent verifier's PASS, which the agent cannot give itself; once it has them, record them with python -B <earned-green>/awbp/awbp.py evidence approval --by \"<who approved>\" --scope \"<what they approved>\" and python -B <earned-green>/awbp/awbp.py evidence verification --by \"<the verifier>\" --verdict PASS --report <its report file in the repository>; these record, never grant or decide, and the gate refuses while either is missing.",
     "python -B <earned-green>/awbp/awbp.py task --finish prints the last probe and gate verdicts, warns when they do not show the work done, and marks the task finished (exit 0); report the check, probe and gate verdicts and every requirement the checks could not pin. Every subcommand uses one exit-code table, which --help prints."
   ],
   "check": [
@@ -52,7 +52,7 @@
   "limits": [
     "The repository's own suite runs and may modify files. Writes .agentic/ (a later task archives it into .agentic/archive/) and, outside the repository, a freeze anchor under ~/.earned-green/anchors (AWBP_ANCHOR_DIR moves it); running checks deletes __pycache__ folders and .pyc files in the workspace; probe runs the suite only in temporary copies. The snapshot leaves out git-ignored files, .env files and tool and cache folders such as .git and node_modules.",
     "A gate PASS does not make a green earned: the gate only warns when the probe never ran, is stale or found uncovered hunks. Both gate launchers try python3, python, then py -3, each checked for Python 3.11 or newer, so under Git Bash on Windows the .sh gate skips the Store python3 alias and gates; either launcher exits 2 when no such Python is on PATH.",
-    "A check you append to check-suite.json yourself, or a verified row with no test or migration evidence item, still counts as proof, but the gate adds a requirement-proof-weak warning; a check frozen with author then admit, or a row recorded with evidence requirement --command (a test item the gate re-runs), clears it."
+    "A check you append to check-suite.json yourself, or a verified row with no test or migration evidence item, still counts as proof, but the gate adds a requirement-proof-weak warning; a check written as a test that fails on the old code and frozen with admit (opt in), or a row recorded with evidence requirement --command (a test item the gate re-runs), clears it."
   ],
   "claims": [
     {
@@ -170,16 +170,16 @@
         "locator": "_requirement_proof",
         "quote": "`weak` names the proofs that prove little (the verdict does not change"
       },
-      "section_hash": "5176a7d7f1c7eae7"
+      "section_hash": "7cabfc3ca8121ff0"
     },
     {
-      "text": "Weak-proof advice: awbp author then awbp admit.",
+      "text": "Weak-proof advice: a test that fails on the old code, frozen with awbp admit.",
       "source": {
         "path": "awbp/pre_submit_gate.py",
         "locator": "_requirement_proof",
-        "quote": "with awbp author then awbp admit"
+        "quote": "Write the check as a test that fails on the old code and freeze it with awbp admit (its"
       },
-      "section_hash": "5176a7d7f1c7eae7"
+      "section_hash": "7cabfc3ca8121ff0"
     },
     {
       "text": "An advisory task has no suite or probe.",
@@ -197,7 +197,7 @@
         "locator": "_requirement_proof",
         "quote": "only checks the agent appended prove it"
       },
-      "section_hash": "5176a7d7f1c7eae7"
+      "section_hash": "7cabfc3ca8121ff0"
     },
     {
       "text": "A verified row with nothing re-run is weak.",
@@ -206,7 +206,7 @@
         "locator": "_requirement_proof",
         "quote": "the verified row has no evidence item of a kind the gate re-runs"
       },
-      "section_hash": "5176a7d7f1c7eae7"
+      "section_hash": "7cabfc3ca8121ff0"
     },
     {
       "text": "The gate re-runs test and migration items.",
@@ -308,49 +308,13 @@
       "section_hash": "7c756d55436d1b17"
     },
     {
-      "text": "Lite: one verification run or more, re-run.",
-      "source": {
-        "path": "START-HERE.md",
-        "locator": "6. Run the pre-submit gate",
-        "quote": "at least one verification run, which runs now and which the gate re-runs"
-      },
-      "section_hash": "7c756d55436d1b17"
-    },
-    {
-      "text": "Run: evidence run --command.",
-      "source": {
-        "path": "START-HERE.md",
-        "locator": "6. Run the pre-submit gate",
-        "quote": "evidence run --command"
-      },
-      "section_hash": "7c756d55436d1b17"
-    },
-    {
-      "text": "Last, the completion claim, refused while anything is missing.",
-      "source": {
-        "path": "START-HERE.md",
-        "locator": "6. Run the pre-submit gate",
-        "quote": "the completion claim, refused while anything above is missing"
-      },
-      "section_hash": "7c756d55436d1b17"
-    },
-    {
-      "text": "Done: evidence done --summary.",
-      "source": {
-        "path": "START-HERE.md",
-        "locator": "6. Run the pre-submit gate",
-        "quote": "evidence done --summary \"<one line>\""
-      },
-      "section_hash": "7c756d55436d1b17"
-    },
-    {
       "text": "done does not check the rest of the gate.",
       "source": {
         "path": "awbp/awbp.py",
         "locator": "_record_done",
         "quote": "done does not check the rest of the gate"
       },
-      "section_hash": "9e3d44f4de4b32ad"
+      "section_hash": "cfcdefec80d4dfea"
     },
     {
       "text": "done refuses on a missing row, proof, ambiguity, run, approval or result.",
@@ -359,7 +323,7 @@
         "locator": "_record_done",
         "quote": "a requirement row or proof, an ambiguity, a verification run, the approval, the verifier's result."
       },
-      "section_hash": "9e3d44f4de4b32ad"
+      "section_hash": "cfcdefec80d4dfea"
     },
     {
       "text": "done re-runs no command.",
@@ -593,7 +557,7 @@
         "locator": "probe",
         "quote": "tempfile.TemporaryDirectory(prefix=\"necessity-\")"
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "_workspace_selection picks the files the harness snapshots:",
@@ -665,7 +629,7 @@
         "locator": "cmd_probe",
         "quote": "code = EXIT_OK if code == 0 else EXIT_RED"
       },
-      "section_hash": "f7436074a7716288"
+      "section_hash": "8c79610b3e5d7a62"
     },
     {
       "text": "0.6.6: a baseline run rewrote four tracked files.",
@@ -675,6 +639,33 @@
         "quote": "a code-generation step that rewrote four tracked files"
       },
       "section_hash": "533b13b3d3d6c652"
+    },
+    {
+      "text": "The gate demands no verification run from a lite task.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_runs",
+        "quote": "No run is demanded here (keep review 2026-10-03, command:evidence): an agent does not"
+      },
+      "section_hash": "773253fa613bb954"
+    },
+    {
+      "text": "Nor a completion claim.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_completion_claim",
+        "quote": "\"\"\"The completion claim is no longer demanded (keep review 2026-10-03, command:evidence):"
+      },
+      "section_hash": "c321336a2e328976"
+    },
+    {
+      "text": "A lite task is proven row by row, and the ledger is never empty.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_verification_runs",
+        "quote": "transcribe results by hand. A task without harness evidence (lite) is proven row by row"
+      },
+      "section_hash": "773253fa613bb954"
     }
   ],
   "related": [
@@ -694,10 +685,11 @@
     "procedure-awbp-module-workflow"
   ],
   "tool": {
-    "cli": "python -B <earned-green>/awbp/awbp.py init|task|check|probe|evidence|author|admit|adversary|status",
+    "cli": "python -B <earned-green>/awbp/awbp.py init|task|check|probe|evidence|admit|adversary|status",
     "mcp_tool": null,
     "read_only": false,
     "platform": "any"
   },
-  "placement": "harness"
+  "placement": "harness",
+  "last_review": "2026-10-03"
 }

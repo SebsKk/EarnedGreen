@@ -33,10 +33,16 @@ def check(name: str, condition: bool, detail: str = "") -> None:
 def main() -> int:
     advice = pre_submit_gate.UNPROVEN.format(rid="REQ-1", statement="the total is rounded half up",
                                              **pre_submit_gate.unproven_commands("REQ-1"))
-    check("the advice names the three proofs: a check naming the requirement, awbp author then admit, "
-          "or an evidence row recorded with awbp evidence requirement (E1: never by hand)",
-          "requirement_ref" in advice and "awbp author" in advice and "awbp admit" in advice
+    check("the advice names the three proofs: a check naming the requirement (a test that fails on the old code, "
+          "frozen with awbp admit), or an evidence row recorded with awbp evidence requirement (E1: never by hand)",
+          "requirement_ref" in advice and "fails on the old code" in advice and "awbp admit" in advice
           and "evidence requirement REQ-1 --command" in advice and "--not-applicable" in advice, advice)
+    check("the advice no longer sends the agent to the deprecated awbp author (keep review 2026-10-03)",
+          "awbp author" not in advice, advice)
+    source = (HERE / "prepare_context.py").read_text(encoding="utf-8")
+    check("the pack appendix no longer sends the agent to awbp author", "awbp author" not in source)
+    check("the pack appendix no longer demands a verification run and a completion claim in a lite task",
+          "record at least one verification run" not in source and "mark the completion claim ready" not in source)
     check("the advice warns that an appended check must not carry \"authored_by\": \"harness\"",
           '"authored_by": "harness"' in advice, advice)
 

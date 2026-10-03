@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Release 0.6.0: on narrow behavioural changes diff-derived predicates were near-perfect oracles (9/9 defective solutions red, the reference and a valid variant green, zero model calls); the valid-variant filter removed 40 of 70 candidates as format-pinning on first use. Release 0.6.1 added --relational (kinds the reference gained must be present; per-kind count direction) for wide changes. Release 0.6.2: a loop forcing derived predicates (a frozen suite of 30 relational ones on vextrum-era-v3-gen4) beat well-configured vanilla on vextrum-era-v3-gen4 (88.7 vs 33.3) and portal-insights-era-v1 (71.3 vs 43.0), 3 valid trials per arm, about 2.5x token cost on the first; vextrum-dataflow-era-v1 was untestable as hard. Easy tasks saturate (hermes-etl all 100), so the lift is claimed only for hard tasks. Those results are for predicates plus a forcing loop, not for derive alone. The oracle guide reproduced the quoting in Windows PowerShell 5.1: there, and in cmd.exe and bash, the double-quoted \"{python}\" reaches oracle_cli as the text {python}."
+    "detail": "Release 0.6.0: on narrow behavioural changes diff-derived predicates were near-perfect oracles (9/9 defective solutions red, the reference and a valid variant green, zero model calls); the valid-variant filter removed 40 of 70 candidates as format-pinning on first use (one fixture, per Setup/oracle-guide.md; the ratio will differ elsewhere), and with no valid variant nothing guards against pins of incidental formatting or ordering beyond the warning in the pins file. Release 0.6.1 added --relational (kinds the reference gained must be present; per-kind count direction) for wide changes. Release 0.6.2: a loop forcing derived predicates (a frozen suite of 30 relational ones on vextrum-era-v3-gen4) beat well-configured vanilla on vextrum-era-v3-gen4 (88.7 vs 33.3) and portal-insights-era-v1 (71.3 vs 43.0), 3 valid trials per arm, about 2.5x token cost on the first; vextrum-dataflow-era-v1 was untestable as hard. Easy tasks saturate (hermes-etl all 100), so the lift is claimed only for hard tasks. Those results are for predicates plus a forcing loop, not for derive alone. The oracle guide reproduced the quoting in Windows PowerShell 5.1: there, and in cmd.exe and bash, the double-quoted \"{python}\" reaches oracle_cli as the text {python}."
   },
   "tier": "headline",
   "scope": "portable",
@@ -21,7 +21,12 @@
     "no other valid implementation exists in history, so the pins carry a warning",
     "derive ran the repo's checkout hooks while creating temporary worktrees",
     "dimensions like report wording have no countable observable and stay unverified",
-    "build checks for a parser fix without asking any model to write them"
+    "build checks for a parser fix without asking any model to write them",
+    "checks derived from the reference fix fail a correct solution that only orders the keys differently",
+    "snapshot assertions taken from one implementation reject valid output with different whitespace",
+    "another engineer fixed the same bug differently; use their version to filter over strict checks",
+    "review each failing derived pin on correct looking code before calling it a defect",
+    "tests derived from last year's fix pin the exact error message text, not the behaviour"
   ],
   "concerns": [
     "no-ground-truth",
@@ -36,7 +41,8 @@
     "python -B <earned-green>/awbp/oracle_cli.py derive --repo <repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <ref> --output pins.json --capture \"{python}\" <abs-path>/capture.py (--valid-ref repeats; --capture goes last; ~1 rather than ^, which cmd.exe treats as an escape; keep the python placeholder in double quotes: unquoted, Windows PowerShell reads it as a script block and passes -encodedCommand arguments in its place, so the capture cannot start).",
     "Give a --valid-ref (a different but correct implementation of the same behaviour) whenever history has one; without it the pins carry a warning that nothing filtered incidental formatting.",
     "For a wide change add --relational; text dimensions with no countable observable stay unverified and belong in the coverage manifest as named gaps.",
-    "Read the printed summary (admitted, relational_admitted, rejected_format_pinning, driver_errors) before using the pins."
+    "Read the printed summary (admitted, relational_admitted, rejected_format_pinning, driver_errors) before using the pins.",
+    "With no valid variant in history, treat the derived pins as possibly over-constrained and review each failure on correct-looking work before calling it a defect."
   ],
   "check": [
     {
@@ -373,6 +379,69 @@
         "quote": "double-quoted `\"{python}\"` reaches oracle_cli as the text `{python}`."
       },
       "section_hash": "0cbec176a043e3d6"
+    },
+    {
+      "text": "Setup/oracle-guide.md: candidates died as format-pinning on the first fixture; it then states what happens with no valid variant.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "70 candidates died as format-pinning on our first fixture; with none, nothing"
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "Setup/oracle-guide.md: they must also be green on every --valid-ref, the over-constraint filter.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "and green on every `--valid-ref` — the over-constraint filter."
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "oracle_cli derive writes a warning into the pins file when no --valid-ref is given: nothing then filters predicates that pin incidental formatting.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "cmd_derive",
+        "quote": "\"warning\": (\"with no --valid-ref, nothing filters predicates that pin incidental formatting; \""
+      },
+      "section_hash": "3e37879d1d4b1478"
+    },
+    {
+      "text": "oracle_cli derive takes --valid-ref, repeatable, for additional known-valid refs.",
+      "source": {
+        "path": "awbp/oracle_cli.py",
+        "locator": "main",
+        "quote": "help=\"additional KNOWN-VALID refs (over-constraint filter); repeatable\")"
+      },
+      "section_hash": "f4636663397c2f66"
+    },
+    {
+      "text": "Setup/oracle-guide.md gives the derive command as python -B <earned-green>/awbp/oracle_cli.py derive with --valid-ref.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "python -B <earned-green>/awbp/oracle_cli.py derive --repo <your-repo> --before-ref <fix>~1 --after-ref <fix> --valid-ref <valid>"
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "With no valid variant, nothing protects against pinning incidental choices, and the pins file carries an explicit warning.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "protects you from pinning incidental choices (the pins file carries an explicit"
+      },
+      "section_hash": "3deaa56408884a7d"
+    },
+    {
+      "text": "The pins file carries an explicit warning in that case.",
+      "source": {
+        "path": "Setup/oracle-guide.md",
+        "locator": "Layer 1 — predicates from your git history (`derive`)",
+        "quote": "warning in that case)."
+      },
+      "section_hash": "3deaa56408884a7d"
     }
   ],
   "related": [
@@ -382,8 +451,7 @@
     "finding-diff-derived-predicates-narrow",
     "finding-forcing-loop-hard-families",
     "deadend-agent-authored-checks",
-    "deadend-single-reference-oracle-wide-rework",
-    "finding-valid-variant-kills-format-pinning"
+    "deadend-single-reference-oracle-wide-rework"
   ],
   "superseded_by": null,
   "covers": [
@@ -391,12 +459,15 @@
     "procedure-oracle-cli-derive",
     "mechanism-valid-variant-filter",
     "mechanism-gen4-relational-predicates",
-    "definition-fix-commit-free-oracle"
+    "definition-fix-commit-free-oracle",
+    "finding-valid-ref-filters-format-pinning",
+    "guidance-give-valid-ref"
   ],
   "tool": {
     "cli": "python -B <earned-green>/awbp/oracle_cli.py derive --repo R --before-ref A --after-ref B [--valid-ref V]... [--relational] --output F --capture CMD...",
     "mcp_tool": null,
     "read_only": false,
     "platform": "any"
-  }
+  },
+  "last_review": "2026-10-03"
 }

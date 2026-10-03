@@ -1,8 +1,8 @@
 {
   "id": "rule-migration-compatibility-plan",
   "type": "rule",
-  "title": "Plan a live schema migration: risk class, expand/migrate/contract, recovery",
-  "summary": "About to add, rename, drop or backfill a column, table or index on a database still in use: first classify compatibility and data-loss risk, prefer expand/migrate/contract, write the rollback or forward recovery, and test old and new app versions when rollout is staged.",
+  "title": "Plan a live schema migration: risk, expand/contract, recovery, real scale",
+  "summary": "About to change a schema or backfill data on a database still in use: classify compatibility and data-loss risk, prefer expand/migrate/contract, write the recovery path, test old and new app versions, and check locks, cost and constraints on production-scale real data, not fixtures.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -10,37 +10,53 @@
   },
   "tier": "supporting",
   "scope": "portable",
-  "applies_when": "changing a database schema or its stored data on a system in use: adding, renaming or dropping a column, table or index, backfilling or reshaping data, while the app keeps running",
+  "applies_when": "changing a database schema or its stored data on a system in use: adding, renaming or dropping a column, table, index or constraint, backfilling or reshaping data, while the app keeps running, including when a migration that ran fine on local fixtures could lock for long, run for hours or fail on the real row counts, nulls or duplicates",
   "situations": [
     "rename a column in the users table while the app is running",
     "drop an unused index on the orders table in production",
     "backfill a new non null column on a large table",
     "the deploy broke because old pods still read the dropped column",
-    "split the address column into street and city",
     "there is no way back if this migration fails halfway",
-    "change a column type from text to integer in the live database",
     "the new app version and the old one will both run during rollout",
     "the migration deleted data that the rollback could not restore",
     "move user settings from a JSON blob into their own table",
-    "Alembic migration to merge two tables on the reporting database"
+    "add a NOT NULL constraint to the orders.customer_id column in Postgres",
+    "create an index on the events table, which has about 400 million rows in production",
+    "the migration ran in two seconds against the seed database, so I plan to ship it tonight",
+    "the ALTER TABLE might hold an exclusive lock on the payments table for minutes",
+    "production may have duplicate emails that the new unique index will reject",
+    "the deploy hung because the migration locked the users table and requests piled up",
+    "the constraint failed in production on legacy rows with nulls the fixtures never had",
+    "add a foreign key from invoices to customers; old rows may point at deleted customers",
+    "change a varchar column to an enum, though real values may include spellings we never saw",
+    "the backfill was estimated at minutes but ran for nine hours on the live replica",
+    "new query filters on tenant_id and created_at but no index covers that access path",
+    "run a schema migration on the mobile app's SQLite store for users with years of local data"
   ],
   "concerns": [
     "irreversible-action",
-    "change-impact"
+    "change-impact",
+    "performance"
   ],
   "phases": [
     "plan",
-    "implement"
+    "implement",
+    "verify"
   ],
   "do": [
     "Classify the migration: backward compatible or not, and whether it can lose data.",
     "On a live system, add the new structure, migrate data and readers, and only then remove the old (expand, migrate, contract).",
     "Write the rollback or forward-recovery step before running the migration.",
-    "Where old and new application versions run side by side during rollout, test both against the migrated schema."
+    "Where old and new application versions run side by side during rollout, test both against the migrated schema.",
+    "Before scheduling, check the migration against production-scale real data: estimate or measure run time and lock duration, check that new constraints hold on the real rows and that indexes exist for the new access paths, and profile the real data (nulls, duplicates, value ranges) instead of assuming it looks like the fixtures."
   ],
   "check": [
     {
       "text": "The migration has a stated data-loss risk and a written rollback or forward-recovery path.",
+      "kind": "judgement"
+    },
+    {
+      "text": "Lock duration and run time were estimated from production-scale data, and new constraints were checked against the real rows.",
       "kind": "judgement"
     }
   ],
@@ -81,6 +97,24 @@
         "quote": "Test old and new application versions where staged rollout matters."
       },
       "section_hash": "c9213ec92a558292"
+    },
+    {
+      "text": "Production-scale cost.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Check constraints, indexes, locks and production-scale execution cost."
+      },
+      "section_hash": "c9213ec92a558292"
+    },
+    {
+      "text": "Not from fixtures.",
+      "source": {
+        "path": "Core/knowledge-modules/database-migration.md",
+        "locator": "Database Migration Safety",
+        "quote": "Never infer production data shape only from local fixtures."
+      },
+      "section_hash": "c9213ec92a558292"
     }
   ],
   "related": [
@@ -92,7 +126,10 @@
     "rule-classify-migration-risk-first",
     "rule-prefer-expand-migrate-contract",
     "rule-define-rollback-or-recovery",
-    "rule-test-old-and-new-app-versions"
+    "rule-test-old-and-new-app-versions",
+    "rule-check-constraints-locks-cost",
+    "rule-no-prod-data-shape-from-fixtures"
   ],
-  "tool": null
+  "tool": null,
+  "last_review": "2026-10-03"
 }

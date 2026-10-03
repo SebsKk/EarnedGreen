@@ -38,4 +38,4 @@ stable-rule: Risk-discovery module of the stable Core: seed examples from one re
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "SEED EXAMPLES from a real product postmortem (22 defects in one"
 
 ## Related
-`rule-task-evaluator-disagreement`, `tool-calibration-gate`, `lesson-instrument-wrong-more-than-work`, `rule-derive-risks-from-real-surfaces`
+`rule-task-evaluator-disagreement`, `tool-calibration-gate`, `lesson-instrument-wrong-more-than-work`

@@ -135,8 +135,8 @@ def probe(suite: dict[str, Any], baseline_dir: Path, workspace: Path,
                 "necessary": 0, "uncovered": 0, "inconclusive_structural": 0,
                 "problem": problem, "verdict": "NOT EARNED", "summary": f"NOT EARNED: {problem}.",
                 "remedy": ("only an acceptance, differential or property check can say whether a hunk is needed; "
-                           f"add one ({_awbp(workspace, 'author')}, then {_awbp(workspace, 'admit', '<reply file>')}) "
-                           "and probe again")}
+                           "add one to the frozen suite: write it as a test that fails on the old code, then admit it "
+                           f"({_awbp(workspace, 'admit', '<reply file>')}), and probe again")}
     # Counted by harness_checks, exactly as the pre-submit gate counts it.
     change = harness_checks.measure_change(baseline_dir, workspace, suite)
     all_hunks = change["hunks"]
@@ -224,9 +224,9 @@ def probe(suite: dict[str, Any], baseline_dir: Path, workspace: Path,
         summary = f"NOT EARNED: {counts}" + (f". Uncovered: {named}." if uncovered else ".")
         remedy = ("each uncovered hunk is unneeded code or untested code. Remove it, or add a check that fails "
                   "without it: a test in the repository's test folder that the frozen public-tests check runs "
-                  "(hunks in test files are check additions, never counted as uncovered), or "
-                  f"{_awbp(workspace, 'author')} then {_awbp(workspace, 'admit', '<reply file>')}. "
-                  f"Then probe again: {_awbp(workspace, 'probe')}")
+                  "(hunks in test files are check additions, never counted as uncovered). "
+                  f"Then probe again: {_awbp(workspace, 'probe')}. Only when a requirement needs a check of its own "
+                  f"in the frozen suite, admit it: {_awbp(workspace, 'admit', '<reply file>')} (opt in)")
     return {
         "schema_version": 1,
         "nothing_to_probe": False,

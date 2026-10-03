@@ -31,4 +31,4 @@ stable-rule: Seed example in the stable Core risk-discovery module, from one pro
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "SEED EXAMPLES from a real product postmortem (22 defects in one"
 
 ## Related
-`rule-derive-risks-from-real-surfaces`, `rule-migration-compatibility-plan`
+`rule-migration-compatibility-plan`

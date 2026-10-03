@@ -32,8 +32,8 @@
   ],
   "do": [
     "python -B <earned-green>/awbp/awbp.py probe [--max-hunks N] (needs the snapshot taken by awbp.py task).",
-    "NOT EARNED names each uncovered hunk and its lines: delete it, or cover it with a test in a new file the repository's test command finds (when init recorded the tests green, the frozen public-tests check runs it) or a check frozen with author and admit; then rerun check and probe.",
-    "NOTHING TO PROBE, INCONCLUSIVE and CANNOT PROBE are not passes: NOTHING TO PROBE means no hunk is substantive (an empty change, only comments, blank lines or imports, or only test files, files the check suite owns or files the probe skips); INCONCLUSIVE means every probed revert left the file unparseable, so no hunk was shown necessary; CANNOT PROBE means the suite has no behavioural (acceptance, differential or property) check, so add one.",
+    "NOT EARNED names each uncovered hunk and its lines: delete it, or cover it with a test in a new file the repository's test command finds (when init recorded the tests green, the frozen public-tests check runs it) then rerun check and probe (the next command NOT EARNED gives is the probe). Only when a requirement needs a check of its own in the frozen suite, write it as a test that fails on the old code and admit it (opt in).",
+    "NOTHING TO PROBE, INCONCLUSIVE and CANNOT PROBE are not passes: NOTHING TO PROBE means no hunk is substantive (an empty change, only comments, blank lines or imports, or only test files, files the check suite owns or files the probe skips); INCONCLUSIVE means every probed revert left the file unparseable, so no hunk was shown necessary; CANNOT PROBE means the suite has no behavioural (acceptance, differential or property) check, so add one to the frozen suite with python -B <earned-green>/awbp/awbp.py admit <reply-file>, its next command.",
     "Only the first 40 substantive hunks are probed by default; a partial probe prints EARNED FOR THE PROBED HUNKS ONLY with the counts, and --max-hunks set to the substantive total probes them all."
   ],
   "check": [
@@ -100,7 +100,7 @@
         "locator": "cmd_probe",
         "quote": "This is not a pass. 'Is the green earned' has no answer when nothing a check could"
       },
-      "section_hash": "f7436074a7716288"
+      "section_hash": "8c79610b3e5d7a62"
     },
     {
       "text": "Each revert is a copy of the workspace with exactly that hunk reverted.",
@@ -118,7 +118,7 @@
         "locator": "probe",
         "quote": "with tempfile.TemporaryDirectory(prefix=\"necessity-\") as temp:"
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "The behavioural kinds are acceptance, differential and property.",
@@ -136,7 +136,7 @@
         "locator": "probe",
         "quote": "behavioural = dict(suite, checks=[c for c in suite.get(\"checks\", []) if c.get(\"kind\") in BEHAVIOURAL_KINDS])"
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "The suite is run against each reverted copy.",
@@ -145,7 +145,7 @@
         "locator": "probe",
         "quote": "report = harness_checks.run_suite(behavioural, destination, evidence=evidence,"
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "The manifest names the 0.5.0 earned-green mechanics still authoritative.",
@@ -172,7 +172,7 @@
         "locator": "probe",
         "quote": "earned = bool(necessary) and not uncovered"
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "A partial probe that is earned is summarised as EARNED FOR THE PROBED HUNKS ONLY with its counts.",
@@ -181,7 +181,7 @@
         "locator": "probe",
         "quote": "summary = f\"EARNED{' FOR THE PROBED HUNKS ONLY' if truncated else ''}: {counts}.\""
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "A report with a problem prints CANNOT PROBE with that problem.",
@@ -190,7 +190,7 @@
         "locator": "cmd_probe",
         "quote": "say(f\"CANNOT PROBE - {report['problem']}.\", YELLOW)"
       },
-      "section_hash": "f7436074a7716288"
+      "section_hash": "8c79610b3e5d7a62"
     },
     {
       "text": "A suite with no behavioural check is that problem.",
@@ -199,7 +199,7 @@
         "locator": "probe",
         "quote": "problem = \"the suite has no behavioural check, so necessity cannot be measured at all\""
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "Release 0.7.0: a hunk in a test file is a check addition, never uncovered code, so a change with its own covering repository test can be EARNED.",
@@ -226,7 +226,7 @@
         "locator": "probe",
         "quote": "summary = f\"NOT EARNED: {counts}\" + (f\". Uncovered: {named}.\" if uncovered else \".\")"
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "CAPABILITIES.md asks whether the probe changes what ships or only what gets reported.",
@@ -244,7 +244,7 @@
         "locator": "cmd_probe",
         "quote": "require_task_state(context, context.baseline, f\"No baseline snapshot. Run:  {start}\")"
       },
-      "section_hash": "f7436074a7716288"
+      "section_hash": "8c79610b3e5d7a62"
     },
     {
       "text": "A missing required file stops the command with the usage exit.",
@@ -280,7 +280,7 @@
         "locator": "cmd_probe",
         "quote": "say(f\"INCONCLUSIVE - no hunk was shown necessary: all {report.get('inconclusive_structural', 0)} \""
       },
-      "section_hash": "f7436074a7716288"
+      "section_hash": "8c79610b3e5d7a62"
     },
     {
       "text": "CANNOT PROBE: the suite has no behavioural check.",
@@ -298,7 +298,7 @@
         "locator": "build_parser",
         "quote": "probe.add_argument(\"--max-hunks\", type=int, default=40,"
       },
-      "section_hash": "d75f931b5348d163"
+      "section_hash": "e8cbdfcc37788f2f"
     },
     {
       "text": "Only the first max_hunks substantive hunks are probed.",
@@ -307,7 +307,7 @@
         "locator": "probe",
         "quote": "for hunk in substantive[:max_hunks]:"
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "A partial EARNED line says how many of the substantive hunks were probed.",
@@ -316,7 +316,7 @@
         "locator": "cmd_probe",
         "quote": "EARNED FOR THE PROBED HUNKS ONLY - {probed} of {substantive} substantive hunks were "
       },
-      "section_hash": "f7436074a7716288"
+      "section_hash": "8c79610b3e5d7a62"
     },
     {
       "text": "The report lists the uncovered hunks.",
@@ -325,7 +325,7 @@
         "locator": "probe",
         "quote": "\"uncovered_hunks\": uncovered,"
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "Each probed hunk row carries its id and path.",
@@ -334,7 +334,7 @@
         "locator": "probe",
         "quote": "\"hunk_id\": hunk[\"hunk_id\"], \"path\": hunk[\"path\"],"
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "The report counts the substantive hunks.",
@@ -343,7 +343,7 @@
         "locator": "probe",
         "quote": "\"hunks_substantive\": len(substantive),"
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "The copy leaves out the excluded folders.",
@@ -370,7 +370,7 @@
         "locator": "cmd_probe",
         "quote": "report_path = context.agentic / PROBE_REPORT"
       },
-      "section_hash": "f7436074a7716288"
+      "section_hash": "8c79610b3e5d7a62"
     },
     {
       "text": "PROBE_REPORT is necessity-report.json.",
@@ -397,7 +397,7 @@
         "locator": "probe",
         "quote": "if not _compiles(destination / hunk[\"path\"]):"
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "Outside Python, a revert is run against the checks like any other.",
@@ -424,7 +424,7 @@
         "locator": "cmd_probe",
         "quote": "code = EXIT_OK if code == 0 else EXIT_RED"
       },
-      "section_hash": "f7436074a7716288"
+      "section_hash": "8c79610b3e5d7a62"
     },
     {
       "text": "It also covers a change touching only files the probe skips.",
@@ -442,7 +442,7 @@
         "locator": "cmd_probe",
         "quote": "f\"probed reverts left the file unparseable, so no check's verdict says anything about \""
       },
-      "section_hash": "f7436074a7716288"
+      "section_hash": "8c79610b3e5d7a62"
     },
     {
       "text": "Each probed hunk row carries its current span.",
@@ -451,7 +451,7 @@
         "locator": "probe",
         "quote": "\"current_span\": hunk[\"current_span\"],"
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "The report counts the probed hunks.",
@@ -460,7 +460,7 @@
         "locator": "probe",
         "quote": "\"hunks_probed\": len(rows),"
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
     },
     {
       "text": "Hunks in the test folder awbp init detected are check additions too.",
@@ -487,7 +487,43 @@
         "locator": "probe",
         "quote": "verdict, failures = \"inconclusive-structural\", []"
       },
-      "section_hash": "24b97a7040d3666c"
+      "section_hash": "16499879f8500b67"
+    },
+    {
+      "text": "NOT EARNED's next command is the probe again.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_probe",
+        "quote": "next_after = {\"EARNED\": gate_command(context), \"NOT EARNED\": probe_cmd,"
+      },
+      "section_hash": "8c79610b3e5d7a62"
+    },
+    {
+      "text": "CANNOT PROBE's next command is admit.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_probe",
+        "quote": "\"CANNOT PROBE\": awbp_command(context, \"admit\", raw=\"<reply-file>\"),"
+      },
+      "section_hash": "8c79610b3e5d7a62"
+    },
+    {
+      "text": "The NOT EARNED remedy names admit only when a requirement needs a check of its own in the frozen suite.",
+      "source": {
+        "path": "awbp/necessity_probe.py",
+        "locator": "probe",
+        "quote": "f\"Then probe again: {_awbp(workspace, 'probe')}. Only when a requirement needs a check of its own \""
+      },
+      "section_hash": "16499879f8500b67"
+    },
+    {
+      "text": "CANNOT PROBE says to add one to the frozen suite: a test that fails on the old code, then admit.",
+      "source": {
+        "path": "awbp/awbp.py",
+        "locator": "cmd_probe",
+        "quote": "f\"the frozen suite: write it as a test that fails on the old code, then admit it \""
+      },
+      "section_hash": "8c79610b3e5d7a62"
     }
   ],
   "related": [
@@ -509,5 +545,6 @@
     "read_only": false,
     "platform": "any"
   },
-  "placement": "harness"
+  "placement": "harness",
+  "last_review": "2026-10-03"
 }

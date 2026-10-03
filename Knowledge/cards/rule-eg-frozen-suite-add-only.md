@@ -18,7 +18,7 @@
 
 ## Limits
 - Release 0.6.0 retracts claims that verification loops improve correctness of new behaviour for frontier models on in-context tasks; release 0.6.2 then measured a correctness gain for a loop enforcing a frozen suite of diff-derived predicates on two hard families (vextrum-era-v3-gen4 and portal-insights-era-v1, 3 valid trials per arm each).
-- What release 0.6.2 measured was a suite of diff-derived predicates mined from git history (replay paradigm, python -B <earned-green>/awbp/oracle_cli.py derive; about 2.5x token cost on vextrum-era-v3-gen4). The suite python -B <earned-green>/awbp/awbp.py task freezes (a lite-routed task freezes none) holds a symbol sweep, the repository's own tests only when awbp init's baseline run found them green (otherwise it freezes no repo-tests check and prints NO REPO-TESTS CHECK with the reason; the task command runs init first when the repository was never initialised, and stops when that init fails), any checks the repository declares in harness-checks.json and, in spec-first mode, a pointer check that fails until the spec is frozen; checks admitted later through author/admit join it, and release 0.6.3 measured such agent-authored gate-admitted checks at zero lift (9 runs, all 92).
+- What release 0.6.2 measured was a suite of diff-derived predicates mined from git history (replay paradigm, python -B <earned-green>/awbp/oracle_cli.py derive; about 2.5x token cost on vextrum-era-v3-gen4). The suite python -B <earned-green>/awbp/awbp.py task freezes (a lite-routed task freezes none) holds a symbol sweep, the repository's own tests only when awbp init's baseline run found them green (otherwise it freezes no repo-tests check and prints NO REPO-TESTS CHECK with the reason; the task command runs init first when the repository was never initialised, and stops when that init fails), any checks the repository declares in harness-checks.json and, in spec-first mode, a pointer check that fails until the spec is frozen; checks admitted later through admit (opt in; awbp author is deprecated) join it, and release 0.6.3 measured such agent-authored gate-admitted checks at zero lift (9 runs, all 92).
 - Checks added through awbp.py admit or verification_loop.py ingest-findings re-freeze the suite and append a refreezes record, in the suite and in an external anchor the task command writes outside the repository (~/.earned-green/anchors/<key>/anchor.json, or under AWBP_ANCHOR_DIR); the gate holds the suite to that anchor, so removing admitted checks together with the in-suite refreezes record fails. With no anchor the gate falls back to the in-workspace record and prints a WARNING, and that removal passes. The anchor is a second copy, not a secret, and a check without authored_by: harness is outside the digest.
 
 ## Evidence
@@ -111,6 +111,10 @@ stable-rule: Verification-loop module of the stable Core, START-HERE.md steps 2 
   - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "It is a second copy, not a secret: an agent that can write the home folder can still change it."
 - Only checks with authored_by harness enter the freeze digest.
   - `awbp/harness_checks.py` > harness_freeze_sha256: "rows = [row for row in suite.get("checks", []) if row.get("authored_by") == "harness"]"
+- awbp admit is the opt in way to add checks to the frozen suite.
+  - `awbp/awbp.py` > build_parser: "admit = command("admit", help="opt in: add checks to the frozen suite, each run against the pre-change code ""
+- awbp author is deprecated.
+  - `awbp/awbp.py` > AUTHOR_DEPRECATED: "AUTHOR_DEPRECATED = ("awbp author is deprecated: self-authored checks measured no correctness lift (BENCHMARKS.md, ""
 
 ## Related
 `rule-never-weaken-checks`, `tool-awbp-check`, `tool-awbp-author-admit`

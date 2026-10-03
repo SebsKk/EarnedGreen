@@ -275,8 +275,10 @@ LITE_TASK = ("The function value() in mod.py must return 2.\n"
 
 def lite_end_to_end() -> None:
     """A lite task (agent-recorded evidence) reaches gate PASS with only the evidence command:
-    requirement rows (one needing documentation evidence, proven by a path), the material
-    ambiguity, a verification run and the completion claim."""
+    requirement rows (one needing documentation evidence, proven by a path) and the material
+    ambiguity. Since the keep review of 2026-10-03 (command:evidence) the gate demands no
+    verification run and no completion claim in a lite task: the rows it re-runs are the proof.
+    A run, once recorded, is still re-run by the gate, and done still records the claim."""
     ws = repo("lite")
     awbp(ws, "init")
     code, out, err = awbp(ws, "task", "--task-file", str(SANDBOX / "lite-task.md"), "--force-mode", "lite",
@@ -296,9 +298,12 @@ def lite_end_to_end() -> None:
     code, result = gate(ws)
     reasons = " ".join(f"{f.get('id')}: {f.get('reason')}" for f in result.get("failures", []))
     check("lite: the gate FAILs before anything is recorded", code == 1, reasons[:400])
-    for needle, what in (("evidence run", "verification runs"), ("evidence done", "the completion claim"),
-                         ("evidence ambiguity", "the material ambiguity"), ("evidence requirement", "a pending row")):
+    for needle, what in (("evidence ambiguity", "the material ambiguity"), ("evidence requirement", "a pending row")):
         check(f"lite: the gate's failure for {what} names the command ({needle})", needle in reasons, reasons[:1500])
+    failed_ids = [f.get("id") for f in result.get("failures", [])]
+    check("lite: the gate demands no verification run and no completion claim (keep review, command:evidence)",
+          "verification-runs" not in failed_ids and "completion-claim" not in failed_ids
+          and "evidence run" not in reasons and "evidence done" not in reasons, failed_ids)
 
     code, out, err = awbp(ws, "evidence", "done", "--summary", "value() returns 2, documented")
     check("refused: done while requirement rows are missing (exit 2), and it names them",
@@ -326,8 +331,11 @@ def lite_end_to_end() -> None:
         check(f"lite: ambiguity {amb} is resolved with the command", code == 0, out + err)
     code, out, err = awbp(ws, "evidence", "ambiguity", "AMB-NOPE", "--resolution", "x", "--authority", "y")
     check("refused: an unknown ambiguity id (exit 2)", code == 2, out + err)
-    code, out, err = awbp(ws, "evidence", "done", "--summary", "value() returns 2, documented")
-    check("refused: done while no verification run is recorded (exit 2)", code == 2 and "run" in out + err, out + err)
+    code, result = gate(ws)
+    check("lite: the gate PASSes on requirement rows and resolved ambiguities alone, with no run and no claim",
+          code == 0 and result.get("verdict") == "PASS" and not evidence(ws).get("verification_runs")
+          and evidence(ws).get("completion_claim", {}).get("status") != "ready",
+          json.dumps(result.get("failures"))[:900])
     code, out, err = awbp(ws, "evidence", "run", "--command", "python3 -c \"import sys; sys.exit(4)\"")
     check("refused: a verification run that fails now (exit 1), nothing recorded",
           code == 1 and not evidence(ws).get("verification_runs"), out + err)

@@ -1,16 +1,16 @@
 {
   "id": "deadend-prose-instruction-inert",
   "type": "dead-end",
-  "title": "Prompt-text scaffolding did not improve correctness",
-  "summary": "Adding rules, checklists or a longer system prompt to make an agent's output more correct: prompt-text scaffolding matched a bare prompt across five levels in three campaigns, the fullest at 10.7x the cost on the one real task, and was null on two further families; prose is inert for correctness.",
+  "title": "Prompt text and prose lesson notes did not improve correctness",
+  "summary": "Adding rules, checklists, longer prompts or lesson notes to make agent output more correct: prompt scaffolding matched a bare prompt across five levels in three campaigns, at up to 10.7x the cost, and lesson notes passed on their style but not their strength; prose is inert for correctness.",
   "status": "current",
   "evidence": {
     "strength": "measured-null",
-    "detail": "Release 0.6.0 notes: prose instruction measured inert. Setup/adaptive-modes.md: three earlier campaigns, six fixtures, 17 calls in total; stacking instructions, impact-map forms and threat-model templates gave identical scores at 4 to 10.7x the token cost; on the one real task the fullest level matched bare vanilla at 10.7x the cost. The per-arm trial count is not stated. Setup/evidence-and-external-corroboration.md: replicated as a null on two further families. External, secondhand and not re-checked here: 11 models, 16 tasks and 830+ invocations showed no significant compliance difference between verbose and compact instruction encodings, with about 71% fewer tokens; control-flow architecture, a different variable from prompt text, moved accuracy by up to 28 points within one model. For style the picture differs (finding-house-style-instruction-sufficient)."
+    "detail": "Release 0.6.0 notes: prose instruction measured inert. Setup/adaptive-modes.md: three earlier campaigns, six fixtures, 17 calls in total; stacking instructions, impact-map forms and threat-model templates gave identical scores at 4 to 10.7x the token cost; on the one real task the fullest level matched bare vanilla at 10.7x the cost. The per-arm trial count is not stated. Setup/evidence-and-external-corroboration.md: replicated as a null on two further families. External, secondhand and not re-checked here: 11 models, 16 tasks and 830+ invocations showed no significant compliance difference between verbose and compact instruction encodings, with about 71% fewer tokens; control-flow architecture, a different variable from prompt text, moved accuracy by up to 28 points within one model. Lesson notes (release 0.6.0 notes, BENCHMARKS.md null 3, CAPABILITIES.md section B): style transfers, predicate strength does not. The measured notes were prose naming error classes, rendered by code (awbp/notes_bank.py) as a brief section for a model check author, which read the note, applied its form and still wrote a predicate weaker than the rule it encoded; the note was not itself an executable check. The notes bank stays promoted as process memory only, read through eg_notes_bank. No sample size is given, and transfer to a different task was not shown. CAPABILITIES.md lists facts_store (facts consumed by tools) as a separate store built because prose notes measured zero; it does not replace notes_bank and is filed under section C (wired, unmeasured), so nothing has yet measured that it prevents repeats. Every 0.6.0 claim has an evidence file in the candidate package. Surface conventions are a different axis: on one client-facing document task in BENCHMARKS.md (3 arms, 1 trial each) a plain house-style instruction took style violations from 52 in the canary to 0 in every arm, loop or not; a later design task recorded 14 to 84 style violations per arm, and whether those arms had a plain house-style instruction is not stated, so that reading stays inconclusive."
   },
   "tier": "headline",
   "scope": "portable",
-  "applies_when": "trying to make an agent's output more correct by adding prompt text: rules, instructions, checklists, templates, longer system prompts or more entries in an instruction file",
+  "applies_when": "trying to make an agent's output more correct, or to make it follow house style (banned words, tone, surface conventions), by adding prompt text (rules, instructions, checklists, templates, longer system prompts, more entries in an instruction file) or by writing lessons, memory notes or handoff docs so the next agent stops repeating a mistake",
   "situations": [
     "add more rules to the system prompt so the agent stops making correctness mistakes",
     "expand the instruction file with a checklist the agent must follow before submitting",
@@ -22,30 +22,47 @@
     "the agent ignored the instruction in AGENTS.md and committed the broken migration",
     "plan: improve code quality by adding an impact map form to every task prompt",
     "the instruction was in the prompt, but nothing checked that the output followed it",
-    "put more guidance about input validation into the mobile app agent's prompt",
-    "the prompt grew to three pages of rules and the defect rate did not move"
+    "the prompt grew to three pages of rules and the defect rate did not move",
+    "write the lessons from this incident into a notes file so the next agent avoids the mistake",
+    "the agent read the handoff notes but repeated the same date parsing bug",
+    "keep a memory file of past mistakes and feed it into the next session's prompt",
+    "the next run copied the format of the lesson, but its test was still too weak",
+    "we keep rediscovering the same timezone bug across sessions despite the notes",
+    "should I build a lint and retry loop for tone rules or just state them in the prompt",
+    "the generated report keeps using banned words and em dashes despite the house style",
+    "a prompt instruction fixed the formatting, so I assumed it would also fix the wrong figures",
+    "count style violations in the generated docs with a script before and after adding the instruction"
   ],
   "concerns": [
     "process-overhead",
-    "cost-control"
+    "cost-control",
+    "context-loss"
   ],
   "phases": [
     "plan",
-    "configure"
+    "configure",
+    "handoff"
   ],
   "do": [
-    "Turn a rule that matters for correctness into a mechanical check the harness runs, rather than more prompt text.",
-    "Keep instruction files short and measure any added instruction against the unmodified prompt."
+    "Turn a rule or a repeated mistake that matters for correctness into a mechanical check the harness runs, or a fact a tool consumes, rather than more prompt text or a prose note.",
+    "Keep instruction files short and measure any added instruction against the unmodified prompt.",
+    "Keep handoff notes for process state (what was done, what is next), not as a correctness lever.",
+    "For surface conventions (banned words, punctuation, tone, formatting), try a plain instruction and count violations with a script before building a loop around them, and keep counting so a regression shows."
   ],
   "check": [
     {
-      "text": "Each new instruction meant to improve correctness is paired with a check that detects its violation.",
+      "text": "Each new instruction or lesson meant to improve correctness is paired with a check that detects its violation or fails when the defect recurs.",
       "kind": "judgement"
+    },
+    {
+      "text": "Style violations are counted by a script before and after a style instruction is added.",
+      "kind": "mechanical"
     }
   ],
   "limits": [
-    "Measured for correctness of new behaviour; the original null is small (17 calls across six fixtures).",
-    "External (secondhand): 11 models, 16 tasks and 830+ invocations showed no significant compliance difference between verbose and compact instruction encodings at about 71% fewer tokens; control-flow architecture, a different variable from prompt text, moved accuracy by up to 28 points within one model."
+    "Measured for correctness of new behaviour; the original null is small (17 calls across six fixtures), and the notes result gives no sample size.",
+    "External (secondhand): 11 models, 16 tasks and 830+ invocations showed no significant compliance difference between verbose and compact instruction encodings at about 71% fewer tokens; control-flow architecture, a different variable from prompt text, moved accuracy by up to 28 points within one model.",
+    "Style differs: one client-facing document task, one trial per arm, took style violations from 52 in the canary to 0 with a plain instruction; a later design task recorded 14 to 84 violations per arm, instruction not stated."
   ],
   "claims": [
     {
@@ -146,12 +163,172 @@
         "quote": "Stacking instructions, impact-map forms and adversarial-threat-model templates produced identical scores at 4–10.7× the token cost."
       },
       "section_hash": "bc5f11c2563fdfae"
+    },
+    {
+      "text": "Measured: style transfers, strength does not.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "notes bank with earned persistence (PROCESS memory only - measured: style transfers, predicate strength does not; its retirement rule fired live)"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "BENCHMARKS.md null 3.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 3 — notes as code",
+        "quote": "**The result.** Measured transfer of **style but not predicate strength**. The"
+      },
+      "section_hash": "8df5c7c1895987be"
+    },
+    {
+      "text": "The note's form was applied, its strength was not.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 3 — notes as code",
+        "quote": "author read the note, applied its form, and still wrote a predicate weaker than"
+      },
+      "section_hash": "8df5c7c1895987be"
+    },
+    {
+      "text": "CAPABILITIES.md status.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "B. Measured at zero",
+        "quote": "**ZERO.** Transfers style, not predicate strength"
+      },
+      "section_hash": "1bbdd85274a84ba3"
+    },
+    {
+      "text": "BENCHMARKS.md: the idea was executable lessons carried forward between tasks.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 3 — notes as code",
+        "quote": "**The idea.** Carry executable lessons forward between tasks so the agent stops"
+      },
+      "section_hash": "8df5c7c1895987be"
+    },
+    {
+      "text": "BENCHMARKS.md: the notes bank stays promoted as process memory only.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Null 3 — notes as code",
+        "quote": "the rule the note encoded. The notes bank stays promoted as process memory"
+      },
+      "section_hash": "8df5c7c1895987be"
+    },
+    {
+      "text": "CAPABILITIES.md: promoted as process memory only, read through eg_notes_bank.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "B. Measured at zero",
+        "quote": "promoted as PROCESS memory only (manifest 0.6.0); read through `eg_notes_bank`"
+      },
+      "section_hash": "1bbdd85274a84ba3"
+    },
+    {
+      "text": "CAPABILITIES.md: facts_store is a separate store built because prose notes measured zero, and it does not replace notes_bank.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "a separate store, owner-approved 2026-07-22, built because prose notes measured zero. It does not replace `notes_bank`, which stays promoted as PROCESS memory only"
+      },
+      "section_hash": "8dbf44b10731c7ec"
+    },
+    {
+      "text": "CAPABILITIES.md files facts_store under wired, unmeasured: not named in the Stable manifest, result new.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "longitudinal metric built into the write path (rediscovery counter); not named in the Stable manifest | new |"
+      },
+      "section_hash": "8dbf44b10731c7ec"
+    },
+    {
+      "text": "Every 0.6.0 claim has an evidence file in the candidate package.",
+      "source": {
+        "path": "Runtime/stable/manifest.json",
+        "locator": "notes",
+        "quote": "Every claim above has a pre-registered predictions file and an evidence file beside it in the candidate package"
+      },
+      "section_hash": "4d21894fa909489d"
+    },
+    {
+      "text": "awbp/notes_bank.py renders the routed notes as a brief section the receiving agent acts on.",
+      "source": {
+        "path": "awbp/notes_bank.py",
+        "locator": "render_for_brief",
+        "quote": "The routed notes, as a brief section the receiving agent acts on."
+      },
+      "section_hash": "001929a1ac18db13"
+    },
+    {
+      "text": "The notes state their lessons as error classes with an action.",
+      "source": {
+        "path": "awbp/notes_bank.py",
+        "locator": "render_for_brief",
+        "quote": "Lessons are stated as error CLASSES with an action"
+      },
+      "section_hash": "001929a1ac18db13"
+    },
+    {
+      "text": "Style result.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "down from 52 in the canary. Telling the model was sufficient for this surface"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "BENCHMARKS.md scopes it: surface conventions are a different axis from correctness.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "convention. That is a different axis from correctness, where prose instruction"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "Later design task: the frontier solo arm had 14 style violations.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "| frontier solo | **18.7** | 4.3 (2.3) | **14** | 1.0x |"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "Later design task: the cheap solo arm had 84 style violations.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "| cheap solo | 9.3 | **0.0 (0.0)** | 84 | 1.0x |"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "BENCHMARKS.md: the house-style instruction needed no loop; zero violations in every arm.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Client-facing document, three arms",
+        "quote": "*The house-style instruction needed no loop.* Zero violations in every arm,"
+      },
+      "section_hash": "7c569746f34a97ee"
+    },
+    {
+      "text": "BENCHMARKS.md results: the client-facing document ran 3 arms x 1 trial.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "Results",
+        "quote": "client-facing document, built from nothing | from scratch | 4 | 3 × 1"
+      },
+      "section_hash": "bc53de87a64515b3"
     }
   ],
   "related": [
     "deadend-scaffolding-no-correctness-lift",
-    "finding-house-style-instruction-sufficient",
-    "deadend-notes-transfer-style-only",
     "rule-enforce-hard-boundaries-mechanically",
     "lesson-change-reporting-not-behaviour"
   ],
@@ -161,7 +338,12 @@
     "deadend-prompt-scaffolding-overhead",
     "deadend-prompt-scaffolding-bought-nothing",
     "extev-verbose-vs-compact-encodings",
-    "extev-control-flow-architecture-28pts"
+    "extev-control-flow-architecture-28pts",
+    "deadend-notes-transfer-style-not-predicate-strength",
+    "deadend-notes-as-code-retired",
+    "deadend-prose-lessons-notes-bank",
+    "finding-house-style-instruction-sufficient-family6"
   ],
-  "tool": null
+  "tool": null,
+  "last_review": "2026-10-03"
 }

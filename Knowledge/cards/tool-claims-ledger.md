@@ -32,8 +32,8 @@ mechanism: Research infrastructure; CAPABILITIES.md lists it under infrastructur
   - `awbp/claims_ledger.py` > DEFAULT_MAP: "DEFAULT_MAP = "Research/claims/claims-rules-map.json""
 - It exits 1 unless the verdict is PASS.
   - `awbp/claims_ledger.py` > main: "raise SystemExit(0 if result["verdict"] == "PASS" else 1)"
-- Outside the checkout the server lists 25 tools and keeps the checkout-only ones callable by name; AWBP_MCP_ALL_TOOLS=1 lists all 34.
-  - `CAPABILITIES.md` > E. Infrastructure, not a correctness mechanism: "started outside this checkout it lists 25 and keeps the 9 that read this checkout callable by name (`AWBP_MCP_ALL_TOOLS=1` lists all 34)"
+- Outside the checkout the server lists 27 tools and keeps the checkout-only ones callable by name; AWBP_MCP_ALL_TOOLS=1 lists all 36.
+  - `CAPABILITIES.md` > E. Infrastructure, not a correctness mechanism: "started outside this checkout it lists 27 and keeps the 9 that read this checkout callable by name (`AWBP_MCP_ALL_TOOLS=1` lists all 36)"
 - A rule that references an unknown claim is an error.
   - `awbp/claims_ledger.py` > validate: "errors.append(f"rule {rid}: references unknown claim {cid}")"
 - A rule whose artifact does not exist is an error.

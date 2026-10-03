@@ -10,7 +10,7 @@
 **Concerns:** self-grading, misjudging-checks | **Phases:** plan, verify
 
 ## Do
-- Give the check author the requirements and the pre-change state, not your plan or reasoning; in Earned Green, python <earned-green>/awbp/awbp.py author writes that brief for a fresh subagent.
+- Give the check author the requirements and the pre-change state, not your plan or reasoning; in Earned Green, python <earned-green>/awbp/awbp.py author still writes that brief for a fresh subagent this release, but it is deprecated: write the check as a test that fails on the old code instead, then admit it.
 
 ## Check
 - [judgement] The check author's context held the brief only, not the implementer's reasoning or plan.
@@ -19,7 +19,7 @@
 - Independence was not measured on its own; in the release 0.6.3 measurement the clean-context author checked a weaker observable than the held-out oracle, and its admitted checks bought no lift (9 runs, all 92 on a 0 to 100 scale).
 
 ## Evidence
-stable-rule: Earned Green's opt-in author command (awbp/awbp.py) and awbp/check_authoring.py state the reason; it is not a promoted Core rule, START-HERE.md has no authoring step before implementing (its step 5 offers the author command only as an optional extra check), and independence is not measured on its own. Release 0.6.3 measured clean-context authored, gate-admitted checks at zero lift (9 runs, all 92 on a 0 to 100 scale).
+stable-rule: Earned Green's opt-in author command (awbp/awbp.py) and awbp/check_authoring.py state the reason; it is not a promoted Core rule, START-HERE.md has no authoring step before implementing (its step 5 offers the author command only as an optional extra check), and independence is not measured on its own. Release 0.6.3 measured clean-context authored, gate-admitted checks at zero lift (9 runs, all 92 on a 0 to 100 scale). Keep review 2026-10-03: awbp author is deprecated (it prints so first) and admit is opt in.
 
 ## Sources
 - The check-authoring brief tells its author that it will not implement the task.
@@ -30,6 +30,10 @@ stable-rule: Earned Green's opt-in author command (awbp/awbp.py) and awbp/check_
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "agent-authored gate-admitted checks measured ZERO lift (9 runs, all 92)"
 - The diagnosed cause: weaker observables.
   - `CAPABILITIES.md` > B. Measured at zero: "The cause is diagnosed: a clean-context author writes weaker observables than the held-out oracle."
+- awbp author is deprecated: self-authored checks measured no correctness lift.
+  - `awbp/awbp.py` > AUTHOR_DEPRECATED: "AUTHOR_DEPRECATED = ("awbp author is deprecated: self-authored checks measured no correctness lift (BENCHMARKS.md, ""
+- Instead: write the check as a test that fails on the old code, then admit it.
+  - `awbp/awbp.py` > AUTHOR_DEPRECATED: ""Null 1). Instead write the check as a test that fails on the old code, then admit it: {admit}")"
 
 ## Related
 `tool-awbp-author-admit`, `deadend-agent-authored-checks`, `rule-independent-grader-for-judgement`, superseded by `lesson-check-author-without-your-reasoning`

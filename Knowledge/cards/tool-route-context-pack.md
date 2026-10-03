@@ -13,7 +13,7 @@
 - Classic: powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task>" [-Repo <repo>] -NoWrite; on macOS, Linux and WSL the same script is written pwsh -NoProfile -File <earned-green>/tools/route.ps1 -Task "<task>" [-Repo <repo>] -NoWrite (untested there); without -NoWrite it writes the Context Pack as context-pack.json in the .agentic folder of -Repo (default: the current directory), never into Runtime/session.
 - Adaptive, read-only, three entry points, each needing the task as text or a file (--task or --task-file, -Task or -TaskFile): python -B <earned-green>/awbp/adaptive_router.py --task "<task>" [--force-mode lite|standard|critical], python -B <earned-green>/awbp/prepare_or_route.py --task "<task>" --route-only, or powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task>" -Adaptive -NoWrite [-ForceMode lite|standard|critical].
 - Without --route-only or -NoWrite the adaptive path writes into the repository's .agentic folder. An advisory task gets only mode-decision.json, a one-line agent_prompt_appendix.txt and, for a task given as text, task-contract.md; lite gets the whole pack but no baseline snapshot or check suite, which come only with the verification loop; standard and critical have the loop and get both, plus a freeze anchor outside the repository under ~/.earned-green/anchors (AWBP_ANCHOR_DIR overrides). Any mode may add relevant-findings.json.
-- Over MCP: eg_route_classic (route.ps1 -NoWrite) and eg_route_task (adaptive routing only; no pack or baseline is written).
+- Over MCP: eg_route_classic (route.ps1 -NoWrite) and eg_route_task (adaptive routing only; no pack or baseline is written). eg_route_task is marked deprecated, because its mode tier measured zero, and still works.
 
 ## Check
 - [judgement] Only the modules the route selected were loaded.
@@ -107,6 +107,10 @@ mechanism: Core/runtime.md > Startup step 4 and Setup/adaptive-modes.md (in rout
   - `awbp/tests/test_fix_route_forcemode.py` > test_forcemode_still_adaptive_only: "-ForceMode without -Adaptive is still refused"
 - With a full budget, security takes the slot of the lowest-scored module that is not always-on.
   - `awbp/adaptive_router.py` > reserve_security_slot: "A full budget gives up its lowest-scored non-always module."
+- eg_route_task is marked deprecated in its title.
+  - `awbp/mcp_capabilities.py` > SPECS: ""title": "Route a task (adaptive, deprecated)""
+- Its description gives the reason: the mode tier measured zero for correctness.
+  - `awbp/mcp_capabilities.py` > SPECS: "Deprecated: its main output, the mode tier, measured zero for correctness (BENCHMARKS.md, "
 
 ## Related
 `procedure-earned-green-startup`, `deadend-scaffolding-no-correctness-lift`, `deadend-mode-ladder-zero-lift`

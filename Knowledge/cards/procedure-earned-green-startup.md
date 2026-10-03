@@ -3,25 +3,22 @@
 
 `procedure-earned-green-startup` | procedure | status: current | tier: reference | scope: earned-green-internal
 
-**Summary:** In Earned Green follow Core/runtime.md > Startup, the only statement of the steps: read the manifest, Core and platform bootstrap once each, run core preflight (it runs doctor and the objective check), route substantive work to a Context Pack, and run benchmark preflight before provider-backed runs.
+**Summary:** In Earned Green follow Core/runtime.md > Startup, the only statement of the startup steps; core preflight runs doctor and the objective check itself, so neither is run again at startup.
 
 **Applies when:** starting a substantive session inside the Earned Green repository
 
 **Concerns:** environment-setup, context-loss | **Phases:** orient, configure
 
 ## Do
-- Read Runtime/stable/manifest.json, then Core/runtime.md, then the platform bootstrap the manifest names under platform_adapters (Claude/BOOTSTRAP.md or Codex/BOOTSTRAP.md), each once; the bootstrap adds platform notes only.
-- Before substantive work run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <repo> yourself (on macOS or Linux: pwsh -NoProfile -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <repo>, untested there); it runs doctor.ps1 and objective-check.ps1, so do not run those two again at startup (see rule-run-preflight-yourself for setup_required). Read workstreams/current.json when continuing work in Earned Green itself. Run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/doctor.ps1 -TargetRepo <repo> (pwsh -NoProfile -File <earned-green>/tools/doctor.ps1 -TargetRepo <repo>, untested) on its own only when preflight fails, or when setup, discovery, hooks or platform compatibility is uncertain.
-- For substantive work run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/route.ps1 -Task "<task>" -Repo <repo> (pwsh -NoProfile -File <earned-green>/tools/route.ps1 -Task "<task>" -Repo <repo>, untested) and load only the selected Context Pack modules (rule-load-only-routed-context); the task fingerprint is the pack's fingerprint field, not a separate step. Then follow the repository's own commands and conventions.
-- Immediately before provider-backed benchmark runs, run powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode benchmark (pwsh -NoProfile -File <earned-green>/tools/preflight.ps1 -Mode benchmark, untested).
-- Before claiming completion, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/objective-check.ps1 (pwsh -NoProfile -File <earned-green>/tools/objective-check.ps1, untested) checks the repository-level objective the stable manifest names; every task also keeps its own requirement ledger.
+- Follow the steps in Core/runtime.md > Startup, the only place they are stated.
+- Run core preflight from any repository with powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <repo> (on macOS or Linux: pwsh -NoProfile -File <earned-green>/tools/preflight.ps1 -Mode core -TargetRepo <repo>, untested there); it runs doctor.ps1 and objective-check.ps1 itself, so neither is run again at startup (rule-run-preflight-yourself covers setup_required).
 
 ## Check
 - [mechanical] Preflight ran and its result is recorded before substantive edits.
 
 ## Limits
 - Applies only inside Earned Green. Where these tools are not available, Startup's last step says to run the repository's own doctor, checks and router if it has them.
-- Every command here is a PowerShell script (preflight.ps1, doctor.ps1, route.ps1, objective-check.ps1): on Windows they run with powershell -NoProfile -ExecutionPolicy Bypass -File; README.md says PowerShell is needed for the bootstrap scripts, preflight.ps1 and route.ps1 among them, that the PowerShell scripts were tested under Windows PowerShell 5.1, and that no run under pwsh on macOS or Linux is recorded; there they run with pwsh in place of powershell, in the pwsh -NoProfile -File forms above.
+- preflight.ps1 is a PowerShell script: on Windows it runs with powershell -NoProfile -ExecutionPolicy Bypass -File; README.md says PowerShell is needed for the bootstrap scripts, preflight.ps1 among them, that the PowerShell scripts were tested under Windows PowerShell 5.1, and that no run under pwsh on macOS or Linux is recorded; there it runs with pwsh in place of powershell, in the pwsh -NoProfile -File form above.
 
 ## Evidence
 stable-rule: Core/runtime.md > Startup and > Completion as of release 0.7.0, which made Startup the only statement of the steps (release 0.7.0 notes, item 1); since release 0.7.1 the notes of releases 0.6.1 and later are files of their own, named in the manifest's release_notes map, and the manifest has no release_X_Y_Z_delta key (its notes key still holds the release 0.6.0 notes); AGENTS.md, CLAUDE.md and the two platform bootstraps point there and restate none of them. Not measured.

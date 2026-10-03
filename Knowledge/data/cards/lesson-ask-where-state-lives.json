@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
-    "detail": "Release 0.6.3, earned by the idea-tracker task (the first from-scratch regime measured) and the production build that followed it (one incident). Earned Green's task command records the answer; 'browser-only (demo)' is a valid answer but must be chosen explicitly. Release 0.7.1 item (3) corrected the 0.7.0 wording of the no-text --state-lives-in form; its test covers the live answer, task --finish and the gate PASS, and the abandoned case is shown by the code and by a probe on a scratch copy."
+    "detail": "Release 0.6.3, earned by the idea-tracker task (the first from-scratch regime measured) and the production build that followed it (one incident). Earned Green's task command records the answer; 'browser-only (demo)' is a valid answer but must be chosen explicitly."
   },
   "tier": "headline",
   "scope": "portable",
@@ -35,8 +35,7 @@
   "do": [
     "At task start, write down where user-visible state lives in production and who else can see it.",
     "If the answer is browser-only or local, record it as a deliberate demo choice and state it in the report.",
-    "In Earned Green, record it with python -B <earned-green>/awbp/awbp.py task \"<task>\" --state-lives-in \"<answer>\" (writes the answer to state.json in the task's .agentic folder; the same command also routes and prepares the task; a task routed lite freezes no check suite and takes no baseline snapshot and says so, and --force-mode standard overrides it; a new task is refused with exit 3 while a lite task started earlier is still live, so finish that one first with python -B <earned-green>/awbp/awbp.py task --finish). On a repository not yet initialised (no project.json in its .agentic folder) the command first runs init, which runs the project's test suite; unless a test command is found and that run comes back green it stops before recording the answer. init has then written project.json into .agentic, so re-running the same command proceeds.",
-    "When the answer needs the code read first, give it to the live task instead: python -B <earned-green>/awbp/awbp.py task --state-lives-in \"<answer>\" with no task text writes only state.json in .agentic, also refreshes the task's last activity in task.lock, and starts nothing. It answers only for a live task: when the task here is finished (task --finish, or a pre-submit gate PASS written after its last activity on a change the gate measured as not empty; a lite task's PASS never finishes it, because with no baseline snapshot the change is not measured) or abandoned (no awbp activity for longer than AWBP_TASK_IDLE_HOURS, default 4), it exits 2 naming that state and leaves the task unchanged, so the answer never makes it live again; it also records nothing when no task is here or the answer is blank."
+    "In Earned Green, record it with python -B <earned-green>/awbp/awbp.py task \"<task>\" --state-lives-in \"<answer>\", or, once the code has been read, give it to the live task with python -B <earned-green>/awbp/awbp.py task --state-lives-in \"<answer>\" and no task text (see tool-awbp-task for the command's other effects)."
   ],
   "check": [
     {
@@ -45,8 +44,7 @@
     }
   ],
   "limits": [
-    "One incident; the field records the decision, it does not check the implementation.",
-    "The release 0.7.0 notes say the no-text form touches only state.json; release 0.7.1 corrects them: it also refreshes the task's activity time in task.lock, and it answers only for a live task."
+    "One incident; the field records the decision, it does not check the implementation."
   ],
   "claims": [
     {
@@ -86,96 +84,6 @@
       "section_hash": "54086d9c231479fe"
     },
     {
-      "text": "Release 0.7.0: with no task text, --state-lives-in answers for the live task, touching only its .agentic/state.json.",
-      "source": {
-        "path": "Runtime/stable/release-notes/0.7.0.md",
-        "locator": "Release 0.7.0",
-        "quote": "awbp task --state-lives-in <where> without task text answers the state question for the live task, touching only its .agentic/state.json."
-      },
-      "section_hash": "bc285b399ac51832"
-    },
-    {
-      "text": "It also refreshes the task's activity time in task.lock.",
-      "source": {
-        "path": "START-HERE.md",
-        "locator": "2. Start the task",
-        "quote": "(it writes only `.agentic/state.json`, and refreshes the task's activity time in `task.lock`)"
-      },
-      "section_hash": "0fad9a1232d5b339"
-    },
-    {
-      "text": "A declaration or an answer may be recorded when the task here is live.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "_answer_for_live_task",
-        "quote": "True when the task here is LIVE, so a declaration or an answer may be recorded for"
-      },
-      "section_hash": "d2b0caf72fd1a615"
-    },
-    {
-      "text": "Otherwise it says why and refuses, for a task finished with task --finish among others.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "_answer_for_live_task",
-        "quote": "it. Otherwise it says why, concludes and returns False: a finished task (task --finish,"
-      },
-      "section_hash": "d2b0caf72fd1a615"
-    },
-    {
-      "text": "A task counts as finished by a gate PASS after its last activity only when the change was measured as not empty.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "_answer_for_live_task",
-        "quote": "or a gate PASS after its last activity on a change the gate measured as not empty, see"
-      },
-      "section_hash": "d2b0caf72fd1a615"
-    },
-    {
-      "text": "Release 0.7.1: the no-text form writes only .agentic/state.json and also refreshes the task's activity time (last_activity) in .agentic/task.lock.",
-      "source": {
-        "path": "Runtime/stable/release-notes/0.7.1.md",
-        "locator": "Release 0.7.1",
-        "quote": "It writes only .agentic/state.json, and it also refreshes the task's activity time (last_activity) in .agentic/task.lock (awbp/awbp.py record_state_current, through touch_task)."
-      },
-      "section_hash": "fd6415468c849c16"
-    },
-    {
-      "text": "Release 0.7.1: it answers only for a live task.",
-      "source": {
-        "path": "Runtime/stable/release-notes/0.7.1.md",
-        "locator": "Release 0.7.1",
-        "quote": "It answers only for a LIVE task."
-      },
-      "section_hash": "fd6415468c849c16"
-    },
-    {
-      "text": "Release 0.7.1 stated that a finished task (task --finish, or a gate PASS on a change after its last activity) or an abandoned one (idle longer than AWBP_TASK_IDLE_HOURS) gets exit 2 and is left unchanged, so the answer never makes it live again.",
-      "source": {
-        "path": "Runtime/stable/release-notes/0.7.1.md",
-        "locator": "Release 0.7.1",
-        "quote": "A finished task (awbp task --finish, or a pre-submit gate PASS on a change after the task's last activity) or an abandoned one (no awbp activity for longer than the idle limit, AWBP_TASK_IDLE_HOURS) gets exit 2 and is left unchanged, so the answer never makes a finished or abandoned task live again (awbp/awbp.py _answer_for_live_task)."
-      },
-      "section_hash": "fd6415468c849c16"
-    },
-    {
-      "text": "A gate PASS on a change that was not measured does not finish the task.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "_unfinishing_pass",
-        "quote": "its pre-submit gate PASS does not finish it: the change was not measured"
-      },
-      "section_hash": "4516086fe04d5392"
-    },
-    {
-      "text": "The change goes unmeasured when there is no baseline snapshot.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "gate_change_known_nonempty",
-        "quote": "`change_unmeasured` reason (no baseline snapshot, so the gate could not"
-      },
-      "section_hash": "d8fc3468005910bc"
-    },
-    {
       "text": "Release 0.6.3: the incident came from a spec line, local-first is fine and expected, that was correct as scope.",
       "source": {
         "path": "Runtime/stable/release-notes/0.6.3.md",
@@ -192,159 +100,6 @@
         "quote": "earned by family-4 (idea-tracker, the first from-scratch regime measured) and by the production build that followed it"
       },
       "section_hash": "21fc150cad03315e"
-    },
-    {
-      "text": "Release 0.7.1 item (3): a test covers the live answer, task --finish and the gate PASS; the abandoned case is shown by the code and by a probe on a scratch copy.",
-      "source": {
-        "path": "Runtime/stable/release-notes/0.7.1.md",
-        "locator": "Release 0.7.1",
-        "quote": "Test: awbp/tests/test_org_state_lives_in_live.py (the live answer, task --finish and the gate PASS); the abandoned case is shown by the code and by a probe on a scratch copy."
-      },
-      "section_hash": "fd6415468c849c16"
-    },
-    {
-      "text": "A task routed lite freezes no check suite and takes no baseline snapshot, and awbp says so.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "lite_hint",
-        "quote": "this task was routed 'lite', which freezes no check suite and takes no baseline"
-      },
-      "section_hash": "31259bad6b13e131"
-    },
-    {
-      "text": "The lite message says to finish the task and start it again with --force-mode standard to get both.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "lite_hint",
-        "quote": "snapshot. For both, finish it and start it again with --force-mode standard"
-      },
-      "section_hash": "31259bad6b13e131"
-    },
-    {
-      "text": "A new awbp task with text is refused (exit 3) while a lite task is live.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "lite_next",
-        "quote": "`task \"<text>\"` alone is refused while the lite task is live (exit 3), so it"
-      },
-      "section_hash": "34ce122df7fc7b07"
-    },
-    {
-      "text": "On a repository with no project.json, awbp task says it has not been initialised and runs init first.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "cmd_task",
-        "quote": "say(\"This repository has not been initialised. Running init first ...\", YELLOW)"
-      },
-      "section_hash": "37df92d4f145b70b"
-    },
-    {
-      "text": "That init runs project_detect.py on the workspace and checks its exit code.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "cmd_task",
-        "quote": "if run_step(\"project_detect.py\", [\"--workspace\", str(context.workspace)]) != 0:"
-      },
-      "section_hash": "37df92d4f145b70b"
-    },
-    {
-      "text": "When project detection fails, awbp task concludes init-failed and stops.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "cmd_task",
-        "quote": "conclude(\"init-failed\", awbp_command(context, \"init\"), {\"project\": context.project})"
-      },
-      "section_hash": "37df92d4f145b70b"
-    },
-    {
-      "text": "Project detection counts the result usable only when a test command was found and the baseline run came back green (or no baseline run was recorded).",
-      "source": {
-        "path": "awbp/project_detect.py",
-        "locator": "main",
-        "quote": "usable = bool(test.get(\"command\")) and (run.get(\"green\") is True or not verified)"
-      },
-      "section_hash": "ece72229c47f768c"
-    },
-    {
-      "text": "Project detection exits 0 only when usable, else 1.",
-      "source": {
-        "path": "awbp/project_detect.py",
-        "locator": "main",
-        "quote": "raise SystemExit(0 if usable else 1)"
-      },
-      "section_hash": "ece72229c47f768c"
-    },
-    {
-      "text": "init writes project.json into .agentic.",
-      "source": {
-        "path": "awbp/project_detect.py",
-        "locator": "init",
-        "quote": "(agentic / \"project.json\").write_text("
-      },
-      "section_hash": "db42eaa4631a0b0a"
-    },
-    {
-      "text": "idle_hours gives the hours without awbp activity after which a task counts as abandoned.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "idle_hours",
-        "quote": "\"\"\"Hours without awbp activity after which a task counts as abandoned.\"\"\""
-      },
-      "section_hash": "1c2f4c6838128a45"
-    },
-    {
-      "text": "idle_hours reads the value from the environment variable IDLE_ENV names.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "idle_hours",
-        "quote": "raw = os.environ.get(IDLE_ENV, \"\").strip()"
-      },
-      "section_hash": "1c2f4c6838128a45"
-    },
-    {
-      "text": "When the variable is unset, idle_hours takes DEFAULT_IDLE_HOURS.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "idle_hours",
-        "quote": "value = float(raw) if raw else DEFAULT_IDLE_HOURS"
-      },
-      "section_hash": "1c2f4c6838128a45"
-    },
-    {
-      "text": "The idle limit's environment variable is AWBP_TASK_IDLE_HOURS.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "IDLE_ENV",
-        "quote": "IDLE_ENV = \"AWBP_TASK_IDLE_HOURS\""
-      },
-      "section_hash": "b3ba2e7344b45f42"
-    },
-    {
-      "text": "The default idle limit is 4 hours.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "DEFAULT_IDLE_HOURS",
-        "quote": "DEFAULT_IDLE_HOURS = 4.0"
-      },
-      "section_hash": "aef959e0082c6eed"
-    },
-    {
-      "text": "With no task here, the no-text answer records nothing and says to start one.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "record_state_current",
-        "quote": "say(f\"No current task to record the state for. Start one:  {start}\", RED)"
-      },
-      "section_hash": "54086d9c231479fe"
-    },
-    {
-      "text": "A blank answer is a usage error and records nothing.",
-      "source": {
-        "path": "awbp/awbp.py",
-        "locator": "record_state_current",
-        "quote": "conclude(\"usage\", state_command(context), error=\"an empty --state-lives-in\")"
-      },
-      "section_hash": "54086d9c231479fe"
     }
   ],
   "related": [
@@ -357,5 +112,6 @@
     "lesson-local-first-team-board",
     "guidance-declare-production-state-location"
   ],
-  "tool": null
+  "tool": null,
+  "last_review": "2026-10-03"
 }

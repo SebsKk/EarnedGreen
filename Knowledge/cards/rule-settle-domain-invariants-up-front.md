@@ -35,4 +35,4 @@ stable-rule: Risk-discovery module of the stable Core: seed examples from one re
   - `Core/knowledge-modules/risk-discovery.md` > Risk discovery — failure modes that really happened: "SEED EXAMPLES from a real product postmortem (22 defects in one"
 
 ## Related
-`rule-failing-data-property-is-a-requirement`, `rule-derive-risks-from-real-surfaces`
+`rule-failing-data-property-is-a-requirement`

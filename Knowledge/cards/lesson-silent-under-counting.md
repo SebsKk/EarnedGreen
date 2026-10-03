@@ -5,7 +5,7 @@
 
 **Summary:** A discovery step finds fewer tests, packages or files than exist and raises no error: the run quietly falls back to weaker evidence and, unlike over-counting, leaves nothing to notice, as with missed test files and dropped monorepo packages; read declarations, ask git, print near misses.
 
-**Applies when:** a discovery or count could miss items with no error and quietly fall back to weaker evidence, such as finding tests, monorepo packages, records or files in a project whose conventions you did not choose
+**Applies when:** a discovery or count could miss items with no error and quietly fall back to weaker evidence, such as finding tests, monorepo packages, records or files in a project whose conventions you did not choose; also when adding a near miss or warning list to such a tool's output, where substring matching would flood it with false hits nobody reads
 
 **Concerns:** observability, open-world-inputs, broken-instrument | **Phases:** implement, verify
 
@@ -13,15 +13,18 @@
 - Read the patterns the project declares (test config for jest, vitest, playwright, pytest or mocha) before falling back to built-in conventions.
 - Ask git (git ls-files) what the repository's own files are instead of guessing from directory names.
 - Count and name near misses, items that look relevant but matched nothing, in the output.
+- Match near misses by whole token (split on separators and case), not by substring, and check the list's length on a real repository: Earned Green's substring matcher flagged latest-brief.ts and spec_synthesis.py and gave 466 near misses on one repository, which is as good as no list.
 
 ## Check
 - [mechanical] The detector's output lists what it skipped or nearly matched, not only what it found.
+- [judgement] The near-miss or warning list on a real repository is short enough to review item by item.
 
 ## Limits
 - Promises that nothing is missed quietly, not that nothing is missed.
+- The token matching lesson comes from one tool's matcher; the threshold for too long is a judgement.
 
 ## Evidence
-operational-lesson: Earned Green's test discovery, releases 0.6.5 to 0.6.7: the root-only glob reported the repository WEAK while its suites sat at tools/<area>/tests/ (an under-count), and overlapping globs then over-counted 51 suites where 27 exist; the manifest treats both signs as the same failure. A rule excluding directories with their own package manifest dropped ten first-party monorepo suites (now only a nested .git marks a separate repository); *.spec.ts matched no glob, hiding an end-to-end directory. Both silent under-reports had one root, a hardcoded convention list that was incomplete quietly, and a longer list is not the fix. The rebuild reads declared test patterns (jest, vitest, playwright, pytest and mocha config across 20 config files), asks git ls-files, and prints near misses.
+operational-lesson: Earned Green's test discovery, releases 0.6.5 to 0.6.7: the root-only glob reported the repository WEAK while its suites sat at tools/<area>/tests/ (an under-count), and overlapping globs then over-counted 51 suites where 27 exist; the manifest treats both signs as the same failure. A rule excluding directories with their own package manifest dropped ten first-party monorepo suites (now only a nested .git marks a separate repository); *.spec.ts matched no glob, hiding an end-to-end directory. Both silent under-reports had one root, a hardcoded convention list that was incomplete quietly, and a longer list is not the fix. The rebuild reads declared test patterns (jest, vitest, playwright, pytest and mocha config across 20 config files), asks git ls-files, and prints near misses. Release 0.6.7 also moved near-miss matching to tokens: the substring version flagged latest-brief.ts and spec_synthesis.py and gave 466 near misses on one repository, and 'it' was dropped as a token because it is the Italian language code and flagged locales/it.d.ts; the token list surfaced archive/clients/test.py on an Airflow repository.
 
 ## Sources
 - Under-reporting leaves nothing to notice.
@@ -48,6 +51,12 @@ operational-lesson: Earned Green's test discovery, releases 0.6.5 to 0.6.7: the 
   - `Runtime/stable/release-notes/0.6.5.md` > Release 0.6.5: "the root-only glob had previously reported this repo WEAK while its own suites sat at tools/<area>/tests/"
 - The rebuilt test discovery prints near misses: anything test-adjacent that matched nothing is counted and named in the report.
   - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "NEAR MISSES ARE PRINTED, NOT FILED. Anything test-adjacent that matched nothing is counted and named in the report."
+- Token matching and the 466 near misses.
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "Matching is by TOKEN, never substring - the substring version flagged `latest-brief.ts` and `spec_synthesis.py` and produced 466 near misses on one repository, and a near-miss list that long is the same as none."
+- A two-letter token collided with a language code.
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "`it` was dropped as a token: it is the Italian language code and flagged `locales/it.d.ts`."
+- On an Airflow repository the near-miss list surfaced archive/clients/test.py.
+  - `Runtime/stable/release-notes/0.6.7.md` > Release 0.6.7: "on an Airflow repository it surfaced `archive/clients/test.py`, a shape no built-in covers"
 
 ## Related
-`lesson-yardstick-can-be-wrong`, `lesson-long-warning-list-is-no-warning`, `lesson-parser-silently-matches-nothing`
+`lesson-yardstick-can-be-wrong`, `lesson-parser-silently-matches-nothing`

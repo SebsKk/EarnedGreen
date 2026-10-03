@@ -279,13 +279,15 @@ SPECS: list[dict] = [
                               "description": "most source files a candidate may touch (default 4)"},
          "top": {"type": "integer", "minimum": 1, "maximum": 50, "description": "candidates to return (default 15)"},
      }, ["repo"])},
-    {"name": "eg_route_task", "title": "Route a task (adaptive)",
+    {"name": "eg_route_task", "title": "Route a task (adaptive, deprecated)",
      "covers": ["py:adaptive_router", "py:prepare_or_route"],
      "description": (
-         "Decides how much process a task deserves before you start: the mode (lite, standard or "
-         "critical), the knowledge modules and capabilities to load, the model profile, and the "
-         "measured findings that apply, from the task text and the paths it touches. Routing only; "
-         "no context pack or baseline is written. " + READ_ONLY),
+         "Deprecated: its main output, the mode tier, measured zero for correctness (BENCHMARKS.md, "
+         "Null 2); it still works and is due to be retired. Decides how much process a task deserves "
+         "before you start: the mode (lite, standard or critical), the knowledge modules and "
+         "capabilities to load, the model profile, and the measured findings that apply, from the task "
+         "text and the paths it touches. Routing only; no context pack or baseline is written. "
+         + READ_ONLY),
      "inputSchema": _schema({
          "task": _TASK_ARG, "changed_paths": _PATHS_ARG,
          "force_mode": {"type": "string", "enum": ROUTE_MODES, "description": "override the chosen mode"},
@@ -314,17 +316,14 @@ SPECS: list[dict] = [
      "covers": ["py:execution_strategy"],
      "description": (
          "Choose who does the work and who checks it: `list` the strategies (solo, reviewed, "
-         "council, full) with what each measured; `propose` one from the task, the oracle verdict "
-         "and the sources available; `declare` validates a choice and its reason and resolves the "
-         "model selectors. Nothing is written into a pack. " + READ_ONLY),
+         "council, full) with what each measured; `declare` validates your choice and its reason, "
+         "resolves the model selectors, and warns (below_floor) when irreversible or outward-facing "
+         "work, or risk high or critical, is declared below reviewed. Nothing is written into a pack. "
+         + READ_ONLY),
      "inputSchema": _schema({
-         "mode": {"type": "string", "enum": ["list", "propose", "declare"]},
-         "task": {"type": "string", "maxLength": 50_000, "description": "the task text (propose)"},
-         "oracle_verdict": {"type": "string", "enum": ORACLE_VERDICTS,
-                            "description": "the verdict from eg_oracle_plan (propose)"},
-         "available_sources": {"type": "array", "maxItems": 11,
-                               "items": {"type": "string", "enum": ORACLE_SOURCES},
-                               "description": "oracle sources eg_oracle_plan found (propose)"},
+         "mode": {"type": "string", "enum": ["list", "declare"]},
+         "task": {"type": "string", "maxLength": 50_000,
+                  "description": "the task text, read only for the irreversible-work floor (declare)"},
          "risk": {"type": "string", "enum": RISK_LEVELS},
          "strategy": {"type": "string", "enum": STRATEGY_NAMES, "description": "the strategy to declare"},
          "reason": {"type": "string", "maxLength": 2000, "description": "why THIS task warrants it (declare)"},
@@ -360,12 +359,14 @@ SPECS: list[dict] = [
          "check or budget was edited after freezing). Reads .agentic/check-suite.json; runs no "
          "check. " + READ_ONLY),
      "inputSchema": _schema({"repo": _REPO_ARG}, ["repo"])},
-    {"name": "eg_notes_bank", "eg_only": True, "title": "Measured lessons for a role",
+    {"name": "eg_notes_bank", "eg_only": True, "title": "Process memory notes for a role",
      "covers": ["py:notes_bank show", "py:notes_bank route"],
      "description": (
-         "The notes bank holds lessons from earlier failures. `show` validates and lists it; "
-         "`route` renders the notes a given role (check-author, implementer, reviewer) would "
-         "receive for your context tags, ready to paste into a brief. " + EG_ONLY + " " + READ_ONLY),
+         "The notes bank is process memory: notes from earlier failures. "
+         "It is not lessons to paste into a brief: as advice to models it measured zero (it transfers "
+         "style, not predicate strength; CAPABILITIES.md). `show` validates and lists it; `route` "
+         "renders the notes filed for a role (check-author, implementer, reviewer) and your context "
+         "tags. " + EG_ONLY + " " + READ_ONLY),
      "inputSchema": _schema({
          "mode": {"type": "string", "enum": ["show", "route"]},
          "audience": {"type": "string", "enum": NOTE_AUDIENCES, "description": "the role (route)"},
@@ -435,8 +436,8 @@ SPECS: list[dict] = [
      "description": (
          "The classic Earned Green router: which knowledge modules to load for a task (task type, "
          "risk factors, model profile, confidence), from the task text and changed paths. Runs "
-         "tools/route.ps1 -NoWrite, so no context pack file is written. For the adaptive router "
-         "use eg_route_task. " + EG_ONLY + " " + READ_ONLY + " " + NEEDS_PS),
+         "tools/route.ps1 -NoWrite, so no context pack file is written. The adaptive router, "
+         "eg_route_task, is deprecated (its mode tier measured zero). " + EG_ONLY + " " + READ_ONLY + " " + NEEDS_PS),
      "inputSchema": _schema({"task": {**_TASK_ARG, "maxLength": 20_000}, "changed_paths": _PATHS_ARG}, ["task"])},
 ]
 for _spec in SPECS:
@@ -1309,19 +1310,13 @@ def h_execution_strategy(arguments: dict, _roots) -> str:
     mode = arguments["mode"]
     if mode == "list":
         return redact(execution_strategy.describe())
-    if mode == "propose":
-        if not arguments.get("task"):
-            raise ToolError("`task` is required to propose a strategy")
-        result = execution_strategy.propose(arguments["task"], arguments.get("oracle_verdict", ""),
-                                            arguments.get("risk", "medium"),
-                                            list(arguments.get("available_sources", [])))
-        return shrink(redact(result))
     if not arguments.get("strategy"):
         raise ToolError("`strategy` is required to declare")
     try:
         record = execution_strategy.declare(arguments["strategy"], arguments.get("reason", ""),
                                             arguments.get("risk", "medium"),
-                                            arguments.get("executor_profile"))
+                                            arguments.get("executor_profile"),
+                                            task=arguments.get("task", ""))
     except (ValueError, KeyError) as exc:
         raise ToolError(redact(str(exc))[:400])
     record = {"recorded": False,

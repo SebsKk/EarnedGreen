@@ -433,14 +433,15 @@ def _ambiguities(ledger: dict[str, Any], evidence: dict[str, Any]) -> list[Findi
 
 def _verification_runs(evidence: dict[str, Any], workspace: Path, cache: dict[Any, tuple],
                        reexecute: bool, lean: bool) -> list[Finding]:
-    """(a)+(b) Verification runs must be present, claim success, and re-execute
-    successfully. In lean mode the suite re-run replaces them (guarded in
-    _verification_loop: a suite with no executable checks re-requires them)."""
+    """(b) Every recorded verification run must claim success and re-execute successfully.
+    No run is demanded here (keep review 2026-10-03, command:evidence): an agent does not
+    transcribe results by hand. A task without harness evidence (lite) is proven row by row
+    (_requirement_evidence: every ledger requirement, and the ledger is never empty, needs a
+    row whose command the gate re-runs, or a reason it does not apply). The one demand left
+    is the fallback that never accepts nothing: a harness-evidence suite with no executable
+    check (_lean_runs_missing). `lean` is kept for the callers."""
     failures: list[Finding] = []
     runs = evidence.get("verification_runs", [])
-    if not runs and not lean:
-        failures.append({"id": "verification-runs", "reason": "no verification command recorded; record one: "
-                         + _awbp_hint("evidence", "run", "--command", "<the command that verifies the change>")})
     for run in runs:
         _verify_command_entry(run, "verification-runs", workspace, cache, failures, reexecute)
     return failures
@@ -727,11 +728,9 @@ def recorded_evidence_findings(ledger: dict[str, Any], evidence: dict[str, Any],
 
 
 def _completion_claim(evidence: dict[str, Any], lean: bool) -> list[Finding]:
-    """Agent-recorded evidence ends with a completion claim marked ready."""
-    claim = evidence.get("completion_claim", {})
-    if not lean and claim.get("status") != "ready":
-        return [{"id": "completion-claim", "reason": "completion_claim.status must be ready; once the rest is "
-                 "recorded: " + _awbp_hint("evidence", "done", "--summary", "<one line: what was done>")}]
+    """The completion claim is no longer demanded (keep review 2026-10-03, command:evidence):
+    the gate's own findings are the claim. `awbp evidence done` still records one, and still
+    refuses while recorded_evidence_findings finds something, as a check before the gate."""
     return []
 
 
@@ -1113,8 +1112,9 @@ def _coverage(ledger: dict[str, Any], check_suite: dict[str, Any] | None) -> tup
 UNPROVEN = (
     "{rid} has no proof: no check in the frozen suite covers it and .agentic/evidence.json records nothing "
     "for it, and the suite re-run proves only what its checks exercise. Prove it in one of three ways: "
-    "a check that exercises it and names it (\"requirement_ref\": \"{rid}\"), admitted with awbp author "
-    "then awbp admit or appended to .agentic/check-suite.json (never with \"authored_by\": \"harness\": "
+    "a check that exercises it and names it (\"requirement_ref\": \"{rid}\"): a test that fails on the old "
+    "code, added to the frozen suite with awbp admit (opt in) or appended to .agentic/check-suite.json "
+    "(never with \"authored_by\": \"harness\": "
     "that changes the frozen digest and fails the gate for integrity); or record it verified by a command that "
     "fails without it, which runs now and which the gate re-runs:  {verify}  ; or record it not applicable:  "
     "{not_applicable}  . Never edit .agentic/evidence.json by hand. The requirement: {statement}")
@@ -1159,7 +1159,8 @@ def _requirement_proof(ledger: dict[str, Any], evidence: dict[str, Any], coverag
             if check_suite is not None and not set(proving.get(str(rid), [])) & harness_checks_ids:
                 section["weak"].append({"id": rid, "by": "check", "why": (
                     "only checks the agent appended prove it; nothing showed they fail without the change. "
-                    "Freeze a check that does with awbp author then awbp admit (its vacuity gate), or record "
+                    "Write the check as a test that fails on the old code and freeze it with awbp admit (its "
+                    "vacuity gate), or record "
                     "a verified row whose test command fails on the code before the change")})
             continue
         row = rows.get(rid)
@@ -1669,15 +1670,9 @@ def _defined_by_change(name: str, workspace: Path, baseline_dir: Path, product: 
 def _errors_only(output: str) -> bool:
     """Whether the runner's own summary counts errors and no failures (unittest "FAILED (errors=1)", pytest
     "1 error" without "failed"): the test raised something other than an assertion, which admit's marker list
-    would read as an assertion because of the word FAILED."""
-    unittest_summary = re.findall(r"FAILED \(([^)]*)\)", output)
-    if unittest_summary:
-        return all("failures=" not in summary for summary in unittest_summary)
-    pytest_summary = re.findall(r"^=+ (.*?) =+\s*$", output, re.M)
-    if pytest_summary:
-        last = pytest_summary[-1]
-        return bool(re.search(r"\d+ errors?\b", last)) and not re.search(r"\d+ failed\b", last)
-    return False
+    would read as an assertion because of the word FAILED. One implementation, check_admission.errors_only."""
+    import check_admission
+    return check_admission.errors_only(output)
 
 
 def _old_code_outcome(rel: str, output: str, code: int | None, workspace: Path, baseline_dir: Path,

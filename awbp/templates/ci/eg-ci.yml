@@ -1,0 +1,41 @@
+# T1 caller: runs the Earned Green required checks on every pull request, every push to the
+# default branch and the merge queue. Shipped by Earned Green (awbp/templates/ci); installed as
+# .github/workflows/eg-ci.yml. This file is yours: set the inputs below for this repository.
+#
+# No path filters on purpose: a required workflow skipped by a path filter stays pending, and a
+# job skipped by a condition reports success, so the one aggregated job always runs.
+# On GitHub Free (O1) the check shows red but cannot block a merge; once branch protection or a
+# ruleset is available, require the status named "eg / eg-required".
+
+name: eg
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eg-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  eg:
+    uses: ./.github/workflows/eg-required.yml
+    permissions:
+      contents: read
+    secrets: inherit
+    with:
+      python-version: "3.11"
+      # Test integrity and red on base run from an Earned Green checkout. Set both lines and add
+      # a read only token for that repository as the secret EG_READ_TOKEN:
+      # earned-green-repository: "<owner>/EarnedGreen"
+      # earned-green-ref: "<commit sha>"
+      # install-command: "pip install -r requirements.txt -r requirements-dev.txt"
+      # test-command: "python -m pytest -q tests"
+      # migrations-paths: "migrations/versions"
+      timeout-minutes: 20

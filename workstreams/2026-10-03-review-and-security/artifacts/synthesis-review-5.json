@@ -1,0 +1,40 @@
+{
+  "verdict": "FAIL",
+  "reviewed": "artifacts/synthesis.md, only the text review 4 findings touched (G7, G6 last sentences, card rows tool-awbp-ingest-findings and tool-calibration-gate, G15, T1 Why, T10 Why) plus a scan of all text before '## Changes after review', against artifacts/synthesis-review-4.json, the Review 4 section, awbp/harness_checks.py (_check_finding, run_suite dispatch, verify_refreeze), awbp/verification_loop.py ingest_findings, awbp/calibration_gate.py main and awbp/pre_submit_gate.py _independent_verifier, 2026-10-03. Independent fifth review; no edits apart from this file, no git, no paid calls, no agents.",
+  "summary": "R4-M2 is fixed and R4-M1 is mostly fixed: G7's three constraints match the code. But G7's new opening sentence is not true against _check_finding, so one medium remains. Three lows: a doubled phrase in T1, G15 Practice still says calibration_gate.py runs on the brief, and the ranked list row for G7 still states a refusal design that G7 now defers. No text before 'Changes after review' offers a prose withdrawal or a refused-finding check kind.",
+  "findings": [
+    {
+      "severity": "medium",
+      "where": "G7 Practice, first sentence",
+      "what": "G7 says an unevidenced verifier finding 'becomes a blocking finding check nobody can resolve except by the owner waiver'. That is not what _check_finding does. It clears a finding when finding-resolutions.json names any command for that id that exits 0; nothing checks that the command relates to the finding, and the file sits in the workspace's .agentic folder. So anyone who can write that file can clear an unevidenced finding with a trivially green command. The sentence also contradicts G7's own first constraint two lines later (a proving command that runs green resolves a finding). The build step designs from this problem statement, so it would design against the wrong hazard: the real problem is that an unevidenced finding gives nothing to prove against, so it is either cleared by a meaningless green command or waived.",
+      "fix": "Write: today an unevidenced verifier finding becomes a blocking finding check; it clears when finding-resolutions.json names a command that exits 0 or carries an owner waiver, but with no evidence there is nothing for that command to prove, so in practice it is either cleared by a command unrelated to the finding or waived (`_check_finding` does not check what the command tests). Then keep the three constraints."
+    },
+    {
+      "severity": "low",
+      "where": "T1 Why",
+      "what": "The sentence reads 'ran six times on one commit on one commit'. The content now matches the memory record and leaves the cause open, but the phrase is doubled.",
+      "fix": "Delete the second 'on one commit'."
+    },
+    {
+      "severity": "low",
+      "where": "G15 Practice",
+      "what": "G15 Effort and the tool-calibration-gate row now say a model run of the brief produces the two scores calibration_gate.py checks, which matches calibration_gate.py main (--good and --hollow numbers). G15 Practice still says the pair is 'checked by running calibration_gate.py on the brief and its pair', which reads as if the tool runs the brief.",
+      "fix": "Write: checked by running the brief on its pair and passing the two scores to calibration_gate.py as a standalone command, outside the task gate."
+    },
+    {
+      "severity": "low",
+      "where": "Ranked short list, row 16 (G7)",
+      "what": "The row still says 'ingest-findings refuses findings without evidence and sends them back to the verifier', effort small. G7 now states only a problem and constraints, defers the design to P4 and gives effort small to medium, design first. The row presents one design as decided. It offers no withdrawal and no new check kind, so it does not bring back the review 3 or 4 problem.",
+      "fix": "Write: unevidenced verifier findings keep blocking without a dead end; design at P4 within today's re-freeze chain; effort small to medium."
+    }
+  ],
+  "review_4_findings_confirmed_fixed": [
+    "R4-M1: G7 is now a problem plus three constraints with the design deferred to PLAN.md P4. Each constraint matches the code: _check_finding clears only on a resolution command exiting 0 or waived_by plus reason, and says prose never resolves; verify_refreeze returns 'a re-frozen check was changed or removed after its re-freeze' for a rewritten added check, so the chain is add only; ingest_findings skips ids already in the suite ('if finding_id in existing: continue'); run_suite dispatches only known kinds and fails others as 'unknown check kind'. Anything needing in place replacement or a verify_refreeze change goes to O6. The opening sentence is not fixed, see above",
+    "R4-M2: the tool-awbp-ingest-findings row now matches G7 (keeps blocking until a proving command runs green or the owner waives, resubmission under a new id) with no withdrawal path",
+    "R4 low G6: G6 now says lens findings never go through ingest-findings, which stays the path for verifier findings; no critical mode wording that could read as limiting the command. Matches the gate, which reads verifier-findings.json only under the independent-verifier capability",
+    "R4 low tool-calibration-gate row and G15 Effort: row says a model run of the brief produces the two scores calibration_gate.py checks, standalone, outside the task gate; G15 Effort says subscription session with any paid API run needing a budget first. G15 Practice wording still off, see above",
+    "R4 low T1 Why: no longer blames a missing concurrency group for six runs; cause left open. Doubled phrase, see above",
+    "R4 low T10 Why: the EC2 credentials line is now marked standard AWS behaviour still to check against AWS docs in S3, and the Lambda remark carries its own judgement mark",
+    "Scan of all text before '## Changes after review': no mention of withdrawal, 'withdrawn', or a refused-finding check kind; the only refusal wording left is ranked row 16, see above"
+  ]
+}

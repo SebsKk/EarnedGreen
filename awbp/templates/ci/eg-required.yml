@@ -1,0 +1,339 @@
+# T1: Earned Green required checks, one reusable workflow with one aggregated job.
+# Shipped by Earned Green (awbp/templates/ci); installed as .github/workflows/eg-required.yml
+# and called by .github/workflows/eg-ci.yml. Do not edit the copy for one repository; set the
+# inputs in eg-ci.yml instead.
+#
+# One job, eg-required: every check runs as a step that records its outcome, and the last step
+# fails the job when any check failed. One job means one runner start (small Actions budget, O8)
+# and one status to require once the plan allows required checks (O1: on GitHub Free the job
+# shows red but cannot block a merge yet). No AI review here (O3). Free scanners only (O2).
+#
+# Hardening: read only token, every action pinned to a full commit SHA (tag in the comment),
+# gitleaks pinned by version and sha256, scanners pinned by version, inputs passed through env
+# (never pasted into scripts), a job timeout. The concurrency group per ref lives in the caller
+# (eg-ci.yml), because a caller and callee sharing one group can cancel each other.
+
+name: eg-required
+
+on:
+  workflow_call:
+    inputs:
+      python-version: {type: string, default: "3.11"}
+      node-version: {type: string, default: "20"}
+      install-command:
+        type: string
+        default: ""
+        description: Empty means detect (pip install -r requirements*.txt or pyproject; npm ci).
+      test-command: {type: string, default: "", description: Empty means detect (pytest; npm test).}
+      typecheck-command: {type: string, default: "", description: Empty means detect (mypy when configured; tsc when tsconfig.json).}
+      lint-command: {type: string, default: "", description: Empty means detect (ruff when configured; npm run lint when defined).}
+      migrations-paths: {type: string, default: "", description: Space separated Alembic versions folders; empty means discover.}
+      semgrep-packs: {type: string, default: "p/python p/owasp-top-ten p/secrets p/typescript p/react"}
+      earned-green-repository:
+        type: string
+        default: ""
+        description: owner/name of the Earned Green repository; empty skips the test integrity and red on base steps with a note.
+      earned-green-ref:
+        type: string
+        default: ""
+        description: Commit SHA of Earned Green to use (pin it); empty means its default branch.
+      integrity-command:
+        type: string
+        default: "python -B .eg/awbp/test_integrity.py --base \"$EG_BASE\" --labels \"$EG_LABELS\""
+        description: Test integrity (G2), run from the Earned Green checkout in .eg.
+      red-on-base-command:
+        type: string
+        default: "python -B .eg/awbp/red_on_base.py --base \"$EG_BASE\" --labels \"$EG_LABELS\" --title \"$EG_TITLE\""
+        description: Red on base (G5), run from the Earned Green checkout in .eg.
+      timeout-minutes: {type: number, default: 20}
+    secrets:
+      EG_READ_TOKEN:
+        required: false
+        description: Read only token for the Earned Green repository (it is private).
+
+permissions:
+  contents: read
+
+jobs:
+  eg-required:
+    name: eg-required
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    permissions:
+      contents: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      SEMGREP_SEND_METRICS: "off"
+      HAS_EG_TOKEN: ${{ secrets.EG_READ_TOKEN != '' }}
+    steps:
+      - name: Check out (full history, for diffs against the base)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Base commit and stack
+        id: ctx
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          MG_BASE: ${{ github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          base=""
+          case "$EVENT" in
+            pull_request|pull_request_target) base="$PR_BASE" ;;
+            merge_group) base="$MG_BASE" ;;
+            push) base="$PUSH_BEFORE" ;;
+          esac
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            echo "::notice::No base commit for this event; diff aware checks report only."
+            base=""
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          py=false; node=false
+          if ls requirements*.txt >/dev/null 2>&1 || [ -f pyproject.toml ] || [ -f setup.py ]; then py=true; fi
+          if [ -f package.json ]; then node=true; fi
+          echo "python=$py" >> "$GITHUB_OUTPUT"
+          echo "node=$node" >> "$GITHUB_OUTPUT"
+          echo "stack: python=$py node=$node base=${base:-none}"
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Set up Node
+        if: steps.ctx.outputs.node == 'true'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Install dependencies
+        id: install
+        continue-on-error: true
+        shell: bash
+        env:
+          CMD: ${{ inputs.install-command }}
+          PY: ${{ steps.ctx.outputs.python }}
+          NODE: ${{ steps.ctx.outputs.node }}
+        run: |
+          set -euo pipefail
+          if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi
+          if [ "$PY" = true ]; then
+            python -m pip install --upgrade pip >/dev/null
+            for f in requirements*.txt; do [ -f "$f" ] && python -m pip install -r "$f"; done
+            if [ -f pyproject.toml ] && ! ls requirements*.txt >/dev/null 2>&1; then python -m pip install -e ".[dev]" || python -m pip install -e .; fi
+          fi
+          if [ "$NODE" = true ]; then npm ci; fi
+
+      - name: Tests
+        id: tests
+        continue-on-error: true
+        shell: bash
+        env:
+          CMD: ${{ inputs.test-command }}
+          PY: ${{ steps.ctx.outputs.python }}
+          NODE: ${{ steps.ctx.outputs.node }}
+        run: |
+          set -euo pipefail
+          if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi
+          ran=false
+          if [ "$PY" = true ] && { [ -d tests ] || [ -d test ]; }; then python -m pip install pytest >/dev/null; python -m pytest -q; ran=true; fi
+          if [ "$NODE" = true ] && node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then npm test; ran=true; fi
+          if [ "$ran" = false ]; then echo "::warning::No tests found to run; set test-command."; fi
+
+      - name: Type check
+        id: types
+        continue-on-error: true
+        shell: bash
+        env:
+          CMD: ${{ inputs.typecheck-command }}
+          PY: ${{ steps.ctx.outputs.python }}
+        run: |
+          set -euo pipefail
+          if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi
+          ran=false
+          if [ "$PY" = true ] && { [ -f mypy.ini ] || [ -f .mypy.ini ] || grep -q '^\[tool.mypy\]' pyproject.toml 2>/dev/null; }; then
+            python -m pip install mypy >/dev/null; python -m mypy .; ran=true
+          fi
+          if [ -f tsconfig.json ]; then npx --no-install tsc --noEmit; ran=true; fi
+          if [ "$ran" = false ]; then echo "::notice::Type check skipped: no mypy config and no tsconfig.json."; fi
+
+      - name: Lint
+        id: lint
+        continue-on-error: true
+        shell: bash
+        env:
+          CMD: ${{ inputs.lint-command }}
+          PY: ${{ steps.ctx.outputs.python }}
+          NODE: ${{ steps.ctx.outputs.node }}
+        run: |
+          set -euo pipefail
+          if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi
+          ran=false
+          if [ "$PY" = true ] && { [ -f ruff.toml ] || [ -f .ruff.toml ] || grep -q '^\[tool.ruff' pyproject.toml 2>/dev/null; }; then
+            python -m pip install ruff >/dev/null; ruff check .; ran=true
+          fi
+          if [ "$NODE" = true ] && node -e "process.exit(require('./package.json').scripts?.lint ? 0 : 1)"; then npm run lint; ran=true; fi
+          if [ "$ran" = false ]; then echo "::notice::Lint skipped: no ruff config and no npm lint script."; fi
+
+      - name: Secret scan (gitleaks 8.30.1, pinned by sha256)
+        id: secrets
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE: ${{ steps.ctx.outputs.base }}
+        run: |
+          set -euo pipefail
+          v=8.30.1
+          sum=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          curl -fsSL -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${v}/gitleaks_${v}_linux_x64.tar.gz"
+          echo "${sum}  /tmp/gitleaks.tgz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          if [ -n "$BASE" ]; then
+            /tmp/gitleaks git --redact --no-banner --exit-code 1 --log-opts="${BASE}..HEAD" .
+          else
+            /tmp/gitleaks dir --redact --no-banner --exit-code 1 .
+          fi
+
+      - name: Dependency audit
+        id: deps
+        continue-on-error: true
+        shell: bash
+        env:
+          PY: ${{ steps.ctx.outputs.python }}
+          NODE: ${{ steps.ctx.outputs.node }}
+        run: |
+          set -euo pipefail
+          ran=false
+          if [ "$PY" = true ]; then
+            python -m pip install "pip-audit==2.10.1" >/dev/null
+            reqs=$(ls requirements*.txt 2>/dev/null || true)
+            if [ -n "$reqs" ]; then
+              args=""; for f in $reqs; do args="$args -r $f"; done
+              pip-audit --progress-spinner off $args
+            else
+              pip-audit --progress-spinner off
+            fi
+            ran=true
+          fi
+          if [ "$NODE" = true ] && [ -f package-lock.json ]; then npm audit --audit-level=high --omit=dev; ran=true; fi
+          if [ "$ran" = false ]; then echo "::notice::Dependency audit skipped: no Python requirements and no package-lock.json."; fi
+
+      - name: SAST (Semgrep and Bandit, blocking only on new high findings)
+        id: sast
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE: ${{ steps.ctx.outputs.base }}
+          PACKS: ${{ inputs.semgrep-packs }}
+          PY: ${{ steps.ctx.outputs.python }}
+        run: |
+          set -euo pipefail
+          python -m pip install "semgrep==1.179.0" "bandit==1.9.4" >/dev/null
+          configs="--config .earned-green/ci/hermes-semgrep.yml"
+          for p in $PACKS; do configs="$configs --config $p"; done
+          for extra in .earned-green/semgrep-*.yml; do [ -f "$extra" ] && configs="$configs --config $extra"; done
+          semgrep scan $configs --metrics off --exclude .earned-green --exclude .eg --json --output semgrep.json --quiet || [ -s semgrep.json ]
+          args="--semgrep semgrep.json"
+          if [ "$PY" = true ]; then
+            bandit -c .earned-green/ci/bandit.yml -r . -f json -o bandit.json -q || [ -s bandit.json ]
+            args="$args --bandit bandit.json"
+          fi
+          python -B .earned-green/ci/sast_gate.py --base "$BASE" $args
+
+      - name: Migration check (Alembic)
+        id: migrations
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE: ${{ steps.ctx.outputs.base }}
+          PATHS: ${{ inputs.migrations-paths }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BASE" ]; then echo "::notice::Migration check skipped: no base commit."; exit 0; fi
+          if [ -n "$PATHS" ]; then
+            python -B .earned-green/ci/migration_check.py --base "$BASE" --paths $PATHS
+          else
+            python -B .earned-green/ci/migration_check.py --base "$BASE"
+          fi
+
+      - name: Check out Earned Green into .eg (after the scans, so tests and scanners never see it)
+        id: egcheckout
+        if: inputs.earned-green-repository != '' && env.HAS_EG_TOKEN == 'true'
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.earned-green-repository }}
+          ref: ${{ inputs.earned-green-ref }}
+          token: ${{ secrets.EG_READ_TOKEN }}
+          path: .eg
+          persist-credentials: false
+
+      - name: Test integrity (G2)
+        id: integrity
+        continue-on-error: true
+        shell: bash
+        env:
+          CMD: ${{ inputs.integrity-command }}
+          EG_REPO: ${{ inputs.earned-green-repository }}
+          EG_BASE: ${{ steps.ctx.outputs.base }}
+          EG_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          set -euo pipefail
+          if [ ! -f .eg/awbp/test_integrity.py ]; then
+            if [ -n "$EG_REPO" ]; then echo "::error::Earned Green ($EG_REPO) is configured but was not checked out; is EG_READ_TOKEN set?"; exit 1; fi
+            echo "::notice::Test integrity skipped: set earned-green-repository and the EG_READ_TOKEN secret to run it."
+            exit 0
+          fi
+          if [ -z "$EG_BASE" ]; then echo "::notice::Test integrity skipped: no base commit."; exit 0; fi
+          bash -c "$CMD"
+
+      - name: Red on base (G5)
+        id: redbase
+        continue-on-error: true
+        shell: bash
+        env:
+          CMD: ${{ inputs.red-on-base-command }}
+          EG_REPO: ${{ inputs.earned-green-repository }}
+          EG_BASE: ${{ steps.ctx.outputs.base }}
+          EG_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          EG_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          if [ ! -f .eg/awbp/red_on_base.py ]; then
+            if [ -n "$EG_REPO" ]; then echo "::error::Earned Green ($EG_REPO) is configured but was not checked out; is EG_READ_TOKEN set?"; exit 1; fi
+            echo "::notice::Red on base skipped: set earned-green-repository and the EG_READ_TOKEN secret to run it."
+            exit 0
+          fi
+          if [ -z "$EG_BASE" ]; then echo "::notice::Red on base skipped: no base commit."; exit 0; fi
+          bash -c "$CMD"
+
+      - name: Verdict
+        if: always()
+        shell: bash
+        env:
+          R_INSTALL: ${{ steps.install.outcome }}
+          R_TESTS: ${{ steps.tests.outcome }}
+          R_TYPES: ${{ steps.types.outcome }}
+          R_LINT: ${{ steps.lint.outcome }}
+          R_SECRETS: ${{ steps.secrets.outcome }}
+          R_DEPS: ${{ steps.deps.outcome }}
+          R_SAST: ${{ steps.sast.outcome }}
+          R_MIGRATIONS: ${{ steps.migrations.outcome }}
+          R_INTEGRITY: ${{ steps.integrity.outcome }}
+          R_REDBASE: ${{ steps.redbase.outcome }}
+        run: |
+          set -uo pipefail
+          failed=0
+          for name in INSTALL TESTS TYPES LINT SECRETS DEPS SAST MIGRATIONS INTEGRITY REDBASE; do
+            var="R_$name"; outcome="${!var}"
+            echo "$name: ${outcome:-not run}"
+            # success is the only pass; failure, cancelled, skipped or empty all fail the job.
+            if [ "$outcome" != "success" ]; then failed=1; echo "::error::eg-required: $name is ${outcome:-not run}"; fi
+          done
+          exit $failed

@@ -1,0 +1,94 @@
+{
+  "verdict": "FAIL",
+  "reviewed": "artifacts/synthesis.md (revised after reviews 1 and 2) against artifacts/synthesis-review.json, artifacts/synthesis-review-2.json, artifacts/source-check.md including Review 2 additions, PLAN.md, awbp/verification_loop.py, awbp/harness_checks.py (_check_finding), awbp/pre_submit_gate.py (_independent_verifier, _calibration, adversary handling), awbp/awbp.py (exit codes, cmd_adversary), awbp/calibration_gate.py, Claude/hooks, Claude/templates/settings.json, Runtime/stable/manifest.json, BENCHMARKS.md and the memory record ci-ai-review-gate-deferred, 2026-10-03. Independent third review; no edits, no git, no paid calls, no agents.",
+  "summary": "All seven medium and five low findings of review 2 are applied in substance. Two of the fixes brought new problems: the G7 fix adds a withdrawal path that today's code does not allow, and the O3 fix left the owner decision table with prices in the wrong column. Separately, G15 would make a model run part of the completion gate, the S1 admission rule lets standard rows in unchecked while other lines say they must be reread, and O3 states the opposite of the memory record it cites. No high finding. Six medium, five low.",
+  "findings": [
+    {
+      "severity": "medium",
+      "where": "G7, tool-awbp-ingest-findings card change",
+      "what": "G7 says a refused-finding check clears when the verifier 'withdraws it with a recorded reason'. Today no such path exists: harness_checks.py _check_finding clears a finding only by a proving command that re-executes green or an owner waiver (waived_by plus reason), and its docstring says prose alone never resolves a finding. A withdrawal by recorded reason is a prose release, and nothing tells a verifier's withdrawal from one written by the implementing agent. So 'nothing that blocks today stops blocking' is not true as written. Also, in critical mode _independent_verifier expects suite ids of the form finding:<id>; a refused-finding check under another id would read as not ingested.",
+      "fix": "Clear a refused-finding check only as today: the verifier resubmits with evidence (it becomes an ordinary finding check), or an owner waiver with waived_by and reason. Drop the withdrawal path, or list it under O6 as a relaxation. Keep the id finding:<id> so the critical mode ingest check still matches."
+    },
+    {
+      "severity": "medium",
+      "where": "G6 Practice, procedure-agent-code-review, G7",
+      "what": "G6 and the procedure card say findings never block on their own and block only after they become a failing test. G7 makes an unevidenced finding a blocking suite check in every mode. The file never says which findings go through ingest-findings, so a reader can take G7 as letting an unevidenced model finding block completion, against G6 and fact 2.",
+      "fix": "State the boundary: G6 lens findings never go through ingest-findings and block only as failing tests; ingest-findings serves the existing independent verifier path, whose findings already block until resolved today, and G7 only changes how an unevidenced one is answered."
+    },
+    {
+      "severity": "medium",
+      "where": "G15, tool-calibration-gate card change",
+      "what": "G15 registers each lens brief's seeded bug and clean change 'with the existing calibration gate'. The existing calibration gate is pre_submit_gate.py _calibration: when calibration.json is present and the instrument fails to separate good from hollow, the whole gate fails. Lens briefs are run by a model, so registering them there makes a model run's output a completion condition, which fact 2 rules out. The text 'blocks its own use' suggests the intent is narrower, but the named mechanism is the completion gate.",
+      "fix": "Say G15 uses calibration_gate.py as a library or CLI on the brief itself, outside any task; a brief that fails is marked unusable by the review command; its result is never written to a task's calibration.json and never fails the pre-submit gate. Say the same in the tool-calibration-gate change."
+    },
+    {
+      "severity": "medium",
+      "where": "Step zero S1, Numbers still to check item 12, T10 Why, rule-server-fetch-through-one-helper",
+      "what": "S1 admits standard rows 'as they are', with no recheck. But item 12 says the MCP spec and OWASP cheat sheet lines must be reread when the sources page quotes them, and T10 and the SSRF card wait for the MCP line to be rechecked. Review 1 M6 showed a standard claim in research file C was false (A01 for the fourth edition). Several standard facts cards will quote have no source-check row: NIST SSDF practice ids PS.3, PW.4 and RV.1 (only the v1.2 dates were checked), the Twelve-Factor quote, the OWASP cheat sheets and the MCP lines. This is the same two rule problem review 2 found for full rows.",
+      "fix": "One rule: a standard row enters S1 only when it has a source-check row, or after the S3 re-audit opens the page and records one, as for full rows. Then item 12 follows from S1 instead of contradicting it."
+    },
+    {
+      "severity": "medium",
+      "where": "O3 Evidence, Changes after review L5",
+      "what": "O3 says 'no ruling rejecting the 80 USD design is on record', citing memory ci-ai-review-gate-deferred. That record says Sebastian rejected the agent's 80 USD a month design on cost, and then deferred the decision on the CI review as a whole on 2026-10-01. Review 1 L5 was wrong, and the fix carried it into the owner decision.",
+      "fix": "Write: the owner rejected the 80 USD a month design on cost; the decision on the HermesAirflow CI review as a whole was deferred on 2026-10-01, with his open questions (why six reviews of one commit, why 80 against 16 USD) to answer first."
+    },
+    {
+      "severity": "medium",
+      "where": "Group 3 table, rows O2 and O3",
+      "what": "In both rows the cost text sits in the 'What it unlocks' column and the Cost column holds something else. O2's Cost column reads 'free substitutes ... already in T1, T3, T5, T11', so it looks free. O3's unlocks cell runs into one sentence ('whether the deferred HermesAirflow model gate is replaced by an advisory job needs a Claude Team or Enterprise plan'), and its Cost column reads 'AI review stays advisory either way'. An owner reading the Cost column sees no price for either. O3's Actions route also prices minutes but not the model API tokens the job would spend.",
+      "fix": "Put each row back into five cells. O2: unlocks the push protection, CodeQL, merge protection and dependency review list; cost requires Team (O1), then 19 and 30 USD per active committer per month; evidence the changelog row and the free substitutes. O3: unlocks T13, the T7 model evals and the HermesAirflow replacement; cost Claude Team or Enterprise plan plus 15 to 25 USD per review, or for a job in Hermes' own Actions, Actions minutes (O8) plus model API spend under the monthly cap; evidence fact 2 and the deferral."
+    },
+    {
+      "severity": "low",
+      "where": "Step zero S2, T1 Why",
+      "what": "S2 would put into release notes that the six runs happened 'for want of a concurrency group'. The memory record says GitHub sent six identical push events and there was no concurrency group; why six events arrived, and who caused it, is one of the owner's open questions. A concurrency group would have collapsed them; it is not the established cause.",
+      "fix": "Write: six identical push events on one commit, with no concurrency group to collapse them; why six events arrived is still open."
+    },
+    {
+      "severity": "low",
+      "where": "T10 Why",
+      "what": "'169.254.169.254 serves Lambda and EC2 credentials' carries no read mark and is not in source-check. It is wrong for Lambda: Lambda functions get credentials through environment variables and have no instance metadata service.",
+      "fix": "Write EC2 only (ECS task credentials sit at 169.254.170.2), and mark it judgement or add a source-check row before a card quotes it."
+    },
+    {
+      "severity": "low",
+      "where": "T13 Why",
+      "what": "'73.8 percent of AI comments resolved across 4,335 pull requests': source-check says 4,335 pull requests, 1,568 of which underwent automated reviews. The comments came from the 1,568.",
+      "fix": "Write: 73.8 percent of automated comments resolved, on the 1,568 of 4,335 pull requests that had automated review."
+    },
+    {
+      "severity": "low",
+      "where": "G2 Why",
+      "what": "'read only tests removed that route and kept legitimate performance' overstates the checked quote, which calls read only access 'a middle ground' between visible tests and hidden tests that cut cheating to near zero but hurt performance.",
+      "fix": "Write: read only tests blocked the test editing route and were a middle ground on performance (ImpossibleBench, checked)."
+    },
+    {
+      "severity": "low",
+      "where": "PLAN.md P2 status",
+      "what": "P2 still reads 'review 2 running', though review 2 has run and its fixes are applied.",
+      "fix": "The lead updates P2: review 2 FAIL (7 medium, 5 low) fixed, review 3 result."
+    }
+  ],
+  "review_2_findings_confirmed_fixed": [
+    "R2-M1: fact 2, G6 Why and retire_when, and the deadend-model-review-not-certifying change all give single pass recall 23 to 27 percent (SWR-Bench 23.18, CR-Bench 27.01) and name 32.8 percent as a Reflexion loop with signal to noise 5.11 to 1.95, matching source-check rows 54 and 55",
+    "R2-M2: scanners missing authorization is marked judgement in Why this order, T2, T4, rule-authorization-on-every-endpoint and finding-scanners-catch-a-minority; the ranking rests on CWE-862 rank 4, CWE-639 from 30th, and tenant leak cost",
+    "R2-M3: the refusal now blocks in every mode and does not rely on the critical mode verifier-findings check; but see the withdrawal finding above",
+    "R2-M4: one admission rule for opinion and full rows; Willison, Rule of Two and ruff PLR2004 carry the opinion label; item 6 makes system card rows wait for the S3 re-audit; but standard rows are left inconsistent, see above",
+    "R2-M5: G16 is a warning, only a defeating witness blocks as a failing check, O9 added",
+    "R2-M6: O8 added; 2,000 and 3,000 minutes, per account, 0.006, 0.010 and 0.062 USD a minute and blocked usage without a payment method all match the Review 2 additions rows",
+    "R2-M7: O2 says Team first, then 19 and 30 USD per active committer on top; but the row's cells are misplaced, see above",
+    "R2-L1 to R2-L4 applied: build order and O7 match PLAN.md P3 and P5; G1 entropy is per language code and the hook is opt in under O4; irreversible actions and the aggregated check have their own cards; related cards listed",
+    "R2-L5 applied: Team or Enterprise plan, 15 to 25 USD per review as usage credits, not with Zero Data Retention, matching the Review 2 additions rows"
+  ],
+  "checked_true": [
+    "Spot check 1, G7 Today: verification_loop.py ingest_findings writes severity defaulting to blocking and no code in awbp reads it; _check_finding fails until a proving command or owner waiver exists; the gate reads verifier-findings.json only under 'independent-verifier'",
+    "Spot check 2, G10 Today: awbp.py EXIT_STOPPED text is 'escalate to a human, never weaken a check'; G16 Today: the gate has no adversary report check (adversary appears only in the secret scan skip lists), cmd_adversary takes the attacker's reply as an argument",
+    "Claude/hooks holds only protect-files and block-dangerous-command; settings template has PreToolUse only",
+    "The 9 of 9 diff derived figure the red on parent card quotes is in Runtime/stable/manifest.json notes, a promoted file",
+    "Numbers rechecked against source-check and matching: GitGuardian 58, 6.4 against 4.6, 64 percent with its condition; Basak 88, 52, 632, 334; Spracklen; TDFlow; SWT-bench; Otter; Just; CoHarden; Google 15 million and 6,000; MutGen both benchmarks; Ravi and Coblenz; Agentic PBT; PBT-Bench; SpecBench; EvalPlus; EASE 2024; Charoenwet; Infer; Pearce; Fu; Veracode; Pourleyli; BaxBench; Woodruff; CISA scale only; CWE ranks; Tricorder; flaky tests; BitsAI-CR; ImpossibleBench settled forms; Team 4 USD first 12 months; Actions minutes and prices; Code Review plan and price",
+    "No AI review or adversary run is a required check or completion condition apart from the G15 calibration wiring above; T13 is never required; G6 and G16 only warn",
+    "No measurement campaign: O8 and T8 are single timing runs, G15 a few runs with the decision rule first, G13 and T13 counters are instrumentation",
+    "Ranked list and section headings agree on every rank; no dash punctuation found in synthesis.md"
+  ]
+}

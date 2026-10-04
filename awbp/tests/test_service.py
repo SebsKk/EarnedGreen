@@ -2,7 +2,8 @@
 """eg_service.py: the knowledge tools a host serves from a bundle, over loopback HTTP, run for real.
 
 The service starts only from a bundle that verifies and only on a loopback address; it lists and answers the ten
-read-only knowledge tools with the MCP server's own validation and cap; hosted, it defaults to portable cards
+read-only knowledge tools and eg_repo_setup (the setup plan from a description; it writes nothing) with the MCP
+server's own validation and cap; hosted, it defaults to portable cards
 and names the harness as a command to run from a local clone, so no host path reaches an answer; every bad
 request gets a plain error, never a traceback.
 """
@@ -68,13 +69,13 @@ def test_service():
         if proc is None:
             return
         status, health = request(base, "GET", "/health")
-        expect(status == 200 and health["ok"] and health["tools"] == 10 and health["content_hash"]
+        expect(status == 200 and health["ok"] and health["tools"] == len(eg_service.HOSTED_TOOLS) == 11 and health["content_hash"]
                == json.loads((bundle / K.BUNDLE_MANIFEST).read_text(encoding="utf-8"))["content_hash"],
                f"GET /health names the bundle's release and content hash ({health})")
         status, tools = request(base, "GET", "/tools")
         names = [t["name"] for t in tools.get("tools", [])]
         expect(status == 200 and names == list(eg_service.HOSTED_TOOLS) and all(t["inputSchema"] for t in tools["tools"]),
-               f"GET /tools lists exactly the ten knowledge tools with their schemas ({names})")
+               f"GET /tools lists exactly the ten knowledge tools and eg_repo_setup with their schemas ({names})")
         expect(all(n.startswith("eg_") for n in names) and tools.get("content_hash") == health["content_hash"],
                "every tool name starts eg_ (no collision with another service) and the list names its content hash")
         first_tools = tools
@@ -104,6 +105,16 @@ def test_service():
         expect(out.get("isError") is True and "page must be from 1 to" in out.get("error", ""), "a page past the end is a caller error")
         status, out = request(base, "POST", "/tools/eg_catalogue", {"arguments": {"page": "one"}})
         expect(out.get("isError") is True, "an argument of the wrong type is refused by the schema validator")
+        status, out = request(base, "POST", "/tools/eg_repo_setup", {"arguments": {
+            "target_path": "/home/someone/app", "files": [{"path": "CLAUDE.md", "content": "# c\n@AGENTS.md\n"}],
+            "git": {"state": "clone", "hooks_dir": ".git/hooks"}}})
+        res = out.get("result", {})
+        actions = {f["path"]: f["action"] for f in res.get("files", [])}
+        expect(status == 200 and out.get("isError") is False and actions.get("AGENTS.md") == "create"
+               and "CLAUDE.md" not in actions and actions.get(".claude/settings.json") == "create"
+               and res.get("pages", 0) >= 1 and res.get("truncated") is False,
+               f"POST /tools/eg_repo_setup answers a plan from the description ({str(out)[:200]})")
+        expect(K.verify_bundle(bundle) == [], "planning wrote nothing into the bundle (it still verifies)")
         status, out = request(base, "POST", "/tools/eg_oracle_plan", {"arguments": {"repo": "."}})
         expect(status == 404, "a repository tool is not served (404)")
         status, out = request(base, "POST", "/tools/eg_catalogue", raw=b"not json", headers={"Content-Type": "application/json"})

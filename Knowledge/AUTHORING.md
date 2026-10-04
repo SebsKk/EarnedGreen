@@ -151,7 +151,10 @@ fixes, most of them commands that did not run exactly as written (workstream
   make, or an org fact a model cannot infer; a card the model now gets right without it, or one whose
   `retire_when` holds, is retired (still true, no longer needed), never kept by habit. Safety, cost and
   verification cards stay. Check: hint H10; `measured_on` and `last_review` on a card written or changed
-  in this round.
+  in this round. Every new card states `retire_when` (owner decision O7, 2026-10-04): a condition a keep
+  review can test, never a date, such as a model shown to do the work unaided, newer research or a better
+  approach superseding it, or a tool that now enforces it. `knowledge check` refuses a candidate card
+  without it, and `promote` keeps it.
 
 ### Mechanical hints
 

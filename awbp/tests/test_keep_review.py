@@ -95,6 +95,20 @@ def test_review_fields():
         expect(any("measured_on is empty" in p for p in ps), "F2 an empty measured_on is refused")
         ps = problems_of(repo, cid, measured_on="claude-sonnet-5-5 2026-10-02", retire_when="the model writes tests unasked")
         expect(not ps, f"F3 filled review fields validate ({ps})")
+        cand = TK.load_card(repo, cid)
+        strength = cand["evidence"]["strength"]
+        cand.pop("retire_when", None)
+        cand["status"] = "candidate"
+        cand["evidence"] = {"strength": "candidate", "detail": cand["evidence"]["detail"] + f" Proposed strength: {strength}."}
+        TK.write_card(repo, cand)
+        ps = [p for p in K.check(K.Knowledge(repo), coverage=False) if p.startswith(f"{cid}:")]
+        expect(any("requires retire_when" in p for p in ps), f"F3b a new (candidate) card without retire_when is refused ({ps})")
+        cand["retire_when"] = "a model reviews diffs this way unaided in a measured run"
+        TK.write_card(repo, cand)
+        ps = [p for p in K.check(K.Knowledge(repo), coverage=False) if p.startswith(f"{cid}:")]
+        expect(not any("retire_when" in p for p in ps), f"F3c a candidate with retire_when validates ({ps})")
+        K.promote(K.Knowledge(repo), [cid])
+        expect(TK.load_card(repo, cid).get("retire_when"), "F3d promote keeps retire_when")
         kb = K.Knowledge(repo)
         got = json.dumps(K.get_card(kb, cid), ensure_ascii=False)
         expect(all(k in K.NOT_READING for k in K.REVIEW_FIELDS), "F4 the review fields are not reading material")

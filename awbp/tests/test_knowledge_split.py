@@ -51,6 +51,8 @@ def split_repo():
         "the benchmark numbers came from a machine with a different driver version",
         "we cannot tell which database version the migration test ran against"]
     card["covers"] = ["item-verify", "item-record-what-ran", "item-environment"]
+    # O7: new cards need retire_when; a split's new cards inherit the parent's unless the spec gives their own.
+    card["retire_when"] = "a model records what it ran and the environment unaided in a measured run"
     TK.write_card(repo, card)
     K.build(K.Knowledge(repo))
     return repo

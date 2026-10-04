@@ -22,6 +22,10 @@ KNOWLEDGE TOOLS (in process; pure reads of Knowledge/data through knowledge.py):
     eg_list_cards        card ids and titles, filterable
     eg_search            plain word search over every card, candidate, harness and basics
                          cards included
+    eg_repo_setup        the plan of what a repository set up with Earned Green gets
+                         (awbp/repo_setup.py, the one setup planner): files, content, sha256
+                         and create, update, same or conflict, from a description of the
+                         target the agent sends; it writes nothing, the agent writes the plan
 
 CAPABILITY TOOLS (in a child process, mcp_worker.py; spec, handler and validator
 in mcp_capabilities.py): every capability of this repository that is safe to
@@ -370,6 +374,25 @@ OUTPUT_SCHEMAS = {
     }, ["cards", "total", "offset", "next_offset", "status", "truncated"]),
     "eg_search": _obj({"results": {"type": "array", "items": BRIEF_SCHEMA}},
                       ["results", "status", "truncated"]),
+    "eg_repo_setup": _obj({
+        "target_path": _S, "earned_green_path": {"type": ["string", "null"]},
+        "files": {"type": "array", "items": {"type": "object", "properties": {
+            "path": _S, "group": {"type": "string", "enum": ["pointer", "hooks", "pre-push", "ci"]}, "what": _S,
+            "action": {"type": "string", "enum": ["create", "update", "same", "conflict"]},
+            "sha256": _S, "bytes": {"type": "integer"}, "existing_sha256": _S, "mode": _S, "reason": _S,
+            "hand_merge": _S}, "required": ["path", "group", "what", "action"]}},
+        "counts": {"type": "object", "properties": {k: {"type": "integer"} for k in
+                                                    ("create", "update", "same", "conflict")},
+                   "required": ["create", "update", "same", "conflict"]},
+        "notes": _SA, "refused": {"type": ["string", "null"]},
+        "stack": {"type": ["object", "null"]}, "plan_hash": _S, "checked_paths": _SA, "instructions": _S,
+        "page": {"type": "integer"}, "pages": {"type": "integer"},
+        "content": {"type": "array", "items": {"type": "object", "properties": {
+            "path": _S, "part": {"type": "integer"}, "parts": {"type": "integer"},
+            "encoding": {"type": "string", "enum": ["utf-8", "base64"]}, "text": _S},
+            "required": ["path", "part", "parts", "encoding", "text"]}},
+    }, ["target_path", "files", "counts", "notes", "refused", "plan_hash", "checked_paths", "instructions", "page",
+        "pages", "content", "status", "truncated"]),
 }
 
 _CONCERNS_ARG = {"type": "array", "items": {"type": "string", "maxLength": 200}, "maxItems": 10,
@@ -500,6 +523,58 @@ TOOLS: list[dict] = [
          "query": {**_TEXT, "maxLength": 2000},
          "limit": {"type": "integer", "minimum": 1, "maximum": 25},
      }, "required": ["query"], "additionalProperties": False}},
+    {"name": "eg_repo_setup", "kind": "knowledge", "title": "Plan setting up a repository with Earned Green",
+     "description": ("The plan of what a repository set up with Earned Green gets, from the one setup planner, "
+                     "awbp/repo_setup.py: the pointer block in AGENTS.md and CLAUDE.md, the Claude Code hooks "
+                     "(.claude/settings.json and Claude/hooks/), the git pre-push hook, and the CI and security "
+                     "templates fitted to the stack. Each file comes with its content, sha256 and an action: "
+                     "create, update (Earned Green's own block or hook file refreshed), same, or conflict. This tool "
+                     "writes nothing: you write the plan in the person's repository yourself. First show the person "
+                     "the files and actions; then write each create and update file exactly as given, only while "
+                     "it is still as planned (absent for create, existing_sha256 for update); never overwrite a "
+                     "conflict, show its hand_merge note instead; then tell the person what changed. Describe the "
+                     "target in `files`: AGENTS.md, CLAUDE.md and an existing git pre-push hook with their content; "
+                     ".claude/settings.json, every file under Claude/hooks/, pyproject.toml, requirements*.txt, "
+                     "alembic.ini and the CI files with content or sha256; leave out what does not exist. The "
+                     "answer's `checked_paths` lists every path that matters: if one exists that you did not send, "
+                     "call again with it. Content comes in pages (call again with page 2 up to `pages`); join a "
+                     "file's parts in order. Deterministic."),
+     "inputSchema": {"type": "object", "properties": {
+         "target_path": {"type": "string", "maxLength": 1000,
+                         "description": "the repository folder on the person's machine, absolute"},
+         "earned_green_path": {"type": "string", "maxLength": 1000,
+                               "description": ("the person's Earned Green clone, absolute (locally, eg_status "
+                                               "`cli` names it); leave it out when there is none: then the "
+                                               "pointer block assumes a clone named EarnedGreen next to the "
+                                               "repository and no pre-push hook is planned")},
+         "files": {"type": "array", "maxItems": 300, "items": {"type": "object", "properties": {
+             "path": {"type": "string", "minLength": 1, "maxLength": 1000,
+                      "description": "relative to the repository, forward slashes"},
+             "content": {"type": "string", "maxLength": 100_000},
+             "sha256": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$"}},
+             "required": ["path"], "additionalProperties": False},
+             "description": "the relevant files that exist, each with its content or its sha256"},
+         "git": {"type": "object", "properties": {
+             "state": {"type": "string", "enum": ["clone", "none", "hooks-path", "bad-gitfile"],
+                       "description": ("clone (give hooks_dir), none (no .git), hooks-path (core.hooksPath is "
+                                       "set: give config and hooks_path), bad-gitfile (.git names no git dir)")},
+             "hooks_dir": {"type": "string", "maxLength": 1000,
+                           "description": ".git/hooks, or for a worktree the shared git dir's hooks folder"},
+             "config": {"type": "string", "maxLength": 1000},
+             "hooks_path": {"type": "string", "maxLength": 1000}},
+             "required": ["state"], "additionalProperties": False},
+         "stack": {"type": "object", "properties": {
+             "python": {"type": "boolean"}, "fastapi": {"type": "boolean"}, "alembic": {"type": "boolean"}},
+             "additionalProperties": False,
+             "description": "overrides what the described files show"},
+         "tests_dir": {"type": "string", "minLength": 1, "maxLength": 200,
+                       "description": "where the security pytest templates go (default tests/security)"},
+         "no_hooks": {"type": "boolean", "description": "plan no hooks (default false: hooks on)"},
+         "no_ci": {"type": "boolean", "description": "plan no CI or security templates"},
+         "install_hooks": {"type": "boolean",
+                           "description": "refuse the whole plan when a different .claude/settings.json is in the way"},
+         "page": {"type": "integer", "minimum": 1, "description": "the content page, from 1 to `pages` (default 1)"},
+     }, "additionalProperties": False}},
 ]
 
 TOOLS += mcp_capabilities.SPECS
@@ -509,7 +584,8 @@ TOOL_BY_NAME = {tool["name"]: tool for tool in TOOLS}
 # each tool exposes. Worker tools carry `covers` in their spec; the knowledge tools'
 # definitions stay untouched, so theirs are kept here.
 KNOWLEDGE_COVERS = {"eg_status": ["py:knowledge check"], "eg_find_guidance": ["py:knowledge find"],
-                    "eg_retrieve": ["py:knowledge retrieve"], "eg_catalogue": ["py:knowledge catalogue"]}
+                    "eg_retrieve": ["py:knowledge retrieve"], "eg_catalogue": ["py:knowledge catalogue"],
+                    "eg_repo_setup": ["py:repo_setup"]}
 
 
 def tool_covers(name: str) -> list[str]:
@@ -701,7 +777,7 @@ def k_status(kb, _a: dict) -> dict:
                           "note": "Hosted: no repository tools here. Clone Earned Green to run the harness and the "
                                   "repository tools on your own machine."},
                 "tools": {"listed": len(HOSTED["tools"]), "hidden": [],
-                          "why": "hosted: the read-only knowledge tools only"}}
+                          "why": "hosted: the read-only knowledge tools and the repository setup planner"}}
     return {"server": dict(SERVER), "knowledge_release": kb.release(),
             "cards": {"total": len(cards), "by_status": by_status},
             "concerns": len(kb.concerns()), "check": check,
@@ -832,12 +908,33 @@ def k_search(kb, a: dict) -> dict:
     return {"results": knowledge.search(kb, a["query"], a.get("limit", 10))}
 
 
+REPO_SETUP_MARGIN = 6_000                 # characters kept free for the status object and the cap's own fields
+
+
+def k_repo_setup(_kb, a: dict) -> dict:
+    """The setup plan for the described target, from awbp/repo_setup.py with this checkout's (or bundle's) own
+    Claude/ and template files. Pure: nothing is read from, or written to, the caller's repository."""
+    import repo_setup
+    description = {key: a[key] for key in ("target_path", "earned_green_path", "files", "git", "stack", "tests_dir")
+                   if key in a}
+    try:
+        result = repo_setup.plan(description, [REPO], no_hooks=a.get("no_hooks", False),
+                                 no_ci=a.get("no_ci", False), strict_hooks=a.get("install_hooks", False))
+        base = len(_dumps(repo_setup.public_plan(result, with_content=False)))
+        budget = RESPONSE_CAP - base - REPO_SETUP_MARGIN
+        if budget < 4_000:
+            raise ArgError("the plan's file list alone is too long to page; describe fewer files")
+        return repo_setup.paged_answer(result, a.get("page", 1), budget)
+    except repo_setup.SetupError as exc:
+        raise ArgError(str(exc))
+
+
 KNOWLEDGE_TOOLS = {
     "eg_status": k_status, "eg_list_concerns": k_list_concerns, "eg_catalogue": k_catalogue,
     "eg_retrieve": k_retrieve,
     "eg_find_guidance": k_find_guidance,
     "eg_check_plan": k_check_plan, "eg_get_card": k_get_card, "eg_get_cards": k_get_cards,
-    "eg_list_cards": k_list_cards, "eg_search": k_search,
+    "eg_list_cards": k_list_cards, "eg_search": k_search, "eg_repo_setup": k_repo_setup,
 }
 
 
@@ -933,6 +1030,8 @@ SHRINK_STEPS = {
     "eg_get_cards": [_drop_open_card],
     "eg_list_cards": [_drop_item("cards")],
     "eg_search": [_drop_field("results", "summary"), _drop_field("results", "why"), _drop_item("results")],
+    # Pages are sized to fit (k_repo_setup); cutting a file part would corrupt the file, so nothing is dropped.
+    "eg_repo_setup": [],
 }
 
 

@@ -10,7 +10,7 @@
 **Concerns:** environment-setup, security-boundary | **Phases:** configure
 
 ## Do
-- At Hermes, connect once to the AI Space connection hermes-ai-space and sign in with your Portal account: its Earned Green tools are the ten read-only knowledge tools (eg_catalogue, eg_get_cards and the rest), portable cards by default. The repository and capability tools and the harness are not hosted; they run from a local clone: the tools through the stdio server below, the harness as CLI commands (eg_status gives cli).
+- At Hermes, connect once to the AI Space connection hermes-ai-space and sign in with your Portal account: its Earned Green tools are the read-only knowledge tools (eg_catalogue, eg_get_cards and the rest), portable cards by default, and eg_repo_setup, which returns the files that set a repository up with Earned Green for the agent to write locally. The repository and capability tools and the harness are not hosted; they run from a local clone: the tools through the stdio server below, the harness as CLI commands (eg_status gives cli).
 - Register a stdio server with command python and args ["-B", "<earned-green>/awbp/awbp.py", "mcp"], started in the project folder, or with AWBP_MCP_ROOTS set to the ;-separated project folders it may read.
 - python -B <earned-green>/awbp/awbp.py mcp --tools lists every tool: eg_status, eg_list_concerns, eg_catalogue, eg_retrieve, eg_find_guidance, eg_check_plan, eg_get_card, eg_get_cards, eg_list_cards and eg_search, then the capability tools (eg_oracle_plan, eg_repo_status, eg_detect_project, eg_verify_suite and more). Pick cards for a task by reading eg_catalogue: eg_retrieve is a word lookup over current catalogue cards and the shortlist when the catalogue is over its reading budget, and eg_search is the only word lookup that also reaches candidate, harness and basics cards. eg_route_task is deprecated (its mode tier measured zero) and still works. Started outside the Earned Green checkout, tools/list leaves out the nine tools that read the checkout itself (27 of 36 listed; AWBP_MCP_ALL_TOOLS=1 lists all 36), and they stay callable by name. v1 names such as oracle_plan return unknown tool.
 - Pass the repository path in each call; it must be an existing directory inside the start-up folder or AWBP_MCP_ROOTS, or the call is refused as 'not a directory inside the allowed roots'. eg_status returns the runnable harness command (cli, cli_powershell) and the accepted and rejected roots.
@@ -77,10 +77,10 @@ mechanism: Release 0.6.6 shipped five read-only tools over JSON-RPC stdio, stand
   - `awbp/eg_embeddings.py` > OpenAIEmbeddings.refusal: "return meter_refusal() or host_refusal(self.base_url() + "/embeddings")"
 - eg_catalogue is the server's way to find guidance: every current task card, one line each, paged.
   - `awbp/mcp_server.py` > TOOLS: "The way to find Earned Green guidance for a task: every current task card, one line each"
-- Outside the Earned Green checkout the server lists 27 tools.
-  - `README.md` > Use it from Claude Code or Codex (MCP): "Started outside the Earned Green checkout, the server lists 27 tools:"
-- With AWBP_MCP_ALL_TOOLS=1 it lists all 36.
-  - `README.md` > Use it from Claude Code or Codex (MCP): "environment, which lists all 36."
+- Outside the Earned Green checkout the server lists 28 tools.
+  - `README.md` > Use it from Claude Code or Codex (MCP): "Started outside the Earned Green checkout, the server lists 28 tools:"
+- With AWBP_MCP_ALL_TOOLS=1 it lists all 37.
+  - `README.md` > Use it from Claude Code or Codex (MCP): "environment, which lists all 37."
 - The catalogue comes in pages that each fit one answer.
   - `awbp/mcp_server.py` > TOOLS: "in pages that each fit one answer"
 - At Hermes, connect once to hermes-ai-space and sign in with a Portal account.
@@ -89,9 +89,9 @@ mechanism: Release 0.6.6 shipped five read-only tools over JSON-RPC stdio, stand
   - `awbp/eg_service.py` > HOSTED_TOOLS: "HOSTED_TOOLS = ("eg_status", "eg_list_concerns", "eg_catalogue", "eg_retrieve", "eg_find_guidance", "eg_check_plan","
 - Hosted, the default scope is portable cards.
   - `awbp/mcp_server.py` > default_scope: "return "portable", "portable cards only (hosted); pass scope 'all' when the task is work on Earned Green itself""
-- It ends with eg_get_card, eg_get_cards, eg_list_cards and eg_search: ten tools in all.
-  - `awbp/eg_service.py` > HOSTED_TOOLS: ""eg_get_card", "eg_get_cards", "eg_list_cards", "eg_search")"
-- Any other tool name is refused as unknown (404), so only those ten are served.
+- Hosted, eg_status says the service serves the read-only knowledge tools and the repository setup planner.
+  - `awbp/mcp_server.py` > k_status: "hosted: the read-only knowledge tools and the repository setup planner"
+- Any other tool name is refused as unknown (404), so only the listed tools are served.
   - `awbp/eg_service.py` > call: "return 404, {"error": f"unknown tool {name!r}; GET /tools lists the tools"}"
 - A tool name the server does not have gets the error unknown tool.
   - `awbp/mcp_server.py` > Session._call: "return _error(request_id, INVALID_PARAMS, f"unknown tool: {name[:128]}")"

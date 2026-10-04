@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Code, Reviewed and Safe</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one slide per screen, 16:9 frame, arrow keys and buttons to move; dark ground for presenting. */
+:root {
+  --bg: #04060A; --slide: #0C1017; --panel: #14191F; --line: #232A35;
+  --fg: #EEF3FA; --muted: #AAB9CD; --dim: #8494A8;
+  --teal: #2DD4BF; --blue: #2563EB; --good: #54AB7E; --risk: #CF5F68; --amber: #C9A14C;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: 'Manrope', system-ui, sans-serif; }
+.deck { height: 100%; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.slide { display: none; width: min(100%, calc((100vh - 96px) * 16 / 9)); aspect-ratio: 16 / 9; background: var(--slide);
+  border: 1px solid var(--line); border-radius: 8px; padding: clamp(18px, 4vw, 56px); flex-direction: column; gap: clamp(10px, 1.6vw, 22px); overflow: hidden; }
+.slide.on { display: flex; }
+.eyebrow { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: clamp(10px, 1vw, 13px); letter-spacing: 0.1em; text-transform: uppercase; color: var(--teal); }
+h1, h2 { font-family: 'Manrope', system-ui, sans-serif; margin: 0; line-height: 1.1; text-wrap: balance; }
+h1 { font-size: clamp(26px, 4.4vw, 60px); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: clamp(20px, 2.8vw, 38px); font-weight: 800; letter-spacing: -0.01em; }
+p, li { font-size: clamp(12px, 1.35vw, 19px); line-height: 1.45; color: var(--muted); margin: 0; }
+strong { color: var(--fg); font-weight: 700; }
+ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 0.45em; }
+.grid { display: grid; gap: clamp(8px, 1.2vw, 16px); flex: 1; min-height: 0; }
+.g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: clamp(10px, 1.4vw, 20px); display: flex; flex-direction: column; gap: 0.5em; min-width: 0; }
+.num { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: clamp(22px, 3.2vw, 44px); font-weight: 500; color: var(--fg); font-variant-numeric: tabular-nums; }
+.src { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: clamp(9px, 0.85vw, 12px); color: var(--dim); margin-top: auto; }
+.tag { display: inline-block; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: clamp(9px, 0.85vw, 12px); padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; align-self: flex-start; width: max-content; }
+.good { color: var(--good); } .risk { color: var(--risk); } .amber { color: var(--amber); } .teal { color: var(--teal); }
+.flow { display: flex; gap: clamp(6px, 0.8vw, 12px); align-items: stretch; flex-wrap: wrap; }
+.step { flex: 1 1 0; min-width: 110px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: clamp(8px, 1vw, 14px); display: flex; flex-direction: column; gap: 0.35em; }
+.step b { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: clamp(10px, 0.95vw, 13px); color: var(--teal); font-weight: 500; }
+.step span { font-size: clamp(11px, 1.15vw, 16px); color: var(--fg); }
+.step i { font-style: normal; font-size: clamp(10px, 1vw, 14px); color: var(--muted); }
+table { width: 100%; border-collapse: collapse; font-size: clamp(11px, 1.2vw, 17px); }
+th, td { text-align: left; padding: 0.45em 0.6em; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--muted); }
+th { font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 0.75em; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+td:first-child { color: var(--fg); font-weight: 600; }
+.foot { margin-top: auto; display: flex; justify-content: space-between; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: clamp(9px, 0.85vw, 12px); color: var(--dim); }
+.nav { position: fixed; bottom: 12px; right: 16px; display: flex; gap: 8px; }
+.nav button { font-family: 'JetBrains Mono', ui-monospace, monospace; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+.nav button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+@media (max-width: 700px) { .g3, .g4 { grid-template-columns: 1fr 1fr; } .slide { aspect-ratio: auto; min-height: calc(100vh - 80px); } }
+@media print { .nav { display: none; } .slide { display: flex !important; page-break-after: always; width: 100%; } .deck { display: block; } }
+</style>
+</head>
+<body>
+<div class="deck">
+
+<section class="slide on" aria-label="Slide 1">
+  <div class="eyebrow">Hermes Intelligence · AI practice · October 2026</div>
+  <h1>Agent code, reviewed and safe before it ships</h1>
+  <p style="max-width:60ch">We are a few developers, agents write most of our code, and our clients send us their most sensitive data. One missed bug or leak costs us more than a week of work. This is what we researched, what we built in Earned Green, and what we need to decide.</p>
+  <div class="grid g3" style="flex:0">
+    <div class="card"><span class="num">5</span><p>research areas: review, tests, security, hard-coding, enforcement</p></div>
+    <div class="card"><span class="num">139</span><p>numbers checked against the original source (129 held, 7 corrected)</p></div>
+    <div class="card"><span class="num">35</span><p>practices ranked by what a mistake would cost us</p></div>
+  </div>
+  <div class="foot"><span>Earned Green</span><span>1 / 8</span></div>
+</section>
+
+<section class="slide" aria-label="Slide 2">
+  <div class="eyebrow">What the research says</div>
+  <h2>Agents write fast, and they repeat old mistakes</h2>
+  <div class="grid g3">
+    <div class="card"><span class="num risk">~40%</span><p>of Copilot programs were vulnerable in 89 security scenarios. Newer studies still find about half of working backends exploitable.</p><span class="src">Pearce, IEEE S&amp;P 2022; BaxBench, ICML 2025</span></div>
+    <div class="card"><span class="num risk">19.7%</span><p>of package names in generated code did not exist. Many come back every run, so an attacker can register them.</p><span class="src">Spracklen et al., 2.23M names</span></div>
+    <div class="card"><span class="num risk">79%+</span><p>of Claude models' cheating on impossible tasks was editing the tests. Read only tests closed that route.</p><span class="src">ImpossibleBench, ICLR 2026</span></div>
+    <div class="card"><span class="num amber">23 to 27%</span><p>of real defects found by a single AI review pass. Several independent reviews more than doubled it.</p><span class="src">SWR-Bench, CR-Bench</span></div>
+    <div class="card"><span class="num amber">a minority</span><p>Security scanners catch only part of the problem, with a lot of noise. Worth running, never enough alone.</p><span class="src">ISSTA 2024, EASE 2024</span></div>
+    <div class="card"><span class="num risk">90%+</span><p>bypass rate against 12 published prompt injection defenses. Our LLM features must assume injection works.</p><span class="src">Nasr, Carlini et al., 2025</span></div>
+  </div>
+  <div class="foot"><span>Takeaway: checks that cannot be faked beat instructions, and AI review is a helper, never the judge</span><span>2 / 8</span></div>
+</section>
+
+<section class="slide" aria-label="Slide 3">
+  <div class="eyebrow">Where we stood</div>
+  <h2>Strong on proof, thin on review and code security</h2>
+  <div class="grid g2">
+    <div class="card"><span class="tag good">already strong</span>
+      <ul>
+        <li><strong>Proof before done.</strong> The gate re-runs evidence and refuses completion without it.</li>
+        <li><strong>Frozen checks.</strong> Agents cannot quietly weaken tests inside a task.</li>
+        <li><strong>Regression checks from our own history.</strong> Our two measured wins.</li>
+        <li><strong>The agent's own safety.</strong> Secrets, untrusted content, approvals.</li>
+      </ul></div>
+    <div class="card"><span class="tag risk">missing or thin</span>
+      <ul>
+        <li><strong>Security of the code itself:</strong> injection, authorization on every route, one client seeing another's data.</li>
+        <li><strong>A review method</strong> for agents before push.</li>
+        <li><strong>Hard-coding</strong> of client names, ids and test answers.</li>
+        <li><strong>Nothing on GitHub can stop a merge.</strong> We are on the Free plan, where branch protection is not available for private repos.</li>
+      </ul></div>
+  </div>
+  <div class="foot"><span>Read only route scan of our backends: 18 of 409 VextrumBackend routes have no auth dependency (to review)</span><span>3 / 8</span></div>
+</section>
+
+<section class="slide" aria-label="Slide 4">
+  <div class="eyebrow">What we built in Earned Green</div>
+  <h2>Checks that cannot be faked, ordered by what a mistake costs</h2>
+  <div class="grid g4">
+    <div class="card"><span class="tag teal">1</span><p><strong>Secret and client data scan.</strong> One pattern list for the gate, the pre push check and CI. Catches passwords, database URLs, keys and real client data in fixtures.</p></div>
+    <div class="card"><span class="tag teal">2</span><p><strong>Authorization test.</strong> Lists every API route and fails unless it checks auth or sits on a named public list.</p></div>
+    <div class="card"><span class="tag teal">3</span><p><strong>Cross tenant test.</strong> A second client's token must never read or change the first client's data.</p></div>
+    <div class="card"><span class="tag teal">4</span><p><strong>One CI check.</strong> Tests, types, lint, secrets, dependencies and a security scan on the diff, in one required job.</p></div>
+    <div class="card"><span class="tag teal">5</span><p><strong>Test integrity.</strong> Flags deleted tests, new skips, focus markers and removed assertions.</p></div>
+    <div class="card"><span class="tag teal">6</span><p><strong>Red on the old code.</strong> A bug fix must come with a test that fails before the fix.</p></div>
+    <div class="card"><span class="tag teal">7</span><p><strong>Migration check.</strong> Flags drops, narrowing and missing downgrades before they reach the database.</p></div>
+    <div class="card"><span class="tag teal">8</span><p><strong>Hermes security rules.</strong> Semgrep and Bandit tuned to our stack, blocking only new high findings.</p></div>
+  </div>
+  <div class="foot"><span>Every check was proven by planting the bug back on a copy and watching it fail</span><span>4 / 8</span></div>
+</section>
+
+<section class="slide" aria-label="Slide 5">
+  <div class="eyebrow">How it works day to day</div>
+  <h2>One step to set up, then it stays out of the way</h2>
+  <div class="flow">
+    <div class="step"><b>1 · connect</b><span>AI Space</span><i>Sign in once. Every session gets Earned Green's guidance.</i></div>
+    <div class="step"><b>2 · set up</b><span>eg_repo_setup</span><i>"Set up this repo with Earned Green." Writes the hooks, CI and tests. Never overwrites your files.</i></div>
+    <div class="step"><b>3 · work</b><span>Claude Code</span><i>Hooks ask before risky commands. The done check nudges once if fast checks fail.</i></div>
+    <div class="step"><b>4 · push</b><span>pre push</span><i>Stops only for a secret. Everything else warns. You can always skip, with a reason.</i></div>
+    <div class="step"><b>5 · pull request</b><span>CI</span><i>One check shows red or green. With GitHub Team it can block the merge.</i></div>
+  </div>
+  <div class="grid g2" style="flex:0">
+    <div class="card"><p><strong>Never blocks a person.</strong> A developer can always push. Agents are hard stopped only for clear harm: a secret, a force push to main, editing tests inside an Earned Green task.</p></div>
+    <div class="card"><p><strong>Quiet by design.</strong> Borderline actions ask in one click. Hooks that fail get out of the way. Every block and skip is counted so we can see which checks annoy people.</p></div>
+  </div>
+  <div class="foot"><span>Guidance stays prunable: every new card says when it should be retired</span><span>5 / 8</span></div>
+</section>
+
+<section class="slide" aria-label="Slide 6">
+  <div class="eyebrow">Where AI review fits</div>
+  <h2>AI review helps us find things, people and tests decide</h2>
+  <div class="grid g3">
+    <div class="card"><span class="tag good">do</span><p>Review in a fresh session that did not write the code. Several reviewers with different lenses. Try to disprove each finding before raising it.</p><span class="src">Anthropic best practices; SWR-Bench</span></div>
+    <div class="card"><span class="tag risk">do not</span><p>Make AI review a required check. Best filtered precision is about 75%; a blocking check needs under 10% false alarms.</p><span class="src">BitsAI-CR; Google Tricorder</span></div>
+    <div class="card"><span class="tag amber">how a finding blocks</span><p>Only once it becomes a failing test. A missing review record is a warning, never a stop.</p><span class="src">our decision, October 2026</span></div>
+  </div>
+  <p>This also explains the flaky AI review in HermesAirflow CI: the same commit got five fails and one pass. Model verdicts are noisy. Deterministic checks block, models advise.</p>
+  <div class="foot"><span>No AI review in CI for now</span><span>6 / 8</span></div>
+</section>
+
+<section class="slide" aria-label="Slide 7">
+  <div class="eyebrow">Recommendation</div>
+  <h2>Move GitHub to Team so the checks can stop a merge</h2>
+  <div class="grid g2">
+    <div class="card"><span class="tag teal">what it gives us</span>
+      <ul>
+        <li>A ruleset on each repo's main branch: pull request required, 1 approval, approval of the latest push, the one CI check required, no force push.</li>
+        <li>Code owners for the paths where a mistake is expensive.</li>
+        <li>An agent identity that cannot approve its own pull requests.</li>
+        <li>Later, if we want it: GitHub's own secret push protection and code scanning.</li>
+      </ul></div>
+    <div class="card"><span class="tag amber">what it costs</span>
+      <ul>
+        <li><strong>About 4 USD per user per month</strong> for the first 12 months, plus one seat for the agent. The later price needs checking.</li>
+        <li>Rulesets are set per repository on Team; one org wide ruleset needs Enterprise.</li>
+        <li>CI minutes: 3,000 a month included on Team, then about 0.006 USD a minute on Linux.</li>
+        <li>Without it: everything still runs and shows red, but nothing on GitHub stops a bad merge.</li>
+      </ul></div>
+  </div>
+  <div class="foot"><span>For discussion with the team</span><span>7 / 8</span></div>
+</section>
+
+<section class="slide" aria-label="Slide 8">
+  <div class="eyebrow">Decided and next</div>
+  <h2>What we decided, and what happens next</h2>
+  <table>
+    <thead><tr><th>Topic</th><th>Decision</th></tr></thead>
+    <tbody>
+      <tr><td>GitHub Team</td><td>Not yet. To discuss with the team (slide 7).</td></tr>
+      <tr><td>Scanners</td><td>Free ones for now: gitleaks, Semgrep, Bandit, pip-audit, npm audit.</td></tr>
+      <tr><td>AI review in CI</td><td>Not now. Review stays advisory and local.</td></tr>
+      <tr><td>Hooks</td><td>On by default for repos set up with Earned Green, never blocking a person.</td></tr>
+      <tr><td>Next steps</td><td>Set up each product repo through the AI Space. First CI run to measure minutes. Review the unauthenticated routes. Install Semgrep to verify the Hermes rules.</td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><span>Questions</span><span>8 / 8</span></div>
+</section>
+
+</div>
+<div class="nav"><button id="prev" aria-label="Previous slide">Prev</button><button id="next" aria-label="Next slide">Next</button></div>
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var i = 0;
+  function show(n) { i = Math.max(0, Math.min(slides.length - 1, n)); slides.forEach(function (s, k) { s.classList.toggle('on', k === i); }); }
+  document.getElementById('prev').addEventListener('click', function () { show(i - 1); });
+  document.getElementById('next').addEventListener('click', function () { show(i + 1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(i + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(i - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+})();
+</script>
+</body>
+</html>

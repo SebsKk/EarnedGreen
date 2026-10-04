@@ -560,6 +560,13 @@ def validate_card_parts(card: dict, concern_ids: set, card_ids: set,
             e.append(f"{k} is empty: leave the field out instead")
     if card["status"] == "retired" and (not card.get("last_review") or "Retired " not in ev.get("detail", "")):
         e.append("status retired requires last_review and \"Retired <date>: <why no longer needed>\" in evidence.detail")
+    # Owner decision O7 (2026-10-04): every new card states retire_when, a condition a keep review can test (a
+    # model shown to do the work unaided, newer research or a better approach superseding it, a tool enforcing
+    # it), never a date. New cards start as candidates, so the rule is checked there and promote keeps the field.
+    if card["status"] == "candidate" and not card.get("retire_when", "").strip():
+        e.append("a new card (status candidate) requires retire_when: the condition under which a keep review "
+                 "retires it, for example a model doing the work unaided, newer research or a better approach "
+                 "superseding it, or a tool enforcing it")
     if not (1 <= len(card["concerns"]) <= 3):
         e.append("concerns must have 1-3 entries")
     for c in card["concerns"]:
@@ -1089,13 +1096,15 @@ def new_card(kb: Knowledge, card_id: str) -> Path:
 # ---------------------------------------------------------------- the served bundle
 #
 # What a host (the AI platform) serves: the card data, the standard-library code that answers the knowledge
-# tools, the release, and the check report recorded at build time, each file hashed. Built only from a checkout
+# tools, the files the setup planner plans from (BUNDLE_SETUP), the release, and the check report recorded at build
+# time, each file hashed. Built only from a checkout
 # whose `knowledge check` found nothing; `--verify` recomputes every hash, so a host refuses a damaged or edited
 # bundle and keeps serving the one it has.
 
 BUNDLE_MANIFEST = "earned-green-bundle.json"
 BUNDLE_SCHEMA = 1
 BUNDLE_CODE = "awbp"                 # the top-level .py and .json files of this folder (not tests/)
+BUNDLE_SETUP = ("Claude/hooks", "Claude/templates", "awbp/templates")   # every file: what eg_repo_setup plans from
 
 
 def _sha256(path: Path) -> str:
@@ -1108,6 +1117,11 @@ def _bundle_sources(kb: Knowledge) -> list[tuple[Path, str]]:
     code = kb.repo / BUNDLE_CODE
     out += [(f, f.relative_to(kb.repo).as_posix()) for f in sorted(code.iterdir())
             if f.is_file() and f.suffix in (".py", ".json")]
+    for folder in BUNDLE_SETUP:
+        root = kb.repo / folder
+        if root.is_dir():
+            out += [(f, f.relative_to(kb.repo).as_posix()) for f in sorted(root.rglob("*"))
+                    if f.is_file() and "__pycache__" not in f.parts]
     return out
 
 
@@ -1204,7 +1218,7 @@ def verify_bundle(folder: Path) -> list[str]:
 SPLIT_LISTS = ("do", "check", "limits", "claims", "situations")
 SPLIT_TEXT_FIELDS = ("title", "summary", "applies_when")
 SPLIT_KEYS = {"id", "type", "title", "summary", "applies_when", "tier", "concerns", "phases", "related", "covers",
-              "tool", "evidence_detail"} | set(SPLIT_LISTS)
+              "tool", "evidence_detail", "retire_when"} | set(SPLIT_LISTS)
 PROPOSED_STRENGTH = re.compile(r"Proposed strength: ([a-z-]+)\.\s*")
 
 
@@ -1303,6 +1317,9 @@ def split_plan(kb: Knowledge, spec: dict) -> tuple[list[dict], dict]:
                                           f"(one idea per card). " + str(r.get("evidence_detail") or "").strip()}
         card["tier"] = r.get("tier", parent["tier"])
         card["scope"] = parent["scope"]
+        # O7: a new card needs retire_when; it takes the spec's, else the parent's (the parent keeps its own).
+        if r.get("retire_when") or (i and parent.get("retire_when")) or (i == 0 and parent.get("retire_when")):
+            card["retire_when"] = r.get("retire_when") or parent.get("retire_when")
         for f in SPLIT_LISTS:
             if f == "situations" and f not in r and i == 0 and "situations" not in parent:
                 continue

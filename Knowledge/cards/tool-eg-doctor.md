@@ -32,8 +32,8 @@ mechanism: Core/runtime.md > Startup step 3; preflight runs doctor itself (step 
 ## Sources
 - Run doctor on its own only when preflight fails or setup, discovery, hooks or platform compatibility is uncertain.
   - `Core/runtime.md` > Startup: "Run `tools/doctor.ps1` on its own only when preflight fails, or when setup, discovery, hooks or platform compatibility is uncertain."
-- Outside the checkout the server lists 27 tools and keeps the checkout-only ones callable by name.
-  - `CAPABILITIES.md` > E. Infrastructure, not a correctness mechanism: "started outside this checkout it lists 27 and keeps the 9 that read this checkout callable by name (`AWBP_MCP_ALL_TOOLS=1` lists all 36)"
+- Outside the checkout the server lists 28 tools and keeps the checkout-only ones callable by name.
+  - `CAPABILITIES.md` > E. Infrastructure, not a correctness mechanism: "started outside this checkout it lists 28 and keeps the 9 that read this checkout callable by name (`AWBP_MCP_ALL_TOOLS=1` lists all 37)"
 - Global pointer, installed command, OneDrive, platform, execution policy and long path rows are machine rows; the rest are repository rows.
   - `tools/doctor.ps1` > Get-DoctorScope: "if ($id -like 'global-*' -or $id -like 'command:*' -or $id -in @('onedrive', 'platform', 'powershell-execution-policy', 'windows-long-paths')) { return 'machine' }"
 - In promotion mode the release gate records a gated row instead of blocking on it unless -Require names its id.

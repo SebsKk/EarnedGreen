@@ -1,0 +1,56 @@
+{
+  "verdict": "FAIL",
+  "reviewed": "artifacts/synthesis.md, only the text review 3 findings touched, against artifacts/synthesis-review-3.json, the Review 3 section of synthesis.md, awbp/harness_checks.py (_check_finding, the check kind dispatch, verify_refreeze, record_refreeze), awbp/pre_submit_gate.py (_independent_verifier, _calibration, the check-suite-integrity call), awbp/verification_loop.py ingest_findings, awbp/calibration_gate.py main, artifacts/source-check.md, PLAN.md P2 and the memory record ci-ai-review-gate-deferred, 2026-10-03. Independent fourth review; no edits apart from this file, no git, no paid calls, no agents.",
+  "summary": "R3-M2 to R3-M6 are fixed and the lows on T13, G2 and PLAN.md are handled. R3-M1 is fixed in the G7 Practice text but not in the tool-awbp-ingest-findings card row, which still offers withdrawal. The R3-M1 fix also brought a new problem: a resubmitted finding cannot become an ordinary finding check under the same id with today's code. The S2 fix was not carried into T1 Why. Two medium, four low.",
+  "findings": [
+    {
+      "severity": "medium",
+      "where": "G7 Practice, the sentence on resubmission under finding:<id>",
+      "what": "G7 now stores the refused finding under finding:<id> as a check of kind refused-finding and says that on resubmission with evidence 'it then becomes an ordinary finding check'. Today's code cannot do that. verification_loop.py ingest_findings skips any finding whose id is already in the suite ('if finding_id in existing: continue'), so the resubmission is silently dropped. Rewriting the existing check in place changes a re-frozen check, and harness_checks.py verify_refreeze then fails the gate with 'a re-frozen check was changed or removed after its re-freeze'; the re-freeze chain accepts additions only. Also, the suite runner dispatches only kind 'finding' to _check_finding; a new kind refused-finding falls to 'unknown check kind' and fails for good, so the owner waiver path G7 promises does not reach it unless the dispatch gains a branch. G7 does not say any of this, and its tests as described would not catch it until written.",
+      "fix": "Say how a resubmission is recorded without rewriting a frozen check. Simplest within today's rules: the refused finding is ingested as an ordinary kind finding check (so _check_finding and the owner waiver apply unchanged) with a refused flag in its claim; the evidenced resubmission is added as a new check under a new id (for example finding:<id>:2), and the refused one is cleared by an owner waiver or a resolution that points at the new check. If the intent is a true in place replacement, list the needed verify_refreeze change under O6, since it touches the integrity chain. Either way, add a dispatch branch if a new kind is kept, and add a test that resubmits and runs the gate's integrity check."
+    },
+    {
+      "severity": "medium",
+      "where": "Changes to existing cards, row tool-awbp-ingest-findings",
+      "what": "The row still says the refused-finding check holds 'until resubmitted with evidence or withdrawn (G7)'. R3-M1 named this card change in its where field, and the card writer copies this row. It now contradicts G7, which says a prose withdrawal never clears the check.",
+      "fix": "Write: held as a blocking check under finding:<id> in every mode until the verifier resubmits it with evidence or the owner waives it through the existing waiver path; a withdrawal never clears it (G7). Also drop 'or withdraw' from G7's first sentence ('sends it back to the verifier to resubmit with evidence'), so the two sentences of G7 agree."
+    },
+    {
+      "severity": "low",
+      "where": "T1 Why",
+      "what": "T1 Why still says the HermesAirflow review 'ran six times on one commit for want of a concurrency group'. R3-L1 named T1 Why, and the Review 3 table says 'S2 cause left open', but only S2 was changed. The memory record says GitHub sent six identical push events with no concurrency group to collapse them; why six arrived is an open owner question.",
+      "fix": "Write: the HermesAirflow AI review ran six times on one commit, six identical push events with no concurrency group to collapse them; why six events arrived is still open (S2 release notes)."
+    },
+    {
+      "severity": "low",
+      "where": "G6 Practice, last sentence on ingest-findings",
+      "what": "G6 says ingest-findings 'stays the critical mode path for the independent verifier only', while G7 says the refusal blocks in every mode and tests a non critical task. The command runs in any mode; only the gate's verifier-findings check is critical mode only. A reader can take the two lines as disagreeing on where ingest-findings is used.",
+      "fix": "Write: that command stays the independent verifier's path (the gate checks its ingestion only in critical mode)."
+    },
+    {
+      "severity": "low",
+      "where": "G15 Practice and Changes to existing cards, row tool-calibration-gate",
+      "what": "G15 is now outside the task gate, as R3-M3 asked, but the tool-calibration-gate row still reads only 'cover review lens briefs (G15)', which R3-M3 also asked to change. Separately, calibration_gate.py takes two numbers (--good and --hollow scores); it does not run a brief. Getting those scores means running the lens brief, a model call, which needs a budget first (no paid calls without one).",
+      "fix": "Row: cover review lens briefs as a standalone command, never written to a task's calibration.json and never part of the pre-submit gate (G15). G15: a brief run on the seeded bug and on the clean change yields the two scores calibration_gate.py checks; those runs wait for a budget (O3)."
+    },
+    {
+      "severity": "low",
+      "where": "T10 Why",
+      "what": "The Lambda error is gone, but '169.254.169.254 serves EC2 instance credentials' still has no read mark of its own and no source-check row; the 'judgement' mark sits inside the Lambda parenthesis, so it reads as covering only that remark.",
+      "fix": "Mark the EC2 sentence judgement too, or add a source-check row in the S3 re-audit before a card quotes it."
+    }
+  ],
+  "review_3_findings_confirmed_fixed": [
+    "R3-M1 in G7 Practice: no prose withdrawal clears the check; only evidence or the owner waiver, citing _check_finding, which indeed clears only on a proving command that re-executes green or waived_by plus reason; id finding:<id> kept. Card row and resubmission mechanics not fixed, see above",
+    "R3-M2: G6 says lens findings never go through ingest-findings and block only as failing tests",
+    "R3-M3: G15 runs calibration as a standalone command and names the gate's _calibration check as the thing it avoids; _calibration does fail the gate when calibration.json is present and the pair fails, so the boundary is right",
+    "R3-M4: S1 now admits standard rows only after the S3 re-audit records a source-check row, listing NIST SSDF PS.3, PW.4, RV.1, the Twelve-Factor quote, the OWASP cheat sheets and the MCP lines; item 12 and T10 'not rechecked' now follow from it",
+    "R3-M5: O3 Evidence says the owner rejected the 80 USD a month design (3 reviewers plus verifiers on Opus with thinking) on cost and then deferred the whole CI review decision on 2026-10-01, with his questions first; this matches the memory record",
+    "R3-M6: O2 and O3 now have five cells each with the price in the Cost column; O3 names model API spend metered by HermesAIMeter with a budget first, Actions minutes under O8, and today's 16 USD a month",
+    "R3-L1 in S2: six runs of one commit, cause still an open owner question; T1 not changed, see above",
+    "R3-L2: Lambda no longer said to serve metadata credentials",
+    "R3-L3: T13 now says 4,335 pull requests of which 1,568 had automated review, matching source-check",
+    "R3-L4: G2 Why now says read only tests are what the paper calls a middle ground, not a full fix, matching the checked quote",
+    "R3-L5: PLAN.md P2 reads reviews 1 to 3 fixed, review 4 to confirm"
+  ]
+}

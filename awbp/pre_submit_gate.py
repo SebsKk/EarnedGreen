@@ -22,7 +22,13 @@ The gate does not trust recorded outcomes. It:
   * scans the files the change adds or modifies and the run's records in
     .agentic for secret shaped values (result `secret_scan`): a match fails as
     secret-in-change, naming path, line, pattern and a masked fingerprint, never
-    the value; .agentic/secret-allowlist.json can allow a known fake, with a reason;
+    the value; .agentic/secret-allowlist.json can allow a known fake, with a reason.
+    The patterns are the one list in awbp/secret-patterns.json, read through
+    secret_scan.py beside this gate; without them the gate fails as
+    secret-scan-unavailable rather than scan with a guessed list. In the same walk
+    the changed files are scanned for personal data (result `personal_data`): a
+    checksum valid PESEL, IBAN or codice fiscale, or a real domain email, in test
+    data fails as personal-data-in-change; any other shape is a warning;
   * runs each new or changed test file on a copy of the code before the change
     (result `new_tests_red`): green there fails as new-test-green-on-old-code when
     a requirement's proof cites the test, and is a warning otherwise; a test that
@@ -1353,29 +1359,35 @@ def _necessity(workspace: Path, measured: dict[str, Any] | None,
 # path, line, pattern and a masked fingerprint. The value itself is never
 # printed, logged or stored: secret_fingerprint is the only form it leaves in.
 #
-# High confidence patterns only. Each row: (name, regex, where it came from).
-# The first three and SECRET_FILE_NAMES are the patterns of
-# Evals/tools/check-secret-hygiene.ps1, which scans only the Earned Green
-# repository through git ls-files. Sharing one file between PowerShell and Python
-# is not simple, so the list is duplicated: change both together.
-SECRET_PATTERNS: tuple[tuple[str, str, str], ...] = (
-    ("anthropic-api-key", r"sk-ant-[A-Za-z0-9_-]{20,}", "check-secret-hygiene.ps1"),
-    ("openai-project-key", r"sk-proj-[A-Za-z0-9_-]{20,}", "check-secret-hygiene.ps1"),
-    ("json-oauth-token", r"\"(?:accessToken|refreshToken)\"\s*:\s*\"([^\"\r\n]{20,})\"",
-     "check-secret-hygiene.ps1 (the quoted value is the secret)"),
-    ("openai-api-key", r"(?<![A-Za-z0-9_-])sk-[A-Za-z0-9]{40,}(?![A-Za-z0-9_-])",
-     "OpenAI's classic key shape: sk- then a long run of letters and digits"),
-    ("aws-access-key-id", r"(?<![A-Z0-9])(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Z0-9])",
-     "AWS IAM unique identifier prefixes for access keys (AKIA long term, ASIA temporary)"),
-    ("github-token", r"(?<![A-Za-z0-9_])gh[pousr]_[A-Za-z0-9]{36,}",
-     "GitHub token formats: ghp_, gho_, ghu_, ghs_, ghr_"),
-    ("github-fine-grained-token", r"github_pat_[A-Za-z0-9_]{22,}", "GitHub fine grained personal access token"),
-    ("slack-token", r"(?<![A-Za-z0-9])xox[abeoprs]-[A-Za-z0-9-]{10,}", "Slack token prefixes xoxb, xoxp, xoxa and kin"),
-    ("private-key-block", r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----(?:[\s\S]*?-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----)?",
-     "PEM private key armour (RSA, EC, DSA, OPENSSH, PKCS8, ENCRYPTED)"),
-)
-# A file with one of these names is a credential store whatever it holds.
-SECRET_FILE_NAMES = re.compile(r"(?:^|/)(?:auth\.json|\.credentials\.json|\.claude\.json)$", re.I)
+# The patterns are not here. They are the one list in awbp/secret-patterns.json
+# (synthesis item G1, workstreams/2026-10-03-review-and-security), which every
+# secret scan reads: secret_scan.py beside this gate (also a CLI for a pre-push
+# hook and CI) and Evals/tools/check-secret-hygiene.ps1. The high entropy rule
+# is code, secret_scan.shannon_entropy. A pack without secret_scan.py or the
+# pattern file fails the scan as secret-scan-unavailable: a safety check never
+# falls back to a guessed list.
+
+
+def _secret_scan_tools() -> tuple[Any, Any, str | None]:
+    """(the secret_scan module, its loaded patterns, None), or (None, None, why not)."""
+    if str(HERE) not in sys.path:
+        sys.path.insert(0, str(HERE))
+    # Imported when the gate loads, even for --help: no bytecode beside the gate (awbp/ or .agentic), -B or not.
+    sys.dont_write_bytecode = True
+    try:
+        import secret_scan
+    except ImportError as error:
+        return None, None, f"secret_scan.py is not beside this gate ({error})"
+    try:
+        return secret_scan, secret_scan.load_patterns(), None
+    except RuntimeError as error:
+        return None, None, f"the secret pattern file is unusable: {error}"
+
+
+_SCAN, _PATTERNS, SECRET_SCAN_PROBLEM = _secret_scan_tools()
+# Each row: (name, regex, where it came from), read from awbp/secret-patterns.json; empty without it.
+SECRET_PATTERNS: tuple[tuple[str, str, str], ...] = tuple(
+    (row.name, row.regex.pattern, row.source) for row in (_PATTERNS.secrets if _PATTERNS else ()))
 # The allowlist for known fake keys: entries {"path", "fingerprint", "reason"}.
 SECRET_ALLOWLIST = ".agentic/secret-allowlist.json"
 # Bytes read per file; a larger file is scanned up to here and named as truncated.
@@ -1415,10 +1427,11 @@ def _scratch_written(path: Path, rel: Path, baseline_dir: Path | None, workspace
 
 
 def secret_fingerprint(value: str) -> str:
-    """The only form a secret leaves the scan in: its first 4 characters, its length and
-    the first 12 hex digits of its sha256. Enough to recognise it again, not to use it."""
-    digest = hashlib.sha256(value.encode("utf-8", "replace")).hexdigest()[:12]
-    return f"{value[:4]}:len={len(value)}:sha256={digest}"
+    """The only form a secret leaves the scan in: secret_scan.secret_fingerprint (its first 4 characters,
+    its length and the first 12 hex digits of its sha256). Without secret_scan only the length is shown."""
+    if _SCAN is None:
+        return f"len={len(value)}"
+    return _SCAN.secret_fingerprint(value)
 
 
 def redact_secrets(value: Any) -> Any:
@@ -1426,12 +1439,7 @@ def redact_secrets(value: Any) -> Any:
     output (stdout and --output) goes through it: a recorded command or a check's output it quotes back can
     carry a secret the scan finds elsewhere, and the result file is itself a run record."""
     if isinstance(value, str):
-        for _name, pattern, _source in SECRET_PATTERNS:
-            def mask(match: "re.Match[str]") -> str:
-                secret = match.group(1) if match.groups() and match.group(1) else match.group(0)
-                return match.group(0).replace(secret, f"[secret {secret_fingerprint(secret)}]")
-            value = re.sub(pattern, mask, value)
-        return value
+        return _SCAN.redact(value, _PATTERNS) if _SCAN is not None else value
     if isinstance(value, dict):
         return {key: redact_secrets(item) for key, item in value.items()}
     if isinstance(value, list):
@@ -1439,15 +1447,12 @@ def redact_secrets(value: Any) -> Any:
     return value
 
 
-def _secret_matches(text: str) -> list[dict[str, Any]]:
-    """Every SECRET_PATTERNS match in `text`: line, pattern name and fingerprint."""
-    rows: list[dict[str, Any]] = []
-    for name, pattern, _source in SECRET_PATTERNS:
-        for match in re.finditer(pattern, text):
-            value = match.group(1) if match.groups() and match.group(1) else match.group(0)
-            rows.append({"line": text.count("\n", 0, match.start()) + 1, "pattern": name,
-                         "fingerprint": secret_fingerprint(value)})
-    return sorted(rows, key=lambda row: (row["line"], row["pattern"]))
+def _secret_matches(text: str, path: str = "", entropy: bool = True) -> list[dict[str, Any]]:
+    """Every secret in `text` (secret_scan.find_secrets: the pattern file's list, and the high entropy rule
+    unless entropy is False): line, pattern name and fingerprint."""
+    if _SCAN is None:
+        return []
+    return _SCAN.find_secrets(text, path, entropy=entropy, patterns=_PATTERNS)
 
 
 def _read_capped(path: Path) -> tuple[str, bool]:
@@ -1492,49 +1497,40 @@ def _agentic_artifacts(workspace: Path) -> list[str]:
     return rows
 
 
-def _secret_allowlist(workspace: Path) -> tuple[list[Finding], dict[tuple[str, str], str]]:
-    """(failures, {(path, fingerprint): reason}) from SECRET_ALLOWLIST. An entry without a
-    reason, or a malformed file, is a failure and allowlists nothing."""
-    path = Path(workspace) / SECRET_ALLOWLIST
-    if not path.is_file():
-        return [], {}
-    shape = '{"entries": [{"path": "<file>", "fingerprint": "<as the gate printed it>", "reason": "<why it is fake>"}]}'
-    try:
-        document = load(path)
-    except (OSError, ValueError) as error:
-        return [{"id": "secret-allowlist", "reason": f"{SECRET_ALLOWLIST} is unreadable ({_error_text(error)}); "
-                 f"it must be {shape}"}], {}
-    entries = document.get("entries") if isinstance(document, dict) else None
-    if not isinstance(entries, list):
-        return [{"id": "secret-allowlist", "reason": f"{SECRET_ALLOWLIST} is malformed: it must be {shape}"}], {}
-    failures: list[Finding] = []
-    allowed: dict[tuple[str, str], str] = {}
-    for index, entry in enumerate(entries):
-        if not (isinstance(entry, dict) and isinstance(entry.get("path"), str)
-                and isinstance(entry.get("fingerprint"), str)):
-            failures.append({"id": "secret-allowlist", "reason": f"{SECRET_ALLOWLIST} entries[{index}] must be an "
-                             f"object with path, fingerprint and reason, as in {shape}; it allowlists nothing"})
-            continue
-        reason = entry.get("reason")
-        if not isinstance(reason, str) or not reason.strip():
-            failures.append({"id": "secret-allowlist", "reason": (
-                f"{SECRET_ALLOWLIST} entries[{index}] ({entry['path']}, {entry['fingerprint']}) gives no reason, "
-                "so it allowlists nothing: say why the value is a fake (a test fixture placeholder, a documented "
-                "example)")})
-            continue
-        allowed[(entry["path"].replace("\\", "/"), entry["fingerprint"])] = reason.strip()
-    return failures, allowed
+def _secret_allowlist(workspace: Path) -> tuple[list[Finding], Any]:
+    """(failures, the secret_scan.Allowlist) from SECRET_ALLOWLIST. An entry without a reason, or a malformed
+    file, is a failure and allowlists nothing."""
+    allowlist = _SCAN.load_allowlist(workspace, patterns=_PATTERNS)
+    return [{"id": "secret-allowlist", "reason": problem} for problem in allowlist.problems], allowlist
+
+
+def _named_rows(rows: list[dict[str, Any]]) -> str:
+    return "; ".join(f"{row['path']} line {row['line']} {row['pattern']} {row['fingerprint']}"
+                     + (f" ({row['reason']})" if row.get("reason") else "") for row in rows[:NAMED_AT_MOST]) + (
+        f" and {len(rows) - NAMED_AT_MOST} more" if len(rows) > NAMED_AT_MOST else "")
 
 
 def _secret_scan(workspace: Path, unmeasured: str | None
                  ) -> tuple[list[Finding], list[Finding], dict[str, Any]]:
-    """(failures, warnings, the `secret_scan` section).
+    """(failures, warnings, the `secret_scan` section, which carries the `personal_data` section).
 
     Scans the files the change adds or modifies against the baseline snapshot (the
     probe's selection, check suite files included: a secret in a check script is still
     in the change) and the run's records in .agentic. With no baseline snapshot the
-    records are still scanned and a warning says why the change was not."""
+    records are still scanned and a warning says why the change was not.
+
+    One walk, two scans (secret_scan.py): every file for the secret patterns; the changed
+    files (not the run's records, which are machine output full of digests and ids) for the
+    high entropy rule and for personal data. A personal data value of a block kind in test
+    data fails as personal-data-in-change; any other is a personal-data-shape warning."""
     workspace = Path(workspace)
+    if _SCAN is None:
+        reason = (f"{SECRET_SCAN_PROBLEM}. The task pack must carry secret_scan.py and secret-patterns.json "
+                  "beside the gate (prepare_context PACK_MODULES); a safety check does not fall back to a "
+                  "guessed list, so nothing counts as scanned")
+        return ([{"id": "secret-scan-unavailable", "reason": reason}], [],
+                {"status": "unavailable", "reason": reason, "findings": [], "allowlisted": [],
+                 "personal_data": {"status": "unavailable", "reason": reason, "findings": [], "warnings": []}})
     harness = _harness_checks()
     changed: list[str] | None = None
     if unmeasured is None and harness is not None and hasattr(harness, "changed_files"):
@@ -1542,10 +1538,12 @@ def _secret_scan(workspace: Path, unmeasured: str | None
         if baseline_dir is not None:
             changed = harness.changed_files(baseline_dir, workspace)
     artifacts = _agentic_artifacts(workspace)
-    allow_failures, allowed = _secret_allowlist(workspace)
+    allow_failures, allowlist = _secret_allowlist(workspace)
+    config = _SCAN.load_repo_config(workspace, patterns=_PATTERNS)
     failures: list[Finding] = list(allow_failures)
     warnings: list[Finding] = []
     found: list[dict[str, Any]] = []
+    personal: list[dict[str, Any]] = []
     truncated: list[str] = []
     for rel in [*(changed or []), *artifacts]:
         target = workspace / rel
@@ -1555,14 +1553,19 @@ def _secret_scan(workspace: Path, unmeasured: str | None
             continue
         if cut:
             truncated.append(rel)
-        rows = _secret_matches(text)
-        if SECRET_FILE_NAMES.search(rel):
+        record = rel.startswith(".agentic/")
+        binary = _SCAN.is_binary(rel, text, _PATTERNS)
+        rows = _secret_matches(text, rel, entropy=not record and not binary)
+        if _PATTERNS.credential_file_names.search(rel):
             rows.insert(0, {"line": 0, "pattern": "credential-file-name", "fingerprint": secret_fingerprint(text)})
-        found += [{"path": rel, "where": "run record" if rel.startswith(".agentic/") else "change", **row}
-                  for row in rows]
-    blocking = [row for row in found if (row["path"], row["fingerprint"]) not in allowed]
-    allowlisted = [dict(row, reason=allowed[(row["path"], row["fingerprint"])]) for row in found
-                   if (row["path"], row["fingerprint"]) in allowed]
+        found += [{"path": rel, "where": "run record" if record else "change", **row} for row in rows]
+        if not record and not binary:
+            personal += [{"path": rel, **row}
+                         for row in _SCAN.find_personal_data(text, rel, patterns=_PATTERNS, config=config)]
+    blocking, allowlisted = [], []
+    for row in found:
+        reason = allowlist.reason(row["path"], row["pattern"], row["fingerprint"])
+        (blocking if reason is None else allowlisted).append(row if reason is None else dict(row, reason=reason))
     for row in blocking[:NAMED_AT_MOST]:
         where = "the file is a credential store by its name" if row["pattern"] == "credential-file-name" \
             else f"line {row['line']} matches {row['pattern']}"
@@ -1575,21 +1578,53 @@ def _secret_scan(workspace: Path, unmeasured: str | None
             f"and {len(blocking) - NAMED_AT_MOST} more secret shaped values (secret_scan.findings lists every one)")})
     if allowlisted:
         warnings.append(_warn("secret-allowlisted", "allowlisted as fakes by " + SECRET_ALLOWLIST + ", so a reviewer "
-                              "should confirm each: " + "; ".join(
-                                  f"{row['path']} line {row['line']} {row['pattern']} {row['fingerprint']} "
-                                  f"({row['reason']})" for row in allowlisted[:NAMED_AT_MOST])
-                              + (f" and {len(allowlisted) - NAMED_AT_MOST} more" if len(allowlisted) > NAMED_AT_MOST
-                                 else "")))
+                              "should confirm each: " + _named_rows(allowlisted)))
+    personal_block, personal_warn, personal_allowed = [], [], []
+    for row in personal:
+        reason = allowlist.reason(row["path"], row["pattern"], row["fingerprint"])
+        if reason is not None:
+            personal_allowed.append(dict(row, reason=reason))
+        else:
+            (personal_block if row["severity"] == "block" else personal_warn).append(row)
+    for row in personal_block[:NAMED_AT_MOST]:
+        failures.append({"id": "personal-data-in-change", "reason": (
+            f"{row['path']}: line {row['line']} holds a real looking {row['pattern']} in test data (fingerprint "
+            f"{row['fingerprint']}; the value is not shown). Fixtures and seeds are synthetic, never copied from "
+            f"production rows: replace it with a generated value (an example.com address, a published test "
+            f"number). If it is already a fake, add an entry with path, fingerprint and a reason to "
+            f"{SECRET_ALLOWLIST}")})
+    if len(personal_block) > NAMED_AT_MOST:
+        failures.append({"id": "personal-data-in-change", "reason": (
+            f"and {len(personal_block) - NAMED_AT_MOST} more personal data values in test data "
+            "(personal_data.findings lists every one)")})
+    if personal_warn:
+        warnings.append(_warn("personal-data-shape", (
+            "personal data shapes in the change, outside test data or of a kind that only warns; confirm each is "
+            "not a real person's or client's data: " + _named_rows(personal_warn))))
+    if personal_allowed:
+        warnings.append(_warn("personal-data-allowlisted", "allowlisted as fakes by " + SECRET_ALLOWLIST
+                              + ", so a reviewer should confirm each: " + _named_rows(personal_allowed)))
+    for problem in config.problems:
+        warnings.append(_warn("personal-data-config", problem))
     section: dict[str, Any] = {
         "status": "scanned" if changed is not None else "records only",
         "files_scanned": len(changed or []), "records_scanned": len(artifacts),
         "findings": blocking, "allowlisted": allowlisted, "truncated": truncated,
-        "allowlist": SECRET_ALLOWLIST, "patterns": [name for name, _, _ in SECRET_PATTERNS] + ["credential-file-name"],
+        "allowlist": SECRET_ALLOWLIST, "patterns": _PATTERNS.secret_names,
+        "pattern_file": "awbp/secret-patterns.json",
         "rule": "a secret shaped value in the change or in the run's records fails the gate; only a fingerprint "
-                "is ever shown, and an allowlist entry needs a reason"}
+                "is ever shown, and an allowlist entry needs a reason",
+        "personal_data": {
+            "status": "scanned" if changed is not None else "not scanned",
+            "files_scanned": len(changed or []), "findings": personal_block, "warnings": personal_warn,
+            "allowlisted": personal_allowed, "kinds": _PATTERNS.personal_kinds,
+            "client_registry": config.registry_path,
+            "rule": "a checksum valid PESEL, IBAN or codice fiscale, or a real domain email, in test data fails; "
+                    "every other personal data shape warns; only a fingerprint is ever shown"}}
     if changed is None:
         why = unmeasured or "harness_checks.py (which lists the changed files) is not beside the gate"
         section["reason"] = why
+        section["personal_data"]["reason"] = why
         warnings.append(_warn("secret-scan-unmeasured", (
             f"the changed files were not scanned for secrets: {why}. Only the run's records in .agentic were "
             "scanned, so a secret in the change itself would not be caught here")))
@@ -1925,8 +1960,9 @@ def validate(ledger: dict[str, Any], evidence: dict[str, Any], workspace: Path,
         warnings.append({"id": "gate-tooling", "reason": (
             "harness_checks.py is not beside this gate, so recorded python3 commands ran as written; on a "
             "host without python3 (Windows) they fail. The task pack should carry harness_checks.py.")})
+    personal_data = secret_scan.pop("personal_data", None)
     extra: dict[str, Any] = {"requirement_proof": proof, "necessity": necessity, "secret_scan": secret_scan,
-                             "new_tests_red": new_tests}
+                             "personal_data": personal_data, "new_tests_red": new_tests}
     if change is not None:
         extra["change"] = change
     else:

@@ -42,8 +42,8 @@ mechanism: Release 0.6.4, after a checker rule whose word boundaries had been wr
   - `awbp/prepare_context.py` > prepare: "function, in the order it runs; an advisory task stops after the routing."
 - The gate selftests only a check that carries both a pattern and an example.
   - `awbp/pre_submit_gate.py` > _instrument_hygiene: "What is selftested: only a frozen check that carries BOTH a regex `pattern`"
-- _copy_pack_modules goes through every module in PACK_MODULES.
-  - `awbp/prepare_context.py` > _copy_pack_modules: "for module in PACK_MODULES:"
+- _copy_pack_modules copies every module in PACK_MODULES and every data file in PACK_DATA.
+  - `awbp/prepare_context.py` > _copy_pack_modules: "for module in (*PACK_MODULES, *PACK_DATA):"
 - It copies each into the pack.
   - `awbp/prepare_context.py` > _copy_pack_modules: "shutil.copyfile(HERE / module, output / module)"
 - CAPABILITIES.md records instrument_hygiene as not measured.

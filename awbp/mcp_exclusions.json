@@ -10,7 +10,8 @@
     "broken": "cannot run as shipped",
     "arbitrary-read": "its only function is to read a path the caller names, outside any confinement",
     "not-a-capability": "the server itself, an entry shim, or a launcher over something already listed",
-    "composite": "a wrapper over capabilities that are exposed individually"
+    "composite": "a wrapper over capabilities that are exposed individually",
+    "hook-or-ci": "a check built to run from a git hook or a CI job on a checkout of a caller-named repository; it writes nothing and runs no repository code, and exposing it as a tool waits on a decision about confining that path"
   },
   "excluded": [
     {
@@ -303,6 +304,26 @@
       "id": "py:knowledge review",
       "category": "writes-files",
       "reason": "writes a keep review's inventory, summary and drafter and checker briefs into a caller-chosen folder (--out)"
+    },
+    {
+      "id": "py:red_on_base",
+      "category": "runs-code",
+      "reason": "runs each new or changed test file (repository code) on a temporary checkout of the base commit, made through a private git index file; meant for a pre-push hook and CI (synthesis item G5)"
+    },
+    {
+      "id": "py:test_integrity",
+      "category": "hook-or-ci",
+      "reason": "compares a change with its base through hardened git reads (cat-file, diff --name-status) to catch weakened tests; built for a pre-push hook and CI on pull requests (synthesis item G2); a read-only tool form is a later decision"
+    },
+    {
+      "id": "py:ci_templates",
+      "category": "writes-files",
+      "reason": "writes CI workflow, scanner and security test templates into a caller-chosen repository; --list and --what-if are read only but only describe what it would write"
+    },
+    {
+      "id": "py:secret_scan",
+      "category": "arbitrary-read",
+      "reason": "reads every file under a caller-named root or path list and runs git there; it is a pre-push hook and CI step, and its output names files holding secrets"
     }
   ]
 }

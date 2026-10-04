@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""T3: block only on NEW high findings, that is high findings on lines the change added.
+
+Shipped by Earned Green (awbp/templates/ci); copied to .earned-green/ci/ in a product
+repository and run by the eg-required workflow after Semgrep and Bandit. Standard library only.
+
+    python -B sast_gate.py --base <ref> [--semgrep semgrep.json] [--bandit bandit.json]
+
+High means: Semgrep severity ERROR (or HIGH, CRITICAL in newer output); Bandit severity HIGH
+with confidence MEDIUM or HIGH. Medium findings on added lines and high findings on untouched
+lines are printed, never blocking. Why: at least 76 percent of warnings in vulnerable
+functions were irrelevant (ISSTA 2024), so the gate looks at what the change wrote.
+
+Suppressions: an added line with `nosec` or `nosemgrep` blocks unless the same line also
+carries `eg-reason: <why>`, for example
+    subprocess.run(cmd, shell=True)  # nosec B602  # eg-reason: cmd is a fixed literal list
+
+What it cannot see: a new finding on an unchanged line caused by a change elsewhere (for
+example new tainted input reaching an old sink), findings of rules not in the configs, and
+anything when no base commit is known (first push): then it reports and does not block.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+
+HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
+SUPPRESS = re.compile(r"(#|//).*\b(nosec|nosemgrep)\b", re.I)
+CODE_SUFFIXES = (".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")
+REASON = re.compile(r"eg-reason:\s*\S.{5,}", re.I)
+SEMGREP_HIGH = {"ERROR", "HIGH", "CRITICAL"}
+BANDIT_CONFIDENT = {"MEDIUM", "HIGH"}
+
+
+def norm(path: str) -> str:
+    p = path.replace("\\", "/")
+    while p.startswith("./"):
+        p = p[2:]
+    return p
+
+
+def added_lines(root: Path, base: str) -> tuple[dict[str, set[int]], dict[tuple[str, int], str]]:
+    out = subprocess.run(["git", "diff", "--unified=0", "--no-color", "--no-ext-diff", base, "HEAD"],
+                         cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if out.returncode != 0:
+        raise SystemExit(f"sast gate: git diff against {base!r} failed: {out.stderr.strip()}")
+    return parse_diff(out.stdout)
+
+
+def parse_diff(diff: str) -> tuple[dict[str, set[int]], dict[tuple[str, int], str]]:
+    lines: dict[str, set[int]] = {}
+    text: dict[tuple[str, int], str] = {}
+    current, next_line = None, 0
+    for row in diff.splitlines():
+        if row.startswith("+++ "):
+            target = row[4:].strip()
+            current = None if target == "/dev/null" else norm(target[2:] if target.startswith("b/") else target)
+            continue
+        m = HUNK.match(row)
+        if m:
+            next_line = int(m.group(1))
+            continue
+        if current and row.startswith("+") and not row.startswith("+++"):
+            lines.setdefault(current, set()).add(next_line)
+            text[(current, next_line)] = row[1:]
+            next_line += 1
+    return lines, text
+
+
+def load(path: str | None, tool: str) -> dict | None:
+    if not path:
+        return None
+    p = Path(path)
+    if not p.is_file():
+        raise SystemExit(f"sast gate: {tool} output {path} is missing; the scanner did not run")
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"sast gate: {tool} output {path} is not JSON: {exc}")
+
+
+def semgrep_findings(data: dict | None) -> list[dict]:
+    rows = []
+    for r in (data or {}).get("results", []):
+        extra = r.get("extra", {})
+        meta = extra.get("metadata", {})
+        cwe = meta.get("cwe")
+        rows.append({"tool": "semgrep", "rule": r.get("check_id", "?"), "path": norm(r.get("path", "")),
+                     "start": int(r.get("start", {}).get("line", 0)), "end": int(r.get("end", {}).get("line", 0)),
+                     "high": str(extra.get("severity", "")).upper() in SEMGREP_HIGH,
+                     "cwe": cwe if isinstance(cwe, str) else ",".join(cwe or []),
+                     "message": " ".join(str(extra.get("message", "")).split())[:200]})
+    return rows
+
+
+def bandit_findings(data: dict | None) -> list[dict]:
+    rows = []
+    for r in (data or {}).get("results", []):
+        rng = r.get("line_range") or [r.get("line_number", 0)]
+        cwe = (r.get("issue_cwe") or {}).get("id")
+        rows.append({"tool": "bandit", "rule": r.get("test_id", "?"), "path": norm(r.get("filename", "")),
+                     "start": int(min(rng)), "end": int(max(rng)),
+                     "high": r.get("issue_severity") == "HIGH" and r.get("issue_confidence") in BANDIT_CONFIDENT,
+                     "cwe": f"CWE-{cwe}" if cwe else "", "message": str(r.get("issue_text", ""))[:200]})
+    return rows
+
+
+def judge(findings: list[dict], added: dict[str, set[int]], text: dict[tuple[str, int], str],
+          have_base: bool) -> tuple[list[str], list[str]]:
+    blocks, notes = [], []
+    for f in findings:
+        lines = added.get(f["path"], set())
+        new = any(n in lines for n in range(f["start"], max(f["start"], f["end"]) + 1))
+        label = f"{f['path']}:{f['start']} [{f['tool']} {f['rule']}{' ' + f['cwe'] if f['cwe'] else ''}] {f['message']}"
+        if f["high"] and new and have_base:
+            blocks.append(label)
+        elif new or f["high"]:
+            notes.append(("new medium " if new else "existing high ") + label)
+    for (path, line), content in sorted(text.items()):
+        if path.endswith(CODE_SUFFIXES) and SUPPRESS.search(content) and not REASON.search(content):
+            blocks.append(f"{path}:{line} [suppression] nosec or nosemgrep added without 'eg-reason: <why>'")
+    return blocks, notes
+
+
+def annotate(level: str, label: str) -> None:
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        loc, _, msg = label.partition(" ")
+        path, _, line = loc.rpartition(":")
+        print(f"::{level} file={path},line={line}::{msg}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Block on new high SAST findings only.")
+    ap.add_argument("--root", default=".")
+    ap.add_argument("--base", default="", help="base commit; empty means report only")
+    ap.add_argument("--semgrep", help="semgrep --json output file")
+    ap.add_argument("--bandit", help="bandit -f json output file")
+    a = ap.parse_args(argv)
+    root = Path(a.root).resolve()
+    findings = semgrep_findings(load(a.semgrep, "semgrep")) + bandit_findings(load(a.bandit, "bandit"))
+    have_base = bool(a.base.strip()) and set(a.base.strip()) != {"0"}
+    added, text = added_lines(root, a.base) if have_base else ({}, {})
+    blocks, notes = judge(findings, added, text, have_base)
+    for n in notes:
+        print("NOTE " + n)
+    for b in blocks:
+        print("BLOCK " + b)
+        annotate("error", b)
+    if not have_base:
+        print("sast gate: no base commit, so nothing counts as new; reporting only")
+    print(f"sast gate: {len(findings)} finding(s), {len(blocks)} blocking (new high or bare suppression), "
+          f"{len(notes)} reported only")
+    return 1 if blocks else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

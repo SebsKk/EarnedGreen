@@ -6,7 +6,8 @@
 A host (the AI platform) builds or fetches a bundle (`knowledge bundle --out DIR`), verifies it (`knowledge bundle
 --verify DIR`) and runs this file from inside it. The host's own gateway authenticates the caller and forwards
 requests here; this service has no authentication of its own, so it binds to a loopback address only and refuses
-any other. It serves the read-only knowledge tools only (no repository tools: they read the user's own
+any other. It serves the read-only knowledge tools and eg_repo_setup, the setup planner, which answers from a description of
+the user's repository that the caller sends and never writes (no repository tools: they read the user's own
 repository, so they run from a local clone), with the MCP server's own validation, answers and response cap:
 
     GET  /health              {"ok": true, "knowledge_release", "content_hash", "tools"}
@@ -35,6 +36,7 @@ import mcp_server  # noqa: E402
 
 HOSTED_TOOLS = ("eg_status", "eg_list_concerns", "eg_catalogue", "eg_retrieve", "eg_find_guidance", "eg_check_plan",
                 "eg_get_card", "eg_get_cards", "eg_list_cards", "eg_search")
+HOSTED_TOOLS += ("eg_repo_setup",)     # owner decision D5: the setup plan from a description; it never writes
 MAX_BODY = 1024 * 1024
 DEFAULT_PORT = 8765
 

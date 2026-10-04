@@ -1,0 +1,87 @@
+[
+  {
+    "id": "stable-074-01",
+    "bucket": "sources-before-cards",
+    "statement": "Setup/review-and-security-sources.md holds every outside fact a planned review and security card will quote (72 entries in six groups, each with a read mark and one short quote), and the 0.7.4 notes hold the internal facts (the GitHub Free plan probe, owner decisions O1 to O9, the HermesAirflow model gate incident), so cards can quote a promoted file.",
+    "applicability": "New at 0.7.4.",
+    "version_sensitive": false,
+    "candidate_guidance": "Payload: the new Setup page (draft byte for byte) and the notes, whose items (1), (2) and (4) are the drafted ones word for word. The cards follow in a card round after promotion.",
+    "sources": [
+      {"title": "Stable candidate A (CANDIDATE-A.md) and the sources page draft", "url": "workstreams/2026-10-03-review-and-security/stable-drafts/CANDIDATE-A.md", "tier": "first-hand", "accessed_at": "2026-10-04"},
+      {"title": "source check and S3 re-audit", "url": "workstreams/2026-10-03-review-and-security/artifacts/source-check.md", "tier": "first-hand", "accessed_at": "2026-10-04"}
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-PAYLOAD-FILES (the page byte for byte the draft) and EV-NOTES-TEXT (the drafted items word for word). This candidate did not re-audit the 72 entries; that was step S3 of the plan."
+  },
+  {
+    "id": "stable-074-02",
+    "bucket": "owner-decisions-d5-d6",
+    "statement": "The 0.7.4 notes record owner decisions D5 (repository setup is one capability reachable from the AI Space as well as the clone, one planner behind init and the hosted tool) and D6 (hooks never permanently block developers; hard deny only for clear harm; borderline actions ask; one Stop nudge; fail open except the secret scan; every block, ask and skip counted).",
+    "applicability": "New at 0.7.4.",
+    "version_sensitive": false,
+    "candidate_guidance": "Payload: the notes, item (5).",
+    "sources": [
+      {"title": "PLAN.md decisions D5 and D6", "url": "workstreams/2026-10-03-review-and-security/PLAN.md", "tier": "first-hand", "accessed_at": "2026-10-04"}
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-NOTES-TEXT checks both rulings are stated."
+  },
+  {
+    "id": "stable-074-03",
+    "bucket": "hooks-d6",
+    "statement": "The command hook refuses only a force push to or deletion of the default branch, asks about borderline commands and allows the rest; protect-files freezes existing tests only during a live awbp task; a new Stop hook nudges once and lets the second attempt through; a new pre-push template stops a push only on a secret; every block, ask and skip is logged locally.",
+    "applicability": "Claude/hooks/, Claude/templates/, .claude/settings.json and Evals/test-security-hooks.ps1 at Stable 0.7.3.",
+    "version_sensitive": true,
+    "candidate_guidance": "Payload: the hook drafts, both settings files, the pre-push template, the hook settings example, the eval. Non-Stable: two awbp hook tests (nonstable-edits.json), which fail on the new hooks without their edit.",
+    "sources": [
+      {"title": "HOOKS.md (drafts 1 to 6, proof)", "url": "workstreams/2026-10-03-review-and-security/stable-drafts/HOOKS.md", "tier": "first-hand", "accessed_at": "2026-10-04"}
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-SECURITY-HOOKS-D6: the D6 cases pass, and 25 independent probes see the payload hook deny exactly the 7 default branch force pushes and deletions, ask about 11 borderline commands and allow 7 ordinary ones, with the 18 denies and asks logged; the shipped hook answers 14 of them differently. EV-EVALS: test-security-hooks 225 of 225 (base 133 of 133)."
+  },
+  {
+    "id": "stable-074-04",
+    "bucket": "repo-setup-one-planner",
+    "statement": "tools/init.ps1 is a thin wrapper over awbp/repo_setup.py, which the hosted tool eg_repo_setup also uses; hooks are on by default (-NoHooks opts out), a different settings file is never overwritten, CI templates are written by default (-NoCI), -PlanJson prints the plan.",
+    "applicability": "tools/init.ps1 at Stable 0.7.3; awbp/repo_setup.py (outside Stable, present in the working tree).",
+    "version_sensitive": true,
+    "candidate_guidance": "Payload: tools/init.ps1. After promotion: re-quote 8 card claims that quote functions the wrapper no longer has. awbp/repo_setup.py and the awbp files P4b changed must be committed with the promotion (they are untracked or modified in the working tree today).",
+    "sources": [
+      {"title": "P4b build log", "url": "workstreams/2026-10-03-review-and-security/artifacts/build-P4b.md", "tier": "first-hand", "accessed_at": "2026-10-04"}
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-INIT-PARITY: init -PlanJson, repo_setup.py --plan-json and the eg_repo_setup stdio tool give the same plan for 8 variants on 5 fixtures; init applied for real writes exactly the plan. The hosted service was not rerun here."
+  },
+  {
+    "id": "stable-074-05",
+    "bucket": "secret-hygiene-one-list",
+    "statement": "Evals/tools/check-secret-hygiene.ps1 reads awbp/secret-patterns.json with the placeholder and entropy rules and an allowlist, and writes masked fingerprints only; Evals/tools/secret-allowlist.json holds the 17 findings it makes on this checkout, each with a reason.",
+    "applicability": "Evals/tools/check-secret-hygiene.ps1 at Stable 0.7.3.",
+    "version_sensitive": true,
+    "candidate_guidance": "Payload: the script draft and the new allowlist. awbp/secret-patterns.json and awbp/secret_scan.py are outside Stable and must be committed with the promotion.",
+    "sources": [
+      {"title": "G1 and G17 build log, item 4", "url": "workstreams/2026-10-03-review-and-security/artifacts/build-G1-G17.md", "tier": "first-hand", "accessed_at": "2026-10-04"}
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-SECRET-HYGIENE: exit 0 on the payload copy with the allowlist; without it exactly the 17 entries are found."
+  },
+  {
+    "id": "stable-074-06",
+    "bucket": "contract-drift",
+    "statement": "Claude/OPERATING_CONTRACT.md line 85 and the Stop paragraph describe what the shipped hooks do.",
+    "applicability": "Claude/OPERATING_CONTRACT.md at Stable 0.7.3 (reference text).",
+    "version_sensitive": true,
+    "candidate_guidance": "Payload: the contract draft (lines 85, 87, 93 change).",
+    "sources": [
+      {"title": "HOOKS.md draft 6", "url": "workstreams/2026-10-03-review-and-security/stable-drafts/HOOKS.md", "tier": "first-hand", "accessed_at": "2026-10-04"}
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-CONTRACT-AND-SETTINGS."
+  }
+]

@@ -5,9 +5,11 @@
 :; # hook command set, so a missing or empty copy of this file blocks. cmd: this file ends with exit code
 :; # 99 only when run-hook.cmd allowed the call, and the command's PowerShell half turns 99 into 0.
 :; # run-hook.sh / run-hook.cmd block when PowerShell is missing or the hook crashes; this file blocks
-:; # when a launcher is missing or crashes. Every sh line ends in a comment, so a CR never reaches sh.
+:; # when a launcher is missing or crashes. The cmd half sets EG_HOOK_VIA=cmd: a hook that wants to ask cannot
+:; # print JSON under the PowerShell hook shell (the command prints a stray line first), so it refuses instead. Every sh line ends in a comment, so a CR never reaches sh.
 :; trap - EXIT; sh ./run-hook.sh protect-files.ps1; eg_s=$?; [ "$eg_s" = 0 ] && exit 0; [ "$eg_s" = 2 ] || echo "Earned Green safety hook blocked this tool call: Claude/hooks/run-hook.sh exited $eg_s." >&2; exit 2 #
 @if not exist "%~dp0run-hook.cmd" goto missing_launcher
+@set "EG_HOOK_VIA=cmd"
 @call "%~dp0run-hook.cmd" protect-files.ps1
 @if "%ERRORLEVEL%"=="0" exit /b 99
 @if not "%ERRORLEVEL%"=="2" echo Earned Green safety hook blocked this tool call: "%~dp0run-hook.cmd" exited %ERRORLEVEL%. 1>&2

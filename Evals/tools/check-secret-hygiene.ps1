@@ -1,46 +1,155 @@
 [CmdletBinding()]
-param([string]$Root)
+param([string]$Root, [string]$PatternFile, [string]$Allowlist)
+
+# DRAFT for Evals/tools/check-secret-hygiene.ps1 (synthesis item G1, workstreams/2026-10-03-review-and-security).
+# The patterns are no longer written here: they are the one list in awbp/secret-patterns.json, which
+# awbp/secret_scan.py (the gate, the pre-push hook and CI) reads too. The high entropy rule is code, so this
+# script carries its PowerShell twin, Get-ShannonEntropy, run against the same planted fakes as Python's
+# secret_scan.shannon_entropy (awbp/tests/test_secret_scan.py). Only a masked fingerprint of a value is ever
+# written. Scans every file git lists, as before; the personal data shapes (G17) are the Python CLI's job.
+# ASCII only: Windows PowerShell reads a .ps1 without a byte-order mark as ANSI.
 
 $ErrorActionPreference = 'Stop'
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $rootPath = (Resolve-Path -LiteralPath $Root).Path
-$raw = & git -C $rootPath ls-files --cached --others --exclude-standard
-if ($LASTEXITCODE -ne 0) { throw 'git ls-files failed.' }
-$files = @($raw | Where-Object { $_ })
-$findings = @()
-$textExtensions = @('.md', '.txt', '.json', '.jsonl', '.ps1', '.sh', '.py', '.js', '.ts', '.toml', '.yaml', '.yml', '.xml', '.csv')
-$credentialName = '(^|/)(auth\.json|\.credentials\.json|\.claude\.json)$'
-$secretPatterns = @(
-    'sk-ant-[A-Za-z0-9_-]{20,}',
-    'sk-proj-[A-Za-z0-9_-]{20,}',
-    '"(?:accessToken|refreshToken)"\s*:\s*"[^"\r\n]{20,}"'
-)
+if (-not $PatternFile) { $PatternFile = Join-Path $rootPath 'awbp/secret-patterns.json' }
+if (-not $Allowlist) {
+    $Allowlist = Join-Path $rootPath '.agentic/secret-allowlist.json'
+    if (-not (Test-Path -LiteralPath $Allowlist -PathType Leaf)) { $Allowlist = Join-Path $PSScriptRoot 'secret-allowlist.json' }
+}
 
-foreach ($relative in $files) {
-    $normalized = $relative.Replace('\', '/')
-    if ($normalized -match $credentialName) {
-        $findings += [ordered]@{ path = $normalized; reason = 'credential-filename' }
-        continue
+function Get-ShannonEntropy([string]$Value) {
+    # Bits per character: -sum(p * log2 p) over the distinct characters (twin of secret_scan.shannon_entropy).
+    if (-not $Value) { return 0.0 }
+    $counts = @{}
+    foreach ($ch in $Value.ToCharArray()) { $key = [int]$ch; if ($counts.ContainsKey($key)) { $counts[$key]++ } else { $counts[$key] = 1 } }
+    $total = [double]$Value.Length
+    $bits = 0.0
+    foreach ($n in $counts.Values) { $p = $n / $total; $bits -= $p * [Math]::Log($p, 2) }
+    return $bits
+}
+
+function Get-Fingerprint([string]$Value) {
+    # First 4 characters, the length and 12 hex digits of the sha256 of the UTF-8 bytes (secret_scan.secret_fingerprint).
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $hex = -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Value)) | ForEach-Object { $_.ToString('x2') })
+    $head = if ($Value.Length -gt 4) { $Value.Substring(0, 4) } else { $Value }
+    return "{0}:len={1}:sha256={2}" -f $head, $Value.Length, $hex.Substring(0, 12)
+}
+
+function Test-HasClasses([string]$Value, $Classes) {
+    foreach ($class in $Classes) {
+        $pattern = switch ($class) { 'upper' { '[A-Z]' } 'lower' { '[a-z]' } 'digit' { '[0-9]' } default { throw "unknown class $class" } }
+        if ($Value -cnotmatch $pattern) { return $false }
     }
-    $extension = [IO.Path]::GetExtension($relative).ToLowerInvariant()
-    if ($extension -notin $textExtensions) { continue }
-    $path = Join-Path $rootPath $relative
+    return $true
+}
+
+function Report([object[]]$Findings, [int]$Cases, [string]$Problem) {
+    $report = [ordered]@{
+        schema_version = 2
+        cases = $Cases
+        passed = $Cases - @($Findings | ForEach-Object { $_.path } | Select-Object -Unique).Count
+        failed = @($Findings | ForEach-Object { $_.path } | Select-Object -Unique).Count
+        pattern_file = 'awbp/secret-patterns.json'
+        findings = @($Findings)
+    }
+    if ($Problem) { $report.reason = $Problem }
+    $report | ConvertTo-Json -Depth 6
+}
+
+try {
+    $data = Get-Content -Raw -Encoding UTF8 -LiteralPath $PatternFile | ConvertFrom-Json
+    if ($data.schema_version -ne 1) { throw 'expected schema_version 1' }
+    $secretRules = @(foreach ($row in $data.secrets) {
+        [pscustomobject]@{ name = $row.name; regex = [regex]::new($row.pattern); placeholder = [bool]$row.placeholder_check }
+    })
+    $placeholder = [regex]::new($data.placeholder_value)
+    $credentialName = [regex]::new($data.credential_file_names)
+    $entropy = $data.entropy
+    $candidate = [regex]::new($entropy.candidate)
+    $ignore = [regex]::new($entropy.ignore_value)
+} catch {
+    Report @() 0 "the pattern file $PatternFile is unusable: $($_.Exception.Message)"
+    exit 2
+}
+
+# Allowlist: {"entries": [{"path", "fingerprint", "reason"}]}, or for the entropy rule {"path": "<glob>", "pattern", "reason"}.
+$exact = @{}
+$globs = @()
+$problems = @()
+if (Test-Path -LiteralPath $Allowlist -PathType Leaf) {
+    try { $entries = @((Get-Content -Raw -Encoding UTF8 -LiteralPath $Allowlist | ConvertFrom-Json).entries) } catch { $entries = $null }
+    if ($null -eq $entries) { $problems += "allowlist $Allowlist is unreadable or has no entries list" }
+    foreach ($entry in @($entries)) {
+        if (-not $entry -or -not $entry.path -or -not ([string]$entry.reason).Trim()) { $problems += "allowlist entry without path or reason allowlists nothing"; continue }
+        $path = ([string]$entry.path).Replace('\', '/')
+        if ($entry.fingerprint) { $exact["$path|$($entry.fingerprint)"] = $entry.reason }
+        elseif ($entry.pattern -eq $entropy.name) { $globs += [pscustomobject]@{ path = $path; pattern = $entry.pattern } }
+        else { $problems += "allowlist entry for $path names $($entry.pattern) without a fingerprint; only $($entropy.name) may be allowlisted by path" }
+    }
+}
+
+$raw = & git -C $rootPath ls-files --cached --others --exclude-standard
+if ($LASTEXITCODE -ne 0) { Report @() 0 'git ls-files failed.'; exit 2 }
+$skipFolders = @($data.skip_folders)
+$binary = @($data.binary_extensions | ForEach-Object { $_.ToLowerInvariant() })
+$files = @($raw | Where-Object { $_ } | ForEach-Object { $_.Replace('\', '/') } | Where-Object {
+    $parts = $_.Split('/')
+    $folders = if ($parts.Count -gt 1) { $parts[0..($parts.Count - 2)] } else { @() }
+    -not @($folders | Where-Object { $skipFolders -ccontains $_ }).Count
+})
+$findings = @()
+$maxBytes = 4MB
+
+foreach ($normalized in $files) {
+    $hits = @()
+    $path = Join-Path $rootPath $normalized
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
-    $content = Get-Content -Raw -Encoding UTF8 -LiteralPath $path
-    foreach ($pattern in $secretPatterns) {
-        if ($content -match $pattern) {
-            $findings += [ordered]@{ path = $normalized; reason = 'credential-shaped-content' }
-            break
+    if ($credentialName.IsMatch($normalized)) {
+        $hits += [ordered]@{ path = $normalized; reason = 'credential-filename'; pattern = 'credential-file-name'; line = 0; fingerprint = 'file' }
+    }
+    $extension = [IO.Path]::GetExtension($normalized).ToLowerInvariant()
+    if ($binary -notcontains $extension) {
+        $bytes = [IO.File]::ReadAllBytes($path)
+        if ($bytes.Length -gt $maxBytes) { $bytes = $bytes[0..($maxBytes - 1)] }
+        $content = [Text.Encoding]::UTF8.GetString($bytes).Replace("`r`n", "`n")
+        if ($content.Length -gt 0 -and $content.Substring(0, [Math]::Min(8192, $content.Length)).Contains([string][char]0)) { $content = '' }
+        $spans = New-Object System.Collections.Generic.List[int[]]
+        foreach ($rule in $secretRules) {
+            foreach ($m in $rule.regex.Matches($content)) {
+                $g = if ($m.Groups.Count -gt 1 -and $m.Groups[1].Success -and $m.Groups[1].Length) { $m.Groups[1] } else { $m.Groups[0] }
+                if ($rule.placeholder -and $placeholder.IsMatch($g.Value)) { continue }
+                $start = $g.Index; $end = $g.Index + $g.Length
+                if (@($spans | Where-Object { $start -lt $_[1] -and $_[0] -lt $end }).Count) { continue }
+                $spans.Add(@($start, $end))
+                $line = ($content.Substring(0, $m.Index).Split("`n")).Count
+                $hits += [ordered]@{ path = $normalized; reason = 'credential-shaped-content'; pattern = $rule.name; line = $line; fingerprint = (Get-Fingerprint $g.Value) }
+            }
+        }
+        $name = [IO.Path]::GetFileName($normalized)
+        $skipped = @($entropy.skip_paths | Where-Object { $name -clike $_ -or $normalized -clike $_ }).Count
+        if (-not $skipped) {
+            foreach ($m in $candidate.Matches($content)) {
+                $g = $m.Groups[1]
+                $start = $g.Index; $end = $g.Index + $g.Length
+                if (@($spans | Where-Object { $start -lt $_[1] -and $_[0] -lt $end }).Count) { continue }
+                $core = $g.Value.TrimEnd('=')
+                if ($core.Length -lt [int]$entropy.min_length -or $ignore.IsMatch($g.Value)) { continue }
+                if (-not (Test-HasClasses $core $entropy.needs_classes)) { continue }
+                if ((Get-ShannonEntropy $core) -lt [double]$entropy.threshold_bits) { continue }
+                $line = ($content.Substring(0, $g.Index).Split("`n")).Count
+                $hits += [ordered]@{ path = $normalized; reason = 'credential-shaped-content'; pattern = $entropy.name; line = $line; fingerprint = (Get-Fingerprint $g.Value) }
+            }
         }
     }
+    foreach ($hit in $hits) {
+        if ($exact.ContainsKey("$($hit.path)|$($hit.fingerprint)")) { continue }
+        if ($hit.pattern -eq $entropy.name -and @($globs | Where-Object { $hit.path -clike $_.path }).Count) { continue }
+        $findings += $hit
+    }
 }
 
-$report = [ordered]@{
-    schema_version = 1
-    cases = $files.Count
-    passed = $files.Count - $findings.Count
-    failed = $findings.Count
-    findings = $findings
-}
-$report | ConvertTo-Json -Depth 6
-if ($findings.Count) { exit 1 }
+$problemText = if ($problems.Count) { $problems -join '; ' } else { $null }
+Report $findings $files.Count $problemText
+if ($findings.Count -or $problems.Count) { exit 1 }

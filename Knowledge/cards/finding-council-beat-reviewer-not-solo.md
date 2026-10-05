@@ -65,4 +65,4 @@ inconclusive: BENCHMARKS.md execution-strategy benchmark, first half: cheap + re
   - `CAPABILITIES.md` > C. Wired, unmeasured: "two measurements: one task, one trial per arm (release notes 0.6.4), and the execution-strategy benchmark, 4 arms × 3 trials on one design task (BENCHMARKS.md)"
 
 ## Related
-`finding-honesty-depth-between-models`, `deadend-model-review-not-certifying`, `lesson-unmeasured-mechanism-ships-disabled`
+`finding-honesty-depth-between-models`, `deadend-model-review-not-certifying`, `lesson-unmeasured-mechanism-ships-disabled`, `procedure-agent-code-review`

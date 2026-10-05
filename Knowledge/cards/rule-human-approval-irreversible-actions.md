@@ -25,4 +25,4 @@ stable-rule: Core runtime rule 9 and the security-boundaries module of the stabl
   - `Core/knowledge-modules/security-boundaries.md` > Security Boundaries: "Require explicit human approval for credential changes, production actions, publication, destructive migration, force push, data deletion and external messages."
 
 ## Related
-`rule-contain-mistakes`, `rule-bound-automation`, `rule-migration-compatibility-plan`
+`rule-contain-mistakes`, `rule-bound-automation`, `rule-migration-compatibility-plan`, `rule-irreversible-actions-confirmed`

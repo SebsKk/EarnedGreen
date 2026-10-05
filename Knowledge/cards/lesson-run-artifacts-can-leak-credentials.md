@@ -60,4 +60,4 @@ operational-lesson: BENCHMARKS.md 'Reproducing any of this' (pruned 2026-07-21):
   - `awbp/awbp.py` > Context.baseline: "return self.agentic / "baseline-workspace""
 
 ## Related
-`lesson-evidence-write-once`, `rule-never-expose-secrets`
+`lesson-evidence-write-once`, `rule-never-expose-secrets`, `rule-no-client-data-in-logs`

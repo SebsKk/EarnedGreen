@@ -1,0 +1,88 @@
+{
+  "id": "rule-html-output-escaped",
+  "type": "rule",
+  "title": "Escape data in HTML output; sanitize when HTML must render",
+  "summary": "A page, email or component shows data from a user, client document, model or another service: keep the framework's escaping on, never put data into raw HTML sinks, and pass any HTML that must render through a maintained sanitizer with an allowlist.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Strength basis: on the label that the steps are our application: the sources page states the size of the problem and Google's finding that safe coding APIs all but eliminated XSS, not these steps. What is sourced (promoted sources page, Stable 0.7.4): CWE-79 ranks 1st in the CWE Top 25 2025 (SRC-31); Veracode 2025 (vendor) reports 86 percent failure on XSS with no improvement from larger or newer models (SRC-50); Google reports safe coding APIs all but eliminated XSS (SRC-45). Keeping autoescape on, the list of raw HTML sinks and a maintained allowlist sanitizer are our application of CWE-79 and of Google's safe API finding; no XSS prevention standard is admitted on the page yet. A rule card may only be stable-rule or mechanism, and no shipped tool enforces this, so mechanism does not fit; the re-audit decides whether our application is enough, or a later candidate admits the OWASP XSS Prevention Cheat Sheet and quotes it."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing or reviewing code that puts data into HTML: a React or Vue component, a server template, an HTML email, a report export or a markdown renderer, where the data comes from a user, a client document, a model or another service",
+  "situations": [
+    "render the model's answer as formatted markdown in the chat panel",
+    "show the client's uploaded note with its bold and links intact using dangerouslySetInnerHTML",
+    "the email template marks the customer name as safe so the accents display",
+    "build the alert banner by setting innerHTML from the API message",
+    "export the dossier to an HTML report that includes text from the source documents",
+    "add a v-html binding so admins can style the announcement text",
+    "the search page echoes the query string back into the results heading",
+    "turn off Jinja autoescape because the table cells showed escaped ampersands"
+  ],
+  "concerns": [
+    "security-boundary",
+    "user-facing-quality"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Keep the template engine's autoescape on and render data as text (JSX expressions, {{ }} in templates).",
+    "Never put data into dangerouslySetInnerHTML, innerHTML, outerHTML, document.write, v-html, Markup() or a |safe filter.",
+    "When HTML or markdown from data must render, sanitize it with a maintained sanitizer library and an allowlist of tags and attributes, on the side that renders it."
+  ],
+  "check": [
+    {
+      "text": "The diff adds no raw HTML sink fed by data, and every rendered HTML or markdown string from data passes the sanitizer first.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The steps (autoescape on, the named raw HTML sinks, a maintained allowlist sanitizer) are our application of CWE-79 and of Google's safe coding API finding (SRC-45), not stated by a standard on the promoted sources page.",
+    "The sink list names common JavaScript, Vue and Python template sinks and is not complete; a framework not named here has its own."
+  ],
+  "claims": [
+    {
+      "text": "CWE-79 ranks 1st in the CWE Top 25 2025.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "Ranks: CWE-79 1, CWE-89 2"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "Veracode reports 86 percent failure on XSS and no improvement with larger or newer models (vendor).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "XSS 86 percent; no improvement with larger or newer models."
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "Google reports safe coding APIs all but eliminated XSS and SQL injection.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "Safe coding APIs all but eliminated XSS and SQL injection at Google."
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    }
+  ],
+  "related": [
+    "rule-sql-from-bound-parameters",
+    "rule-crossed-data-never-executed",
+    "rule-model-output-validated"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-html-output-escaped"
+  ],
+  "tool": null,
+  "last_review": "2026-10-04",
+  "retire_when": "the frontends use only a framework or safe HTML API that cannot write raw HTML from data, enforced by a blocking lint in every repository, and a keep review finds the card adds nothing to it"
+}

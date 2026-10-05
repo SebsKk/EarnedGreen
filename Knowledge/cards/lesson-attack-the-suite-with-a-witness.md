@@ -76,4 +76,4 @@ operational-lesson: Setup/earned-green.md (release 0.5.0 mechanics, still author
   - `Setup/earned-green.md` > What this does not do, stated plainly: "**The freeze is per-task**, which bounds rather than refutes"
 
 ## Related
-`lesson-passing-your-own-target-is-not-evidence`, `lesson-check-must-be-seen-red`, `deadend-agent-authored-checks`, `tool-awbp-adversary`
+`lesson-passing-your-own-target-is-not-evidence`, `lesson-check-must-be-seen-red`, `deadend-agent-authored-checks`, `tool-awbp-adversary`, `deadend-agents-edit-tests-and-special-case`

@@ -14,6 +14,7 @@
 - Make each hook fail closed for the exact action it protects and work on every platform in use.
 - Test each hook with malformed payloads and bypass variants (other spellings, paths, shells).
 - Example, Claude Code permissions: only Read(...) and Edit(...) path rules are consulted, so a rule naming Write, NotebookEdit, Glob or MultiEdit is accepted and protects nothing; a Read deny blocks edits but not notebook edits; a rule path with one leading slash is relative to the settings file, and an absolute path needs two; a path that must stay unreadable also needs the sandbox, since scripts and recursive greps bypass the rules.
+- Example, a repository set up with Earned Green: the git pre-push hook runs the secret scan (it stops the push, and fails closed) and the test integrity check (it warns); the eg-required CI job runs gitleaks, a dependency audit, Semgrep and Bandit and an Alembic migration check; the Claude Code Stop hook nudges once on a failing fast check. A CI check stops a merge only where a server side rule requires it (rule-merge-gate-is-server-side).
 
 ## Check
 - [judgement] Each hard boundary the task relies on is enforced by a tested mechanism, not only stated in instructions.
@@ -21,6 +22,7 @@
 ## Limits
 - A generic command deny regex is not a sufficient boundary on its own.
 - The Claude Code permission semantics were checked against its permissions documentation on 2026-09-26 and can change between releases.
+- Owner rule D6 (release 0.7.4) narrows fail closed for Earned Green's own hooks: they never permanently block a person, ask about borderline commands, and fail open on their own errors, except the secret scan; the protect-files hook still fails closed because it guards secrets.
 
 ## Evidence
 stable-rule: Security-boundaries module of the stable Core.
@@ -46,6 +48,22 @@ stable-rule: Security-boundaries module of the stable Core.
   - `Core/knowledge-modules/security-boundaries.md` > Claude Code permission rules: "These rules do not stop a script that opens files itself, or a command that reads files without naming them (`grep -r` from the parent folder)"
 - The Claude Code permission rules were checked against its permissions documentation on 2026-09-26.
   - `Core/knowledge-modules/security-boundaries.md` > Claude Code permission rules: "Checked against [Configure permissions](https://code.claude.com/docs/en/permissions) on 2026-09-26."
+- Release 0.7.4: the pre-push hook runs the secret scan and test integrity on each pushed ref.
+  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "For each pushed ref it runs awbp/secret_scan.py and awbp/test_integrity.py on the change."
+- A secret finding stops the push, and a scan that cannot run does too.
+  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "A secret finding stops the push, and so does a secret scan that cannot run (it fails closed)."
+- A test integrity finding is a warning and the push goes on.
+  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "A test integrity finding is printed and logged as a warning and the push goes on."
+- The Stop hook tells Claude a failing check once.
+  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "then a failing check is told to Claude once, with the command and the end of its output."
+- Owner rule D6: hooks never permanently block developers.
+  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "D6: hooks never permanently block developers and stay as quiet as possible."
+- Hooks fail open on their own errors, except the secret scan.
+  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "Hooks fail open on their own errors, except the secret scan."
+- The protect-files hook still fails closed, because it guards secrets.
+  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "The hook still refuses secrets, hidden eval material and the Stable governance surface, and still fails closed, because it guards secrets."
+- The CI template's job is one eg-required job running every check.
+  - `awbp/ci_templates.py` > catalogue: ""reusable workflow: one eg-required job running every check"),"
 
 ## Related
-`rule-contain-mistakes`, `deadend-prose-instruction-inert`
+`rule-contain-mistakes`, `deadend-prose-instruction-inert`, `rule-merge-gate-is-server-side`, `tool-secret-scan`, `tool-eg-ci-workflow`

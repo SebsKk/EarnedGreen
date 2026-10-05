@@ -13,13 +13,16 @@
 - Give values the code has never seen an explicit unknown path instead of treating the observed values as the complete set.
 - Add test cases with values that appear in no discovery output or development fixture.
 - Add empty, malformed, reordered, duplicated, mixed-case and Unicode cases where they apply.
-- Where examples cannot cover the input class, assert properties (round trips, invariants, metamorphic relations) over generated inputs.
+- Where examples cannot cover the input class, assert properties (round trips, invariants, metamorphic relations) over generated inputs, for example with Hypothesis or fast-check; parsers, serializers, money, dates and data transforms are the usual cases.
 
 ## Check
 - [mechanical] At least one test feeds a value absent from the development fixtures.
 
+## Limits
+- Model written properties still miss seeded bugs (PBT-Bench recall 42.1 to 83.4 percent under a guided prompt), and no Earned Green check requires a property test.
+
 ## Evidence
-stable-rule: Core runtime rule 4 and the Required challenges of the generalization-assurance policy.
+stable-rule: Core runtime rule 4 and the Required challenges of the generalization-assurance policy. Release 0.7.4 sources page (Setup/review-and-security-sources.md, section 2): each property based test found about 50 times as many mutants as an average unit test (Ravi and Coblenz, OOPSLA 2025); under a property testing guided prompt, model written properties found 42.1 to 83.4 percent of seeded bugs (PBT-Bench, 365 bugs).
 
 ## Sources
 - Core rule 4: when the domain can grow, handle unknowns and test unseen inputs.
@@ -30,6 +33,10 @@ stable-rule: Core runtime rule 4 and the Required challenges of the generalizati
   - `Core/policies/generalization-assurance.md` > Required challenges: "Test empty, malformed, reordered, duplicated, mixed-case and Unicode inputs where applicable."
 - Property-style assertions.
   - `Core/policies/generalization-assurance.md` > Required challenges: "Prefer property, generative or metamorphic assertions when examples cannot span the input class."
+- Each property based test found about 50 times as many mutants as an average unit test.
+  - `Setup/review-and-security-sources.md` > 2. Tests, test editing and special casing: "Each property based test found about 50 times as many mutants as an average unit test."
+- PBT-Bench: bug recall under the property testing guided prompt ranges from 42.1 to 83.4 percent.
+  - `Setup/review-and-security-sources.md` > 2. Tests, test editing and special casing: "bug recall 42.1 to 83.4 percent under the guided prompt"
 
 ## Related
-`rule-classify-open-or-closed-world`, `rule-independent-evaluation-fixtures`
+`rule-classify-open-or-closed-world`, `rule-independent-evaluation-fixtures`, `finding-mutation-beats-coverage`

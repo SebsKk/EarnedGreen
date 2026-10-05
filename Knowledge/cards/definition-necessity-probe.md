@@ -39,4 +39,4 @@ mechanism: Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by
   - `CAPABILITIES.md` > C. Wired, unmeasured: "| `awbp probe`, a step in every standard or critical task's Next list"
 
 ## Related
-`tool-awbp-probe`, `definition-earned-green`
+`tool-awbp-probe`, `definition-earned-green`, `finding-mutation-beats-coverage`

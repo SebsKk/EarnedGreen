@@ -11,17 +11,20 @@
 
 ## Do
 - Reference secrets by environment variable or secret-store name, never by value, in code, notes and reports.
-- Search the diff, logs and generated artifacts for credentials before committing, sharing or syncing them.
+- Search the diff, logs and generated artifacts for credentials before committing, sharing or syncing them, generic ones included (passwords in assignments, connection strings with a password), not only provider key prefixes.
 - Keep account identifiers and raw authentication output out of the repository.
+- Before a push, scan what it adds with python -B <earned-green>/awbp/secret_scan.py --diff <base>, run inside the repository: exit 1 names each blocking value by path, line, pattern and a masked fingerprint. In a repository set up with Earned Green's init, the pre-push hook runs the same scan.
+- When a real secret was committed or pushed, revoke and rotate it; deleting it from the file or from history leaves the leaked value valid.
 
 ## Check
-- [mechanical] A secret scan of the diff, logs and generated artifacts finds no credentials or tokens.
+- [mechanical] python -B <earned-green>/awbp/secret_scan.py --diff <base> exits 0 on the change, and a secret scan of logs and generated artifacts finds no credentials or tokens.
 
 ## Limits
 - Earned Green's awbp task baseline snapshot (.agentic/baseline-workspace) leaves out .env files (templates such as .env.example kept) and, under git, git-ignored files; outside a git work tree it takes every other workspace file, so other secret files such as keys or credential JSON are copied; scan .agentic before sharing or syncing it.
+- The pre-push hook holds only where init installed it (hooks are on by default, -NoHooks opts out), and git push --no-verify skips it.
 
 ## Evidence
-stable-rule: Security-boundaries module of the stable Core; Setup/README.md.
+stable-rule: Security-boundaries module of the stable Core; Setup/README.md; the shared secret scan, its one pattern list and the pre-push hook of release 0.7.4; GitGuardian 2025 and 2026 (vendor) through the promoted sources page.
 
 ## Sources
 - Never expose secrets.
@@ -40,6 +43,22 @@ stable-rule: Security-boundaries module of the stable Core; Setup/README.md.
   - `awbp/harness_checks.py` > _workspace_selection: ""workspace files git does not ignore (tracked and untracked)" if ignored is not None"
 - Outside a git work tree it takes every workspace file, as no .gitignore applies.
   - `awbp/harness_checks.py` > _workspace_selection: "else "every workspace file (not a git work tree, so no .gitignore applies)")"
+- Generic credentials with no provider prefix are 58 percent of leaked credentials (GitGuardian 2025, vendor).
+  - `Setup/review-and-security-sources.md` > 4. Application security: what models get wrong: "Generic secrets comprise 58% of all leaked credentials"
+- Leaked secrets stay valid: 64 percent of valid 2022 secrets are still active (GitGuardian 2026, vendor).
+  - `Setup/review-and-security-sources.md` > 4. Application security: what models get wrong: "64 percent of valid 2022 secrets are still active."
+- One pattern list, awbp/secret-patterns.json, is read by the gate, the pre-push hook and CI.
+  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "It reads awbp/secret-patterns.json, the list the gate, the pre-push hook and CI read"
+- The pre-push hook runs awbp/secret_scan.py on each pushed ref.
+  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "For each pushed ref it runs awbp/secret_scan.py and awbp/test_integrity.py on the change."
+- A secret finding stops the push, and a scan that cannot run stops it too.
+  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "A secret finding stops the push, and so does a secret scan that cannot run (it fails closed)."
+- git push --no-verify skips the hook.
+  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "git push --no-verify skips the hook, as git always allows."
+- init installs the hooks by default, the pre-push hook included, and -NoHooks opts out.
+  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "Hooks are installed by default when a repository is set up: .claude/settings.json, Claude/hooks/ and the pre-push hook; -NoHooks opts out."
+- On a blocking finding the scan says to rotate a secret that was real.
+  - `awbp/secret_scan.py` > main: "Remove each blocking value (rotate a secret if it was real)"
 
 ## Related
-`rule-contain-mistakes`, `lesson-run-artifacts-can-leak-credentials`
+`rule-contain-mistakes`, `lesson-run-artifacts-can-leak-credentials`, `rule-no-client-data-in-logs`, `rule-fixtures-are-synthetic`, `tool-secret-scan`

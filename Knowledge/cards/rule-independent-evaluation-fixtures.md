@@ -12,12 +12,16 @@
 ## Do
 - Hold back, or source separately, the evaluation inputs from the examples used while building.
 - Flag any test whose expected universe is identical to the literal list in the production code.
+- Where an agent implements against visible tests, keep an acceptance suite or varied copies of the visible tests where the implementing agent cannot read them, and run it only after the work is handed in.
 
 ## Check
 - [judgement] Evaluation inputs were not taken from the fixtures used to develop the implementation.
 
+## Limits
+- Where a held out suite lives so the implementing agent cannot read it (a separate repository or a path outside the agent's sandbox) is open, and no host repository template ships.
+
 ## Evidence
-stable-rule: Generalization-assurance policy and verification-evidence module of the stable Core.
+stable-rule: Generalization-assurance policy and verification-evidence module of the stable Core. Release 0.7.4 sources page (Setup/review-and-security-sources.md, section 2): the Claude 4 system card runs solutions through held out tests hidden from the model as one hack detector (SRC-16); SpecBench found the gap between visible and held out tests grows by 28 points for every tenfold increase in code size (SRC-28).
 
 ## Sources
 - Independent fixtures.
@@ -26,6 +30,10 @@ stable-rule: Generalization-assurance policy and verification-evidence module of
   - `Core/policies/generalization-assurance.md` > Suspicious patterns: "Tests containing exactly the same universe as production code."
 - Same-example tests.
   - `Core/knowledge-modules/verification-evidence.md` > Verification and Evidence: "Tests written from the same examples as the implementation do not prove generalization."
+- The Claude 4 system card uses held out tests hidden from the model as one detector of hacking.
+  - `Setup/review-and-security-sources.md` > 2. Tests, test editing and special casing: "one detector runs solutions through held out tests hidden from the model"
+- SpecBench: the gap between visible and held out tests grows by 28 points for every tenfold increase in code size.
+  - `Setup/review-and-security-sources.md` > 2. Tests, test editing and special casing: "The gap grows by 28 points for every tenfold increase in code size."
 
 ## Related
-`rule-test-inputs-beyond-discovery`, `deadend-agent-authored-checks`
+`rule-test-inputs-beyond-discovery`, `deadend-agent-authored-checks`, `deadend-agents-edit-tests-and-special-case`

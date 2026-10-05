@@ -1,0 +1,114 @@
+{
+  "id": "finding-mutation-beats-coverage",
+  "type": "finding",
+  "title": "Coverage is a floor; surviving mutants show where tests are weak",
+  "summary": "Judging if tests are strong enough: coverage correlates only low to moderately with fault detection and stops tracking quality for model written tests, while most real faults couple to simple mutants. Changed line coverage is a floor; mutants of the changed lines show strength.",
+  "status": "current",
+  "evidence": {
+    "strength": "external",
+    "detail": "Checked outside studies promoted in release 0.7.4 (Setup/review-and-security-sources.md, section 2): Just et al. FSE 2014 (357 real faults, about 230,000 mutants) found a coupling effect for 73 percent of real faults, most often to conditional and relational operator replacement and statement deletion; Inozemtseva and Holmes ICSE 2014 (31,000 suites, 5 systems) found coverage correlates low to moderately with effectiveness; Zhao, Zhou, Cohen ISSTA 2026 found test quality metrics no longer serve as reliable indicators for model written tests; Google ran diff based mutation for 6,000 engineers on all code changes (ICSE SEIP 2018). No Earned Green measurement."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "deciding whether a change's tests are strong enough, such as reading a coverage number, setting a coverage target, or choosing between coverage and mutation testing for agent written tests",
+  "situations": [
+    "coverage is 95 percent so the tests must be good",
+    "set a coverage threshold for the new service in CI",
+    "the agent's tests cover every line but a flipped comparison still passes",
+    "should we run mutmut or Stryker on the pull requests",
+    "the model wrote tests that reach all branches, are they enough",
+    "a bug slipped through code that had full line coverage",
+    "how to measure test quality for tests an LLM generated",
+    "review whether the assertions in these tests would catch a wrong operator",
+    "is raising the coverage target from 80 to 90 percent worth it"
+  ],
+  "concerns": [
+    "misjudging-checks",
+    "evaluation-validity"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "Treat coverage of the changed lines as a floor (untested lines are a gap), never as proof that the tests would catch a fault there.",
+    "Judge strength by whether the tests fail when the changed lines are mutated, starting with relational and conditional operator replacement and statement deletion, using a diff scoped tool such as mutmut or StrykerJS in incremental mode.",
+    "Show surviving mutants of the changed lines to the author or agent as the next tests to write."
+  ],
+  "check": [
+    {
+      "text": "No claim that tests are adequate rests on a coverage figure alone.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "17 percent of the real faults studied were not coupled to any mutant, so killing every mutant does not prove a fault would be caught.",
+    "Earned Green ships no operator level mutation tool; awbp probe reverts whole diff hunks (definition-necessity-probe) and cannot see a weak assertion inside a tested hunk.",
+    "Mutation runs cost time; whether a diff scoped run fits the CI budget of a given repository is not measured."
+  ],
+  "claims": [
+    {
+      "text": "Just et al. FSE 2014: a coupling effect for 73 percent of real faults.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "a coupling effect for 73% of real faults"
+      },
+      "section_hash": "7144bf5af41123f5"
+    },
+    {
+      "text": "Over 357 real faults and about 230,000 mutants, 73 percent of real faults were coupled to mutants and 17 percent were not.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "Over 357 real faults and about 230,000 mutants, 73 percent of real faults were coupled to mutants and 17 percent were not"
+      },
+      "section_hash": "7144bf5af41123f5"
+    },
+    {
+      "text": "Conditional and relational operator replacement and statement deletion were the most coupled mutants.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "conditional and relational operator replacement and statement deletion were the most coupled"
+      },
+      "section_hash": "7144bf5af41123f5"
+    },
+    {
+      "text": "Across 31,000 suites in 5 systems, coverage correlated low to moderately with effectiveness.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "Across 31,000 suites in 5 systems, coverage correlated low to moderately with effectiveness."
+      },
+      "section_hash": "7144bf5af41123f5"
+    },
+    {
+      "text": "Test quality metrics no longer track quality for model written tests (Zhao, Zhou, Cohen, ISSTA 2026).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "Test quality metrics no longer track quality for model written tests."
+      },
+      "section_hash": "7144bf5af41123f5"
+    },
+    {
+      "text": "Google's diff based mutation testing served 6,000 engineers on all code changes.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "used by 6,000 engineers in Google on all code changes"
+      },
+      "section_hash": "7144bf5af41123f5"
+    }
+  ],
+  "related": [
+    "definition-necessity-probe",
+    "rule-test-inputs-beyond-discovery",
+    "lesson-check-must-be-seen-red"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": null,
+  "last_review": "2026-10-04",
+  "retire_when": "newer research shows coverage tracks fault detection as well as mutation for the models Hermes uses, or a shipped diff scoped mutation check runs on every repository and a tool card carries the practice"
+}

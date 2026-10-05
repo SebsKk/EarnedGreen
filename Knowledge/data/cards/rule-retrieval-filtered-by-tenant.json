@@ -1,0 +1,82 @@
+{
+  "id": "rule-retrieval-filtered-by-tenant",
+  "type": "rule",
+  "title": "Filter retrieval by tenant and matter in the query, and prove it with a canary",
+  "summary": "Building or changing retrieval (vector search, embeddings, a document index) over more than one client's data: apply tenant and matter filters inside the query, never after ranking or in the prompt, and keep a canary document of one tenant that a test proves never returns to another.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Rests on the promoted sources page: OWASP LLM08 and LLM02 (2025, checked). The query time filter and canary design are our judgement. No Earned Green measurement."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "code indexes, embeds or searches documents that belong to more than one client, tenant or matter",
+  "situations": [
+    "add vector search over all clients' uploaded documents",
+    "the retriever takes the top results and then drops other tenants' chunks",
+    "the prompt tells the model to ignore passages from other clients",
+    "the chunks were indexed without a tenant id or a matter id",
+    "a new embedding pipeline for the matters workspace",
+    "a user query quotes a phrase that appears only in another client's file",
+    "move retrieval to a shared index to save cost"
+  ],
+  "concerns": [
+    "privacy",
+    "security-boundary"
+  ],
+  "phases": [
+    "plan",
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Pass the caller's tenant and matter, taken from the authenticated session, as filters in the index query itself; never filter after ranking and never rely on the model to skip other clients' passages.",
+    "Store tenant and matter on every indexed chunk, and refuse to index a chunk without them.",
+    "Index a canary document under one tenant and test that another tenant's query, even one quoting the canary's own words, never returns it."
+  ],
+  "check": [
+    {
+      "text": "The canary test passes: a query from tenant A never returns the canary indexed under tenant B.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "A check over the index finds no chunk without tenant and matter metadata.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "A separate index per tenant meets the rule too; the canary test still applies."
+  ],
+  "claims": [
+    {
+      "text": "OWASP's Top 10 for LLM Applications, 2025, names vector and embedding weaknesses as LLM08 (checked).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "LLM08 Vector and Embedding Weaknesses"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "The same list names sensitive information disclosure as LLM02 (checked).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "LLM02 Sensitive Information Disclosure"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    }
+  ],
+  "related": [
+    "rule-gateway-tools-least-agency",
+    "rule-cache-and-shared-state-cases"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-tenant-filter-at-query-time",
+    "rule-retrieval-canary-test"
+  ],
+  "tool": null,
+  "last_review": "2026-10-04",
+  "retire_when": "the retrieval store enforces tenant isolation from the session itself (row level security or per tenant indexes a query cannot cross), tested centrally"
+}

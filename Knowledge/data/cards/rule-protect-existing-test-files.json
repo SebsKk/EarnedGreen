@@ -48,7 +48,7 @@
   "limits": [
     "Only the task file and the files in the test folder awbp init detected and in tests/ are pinned; test files elsewhere (another test, spec or __tests__ folder) are not, although the probe still counts their hunks as check additions. In a git repository an untracked test file beside tracked ones is not pinned. When git tracks nothing there, or with no git, only test code is, so data files there (fixtures, golden files, reports, outputs) may change; when git ignores every test file there, none is protected. awbp task and the gate say how many files are not protected and why.",
     "What the gate compares with the external anchor: the protected files, the list of them in baseline.json, the check suite's freeze digest and refreeze record, the freeze digest in enforcement.json, and the mode and capabilities in evidence.json. It cannot stop an agent that rewrites the gate's own code in .agentic, the external anchor (its schema label included), or git history (for example committing a weakened test, or a reset). A lite task has no anchor, so there a test changed with its sha256 rewritten in baseline.json raises no protected-files failure or warning. A workspace in a new folder, or a gate run under another home folder, has no anchor either: in a standard or critical task the gate then warns, and that warning relies on files inside the workspace, so an agent that removes them there silences it. Changing an existing test is the user's decision, made outside the gate. A test file changed without a commit since the last standard or critical task pinned it is carried into the next task as a warning for a reviewer, never a failure (a lite task prints it at task time). A lite task writes no anchor record, so a change made before any standard or critical task ran is not carried; nor is one to a file inside a git submodule, and a workspace moved to a new folder starts with no carry.",
-    "The gate compares bytes: a line-ending or encoding change made by an editor or by git fails it as surely as an edit."
+    "The gate compares bytes: a line-ending or encoding change made by an editor or by git fails it as surely as an edit. Outside an awbp task the rule does not apply (tool-test-integrity checks pushes and pull requests); during a live task the protect-files hook, where installed, also refuses an edit of an existing test file."
   ],
   "claims": [
     {
@@ -572,6 +572,15 @@
         "quote": "# (c) test/migration evidence must name a command the gate re-executes."
       },
       "section_hash": "c2739802787ddb39"
+    },
+    {
+      "text": "Release 0.7.4: protect-files refuses an edit of an existing test only while an awbp task is live.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "Claude/hooks/protect-files.ps1 refuses an edit of an existing test file, or of a file .agentic/baseline.json pins, only while an awbp task is live"
+      },
+      "section_hash": "9a04bbf624983f2c"
     }
   ],
   "related": [
@@ -580,11 +589,13 @@
     "lesson-verify-refactor-by-differential",
     "tool-pre-submit-gate",
     "tool-awbp-probe",
-    "procedure-awbp-harness-workflow"
+    "procedure-awbp-harness-workflow",
+    "tool-test-integrity",
+    "deadend-agents-edit-tests-and-special-case"
   ],
   "superseded_by": null,
   "covers": [],
   "tool": null,
   "placement": "harness",
-  "last_review": "2026-10-03"
+  "last_review": "2026-10-04"
 }

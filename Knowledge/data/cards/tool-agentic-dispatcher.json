@@ -2,7 +2,7 @@
   "id": "tool-agentic-dispatcher",
   "type": "tool",
   "title": "agentic.ps1: one PowerShell entry for Earned Green's tools",
-  "summary": "tools/agentic.ps1 is one PowerShell command that dispatches to Earned Green's other tools: doctor, init and route on a repository named with -TargetRepo, and others such as preflight, objective-check, promote, rollback and eval.",
+  "summary": "tools/agentic.ps1 is one PowerShell command that dispatches to Earned Green's other tools: doctor, init and route on a repository named with -TargetRepo, and others such as preflight, objective-check, promote-candidate, rollback-release and eval.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -22,8 +22,8 @@
   ],
   "check": [],
   "limits": [
-    "It forwards to writing commands: its preflight and route commands always write (it passes no -NoWrite), preflight writing Evals/local/preflight-status.json in Earned Green and route the Context Pack to .agentic/context-pack.json in the target repository, and init, promote, rollback and eval write too. Written for Windows PowerShell; on macOS, Linux and WSL it needs PowerShell 7 (the pwsh commands above); no run there is recorded yet.",
-    "init through the dispatcher writes at once: it installs or refreshes the managed bootstrap block in the repository's AGENTS.md and in its CLAUDE.md, unless a line of CLAUDE.md is exactly @AGENTS.md, or with -Global in ~/.claude and ~/.codex; preview the files with init.ps1 -WhatIf first, as above.",
+    "It forwards to writing commands: its preflight and route commands always write (it passes no -NoWrite), preflight writing Evals/local/preflight-status.json in Earned Green and route the Context Pack to .agentic/context-pack.json in the target repository, and init, promote-candidate, rollback-release and eval write too. Written for Windows PowerShell; on macOS, Linux and WSL it needs PowerShell 7 (the pwsh commands above); no run there is recorded yet.",
+    "init through the dispatcher writes at once, with init's defaults: the pointer block in AGENTS.md and in CLAUDE.md (unless a line of CLAUDE.md is exactly @AGENTS.md) and, in a repository, the Claude Code hooks, the git pre-push hook and the CI templates; with -Global ~/.claude and ~/.codex only. The dispatcher passes only -TargetRepo and -Global, so -NoHooks, -NoCI and -WhatIf need init.ps1 itself; preview with init.ps1 -WhatIf first, as above.",
     "objective-check checks the objective the stable manifest names, Earned Green's own repository-level ledger, not an objective of the target repository; pass -Objective <path> for another."
   ],
   "claims": [
@@ -73,7 +73,7 @@
       "section_hash": "10d1ceb0d5c51c64"
     },
     {
-      "text": "agentic.ps1 is a dispatcher over the other tools; its preflight and route commands always write (no -NoWrite is passed), and init, promote, rollback and eval write.",
+      "text": "agentic.ps1 is a dispatcher over the other tools; its preflight and route commands always write (no -NoWrite is passed), and init, promote-candidate, rollback-release and eval write.",
       "source": {
         "path": "awbp/mcp_exclusions.json",
         "locator": "excluded/42/reason",
@@ -97,16 +97,25 @@
         "locator": "excluded/43/reason",
         "quote": "installs or refreshes the managed bootstrap block in a repository's AGENTS.md and CLAUDE.md, or in ~/.claude and ~/.codex with -Global"
       },
-      "section_hash": "41fdd33f2b9aacdd"
+      "section_hash": "b980cb285bedbb59"
     },
     {
-      "text": "init.ps1 writes each pointer file only when ShouldProcess allows it, so -WhatIf names the file and writes nothing.",
+      "text": "In a repository init.ps1 also writes, by default and through awbp/repo_setup.py, the Claude Code hooks, the git pre-push hook and the CI and security templates.",
       "source": {
-        "path": "tools/init.ps1",
-        "locator": "Set-ManagedBlock",
-        "quote": "if ($PSCmdlet.ShouldProcess($Path, \"install or refresh managed pointer block\")) {"
+        "path": "awbp/mcp_exclusions.json",
+        "locator": "excluded/43/reason",
+        "quote": "in a repository it also writes, by default and through awbp/repo_setup.py, the Claude Code hooks (.claude/settings.json, Claude/hooks/), the git pre-push hook, the CI and security templates"
       },
-      "section_hash": "451d0a6ae896ccac"
+      "section_hash": "b980cb285bedbb59"
+    },
+    {
+      "text": "A test runs init.ps1 -WhatIf on a target and checks that it names both files and writes neither.",
+      "source": {
+        "path": "awbp/tests/test_org_platform_r_small_fixes.py",
+        "locator": "test_init",
+        "quote": "check(\"... names both files and writes neither\","
+      },
+      "section_hash": "5962a408486f3e70"
     },
     {
       "text": "tools/objective-check.ps1 checks the objective the manifest names, Earned Green's own repository-level ledger; a foreign repository uses its own.",
@@ -152,6 +161,24 @@
         "quote": "(\"alone with spaces around it\", b\"# claude\\n  @AGENTS.md  \\n\", True),"
       },
       "section_hash": "5962a408486f3e70"
+    },
+    {
+      "text": "Release 0.7.4: init installs the hooks by default when a repository is set up.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "Hooks are installed by default when a repository is set up: .claude/settings.json, Claude/hooks/ and the pre-push hook; -NoHooks opts out."
+      },
+      "section_hash": "9a04bbf624983f2c"
+    },
+    {
+      "text": "Release 0.7.4: init writes the CI and security templates by default.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "The CI and security templates are written by default too, fitted to the repository, and -NoCI opts out."
+      },
+      "section_hash": "9a04bbf624983f2c"
     }
   ],
   "related": [
@@ -169,5 +196,5 @@
     "read_only": false,
     "platform": "windows"
   },
-  "last_review": "2026-10-03"
+  "last_review": "2026-10-04"
 }

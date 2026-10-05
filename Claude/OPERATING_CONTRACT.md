@@ -82,15 +82,15 @@ Block protected files and dangerous commands before they run. A `PreToolUse` `de
 }
 ```
 
-`protect-files.ps1` reads the hook JSON from stdin, extracts `.tool_input.file_path`, and `exit 2`s on matches like `.env`, `*.pem`, `*.key`, `.git/`, and — to stop reward-hacking — test files (`*.test.*`, `*.spec.*`, `__tests__/`). `block-dangerous-command.ps1` scans `.tool_input.command` for `rm -rf`, `curl … | bash`, `git push --force`, `drop table`, etc.
+`protect-files.ps1` reads the hook JSON from stdin, takes `.tool_input.file_path` (or `.tool_input.notebook_path` for NotebookEdit), and `exit 2`s on `.env`, `*.pem`, `*.key`, `.git/`, `secrets/`, hidden eval material and the Stable governance surface; it fails closed because it guards secrets. To stop reward hacking it also refuses an EXISTING test file (`test_*.py`, `*_test.py`, `*.test.*`, `*.spec.*`, files under `tests/` or `__tests__/`, and every file `.agentic/baseline.json` pins) while an awbp task is live, and asks the human before an edit to the hook settings then; new test files stay allowed, and in an ordinary session (no live task) test files are not blocked at all (the pre-submit gate and the G2 test integrity check carry that). `block-dangerous-command.ps1` refuses only a force push to, or deletion of, the default branch; it asks the human (permissionDecision `ask`) about `rm -rf` and its PowerShell and cmd forms, `git reset --hard`, `git clean -f`, other force pushes, a direct push to the default branch, `--no-verify` on commit or push, `-c core.hooksPath=…`, `curl … | bash`, `iwr … | iex`, `drop table` and `truncate table`; it fails open with a one line note on its own errors (owner rule D6).
 
-Gate completion on real checks with a `Stop` hook. **Guard against infinite loops:** the script must `exit 0` when the input's `stop_hook_active` is `true`; Claude also auto-overrides after 8 consecutive blocks (raise with `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` only if convergence genuinely needs it):
+Nudge completion with a `Stop` hook; do not wall it off (owner rule D6). Earned Green ships one: `Claude/hooks/stop-checks.ps1` runs only when code files changed, runs the fast checks in `.claude/earned-green-hooks.json` (`stop.checks`, 10 s each, 30 s in all), and when one fails tells Claude once with exit 2. **Guard against loops:** it lets the stop through whenever `stop_hook_active` is `true`, never nudges twice for the same state of the code, and is silent when nothing is configured, a check is slow or missing, or `EG_STOP_CHECKS=off`. Claude Code also has its own limit (the hooks reference read on 2026-10-04 says 10 consecutive blocks on the same rule; this file used to say 8). Shortened below; the fail closed form is in `Claude/templates/settings.json`:
 
 ```json
 {
   "hooks": {
     "Stop": [
-      { "hooks": [ { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/verify.sh", "timeout": 600 } ] }
+      { "hooks": [ { "type": "command", "command": "cd \"${CLAUDE_PROJECT_DIR}/Claude/hooks\"; . ./stop-checks.cmd", "timeout": 60 } ] }
     ]
   }
 }

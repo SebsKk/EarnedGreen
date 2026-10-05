@@ -23,3 +23,6 @@ stable-rule: Reliability-contract module of the stable Core.
 ## Sources
 - Cache and shared-state cases.
   - `Core/knowledge-modules/reliability-contract.md` > Reliability Contract: "For caches and shared state, include identity boundaries, copy isolation, time-boundary equality, stale ceilings, tenant separation and falsy-but-valid data."
+
+## Related
+`rule-retrieval-filtered-by-tenant`, `rule-authorization-on-every-endpoint`

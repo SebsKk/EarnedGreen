@@ -1,0 +1,78 @@
+{
+  "id": "rule-dependency-cooldown",
+  "type": "rule",
+  "title": "Hold back dependency releases younger than about a week",
+  "summary": "Configuring a repository's package manager or bumping dependencies: refuse releases younger than about seven days unless a named security fix needs one. Most notable supply chain attacks were caught within a week; the exact number of days is judgement.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Rests on the promoted sources page: Woodruff 2025 (n = 10 notable attacks, 8 with windows under a week, checked) and the package manager settings (Nesbitt 2026, InfoQ 2026, checked). The seven day figure is judgement."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a change sets up a package manager configuration, adds or bumps a dependency, or an automated update proposes a release published in the last few days",
+  "situations": [
+    "the update bot opened a pull request for a release published this morning",
+    "set up the .npmrc and pnpm config for a new repository",
+    "upgrade every dependency to latest before the release",
+    "a security advisory needs the patch released yesterday",
+    "configure uv for the new Python service and its first lockfile",
+    "the lockfile picked up a version published an hour ago"
+  ],
+  "concerns": [
+    "dependencies",
+    "security-boundary"
+  ],
+  "phases": [
+    "configure",
+    "implement"
+  ],
+  "do": [
+    "Set a release age floor in the package manager: pnpm minimumReleaseAge (in minutes, so 10080 for seven days), uv exclude-newer with a relative duration, npm min-release-age, pip --uploaded-prior-to with a duration such as P7D.",
+    "Allow a younger release only for a named security fix, with the reason recorded in the change.",
+    "Check in CI that the release age setting is still present in the configuration files."
+  ],
+  "check": [
+    {
+      "text": "CI fails when the package manager configuration lacks the release age setting.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "About seven days is judgement: the source counts ten notable attacks, eight of them with windows under a week.",
+    "The units of npm's min-release-age were not checked; confirm them in the installed npm before relying on the number.",
+    "Each setting exists only from a given version (npm 11.10.0, pnpm 10.16, uv 0.9.17 for the relative form, pip 26.1); an older version does not have it."
+  ],
+  "claims": [
+    {
+      "text": "Woodruff (2025): 8 of 10 notable supply chain attacks had windows of under a week (checked).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "8 of 10 notable attacks had windows of under a week."
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "The release age settings and the versions that added them: npm min-release-age, pnpm minimumReleaseAge (in minutes), uv relative exclude-newer and pip --uploaded-prior-to (checked).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "npm min-release-age from 11.10.0 (Feb 2026; its units not checked), pnpm minimumReleaseAge from 10.16 (minutes), uv relative exclude-newer from 0.9.17; pip 26.1 adds --uploaded-prior-to with durations such as P7D."
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    }
+  ],
+  "related": [
+    "rule-new-dependency-must-exist",
+    "rule-install-from-lock-with-hashes",
+    "rule-known-vulnerable-dependency-fails"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-release-age-floor"
+  ],
+  "tool": null,
+  "last_review": "2026-10-04",
+  "retire_when": "the registries or package managers Hermes uses enforce a release age floor by default"
+}

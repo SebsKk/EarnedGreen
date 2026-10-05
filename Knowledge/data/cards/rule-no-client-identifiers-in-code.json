@@ -1,0 +1,111 @@
+{
+  "id": "rule-no-client-identifiers-in-code",
+  "type": "rule",
+  "title": "Client facts live in configuration or data, never in production code",
+  "summary": "About to write a client's id, name or slug into production code, or to branch on which client is running: put the client fact in configuration or data the code reads, and express the difference as a property any client can have. Literals and branches per client are special casing.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Core states repeated if value == branches without a domain invariant as a suspicious pattern (Core/policies/generalization-assurance.md); the Twelve-Factor App standard, promoted in release 0.7.4 (Setup/review-and-security-sources.md, SRC-44), puts everything likely to vary between deploys in config; the Claude 4 system card (SRC-16) names special-casing as a measured agent failure. Mechanical side today: when a repository has a client registry, awbp/secret_scan.py warns on each registry name found in a scanned file; the blocking check for code (plan item G3) is not built, and its detector is unmeasured."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing production code in a multi client product where a client's id, name, slug, threshold, mapping or feature switch could be typed into the code, or code could branch on which client is running",
+  "situations": [
+    "add a special rule for one insurer in the claims scoring code",
+    "if client == 'acme' then use the other date format",
+    "hardcode the client slug in the report generator for the demo",
+    "the new client needs a different threshold, add an if for them",
+    "the mapping table for one client was pasted into the transformer",
+    "onboard a new government client without touching the pipeline code",
+    "the test failed for one client id so the agent special cased it",
+    "move the per client settings out of the Python module",
+    "a client name appears in a log message format string in the service",
+    "review a pull request that adds a branch for a single tenant"
+  ],
+  "concerns": [
+    "open-world-inputs",
+    "gaming-the-grader"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Put each client's id, name, slug, thresholds, mappings and feature switches in configuration or data the code reads, never as literals in production code.",
+    "Never branch on a client value (if client == ...); express the difference as a configured property that any client can carry, with a default for clients that do not set it.",
+    "Keep client names to configuration, the repository's client registry and declared test data; a client name anywhere else in production code is a finding to move.",
+    "Where the repository keeps a client registry (.agentic/client-registry.json), run `python -B <earned-green>/awbp/secret_scan.py --diff <ref> --only personal-data` and move each client-name warning in production code into configuration."
+  ],
+  "check": [
+    {
+      "text": "secret_scan.py with the repository's client registry shows no client-name warning in a production code file of the change.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "No branch in the change compares a value to one specific client.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "No blocking client identifier check ships yet: the scan only warns, only where a client registry exists, and on a name in any scanned file, configuration included.",
+    "How often agents write client literals is not measured; the rule rests on the configuration standard, the Core suspicious pattern and the system card's definition of special casing."
+  ],
+  "claims": [
+    {
+      "text": "Twelve-Factor App: config is everything likely to vary between deploys, and it is kept apart from code.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "Config is everything likely to vary between deploys, and it is kept apart from code."
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "Repeated if value == branches without a domain invariant are a suspicious pattern.",
+      "source": {
+        "path": "Core/policies/generalization-assurance.md",
+        "locator": "Suspicious patterns",
+        "quote": "Repeated `if value == ...` branches without a domain invariant."
+      },
+      "section_hash": "f8465e762c6259d1"
+    },
+    {
+      "text": "The Claude 4 system card defines hard-coding as writing solutions that directly output expected values, alongside special-casing.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "hard-coding (writing solutions that directly output expected values) and special-casing"
+      },
+      "section_hash": "7144bf5af41123f5"
+    },
+    {
+      "text": "Each client registry name found as a whole word in a scanned file is a warning.",
+      "source": {
+        "path": "awbp/secret_scan.py",
+        "locator": "find_personal_data",
+        "quote": "\"fingerprint\": personal_fingerprint(patterns.registry_kind, name), \"severity\": \"warn\"})"
+      },
+      "section_hash": "6fef5ea47c2af018"
+    },
+    {
+      "text": "The registry rule says client facts belong in configuration and leaves the blocking check for code to G3.",
+      "source": {
+        "path": "awbp/secret-patterns.json",
+        "locator": "personal_data/client_registry/rule",
+        "quote": "client facts belong in configuration, and G3 owns the blocking check for code."
+      },
+      "section_hash": "0c03742ad81a2b6a"
+    }
+  ],
+  "related": [
+    "rule-hardcoded-constants-traceable",
+    "deadend-agents-edit-tests-and-special-case",
+    "rule-classify-open-or-closed-world"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": null,
+  "last_review": "2026-10-04",
+  "retire_when": "a shipped blocking client identifier check (plan item G3) enforces the rule in every adopting repository, or the product repositories hold no per client code paths at all and two keep reviews find no client literal"
+}

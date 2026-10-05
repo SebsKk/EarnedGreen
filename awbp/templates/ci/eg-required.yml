@@ -8,6 +8,11 @@
 # and one status to require once the plan allows required checks (O1: on GitHub Free the job
 # shows red but cannot block a merge yet). No AI review here (O3). Free scanners only (O2).
 #
+# Optional files: SAST needs T3 (.earned-green/ci/, written for Python repositories) and the migration check
+# needs T18 (written with Alembic); without them each step skips with a notice and passes. Secrets are scanned
+# twice: gitleaks always, and Earned Green's own scan (awbp/secret-patterns.json, the list the gate and the
+# pre-push hook read) when Earned Green is checked out into .eg.
+#
 # Hardening: read only token, every action pinned to a full commit SHA (tag in the comment),
 # gitleaks pinned by version and sha256, scanners pinned by version, inputs passed through env
 # (never pasted into scripts), a job timeout. The concurrency group per ref lives in the caller
@@ -32,7 +37,7 @@ on:
       earned-green-repository:
         type: string
         default: ""
-        description: owner/name of the Earned Green repository; empty skips the test integrity and red on base steps with a note.
+        description: owner/name of the Earned Green repository; empty skips the Earned Green secret scan, test integrity and red on base steps with a note.
       earned-green-ref:
         type: string
         default: ""
@@ -234,6 +239,17 @@ jobs:
           PY: ${{ steps.ctx.outputs.python }}
         run: |
           set -euo pipefail
+          # T3 is written by Earned Green's setup for Python repositories only: no T3 files is a skip with a
+          # note, some but not all of them is a broken install and fails.
+          have=0; missing=""
+          for f in .earned-green/ci/hermes-semgrep.yml .earned-green/ci/bandit.yml .earned-green/ci/sast_gate.py; do
+            if [ -f "$f" ]; then have=$((have + 1)); else missing="$missing $f"; fi
+          done
+          if [ "$have" -eq 0 ]; then
+            echo "::notice::SAST skipped: the T3 files (.earned-green/ci/hermes-semgrep.yml, bandit.yml, sast_gate.py) are not in this repository; Earned Green's setup writes them for Python repositories."
+            exit 0
+          fi
+          if [ -n "$missing" ]; then echo "::error::SAST: the T3 files are incomplete, missing:$missing"; exit 1; fi
           python -m pip install "semgrep==1.179.0" "bandit==1.9.4" >/dev/null
           configs="--config .earned-green/ci/hermes-semgrep.yml"
           for p in $PACKS; do configs="$configs --config $p"; done
@@ -255,6 +271,12 @@ jobs:
           PATHS: ${{ inputs.migrations-paths }}
         run: |
           set -euo pipefail
+          # T18 is written by Earned Green's setup only for a repository that uses Alembic.
+          if [ ! -f .earned-green/ci/migration_check.py ]; then
+            if [ -n "$PATHS" ]; then echo "::error::Migration check: migrations-paths is set but .earned-green/ci/migration_check.py (T18) is not in this repository."; exit 1; fi
+            echo "::notice::Migration check skipped: .earned-green/ci/migration_check.py (T18) is not in this repository; Earned Green's setup writes it when the repository uses Alembic."
+            exit 0
+          fi
           if [ -z "$BASE" ]; then echo "::notice::Migration check skipped: no base commit."; exit 0; fi
           if [ -n "$PATHS" ]; then
             python -B .earned-green/ci/migration_check.py --base "$BASE" --paths $PATHS
@@ -273,6 +295,23 @@ jobs:
           token: ${{ secrets.EG_READ_TOKEN }}
           path: .eg
           persist-credentials: false
+
+      - name: Secret scan with Earned Green's shared list (awbp/secret-patterns.json)
+        id: egsecrets
+        continue-on-error: true
+        shell: bash
+        env:
+          EG_REPO: ${{ inputs.earned-green-repository }}
+          EG_BASE: ${{ steps.ctx.outputs.base }}
+        run: |
+          set -euo pipefail
+          if [ ! -f .eg/awbp/secret_scan.py ]; then
+            if [ -n "$EG_REPO" ]; then echo "::error::Earned Green ($EG_REPO) is configured but was not checked out; is EG_READ_TOKEN set?"; exit 1; fi
+            echo "::notice::Earned Green secret scan skipped: set earned-green-repository and the EG_READ_TOKEN secret to run it (gitleaks still ran)."
+            exit 0
+          fi
+          if [ -z "$EG_BASE" ]; then echo "::notice::Earned Green secret scan skipped: no base commit (gitleaks scanned the whole tree)."; exit 0; fi
+          python -B .eg/awbp/secret_scan.py --diff "$EG_BASE"
 
       - name: Test integrity (G2)
         id: integrity
@@ -325,15 +364,18 @@ jobs:
           R_DEPS: ${{ steps.deps.outcome }}
           R_SAST: ${{ steps.sast.outcome }}
           R_MIGRATIONS: ${{ steps.migrations.outcome }}
+          R_EGSECRETS: ${{ steps.egsecrets.outcome }}
           R_INTEGRITY: ${{ steps.integrity.outcome }}
           R_REDBASE: ${{ steps.redbase.outcome }}
         run: |
           set -uo pipefail
           failed=0
-          for name in INSTALL TESTS TYPES LINT SECRETS DEPS SAST MIGRATIONS INTEGRITY REDBASE; do
+          for name in INSTALL TESTS TYPES LINT SECRETS DEPS SAST MIGRATIONS EGSECRETS INTEGRITY REDBASE; do
             var="R_$name"; outcome="${!var}"
             echo "$name: ${outcome:-not run}"
-            # success is the only pass; failure, cancelled, skipped or empty all fail the job.
+            # success is the only pass; failure, cancelled, skipped or empty all fail the job. A check whose
+            # files or inputs are absent (SAST without T3, migrations without T18, the Earned Green steps without
+            # the checkout) exits 0 with a notice, so its outcome is success and it passes here.
             if [ "$outcome" != "success" ]; then failed=1; echo "::error::eg-required: $name is ${outcome:-not run}"; fi
           done
           exit $failed

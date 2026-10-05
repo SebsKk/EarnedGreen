@@ -206,13 +206,15 @@ def test_workflow(tmp: Path) -> None:
     script = verdict["run"]
     ids = [s["id"].upper() for s in checks]
     keys = {"install": "INSTALL", "tests": "TESTS", "types": "TYPES", "lint": "LINT", "secrets": "SECRETS",
-            "deps": "DEPS", "sast": "SAST", "migrations": "MIGRATIONS", "integrity": "INTEGRITY", "redbase": "REDBASE"}
+            "deps": "DEPS", "sast": "SAST", "migrations": "MIGRATIONS", "egsecrets": "EGSECRETS",
+            "integrity": "INTEGRITY", "redbase": "REDBASE"}
     check("verdict covers exactly the check steps", sorted(keys[s["id"]] for s in checks) == sorted(keys.values()), ids)
     base_env = {**ENV, **{f"R_{v}": "success" for v in keys.values()}}
     check("verdict passes when every check succeeded", run([bash, "-c", script], env=base_env).returncode == 0)
     for outcome in ("failure", "cancelled", "skipped", ""):
         out = run([bash, "-c", script], env={**base_env, "R_SAST": outcome})
         check(f"verdict fails when one check is {outcome or 'missing'}", out.returncode == 1, out.stdout)
+    _optional_steps(tmp, bash, steps, script, base_env)
 
     ctx = next(s for s in steps if s.get("id") == "ctx")["run"]
     repo = new_repo(tmp, "wfrepo")
@@ -232,6 +234,99 @@ def test_workflow(tmp: Path) -> None:
         check(f"context step on {event} with base {value[:6]} gives base {want_base[:6] or 'none'}",
               out.returncode == 0 and got.get("base") == want_base, (out.stderr, got))
         check(f"context step detects python and not node ({event})", got.get("python") == "true" and got.get("node") == "false", got)
+
+
+def _optional_steps(tmp: Path, bash: str, steps: list, verdict: str, base_env: dict) -> None:
+    """SAST (T3) and the migration check (T18) skip with a notice when their files are absent and fail when present
+    and failing; Earned Green's own secret scan runs only when the Earned Green checkout is in .eg."""
+    by_id = {s.get("id"): s for s in steps}
+    order = [s.get("id") for s in steps]
+    check("the Earned Green secret scan step comes after the Earned Green checkout",
+          "egsecrets" in order and order.index("egsecrets") > order.index("egcheckout"), order)
+    eg = by_id.get("egsecrets", {})
+    check("the Earned Green secret scan has no if (it decides by the checkout, as test integrity does)",
+          eg and "if" not in eg and "if" not in by_id["integrity"])
+    check("the Earned Green secret scan runs secret_scan.py --diff from .eg",
+          "python -B .eg/awbp/secret_scan.py --diff \"$EG_BASE\"" in eg.get("run", ""))
+    check("gitleaks is kept as a second scanner", "gitleaks" in by_id.get("secrets", {}).get("run", ""))
+
+    def step(sid: str, cwd: Path, **env) -> subprocess.CompletedProcess:
+        return run([bash, "-c", by_id[sid]["run"]], cwd=cwd, env={**ENV, **env})
+
+    # A repository Earned Green set up without Python and without Alembic: no .earned-green/ci at all.
+    plain = new_repo(tmp, "plain")
+    (plain / "package.json").write_text("{}\n", encoding="utf-8")
+    git(plain, "add", ".")
+    git(plain, "commit", "-q", "-m", "base")
+    base = git(plain, "rev-parse", "HEAD")
+    out = step("sast", plain, BASE=base, PACKS="p/python", PY="false")
+    check("SAST without the T3 files skips with a notice (exit 0)", out.returncode == 0 and "::notice::SAST skipped" in out.stdout,
+          (out.returncode, out.stdout[-300:], out.stderr[-300:]))
+    out = step("migrations", plain, BASE=base, PATHS="")
+    check("the migration check without T18 skips with a notice (exit 0)",
+          out.returncode == 0 and "::notice::Migration check skipped" in out.stdout and "T18" in out.stdout, (out.stdout, out.stderr))
+    out = step("migrations", plain, BASE=base, PATHS="migrations/versions")
+    check("the migration check without T18 but with migrations-paths set fails", out.returncode == 1, out.stdout)
+    out = run([bash, "-c", verdict], env=base_env)
+    check("a check that skipped with a notice (outcome success) does not fail the verdict", out.returncode == 0, out.stdout)
+
+    ci = plain / ".earned-green" / "ci"
+    ci.mkdir(parents=True)
+    (ci / "sast_gate.py").write_text("raise SystemExit(0)\n", encoding="utf-8")
+    out = step("sast", plain, BASE=base, PACKS="p/python", PY="false")
+    check("SAST with only some T3 files fails (a broken install)", out.returncode == 1 and "incomplete" in out.stdout, out.stdout)
+    (ci / "hermes-semgrep.yml").write_text("rules: []\n", encoding="utf-8")
+    (ci / "bandit.yml").write_text("{}\n", encoding="utf-8")
+    shim = tmp / "shim"
+    shim.mkdir()
+    (shim / "python").write_text("#!/bin/sh\necho shim-ran >&2\nexit 3\n", encoding="utf-8", newline="\n")
+    os.chmod(shim / "python", 0o755)
+    path = str(shim) + os.pathsep + os.environ.get("PATH", "")
+    if os.name == "nt":
+        path = run([bash, "-c", 'printf %s "$(cygpath -u "$1"):$PATH"', "_", str(shim)]).stdout
+    out = step("sast", plain, BASE=base, PACKS="p/python", PY="false", PATH=path)
+    check("SAST with the T3 files present runs, and a failure there fails the step",
+          out.returncode == 3 and "shim-ran" in out.stderr and "skipped" not in out.stdout, (out.returncode, out.stdout[-300:]))
+    (ci / "migration_check.py").write_text("import sys\nprint('migration-check-ran', sys.argv[1:])\nraise SystemExit(1)\n",
+                                           encoding="utf-8")
+    out = step("migrations", plain, BASE=base, PATHS="")
+    check("the migration check with T18 present runs, and its failure fails the step",
+          out.returncode == 1 and "migration-check-ran" in out.stdout, (out.stdout, out.stderr))
+    (ci / "migration_check.py").write_text("print('migration-check-ran')\n", encoding="utf-8")
+    out = step("migrations", plain, BASE=base, PATHS="")
+    check("the migration check with T18 present and passing passes", out.returncode == 0 and "migration-check-ran" in out.stdout)
+
+    # Earned Green's own secret scan: only when .eg holds the checkout.
+    repo = new_repo(tmp, "egscan")
+    (repo / "app.py").write_text("x = 1\n", encoding="utf-8")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "base")
+    base = git(repo, "rev-parse", "HEAD")
+    out = step("egsecrets", repo, EG_REPO="", EG_BASE=base)
+    check("without the Earned Green checkout and none configured, the secret scan skips with a notice",
+          out.returncode == 0 and "::notice::Earned Green secret scan skipped" in out.stdout, (out.stdout, out.stderr))
+    out = step("egsecrets", repo, EG_REPO="org/EarnedGreen", EG_BASE=base)
+    check("Earned Green configured but not checked out: the secret scan fails", out.returncode == 1 and "not checked out" in out.stdout)
+    (repo / ".eg" / "awbp").mkdir(parents=True)
+    for name in ("secret_scan.py", "secret-patterns.json"):
+        shutil.copy2(AWBP / name, repo / ".eg" / "awbp" / name)
+    (repo / ".gitignore").write_text(".eg/\n", encoding="utf-8")
+    (repo / "app.py").write_text("x = 2\n", encoding="utf-8")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "clean change")
+    out = step("egsecrets", repo, EG_REPO="org/EarnedGreen", EG_BASE=base)
+    check("with the checkout in .eg the shared list scans the diff and a clean diff passes", out.returncode == 0
+          and "skipped" not in out.stdout, (out.returncode, out.stdout[-300:], out.stderr[-300:]))
+    fake = "AK" + "IA" + "QWERTYUIOPASDFGH"                 # an AWS key id shape, built here so no scanner flags this file
+    (repo / "settings.py").write_text(f"KEY = '{fake}'\n", encoding="utf-8")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "planted")
+    out = step("egsecrets", repo, EG_REPO="org/EarnedGreen", EG_BASE=base)
+    check("with the checkout in .eg a planted secret in the diff fails the step", out.returncode == 1
+          and fake not in out.stdout + out.stderr, (out.returncode, out.stdout[-300:]))
+    out = step("egsecrets", repo, EG_REPO="org/EarnedGreen", EG_BASE="")
+    check("with the checkout but no base commit the Earned Green scan skips with a notice",
+          out.returncode == 0 and "no base commit" in out.stdout)
 
 
 # ------------------------------------------------------------------ T2 and T4

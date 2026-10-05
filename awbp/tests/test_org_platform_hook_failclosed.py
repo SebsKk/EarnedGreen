@@ -163,9 +163,12 @@ SAFE_PAYLOAD = {
     "protect-files": '{"tool_input":{"file_path":"C:/repo/src/app.py"}}',
     "block-dangerous-command": '{"tool_input":{"command":"python -m unittest"}}',
 }
+# Owner rule D6 (2026-10-04): block-dangerous-command now ASKS about git reset --hard and the other destructive
+# commands, and denies (exit 2) only a force push to, or deletion of, the default branch; naming both main and
+# master keeps this a deny whichever one the checkout's origin HEAD names.
 BLOCK_PAYLOAD = {
     "protect-files": ('{"tool_input":{"file_path":"C:/repo/.env"}}', "Protected path"),
-    "block-dangerous-command": ('{"tool_input":{"command":"git reset --hard HEAD"}}', "Potentially destructive"),
+    "block-dangerous-command": ('{"tool_input":{"command":"git push --force origin main master"}}', "default branch"),
 }
 INSTALL_MESSAGE = "Install PowerShell 7 (pwsh)"
 

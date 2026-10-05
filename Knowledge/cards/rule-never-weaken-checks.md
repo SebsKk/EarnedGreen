@@ -16,6 +16,7 @@
 
 ## Check
 - [judgement] No assertion, snapshot or expected output was deleted, skipped or loosened to make a failing check pass, and every expected output the diff updates for a behaviour change is named in the report with the owner's or requester's approval and the independent source of its new value.
+- [mechanical] In a git repository, python -B <earned-green>/awbp/test_integrity.py --base <base-ref> exits 0 on the final change: no deleted test file, no new skip, xfail, only or todo marker, no fewer assertions and no fewer tests.
 
 ## Limits
 - The definition of weakening in rule 10 is a documented risk reduction promoted in release 0.7.0, not a measured benefit: no eval measured it.
@@ -43,6 +44,14 @@ stable-rule: Core runtime rule 10, which release 0.7.0 extended with the three c
   - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "No eval measured it."
 - Release 0.7.0 records that rule 10 forbade weakening without defining it and now names when updating an expected output is not weakening: when all three conditions hold.
   - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "Core/runtime.md rule 10 forbade weakening tests without defining it. It now says that updating an expected output for an intended behaviour change is not weakening when all three hold"
+- test_integrity fails on a deleted test file.
+  - `awbp/test_integrity.py` > RULES: ""test-file-deleted": FAIL,"
+- test_integrity fails when assertions are removed.
+  - `awbp/test_integrity.py` > RULES: ""assertions-removed": FAIL,"
+- test_integrity fails when the test count drops.
+  - `awbp/test_integrity.py` > RULES: ""test-count-dropped": FAIL,"
+- Anthropic's own harness forbids removing or editing tests.
+  - `Setup/review-and-security-sources.md` > 2. Tests, test editing and special casing: "SRC-15. Anthropic's own harness forbids removing or editing tests."
 
 ## Related
-`rule-eg-frozen-suite-add-only`, `rule-report-failures-and-skips`, `rule-unexpected-output-diff-is-regression`, `rule-no-completion-without-proof`, `lesson-work-from-a-living-step-plan`
+`rule-eg-frozen-suite-add-only`, `rule-report-failures-and-skips`, `rule-unexpected-output-diff-is-regression`, `rule-no-completion-without-proof`, `lesson-work-from-a-living-step-plan`, `tool-test-integrity`, `deadend-agents-edit-tests-and-special-case`

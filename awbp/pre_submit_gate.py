@@ -1737,12 +1737,20 @@ def _old_code_outcome(rel: str, output: str, code: int | None, workspace: Path, 
 
 def _test_command(project_detect: Any, project: dict[str, Any], rel: str, workspace: Path) -> Any:
     """project_detect.check_command for `rel`, except that a Python file with no
-    `__main__` block run as a plain script would run nothing and exit 0: under the
-    unittest runner it goes through `python3 -m unittest <path>` instead."""
+    `__main__` block run as a plain script would run nothing and exit 0, which would read
+    as green. The file's own style decides, not the detected runner (a repository with
+    tests/test_*.py and no pytest config is detected as unittest even when its files are
+    plain pytest functions): a file that imports unittest goes through `python3 -m unittest
+    <path>`, and any other through `python3 -m pytest -q <path>` (a missing pytest then fails
+    as could not run, never as green)."""
     command = project_detect.check_command(project, rel)
-    if (command == ["python3", rel] and str((project.get("test") or {}).get("runner")) == "unittest"
-            and "__main__" not in (workspace / rel).read_text(encoding="utf-8-sig", errors="replace")):
-        return ["python3", "-m", "unittest", rel]
+    if command == ["python3", rel]:
+        text = (workspace / rel).read_text(encoding="utf-8-sig", errors="replace")
+        if "__main__" not in text:
+            if (re.search(r"^\s*(?:import\s[^\n]*\bunittest\b|from\s+unittest\b)", text, re.M)
+                    or "unittest.TestCase" in text):
+                return ["python3", "-m", "unittest", rel]
+            return ["python3", "-m", "pytest", "-q", "-p", "no:cacheprovider", rel]
     return command
 
 

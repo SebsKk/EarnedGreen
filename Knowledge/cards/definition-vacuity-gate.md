@@ -60,4 +60,4 @@ mechanism: Setup/earned-green.md (release 0.5.0 mechanics, kept authoritative by
   - `awbp/awbp.py` > build_parser: "admit = command("admit", help="opt in: add checks to the frozen suite, each run against the pre-change code ""
 
 ## Related
-`lesson-check-must-be-seen-red`, `tool-awbp-author-admit`, `definition-earned-green`
+`lesson-check-must-be-seen-red`, `tool-awbp-author-admit`, `definition-earned-green`, `rule-bug-fix-carries-red-on-parent-test`

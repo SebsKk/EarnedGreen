@@ -1,5 +1,5 @@
 {
-  "_status": "reference template, kept equal to the live .claude/settings.json (Evals/test-security-hooks.ps1 checks the hook commands). tools/init.ps1 installs it only when asked (opt in): init.ps1 -TargetRepo <repo> -InstallHooks writes it to <repo>/.claude/settings.json and copies Claude/hooks/ (the two .ps1 hooks, their .cmd entry points, run-hook.sh and run-hook.cmd) to <repo>/Claude/hooks/; it never overwrites a different existing settings file. By hand, copy the same files to the same places. Hooks block only on exit code 2 and fail closed: if Claude/hooks or a file in it is missing, a launcher or hook crashes, or no PowerShell (powershell or pwsh) is installed, every guarded call is blocked with the reason on stderr until it is fixed.",
+  "_status": "reference template, kept equal to the live .claude/settings.json (Evals/test-security-hooks.ps1 checks the hook commands). tools/init.ps1 installs it by default when it sets up a repository (owner decision O4; opt out with -NoHooks): it writes <repo>/.claude/settings.json, copies Claude/hooks/ (the hooks, their .cmd entry points, eg-hook-lib.ps1, run-hook.sh and run-hook.cmd) to <repo>/Claude/hooks/, and installs the git pre-push hook from Claude/templates/pre-push; it never overwrites a different existing settings file (a hand merge). By hand, copy the same files to the same places. PreToolUse hooks block only on exit code 2 and fail closed: if Claude/hooks or a file in it is missing, a launcher or hook crashes, or no PowerShell (powershell or pwsh) is installed, every guarded call is blocked with the reason on stderr until it is fixed. The block-dangerous-command hook asks the human about borderline commands and refuses only a force push to, or deletion of, the default branch; it fails open on its own errors. The Stop hook nudges once when changed code fails a fast check in .claude/earned-green-hooks.json and lets the second attempt through; with nothing configured it is silent (owner rule D6).",
   "permissions": {
     "deny": [
       "Read(./.env)",
@@ -28,6 +28,17 @@
             "type": "command",
             "command": "{ \\trap 'eg_d=\"$CLAUDE_PROJECT_DIR/Claude/hooks\"; if [ -f \"$eg_d/block-dangerous-command.cmd\" ]; then eg_m=\"$eg_d/block-dangerous-command.cmd did not start its launcher\"; elif [ -d \"$eg_d\" ]; then eg_m=\"$eg_d/block-dangerous-command.cmd is missing\"; else eg_m=\"the folder $eg_d is missing (wrong CLAUDE_PROJECT_DIR, or Claude/hooks was not copied)\"; fi; printf \"%s\\n\" \"Earned Green safety hook blocked this tool call: $eg_m.\" >&2; exit 2' EXIT; }; cd \"${CLAUDE_PROJECT_DIR}/Claude/hooks\"; . ./block-dangerous-command.cmd; exit $(( 2 - 2 * !($LASTEXITCODE - 99) ))",
             "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{ \\trap 'eg_d=\"$CLAUDE_PROJECT_DIR/Claude/hooks\"; if [ -f \"$eg_d/stop-checks.cmd\" ]; then eg_m=\"$eg_d/stop-checks.cmd did not start its launcher\"; elif [ -d \"$eg_d\" ]; then eg_m=\"$eg_d/stop-checks.cmd is missing\"; else eg_m=\"the folder $eg_d is missing (wrong CLAUDE_PROJECT_DIR, or Claude/hooks was not copied)\"; fi; printf \"%s\\n\" \"Earned Green stop hook blocked finishing: $eg_m.\" >&2; exit 2' EXIT; }; cd \"${CLAUDE_PROJECT_DIR}/Claude/hooks\"; . ./stop-checks.cmd; exit $(( 2 - 2 * !($LASTEXITCODE - 99) ))",
+            "timeout": 60
           }
         ]
       }

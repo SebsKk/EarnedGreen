@@ -1,0 +1,74 @@
+{
+  "id": "rule-model-output-validated",
+  "type": "rule",
+  "title": "Schema check model output; permission check the tool arguments it chose",
+  "summary": "Product code acts on structured output from a model: parse it against a strict schema and reject what does not fit, and check each tool argument the model chose against the caller's permissions, not only its shape. Each sink (SQL, shell, HTML, paths) keeps its own card.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "Rests on the promoted sources page: OWASP LLM05 (2025, checked), which names the risk; the schema and permission check design is our application. No Earned Green measurement."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "product code takes text or structured output from a model and acts on it, or passes tool arguments the model chose to a tool or an API",
+  "situations": [
+    "parse the model's JSON and fill in missing fields with guesses",
+    "tool arguments from the model go straight to the API client",
+    "the model picks a record id that the code then updates",
+    "the model's JSON has an extra field the code passes on",
+    "the model chooses which customer account a tool call acts on",
+    "the agent returns a file name that the code opens"
+  ],
+  "concerns": [
+    "security-boundary",
+    "open-world-inputs"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Ask the model for structured output and parse it against a strict schema (types, enums, lengths, allowed ids); reject and log what does not fit, never repair it by guessing.",
+    "Check each tool argument the model chose against the caller's permissions before the call: a record id, an account, a recipient or an amount must be one this user may act on, not only well formed.",
+    "Valid output is still untrusted at the sink; follow that sink's card: rule-sql-from-bound-parameters, rule-crossed-data-never-executed, rule-html-output-escaped, rule-file-paths-from-ids."
+  ],
+  "check": [
+    {
+      "text": "A test feeds output with an extra field, a wrong type and a missing field and asserts each is rejected and logged, not repaired.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "A test has the model choose a well formed id of a record the caller may not act on and asserts the tool call is refused.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "A schema checks shape, not intent: a well formed id of another client's record still needs the permission check."
+  ],
+  "claims": [
+    {
+      "text": "OWASP's Top 10 for LLM Applications, 2025, names improper output handling as LLM05 (checked).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "LLM05 Improper Output Handling"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    }
+  ],
+  "related": [
+    "rule-client-documents-are-data",
+    "rule-sql-from-bound-parameters",
+    "rule-crossed-data-never-executed",
+    "rule-html-output-escaped",
+    "rule-file-paths-from-ids"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-schema-validate-model-output",
+    "rule-model-output-untrusted-at-sink"
+  ],
+  "tool": null,
+  "last_review": "2026-10-04",
+  "retire_when": "the model API's structured output and the product's tool layer together guarantee schema conformance and a permission check on every argument the model chose, shown by a test"
+}

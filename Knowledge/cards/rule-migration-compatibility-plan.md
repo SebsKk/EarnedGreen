@@ -19,9 +19,13 @@
 ## Check
 - [judgement] The migration has a stated data-loss risk and a written rollback or forward-recovery path.
 - [judgement] Lock duration and run time were estimated from production-scale data, and new constraints were checked against the real rows.
+- [mechanical] For Alembic migrations, python -B <earned-green>/awbp/templates/ci/migration_check.py --root <repo> --base <ref> exits 0: a drop table or column, a narrowing type change, a NOT NULL column without a server default, an empty or missing downgrade or destructive raw SQL blocks unless the migration file records its expand and contract plan in a line # eg-allow: <kind> -- <plan of 20 characters or more>.
+
+## Limits
+- The migration check reads Alembic migrations only, not plain .sql files, and cannot see table size, lock time, code still reading a dropped column or whether downgrade() really reverses upgrade(); the judgement checks still apply.
 
 ## Evidence
-stable-rule: Database-migration module of the stable Core.
+stable-rule: Database-migration module of the stable Core; the mechanical side is the shipped migration check template awbp/templates/ci/migration_check.py (item T18 of the review and security plan).
 
 ## Sources
 - Classify first.
@@ -36,6 +40,18 @@ stable-rule: Database-migration module of the stable Core.
   - `Core/knowledge-modules/database-migration.md` > Database Migration Safety: "Check constraints, indexes, locks and production-scale execution cost."
 - Not from fixtures.
   - `Core/knowledge-modules/database-migration.md` > Database Migration Safety: "Never infer production data shape only from local fixtures."
+- The migration check blocks drop table, drop column, type narrowing and NOT NULL without a default.
+  - `awbp/templates/ci/migration_check.py` > BLOCK_KINDS: "BLOCK_KINDS = ("drop_table", "drop_column", "type_narrowing", "not_null_without_default","
+- It also blocks a missing downgrade and destructive raw SQL.
+  - `awbp/templates/ci/migration_check.py` > BLOCK_KINDS: ""missing_downgrade", "raw_sql_destructive")"
+- A block is accepted when the migration file records the plan in an eg-allow line.
+  - `awbp/templates/ci/migration_check.py` > ALLOW_RE: "ALLOW_RE = re.compile(r"#\s*eg-allow:\s*([a-z_]+)\s*--\s*(.+)$", re.M)"
+- Any remaining block makes it exit 1.
+  - `awbp/templates/ci/migration_check.py` > main: "return 1 if any(f.level == "BLOCK" for f in findings) else 0"
+- It reads Alembic versions folders.
+  - `awbp/templates/ci/migration_check.py` > main: "migration check: no Alembic versions/ folder found; nothing to check"
+- It does not check table size, lock time or code still reading dropped columns, among others.
+  - `awbp/templates/ci/migration_check.py` > main: "not checked: dynamic operations, runtime SQL, table size and lock time"
 
 ## Related
 `rule-human-approval-irreversible-actions`, `rule-analyze-change-impact`

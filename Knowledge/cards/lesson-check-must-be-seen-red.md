@@ -13,6 +13,7 @@
 - Run each new check against the pre-change code or a deliberately hollow version and keep it only if it fails there by an assertion about behaviour, not an import error or missing symbol. In Earned Green, python -B <earned-green>/awbp/awbp.py admit <reply-file> (opt in) does this for a check added to the frozen suite on a task routed standard or critical (a lite task has no snapshot: finish it with python -B <earned-green>/awbp/awbp.py task --finish and start it again with --force-mode standard), and the pre-submit gate runs each new or changed test file on a copy of the pre-change snapshot, failing when a requirement's proof cites a test that is green there and warning otherwise; the gate checks only that the test is red there, not that it fails by an assertion, so the assertion rule is admit's.
 - Give every pattern-based predicate an example it must match (must_fire_on): instrument_hygiene's selftest reports a rule that cannot fire on it as DEAD and its evaluate refuses to grade (demo: python -B <earned-green>/awbp/instrument_hygiene.py --selftest-demo). Earned Green's pre-submit gate, including the copy placed in a task's .agentic folder, runs that selftest on frozen checks carrying both a pattern and an example, and fails on a dead one; a check missing either is skipped without a message, and only when no frozen check carries both does the gate report no-examples (in its instrument_hygiene field), which does not fail.
 - Confirm that a check's thresholds can actually trigger under its own default settings.
+- Outside a harness task (a pull request, a hook or CI), python -B <earned-green>/awbp/red_on_base.py --base <base-ref> runs each new or changed test file on the base commit with the gate's rules; for a bug fix (--require-red, a bug label or a fix title) it fails unless at least one file is red there, and a file that could not run never counts as red.
 
 ## Check
 - [mechanical] Each new check was observed failing on the pre-change or hollow code before the change was made.
@@ -102,6 +103,12 @@ operational-lesson: Release 0.6.4: the backspace-byte predicate could never fire
   - `awbp/awbp.py` > build_parser: "admit = command("admit", help="opt in: add checks to the frozen suite, each run against the pre-change code ""
 - awbp author is deprecated: self-authored checks measured no correctness lift.
   - `awbp/awbp.py` > AUTHOR_DEPRECATED: "AUTHOR_DEPRECATED = ("awbp author is deprecated: self-authored checks measured no correctness lift (BENCHMARKS.md, ""
+- red_on_base: a bug fix must carry a test that fails on the base by assertion.
+  - `awbp/red_on_base.py` > _verdict: "message = (f"a bug fix must carry a test that fails on the base by assertion; none of the ""
+- red_on_base: a file not run on the base is never counted as red.
+  - `awbp/red_on_base.py` > _verdict: ""message": f"not run on the base, never counted as red: {row['why']}"})"
+- red_on_base reuses the gate's per file command and outcome rules.
+  - `awbp/red_on_base.py` > run: ""reused_from": "pre_submit_gate._test_command, pre_submit_gate._old_code_outcome, ""
 
 ## Related
-`lesson-instrument-wrong-more-than-work`, `deadend-agent-authored-checks`, `lesson-parser-silently-matches-nothing`, `tool-instrument-hygiene`, `tool-awbp-author-admit`
+`lesson-instrument-wrong-more-than-work`, `deadend-agent-authored-checks`, `lesson-parser-silently-matches-nothing`, `tool-instrument-hygiene`, `tool-awbp-author-admit`, `tool-red-on-base`, `rule-bug-fix-carries-red-on-parent-test`

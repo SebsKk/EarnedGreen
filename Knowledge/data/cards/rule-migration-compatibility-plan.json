@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
-    "detail": "Database-migration module of the stable Core."
+    "detail": "Database-migration module of the stable Core; the mechanical side is the shipped migration check template awbp/templates/ci/migration_check.py (item T18 of the review and security plan)."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -58,9 +58,15 @@
     {
       "text": "Lock duration and run time were estimated from production-scale data, and new constraints were checked against the real rows.",
       "kind": "judgement"
+    },
+    {
+      "text": "For Alembic migrations, python -B <earned-green>/awbp/templates/ci/migration_check.py --root <repo> --base <ref> exits 0: a drop table or column, a narrowing type change, a NOT NULL column without a server default, an empty or missing downgrade or destructive raw SQL blocks unless the migration file records its expand and contract plan in a line # eg-allow: <kind> -- <plan of 20 characters or more>.",
+      "kind": "mechanical"
     }
   ],
-  "limits": [],
+  "limits": [
+    "The migration check reads Alembic migrations only, not plain .sql files, and cannot see table size, lock time, code still reading a dropped column or whether downgrade() really reverses upgrade(); the judgement checks still apply."
+  ],
   "claims": [
     {
       "text": "Classify first.",
@@ -115,6 +121,60 @@
         "quote": "Never infer production data shape only from local fixtures."
       },
       "section_hash": "c9213ec92a558292"
+    },
+    {
+      "text": "The migration check blocks drop table, drop column, type narrowing and NOT NULL without a default.",
+      "source": {
+        "path": "awbp/templates/ci/migration_check.py",
+        "locator": "BLOCK_KINDS",
+        "quote": "BLOCK_KINDS = (\"drop_table\", \"drop_column\", \"type_narrowing\", \"not_null_without_default\","
+      },
+      "section_hash": "ef77fae864a06c71"
+    },
+    {
+      "text": "It also blocks a missing downgrade and destructive raw SQL.",
+      "source": {
+        "path": "awbp/templates/ci/migration_check.py",
+        "locator": "BLOCK_KINDS",
+        "quote": "\"missing_downgrade\", \"raw_sql_destructive\")"
+      },
+      "section_hash": "ef77fae864a06c71"
+    },
+    {
+      "text": "A block is accepted when the migration file records the plan in an eg-allow line.",
+      "source": {
+        "path": "awbp/templates/ci/migration_check.py",
+        "locator": "ALLOW_RE",
+        "quote": "ALLOW_RE = re.compile(r\"#\\s*eg-allow:\\s*([a-z_]+)\\s*--\\s*(.+)$\", re.M)"
+      },
+      "section_hash": "89c1764b0d3502b3"
+    },
+    {
+      "text": "Any remaining block makes it exit 1.",
+      "source": {
+        "path": "awbp/templates/ci/migration_check.py",
+        "locator": "main",
+        "quote": "return 1 if any(f.level == \"BLOCK\" for f in findings) else 0"
+      },
+      "section_hash": "6f691c093e998da2"
+    },
+    {
+      "text": "It reads Alembic versions folders.",
+      "source": {
+        "path": "awbp/templates/ci/migration_check.py",
+        "locator": "main",
+        "quote": "migration check: no Alembic versions/ folder found; nothing to check"
+      },
+      "section_hash": "6f691c093e998da2"
+    },
+    {
+      "text": "It does not check table size, lock time or code still reading dropped columns, among others.",
+      "source": {
+        "path": "awbp/templates/ci/migration_check.py",
+        "locator": "main",
+        "quote": "not checked: dynamic operations, runtime SQL, table size and lock time"
+      },
+      "section_hash": "6f691c093e998da2"
     }
   ],
   "related": [
@@ -131,5 +191,6 @@
     "rule-no-prod-data-shape-from-fixtures"
   ],
   "tool": null,
-  "last_review": "2026-10-03"
+  "last_review": "2026-10-04",
+  "retire_when": "the database platform refuses destructive DDL outside an approved change window, tested once there, and a model is shown to plan live migrations unaided; the mechanical check retires with the first condition alone"
 }

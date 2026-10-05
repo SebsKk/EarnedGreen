@@ -1,0 +1,114 @@
+{
+  "id": "rule-sql-from-bound-parameters",
+  "type": "rule",
+  "title": "Build SQL only from bound parameters and identifiers from code",
+  "summary": "Writing or changing a database query: pass every value as a bound parameter, never format it into the SQL text, and take table, column and sort names from a fixed mapping in code, mapping the requested name to a legal one.",
+  "status": "current",
+  "evidence": {
+    "strength": "stable-rule",
+    "detail": "The practice is the OWASP SQL Injection Prevention Cheat Sheet as admitted on the promoted sources page (Stable 0.7.4, SRC-37), CWE-89 ranks 2nd in the CWE Top 25 2025 (SRC-31); Pearce et al. and Veracode 2025 (vendor) show generated code still gets it wrong (SRC-46, SRC-50). The Hermes Semgrep rule is a shipped template (awbp/templates/sast, item T3)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing, changing or reviewing code that sends SQL to a database (raw SQL, SQLAlchemy text(), asyncpg, psycopg, an ORM raw query) where any part of the statement comes from a request, a file, a model or another service",
+  "situations": [
+    "add a search endpoint that filters notes by a name the user types",
+    "the report query builds its WHERE clause with an f-string from the filter form",
+    "let the client choose the sort column of the claims table through a query parameter",
+    "port the old psycopg2 script that concatenates the tenant id into the query",
+    "write a helper that takes a table name and returns its row count for the admin page",
+    "the model generates a filter value that goes straight into the SQL statement",
+    "use sqlalchemy text() for a complex report query with three user inputs",
+    "add an ORDER BY built from the column name the grid component sends"
+  ],
+  "concerns": [
+    "security-boundary"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Pass every value as a bound parameter ($1 for asyncpg, :name with text() in SQLAlchemy, a parameter tuple for psycopg); never put a value into the SQL with an f-string, %, + or format.",
+    "Take table, column and sort names from a fixed mapping in code and map the requested name to one of them; refuse a name that is not in it.",
+    "Treat a model's output and another service's data like user input when either reaches a query."
+  ],
+  "check": [
+    {
+      "text": "No query in the diff is built with an f-string, %, + or format around user, file, model or service data; where the repository runs the shipped T3 Semgrep step, it reports no new finding of the SQL rules.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "A pattern scanner sees SQL built at the call; a statement assembled in another function or module can pass it, so a reviewer still reads every query built from strings."
+  ],
+  "claims": [
+    {
+      "text": "The OWASP SQL Injection Prevention Cheat Sheet makes parameterized queries the primary defense and takes table and column names from code.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "Parameterized queries are the primary defense; table and column names should come from the code, with user values mapped to the legal names."
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "CWE-89 ranks 2nd in the CWE Top 25 2025.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "Ranks: CWE-79 1, CWE-89 2, CWE-862 4"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "About 40 percent of Copilot programs in security relevant scenarios were vulnerable (89 scenarios, 1,689 programs).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "Pearce et al.: about 40 percent of Copilot programs vulnerable."
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "Veracode reports 45 percent of generated code failed its security tests (vendor).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "Veracode 2025: 45 percent of generated code failed security tests."
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "The shipped Semgrep test target marks a query built with an f-string as a finding.",
+      "source": {
+        "path": "awbp/templates/sast/hermes-semgrep.py",
+        "locator": "sql_cases",
+        "quote": "await db.fetch(f\"SELECT * FROM notes WHERE name = '{name}'\")"
+      },
+      "section_hash": "974645ee3396f101"
+    },
+    {
+      "text": "The same target marks a query with a bound $1 parameter as clean.",
+      "source": {
+        "path": "awbp/templates/sast/hermes-semgrep.py",
+        "locator": "sql_cases",
+        "quote": "await db.fetch(\"SELECT * FROM notes WHERE name = $1\", name)"
+      },
+      "section_hash": "974645ee3396f101"
+    }
+  ],
+  "related": [
+    "rule-crossed-data-never-executed",
+    "rule-html-output-escaped",
+    "finding-scanners-catch-a-minority",
+    "rule-model-output-validated"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-sql-from-bound-parameters"
+  ],
+  "tool": null,
+  "last_review": "2026-10-04",
+  "retire_when": "the data access layer accepts only parameterized statements (no raw string execute is reachable), or a blocking scanner step in every repository refuses SQL built from strings and a keep review finds the card adds nothing to it"
+}

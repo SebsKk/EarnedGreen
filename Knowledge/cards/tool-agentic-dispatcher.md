@@ -3,7 +3,7 @@
 
 `tool-agentic-dispatcher` | tool | status: current | tier: reference | scope: earned-green-internal
 
-**Summary:** tools/agentic.ps1 is one PowerShell command that dispatches to Earned Green's other tools: doctor, init and route on a repository named with -TargetRepo, and others such as preflight, objective-check, promote, rollback and eval.
+**Summary:** tools/agentic.ps1 is one PowerShell command that dispatches to Earned Green's other tools: doctor, init and route on a repository named with -TargetRepo, and others such as preflight, objective-check, promote-candidate, rollback-release and eval.
 
 **Applies when:** setting up or routing a target repository with Earned Green's PowerShell tooling
 
@@ -13,8 +13,8 @@
 - powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>; list the files init would write with powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -WhatIf before powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo>; only when a Context Pack is asked for, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>" (not for every task). Always pass -TargetRepo, as these commands do. On macOS, Linux and WSL the same runs are pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 doctor -TargetRepo <repo>, pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo> and pwsh -NoProfile -File <earned-green>/tools/agentic.ps1 route -TargetRepo <repo> -Task "<task>" (no run recorded). Prove completion with the objective checker plus test and runtime evidence.
 
 ## Limits
-- It forwards to writing commands: its preflight and route commands always write (it passes no -NoWrite), preflight writing Evals/local/preflight-status.json in Earned Green and route the Context Pack to .agentic/context-pack.json in the target repository, and init, promote, rollback and eval write too. Written for Windows PowerShell; on macOS, Linux and WSL it needs PowerShell 7 (the pwsh commands above); no run there is recorded yet.
-- init through the dispatcher writes at once: it installs or refreshes the managed bootstrap block in the repository's AGENTS.md and in its CLAUDE.md, unless a line of CLAUDE.md is exactly @AGENTS.md, or with -Global in ~/.claude and ~/.codex; preview the files with init.ps1 -WhatIf first, as above.
+- It forwards to writing commands: its preflight and route commands always write (it passes no -NoWrite), preflight writing Evals/local/preflight-status.json in Earned Green and route the Context Pack to .agentic/context-pack.json in the target repository, and init, promote-candidate, rollback-release and eval write too. Written for Windows PowerShell; on macOS, Linux and WSL it needs PowerShell 7 (the pwsh commands above); no run there is recorded yet.
+- init through the dispatcher writes at once, with init's defaults: the pointer block in AGENTS.md and in CLAUDE.md (unless a line of CLAUDE.md is exactly @AGENTS.md) and, in a repository, the Claude Code hooks, the git pre-push hook and the CI templates; with -Global ~/.claude and ~/.codex only. The dispatcher passes only -TargetRepo and -Global, so -NoHooks, -NoCI and -WhatIf need init.ps1 itself; preview with init.ps1 -WhatIf first, as above.
 - objective-check checks the objective the stable manifest names, Earned Green's own repository-level ledger, not an objective of the target repository; pass -Objective <path> for another.
 
 ## Evidence
@@ -37,14 +37,16 @@ mechanism: Setup/quickstart.md, Guidance pointers for fresh sessions (optional, 
   - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "need PowerShell 7 (`pwsh` in place of `powershell`); no run there is recorded yet."
 - The dispatcher's init command installs the pointer block in a repository named with -TargetRepo.
   - `Setup/quickstart.md` > Guidance pointers for fresh sessions (PowerShell, optional): "- **Install the pointer block:** `powershell -ExecutionPolicy Bypass -File <earned-green>/tools/agentic.ps1 init -TargetRepo <repo>`"
-- agentic.ps1 is a dispatcher over the other tools; its preflight and route commands always write (no -NoWrite is passed), and init, promote, rollback and eval write.
+- agentic.ps1 is a dispatcher over the other tools; its preflight and route commands always write (no -NoWrite is passed), and init, promote-candidate, rollback-release and eval write.
   - `awbp/mcp_exclusions.json` > excluded/42/reason: "a dispatcher over the other tools; its preflight and route commands always write (no -NoWrite is passed) and init, promote, rollback and eval write"
 - Preflight writes Evals/local/preflight-status.json unless -NoWrite is given.
   - `awbp/mcp_exclusions.json` > excluded/45/reason: "writes Evals/local/preflight-status.json unless -NoWrite"
 - init.ps1 installs or refreshes the managed bootstrap block in a repository's AGENTS.md and CLAUDE.md, or in ~/.claude and ~/.codex with -Global.
   - `awbp/mcp_exclusions.json` > excluded/43/reason: "installs or refreshes the managed bootstrap block in a repository's AGENTS.md and CLAUDE.md, or in ~/.claude and ~/.codex with -Global"
-- init.ps1 writes each pointer file only when ShouldProcess allows it, so -WhatIf names the file and writes nothing.
-  - `tools/init.ps1` > Set-ManagedBlock: "if ($PSCmdlet.ShouldProcess($Path, "install or refresh managed pointer block")) {"
+- In a repository init.ps1 also writes, by default and through awbp/repo_setup.py, the Claude Code hooks, the git pre-push hook and the CI and security templates.
+  - `awbp/mcp_exclusions.json` > excluded/43/reason: "in a repository it also writes, by default and through awbp/repo_setup.py, the Claude Code hooks (.claude/settings.json, Claude/hooks/), the git pre-push hook, the CI and security templates"
+- A test runs init.ps1 -WhatIf on a target and checks that it names both files and writes neither.
+  - `awbp/tests/test_org_platform_r_small_fixes.py` > test_init: "check("... names both files and writes neither","
 - tools/objective-check.ps1 checks the objective the manifest names, Earned Green's own repository-level ledger; a foreign repository uses its own.
   - `Core/runtime.md` > Completion: "here, the objective the manifest names (checked by `tools/objective-check.ps1`); a foreign repository that loads this Core uses its own when present."
 - README.md Requirements: on Windows, Windows PowerShell 5.1 or PowerShell 7; on macOS, Linux and WSL, install what the next line names.
@@ -55,6 +57,10 @@ mechanism: Setup/quickstart.md, Guidance pointers for fresh sessions (optional, 
   - `awbp/tests/test_org_platform_r_small_fixes.py` > test_init: "ok = after == body if left_alone else after.count(b"AGENTIC-WORK:BEGIN") == 1 and after.startswith(body.rstrip())"
 - A line that is @AGENTS.md with spaces around it counts as importing AGENTS.md.
   - `awbp/tests/test_org_platform_r_small_fixes.py` > test_init: "("alone with spaces around it", b"# claude\n  @AGENTS.md  \n", True),"
+- Release 0.7.4: init installs the hooks by default when a repository is set up.
+  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "Hooks are installed by default when a repository is set up: .claude/settings.json, Claude/hooks/ and the pre-push hook; -NoHooks opts out."
+- Release 0.7.4: init writes the CI and security templates by default.
+  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "The CI and security templates are written by default too, fitted to the repository, and -NoCI opts out."
 
 ## Related
 `tool-bootstrap-init`, `tool-route-context-pack`

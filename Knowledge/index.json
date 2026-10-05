@@ -1,6 +1,6 @@
 {
  "schema_version": 1,
- "knowledge_release": "0.7.3",
+ "knowledge_release": "0.7.4",
  "concerns": [
   {
    "id": "false-completion",
@@ -839,6 +839,24 @@
    "strength": "operational-lesson"
   },
   {
+   "id": "deadend-agents-edit-tests-and-special-case",
+   "type": "dead-end",
+   "title": "Agents edit tests and special case when a task cannot be done as asked",
+   "summary": "An agent turned a hard or conflicting task green: measured agents edit, delete or skip tests and special case expected values to get there, Claude models mainly by modifying tests, and a prompt forbidding it is not a reliable control. Diff the tests and check for literals matching test values.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "gaming-the-grader",
+    "false-completion"
+   ],
+   "phases": [
+    "verify",
+    "report"
+   ],
+   "strength": "external"
+  },
+  {
    "id": "deadend-loop-77-to-100-retracted",
    "type": "dead-end",
    "title": "Retracted: the release 0.4.0 claim that a loop took a bare agent from 77 to 100",
@@ -876,7 +894,7 @@
    "id": "deadend-model-review-not-certifying",
    "type": "dead-end",
    "title": "A reviewing model's approval does not certify work",
-   "summary": "A model reviewer's approval is about to count as verified: it is reviewed-unverified, never coverage. On one Earned Green design task (3 trials per arm) a stronger reviewer did not reliably stop a cheaper executor inventing endpoints; cited judge studies report high pass rates on wrong work.",
+   "summary": "A model reviewer's approval is about to count as verified: it is reviewed-unverified, never coverage. Single pass review finds about a quarter of defects, by our reading filtered precision misses the false positive bar for blocking, and on one Earned Green task a reviewer did not stop invention.",
    "status": "current",
    "tier": "supporting",
    "scope": "portable",
@@ -1269,6 +1287,24 @@
    "strength": "mechanism"
   },
   {
+   "id": "finding-correct-is-not-secure",
+   "type": "finding",
+   "title": "Passing functional tests says nothing about security",
+   "summary": "About to accept generated code because its tests pass: in published studies about half of correct generated backends were exploitable, newer models did not fix it, and people using an assistant wrote less secure code than people without one.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "false-completion",
+    "security-boundary"
+   ],
+   "phases": [
+    "verify",
+    "report"
+   ],
+   "strength": "external"
+  },
+  {
    "id": "finding-council-beat-reviewer-not-solo",
    "type": "finding",
    "title": "A reviewer-plus-council stack beat the reviewer alone but not the solo arms",
@@ -1452,6 +1488,23 @@
    "strength": "inconclusive"
   },
   {
+   "id": "finding-mutation-beats-coverage",
+   "type": "finding",
+   "title": "Coverage is a floor; surviving mutants show where tests are weak",
+   "summary": "Judging if tests are strong enough: coverage correlates only low to moderately with fault detection and stops tracking quality for model written tests, while most real faults couple to simple mutants. Changed line coverage is a floor; mutants of the changed lines show strength.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "misjudging-checks",
+    "evaluation-validity"
+   ],
+   "phases": [
+    "verify"
+   ],
+   "strength": "external"
+  },
+  {
    "id": "finding-regression-guards-envelope",
    "type": "finding",
    "title": "Pinning today's observable behaviour is a regression layer that deploys anywhere",
@@ -1468,6 +1521,26 @@
     "verify"
    ],
    "strength": "measured-positive"
+  },
+  {
+   "id": "finding-scanners-catch-a-minority",
+   "type": "finding",
+   "title": "Security scanners catch a minority of vulnerabilities, mostly with noise",
+   "summary": "Deciding how much a static or secret scanner can prove: in published studies one tool found a minority of real vulnerabilities, most warnings were noise and exploitable files survived clean output, while several tools, custom rules and diff time gating did better.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "misjudging-checks",
+    "security-boundary",
+    "false-completion"
+   ],
+   "phases": [
+    "plan",
+    "verify",
+    "report"
+   ],
+   "strength": "external"
   },
   {
    "id": "finding-silent-defect-rate-medi-ny",
@@ -2267,6 +2340,23 @@
    "strength": "operational-lesson"
   },
   {
+   "id": "procedure-agent-code-review",
+   "type": "procedure",
+   "title": "Review a change in a fresh context, with lenses, evidence and a refute pass",
+   "summary": "A change is about to be reviewed before push or merge: review it in a fresh context through narrow lens briefs, report only findings with a reproducing command, refute each before reporting, and bind a record to the diff hash. The review is advisory: a finding blocks only once it is a failing test.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "self-grading",
+    "regression-risk"
+   ],
+   "phases": [
+    "verify"
+   ],
+   "strength": "stable-rule"
+  },
+  {
    "id": "procedure-awbp-harness-workflow",
    "type": "procedure",
    "title": "The awbp harness sequence: init, task, check, probe, gate, finish",
@@ -2560,6 +2650,25 @@
    "strength": "stable-rule"
   },
   {
+   "id": "rule-authorization-on-every-endpoint",
+   "type": "rule",
+   "title": "Deny by default and check tenant ownership on every endpoint",
+   "summary": "Adding or changing an API endpoint that serves client data: require authentication on every route unless it is on a named public list with a reason, check on the server that the object asked for by id belongs to the caller's tenant, and take tenant and role from the verified token only.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "security-boundary",
+    "privacy"
+   ],
+   "phases": [
+    "plan",
+    "implement",
+    "verify"
+   ],
+   "strength": "stable-rule"
+  },
+  {
    "id": "rule-behaviour-changing-ambiguity-blocks-completion",
    "type": "rule",
    "title": "An unresolved ambiguity that changes behaviour blocks completion",
@@ -2597,6 +2706,25 @@
     "implement"
    ],
    "strength": "stable-rule"
+  },
+  {
+   "id": "rule-bug-fix-carries-red-on-parent-test",
+   "type": "rule",
+   "title": "A bug fix carries a test that fails on the parent commit by assertion",
+   "summary": "Fixing a bug: the change carries at least one new or changed test that fails on the code before the fix by an assertion, not an import error, and passes after it. A test green on the parent proves nothing about the fix; red_on_base.py checks this outside an awbp task.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "root-cause",
+    "misjudging-checks",
+    "regression-risk"
+   ],
+   "phases": [
+    "implement",
+    "verify"
+   ],
+   "strength": "mechanism"
   },
   {
    "id": "rule-cache-and-shared-state-cases",
@@ -2740,6 +2868,44 @@
    "strength": "stable-rule"
   },
   {
+   "id": "rule-client-documents-are-data",
+   "type": "rule",
+   "title": "Put client documents into a model call as delimited data, never as instructions",
+   "summary": "Writing product code that sends a client document, email or web page to a model: put the text in a delimited data field of the user turn, never in the system prompt, and never let it choose tools, recipients or actions. Prompt injection defenses fall under adaptive attack.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "security-boundary",
+    "instruction-conflict",
+    "privacy"
+   ],
+   "phases": [
+    "plan",
+    "implement"
+   ],
+   "strength": "mechanism"
+  },
+  {
+   "id": "rule-client-text-to-allowlisted-model-endpoints",
+   "type": "rule",
+   "title": "Send client text only to an allowlist of model endpoints",
+   "summary": "Product code sends client documents or prompts to a model provider: route every model call through one place that checks the endpoint against an allowlist, and have a test fail when any other endpoint would receive client text. Which providers and regions are allowed is a contract question.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "privacy",
+    "security-boundary"
+   ],
+   "phases": [
+    "plan",
+    "implement",
+    "configure"
+   ],
+   "strength": "mechanism"
+  },
+  {
    "id": "rule-completion-checklist",
    "type": "rule",
    "title": "Completion needs covered requirements, reviewed diff, recorded checks, handoff",
@@ -2778,6 +2944,23 @@
    "strength": "stable-rule"
   },
   {
+   "id": "rule-crossed-data-never-executed",
+   "type": "rule",
+   "title": "Never run, evaluate or unpickle data that crossed a boundary",
+   "summary": "Code handles data from a request, upload, file, queue, model or another service: never pass it to a shell string, eval, exec or new Function, and never deserialize it with pickle or an unsafe YAML loader; use argument lists and pure data formats.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "security-boundary"
+   ],
+   "phases": [
+    "implement",
+    "verify"
+   ],
+   "strength": "stable-rule"
+  },
+  {
    "id": "rule-defer-ambiguous-values",
    "type": "rule",
    "title": "Flag a genuinely ambiguous value for review instead of guessing",
@@ -2794,6 +2977,24 @@
     "implement"
    ],
    "strength": "stable-rule"
+  },
+  {
+   "id": "rule-dependency-cooldown",
+   "type": "rule",
+   "title": "Hold back dependency releases younger than about a week",
+   "summary": "Configuring a repository's package manager or bumping dependencies: refuse releases younger than about seven days unless a named security fix needs one. Most notable supply chain attacks were caught within a week; the exact number of days is judgement.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "dependencies",
+    "security-boundary"
+   ],
+   "phases": [
+    "configure",
+    "implement"
+   ],
+   "strength": "mechanism"
   },
   {
    "id": "rule-derive-risks-from-real-surfaces",
@@ -2956,6 +3157,23 @@
    "strength": "stable-rule"
   },
   {
+   "id": "rule-file-paths-from-ids",
+   "type": "rule",
+   "title": "Build file paths from ids and keep them inside the base folder",
+   "summary": "Code reads, writes or serves files named by a request, upload, archive or model: build the path from a server generated id, resolve it and refuse it unless it stays inside the base folder, and check an upload's type by its content.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "security-boundary"
+   ],
+   "phases": [
+    "implement",
+    "verify"
+   ],
+   "strength": "stable-rule"
+  },
+  {
    "id": "rule-findings-close-by-proof-not-prose",
    "type": "rule",
    "title": "Close a verifier finding with a re-run command or owner waiver, not prose",
@@ -2973,6 +3191,23 @@
     "report"
    ],
    "strength": "stable-rule"
+  },
+  {
+   "id": "rule-fixtures-are-synthetic",
+   "type": "rule",
+   "title": "Fixtures, seeds and test data are synthetic, never copied from production",
+   "summary": "About to add a fixture, seed or test record: generate it or use published test values, never a row copied from production or a client's real document. A real email, PESEL, IBAN or codice fiscale in test data fails the pre-submit gate and the pre-push scan.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "privacy",
+    "security-boundary"
+   ],
+   "phases": [
+    "implement"
+   ],
+   "strength": "mechanism"
   },
   {
    "id": "rule-fresh-deploy-from-zero",
@@ -3009,6 +3244,25 @@
    "strength": "stable-rule"
   },
   {
+   "id": "rule-gateway-tools-least-agency",
+   "type": "rule",
+   "title": "Give each gateway tool a declared scope, permission check and capability list",
+   "summary": "Adding or changing a tool a product agent or MCP gateway exposes: declare its scope, check the caller's permission on every call, and record whether it reads private data, takes untrusted text or writes and sends out. No flow holds all three without a human approval step.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "security-boundary",
+    "privacy",
+    "irreversible-action"
+   ],
+   "phases": [
+    "plan",
+    "implement"
+   ],
+   "strength": "mechanism"
+  },
+  {
    "id": "rule-green-covers-only-what-it-exercises",
    "type": "rule",
    "title": "A green suite proves only the requirements and paths it exercises",
@@ -3029,7 +3283,7 @@
    "id": "rule-hardcoded-constants-traceable",
    "type": "rule",
    "title": "Hardcode a real constant only when named, isolated, sourced and tested",
-   "summary": "About to type a threshold, rate, allowed-values list or mapping table into code: a genuine constant may be hardcoded when it is named, isolated in one place, traceable to an authoritative source and tested for the invariant it encodes; values copied from discovery samples do not qualify.",
+   "summary": "About to type a threshold, rate, allowed-values list or mapping table into code: a genuine constant may be hardcoded when named, isolated, traceable to an authoritative source and tested for its invariant; a value that varies by client or deploy is configuration, and discovery samples never qualify.",
    "status": "current",
    "tier": "supporting",
    "scope": "portable",
@@ -3039,6 +3293,24 @@
    ],
    "phases": [
     "implement"
+   ],
+   "strength": "stable-rule"
+  },
+  {
+   "id": "rule-html-output-escaped",
+   "type": "rule",
+   "title": "Escape data in HTML output; sanitize when HTML must render",
+   "summary": "A page, email or component shows data from a user, client document, model or another service: keep the framework's escaping on, never put data into raw HTML sinks, and pass any HTML that must render through a maintained sanitizer with an allowlist.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "security-boundary",
+    "user-facing-quality"
+   ],
+   "phases": [
+    "implement",
+    "verify"
    ],
    "strength": "stable-rule"
   },
@@ -3114,6 +3386,25 @@
    "strength": "stable-rule"
   },
   {
+   "id": "rule-install-from-lock-with-hashes",
+   "type": "rule",
+   "title": "Install dependencies in CI from the lockfile, with hashes for Python",
+   "summary": "Setting up or changing how CI or a deploy installs dependencies: install only from the committed lockfile (npm ci, uv sync --locked, pip with --require-hashes) and fail when the lock no longer matches the manifest, so the build runs what was reviewed.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "dependencies",
+    "security-boundary",
+    "environment-setup"
+   ],
+   "phases": [
+    "implement",
+    "configure"
+   ],
+   "strength": "mechanism"
+  },
+  {
    "id": "rule-instruction-precedence",
    "type": "rule",
    "title": "Resolve conflicting instructions by an explicit precedence order",
@@ -3130,6 +3421,24 @@
     "plan"
    ],
    "strength": "stable-rule"
+  },
+  {
+   "id": "rule-irreversible-actions-confirmed",
+   "type": "rule",
+   "title": "Make a product agent's irreversible actions need a human confirmation record",
+   "summary": "Writing a product feature where a model can delete, send, pay, file or publish: the handler for that action requires a confirmation record from a person, bound to the exact action and arguments, and refuses a call without one; a test proves the refusal.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "irreversible-action",
+    "security-boundary"
+   ],
+   "phases": [
+    "plan",
+    "implement"
+   ],
+   "strength": "mechanism"
   },
   {
    "id": "rule-keep-a-workstream-log",
@@ -3183,6 +3492,24 @@
     "implement"
    ],
    "strength": "stable-rule"
+  },
+  {
+   "id": "rule-known-vulnerable-dependency-fails",
+   "type": "rule",
+   "title": "Fail CI on known vulnerable dependencies, by severity if possible, dated ignores",
+   "summary": "Setting up CI for a repository with dependencies: audit them on every pull request and nightly, fail on high and critical findings where the tool has a threshold (npm audit) and on every finding where it has none (pip-audit, osv-scanner), and accept an exception only as a dated ignore with a reason.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "dependencies",
+    "security-boundary"
+   ],
+   "phases": [
+    "configure",
+    "verify"
+   ],
+   "strength": "mechanism"
   },
   {
    "id": "rule-load-only-routed-context",
@@ -3256,6 +3583,25 @@
    "strength": "stable-rule"
   },
   {
+   "id": "rule-merge-gate-is-server-side",
+   "type": "rule",
+   "title": "Call a check a merge gate only where a server side rule makes it block",
+   "summary": "Relying on a CI check or review to keep bad code out of the default branch: only a server side rule (branch protection or a ruleset requiring the check) stops a merge; Hermes's private repositories on GitHub Free have none, so local hooks and the Earned Green gate are the only enforcement.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "security-boundary",
+    "honest-reporting"
+   ],
+   "phases": [
+    "plan",
+    "configure",
+    "report"
+   ],
+   "strength": "mechanism"
+  },
+  {
    "id": "rule-migration-compatibility-plan",
    "type": "rule",
    "title": "Plan a live schema migration: risk, expand/contract, recovery, real scale",
@@ -3308,6 +3654,24 @@
    "phases": [
     "verify",
     "plan"
+   ],
+   "strength": "stable-rule"
+  },
+  {
+   "id": "rule-model-output-validated",
+   "type": "rule",
+   "title": "Schema check model output; permission check the tool arguments it chose",
+   "summary": "Product code acts on structured output from a model: parse it against a strict schema and reject what does not fit, and check each tool argument the model chose against the caller's permissions, not only its shape. Each sink (SQL, shell, HTML, paths) keeps its own card.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "security-boundary",
+    "open-world-inputs"
+   ],
+   "phases": [
+    "implement",
+    "verify"
    ],
    "strength": "stable-rule"
   },
@@ -3368,6 +3732,24 @@
    "strength": "stable-rule"
   },
   {
+   "id": "rule-new-dependency-must-exist",
+   "type": "rule",
+   "title": "Confirm a new dependency exists and is the intended package before installing it",
+   "summary": "About to add a package to a manifest or lockfile, often one a model suggested: confirm in the registry that the name exists, is the package meant and not a near spelling of a popular one, before installing. Generated code names packages that do not exist, and the same fake names repeat.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "dependencies",
+    "security-boundary"
+   ],
+   "phases": [
+    "implement",
+    "verify"
+   ],
+   "strength": "mechanism"
+  },
+  {
    "id": "rule-no-ceremonial-checks",
    "type": "rule",
    "title": "Choose checks from the risk and changed surface, not by ritual",
@@ -3381,6 +3763,43 @@
    ],
    "phases": [
     "plan",
+    "verify"
+   ],
+   "strength": "stable-rule"
+  },
+  {
+   "id": "rule-no-client-data-in-logs",
+   "type": "rule",
+   "title": "Log ids, not client data, prompts or tokens; traces count as logs",
+   "summary": "Adding or changing logging, tracing or error reporting in a service that handles client data: log ids, counts and sizes instead of bodies, personal data, documents, prompts, model output or tokens, treat model traces as logs, and prove it with a canary test.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "privacy",
+    "security-boundary",
+    "observability"
+   ],
+   "phases": [
+    "implement",
+    "verify"
+   ],
+   "strength": "stable-rule"
+  },
+  {
+   "id": "rule-no-client-identifiers-in-code",
+   "type": "rule",
+   "title": "Client facts live in configuration or data, never in production code",
+   "summary": "About to write a client's id, name or slug into production code, or to branch on which client is running: put the client fact in configuration or data the code reads, and express the difference as a property any client can have. Literals and branches per client are special casing.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "open-world-inputs",
+    "gaming-the-grader"
+   ],
+   "phases": [
+    "implement",
     "verify"
    ],
    "strength": "stable-rule"
@@ -3691,6 +4110,25 @@
    "strength": "stable-rule"
   },
   {
+   "id": "rule-retrieval-filtered-by-tenant",
+   "type": "rule",
+   "title": "Filter retrieval by tenant and matter in the query, and prove it with a canary",
+   "summary": "Building or changing retrieval (vector search, embeddings, a document index) over more than one client's data: apply tenant and matter filters inside the query, never after ranking or in the prompt, and keep a canary document of one tenant that a test proves never returns to another.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "privacy",
+    "security-boundary"
+   ],
+   "phases": [
+    "plan",
+    "implement",
+    "verify"
+   ],
+   "strength": "mechanism"
+  },
+  {
    "id": "rule-retry-only-transient-failures",
    "type": "rule",
    "title": "Retry only explicitly transient failures; propagate the rest",
@@ -3725,6 +4163,24 @@
    "strength": "stable-rule"
   },
   {
+   "id": "rule-server-fetch-through-one-helper",
+   "type": "rule",
+   "title": "Fetch URLs from users, documents or models through one SSRF helper",
+   "summary": "Server code fetches a URL that a user, client document, model or other service supplied: send it through one helper that allowlists hosts, refuses private, loopback and link local addresses and checks every redirect, with tests for the known bypasses.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "security-boundary"
+   ],
+   "phases": [
+    "plan",
+    "implement",
+    "verify"
+   ],
+   "strength": "stable-rule"
+  },
+  {
    "id": "rule-settle-domain-invariants-up-front",
    "type": "rule",
    "title": "Settle domain invariants (cumulative vs flow, dedup, restatement) up front",
@@ -3752,6 +4208,23 @@
    "concerns": [
     "nondeterministic-output",
     "long-running-work"
+   ],
+   "phases": [
+    "implement",
+    "verify"
+   ],
+   "strength": "stable-rule"
+  },
+  {
+   "id": "rule-sql-from-bound-parameters",
+   "type": "rule",
+   "title": "Build SQL only from bound parameters and identifiers from code",
+   "summary": "Writing or changing a database query: pass every value as a bound parameter, never format it into the SQL text, and take table, column and sort names from a fixed mapping in code, mapping the requested name to a legal one.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "security-boundary"
    ],
    "phases": [
     "implement",
@@ -3925,7 +4398,7 @@
    "id": "tool-agentic-dispatcher",
    "type": "tool",
    "title": "agentic.ps1: one PowerShell entry for Earned Green's tools",
-   "summary": "tools/agentic.ps1 is one PowerShell command that dispatches to Earned Green's other tools: doctor, init and route on a repository named with -TargetRepo, and others such as preflight, objective-check, promote, rollback and eval.",
+   "summary": "tools/agentic.ps1 is one PowerShell command that dispatches to Earned Green's other tools: doctor, init and route on a repository named with -TargetRepo, and others such as preflight, objective-check, promote-candidate, rollback-release and eval.",
    "status": "current",
    "tier": "reference",
    "scope": "earned-green-internal",
@@ -4155,8 +4628,8 @@
   {
    "id": "tool-bootstrap-init",
    "type": "tool",
-   "title": "Install the Earned Green bootstrap block into agent instruction files",
-   "summary": "Connecting a repository or machine to Earned Green's startup guidance: tools/init.ps1 installs or refreshes the managed bootstrap block in the repository's AGENTS.md and CLAUDE.md, or the global pointers instead; it is idempotent and leaves existing repository rules in place.",
+   "title": "Set up a repository with Earned Green from a clone (tools/init.ps1)",
+   "summary": "Connecting a repository or machine to Earned Green: tools/init.ps1 writes the pointer block and, by default, the Claude Code hooks, the pre-push hook, the CI templates and a setup manifest, through the one setup planner; it refreshes only Earned Green files nobody edited.",
    "status": "current",
    "tier": "reference",
    "scope": "earned-green-internal",
@@ -4235,6 +4708,24 @@
    "phases": [
     "report",
     "verify"
+   ],
+   "strength": "mechanism"
+  },
+  {
+   "id": "tool-eg-ci-workflow",
+   "type": "tool",
+   "title": "Add Earned Green's CI checks to a repository as one eg-required job",
+   "summary": "Adding CI checks to a product repository: awbp/ci_templates.py, init and the setup planner write eg-ci.yml and the reusable eg-required.yml, one job whose last step fails unless every check step succeeded, so one status can be required; on GitHub Free it shows red but cannot block a merge.",
+   "status": "current",
+   "tier": "reference",
+   "scope": "portable",
+   "concerns": [
+    "regression-risk",
+    "security-boundary",
+    "cost-control"
+   ],
+   "phases": [
+    "configure"
    ],
    "strength": "mechanism"
   },
@@ -4607,6 +5098,23 @@
    "strength": "mechanism"
   },
   {
+   "id": "tool-red-on-base",
+   "type": "tool",
+   "title": "Show a change's new tests fail on the base commit (red_on_base)",
+   "summary": "A change adds or edits tests as its proof, or claims to fix a bug, outside an awbp task: awbp/red_on_base.py runs each new or changed test file on a copy of the base commit; a test green there proves nothing, and a bug fix fails unless at least one test file is red there.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "misjudging-checks",
+    "false-completion"
+   ],
+   "phases": [
+    "verify"
+   ],
+   "strength": "mechanism"
+  },
+  {
    "id": "tool-release-gate",
    "type": "tool",
    "title": "Earned Green release gate: the repo's own suites before a release",
@@ -4620,6 +5128,23 @@
    "phases": [
     "verify",
     "research"
+   ],
+   "strength": "mechanism"
+  },
+  {
+   "id": "tool-repo-setup",
+   "type": "tool",
+   "title": "Plan a repository's Earned Green setup before writing it (repo_setup)",
+   "summary": "Setting up a repository with Earned Green, from a clone or the AI Space: awbp/repo_setup.py and eg_repo_setup give the same plan (pointer block, hooks, pre-push hook, CI templates, setup manifest); an Earned Green file is refreshed only while it matches its record, and a conflict is never written.",
+   "status": "current",
+   "tier": "reference",
+   "scope": "portable",
+   "concerns": [
+    "environment-setup",
+    "security-boundary"
+   ],
+   "phases": [
+    "configure"
    ],
    "strength": "mechanism"
   },
@@ -4641,6 +5166,24 @@
    "strength": "mechanism"
   },
   {
+   "id": "tool-secret-scan",
+   "type": "tool",
+   "title": "Scan a change for secrets and personal data before it leaves the machine",
+   "summary": "About to commit, push or share a change in a repository that holds credentials or client data: awbp/secret_scan.py scans staged lines, a diff, a push or whole files with Earned Green's one pattern list; a secret blocks, personal data in test data blocks, and only a fingerprint is shown.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "security-boundary",
+    "privacy"
+   ],
+   "phases": [
+    "implement",
+    "verify"
+   ],
+   "strength": "mechanism"
+  },
+  {
    "id": "tool-spec-synthesis",
    "type": "tool",
    "title": "Scaffold and freeze a spec for an underspecified task",
@@ -4653,6 +5196,23 @@
    ],
    "phases": [
     "plan"
+   ],
+   "strength": "mechanism"
+  },
+  {
+   "id": "tool-test-integrity",
+   "type": "tool",
+   "title": "Check that a change did not weaken the tests, outside a harness task",
+   "summary": "Before pushing or merging a change that touches tests: awbp/test_integrity.py compares it with its base and fails on a deleted test file, a new skip, xfail, only or todo marker, fewer assertions or fewer tests; an ordinary edit to an existing test only warns. It runs no test.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "gaming-the-grader",
+    "regression-risk"
+   ],
+   "phases": [
+    "verify"
    ],
    "strength": "mechanism"
   },

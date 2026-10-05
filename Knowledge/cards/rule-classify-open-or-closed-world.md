@@ -38,4 +38,4 @@ stable-rule: Core runtime rule 4 and the generalization-assurance policy of the 
   - `Core/policies/generalization-assurance.md` > Required decision: "Provide an unknown path, data/schema-driven extension and useful telemetry."
 
 ## Related
-`rule-test-inputs-beyond-discovery`, `rule-hardcoded-constants-traceable`, `lesson-silent-under-counting`
+`rule-test-inputs-beyond-discovery`, `rule-hardcoded-constants-traceable`, `lesson-silent-under-counting`, `rule-no-client-identifiers-in-code`

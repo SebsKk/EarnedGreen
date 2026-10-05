@@ -11,7 +11,7 @@
 
 ## Do
 - From the repository root run the pre-submit gate awbp.py task wrote into .agentic: powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 on Windows, bash .agentic/run-pre-submit.sh on macOS, Linux and WSL. An advisory (read-only) task has no gate; python -B <earned-green>/awbp/awbp.py task --finish and python -B <earned-green>/awbp/awbp.py status report it as not applicable.
-- Read pre-submit-result.json: completion_allowed false blocks completion, and each failure names what failed (a requirement id is an unproven requirement, re-execution failed a recorded command that no longer passes, evidence-json a malformed evidence.json, where nothing else is judged until it is fixed). An unproven requirement with no covering check and no evidence row prints the command that records its proof, but protected file changed names only the path (rule-protect-existing-test-files says what to do). Read the warnings too: change-empty (the run does not finish the task), change-not-substantive, a missing, stale or NOT EARNED necessity probe, and requirement-proof-weak.
+- Read pre-submit-result.json: completion_allowed false blocks completion, and each failure names what failed (a requirement id is an unproven requirement, re-execution failed a recorded command that no longer passes, evidence-json a malformed evidence.json, where nothing else is judged until it is fixed; secret-in-change a secret shaped value in the change or the run's records, shown only by a fingerprint; personal-data-in-change a checksum valid PESEL, IBAN or codice fiscale, or a real domain email, in test data; secret-scan-unavailable a pack without the scanner or its pattern file; new-test-green-on-old-code a new or changed test that passes on the pre-change code while a requirement's proof cites it). An unproven requirement with no covering check and no evidence row prints the command that records its proof, but protected file changed names only the path (rule-protect-existing-test-files says what to do). Read the warnings too: change-empty (the run does not finish the task), change-not-substantive, a missing, stale or NOT EARNED necessity probe, requirement-proof-weak, personal-data-shape, secret-allowlisted and secret-scan-unmeasured.
 - Run the gate again after the final edit, so the PASS postdates every change, and never use --no-reexecute to obtain a pass: it is labelled diagnostics only. A lite task needs no completion claim and no verification run: the gate re-runs the command of each requirement row instead. A lite PASS never finishes the task: run python -B <earned-green>/awbp/awbp.py task --finish after it.
 
 ## Check
@@ -134,6 +134,18 @@ mechanism: The coverage manifest joined the gate in release 0.6.0 (informational
   - `awbp/pre_submit_gate.py` > _unanchored_task: "if not frozen or _anchor_record(harness_checks, workspace) is not None:"
 - The protected-files anchor warning needs the suite's anchor status missing, which only a frozen suite sets.
   - `awbp/pre_submit_gate.py` > _unanchored_protected: "the copy inside the workspace (a harness task with a frozen suite; the suite's own"
+- A secret shaped value in the change fails as secret-in-change.
+  - `awbp/pre_submit_gate.py` > _secret_scan: "failures.append({"id": "secret-in-change", "reason": ("
+- A personal data value of a block kind in test data fails as personal-data-in-change.
+  - `awbp/pre_submit_gate.py` > _secret_scan: "failures.append({"id": "personal-data-in-change", "reason": ("
+- Without the scanner or its pattern file the gate fails as secret-scan-unavailable.
+  - `awbp/pre_submit_gate.py` > _secret_scan: "return ([{"id": "secret-scan-unavailable", "reason": reason}], [],"
+- Other personal data shapes are a personal-data-shape warning.
+  - `awbp/pre_submit_gate.py` > _secret_scan: "warnings.append(_warn("personal-data-shape", ("
+- Unscanned changed files are a secret-scan-unmeasured warning.
+  - `awbp/pre_submit_gate.py` > _secret_scan: "warnings.append(_warn("secret-scan-unmeasured", ("
+- A cited new test green on the old code fails as new-test-green-on-old-code.
+  - `awbp/pre_submit_gate.py` > _new_tests_red: "failures.append({"id": "new-test-green-on-old-code", "reason": ("
 
 ## Related
-`tool-coverage-manifest`, `tool-calibration-gate`, `rule-prove-every-ledger-requirement`, `rule-protect-existing-test-files`, `tool-awbp-task`, `tool-awbp-evidence`, `tool-awbp-evidence-done`, `lesson-error-in-check-fails-it`, `procedure-awbp-harness-workflow`
+`tool-coverage-manifest`, `tool-calibration-gate`, `rule-prove-every-ledger-requirement`, `rule-protect-existing-test-files`, `tool-awbp-task`, `tool-awbp-evidence`, `tool-awbp-evidence-done`, `lesson-error-in-check-fails-it`, `procedure-awbp-harness-workflow`, `tool-secret-scan`, `tool-red-on-base`

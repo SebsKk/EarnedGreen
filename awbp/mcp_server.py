@@ -377,7 +377,7 @@ OUTPUT_SCHEMAS = {
     "eg_repo_setup": _obj({
         "target_path": _S, "earned_green_path": {"type": ["string", "null"]},
         "files": {"type": "array", "items": {"type": "object", "properties": {
-            "path": _S, "group": {"type": "string", "enum": ["pointer", "hooks", "pre-push", "ci"]}, "what": _S,
+            "path": _S, "group": {"type": "string", "enum": ["pointer", "hooks", "pre-push", "ci", "manifest"]}, "what": _S,
             "action": {"type": "string", "enum": ["create", "update", "same", "conflict"]},
             "sha256": _S, "bytes": {"type": "integer"}, "existing_sha256": _S, "mode": _S, "reason": _S,
             "hand_merge": _S}, "required": ["path", "group", "what", "action"]}},
@@ -528,14 +528,17 @@ TOOLS: list[dict] = [
                      "awbp/repo_setup.py: the pointer block in AGENTS.md and CLAUDE.md, the Claude Code hooks "
                      "(.claude/settings.json and Claude/hooks/), the git pre-push hook, and the CI and security "
                      "templates fitted to the stack. Each file comes with its content, sha256 and an action: "
-                     "create, update (Earned Green's own block or hook file refreshed), same, or conflict. This tool "
+                     "create, update (Earned Green's own block, or a settings, hook, pre-push or CI file nobody "
+                     "edited since the setup manifest recorded it, refreshed), same, or conflict. This tool "
                      "writes nothing: you write the plan in the person's repository yourself. First show the person "
                      "the files and actions; then write each create and update file exactly as given, only while "
-                     "it is still as planned (absent for create, existing_sha256 for update); never overwrite a "
+                     "it is still as planned (absent for create, existing_sha256 for update), the setup manifest "
+                     "last; never overwrite a "
                      "conflict, show its hand_merge note instead; then tell the person what changed. Describe the "
                      "target in `files`: AGENTS.md, CLAUDE.md and an existing git pre-push hook with their content; "
                      ".claude/settings.json, every file under Claude/hooks/, pyproject.toml, requirements*.txt, "
-                     "alembic.ini and the CI files with content or sha256; leave out what does not exist. The "
+                     "alembic.ini and the CI files with content or sha256, .earned-green/setup-manifest.json with "
+                     "its content; leave out what does not exist. The "
                      "answer's `checked_paths` lists every path that matters: if one exists that you did not send, "
                      "call again with it. Content comes in pages (call again with page 2 up to `pages`); join a "
                      "file's parts in order. Deterministic."),

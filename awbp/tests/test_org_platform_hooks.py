@@ -164,9 +164,12 @@ def test_configuration() -> tuple[list[str], dict]:
 
 # --- dynamic: the commands as the harnesses run them ---------------------------------------------------
 
+# Owner rule D6 (2026-10-04): block-dangerous-command now ASKS about git reset --hard and the other destructive
+# commands, and denies (exit 2) only a force push to, or deletion of, the default branch; naming both main and
+# master keeps this a deny whichever one the checkout's origin HEAD names.
 PAYLOADS = {
     "protect-files": ('{"tool_input":{"file_path":"C:/repo/src/app.py"}}', '{"tool_input":{"file_path":"C:/repo/.env"}}', "Protected path"),
-    "block-dangerous-command": ('{"tool_input":{"command":"python -m unittest"}}', '{"tool_input":{"command":"git reset --hard HEAD"}}', "Potentially destructive"),
+    "block-dangerous-command": ('{"tool_input":{"command":"python -m unittest"}}', '{"tool_input":{"command":"git push --force origin main master"}}', "default branch"),
 }
 
 

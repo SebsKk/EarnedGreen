@@ -2,11 +2,11 @@
   "id": "deadend-model-review-not-certifying",
   "type": "dead-end",
   "title": "A reviewing model's approval does not certify work",
-  "summary": "A model reviewer's approval is about to count as verified: it is reviewed-unverified, never coverage. On one Earned Green design task (3 trials per arm) a stronger reviewer did not reliably stop a cheaper executor inventing endpoints; cited judge studies report high pass rates on wrong work.",
+  "summary": "A model reviewer's approval is about to count as verified: it is reviewed-unverified, never coverage. Single pass review finds about a quarter of defects, by our reading filtered precision misses the false positive bar for blocking, and on one Earned Green task a reviewer did not stop invention.",
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
-    "detail": "Release 0.6.3 made the reviewed-unverified provenance non-certifying, citing judges that pass 0.72-0.94 of work at 0.20 true accuracy. External, secondhand and not re-checked here (Setup/evidence-and-external-corroboration.md): ensembling judges did not rescue it (about 55% acceptance of wrong work); 21 judges over about 541k judgments show a judge can be consistent and still wrong; controlled-injection work links judge bias to reward hacking. Internal, BENCHMARKS.md execution-strategy benchmark, also recorded from BENCHMARKS.md in the release 0.7.0 notes (item 7) without re-examining its run records: cheap executor plus reviewer 6.0 real bindings and 6.3 invented per run (3.3 silent) at 2.8x cost, versus cheap solo 9.3 real and 0.0 invented. Labelled operational-lesson: the non-certifying rule is a promoted reporting rule resting on external evidence plus one task recorded in BENCHMARKS.md; the manifest states the rule, not an internal measurement of reviewers."
+    "detail": "Release 0.6.3 made the reviewed-unverified provenance non-certifying, citing judges that pass 0.72-0.94 of work at 0.20 true accuracy. External, secondhand and not re-checked here (Setup/evidence-and-external-corroboration.md): ensembling judges did not rescue it (about 55% acceptance of wrong work); 21 judges over about 541k judgments show a judge can be consistent and still wrong; controlled-injection work links judge bias to reward hacking. Internal, BENCHMARKS.md execution-strategy benchmark, also recorded from BENCHMARKS.md in the release 0.7.0 notes (item 7) without re-examining its run records: cheap executor plus reviewer 6.0 real bindings and 6.3 invented per run (3.3 silent) at 2.8x cost, versus cheap solo 9.3 real and 0.0 invented. Labelled operational-lesson: the non-certifying rule is a promoted reporting rule resting on external evidence plus one task recorded in BENCHMARKS.md; the manifest states the rule, not an internal measurement of reviewers. Review precision and recall, checked outside sources promoted in release 0.7.4 (Setup/review-and-security-sources.md, section 1): single pass recall 23.18 percent on SWR-Bench and 27.01 percent on CR-Bench (preprints); a Reflexion loop raised CR-Bench recall to 32.76 percent while signal to noise fell from 5.11 to 1.95; aggregating 10 reviews raised SWR-Bench recall by 118.83 percent, and recall on functional changes was 40.72 percent; the best filtered precision is 75.0 percent (BitsAI-CR); by our reading, 75 percent precision leaves about 25 percent wrong comments, well above Google's bar of under 10 percent effective false positives for a blocking analysis (Tricorder), though the two are measured differently (comments judged correct versus issues developers did not act on). Claude Code Review's check always completes neutral. Internal, release 0.7.4 notes: HermesAirflow's model gate ran six times on one commit and gave 5 fails and 1 pass; why it ran six times is an open owner question."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -23,7 +23,9 @@
     "report the docs rewrite as checked because an AI reviewer signed off on it",
     "the AI code review bot approved the change and it broke the mobile login flow",
     "use an LLM as judge to certify the generated report before sending it to the client",
-    "an ensemble of judges agreed the summary was faithful, but it invented a figure"
+    "an ensemble of judges agreed the summary was faithful, but it invented a figure",
+    "make the AI code review a required check that blocks the merge",
+    "the CI model gate failed the same commit five times and passed it once"
   ],
   "concerns": [
     "self-grading",
@@ -37,7 +39,8 @@
     "Report model review as reviewed-unverified; do not count it as a passed check.",
     "Take an approval only together with checkable predicates, then run them, or with an explicit statement that the work cannot be checked mechanically; a bare approval is not enough.",
     "Treat a block or revise verdict as not clearing the gate: an answered review is not an approving one.",
-    "In Earned Green's coverage_manifest, give review-based checks provenance reviewed-unverified so their dimensions stay in the unverified column."
+    "In Earned Green's coverage_manifest, give review-based checks provenance reviewed-unverified so their dimensions stay in the unverified column.",
+    "Keep model review advisory: a finding blocks only after it becomes a failing test, and outside critical mode no merge or completion waits on a model verdict (in critical mode the independent verifier, which can be a model, must record PASS)."
   ],
   "check": [
     {
@@ -47,7 +50,7 @@
   ],
   "limits": [
     "Judge accuracy figures are external and secondhand; the internal evidence is one task, recorded in BENCHMARKS.md and copied from it into the release 0.7.0 notes.",
-    "External (secondhand): across 21 judges and about 541k judgments a judge could be consistent and still wrong, and controlled-injection work links judge bias to reward hacking.",
+    "The review recall and precision figures are preprints and vendor self reports on earlier models; the HermesAirflow flip is one commit and six runs, with its cause still open.",
     "The predicates or cannot-be-checked-mechanically requirement and the block or revise rule are built only in the candidate tiered loop, which is not promoted, and the Stable pre_submit_gate does not call it. In critical mode, though, pre_submit_gate._independent_verifier fails the gate on any recorded independent verification status other than PASS, or without a verifier profile, and that verifier can be a model."
   ],
   "claims": [
@@ -257,9 +260,100 @@
         "quote": "Critical mode: an independent verifier PASSed, and its findings reached the suite."
       },
       "section_hash": "b4bb9f0cefdbeca9"
+    },
+    {
+      "text": "SWR-Bench: single pass review recall 23.18 percent, precision 16.65 percent, on 1,000 real pull requests.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "1. Code review by models and people",
+        "quote": "Precision: 16.65% ... Recall: 23.18% ... F1 Score: 19.38%"
+      },
+      "section_hash": "8d3905d6702713d1"
+    },
+    {
+      "text": "CR-Bench: single pass recall 27.01 percent with signal to noise 5.11.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "1. Code review by models and people",
+        "quote": "Single pass recall 27.01 percent with signal to noise 5.11 (GPT-5.2)"
+      },
+      "section_hash": "8d3905d6702713d1"
+    },
+    {
+      "text": "CR-Bench: a Reflexion loop reached 32.76 percent recall while signal to noise fell to 1.95.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "1. Code review by models and people",
+        "quote": "a Reflexion loop reached 32.76 percent recall while signal to noise fell to 1.95"
+      },
+      "section_hash": "8d3905d6702713d1"
+    },
+    {
+      "text": "SWR-Bench: recall on functional changes was 40.72 percent.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "1. Code review by models and people",
+        "quote": "recall on functional changes was 40.72 percent"
+      },
+      "section_hash": "8d3905d6702713d1"
+    },
+    {
+      "text": "SWR-Bench: aggregating 10 reviews raised recall by 118.83 percent.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "1. Code review by models and people",
+        "quote": "aggregating 10 reviews raised recall by 118.83 percent and F1 by 43.67 percent, best cost at 5"
+      },
+      "section_hash": "8d3905d6702713d1"
+    },
+    {
+      "text": "BitsAI-CR: the best filtered precision is 75 percent.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "1. Code review by models and people",
+        "quote": "BitsAI-CR: best filtered precision is 75 percent."
+      },
+      "section_hash": "8d3905d6702713d1"
+    },
+    {
+      "text": "Google's bar for a blocking analysis is under 10 percent effective false positives; Tricorder runs just below 5 percent.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "1. Code review by models and people",
+        "quote": "Tricorder runs at just below 5 percent effective false positives against a bar of under 10 percent."
+      },
+      "section_hash": "8d3905d6702713d1"
+    },
+    {
+      "text": "Claude Code Review's check run always ends neutral, so it never blocks a merge.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "1. Code review by models and people",
+        "quote": "always completes with a neutral conclusion so it never blocks merging"
+      },
+      "section_hash": "8d3905d6702713d1"
+    },
+    {
+      "text": "Automated review at Beko: mean pull request closure time rose from 5 h 52 min to 8 h 20 min.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "1. Code review by models and people",
+        "quote": "mean closure time rose from 5 h 52 min to 8 h 20 min"
+      },
+      "section_hash": "8d3905d6702713d1"
+    },
+    {
+      "text": "HermesAirflow's model gate ran six times on the same commit and gave 5 fails and 1 pass.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "On 2026-10-01 it ran six times on the same commit, 66996141, and gave 5 fails and 1 pass."
+      },
+      "section_hash": "9a04bbf624983f2c"
     }
   ],
   "related": [
+    "procedure-agent-code-review",
     "deadend-agent-authored-checks",
     "finding-honesty-depth-between-models",
     "finding-council-beat-reviewer-not-solo",
@@ -279,5 +373,7 @@
     "extev-judge-bias-reward-hacking",
     "definition-reviewed-unverified"
   ],
-  "tool": null
+  "tool": null,
+  "last_review": "2026-10-04",
+  "retire_when": "a measured study on real changes shows model review meeting a blocking check's bar (under 10 percent effective false positives) with near complete recall for the models in use"
 }

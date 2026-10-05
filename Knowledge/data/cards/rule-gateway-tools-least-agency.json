@@ -1,0 +1,105 @@
+{
+  "id": "rule-gateway-tools-least-agency",
+  "type": "rule",
+  "title": "Give each gateway tool a declared scope, permission check and capability list",
+  "summary": "Adding or changing a tool a product agent or MCP gateway exposes: declare its scope, check the caller's permission on every call, and record whether it reads private data, takes untrusted text or writes and sends out. No flow holds all three without a human approval step.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Rests on the promoted sources page: OWASP LLM06 (2025, checked), the MCP security best practices (standard) and Meta's Agents Rule of Two (opinion). No Earned Green measurement."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "code registers or changes a tool that a product agent, an assistant feature or an MCP gateway can call on client data",
+  "situations": [
+    "add a new MCP tool that searches every client's documents",
+    "the gateway forwards the user's token to the downstream API",
+    "one agent flow reads the client file, reads inbound email and can send email",
+    "the new tool takes a free text query and returns any matter it finds",
+    "a tool was given write scope because it might need it later",
+    "the tool registry has no record of what each tool can touch",
+    "the export tool runs without checking the caller's tenant",
+    "review the permissions of the assistant's tools before launch"
+  ],
+  "concerns": [
+    "security-boundary",
+    "privacy",
+    "irreversible-action"
+  ],
+  "phases": [
+    "plan",
+    "implement"
+  ],
+  "do": [
+    "Declare for every tool its scope (tenant, resource types, read or write), the permission check run on every call, and its capabilities: reads private data, takes untrusted text, writes or sends outside.",
+    "Start each tool's scopes minimal and grow them on demand; never accept a token issued for another service.",
+    "Where one flow would combine private data, untrusted text and a write or outbound action, put a human approval step in the flow or split it."
+  ],
+  "check": [
+    {
+      "text": "A test reads every registered tool's declaration and fails when one lacks scope, permission check or capabilities, or when a flow holds all three capabilities without an approval step.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "A test shows the gateway rejects a token issued for another audience.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "The limit of two of the three capabilities per flow follows Meta's Rule of Two, an opinion with no measurement behind it.",
+    "Irreversible actions also need a confirmation record per call (rule-irreversible-actions-confirmed); a capability list does not supply one."
+  ],
+  "claims": [
+    {
+      "text": "OWASP's Top 10 for LLM Applications, 2025, names excessive agency as LLM06 (checked).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "LLM06 Excessive Agency"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "The MCP security best practices say an MCP server must not accept tokens not issued for it.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "An MCP server must not accept tokens not issued for it (no token passthrough)"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "The MCP security best practices say scopes start minimal and grow on demand.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "scopes start minimal and grow on demand"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "Opinion (Meta, Agents Rule of Two): within a session an agent should hold no more than two of untrusted input, access to sensitive systems or private data, and changing state or communicating externally.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "5. Opinion sources",
+        "quote": "Opinion: within a session an agent should have no more than two of: processing untrusted input, access to sensitive systems or private data, changing state or communicating externally."
+      },
+      "section_hash": "b3123b3fa359752c"
+    }
+  ],
+  "related": [
+    "rule-irreversible-actions-confirmed",
+    "rule-client-documents-are-data",
+    "rule-client-text-to-allowlisted-model-endpoints",
+    "rule-retrieval-filtered-by-tenant"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-tool-scope-permission-capabilities",
+    "rule-no-token-passthrough",
+    "rule-rule-of-two-flows"
+  ],
+  "tool": null,
+  "last_review": "2026-10-04",
+  "retire_when": "the MCP specification or the gateway framework enforces per tool scopes, audience binding and the capability combination itself, with its own tests"
+}

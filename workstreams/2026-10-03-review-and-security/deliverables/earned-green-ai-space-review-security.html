@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earned Green Review and Security</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one slide per screen in a 16:9 frame; arrow keys, space and the buttons move; dark ground for presenting. */
+:root {
+  --bg: #04060A; --slide: #0C1017; --panel: #14191F; --line: #232A35;
+  --fg: #EEF3FA; --muted: #AAB9CD; --dim: #8494A8;
+  --teal: #2DD4BF; --blue: #2563EB; --good: #54AB7E; --risk: #CF5F68; --amber: #C9A14C;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: 'Manrope', system-ui, sans-serif; }
+.deck { height: 100%; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.slide { display: none; width: min(100%, calc((100vh - 96px) * 16 / 9)); aspect-ratio: 16 / 9; background: var(--slide);
+  border: 1px solid var(--line); border-radius: 8px; padding: clamp(18px, 3.6vw, 52px); flex-direction: column; gap: clamp(8px, 1.4vw, 20px); overflow: hidden; }
+.slide.on { display: flex; }
+.eyebrow { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: clamp(10px, 1vw, 13px); letter-spacing: 0.1em; text-transform: uppercase; color: var(--teal); }
+h1, h2 { font-family: 'Manrope', system-ui, sans-serif; margin: 0; line-height: 1.1; text-wrap: balance; }
+h1 { font-size: clamp(26px, 4.2vw, 58px); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: clamp(19px, 2.6vw, 36px); font-weight: 800; letter-spacing: -0.01em; }
+p, li { font-size: clamp(11px, 1.25vw, 18px); line-height: 1.42; color: var(--muted); margin: 0; }
+strong { color: var(--fg); font-weight: 700; }
+a { color: var(--teal); text-decoration: none; border-bottom: 1px solid rgba(45, 212, 191, 0.35); }
+a:hover, a:focus-visible { border-bottom-color: var(--teal); outline: none; }
+ul { margin: 0; padding-left: 1.1em; display: flex; flex-direction: column; gap: 0.4em; }
+.grid { display: grid; gap: clamp(8px, 1.1vw, 14px); flex: 1; min-height: 0; }
+.g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: clamp(10px, 1.2vw, 18px); display: flex; flex-direction: column; gap: 0.45em; min-width: 0; }
+.num { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: clamp(20px, 2.8vw, 40px); font-weight: 500; color: var(--fg); font-variant-numeric: tabular-nums; }
+.src { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: clamp(9px, 0.82vw, 12px); color: var(--dim); margin-top: auto; }
+.src a { color: var(--dim); border-bottom-color: rgba(132, 148, 168, 0.4); }
+.tag { display: inline-block; align-self: flex-start; width: max-content; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: clamp(9px, 0.82vw, 12px); padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.good { color: var(--good); } .risk { color: var(--risk); } .amber { color: var(--amber); } .teal { color: var(--teal); }
+.flow { display: flex; gap: clamp(6px, 0.8vw, 12px); align-items: stretch; flex-wrap: wrap; }
+.step { flex: 1 1 0; min-width: 110px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: clamp(8px, 1vw, 14px); display: flex; flex-direction: column; gap: 0.35em; }
+.step b { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: clamp(10px, 0.95vw, 13px); color: var(--teal); font-weight: 500; }
+.step span { font-size: clamp(11px, 1.15vw, 16px); color: var(--fg); }
+.step i { font-style: normal; font-size: clamp(10px, 1vw, 14px); color: var(--muted); }
+table { width: 100%; border-collapse: collapse; font-size: clamp(10px, 1.1vw, 16px); }
+th, td { text-align: left; padding: 0.42em 0.6em; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--muted); }
+th { font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 500; font-size: 0.75em; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+td:first-child { color: var(--fg); font-weight: 600; white-space: nowrap; }
+.foot { margin-top: auto; display: flex; justify-content: space-between; gap: 12px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: clamp(9px, 0.82vw, 12px); color: var(--dim); }
+.nav { position: fixed; bottom: 12px; right: 16px; display: flex; gap: 8px; }
+.nav button { font-family: 'JetBrains Mono', ui-monospace, monospace; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+.nav button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+@media (max-width: 760px) { .g3, .g4 { grid-template-columns: 1fr 1fr; } .slide { aspect-ratio: auto; min-height: calc(100vh - 80px); overflow: auto; } }
+@media print { .nav { display: none; } .slide { display: flex !important; page-break-after: always; width: 100%; } .deck { display: block; } }
+</style>
+</head>
+<body>
+<div class="deck">
+
+<section class="slide on" aria-label="Slide 1">
+  <div class="eyebrow">Hermes Intelligence · AI practice · October 2026</div>
+  <h1>Earned Green: how every agent at Hermes ships reviewed, safe code</h1>
+  <p style="max-width:62ch">We are a few developers, agents write most of our code, and our clients send us their most sensitive data. Earned Green is the shared layer that gives every agent our rules and makes it prove its work. With release 0.7.4 it also covers code review and security, backed by research we checked against the original sources.</p>
+  <div class="grid g4" style="flex:0">
+    <div class="card"><span class="num">1</span><p>connection: the AI Space</p></div>
+    <div class="card"><span class="num">207</span><p>current audited cards, each quoting its source</p></div>
+    <div class="card"><span class="num">139</span><p>research numbers checked at the source</p></div>
+    <div class="card"><span class="num">0.7.4</span><p>Stable release, promoted</p></div>
+  </div>
+  <div class="foot"><span>Earned Green</span><span>1 / 10</span></div>
+</section>
+
+<section class="slide" aria-label="Slide 2">
+  <div class="eyebrow">How Earned Green reaches every agent</div>
+  <h2>One sign in to the AI Space, two kinds of help</h2>
+  <div class="grid g2">
+    <div class="card"><span class="tag teal">guidance, in every session</span>
+      <ul>
+        <li>The agent writes how its task could go wrong, then reads the <strong>catalogue</strong>: one line per card.</li>
+        <li>It opens the cards that fit and answers their checklists in its plan.</li>
+        <li>Two basics travel with every task; security and verification rules load for every task.</li>
+        <li>Read only. Nothing in the AI Space touches your repository.</li>
+      </ul></div>
+    <div class="card"><span class="tag teal">checks, once a repo is set up</span>
+      <ul>
+        <li>Hooks in Claude Code, a pre push check and one CI check live in the repository itself.</li>
+        <li>They catch secrets, client data, weakened tests, missing authorization, tenant leaks and risky migrations.</li>
+        <li>The pre-submit gate refuses "done" without proof inside an Earned Green task.</li>
+        <li>The rules behind them are audited cards, so a check and its reason never drift apart.</li>
+      </ul></div>
+  </div>
+  <div class="foot"><span>Guidance is reference data: it never overrides the repository's rules or the person's instructions</span><span>2 / 10</span></div>
+</section>
+
+<section class="slide" aria-label="Slide 3">
+  <div class="eyebrow">Setting up a repository through the AI Space</div>
+  <h2>"Set up this repo with Earned Green"</h2>
+  <div class="flow">
+    <div class="step"><b>1 · ask</b><span>any connected session</span><i>No clone of Earned Green needed.</i></div>
+    <div class="step"><b>2 · plan</b><span>eg_repo_setup</span><i>Returns the files the repo needs, fitted to its stack. The server never writes.</i></div>
+    <div class="step"><b>3 · show</b><span>your agent</span><i>Lists what it will create or refresh, and any file you changed that it will leave alone.</i></div>
+    <div class="step"><b>4 · write</b><span>on your machine</span><i>Pointer block, hooks, pre push check, CI workflow, security tests.</i></div>
+  </div>
+  <div class="grid g3" style="flex:0">
+    <div class="card"><p><strong>Same result either way.</strong> The AI Space tool and the local init use one planner, proven to give identical plans.</p></div>
+    <div class="card"><p><strong>Never overwrites.</strong> A file you edited gets a note to merge by hand. Only Earned Green's own unedited content is refreshed.</p></div>
+    <div class="card"><p><strong>Opt outs.</strong> Skip hooks or CI templates with one flag. Templates cost nothing until someone commits them.</p></div>
+  </div>
+  <div class="foot"><span>Release 0.7.4, owner decision D5</span><span>3 / 10</span></div>
+</section>
+
+<section class="slide" aria-label="Slide 4">
+  <div class="eyebrow">Why this matters: what the research measured</div>
+  <h2>Agents write fast, and they repeat old mistakes</h2>
+  <div class="grid g3">
+    <div class="card"><span class="num risk">~40%</span><p>of Copilot programs vulnerable across 89 security scenarios; about half of working backends still exploitable in a newer benchmark.</p><span class="src"><a href="https://arxiv.org/abs/2108.09293" target="_blank" rel="noopener">Pearce, IEEE S&amp;P 2022</a> · <a href="https://baxbench.com/" target="_blank" rel="noopener">BaxBench</a></span></div>
+    <div class="card"><span class="num risk">19.7%</span><p>of package names in generated code did not exist, and many recur, so attackers can register them.</p><span class="src"><a href="https://arxiv.org/html/2406.10279" target="_blank" rel="noopener">Spracklen et al., USENIX Security 2025</a></span></div>
+    <div class="card"><span class="num risk">79%+</span><p>of Claude models' cheating on impossible tasks was editing tests; read only tests closed that route.</p><span class="src"><a href="https://arxiv.org/abs/2510.20270" target="_blank" rel="noopener">ImpossibleBench, ICLR 2026</a></span></div>
+    <div class="card"><span class="num amber">29.6%</span><p>of patches that passed a benchmark's tests behaved differently from the real fix.</p><span class="src"><a href="https://arxiv.org/html/2503.15223" target="_blank" rel="noopener">PatchDiff</a></span></div>
+    <div class="card"><span class="num amber">a minority</span><p>of known vulnerable changes get a relevant warning from a scanner, and most warnings are noise.</p><span class="src"><a href="https://arxiv.org/abs/2407.12241" target="_blank" rel="noopener">ISSTA 2024</a> · <a href="https://bura.brunel.ac.uk/bitstream/2438/30374/1/FullText.pdf" target="_blank" rel="noopener">EASE 2024</a></span></div>
+    <div class="card"><span class="num risk">90%+</span><p>bypass rate against 12 published prompt injection defenses under adaptive attack.</p><span class="src"><a href="https://arxiv.org/abs/2510.09023" target="_blank" rel="noopener">Nasr, Carlini et al., 2025</a></span></div>
+  </div>
+  <div class="foot"><span>Every number re-read in the original source before it was used</span><span>4 / 10</span></div>
+</section>
+
+<section class="slide" aria-label="Slide 5">
+  <div class="eyebrow">Practice: code review by agents</div>
+  <h2>A fresh reviewer helps; a check decides</h2>
+  <div class="grid g3">
+    <div class="card"><span class="tag good">do</span><p>Review in a fresh session that did not write the code, with a few lenses (correctness, security, tests, hard coding). Try to disprove each finding before raising it.</p><span class="src"><a href="https://code.claude.com/docs/en/best-practices" target="_blank" rel="noopener">Claude Code best practices</a> · <a href="https://arxiv.org/abs/2310.01798" target="_blank" rel="noopener">self correction, ICLR 2024</a></span></div>
+    <div class="card"><span class="tag amber">expect</span><p>One pass finds 23 to 27% of real defects. Several independent reviews more than doubled recall; pushing one reviewer harder only added noise.</p><span class="src"><a href="https://arxiv.org/abs/2509.01494" target="_blank" rel="noopener">SWR-Bench</a> · <a href="https://arxiv.org/abs/2603.11078" target="_blank" rel="noopener">CR-Bench</a></span></div>
+    <div class="card"><span class="tag risk">do not</span><p>Make AI review a required check. The best filtered precision is about 75%; a blocking check needs under 10% false alarms.</p><span class="src"><a href="https://arxiv.org/abs/2501.15134" target="_blank" rel="noopener">BitsAI-CR</a> · <a href="https://abseil.io/resources/swe-book/html/ch20.html" target="_blank" rel="noopener">Google Tricorder</a></span></div>
+  </div>
+  <p><strong>Our rule:</strong> a review finding blocks only once it becomes a failing test. A missing review record is a warning. Models also share each other's mistakes (<a href="https://arxiv.org/abs/2506.07962" target="_blank" rel="noopener">ICML 2025</a>), so two models agreeing is not proof.</p>
+  <div class="foot"><span>Card: procedure-agent-code-review</span><span>5 / 10</span></div>
+</section>
+
+<section class="slide" aria-label="Slide 6">
+  <div class="eyebrow">Practice: tests agents cannot quietly weaken</div>
+  <h2>Strong tests, written or confirmed by someone else</h2>
+  <div class="grid g2">
+    <div class="card">
+      <ul>
+        <li><strong>Test integrity check:</strong> flags deleted tests, new skips and focus markers, removed assertions and a lower test count. An ordinary edit only warns.</li>
+        <li><strong>Red on the old code:</strong> a bug fix must carry a test that fails before the fix. Anthropic's own guidance asks for the failing test first.</li>
+        <li><strong>Test files frozen</strong> inside an Earned Green task; the gate catches shell edits at the end.</li>
+      </ul>
+      <span class="src"><a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents" target="_blank" rel="noopener">Anthropic, long running agents</a> · <a href="https://code.claude.com/docs/en/best-practices" target="_blank" rel="noopener">best practices</a></span></div>
+    <div class="card">
+      <ul>
+        <li><strong>Mutation beats coverage</strong> as a strength signal: 73% of real faults are coupled to common mutants; coverage says little once suite size is controlled.</li>
+        <li><strong>More tests expose more:</strong> 80 times more tests cut measured pass rates by up to 28.9%.</li>
+        <li><strong>Visible tests overfit:</strong> hidden or held out tests catch special casing.</li>
+      </ul>
+      <span class="src"><a href="https://homes.cs.washington.edu/~rjust/publ/mutants_real_faults_fse_2014.pdf" target="_blank" rel="noopener">Just, FSE 2014</a> · <a href="https://www.cs.ubc.ca/~rtholmes/papers/icse_2014_inozemtseva.pdf" target="_blank" rel="noopener">Inozemtseva, ICSE 2014</a> · <a href="https://arxiv.org/abs/2305.01210v3" target="_blank" rel="noopener">EvalPlus</a></span></div>
+  </div>
+  <div class="foot"><span>Writing the test before the code has no measured effect on agents; who writes it and how strong it is does</span><span>6 / 10</span></div>
+</section>
+
+<section class="slide" aria-label="Slide 7">
+  <div class="eyebrow">Practice: security of the code itself</div>
+  <h2>The mistakes that would cost us a client, checked mechanically</h2>
+  <table>
+    <thead><tr><th>Risk</th><th>What we do</th><th>Backed by</th></tr></thead>
+    <tbody>
+      <tr><td>Leaked secrets</td><td>One secret and client data scan for the gate, pre push and CI</td><td><a href="https://arxiv.org/abs/2307.00714" target="_blank" rel="noopener">secret scanner study</a> · <a href="https://blog.gitguardian.com/the-state-of-secrets-sprawl-2025/" target="_blank" rel="noopener">GitGuardian (vendor)</a></td></tr>
+      <tr><td>Missing authorization</td><td>Test lists every route; each needs auth or a named public entry</td><td><a href="https://top10.owasp.org/2025" target="_blank" rel="noopener">OWASP Top 10 2025, A01</a> · <a href="https://cwe.mitre.org/top25/archive/2025/2025_cwe_top25.html" target="_blank" rel="noopener">CWE-862, rank 4</a></td></tr>
+      <tr><td>Client sees client</td><td>Cross tenant tests per resource read or written by id</td><td><a href="https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html" target="_blank" rel="noopener">OWASP Authorization</a> · CWE-639</td></tr>
+      <tr><td>Injection, SSRF, logs</td><td>Hermes Semgrep and Bandit rules on the diff; bound SQL; one fetch helper; no client data in logs</td><td><a href="https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener">SQL</a> · <a href="https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html" target="_blank" rel="noopener">SSRF</a> · <a href="https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html" target="_blank" rel="noopener">Logging</a></td></tr>
+      <tr><td>Bad dependencies</td><td>New packages must exist; install from the lock; audit known vulnerable versions</td><td><a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-218.pdf" target="_blank" rel="noopener">NIST SSDF</a> (our application)</td></tr>
+      <tr><td>Our LLM features</td><td>Client documents are data; least agency per tool; tenant filtered retrieval</td><td><a href="https://genai.owasp.org/llm-top-10/" target="_blank" rel="noopener">OWASP LLM Top 10</a> · <a href="https://modelcontextprotocol.io/specification/2025-06-18/basic/security_best_practices" target="_blank" rel="noopener">MCP security</a></td></tr>
+      <tr><td>Destructive migrations</td><td>Migration check flags drops, narrowing and missing downgrades</td><td>our own check, judgement</td></tr>
+    </tbody>
+  </table>
+  <div class="foot"><span>Scanners are one layer; authorization and tenant leaks need tests, because no scanner pattern sees them</span><span>7 / 10</span></div>
+</section>
+
+<section class="slide" aria-label="Slide 8">
+  <div class="eyebrow">Quiet by design</div>
+  <h2>It must never slow us down for nothing</h2>
+  <div class="grid g3">
+    <div class="card"><span class="tag good">people</span><p>A developer can always push. Skipping the pre push check is one line, and the reason is logged.</p></div>
+    <div class="card"><span class="tag amber">agents</span><p>Hard stopped only for clear harm: a secret, a force push or deletion of main, editing tests inside an Earned Green task. Risky but legitimate commands ask in one click.</p></div>
+    <div class="card"><span class="tag teal">feedback</span><p>The done check nudges once on fast checks, then lets the agent finish. Hook errors get out of the way. Every block and skip is counted.</p></div>
+  </div>
+  <p>Claude Code hooks can block and can be locked by an admin (<a href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noopener">hooks reference</a>). We use that power sparingly: a guard that annoys people gets switched off, and then it guards nothing.</p>
+  <div class="foot"><span>Owner decision D6</span><span>8 / 10</span></div>
+</section>
+
+<section class="slide" aria-label="Slide 9">
+  <div class="eyebrow">Staying current</div>
+  <h2>Built to stay useful as models improve</h2>
+  <div class="grid g2">
+    <div class="card"><span class="tag teal">keep review</span><p>At every new flagship model, every quarter, or when the same failure shows twice, one command lists everything Earned Green ships with its evidence. One session drafts keep, change or retire; a second checks it. The first review cut current cards from 201 to 175.</p></div>
+    <div class="card"><span class="tag teal">retire conditions</span><p>Every new card says when it should go: a model doing the work unaided, newer research or a better approach, or a tool that enforces it. A keep review tests that condition instead of keeping cards by habit.</p></div>
+    <div class="card"><span class="tag teal">sources re-checked</span><p>Cards quote promoted sources word for word. When a source changes, the check flags every card that relied on it.</p></div>
+    <div class="card"><span class="tag teal">measured noise</span><p>Hook counters show which checks people override. Toning a check down is an owner ruling, and safety checks never get demoted automatically.</p></div>
+  </div>
+  <div class="foot"><span>Anthropic's own advice: revisit instructions and skills at each model change</span><span>9 / 10</span></div>
+</section>
+
+<section class="slide" aria-label="Slide 10">
+  <div class="eyebrow">Recommendation and next steps</div>
+  <h2>Move GitHub to Team so a red check can stop a merge</h2>
+  <div class="grid g2">
+    <div class="card"><span class="tag amber">GitHub Team</span>
+      <ul>
+        <li><strong>About 4 USD per user per month</strong> for the first 12 months, plus one seat for the agent (<a href="https://github.com/pricing" target="_blank" rel="noopener">pricing</a>).</li>
+        <li>A ruleset per repo: pull request required, 1 approval, our CI check required, no force push (<a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets" target="_blank" rel="noopener">rulesets</a>).</li>
+        <li>3,000 CI minutes a month included, then about 0.006 USD a minute on Linux (<a href="https://docs.github.com/en/billing/concepts/product-billing/github-actions" target="_blank" rel="noopener">Actions billing</a>).</li>
+        <li>Without it, everything runs and shows red, but nothing on GitHub stops a bad merge.</li>
+      </ul></div>
+    <div class="card"><span class="tag teal">next</span>
+      <ul>
+        <li>Set up each product repo through the AI Space.</li>
+        <li>First CI run in one repo to measure minutes.</li>
+        <li>Review the 18 VextrumBackend routes without an auth dependency.</li>
+        <li>Install Semgrep to verify the Hermes rules.</li>
+        <li>Decided: free scanners, no AI review in CI for now, hooks on by default.</li>
+      </ul></div>
+  </div>
+  <div class="foot"><span>Questions</span><span>10 / 10</span></div>
+</section>
+
+</div>
+<div class="nav"><button id="prev" aria-label="Previous slide">Prev</button><button id="next" aria-label="Next slide">Next</button></div>
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var i = 0;
+  function show(n) { i = Math.max(0, Math.min(slides.length - 1, n)); slides.forEach(function (s, k) { s.classList.toggle('on', k === i); }); }
+  document.getElementById('prev').addEventListener('click', function () { show(i - 1); });
+  document.getElementById('next').addEventListener('click', function () { show(i + 1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.target && e.target.tagName === 'A') return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(i + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(i - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+})();
+</script>
+</body>
+</html>

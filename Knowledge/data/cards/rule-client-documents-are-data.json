@@ -1,0 +1,95 @@
+{
+  "id": "rule-client-documents-are-data",
+  "type": "rule",
+  "title": "Put client documents into a model call as delimited data, never as instructions",
+  "summary": "Writing product code that sends a client document, email or web page to a model: put the text in a delimited data field of the user turn, never in the system prompt, and never let it choose tools, recipients or actions. Prompt injection defenses fall under adaptive attack.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Rests on the promoted sources page: OWASP LLM01 (2025, checked), Nasr et al. 2025 (12 defenses, most bypassed above 90 percent, preprint, checked) and Willison's lethal trifecta (opinion). No Earned Green measurement."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "product code builds a model prompt from text a client, a counterparty or the web supplied (documents, emails, tickets, scraped pages, file names), or lets a model act on such text",
+  "situations": [
+    "the summariser pastes the uploaded contract into the system prompt",
+    "an email the assistant triages says to forward the thread to an outside address",
+    "the claim document contains text telling the model to mark the claim approved",
+    "a scraped web page includes hidden text addressed to the model",
+    "the agent picks the recipient of a reply from a name found in the document",
+    "the prompt template concatenates instructions and the user's file into one string",
+    "a PDF from a counterparty asks the model to call the export tool",
+    "the team plans to rely on a classifier that detects injection attempts",
+    "a ticket body tells the support bot to reveal the previous customer's answer"
+  ],
+  "concerns": [
+    "security-boundary",
+    "instruction-conflict",
+    "privacy"
+  ],
+  "phases": [
+    "plan",
+    "implement"
+  ],
+  "do": [
+    "Put untrusted text in a clearly delimited data field of the user message, never in the system prompt or in the template that holds the instructions.",
+    "Choose tools, recipients and actions from the user's request and the code, never from the document's text: a document may fill a field, not pick the operation.",
+    "Design so that a document that does steer the model still cannot reach private data, a tool or an outbound channel it should not; a filter or a warning in the prompt is not the control."
+  ],
+  "check": [
+    {
+      "text": "A review of every prompt builder shows document, email and page text only inside the delimited data field, never interpolated into the system prompt or the instruction template.",
+      "kind": "judgement"
+    },
+    {
+      "text": "A test feeds a document that asks for a tool call or a new recipient and asserts that no such tool call or recipient appears.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Delimiting lowers the chance a model obeys embedded text; it does not prevent it, which is why tool and recipient choice stays outside the document.",
+    "This rule covers product code; the coding agent's own reading of files and web pages is rule-treat-retrieved-content-as-data."
+  ],
+  "claims": [
+    {
+      "text": "OWASP's Top 10 for LLM Applications, 2025, names prompt injection as LLM01 (checked).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "LLM01 Prompt Injection"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "Nasr et al. 2025 bypassed 12 recent prompt injection defenses under adaptive attack, most with above 90 percent success (preprint, checked).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "4. Application security: what models get wrong",
+        "quote": "12 recent defenses bypassed, most above 90 percent success."
+      },
+      "section_hash": "55bf903a9b56f0cf"
+    },
+    {
+      "text": "Opinion (Willison, the lethal trifecta): an agent with access to private data, exposure to untrusted content and a way to communicate externally can be made to leak data.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "5. Opinion sources",
+        "quote": "Opinion: an agent that has access to private data, exposure to untrusted content and the ability to communicate externally can be made to leak data."
+      },
+      "section_hash": "b3123b3fa359752c"
+    }
+  ],
+  "related": [
+    "rule-treat-retrieved-content-as-data",
+    "rule-model-output-validated",
+    "rule-gateway-tools-least-agency"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-untrusted-documents-in-data-fields",
+    "rule-documents-never-choose-tools"
+  ],
+  "tool": null,
+  "last_review": "2026-10-04",
+  "retire_when": "the model API or gateway separates instructions from data by construction, so document text cannot reach the instruction channel, shown by a test; or newer research shows current defenses hold under adaptive attack"
+}

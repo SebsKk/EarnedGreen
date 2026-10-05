@@ -3,13 +3,14 @@
 
 `rule-hardcoded-constants-traceable` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** About to type a threshold, rate, allowed-values list or mapping table into code: a genuine constant may be hardcoded when it is named, isolated in one place, traceable to an authoritative source and tested for the invariant it encodes; values copied from discovery samples do not qualify.
+**Summary:** About to type a threshold, rate, allowed-values list or mapping table into code: a genuine constant may be hardcoded when named, isolated, traceable to an authoritative source and tested for its invariant; a value that varies by client or deploy is configuration, and discovery samples never qualify.
 
 **Applies when:** adding a fixed value to code or config: a threshold, limit, rate, list of allowed values, magic number or mapping table, which should trace to a real source and not to examples seen
 
 **Concerns:** open-world-inputs, evidence-provenance | **Phases:** implement
 
 ## Do
+- Decide first whether the value is a true constant or varies by client, tenant or deploy; a varying value goes to configuration or data, never into code.
 - Give the constant a name and a single definition site.
 - Cite its authoritative source (standard, protocol, schema, contract) next to it.
 - Add a test for the invariant it is meant to hold.
@@ -17,8 +18,11 @@
 ## Check
 - [judgement] Each hardcoded domain constant added in the change has one named definition, cites its authoritative source, and has a test of the invariant it encodes.
 
+## Limits
+- No magic value lint template ships with Earned Green; ruff PLR2004 and ESLint no-magic-numbers can flag unnamed numbers, and ruff's rationale is opinion, not measurement.
+
 ## Evidence
-stable-rule: Closing rule of Suspicious patterns in the generalization-assurance policy, and Core runtime rule 4 for discovery samples.
+stable-rule: Closing rule of Suspicious patterns in the generalization-assurance policy, and Core runtime rule 4 for discovery samples. Release 0.7.4 sources page (Setup/review-and-security-sources.md): the Twelve-Factor App standard puts everything likely to vary between deploys in config (SRC-44); ruff PLR2004 flags unnamed numeric constants in comparisons, an opinion source with no measurement behind it (SRC-65).
 
 ## Sources
 - Real constants are allowed, with conditions.
@@ -27,6 +31,10 @@ stable-rule: Closing rule of Suspicious patterns in the generalization-assurance
   - `Core/runtime.md` > Stable Runtime Core: "instead of turning discovery samples into production allowlists."
 - Literal lists built from discovery output are a suspicious pattern.
   - `Core/policies/generalization-assurance.md` > Suspicious patterns: "Large literal lists created from discovery output."
+- Twelve-Factor App: config is everything likely to vary between deploys, kept apart from code.
+  - `Setup/review-and-security-sources.md` > 3. Application security: standards: "Config is everything likely to vary between deploys, and it is kept apart from code."
+- Opinion (ruff PLR2004): unnamed numeric constants in comparisons are flagged as hard to read and maintain.
+  - `Setup/review-and-security-sources.md` > 5. Opinion sources: "Opinion: unnamed numeric constants in comparisons are flagged as hard to read and maintain."
 
 ## Related
-`rule-classify-open-or-closed-world`
+`rule-classify-open-or-closed-world`, `rule-no-client-identifiers-in-code`

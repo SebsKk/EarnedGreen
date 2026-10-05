@@ -38,4 +38,4 @@ operational-lesson: Setup/evidence-and-external-corroboration.md: the defects we
   - `Setup/evidence-and-external-corroboration.md` > What we still do not claim: "and candidate-only (release 0.6.3, 0.6.4): they, the T2 review gate, the capture"
 
 ## Related
-`deadend-model-review-not-certifying`, `lesson-attack-the-suite-with-a-witness`
+`deadend-model-review-not-certifying`, `lesson-attack-the-suite-with-a-witness`, `procedure-agent-code-review`

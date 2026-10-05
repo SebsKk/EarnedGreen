@@ -53,6 +53,10 @@ def content_of(row) -> str:
     return row["_content"].decode("utf-8")
 
 
+def manifest_file(records: dict, release: str = "0.0.1") -> dict:
+    return {"path": R.MANIFEST_PATH, "content": R.manifest_content(release, records).decode("utf-8")}
+
+
 # ── the pointer block ───────────────────────────────────────────────────────────
 def test_pointer_block():
     r = rows(R.plan(desc()))
@@ -135,14 +139,26 @@ def test_hooks():
               "pre-push: CRLF made LF, a quote in the path escaped for sh")
         mark = layered[".git/hooks/pre-push"]["_content"]
 
-        def pre(existing: bytes | None, with_content=True):
+        def pre(existing: bytes | None, with_content=True, record: bytes | None = None):
             files = [] if existing is None else [{"path": ".git/hooks/pre-push", **({"content": existing.decode()} if with_content else {"sha256": sha(existing)})}]
+            if record is not None:
+                files.append(manifest_file({".git/hooks/pre-push": sha(record)}))
             return rows(R.plan(desc(files, git={"state": "clone", "hooks_dir": ".git/hooks"}, eg="C:/it's/EG"), [drafts, REPO]))[".git/hooks/pre-push"]
+        old_eg = b"#!/bin/sh\n# earned-green-pre-push v0\nexit 0\n"
         check(pre(b"#!/bin/sh\nexit 0\n")["action"] == "conflict", "a pre-push hook Earned Green did not write is kept (conflict)")
-        check(pre(b"#!/bin/sh\n# earned-green-pre-push v0\nexit 0\n")["action"] == "update", "an Earned Green pre-push hook is refreshed (update)")
+        nrec = pre(old_eg)
+        check(nrec["action"] == "conflict" and "no record" in nrec["reason"] and "_content" not in nrec,
+              "an Earned Green pre-push hook with no setup manifest record is a conflict (edited or not is unknown)")
+        check(pre(old_eg, record=old_eg)["action"] == "update",
+              "an Earned Green pre-push hook that still hashes to its record is refreshed (update)")
+        edited = pre(old_eg + b"echo mine\n", record=old_eg)
+        check(edited["action"] == "conflict" and "edited" in edited["reason"] and edited["hand_merge"],
+              "an Earned Green pre-push hook edited since its record is a conflict with a hand merge note")
         check(pre(mark)["action"] == "same", "an identical pre-push hook is same")
         check(pre(b"#!/bin/sh\n# earned-green-pre-push v0\n", with_content=False)["action"] == "conflict",
               "an existing pre-push hook described by its hash only is a conflict (who wrote it is unknown)")
+        check(pre(old_eg, with_content=False, record=old_eg)["action"] == "update",
+              "a pre-push hook described by its hash only that matches its record is Earned Green's (update)")
         for git, word in (({"state": "none"}, "not a git clone"), ({"state": "hooks-path", "config": ".git/config", "hooks_path": ".husky"}, "hooksPath"),
                           ({"state": "bad-gitfile"}, "does not name a git dir"), (None, "No git hooks folder")):
             res = R.plan(desc(git=git) if git else {"target_path": "C:/work/app", "earned_green_path": EG, "files": []},
@@ -169,8 +185,11 @@ def test_hooks():
     same = {"path": ".claude/settings.json", "content": R.settings_content(template).decode("utf-8")}
     old_hook = {"path": "Claude/hooks/protect-files.ps1", "content": "# an old copy\n"}
     r = rows(R.plan(desc([same, old_hook])))
-    check(r[".claude/settings.json"]["action"] == "same" and r["Claude/hooks/protect-files.ps1"]["action"] == "update",
-          "settings already ours: same; an Earned Green hook file that differs is refreshed (update), as init did")
+    check(r[".claude/settings.json"]["action"] == "same" and r["Claude/hooks/protect-files.ps1"]["action"] == "conflict",
+          "settings already ours: same; a hook file that differs and has no setup manifest record is a conflict")
+    r = rows(R.plan(desc([same, old_hook, manifest_file({old_hook["path"]: sha(old_hook["content"].encode())})])))
+    check(r["Claude/hooks/protect-files.ps1"]["action"] == "update",
+          "a hook file that differs but still hashes to its setup manifest record is refreshed (update)")
     nohooks = R.plan(desc([own], git={"state": "clone", "hooks_dir": ".git/hooks"}), no_hooks=True)
     check(not any(f["group"] in ("hooks", "pre-push") for f in nohooks["files"]), "--no-hooks plans no hooks at all")
     try:
@@ -301,6 +320,165 @@ def test_apply_and_describe():
         check(g["state"] == "hooks-path" and g["hooks_path"] == ".husky", "core.hooksPath is read without running git", str(g))
 
 
+# ── the setup manifest: refresh only what nobody edited ─────────────────────────
+def test_setup_manifest():
+    release = R.release_of([REPO])
+    check(release == json.loads((REPO / "Runtime/stable/manifest.json").read_text(encoding="utf-8"))["release"],
+          "the manifest names this checkout's release", release)
+    git = {"state": "clone", "hooks_dir": ".git/hooks"}
+    res = R.plan(desc(git=git, stack={"python": True}))
+    r = rows(res)
+    m = r.get(R.MANIFEST_PATH, {})
+    data = json.loads(content_of(m)) if "_content" in m else {}
+    recs = data.get("files", {})
+    check(m.get("action") == "create" and m.get("group") == "manifest" and res["files"][-1]["path"] == R.MANIFEST_PATH,
+          "a first setup plans the manifest, last")
+    check(data.get("earned_green_release") == release and data.get("schema_version") == 1,
+          "the manifest records the Earned Green release", str(data)[:200])
+    want = {p: f["sha256"] for p, f in r.items() if f["group"] not in ("pointer", "manifest")}
+    check(recs == want and "AGENTS.md" not in recs and "Claude/hooks/protect-files.ps1" in recs
+          and ".earned-green/ci/sast_gate.py" in recs, "it records the sha256 of every file written, the pointer files excepted",
+          str(sorted(set(recs) ^ set(want)))[:300])
+    check(R.MANIFEST_PATH in res["checked_paths"], "the manifest is a checked path")
+    bare = R.plan(desc(), no_hooks=True, no_ci=True)
+    check(bare["counts"]["create"] == 2 and R.MANIFEST_PATH not in rows(bare),
+          "nothing to record and no manifest yet: no manifest planned")
+    check(R.MANIFEST_PATH not in rows(R.plan(desc(target=EG, git=git))), "inside Earned Green itself: no manifest")
+
+    hook = "Claude/hooks/protect-files.ps1"
+    keep = {"Claude/hooks/zz-gone.ps1": "a" * 64}
+    old = {hook: sha(b"# old\n"), **keep}
+    edited = rows(R.plan(desc([{"path": hook, "content": "# old, edited\n"}, manifest_file(old)], git=git)))
+    check(edited[hook]["action"] == "conflict" and "edited" in edited[hook]["reason"] and "_content" not in edited[hook],
+          "an edited hook file (differs from its record) is a conflict, never written")
+    mrecs = json.loads(content_of(edited[R.MANIFEST_PATH]))["files"]
+    check(edited[R.MANIFEST_PATH]["action"] == "update" and mrecs[hook] == old[hook]
+          and mrecs["Claude/hooks/zz-gone.ps1"] == "a" * 64,
+          "a conflict keeps its earlier record, and records of files not planned this run are kept")
+    fresh = rows(R.plan(desc([{"path": hook, "content": "# old\n"}, manifest_file(old)], git=git)))
+    check(fresh[hook]["action"] == "update" and json.loads(content_of(fresh[R.MANIFEST_PATH]))["files"][hook]
+          == fresh[hook]["sha256"], "an unedited hook file is refreshed and its new sha256 recorded")
+    shaonly = rows(R.plan(desc([{"path": hook, "content": "# old\n"}, {"path": R.MANIFEST_PATH, "sha256": "b" * 64}], git=git)))
+    check(shaonly[R.MANIFEST_PATH]["action"] == "conflict" and "send its content" in shaonly[R.MANIFEST_PATH]["reason"]
+          and shaonly[hook]["action"] == "conflict", "a manifest described by its sha256 only: a conflict, and no record is trusted")
+    broken = rows(R.plan(desc([{"path": R.MANIFEST_PATH, "content": "{not json"}], git=git)))
+    check(broken[R.MANIFEST_PATH]["action"] == "conflict" and "_content" not in broken[R.MANIFEST_PATH],
+          "an unreadable manifest is a conflict, never overwritten")
+
+    with tempfile.TemporaryDirectory() as raw:
+        root = Path(raw) / "app"
+        (root / ".git" / "hooks").mkdir(parents=True)
+        (root / ".git" / "config").write_text("[core]\n", encoding="utf-8")
+        written, skipped = R.apply(R.plan(R.describe(root, EG)), root)
+        check((root / R.MANIFEST_PATH).is_file() and not skipped, "apply writes the manifest")
+        again = R.plan(R.describe(root, EG))
+        check(again["counts"]["create"] == again["counts"]["update"] == again["counts"]["conflict"] == 0,
+              "planning again after apply: everything same, the manifest included", str(again["counts"]))
+        drafts = Path(raw) / "drafts"
+        (drafts / "Claude" / "hooks").mkdir(parents=True)
+        names = sorted(R.hook_sources([REPO]))[:2]
+        for n in names:
+            (drafts / "Claude" / "hooks" / n).write_bytes(b"# a newer Earned Green release\n")
+        (root / "Claude" / "hooks" / names[1]).write_bytes(b"# edited here\n")
+        newer = R.plan(R.describe(root, EG), [drafts, REPO])
+        nr = rows(newer)
+        check(nr[f"Claude/hooks/{names[0]}"]["action"] == "update", "a newer release refreshes an unedited hook file")
+        check(nr[f"Claude/hooks/{names[1]}"]["action"] == "conflict" and "edited" in nr[f"Claude/hooks/{names[1]}"]["reason"],
+              "a hook file edited in the repository is a conflict, kept")
+        before = (root / "Claude" / "hooks" / names[1]).read_bytes()
+        (root / "Claude" / "hooks" / names[0]).write_bytes(b"# changed after planning\n")   # the race
+        written, skipped = R.apply(newer, root)
+        mrecs = json.loads((root / R.MANIFEST_PATH).read_text(encoding="utf-8"))["files"]
+        check((root / "Claude" / "hooks" / names[1]).read_bytes() == before and any(names[0] in s for s in skipped)
+              and mrecs[f"Claude/hooks/{names[0]}"] == nr[f"Claude/hooks/{names[0]}"]["existing_sha256"],
+              "apply keeps the edited file, and a file skipped in a race keeps its earlier record")
+
+
+def _record_old(root: Path, rel: str, old: bytes) -> None:
+    """Put an older Earned Green copy of `rel` in `root` and record it in the setup manifest, as an earlier setup
+    of an older release would have left it."""
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(old)
+    mpath = root / R.MANIFEST_PATH
+    data = json.loads(mpath.read_text(encoding="utf-8"))
+    data["files"][rel] = sha(old)
+    mpath.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+
+
+# ── settings and CI templates: the same refresh rule ────────────────────────────
+def test_settings_and_ci_refresh():
+    git = {"state": "clone", "hooks_dir": ".git/hooks"}
+    settings = R.SETTINGS_PATH
+    old_settings = '{"hooks": {"old": true}}\n'
+    wf = ".github/workflows/eg-required.yml"
+    old_wf = "name: eg-required (an older Earned Green release)\n"
+    rec = manifest_file({settings: sha(old_settings.encode()), wf: sha(old_wf.encode())})
+
+    r = rows(R.plan(desc([{"path": settings, "content": old_settings}, {"path": wf, "content": old_wf}, rec], git=git)))
+    check(r[settings]["action"] == "update" and r[settings].get("existing_sha256") == sha(old_settings.encode())
+          and "_content" in r[settings], "settings that still hash to their record are refreshed (update)")
+    check(any(p.startswith("Claude/hooks/") for p in r), "with the settings refreshed, the Claude hook files are planned")
+    check(r[wf]["action"] == "update" and r[wf]["_content"] == (AWBP / "templates" / "ci" / "eg-required.yml").read_bytes(),
+          "a CI template that still hashes to its record is refreshed with the current template")
+    mrecs = json.loads(content_of(r[R.MANIFEST_PATH]))["files"]
+    check(mrecs[settings] == r[settings]["sha256"] and mrecs[wf] == r[wf]["sha256"],
+          "the refreshed settings and CI file are recorded anew")
+    strict = R.plan(desc([{"path": settings, "content": old_settings}, rec], git=git), strict_hooks=True)
+    check(not strict["refused"] and rows(strict)[settings]["action"] == "update",
+          "--install-hooks does not refuse settings Earned Green wrote and nobody edited")
+
+    ed = rows(R.plan(desc([{"path": settings, "content": old_settings + " "}, {"path": wf, "content": old_wf + "# ours\n"},
+                           rec], git=git)))
+    check(ed[settings]["action"] == "conflict" and "edited" in ed[settings]["reason"]
+          and "no Claude hook files" in ed[settings]["reason"] and "by hand" in ed[settings]["hand_merge"]
+          and "_content" not in ed[settings], "edited settings: a conflict with the hand merge note, never written")
+    check(not any(p.startswith("Claude/hooks/") for p in ed), "edited settings: no Claude hook file is planned")
+    check(ed[wf]["action"] == "conflict" and "edited" in ed[wf]["reason"] and "awbp/templates" in ed[wf]["hand_merge"]
+          and "_content" not in ed[wf], "an edited CI template: a conflict with the hand merge note, never written")
+    erecs = json.loads(content_of(ed[R.MANIFEST_PATH]))["files"]
+    check(erecs[settings] == sha(old_settings.encode()) and erecs[wf] == sha(old_wf.encode()),
+          "an edited settings or CI file keeps its earlier record")
+    strict = R.plan(desc([{"path": settings, "content": old_settings + " "}, rec], git=git), strict_hooks=True)
+    check(strict["refused"] and "edited" in strict["refused"] and "nothing is written" in strict["refused"],
+          "--install-hooks with edited settings refuses the whole plan")
+
+    norec = rows(R.plan(desc([{"path": settings, "content": old_settings}, {"path": wf, "content": old_wf}], git=git)))
+    check(norec[settings]["action"] == "conflict" and "no record" in norec[settings]["reason"]
+          and norec[wf]["action"] == "conflict" and "no record" in norec[wf]["reason"],
+          "settings or a CI file that differ with no record: conflicts (edited or not is unknown)")
+    hashed = rows(R.plan(desc([{"path": wf, "sha256": sha(old_wf.encode())}, rec], git=git)))
+    check(hashed[wf]["action"] == "update", "a CI file described by its sha256 only that matches its record is refreshed")
+    ptr = rows(R.plan(desc([{"path": "AGENTS.md", "content": "# a\n\n" + R.BEGIN + "\nold\n" + R.END + "\n"}], git=git)))
+    check(ptr["AGENTS.md"]["action"] == "update" and "AGENTS.md" not in json.loads(content_of(ptr[R.MANIFEST_PATH]))["files"],
+          "the pointer block keeps its managed rule (update with no record) and is not recorded")
+
+    with tempfile.TemporaryDirectory() as raw:
+        root = Path(raw) / "app"
+        (root / ".git" / "hooks").mkdir(parents=True)
+        (root / ".git" / "config").write_text("[core]\n", encoding="utf-8")
+        R.apply(R.plan(R.describe(root, EG)), root)
+        _record_old(root, settings, old_settings.encode())
+        _record_old(root, wf, old_wf.encode())
+        res = R.plan(R.describe(root, EG))
+        r = rows(res)
+        check(r[settings]["action"] == "update" and r[wf]["action"] == "update",
+              "real folder: an older unedited settings file and workflow are planned as updates")
+        written, skipped = R.apply(res, root)
+        check(settings in written and wf in written and not skipped
+              and (root / wf).read_bytes() == (AWBP / "templates" / "ci" / "eg-required.yml").read_bytes(),
+              "real folder: apply refreshes them to the current templates")
+        again = R.plan(R.describe(root, EG))
+        check(again["counts"]["update"] == again["counts"]["conflict"] == again["counts"]["create"] == 0,
+              "real folder: planning again after the refresh is all same", str(again["counts"]))
+        (root / wf).write_bytes((root / wf).read_bytes() + b"# edited here\n")
+        before = (root / wf).read_bytes()
+        res = R.plan(R.describe(root, EG))
+        written, skipped = R.apply(res, root)
+        check(rows(res)[wf]["action"] == "conflict" and (root / wf).read_bytes() == before and wf not in written,
+              "real folder: a workflow edited in the repository is a conflict and kept by apply")
+
+
 # ── the CLI and the MCP tool give the same plan ─────────────────────────────────
 def cli(*args):
     r = subprocess.run([sys.executable, "-B", str(AWBP / "repo_setup.py"), *args], capture_output=True, text=True,
@@ -349,6 +527,24 @@ def test_cli_and_tool_agree():
         (settings / ".claude" / "settings.json").write_text('{"permissions": {}}\n', encoding="utf-8")
         (settings / "requirements.txt").write_text("fastapi\nalembic\n", encoding="utf-8")
         cases["different-settings"] = settings
+        edited = Path(raw) / "edited"
+        (edited / ".git" / "hooks").mkdir(parents=True)
+        R.apply(R.plan(R.describe(edited, EG)), edited)
+        first_hook = sorted((edited / "Claude" / "hooks").iterdir())[0]
+        first_hook.write_bytes(first_hook.read_bytes() + b"\n# edited\n")
+        cases["after-setup-one-hook-edited"] = edited
+        older = Path(raw) / "older"
+        (older / ".git" / "hooks").mkdir(parents=True)
+        R.apply(R.plan(R.describe(older, EG)), older)
+        _record_old(older, R.SETTINGS_PATH, b'{"hooks": {"old": true}}\n')
+        _record_old(older, ".github/workflows/eg-ci.yml", b"name: eg-ci (older)\n")
+        cases["after-setup-older-settings-and-ci"] = older
+        ciedit = Path(raw) / "ciedit"
+        (ciedit / ".git" / "hooks").mkdir(parents=True)
+        R.apply(R.plan(R.describe(ciedit, EG)), ciedit)
+        wf_path = ciedit / ".github" / "workflows" / "eg-required.yml"
+        wf_path.write_bytes(wf_path.read_bytes() + b"# edited\n")
+        cases["after-setup-ci-edited"] = ciedit
         for name, root in cases.items():
             before = fingerprint(root)
             code, out, err = cli("--target", str(root), "--earned-green-path", EG, "--plan-json")
@@ -365,6 +561,16 @@ def test_cli_and_tool_agree():
                   f"{name}: the tool's pages join into the same content, each hashing to its sha256")
             check(plan.get("notes") == first.get("notes"), f"{name}: the same notes")
             check(fingerprint(root) == before, f"{name}: neither the CLI plan nor the tool wrote anything")
+        res = json.loads(cli("--target", str(edited), "--earned-green-path", EG, "--plan-json")[1])
+        hook_rel = f"Claude/hooks/{first_hook.name}"
+        check(rows(res)[hook_rel]["action"] == "conflict" and rows(res)[R.MANIFEST_PATH]["action"] == "same",
+              "after-setup-one-hook-edited: the edited hook is a conflict, the manifest unchanged")
+        res = json.loads(cli("--target", str(older), "--earned-green-path", EG, "--plan-json")[1])
+        check(rows(res)[R.SETTINGS_PATH]["action"] == "update" and rows(res)[".github/workflows/eg-ci.yml"]["action"] == "update",
+              "after-setup-older-settings-and-ci: both are updates")
+        res = json.loads(cli("--target", str(ciedit), "--earned-green-path", EG, "--plan-json")[1])
+        check(rows(res)[".github/workflows/eg-required.yml"]["action"] == "conflict",
+              "after-setup-ci-edited: the edited workflow is a conflict")
         res = json.loads(cli("--target", str(settings), "--earned-green-path", EG, "--plan-json")[1])
         check(rows(res)[".claude/settings.json"]["action"] == "conflict", "different-settings: the settings file is a conflict")
         code, out, err = cli("--target", str(settings), "--earned-green-path", EG, "--install-hooks", "--apply")
@@ -431,6 +637,8 @@ def main():
     test_ci()
     test_description_problems()
     test_apply_and_describe()
+    test_setup_manifest()
+    test_settings_and_ci_refresh()
     test_cli_and_tool_agree()
     test_bundle_carries_the_sources()
     for line in PASS:

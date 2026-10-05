@@ -197,6 +197,27 @@ def test_workflow(tmp: Path) -> None:
           [r[:80] for r in run_blocks if "${{" in r])
     check("gitleaks is pinned by version and sha256", "v=8.30.1" in reusable_text and "sha256sum -c" in reusable_text)
     check("gitleaks names the file and line of a finding, secret redacted", reusable_text.count("--redact --verbose") == 2)
+    gl_step = next((s for s in steps if s.get("id") == "secrets"), {})
+    gl_cfg = ""
+    gl_bash = _bash()
+    if gl_bash and gl_step:
+        script = gl_step["run"].split("# --verbose prints")[0].replace("/tmp/eg-gitleaks.toml", "eg-gitleaks.toml")
+        script = "\n".join(line for line in script.splitlines()
+                           if not line.strip().startswith(("curl ", "echo \"${sum}", "tar ")))
+        gl_dir = tmp / "gitleaks-config"
+        gl_dir.mkdir(exist_ok=True)
+        done = subprocess.run([gl_bash], input=script, cwd=gl_dir, capture_output=True, text=True)
+        cfg_file = gl_dir / "eg-gitleaks.toml"
+        gl_cfg = cfg_file.read_text(encoding="utf-8") if cfg_file.exists() else done.stderr
+    try:
+        import tomllib
+        parsed = tomllib.loads(gl_cfg)
+        allow = parsed["allowlists"][0]["paths"][0]
+        ok = (parsed["extend"] == {"useDefault": True} and re.search(allow, ".earned-green/setup-manifest.json")
+              and not re.search(allow, "app/setup-manifest.json") and not re.search(allow, ".earned-green/setup-manifestXjson"))
+    except Exception as exc:                     # a missing bash or a bad config is a failure, not a pass
+        ok, gl_cfg = False, f"{gl_cfg}\n{exc!r}"
+    check("gitleaks config keeps the default rules and allowlists only the setup manifest", bool(ok), gl_cfg)
     check("scanners are pinned by version", all(x in reusable_text for x in ('"semgrep==', '"bandit==', '"pip-audit==')))
     code_lines = "\n".join(line for line in reusable_text.splitlines() if not line.lstrip().startswith("#"))
     check("no AI review step (O3)", not re.search(r"claude|anthropic|openai|ai[- ]review", code_lines, re.I))

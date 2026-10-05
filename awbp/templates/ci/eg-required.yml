@@ -225,11 +225,18 @@ jobs:
           curl -fsSL -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${v}/gitleaks_${v}_linux_x64.tar.gz"
           echo "${sum}  /tmp/gitleaks.tgz" | sha256sum -c -
           tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          # The setup manifest holds only sha256 hashes that setup wrote, and gitleaks' generic-api-key rule
+          # reads a hash next to a file name like ..._auth_... as a key. That one file is allowlisted here;
+          # Earned Green's own secret scan (below) still reads it. A repository's .gitleaks.toml is kept.
+          if [ -f .gitleaks.toml ]; then extend="path = \"$PWD/.gitleaks.toml\""; else extend="useDefault = true"; fi
+          printf '%s\n' '[extend]' "$extend" '' '[[allowlists]]' \
+            'description = "Earned Green setup manifest: sha256 hashes written by setup"' \
+            "paths = ['''^\\.earned-green/setup-manifest\\.json$''']" > /tmp/eg-gitleaks.toml
           # --verbose prints each finding's file, line and rule; --redact keeps the secret itself out of the log.
           if [ -n "$BASE" ]; then
-            /tmp/gitleaks git --redact --verbose --no-banner --exit-code 1 --log-opts="${BASE}..HEAD" .
+            /tmp/gitleaks git -c /tmp/eg-gitleaks.toml --redact --verbose --no-banner --exit-code 1 --log-opts="${BASE}..HEAD" .
           else
-            /tmp/gitleaks dir --redact --verbose --no-banner --exit-code 1 .
+            /tmp/gitleaks dir -c /tmp/eg-gitleaks.toml --redact --verbose --no-banner --exit-code 1 .
           fi
 
       - name: Dependency audit

@@ -32,7 +32,8 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
-SUPPRESS = re.compile(r"(#|//).*\b(nosec|nosemgrep)\b", re.I)
+# The words are split in this source so that the gate, installed into a repository, does not flag its own line.
+SUPPRESS = re.compile(r"(#|//).*\b(nos" r"ec|nosem" r"grep)\b", re.I)
 CODE_SUFFIXES = (".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")
 REASON = re.compile(r"eg-reason:\s*\S.{5,}", re.I)
 SEMGREP_HIGH = {"ERROR", "HIGH", "CRITICAL"}

@@ -225,10 +225,11 @@ jobs:
           curl -fsSL -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${v}/gitleaks_${v}_linux_x64.tar.gz"
           echo "${sum}  /tmp/gitleaks.tgz" | sha256sum -c -
           tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          # --verbose prints each finding's file, line and rule; --redact keeps the secret itself out of the log.
           if [ -n "$BASE" ]; then
-            /tmp/gitleaks git --redact --no-banner --exit-code 1 --log-opts="${BASE}..HEAD" .
+            /tmp/gitleaks git --redact --verbose --no-banner --exit-code 1 --log-opts="${BASE}..HEAD" .
           else
-            /tmp/gitleaks dir --redact --no-banner --exit-code 1 .
+            /tmp/gitleaks dir --redact --verbose --no-banner --exit-code 1 .
           fi
 
       - name: Dependency audit

@@ -196,6 +196,7 @@ def test_workflow(tmp: Path) -> None:
     check("no workflow expression is pasted into a script", not any("${{" in r for r in run_blocks),
           [r[:80] for r in run_blocks if "${{" in r])
     check("gitleaks is pinned by version and sha256", "v=8.30.1" in reusable_text and "sha256sum -c" in reusable_text)
+    check("gitleaks names the file and line of a finding, secret redacted", reusable_text.count("--redact --verbose") == 2)
     check("scanners are pinned by version", all(x in reusable_text for x in ('"semgrep==', '"bandit==', '"pip-audit==')))
     code_lines = "\n".join(line for line in reusable_text.splitlines() if not line.lstrip().startswith("#"))
     check("no AI review step (O3)", not re.search(r"claude|anthropic|openai|ai[- ]review", code_lines, re.I))
@@ -768,6 +769,16 @@ def test_sast(tmp: Path) -> None:
     git(repo, "commit", "-q", "-am", "reasoned suppression")
     out = gate([], [])
     check("a nosec with eg-reason passes", out.returncode == 0, out.stdout)
+
+    # The gate installed into a repository is itself an added file: its own source must not block.
+    ci = repo / ".earned-green" / "ci"
+    ci.mkdir(parents=True, exist_ok=True)
+    (ci / "sast_gate.py").write_text(GATE.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "install the gate")
+    out = gate([], [])
+    check("the installed gate does not flag its own source", out.returncode == 0 and "[suppression]" not in out.stdout,
+          out.stdout)
 
 
 def main() -> int:

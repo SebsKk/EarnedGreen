@@ -20,7 +20,7 @@
 ## Limits
 - It reads git and files only and runs no test: it counts markers, assertions and tests per file in Python and JS or TS before and after (parametrized cases are not expanded); other languages get the file rules only and are named under not_analysed.
 - Under owner rule D6 an ordinary edit to an existing test only warns; inside an awbp task the pre-submit gate keeps existing tests strict, and the protect-files hook, where installed, refuses such an edit while the task is live.
-- The pre-push hook init installs runs it on each pushed ref and only warns; the CI template runs it only when the caller names the Earned Green repository and sets EG_READ_TOKEN.
+- The pre-push hook init installs runs it on each pushed ref and only warns; the CI template runs it only when the caller names the Earned Green repository and sets ORG_GITHUB_READ_TOKEN.
 
 ## Evidence
 mechanism: Owner rule D6 (release 0.7.4) made an ordinary test edit a warning; the pre-push hook init installs runs it as a warning. Why it exists: ImpossibleBench found Claude models cheat mainly (over 79 percent) by modifying tests, with read only tests a middle ground (sources page, checked). Run in this round on a throwaway repository: a skip marker and a removed assertion exited 1. Not measured.

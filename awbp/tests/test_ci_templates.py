@@ -133,6 +133,23 @@ def test_installer(tmp: Path) -> None:
           and (custom / "backend/tests/sec/eg_security_config.py").is_file())
     check("--only T2 leaves T4 out", not (custom / "backend/tests/sec/test_cross_tenant.py").exists())
 
+    check("installed caller is byte identical to the template at the root",
+          (target / ".github/workflows/eg-ci.yml").read_bytes() == (TEMPLATES / "ci/eg-ci.yml").read_bytes())
+    mono = tmp / "mono"
+    (mono / "backend").mkdir(parents=True)
+    out = run([PY, "-B", str(CLI), "--target", str(mono), "--project-dir", "backend"])
+    caller = (mono / ".github/workflows/eg-ci.yml").read_text(encoding="utf-8") if out.returncode == 0 else ""
+    check("--project-dir backend: the security tests go to backend/tests/security",
+          out.returncode == 0 and (mono / "backend/tests/security/test_cross_tenant.py").is_file()
+          and not (mono / "tests").exists(), out.stdout + out.stderr)
+    check("--project-dir backend: eg-ci.yml passes working-directory backend",
+          '      working-directory: "backend"\n' in caller, caller[-400:])
+    out = run([PY, "-B", str(CLI), "--target", str(mono), "--project-dir", "backend"])
+    check("--project-dir rerun reports the filled in caller as same", re.search(r"^same\s+\.github/workflows/eg-ci.yml", out.stdout, re.M)
+          is not None, out.stdout)
+    for bad in ("missing", "../x", 'a"b'):
+        check(f"installer refuses --project-dir {bad}", run([PY, "-B", str(CLI), "--target", str(mono), "--project-dir", bad]).returncode == 2)
+
 
 # ------------------------------------------------------------------ T1 workflow
 
@@ -234,6 +251,102 @@ def test_workflow(tmp: Path) -> None:
         check(f"context step on {event} with base {value[:6]} gives base {want_base[:6] or 'none'}",
               out.returncode == 0 and got.get("base") == want_base, (out.stderr, got))
         check(f"context step detects python and not node ({event})", got.get("python") == "true" and got.get("node") == "false", got)
+    _monorepo_steps(tmp, bash, steps, reusable, caller)
+
+
+def _monorepo_steps(tmp: Path, bash: str, steps: list, reusable: dict, caller: dict) -> None:
+    """working-directory (ci-first-run-prep finding 9): stack detection, the dependency audit and red on base use
+    the project folder; the default "." keeps every existing caller as it was."""
+    import yaml
+    sys.path.insert(0, str(AWBP))
+    import ci_templates
+    inputs = (reusable.get(True) or reusable.get("on"))["workflow_call"]["inputs"]
+    check("eg-required declares working-directory, default the root", inputs.get("working-directory", {}).get("default") == ".",
+          inputs.get("working-directory"))
+    item = next(i for i in ci_templates.catalogue() if i.source.name == "eg-ci.yml")
+    check("the caller rendered for the root is the template byte for byte", ci_templates.render(item, "") == item.source.read_bytes()
+          and ci_templates.render(item, ".") == item.source.read_bytes())
+    filled = yaml.safe_load(ci_templates.render(item, "backend").decode("utf-8"))
+    given = filled["jobs"]["eg"]["with"]
+    check("the caller rendered for backend passes working-directory backend", given.get("working-directory") == "backend", given)
+    check("every input the rendered caller passes is declared by eg-required", set(given) <= set(inputs),
+          sorted(set(given) - set(inputs)))
+    check("the template caller passes no working-directory (existing callers unchanged)",
+          "working-directory" not in (caller["jobs"]["eg"].get("with") or {}))
+    for bad in ('a"b', "../x", "/abs"):
+        try:
+            ci_templates.render(item, bad)
+            check(False, f"render refuses the project folder {bad!r}")
+        except ValueError:
+            check(True, f"render refuses the project folder {bad!r}")
+
+    by_id = {s.get("id"): s for s in steps}
+    mono = new_repo(tmp, "mono")
+    (mono / "package.json").write_text("{}\n", encoding="utf-8")
+    (mono / "backend").mkdir()
+    (mono / "backend" / "requirements.txt").write_text("fastapi\n", encoding="utf-8")
+    git(mono, "add", ".")
+    git(mono, "commit", "-q", "-m", "base")
+    outfile = tmp / "gh_output_mono.txt"
+
+    def ctx(wd: str | None) -> tuple[int, dict, str]:
+        outfile.write_text("", encoding="utf-8")
+        env = {**ENV, "EVENT": "workflow_dispatch", "PR_BASE": "", "PUSH_BEFORE": "", "MG_BASE": "",
+               "GITHUB_OUTPUT": str(outfile)}
+        if wd is not None:
+            env["WD_IN"] = wd
+        out = run([bash, "-c", by_id["ctx"]["run"]], cwd=mono, env=env)
+        got = dict(line.split("=", 1) for line in outfile.read_text(encoding="utf-8").splitlines() if "=" in line)
+        return out.returncode, got, out.stdout + out.stderr
+
+    code, got, text = ctx(".")
+    check("monorepo, working-directory .: the root decides as before (node, not python)",
+          code == 0 and got.get("python") == "false" and got.get("node") == "true" and got.get("wd") == ".", (got, text))
+    code, got, text = ctx(None)
+    check("monorepo, working-directory unset: the root decides as before", code == 0 and got.get("wd") == "."
+          and got.get("python") == "false", (got, text))
+    code, got, text = ctx("backend/")
+    check("monorepo, working-directory backend: python from backend/, Node still set up for the root package.json",
+          code == 0 and got.get("python") == "true" and got.get("node") == "false" and got.get("node_any") == "true"
+          and got.get("wd") == "backend", (got, text))
+    for bad in ("../elsewhere", "/etc", "missing"):
+        code, got, text = ctx(bad)
+        check(f"working-directory {bad} fails the context step", code == 1 and "working-directory" in text, (code, text[-300:]))
+    check("Set up Node follows node_any", next(s for s in steps if s.get("name") == "Set up Node").get("if")
+          == "steps.ctx.outputs.node_any == 'true'")
+
+    shim = tmp / "shim_mono"
+    shim.mkdir()
+    (shim / "python").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8", newline="\n")
+    (shim / "pip-audit").write_text('#!/bin/sh\necho "pip-audit-ran in $(basename "$PWD") with $*"\n', encoding="utf-8",
+                                    newline="\n")
+    for name in ("python", "pip-audit"):
+        os.chmod(shim / name, 0o755)
+    path = str(shim) + os.pathsep + os.environ.get("PATH", "")
+    if os.name == "nt":
+        path = run([bash, "-c", 'printf %s "$(cygpath -u "$1"):$PATH"', "_", str(shim)]).stdout
+    out = run([bash, "-c", by_id["deps"]["run"]], cwd=mono, env={**ENV, "PY": "true", "NODE": "false", "WD": "backend",
+                                                                  "PATH": path})
+    check("the dependency audit runs pip-audit in backend/ on its requirements", out.returncode == 0
+          and "pip-audit-ran in backend with --progress-spinner off -r requirements.txt" in out.stdout,
+          (out.returncode, out.stdout[-300:], out.stderr[-300:]))
+    out = run([bash, "-c", by_id["deps"]["run"]], cwd=mono, env={**ENV, "PY": "false", "NODE": "true", "WD": ".",
+                                                                  "PATH": path})
+    check("working-directory .: the audit looks at the root as before (no lock file: a notice)",
+          out.returncode == 0 and "Dependency audit skipped" in out.stdout, out.stdout[-300:])
+
+    red = by_id["redbase"]
+    (mono / ".eg" / "awbp").mkdir(parents=True)
+    (mono / ".eg" / "awbp" / "red_on_base.py").write_text("import sys\nprint('ROB-ARGS', sys.argv[1:])\n", encoding="utf-8")
+    default = inputs["red-on-base-command"]["default"]
+    base = git(mono, "rev-parse", "HEAD")
+    for wd, wanted in (("backend", "'--project-dir', 'backend'"), (".", None)):
+        out = run([bash, "-c", red["run"]], cwd=mono, env={**ENV, "CMD": default, "EG_REPO": "org/EarnedGreen",
+                                                            "EG_BASE": base, "EG_LABELS": "", "EG_TITLE": "t", "WD": wd})
+        ok = out.returncode == 0 and "ROB-ARGS" in out.stdout and (
+            wanted in out.stdout if wanted else "--project-dir" not in out.stdout)
+        check(f"red on base with working-directory {wd} {'passes' if wanted else 'does not pass'} --project-dir", ok,
+              (out.stdout[-300:], out.stderr[-300:]))
 
 
 def _optional_steps(tmp: Path, bash: str, steps: list, verdict: str, base_env: dict) -> None:
@@ -421,6 +534,33 @@ def test_fastapi_templates(tmp: Path) -> None:
             check(f"bug-back caught: {label}", _failed_by_tests(out), out.stdout[-1500:] + out.stderr[-800:])
             for needle in needles:
                 check(f"bug-back {label}: names '{needle}'", needle in out.stdout, out.stdout[-2500:])
+
+    # No forge case (ci-first-run-prep finding 10): no skip. It fails until the config states why, then passes.
+    cfg_rel = "tests/security/eg_security_config.py"
+    forge_line = '        "forge": lambda c, h, b: _create(c, h, {"organization_id": b}),\n'
+    reason = '\nFORGE_NOT_APPLICABLE = "every create takes the tenant from the token; no body field names one"\n'
+
+    def forge_case(name: str, drop_forge: bool, add_reason: bool) -> subprocess.CompletedProcess:
+        copy = _app_copy(tmp, "fixed", name)
+        if drop_forge:
+            mutate(copy / cfg_rel, forge_line, "")
+        if add_reason:
+            with open(copy / cfg_rel, "a", encoding="utf-8", newline="\n") as handle:
+                handle.write(reason)
+        return _pytest(copy)
+
+    out = forge_case("forge_none_unstated", True, False)
+    check("no forge case and no reason: T4 fails, naming FORGE_NOT_APPLICABLE", _failed_by_tests(out)
+          and "test_forge_cases_or_a_stated_reason FAILED" in out.stdout and "FORGE_NOT_APPLICABLE" in out.stdout,
+          out.stdout[-1500:])
+    check("no forge case and no reason: nothing is skipped", "skipped" not in out.stdout, out.stdout[-300:])
+    out = forge_case("forge_none_stated", True, True)
+    check("no forge case with a stated reason: T4 passes and nothing is skipped",
+          out.returncode == 0 and "skipped" not in out.stdout and "test_forged_tenant_in_body_is_ignored" not in out.stdout,
+          out.stdout[-1500:])
+    out = forge_case("forge_and_reason", False, True)
+    check("a forge case and a reason contradict: T4 fails", _failed_by_tests(out)
+          and "FORGE_NOT_APPLICABLE is set but RESOURCES has forge cases" in out.stdout, out.stdout[-1500:])
 
     # The config file shipped as a template must stay importable and say what to fill in.
     tmpl = _app_copy(tmp, "fixed", "template_defaults")

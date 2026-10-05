@@ -2,7 +2,8 @@
 """Plan what a repository set up with Earned Green gets, and on request write it: the single source (D5).
 
     python -B awbp/repo_setup.py --target <repo> [--plan-json] [--apply] [--no-hooks] [--no-ci]
-                                 [--install-hooks] [--tests-dir tests/security] [--source <dir> ...]
+                                 [--install-hooks] [--shared-hooks] [--project-dir <dir>]
+                                 [--tests-dir tests/security] [--source <dir> ...]
     python -B awbp/repo_setup.py --global [--home <dir>] [--plan-json] [--apply]
 
 What a repository gets (owner decisions D5, O4 and D6 of the 2026-10-03 review and security workstream):
@@ -11,18 +12,27 @@ What a repository gets (owner decisions D5, O4 and D6 of the 2026-10-03 review a
             CLAUDE.md, pointing at Earned Green's Runtime/stable/manifest.json and Core/runtime.md. A block already
             there is replaced in place; the rest of the file and its line ending (LF or CRLF) are kept. CLAUDE.md is
             left alone when one of its lines is exactly @AGENTS.md (spaces around it allowed): Claude Code then
-            imports AGENTS.md, block included.
+            imports AGENTS.md, block included. The block is committed and shared, so it never holds a machine path:
+            a clone next to the repository is named ../<name>/, any other is named by its files inside "your Earned
+            Green clone", with eg_status (AI Space) to find it on a machine.
   hooks     (default on, --no-hooks opts out) Claude/templates/settings.json as .claude/settings.json and every
             file of Claude/hooks/ as Claude/hooks/. A different existing .claude/settings.json that is not
             Earned Green's unedited copy (see below) is never overwritten (the hand merge rule): it is a conflict,
             and then no Claude hook file is planned. With --install-hooks the whole plan is refused instead, as
             init -InstallHooks did.
   pre-push  (with the hooks) Claude/templates/pre-push in the clone's git hooks folder, this Earned Green
-            checkout's path written in, LF endings. A pre-push hook Earned Green did not write is kept.
+            checkout's path written in, LF endings. A pre-push hook Earned Green did not write is kept. The folder
+            is the one git runs hooks from (git rev-parse --git-path hooks, so core.hooksPath and worktrees count).
+            When that folder is shared with other worktrees of the clone, no hook is planned and a note says so
+            (it would run for every worktree): --shared-hooks installs it there anyway (D6: a note, never a block).
   ci        (default on, --no-ci opts out) the CI and security templates of awbp/ci_templates.py (its catalogue,
             its sources), fitted to the stack: the workflows always, the Python scanners when the repository is
             Python, the FastAPI route and tenant tests when it uses FastAPI, the migration check when it uses
             Alembic. An existing file that differs is a conflict unless it is Earned Green's unedited copy.
+  project   the stack is read from the project folder: the root when it has a Python manifest, else the one
+            first level subfolder that has one (a monorepo's backend/), or --project-dir. The security tests then
+            go to <project>/tests/security unless --tests-dir names a folder, and eg-ci.yml gets the project folder
+            as its working-directory input.
   manifest  .earned-green/setup-manifest.json: the Earned Green release and the sha256 of every file the setup
             wrote or found already as planned (the pointer files excepted: their block is merged into the person's
             text). Written last; earlier records are kept for files this run did not plan.
@@ -89,6 +99,9 @@ _SHA = re.compile(r"^[0-9a-f]{64}$")
 DEFAULT_TESTS_DIR = "tests/security"
 CONTENT_LIMIT = 100_000                             # a file longer than this is described by its sha256 only
 PYTHON_MANIFESTS = ("pyproject.toml", "setup.py", "setup.cfg", "Pipfile")
+_MANIFEST_NAME = re.compile(r"^(?:pyproject\.toml|setup\.py|setup\.cfg|Pipfile|requirements[^/]*\.txt)$")
+# First level folders never searched for a project: tooling, caches, environments, vendored code.
+SKIP_PROJECT_DIRS = {"node_modules", "venv", "env", "site-packages", "dist", "build", "vendor", "third_party"}
 STACK_KEYS = ("python", "fastapi", "alembic")
 # Templates (ci_templates ids) and the stack each needs; T1 (the workflows) fits every repository.
 TEMPLATE_NEEDS = {"T1": None, "T3": "python", "T18": "alembic", "T2": "fastapi", "T4": "fastapi"}
@@ -204,16 +217,24 @@ def pre_push_content(template: bytes, eg_root: str) -> bytes:
 
 
 # ── the pointer block ───────────────────────────────────────────────────────────
-def pointer_refs(file_dir: str, eg_root: str | None) -> tuple[str, str, str]:
+PORTABLE_REFS = ("Runtime/stable/manifest.json in your Earned Green clone (the AI Space tool eg_status gives "
+                 "this machine's Earned Green command)", "Core/runtime.md in that clone", "tools/route.ps1 in that clone")
+
+
+def pointer_refs(file_dir: str, eg_root: str | None, portable: bool = False) -> tuple[str, str, str]:
     """(manifest, core, route) references for a pointer file in `file_dir`: repository relative inside Earned Green
     itself, ../<name>/... for a sibling folder (the usual layout, so a committed file travels), else the absolute
-    path with forward slashes. With no Earned Green clone named, the usual sibling layout is assumed."""
+    path with forward slashes, or with `portable` (a repository's committed pointer) the files named inside "your
+    Earned Green clone", never a machine path. With no Earned Green clone named, the usual sibling layout is
+    assumed."""
     if eg_root is None:
         base = f"../{DEFAULT_EG_NAME}"
     elif _same_path(file_dir, eg_root):
         return "Runtime/stable/manifest.json", "Core/runtime.md", "tools/route.ps1"
     elif _same_path(_parent(file_dir), _parent(eg_root)):
         base = f"../{_leaf(eg_root)}"
+    elif portable:
+        return PORTABLE_REFS
     else:
         base = norm_path(eg_root)
     return f"{base}/Runtime/stable/manifest.json", f"{base}/Core/runtime.md", f"{base}/tools/route.ps1"
@@ -262,8 +283,64 @@ def _file_entry(path: str, data: bytes, want_content: bool) -> dict:
 
 
 def _read_git(target: Path) -> dict:
+    """The folder git runs the clone's hooks from, and the other worktrees that share it.
+
+    Asked of git itself (git rev-parse --git-path hooks honours core.hooksPath at every config level and a
+    worktree's shared git dir; git worktree list names the worktrees sharing it). Without a git that answers, the
+    files are read instead (the rules of init's Get-GitHooksDir, plus the worktrees/ entries of the shared git
+    dir). `shared_with` lists the other worktrees whose pushes would run a hook written there."""
+    found = _read_git_files(target)
+    if found.get("state") not in ("clone", "hooks-path"):
+        return found
+    asked = _read_git_cli(target)
+    return asked if asked is not None else found
+
+
+def _git_text(target: Path, *args: str) -> str | None:
+    """stdout of one read-only git query in `target`, None when git is missing or the query fails. The pager and
+    fsmonitor are turned off, no prompt is shown and git never looks above the target for a repository; the
+    user's global config stays on, since core.hooksPath set there decides where git runs hooks."""
+    import subprocess
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0",
+           "GIT_CEILING_DIRECTORIES": os.path.dirname(os.path.abspath(target))}
+    try:
+        done = subprocess.run(["git", "-c", "core.fsmonitor=false", "-c", "core.pager=cat", "-C", str(target), *args],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+def _read_git_cli(target: Path) -> dict | None:
+    top = _git_text(target, "rev-parse", "--show-toplevel")
+    if not top or not _same_path(os.path.realpath(top), os.path.realpath(target)):
+        return None
+    hooks = _git_text(target, "rev-parse", "--git-path", "hooks")
+    if not hooks:
+        return None
+    origin = _git_text(target, "config", "--show-origin", "--get", "core.hooksPath")
+    if origin:
+        where, _, value = origin.partition("\t")
+        if value.strip():
+            config = where[5:] if where.startswith("file:") else where
+            path = Path(config) if os.path.isabs(config) else target / config
+            return {"state": "hooks-path", "config": _shown(target, path) if config else ".git/config",
+                    "hooks_path": value.strip()}
+    hooks_dir = _shown(target, Path(hooks) if os.path.isabs(hooks) else target / hooks)
+    listing = _git_text(target, "worktree", "list", "--porcelain") or ""
+    trees = [line[len("worktree "):].strip() for line in listing.splitlines() if line.startswith("worktree ")]
+    here = norm_path(os.path.abspath(target))
+    others = [norm_path(t) for t in trees if not _same_path(t, here)]
+    row = {"state": "clone", "hooks_dir": hooks_dir}
+    if others:
+        row["shared_with"] = others
+    return row
+
+
+def _read_git_files(target: Path) -> dict:
     """The clone's git hooks folder, found without running git (the rules of init's Get-GitHooksDir)."""
     dot = target / ".git"
+    this_admin = None                           # a linked worktree's own folder under <common>/worktrees/
     if dot.is_dir():
         git_dir = dot
     elif dot.is_file():
@@ -275,6 +352,7 @@ def _read_git(target: Path) -> dict:
         git_dir = Path(named) if os.path.isabs(named) else target / named
         common = git_dir / "commondir"
         if common.is_file():
+            this_admin = git_dir
             value = common.read_text(encoding="utf-8-sig", errors="replace").strip()
             git_dir = Path(value) if os.path.isabs(value) else git_dir / value
     else:
@@ -285,7 +363,31 @@ def _read_git(target: Path) -> dict:
         match = _HOOKS_PATH.search(config.read_text(encoding="utf-8-sig", errors="replace"))
         if match:
             return {"state": "hooks-path", "config": shown + "/config", "hooks_path": match.group(1).strip()}
-    return {"state": "clone", "hooks_dir": shown + "/hooks"}
+    row = {"state": "clone", "hooks_dir": shown + "/hooks"}
+    others = _other_worktrees(git_dir, this_admin)
+    if others:
+        row["shared_with"] = others
+    return row
+
+
+def _other_worktrees(common: Path, this_admin: Path | None) -> list[str]:
+    """The worktrees sharing `common` (the main one when we are a linked one, and every linked one but us), from
+    the git dir's own files."""
+    out: list[str] = []
+    if this_admin is not None:
+        out.append(norm_path(os.path.abspath(common.parent)) if common.name == ".git" else norm_path(str(common)))
+    folder = common / "worktrees"
+    if folder.is_dir():
+        for admin in sorted(folder.iterdir(), key=lambda p: p.name.casefold()):
+            if not admin.is_dir() or (this_admin is not None and os.path.abspath(admin) == os.path.abspath(this_admin)):
+                continue
+            gitdir = admin / "gitdir"
+            try:
+                value = gitdir.read_text(encoding="utf-8-sig", errors="replace").strip()
+            except OSError:
+                value = ""
+            out.append(_parent(value) if value else norm_path(str(admin)))
+    return out
 
 
 def _shown(target: Path, path: Path) -> str:
@@ -304,17 +406,20 @@ def _inside(target: Path, path: Path) -> bool:
         return False
 
 
-def describe(target: Path, eg_root: str | None, tests_dir: str = DEFAULT_TESTS_DIR,
-             target_path: str | None = None) -> dict:
+def describe(target: Path, eg_root: str | None, tests_dir: str | None = None,
+             target_path: str | None = None, project_dir: str | None = None) -> dict:
     """The description a local agent (or this CLI) sends: every file the plan depends on that exists, with content
-    where the plan must merge into it (AGENTS.md, CLAUDE.md, an existing pre-push hook, the Python manifests) and
-    sha256 otherwise; the git hooks folder; nothing else. Reads only; never writes."""
+    where the plan must merge into it (AGENTS.md, CLAUDE.md, an existing pre-push hook, the Python manifests at the
+    root, in each first level folder and in `project_dir`) and sha256 otherwise; the git hooks folder; nothing
+    else. `tests_dir` None means the project's tests/security. Reads only; never writes."""
     target = Path(target)
     files: list[dict] = []
+    seen: set[str] = set()
 
     def add(rel: str, want_content: bool) -> None:
         path = target / rel
-        if path.is_file():
+        if rel not in seen and path.is_file():
+            seen.add(rel)
             files.append(_file_entry(rel, path.read_bytes(), want_content))
 
     for rel in ("AGENTS.md", "CLAUDE.md"):
@@ -324,25 +429,99 @@ def describe(target: Path, eg_root: str | None, tests_dir: str = DEFAULT_TESTS_D
     if hooks.is_dir():
         for item in sorted(hooks.iterdir(), key=lambda p: p.name.casefold()):
             if item.is_file():
-                files.append(_file_entry(f"{HOOKS_DIR}/{item.name}", item.read_bytes(), False))
-    for rel in PYTHON_MANIFESTS:
-        add(rel, True)
-    for item in sorted(target.glob("requirements*.txt"), key=lambda p: p.name.casefold()):
-        if item.is_file():
-            files.append(_file_entry(item.name, item.read_bytes(), True))
-    add("alembic.ini", False)
+                add(f"{HOOKS_DIR}/{item.name}", False)
+    folders = [""] + [p.name for p in sorted(target.iterdir(), key=lambda p: p.name.casefold())
+                      if p.is_dir() and not p.name.startswith(".") and p.name not in SKIP_PROJECT_DIRS]
+    explicit = project_dir_of(project_dir)
+    if explicit and explicit not in folders:
+        folders.append(explicit)
+    for folder in folders:
+        prefix = f"{folder}/" if folder else ""
+        base = target / folder if folder else target
+        for rel in PYTHON_MANIFESTS:
+            add(prefix + rel, True)
+        for item in sorted(base.glob("requirements*.txt"), key=lambda p: p.name.casefold()):
+            if item.is_file():
+                add(prefix + item.name, True)
+        add(prefix + "alembic.ini", False)
     add(MANIFEST_PATH, True)
+    index = {f["path"]: {"content": f.get("content"), "sha256": f["sha256"]} for f in files}
+    chosen, _notes = choose_project(index, explicit)
+    effective = tests_dir or default_tests_dir(chosen)
     for item in ci_templates.catalogue():
-        add(ci_dest(item, tests_dir), False)
+        add(ci_dest(item, effective), False)
     git = _read_git(target)
     if git.get("state") == "clone":
         hook = git["hooks_dir"] + "/pre-push"
         path = Path(hook) if os.path.isabs(hook) else target / hook
         if path.is_file():
             files.append(_file_entry(hook, path.read_bytes(), True))
-    return {"target_path": norm_path(target_path or str(target)),
-            "earned_green_path": None if eg_root is None else norm_path(eg_root),
-            "files": files, "git": git, "tests_dir": tests_dir}
+    out = {"target_path": norm_path(target_path or str(target)),
+           "earned_green_path": None if eg_root is None else norm_path(eg_root),
+           "files": files, "git": git}
+    if tests_dir:
+        out["tests_dir"] = tests_dir
+    if explicit is not None:
+        out["project_dir"] = explicit or "."
+    return out
+
+
+def project_dir_of(value: str | None) -> str | None:
+    """A project folder as given (None: not given), relative with forward slashes; "" for the root. Raises
+    SetupError when it is not a relative folder inside the target."""
+    if value is None:
+        return None
+    text = str(value).replace("\\", "/").strip()
+    if text.startswith("/"):
+        raise SetupError("project_dir must be a relative folder inside the target, not an absolute path")
+    while text.startswith("./"):
+        text = text[2:]
+    text = text.strip("/") if text not in ("", ".") else ""
+    if text and (not _rel_ok(text) or not ci_templates.PROJECT_DIR_OK.match(text)):
+        raise SetupError("project_dir must be a relative folder inside the target, plain path segments (letters, "
+                         "digits, . _ -), for example backend")
+    return text
+
+
+def default_tests_dir(project: str) -> str:
+    return f"{project}/{DEFAULT_TESTS_DIR}" if project else DEFAULT_TESTS_DIR
+
+
+def _manifests_in(files: dict[str, dict], folder: str) -> list[str]:
+    """The described Python manifests directly inside `folder` ("" for the root)."""
+    out = []
+    for path in files:
+        head, _, name = path.rpartition("/")
+        if head == folder and _MANIFEST_NAME.match(name):
+            out.append(path)
+    return out
+
+
+def choose_project(files: dict[str, dict], explicit: str | None) -> tuple[str, list[str]]:
+    """(the project folder whose manifests decide the stack, "" for the root; notes). Given, it is used as is.
+    Otherwise the root when it has a Python manifest, else the one first level folder that has one; of several,
+    the one whose manifests name fastapi when exactly one does, else the root with a note asking for one."""
+    if explicit is not None:
+        return explicit, ([f"The project folder is {explicit}/ (given): its manifests decide the stack."]
+                          if explicit else [])
+    if _manifests_in(files, ""):
+        return "", []
+    subs = sorted({p.split("/")[0] for p in files if p.count("/") == 1 and _manifests_in(files, p.split("/")[0])},
+                  key=str.casefold)
+    if not subs:
+        return "", []
+    if len(subs) == 1:
+        return subs[0], [f"No Python manifest at the root; the Python project is {subs[0]}/: its manifests decide "
+                         f"the stack and its tests folder takes the security tests (send project_dir, CLI "
+                         "--project-dir, to choose another folder)."]
+    fast = [d for d in subs if any(re.search(r"(?i)\bfastapi\b", files[p]["content"] or "")
+                                   for p in _manifests_in(files, d))]
+    if len(fast) == 1:
+        return fast[0], [f"Several first level folders hold a Python project ({', '.join(subs)}); {fast[0]}/ is the "
+                         "one whose manifests name fastapi, so it decides the stack (send project_dir, CLI "
+                         "--project-dir, to choose another)."]
+    return "", [f"Several first level folders hold a Python project ({', '.join(subs)}) and none was chosen, so the "
+                "stack is read from the root; send project_dir (CLI --project-dir) to choose one."]
 
 
 def ci_dest(item, tests_dir: str) -> str:
@@ -371,11 +550,12 @@ def _index_files(description: dict) -> dict[str, dict]:
     return out
 
 
-def detect_stack(files: dict[str, dict], override: dict | None) -> tuple[dict, list[str]]:
-    """{python, fastapi, alembic} from the described files (a manifest's content names the framework), each
-    overridden by the caller's `stack` when given; and notes on what could not be read."""
+def detect_stack(files: dict[str, dict], override: dict | None, project: str = "") -> tuple[dict, list[str]]:
+    """{python, fastapi, alembic} from the described manifests of the project folder ("" for the root; a
+    manifest's content names the framework, alembic.ini there or at the root counts), each overridden by the
+    caller's `stack` when given; and notes on what could not be read."""
     notes: list[str] = []
-    manifests = [p for p in files if p in PYTHON_MANIFESTS or re.fullmatch(r"requirements[^/]*\.txt", p)]
+    manifests = _manifests_in(files, project)
     text = ""
     for path in manifests:
         content = files[path]["content"]
@@ -385,7 +565,8 @@ def detect_stack(files: dict[str, dict], override: dict | None) -> tuple[dict, l
             text += "\n" + content
     stack = {"python": bool(manifests),
              "fastapi": re.search(r"(?i)\bfastapi\b", text) is not None,
-             "alembic": "alembic.ini" in files or re.search(r"(?i)\balembic\b", text) is not None}
+             "alembic": ("alembic.ini" in files or (bool(project) and f"{project}/alembic.ini" in files)
+                         or re.search(r"(?i)\balembic\b", text) is not None)}
     for key, value in (override or {}).items():
         if key in STACK_KEYS and isinstance(value, bool):
             stack[key] = value
@@ -503,7 +684,7 @@ def _manifest_row(rows: list[dict], files: dict[str, dict], records: dict[str, s
 
 
 def plan(description: dict, sources: list[Path] | None = None, *, no_hooks: bool = False, no_ci: bool = False,
-         strict_hooks: bool = False) -> dict:
+         strict_hooks: bool = False, shared_hooks: bool = False) -> dict:
     """The plan for one repository. Pure: reads only the Earned Green sources, never the target."""
     if strict_hooks and no_hooks:
         raise SetupError("--install-hooks and --no-hooks contradict each other; name one")
@@ -511,7 +692,8 @@ def plan(description: dict, sources: list[Path] | None = None, *, no_hooks: bool
     files = _index_files(description)
     target_path = description.get("target_path") or ""
     eg_root = description.get("earned_green_path")
-    tests_dir = description.get("tests_dir") or DEFAULT_TESTS_DIR
+    project, project_notes = choose_project(files, project_dir_of(description.get("project_dir")))
+    tests_dir = description.get("tests_dir") or default_tests_dir(project)
     problem = ci_templates.tests_dir_problem(tests_dir)
     if problem:
         raise SetupError(problem)
@@ -554,15 +736,15 @@ def plan(description: dict, sources: list[Path] | None = None, *, no_hooks: bool
                 rel = f"{HOOKS_DIR}/{name}"
                 hook_rows.append(_owned(rel, "hooks", "Earned Green hook file", source.read_bytes(), files.get(rel),
                                         records, mode="755" if name.endswith(".sh") else None))
-        pre_push_rows, pre_notes = _pre_push(description.get("git"), files, sources, eg_root, records)
+        pre_push_rows, pre_notes = _pre_push(description.get("git"), files, sources, eg_root, records, shared_hooks)
         notes += pre_notes
 
     if refused:
         rows = [r for r in hook_rows if r["action"] == "conflict"]
-        return _finish(rows, notes, refused, description, stack=None)
+        return _finish(rows, notes, refused, description, stack=None, project=project, tests_dir=tests_dir)
 
     # pointer blocks
-    refs = pointer_refs(norm_path(target_path) if target_path else "", eg_root)
+    refs = pointer_refs(norm_path(target_path) if target_path else "", eg_root, portable=True)
     rows.append(_pointer_row("AGENTS.md", files, refs))
     claude = files.get("CLAUDE.md")
     if claude is not None and claude["content"] is not None and imports_agents(claude["content"]):
@@ -573,14 +755,14 @@ def plan(description: dict, sources: list[Path] | None = None, *, no_hooks: bool
     rows += hook_rows + pre_push_rows
 
     # CI and security templates, fitted to the stack
-    stack, stack_notes = detect_stack(files, description.get("stack"))
+    stack, stack_notes = detect_stack(files, description.get("stack"), project)
     if no_ci:
         notes.append("--no-ci: no CI or security templates planned.")
     elif in_source:
         notes.append("The target is Earned Green itself; the CI and security templates are for product "
                      "repositories.")
     else:
-        notes += stack_notes
+        notes += project_notes + stack_notes
         left_out: dict[str, str] = {}
         for item in ci_templates.catalogue():
             needs = [TEMPLATE_NEEDS.get(t) for t in item.template.split(",")]
@@ -589,7 +771,8 @@ def plan(description: dict, sources: list[Path] | None = None, *, no_hooks: bool
                     left_out.setdefault(t, n)
                 continue
             rel = ci_dest(item, tests_dir)
-            rows.append(_owned(rel, "ci", f"{item.template}: {item.what}", item.source.read_bytes(), files.get(rel),
+            rows.append(_owned(rel, "ci", f"{item.template}: {item.what}", ci_templates.render(item, project),
+                               files.get(rel),
                                records,
                                hand_merge=f"Keep {rel}; compare it with Earned Green's awbp/templates source for "
                                           f"{item.template} and take what you need by hand, or move it aside and "
@@ -601,7 +784,7 @@ def plan(description: dict, sources: list[Path] | None = None, *, no_hooks: bool
         manifest = _manifest_row(rows, files, records, manifest_problem, release_of(sources))
         if manifest is not None:
             rows.append(manifest)
-    return _finish(rows, notes, None, description, stack=stack)
+    return _finish(rows, notes, None, description, stack=stack, project=project, tests_dir=tests_dir)
 
 
 def _pointer_row(name: str, files: dict[str, dict], refs: tuple[str, str, str]) -> dict:
@@ -619,7 +802,7 @@ def _pointer_row(name: str, files: dict[str, dict], refs: tuple[str, str, str]) 
 
 
 def _pre_push(git: dict | None, files: dict[str, dict], sources: list[Path], eg_root: str | None,
-              records: dict[str, str] | None = None) -> tuple[list[dict], list[str]]:
+              records: dict[str, str] | None = None, shared_hooks: bool = False) -> tuple[list[dict], list[str]]:
     template = _first(sources, PRE_PUSH_TEMPLATE)
     if template is None:
         return [], [f"{PRE_PUSH_TEMPLATE} is not in these Earned Green sources, so no pre-push hook is planned."]
@@ -639,6 +822,14 @@ def _pre_push(git: dict | None, files: dict[str, dict], sources: list[Path], eg_
         return [], ["No git hooks folder was described (git.state clone with git.hooks_dir), so no pre-push hook is "
                     "planned."]
     rel = norm_path(git["hooks_dir"]) + "/pre-push"
+    shared = [str(w) for w in git.get("shared_with") or []]
+    if shared and not shared_hooks:
+        # D6: a note, never a block. Writing here would change what every other worktree's push runs.
+        return [], [f"WARNING: the git hooks folder {norm_path(git['hooks_dir'])} is shared with {len(shared)} other "
+                    f"worktree(s) of this clone ({', '.join(shared[:5])}{', ...' if len(shared) > 5 else ''}), so a "
+                    "pre-push hook written there would run for their pushes too; none is planned. Run the setup "
+                    "with --shared-hooks (eg_repo_setup: shared_hooks true) to install it there anyway, or add the "
+                    f"lines of {PRE_PUSH_TEMPLATE} (in Earned Green) to that folder's pre-push hook by hand."]
     content = pre_push_content(template.read_bytes(), eg_root)
     existing = files.get(rel)
     records = records or {}
@@ -656,23 +847,32 @@ def _pre_push(git: dict | None, files: dict[str, dict], sources: list[Path], eg_
     return [_owned(rel, "pre-push", "git pre-push hook", content, existing, records, mode="755")], []
 
 
-def _finish(rows: list[dict], notes: list[str], refused: str | None, description: dict, stack: dict | None) -> dict:
+def _finish(rows: list[dict], notes: list[str], refused: str | None, description: dict, stack: dict | None,
+            project: str | None = None, tests_dir: str | None = None) -> dict:
     counts = {a: sum(1 for r in rows if r["action"] == a) for a in ACTIONS}
     plan_hash = sha256(json.dumps([[r["path"], r["action"], r.get("sha256")] for r in rows],
                                   separators=(",", ":")).encode("utf-8"))
     return {"target_path": description.get("target_path") or "",
             "earned_green_path": description.get("earned_green_path"),
             "files": rows, "counts": counts, "notes": notes, "refused": refused,
-            "stack": stack, "plan_hash": plan_hash,
-            "checked_paths": checked_paths(description),
+            "stack": stack, "project_dir": None if project is None else (project or "."), "plan_hash": plan_hash,
+            "checked_paths": checked_paths(description, tests_dir),
             "instructions": INSTRUCTIONS}
 
 
-def checked_paths(description: dict) -> list[str]:
-    """Every path whose presence changes the plan: an agent describing a target sends each one that exists."""
-    tests_dir = (description.get("tests_dir") or DEFAULT_TESTS_DIR).replace("\\", "/").strip("/")
-    out = ["AGENTS.md", "CLAUDE.md", SETTINGS_PATH, f"{HOOKS_DIR}/*", *PYTHON_MANIFESTS, "requirements*.txt",
-           "alembic.ini", MANIFEST_PATH]
+def checked_paths(description: dict, tests_dir: str | None = None) -> list[str]:
+    """Every path whose presence changes the plan: an agent describing a target sends each one that exists (a
+    leading */ means each first level folder)."""
+    tests_dir = (tests_dir or description.get("tests_dir") or DEFAULT_TESTS_DIR).replace("\\", "/").strip("/")
+    manifests = [*PYTHON_MANIFESTS, "requirements*.txt", "alembic.ini"]
+    out = ["AGENTS.md", "CLAUDE.md", SETTINGS_PATH, f"{HOOKS_DIR}/*", *manifests, *[f"*/{m}" for m in manifests]]
+    try:
+        project = project_dir_of(description.get("project_dir"))
+    except SetupError:
+        project = None
+    if project and "/" in project:
+        out += [f"{project}/{m}" for m in manifests]
+    out.append(MANIFEST_PATH)
     out += [ci_dest(item, tests_dir) for item in ci_templates.catalogue()]
     git = description.get("git") or {}
     if git.get("hooks_dir"):
@@ -811,7 +1011,7 @@ def _print_human(result: dict, applied: bool, written: list[str], skipped: list[
             verb = "skipped"
         print(f"  {verb:13} {row['path']}  ({row['what']})")
     for note in result["notes"]:
-        print(f"repo_setup: {note}")
+        print(f"repo_setup: {note}", file=sys.stderr if note.startswith("WARNING:") else sys.stdout)
     for row in result["files"]:
         if row["action"] == "conflict":
             print(f"repo_setup: WARNING: {row['reason']}. {row['hand_merge']}", file=sys.stderr)
@@ -841,7 +1041,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-ci", action="store_true", help="plan no CI or security templates")
     ap.add_argument("--install-hooks", action="store_true",
                     help="refuse the whole plan when a different .claude/settings.json is in the way")
-    ap.add_argument("--tests-dir", default=DEFAULT_TESTS_DIR, help="where the pytest security templates go")
+    ap.add_argument("--shared-hooks", action="store_true",
+                    help="install the pre-push hook even when the hooks folder is shared with other worktrees")
+    ap.add_argument("--project-dir", default=None,
+                    help="the folder holding the Python project (default: the root when it has a Python manifest, "
+                         "else the one first level folder that has one, as in a monorepo's backend/)")
+    ap.add_argument("--tests-dir", default=None,
+                    help=f"where the pytest security templates go (default: <project>/{DEFAULT_TESTS_DIR})")
     ap.add_argument("--source", action="append", default=None,
                     help="a folder holding Claude/hooks and Claude/templates, first wins per file (repeatable; "
                          "default: this checkout). Point it at a folder of drafts, then this checkout.")
@@ -850,8 +1056,9 @@ def main(argv: list[str] | None = None) -> int:
     sources = [Path(s) for s in a.source] if a.source else [REPO]
     try:
         if a.global_:
-            if a.target or a.install_hooks:
-                raise SetupError("--global writes the user's pointers only; it takes no --target or --install-hooks")
+            if a.target or a.install_hooks or a.project_dir is not None or a.shared_hooks:
+                raise SetupError("--global writes the user's pointers only; it takes no --target, --install-hooks, "
+                                 "--shared-hooks or --project-dir")
             home = a.home or str(Path.home())
             existing = {}
             for rel in (".claude/CLAUDE.md", ".codex/AGENTS.md"):
@@ -864,11 +1071,12 @@ def main(argv: list[str] | None = None) -> int:
             if not target.is_dir():
                 raise SetupError(f"target {target} is not a folder")
             target_path = a.target if a.target and os.path.isabs(a.target) else str(target.resolve())
-            description = describe(target, eg_root, a.tests_dir, target_path=target_path)
+            description = describe(target, eg_root, a.tests_dir, target_path=target_path, project_dir=a.project_dir)
             if a.describe_json:
                 print(json.dumps(description, ensure_ascii=False, indent=1))
                 return 0
-            result = plan(description, sources, no_hooks=a.no_hooks, no_ci=a.no_ci, strict_hooks=a.install_hooks)
+            result = plan(description, sources, no_hooks=a.no_hooks, no_ci=a.no_ci, strict_hooks=a.install_hooks,
+                          shared_hooks=a.shared_hooks)
     except (SetupError, UnicodeDecodeError) as exc:
         print(f"repo_setup: {exc}", file=sys.stderr)
         return 2

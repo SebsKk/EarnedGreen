@@ -11,6 +11,7 @@
 
 ## Do
 - See the plan first: python -B <earned-green>/awbp/repo_setup.py --target <repo> lists every file with its action (create, update, same, conflict) and writes nothing; --plan-json prints the plan with each file's content and sha256; --no-hooks leaves out the hooks and the pre-push hook, --no-ci the CI and security templates.
+- In a monorepo whose Python project sits in a first level folder (backend/ with its own requirements.txt), the stack is read from that folder and the security tests go to backend/tests/security; with several such folders the one naming fastapi is taken, else none is guessed and a note asks for --project-dir (eg_repo_setup: project_dir). eg-ci.yml is then written with working-directory set to that folder.
 - Write it with python -B <earned-green>/awbp/repo_setup.py --target <repo> --apply: only create and update files are written, a create only while the file is still absent and an update only while it still has the sha256 the plan saw, and the setup manifest last; a conflict is never written, and its hand_merge note says what to merge by hand. To take Earned Green's copy of a conflicting file instead, move it aside and run the setup again.
 - Over MCP (the AI Space or a local server), eg_repo_setup takes a description of the target and returns the same plan with content in pages; it writes nothing. Show the person the files and actions, then write each create and update file locally exactly as given. python -B <earned-green>/awbp/repo_setup.py --target <repo> --describe-json prints the description for a local folder; checked_paths in the answer lists every path that changes the plan.
 - Plan again after writing: every row reads same, apart from the conflicts kept on purpose.
@@ -20,14 +21,14 @@
 
 ## Limits
 - Update means Earned Green's own content refreshed: the managed pointer block, always, and .claude/settings.json, a Claude/hooks/ file, the pre-push hook or a CI template only while it still hashes to the sha256 recorded in .earned-green/setup-manifest.json, which the setup writes last (the pointer files are not recorded). Such a file edited since then, or one that differs and has no record (a setup older than the manifest, or a file Earned Green never wrote), is a conflict and is kept; a pre-push hook without Earned Green's marker line and no matching record is never Earned Green's. With a settings conflict no Claude hook file is planned, and --install-hooks refuses the whole plan instead (exit 1).
-- The CI templates follow what the repository shows: the workflows always, the Python scanners for a Python manifest, the FastAPI route and tenant tests when a manifest names fastapi, the migration check with Alembic. No pre-push hook is planned with no Earned Green clone named, outside a git clone, or when core.hooksPath points at a hook manager. In the Earned Green checkout itself nothing is installed.
+- The CI templates follow what the project folder shows (the root when it has a Python manifest, else the one first level folder that has one, or --project-dir): the workflows always, the Python scanners for a Python manifest, the FastAPI route and tenant tests when a manifest names fastapi, the migration check with Alembic. No pre-push hook is planned with no Earned Green clone named, outside a git clone, when core.hooksPath points at a hook manager (git is asked, so a global setting counts), or when the hooks folder git uses is shared with other worktrees of the clone: then a warning says so, the rest of the setup goes ahead, and --shared-hooks (eg_repo_setup: shared_hooks) installs it there anyway. In the Earned Green checkout itself nothing is installed. The pointer block is committed and shared, so it holds no machine path: an Earned Green clone next to the repository is named ../<name>/, any other is named by its files inside your Earned Green clone, with the AI Space tool eg_status to find it on a machine. Only the global pointers (--global, one machine's own files) name the clone by its path.
 - Run on Windows in this round; mode 755 for .sh hook files is set only off Windows, and no macOS or Linux run is recorded here.
 
 ## Evidence
 mechanism: Owner decision D5 (release 0.7.4): one Python setup planner is the single source, used by tools/init.ps1 and by the hosted read-only tool eg_repo_setup, which returns the plan and never writes. Release 0.7.4 records the same plan from init, the planner and eg_repo_setup on 5 fixture repositories in 8 variants; this round compared the plan_hash of the CLI and of eg_repo_setup over stdio on one fixture repository (equal). Not measured.
 
 ## Tool
-- cli: python -B <earned-green>/awbp/repo_setup.py --target DIR [--plan-json] [--apply] [--no-hooks] [--no-ci] [--install-hooks] [--describe-json] | --global [--home DIR] [--apply]
+- cli: python -B <earned-green>/awbp/repo_setup.py --target DIR [--plan-json] [--apply] [--no-hooks] [--no-ci] [--install-hooks] [--shared-hooks] [--project-dir DIR] [--tests-dir DIR] [--describe-json] | --global [--home DIR] [--apply]
 - mcp_tool: eg_repo_setup
 - platform: any
 - read_only: False
@@ -52,7 +53,7 @@ mechanism: Owner decision D5 (release 0.7.4): one Python setup planner is the si
 - With --install-hooks a settings conflict refuses the plan and nothing is written.
   - `awbp/repo_setup.py` > plan: "refused = f"{settings['reason']}; nothing is written. {merge}""
 - Each CI template goes through the same refresh rule as the hook files.
-  - `awbp/repo_setup.py` > plan: "rows.append(_owned(rel, "ci", f"{item.template}: {item.what}", item.source.read_bytes(), files.get(rel),"
+  - `awbp/repo_setup.py` > plan: "rows.append(_owned(rel, "ci", f"{item.template}: {item.what}", ci_templates.render(item, project),"
 - The stack each template needs: none for T1, python for T3, alembic for T18, fastapi for T2 and T4.
   - `awbp/repo_setup.py` > TEMPLATE_NEEDS: "TEMPLATE_NEEDS = {"T1": None, "T3": "python", "T18": "alembic", "T2": "fastapi", "T4": "fastapi"}"
 - A pre-push hook Earned Green did not write is kept.
@@ -79,6 +80,18 @@ mechanism: Owner decision D5 (release 0.7.4): one Python setup planner is the si
   - `awbp/repo_setup.py` > _manifest_row: "if row["group"] != "pointer" and row["action"] in ("create", "update", "same") and row.get("sha256"):"
 - apply writes the setup manifest last.
   - `awbp/repo_setup.py` > apply: "+ [r for r in result["files"] if r["group"] == "manifest"])          # the manifest last"
+- With no Python manifest at the root, the one first level folder that has one is the project whose manifests decide the stack.
+  - `awbp/repo_setup.py` > choose_project: "Otherwise the root when it has a Python manifest, else the one first level folder that has one; of several,"
+- The security tests default to the project folder's tests/security.
+  - `awbp/repo_setup.py` > default_tests_dir: "return f"{project}/{DEFAULT_TESTS_DIR}" if project else DEFAULT_TESTS_DIR"
+- A repository's pointer block names a clone that is not a sibling by its files inside your Earned Green clone, with eg_status to find it, never by a machine path.
+  - `awbp/repo_setup.py` > PORTABLE_REFS: "PORTABLE_REFS = ("Runtime/stable/manifest.json in your Earned Green clone (the AI Space tool eg_status gives ""
+- The hooks folder is asked of git, which honours core.hooksPath and worktrees.
+  - `awbp/repo_setup.py` > _read_git_cli: "hooks = _git_text(target, "rev-parse", "--git-path", "hooks")"
+- A hooks folder shared with other worktrees gets no pre-push hook unless --shared-hooks is given.
+  - `awbp/repo_setup.py` > _pre_push: "    if shared and not shared_hooks:"
+- --project-dir names the folder holding the Python project.
+  - `awbp/repo_setup.py` > main: "help="the folder holding the Python project (default: the root when it has a Python manifest, ""
 
 ## Related
 `tool-bootstrap-init`, `tool-eg-ci-workflow`, `tool-secret-scan`, `tool-test-integrity`, `tool-mcp-server`

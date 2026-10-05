@@ -69,6 +69,11 @@ NOT_TENANT_SCOPED: dict[tuple[str, str], str] = {
 # Set False only by owner ruling: uncovered id routes then do not fail the test.
 UNCOVERED_ID_ROUTES_FAIL = True
 
+# Leave empty while RESOURCES has forge cases. With none, say here why no create accepts a tenant
+# id in its body (for example "every create takes the tenant from the token; no body field names
+# one"); test_forge_cases_or_a_stated_reason fails while it is empty and there is no forge case.
+FORGE_NOT_APPLICABLE = ""
+
 # ---------------------------------------------------------------- REPO FIXTURES: edit here
 #
 # Two tenants (organizations, workspaces, clients: whatever your boundary is), each with a

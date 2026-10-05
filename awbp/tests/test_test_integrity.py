@@ -402,6 +402,18 @@ def run_cases(root: Path, ti) -> None:
     check("I19: a Go test edit fires the file rule and is listed under not_analysed",
           "test-file-edited" in rules(report) and report["not_analysed"] == ["calc_test.go"], report)
 
+    # I20. Installing Earned Green's security tests (T2, T4) as setup ships them is not test weakening
+    # (ci-first-run-prep finding 10: the T4 template's skip marker failed the install pull request and the first
+    # push to the default branch). The templates carry no skip, xfail, only or todo marker.
+    shipped = {f"backend/tests/security/{p.name}": p.read_text(encoding="utf-8")
+               for p in sorted((AWBP / "templates" / "security").glob("*.py"))}
+    repo = make_repo(root, "i20", {"backend/app/main.py": "app = None\n"}, shipped)
+    report = ti.check(repo, "main")
+    check("I20: the install of the shipped T2 and T4 files passes test integrity with no label",
+          report["verdict"] == "PASS" and not rules(report, "fail"), report["findings"])
+    check("I20: and fires no marker rule at all",
+          not [r for r in rules(report) if r.startswith("new-")], report["findings"])
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

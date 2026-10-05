@@ -353,6 +353,35 @@ def run_cases(root: Path, private_temp: Path, rob) -> None:
     check("R15: a Python file in a jest repository is not sent to npx",
           rob.npx_command({"test": {"runner": "npm"}}, root / "r15-jest", "tests/test_a.py") is None)
 
+    # R16. A monorepo (ci-first-run-prep finding 9): the root is a Node package, the Python project is backend/,
+    # whose tests import its modules from backend/. From the root the runner is npm and the test cannot run;
+    # with --project-dir backend it runs from backend/ and is red on the base.
+    mono_base = {"package.json": json.dumps({"name": "mono", "scripts": {"test": "jest"}}),
+                 "backend/requirements.txt": "fastapi\n",
+                 "backend/calc.py": PY_BASE["calc.py"],
+                 "backend/tests/test_mul.py": PY_BASE["tests/test_mul.py"]}
+    mono_head = {"backend/calc.py": FIXED["calc.py"], "backend/tests/test_add.py": RED_TEST["tests/test_add.py"]}
+    repo = make_repo(root, "r16", mono_base, mono_head)
+    report = rob.run(repo, "main", require_red=True)
+    check("R16: from the root the backend test cannot run (the runner is the root's), never red",
+          outcomes(report) == {"backend/tests/test_add.py": NOT_RUN} and report["verdict"] == "FAIL", report["tests"])
+    report = rob.run(repo, "main", require_red=True, project_dir="backend")
+    check("R16: with project_dir backend the test runs from backend/ and is red on the base by assertion",
+          outcomes(report) == {"backend/tests/test_add.py": RED} and report["verdict"] == "PASS"
+          and report["tests"][0].get("cwd") == "backend" and report["project_dir"] == "backend", report["tests"])
+    code, out, _err = cli(repo, "--base", "main", "--require-red", "--project-dir", "backend")
+    check("R16: the CLI's --project-dir does the same (exit 0)", code == 0
+          and "red on old code: backend/tests/test_add.py" in out, (code, out))
+    code, _out, err = cli(repo, "--base", "main", "--project-dir", "../elsewhere")
+    check("R16: a --project-dir outside the repository cannot be checked (exit 2)", code == 2 and "project-dir" in err,
+          (code, err))
+    code, _out, err = cli(repo, "--base", "main", "--project-dir", "nothere")
+    check("R16: a --project-dir that is not a folder cannot be checked (exit 2)", code == 2 and "nothere" in err,
+          (code, err))
+    report = rob.run(make_repo(root, "r16b", PY_BASE, dict(FIXED, **RED_TEST)), "main", project_dir=".")
+    check("R16: project_dir . is the root, as without it", outcomes(report) == {"tests/test_add.py": RED}
+          and "cwd" not in report["tests"][0], report["tests"])
+
     # R14. The outcome rules are the gate's own, imported and not copied.
     import pre_submit_gate
     source_text = CLI.read_text(encoding="utf-8")

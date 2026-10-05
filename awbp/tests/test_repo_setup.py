@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -66,8 +67,19 @@ def test_pointer_block():
     check("C:/work/EarnedGreen/Runtime/stable/manifest.json" not in agents and
           "../EarnedGreen/Runtime/stable/manifest.json" in agents, "a sibling target names Earned Green as ../<name>/")
     far = content_of(rows(R.plan(desc(target="D:/elsewhere/deep/app")))["AGENTS.md"])
-    check("C:/work/EarnedGreen/Runtime/stable/manifest.json" in far and "\\" not in far,
-          "a target that is not a sibling names Earned Green by its absolute path, forward slashes")
+    check("C:/work" not in far and "D:/" not in far and "EarnedGreen/" not in far and "\\" not in far
+          and "Runtime/stable/manifest.json in your Earned Green clone" in far and "eg_status" in far
+          and "tools/route.ps1 in that clone" in far,
+          "a target that is not a sibling gets a portable block: no machine path, the files named inside your Earned "
+          "Green clone, eg_status to find it (ci-first-run-prep finding 8)", far)
+    scratch = content_of(rows(R.plan(desc(target="C:/Users/x/AppData/Local/Temp/wt",
+                                          eg="C:/Users/x/Desktop/GithubRepos/EarnedGreen")))["AGENTS.md"])
+    check(not re.search(r"[A-Za-z]:/|/Users/|/home/", scratch),
+          "a worktree in a scratch folder gets no drive letter or home path in its block", scratch)
+    home = R.plan_global("C:/Users/x", "C:/Users/x/Desktop/GithubRepos/EarnedGreen", {})
+    check("C:/Users/x/Desktop/GithubRepos/EarnedGreen/Runtime/stable/manifest.json"
+          in content_of(rows(home)[".claude/CLAUDE.md"]),
+          "the user's global pointer (one machine's own file) still names the clone by its path")
     own = rows(R.plan(desc(target="c:\\WORK\\earnedgreen\\")))
     check("Runtime/stable/manifest.json, then Core/runtime.md" in content_of(own["AGENTS.md"])
           and "../" not in content_of(own["AGENTS.md"]),
@@ -627,11 +639,176 @@ def test_bundle_carries_the_sources():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+# ── a monorepo: the Python project in a first level folder (ci-first-run-prep finding 6) ──────────────────────
+SECURITY = ("test_route_auth_inventory.py", "test_cross_tenant.py", "eg_route_inventory.py", "eg_security_config.py")
+
+
+def test_monorepo():
+    backend = {"path": "backend/requirements.txt", "content": "fastapi==0.115\nasyncpg\n"}
+    res = R.plan(desc([{"path": "package.json", "sha256": "3" * 64}, backend]))
+    r = rows(res)
+    check(res["stack"] == {"python": True, "fastapi": True, "alembic": False} and res["project_dir"] == "backend",
+          "backend/requirements.txt naming fastapi, nothing at the root: the stack is Python and FastAPI from backend/",
+          str((res["stack"], res["project_dir"])))
+    check(all(f"backend/tests/security/{n}" in r for n in SECURITY) and ".earned-green/ci/sast_gate.py" in r
+          and not any(p.startswith("tests/security/") for p in r),
+          "T2, T3 and T4 are planned, the security tests in backend/tests/security", sorted(r))
+    check(any("the Python project is backend/" in n for n in res["notes"]), "the chosen project folder is said")
+    caller = content_of(r[".github/workflows/eg-ci.yml"])
+    check('      working-directory: "backend"\n' in caller and '# working-directory: "."' not in caller,
+          "eg-ci.yml is planned with working-directory backend", caller[-600:])
+    check("*/requirements*.txt" in res["checked_paths"] and "backend/tests/security/test_cross_tenant.py" in
+          res["checked_paths"], "checked_paths asks for first level manifests and names the project's test files")
+    root_too = R.plan(desc([{"path": "requirements.txt", "content": "flask\n"}, backend]))
+    check(root_too["project_dir"] == "." and root_too["stack"]["fastapi"] is False
+          and "tests/security/test_cross_tenant.py" not in rows(root_too),
+          "a root Python manifest keeps the root as the project (as before)")
+    two = [backend, {"path": "worker/pyproject.toml", "content": "[project]\nname='w'\n"}]
+    check(R.plan(desc(two))["project_dir"] == "backend", "of two Python folders, the one naming fastapi is chosen")
+    both = [backend, {"path": "api2/requirements.txt", "content": "fastapi\n"}]
+    res = R.plan(desc(both))
+    check(res["project_dir"] == "." and any("none was chosen" in n for n in res["notes"])
+          and "backend/tests/security/test_cross_tenant.py" not in rows(res),
+          "two FastAPI folders: none is guessed, a note asks for project_dir")
+    res = R.plan(desc(both, project_dir="api2"))
+    check(res["project_dir"] == "api2" and "api2/tests/security/test_cross_tenant.py" in rows(res),
+          "project_dir chooses the folder")
+    res = R.plan(desc(both, project_dir="api2", tests_dir="qa/sec"))
+    check("qa/sec/test_cross_tenant.py" in rows(res), "an explicit tests_dir still wins")
+    res = R.plan(desc([backend], project_dir="."))
+    check(res["project_dir"] == "." and res["stack"]["python"] is False, "project_dir . pins the root")
+    for bad in ("../x", "/abs", 'a"b', "C:/x", "a/../b"):
+        try:
+            R.plan(desc([backend], project_dir=bad))
+            check(False, f"project_dir {bad} is refused")
+        except R.SetupError:
+            check(True, f"project_dir {bad} is refused")
+
+    with tempfile.TemporaryDirectory() as raw:
+        root = Path(raw) / "mono"
+        (root / "backend" / "app").mkdir(parents=True)
+        (root / "backend" / "requirements.txt").write_text("fastapi\npydantic\n", encoding="utf-8")
+        (root / "backend" / "app" / "main.py").write_text("app = None\n", encoding="utf-8")
+        (root / "package.json").write_text("{}\n", encoding="utf-8")
+        for skipped in ("node_modules/pkg", ".venv"):
+            (root / skipped).mkdir(parents=True)
+            (root / skipped / "requirements.txt").write_text("fastapi\n", encoding="utf-8")
+        d = R.describe(root, EG)
+        paths = [f["path"] for f in d["files"]]
+        check("backend/requirements.txt" in paths and not any(p.startswith(("node_modules", ".venv")) for p in paths),
+              "describe reads first level manifests, not node_modules or hidden folders", str(paths))
+        res = R.plan(d, no_hooks=True)
+        check(res["project_dir"] == "backend" and "backend/tests/security/test_cross_tenant.py" in rows(res),
+              "describe and plan of a real monorepo folder plan T4 under backend/")
+        written, _skipped = R.apply(res, root)
+        check((root / "backend/tests/security/test_route_auth_inventory.py").is_file()
+              and 'working-directory: "backend"' in (root / ".github/workflows/eg-ci.yml").read_text(encoding="utf-8"),
+              "apply writes the backend security tests and the filled in caller")
+        again = R.plan(R.describe(root, EG), no_hooks=True)
+        check(again["counts"]["create"] == 0 and again["counts"]["update"] <= 2 and again["counts"]["conflict"] == 0,
+              "a second plan of the monorepo finds every file as planned", str(again["counts"]))
+        code, out, err = cli("--target", str(root), "--earned-green-path", EG, "--plan-json", "--no-hooks",
+                             "--project-dir", ".")
+        plan = json.loads(out) if code == 0 else {}
+        check(code == 0 and plan.get("project_dir") == "." and plan["stack"]["python"] is False,
+              "CLI --project-dir . pins the root", err[-300:])
+        code, out, err = cli("--target", str(root), "--earned-green-path", EG, "--plan-json", "--no-hooks")
+        plan = json.loads(out) if code == 0 else {}
+        first, _joined = tool_plan(R.describe(root, EG, target_path=str(root.resolve())), no_hooks=True)
+        check(code == 0 and plan.get("project_dir") == "backend" and first.get("plan_hash") == plan.get("plan_hash")
+              and first.get("project_dir") == "backend",
+              "the CLI and eg_repo_setup agree on the monorepo plan", err[-300:] + str(first.get("error", "")))
+        first, _joined = tool_plan({"target_path": "C:/work/mono", "earned_green_path": EG, "files": [
+            {"path": "backend/requirements.txt", "content": "fastapi\n"},
+            {"path": "api2/requirements.txt", "content": "fastapi\n"}]}, project_dir="api2", no_hooks=True)
+        check(first.get("project_dir") == "api2" and any(f["path"] == "api2/tests/security/test_cross_tenant.py"
+                                                         for f in first.get("files", [])),
+              "eg_repo_setup takes project_dir", str(first)[:300])
+        code, _out, err = cli("--target", str(root), "--project-dir", "../up", "--plan-json")
+        check(code == 2 and "project_dir" in err, "CLI: a bad --project-dir exits 2", err[-200:])
+
+
+# ── worktrees: the pre-push hook goes where git reads it, never silently into a shared folder ────────────────
+def _git(cwd: Path, *args: str) -> str:
+    done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "init.defaultBranch=main",
+                           "-c", "core.autocrlf=false", *args], cwd=cwd, capture_output=True, text=True)
+    if done.returncode != 0:
+        raise RuntimeError(f"git {args}: {done.stderr}")
+    return done.stdout.strip()
+
+
+def test_worktree_hooks():
+    if shutil.which("git") is None:
+        check(False, "git is needed for the worktree checks")
+        return
+    with tempfile.TemporaryDirectory() as raw:
+        main_repo = Path(raw) / "main"
+        main_repo.mkdir()
+        _git(main_repo, "init", "-q")
+        (main_repo / "a.txt").write_text("a\n", encoding="utf-8")
+        _git(main_repo, "add", "-A")
+        _git(main_repo, "commit", "-q", "-m", "base")
+        alone = R.describe(main_repo, EG)["git"]
+        check(alone == {"state": "clone", "hooks_dir": ".git/hooks"}, "a clone with no worktree: .git/hooks, not shared",
+              str(alone))
+        wt = Path(raw) / "wt"
+        _git(main_repo, "worktree", "add", "-q", str(wt), "-b", "side")
+        g = R.describe(wt, EG)["git"]
+        main_hooks = R.norm_path(os.path.realpath(main_repo / ".git" / "hooks"))
+        check(g["state"] == "clone" and R._same_path(os.path.realpath(g["hooks_dir"]), main_hooks)
+              and len(g.get("shared_with", [])) == 1 and R._same_path(os.path.realpath(g["shared_with"][0]),
+                                                                      os.path.realpath(main_repo)),
+              "a worktree: git's own hooks folder (the main clone's), shared with the main worktree", str(g))
+        res = R.plan(R.describe(wt, EG))
+        check(not any(f["group"] == "pre-push" for f in res["files"])
+              and any(n.startswith("WARNING:") and "shared with 1 other worktree" in n and "--shared-hooks" in n
+                      for n in res["notes"]),
+              "a shared hooks folder: no pre-push hook planned, a warning says why and how to opt in", str(res["notes"]))
+        check(res["counts"]["create"] > 0 and not res["refused"], "the rest of the setup is still planned (D6: no block)")
+        res = R.plan(R.describe(wt, EG), shared_hooks=True)
+        pre = [f for f in res["files"] if f["group"] == "pre-push"]
+        check(len(pre) == 1 and R._same_path(os.path.realpath(_parent_of(pre[0]["path"])), main_hooks),
+              "--shared-hooks plans it in the shared folder", str(pre))
+        g = R.describe(main_repo, EG)["git"]
+        check(len(g.get("shared_with", [])) == 1, "the main clone with a worktree also shares its hooks folder", str(g))
+        code, out, err = cli("--target", str(wt), "--earned-green-path", EG)
+        check(code == 0 and "WARNING:" in err and "shared with 1 other worktree" in err and "pre-push" not in out,
+              "the CLI prints the warning on stderr and plans no pre-push hook", (out[-300:], err[-300:]))
+        code, out, err = cli("--target", str(wt), "--earned-green-path", EG, "--shared-hooks")
+        check(code == 0 and "pre-push" in out, "CLI --shared-hooks plans it", out[-300:])
+        _git(main_repo, "config", "core.hooksPath", ".husky")
+        g = R.describe(wt, EG)["git"]
+        check(g["state"] == "hooks-path" and g["hooks_path"] == ".husky", "core.hooksPath is honoured", str(g))
+        _git(main_repo, "config", "--unset", "core.hooksPath")
+        glob = Path(raw) / "global.gitconfig"
+        glob.write_text("[core]\n\thooksPath = /opt/hooks\n", encoding="utf-8")
+        old = os.environ.get("GIT_CONFIG_GLOBAL")
+        os.environ["GIT_CONFIG_GLOBAL"] = str(glob)
+        try:
+            g = R.describe(main_repo, EG)["git"]
+        finally:
+            if old is None:
+                os.environ.pop("GIT_CONFIG_GLOBAL", None)
+            else:
+                os.environ["GIT_CONFIG_GLOBAL"] = old
+        check(g["state"] == "hooks-path" and g["hooks_path"] == "/opt/hooks",
+              "core.hooksPath from the user's global config is honoured too (git decides)", str(g))
+        files_only = R._read_git_files(wt)
+        check(files_only["state"] == "clone" and len(files_only.get("shared_with", [])) == 1,
+              "without git, the files say the same: a linked worktree shares its hooks folder", str(files_only))
+
+
+def _parent_of(path: str) -> str:
+    return path.rsplit("/", 1)[0]
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
+    test_monorepo()
+    test_worktree_hooks()
     test_pointer_block()
     test_hooks()
     test_ci()

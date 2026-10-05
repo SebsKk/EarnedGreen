@@ -11,6 +11,7 @@
 
 ## Do
 - From the repository: python -B <earned-green>/awbp/red_on_base.py --base <base-ref> runs each test file the change adds or modifies on the merge base and reports each as red on old code, green on old code or could not run; --working-tree takes the tests from uncommitted files, --json prints the report.
+- In a monorepo pass --project-dir <folder> (for example backend): a test file inside that folder takes its runner from the folder and runs from it with its path relative to it, as the project's own tests run; files outside it run from the root. The CI template passes it from its working-directory input.
 - Bug fix mode comes from --require-red, a bug label (--labels bug), a fix title (--title "fix: ...") or, with --commits, a fix commit subject; it then exits 1 unless at least one test file is red on the base. --fail-on-green makes any green file fail.
 - Exit 2 means it could not check, never a pass. A file that could not run (a syntax error, a missing package, no test found, a timeout, no known runner) is a warning and never counts as red.
 
@@ -20,13 +21,13 @@
 ## Limits
 - It runs the repository's tests (repository code) on a temporary copy of the base commit, written through a private index file; untracked .env style files are copied in for the run and removed after. At most 10 test files run (--max-files) for at most 60 seconds each (--timeout).
 - Red means the file fails on the base by assertion or only because a name the change adds is missing, by the gate's own rules; it shows the test discriminates, not that it is strong or covers the requirement.
-- The CI template runs it only when the caller names the Earned Green repository and sets EG_READ_TOKEN.
+- The CI template runs it only when the caller names the Earned Green repository and sets ORG_GITHUB_READ_TOKEN.
 
 ## Evidence
 mechanism: It reuses the pre-submit gate's per file command and outcome rules. Why: agents write fail to pass tests only part of the time (Otter 31.4 percent, sources page, checked), and reproduction tests used as a filter doubled SWE-Agent's precision (SWT-bench, sources page, checked). Run in this round on a throwaway repository: --require-red and a fix title both reported the new test red on old code and exited 0. Not measured.
 
 ## Tool
-- cli: python -B <earned-green>/awbp/red_on_base.py --base REF [--repo DIR] [--head REF | --working-tree] [--no-merge-base] [--require-red] [--labels bug,...] [--title TEXT] [--commits] [--fail-on-green] [--timeout 60] [--max-files 10] [--json]
+- cli: python -B <earned-green>/awbp/red_on_base.py --base REF [--repo DIR] [--head REF | --working-tree] [--no-merge-base] [--require-red] [--labels bug,...] [--title TEXT] [--commits] [--fail-on-green] [--timeout 60] [--max-files 10] [--json] [--project-dir DIR]
 - mcp_tool: None
 - platform: any
 - read_only: False
@@ -56,6 +57,10 @@ mechanism: It reuses the pre-submit gate's per file command and outcome rules. W
   - `Setup/review-and-security-sources.md` > 2. Tests, test editing and special casing: "Otter writes fail to pass tests in 31.4 percent of cases"
 - SWT-bench: reproduction tests as a filter doubled SWE-Agent's precision.
   - `Setup/review-and-security-sources.md` > 2. Tests, test editing and special casing: "Using agent written reproduction tests doubled SWE-Agent's precision (to 47.8 percent at 20 percent recall)."
+- With --project-dir a test file inside that folder runs from the folder, its runner taken from the folder.
+  - `awbp/red_on_base.py` > _where: "--project-dir everything is relative to that folder, elsewhere to the repository root."
+- A --project-dir outside the repository cannot be checked (exit 2).
+  - `awbp/red_on_base.py` > project_dir_of: "raise CheckError(f"--project-dir must be a relative folder inside the repository, not {value!r}")"
 
 ## Related
 `lesson-check-must-be-seen-red`, `tool-test-integrity`, `tool-eg-ci-workflow`, `tool-pre-submit-gate`

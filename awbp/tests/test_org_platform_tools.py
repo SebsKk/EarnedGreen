@@ -282,7 +282,10 @@ def test_init(work: Path) -> None:
     agents = (target / "AGENTS.md").read_bytes()
     claude = (target / "CLAUDE.md").read_bytes()
     block = agents[agents.find(b"<!-- AGENTIC-WORK:BEGIN"):]
-    check("init: pointer block uses forward slashes only", b"\\" not in block and str(ROOT).replace(os.sep, "/").encode() in block, block[:300])
+    # The target is not a sibling of the checkout: the committed block names no machine path (ci-first-run-prep
+    # finding 8), only the files inside "your Earned Green clone".
+    check("init: pointer block uses forward slashes only and holds no machine path", b"\\" not in block
+          and str(ROOT).replace(os.sep, "/").encode() not in block and b"in your Earned Green clone" in block, block[:300])
     check("init: an LF file stays LF-only", b"\r" not in agents)
     check("init: a CRLF file stays CRLF-only", b"\n" not in claude.replace(b"\r\n", b""))
     check("init: idempotent (one managed block)", agents.count(b"AGENTIC-WORK:BEGIN") == 1 and claude.count(b"AGENTIC-WORK:BEGIN") == 1)

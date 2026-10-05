@@ -385,7 +385,8 @@ OUTPUT_SCHEMAS = {
                                                     ("create", "update", "same", "conflict")},
                    "required": ["create", "update", "same", "conflict"]},
         "notes": _SA, "refused": {"type": ["string", "null"]},
-        "stack": {"type": ["object", "null"]}, "plan_hash": _S, "checked_paths": _SA, "instructions": _S,
+        "stack": {"type": ["object", "null"]}, "project_dir": {"type": ["string", "null"]}, "plan_hash": _S,
+        "checked_paths": _SA, "instructions": _S,
         "page": {"type": "integer"}, "pages": {"type": "integer"},
         "content": {"type": "array", "items": {"type": "object", "properties": {
             "path": _S, "part": {"type": "integer"}, "parts": {"type": "integer"},
@@ -536,9 +537,10 @@ TOOLS: list[dict] = [
                      "last; never overwrite a "
                      "conflict, show its hand_merge note instead; then tell the person what changed. Describe the "
                      "target in `files`: AGENTS.md, CLAUDE.md and an existing git pre-push hook with their content; "
-                     ".claude/settings.json, every file under Claude/hooks/, pyproject.toml, requirements*.txt, "
-                     "alembic.ini and the CI files with content or sha256, .earned-green/setup-manifest.json with "
-                     "its content; leave out what does not exist. The "
+                     ".claude/settings.json, every file under Claude/hooks/ and the CI files with content or "
+                     "sha256; pyproject.toml, setup.py, setup.cfg, Pipfile, requirements*.txt and alembic.ini at the "
+                     "root and in each first level folder (a monorepo's backend/) with content; "
+                     ".earned-green/setup-manifest.json with its content; leave out what does not exist. The "
                      "answer's `checked_paths` lists every path that matters: if one exists that you did not send, "
                      "call again with it. Content comes in pages (call again with page 2 up to `pages`); join a "
                      "file's parts in order. Deterministic."),
@@ -562,7 +564,12 @@ TOOLS: list[dict] = [
                        "description": ("clone (give hooks_dir), none (no .git), hooks-path (core.hooksPath is "
                                        "set: give config and hooks_path), bad-gitfile (.git names no git dir)")},
              "hooks_dir": {"type": "string", "maxLength": 1000,
-                           "description": ".git/hooks, or for a worktree the shared git dir's hooks folder"},
+                           "description": ("the folder git runs hooks from: git rev-parse --git-path hooks "
+                                           "(.git/hooks, or for a worktree the shared git dir's hooks folder)")},
+             "shared_with": {"type": "array", "maxItems": 100, "items": {"type": "string", "maxLength": 1000},
+                             "description": ("the other worktrees of the clone (git worktree list), which share "
+                                             "that hooks folder; then no pre-push hook is planned unless "
+                                             "shared_hooks is true")},
              "config": {"type": "string", "maxLength": 1000},
              "hooks_path": {"type": "string", "maxLength": 1000}},
              "required": ["state"], "additionalProperties": False},
@@ -571,7 +578,14 @@ TOOLS: list[dict] = [
              "additionalProperties": False,
              "description": "overrides what the described files show"},
          "tests_dir": {"type": "string", "minLength": 1, "maxLength": 200,
-                       "description": "where the security pytest templates go (default tests/security)"},
+                       "description": "where the security pytest templates go (default <project>/tests/security)"},
+         "project_dir": {"type": "string", "minLength": 1, "maxLength": 200,
+                         "description": ("the folder holding the Python project, relative (for example backend; "
+                                         "\".\" is the root). Default: the root when it has a Python manifest, "
+                                         "else the one first level folder that has one")},
+         "shared_hooks": {"type": "boolean",
+                          "description": ("plan the pre-push hook even when its folder is shared with other "
+                                          "worktrees (default false: a note instead)")},
          "no_hooks": {"type": "boolean", "description": "plan no hooks (default false: hooks on)"},
          "no_ci": {"type": "boolean", "description": "plan no CI or security templates"},
          "install_hooks": {"type": "boolean",
@@ -918,11 +932,12 @@ def k_repo_setup(_kb, a: dict) -> dict:
     """The setup plan for the described target, from awbp/repo_setup.py with this checkout's (or bundle's) own
     Claude/ and template files. Pure: nothing is read from, or written to, the caller's repository."""
     import repo_setup
-    description = {key: a[key] for key in ("target_path", "earned_green_path", "files", "git", "stack", "tests_dir")
-                   if key in a}
+    description = {key: a[key] for key in ("target_path", "earned_green_path", "files", "git", "stack", "tests_dir",
+                                           "project_dir") if key in a}
     try:
         result = repo_setup.plan(description, [REPO], no_hooks=a.get("no_hooks", False),
-                                 no_ci=a.get("no_ci", False), strict_hooks=a.get("install_hooks", False))
+                                 no_ci=a.get("no_ci", False), strict_hooks=a.get("install_hooks", False),
+                                 shared_hooks=a.get("shared_hooks", False))
         base = len(_dumps(repo_setup.public_plan(result, with_content=False)))
         budget = RESPONSE_CAP - base - REPO_SETUP_MARGIN
         if budget < 4_000:

@@ -4,6 +4,7 @@
     python -B awbp/red_on_base.py --base <ref> [--repo <path>] [--head <ref> | --working-tree]
                                   [--no-merge-base] [--require-red] [--labels bug,...] [--title "<PR title>"]
                                   [--commits] [--fail-on-green] [--timeout 60] [--max-files 10] [--json]
+                                  [--project-dir <folder>]
 
 A test written to prove a change must fail on the code before the change. A proof test that is
 green on the base proves nothing about the change. This command checks that outside an awbp
@@ -24,6 +25,10 @@ task, from a hook or from CI:
   4. the runner comes from <head>/.agentic/project.json when awbp init wrote one, else from
      project_detect.detect on the head; for a package.json whose test script runs jest, vitest or
      mocha, the file runs through `npx --no-install <runner>`.
+  5. --project-dir <folder> (a monorepo's backend): a test file inside that folder takes its runner
+     from the folder (its .agentic/project.json, else project_detect.detect on it) and runs from the
+     folder with its path relative to it, as the project's own tests run; a test file outside it
+     runs as above, from the root.
 
 Bug fix mode. The change counts as a bug fix when --require-red is passed, when one of --labels is
 a bug label (bug, bugfix, fix, regression, defect), when --title starts like a fix ("fix:",
@@ -157,11 +162,24 @@ def bug_fix_reason(require_red: bool, labels: list[str], title: str | None, subj
     return None
 
 
+def project_dir_of(value: str | None) -> str:
+    """--project-dir as a relative folder with forward slashes, "" for the root. Raises CheckError when it is not a
+    plain relative folder."""
+    text = (value or "").replace("\\", "/").strip()
+    while text.startswith("./"):
+        text = text[2:]
+    text = text.strip("/") if text not in ("", ".") else ""
+    if text and (re.match(r"^[A-Za-z]:", text) or any(part in ("", ".", "..") for part in text.split("/"))):
+        raise CheckError(f"--project-dir must be a relative folder inside the repository, not {value!r}")
+    return text
+
+
 def run(repo: Path, base_ref: str, head_ref: str | None = "HEAD", *, use_merge_base: bool = True,
         require_red: bool = False, labels: list[str] | None = None, title: str | None = None,
         from_commits: bool = False, fail_on_green: bool = False, timeout: int = DEFAULT_TIMEOUT,
-        max_files: int = DEFAULT_MAX_FILES) -> dict[str, Any]:
+        max_files: int = DEFAULT_MAX_FILES, project_dir: str | None = None) -> dict[str, Any]:
     """The full report. head_ref None means the working tree. Raises CheckError (exit 2)."""
+    project_dir = project_dir_of(project_dir)
     repo = test_integrity.repo_root(repo)
     base_commit = test_integrity.commit_of(repo, base_ref)
     head_commit = test_integrity.commit_of(repo, head_ref) if head_ref else None
@@ -180,13 +198,18 @@ def run(repo: Path, base_ref: str, head_ref: str | None = "HEAD", *, use_merge_b
         "head": {"ref": head_ref or "working tree", "commit": head_commit},
         "bug_fix": {"required": bug_fix is not None, "why": bug_fix}, "fail_on_green": fail_on_green,
         "timeout_seconds": timeout, "cap": max_files, "tests": [], "over_cap": [], "findings": [],
+        "project_dir": project_dir or ".",
         "reused_from": "pre_submit_gate._test_command, pre_submit_gate._old_code_outcome, "
                        "check_admission.classify_failure",
     }
     with tempfile.TemporaryDirectory(prefix="awbp-red-on-base-", ignore_cleanup_errors=True) as scratch_root:
         scratch = Path(scratch_root)
         head_dir = repo if head_commit is None else checkout(repo, head_commit, scratch, "head")
+        if project_dir and not (head_dir / project_dir).is_dir():
+            raise CheckError(f"--project-dir {project_dir} is not a folder in the head")
         folders = harness_checks.detected_test_dirs(head_dir)
+        if project_dir:
+            folders += [f"{project_dir}/{d}" for d in harness_checks.detected_test_dirs(head_dir / project_dir)]
         material = [rel for rel in present if harness_checks.is_test_path(rel, folders) and (head_dir / rel).is_file()]
         runnable = [rel for rel in material if harness_checks.TEST_FILE.match(rel.rsplit("/", 1)[-1])]
         product = [rel for rel in present if rel not in material]
@@ -194,46 +217,66 @@ def run(repo: Path, base_ref: str, head_ref: str | None = "HEAD", *, use_merge_b
         if runnable:
             base_dir = checkout(repo, against, scratch, "base")
             report["tests"], report["over_cap"] = _run_files(head_dir, base_dir, material, runnable, product,
-                                                             timeout, max_files)
+                                                             timeout, max_files, project_dir)
     return _verdict(report)
 
 
+def _where(rel: str, project_dir: str, head_dir: Path, base_dir: Path, product: list[str]
+           ) -> tuple[str, Path, Path, list[str]]:
+    """(the path as the runner sees it, head folder, base folder, product paths as the runner sees them): inside
+    --project-dir everything is relative to that folder, elsewhere to the repository root."""
+    prefix = f"{project_dir}/" if project_dir else ""
+    if prefix and rel.startswith(prefix):
+        local = [p[len(prefix):] for p in product if p.startswith(prefix)]
+        return rel[len(prefix):], head_dir / project_dir, base_dir / project_dir, local
+    return rel, head_dir, base_dir, product
+
+
 def _run_files(head_dir: Path, base_dir: Path, material: list[str], runnable: list[str], product: list[str],
-               timeout: int, max_files: int) -> tuple[list[dict[str, Any]], list[str]]:
+               timeout: int, max_files: int, project_dir: str = "") -> tuple[list[dict[str, Any]], list[str]]:
     for rel in material:
         target = base_dir / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(head_dir / rel, target)
-    project = project_for(head_dir)
+    projects: dict[str, dict[str, Any]] = {}
     placed = harness_checks.place_secrets(head_dir, base_dir)
-    link = None
+    links: dict[str, Path | None] = {}
     rows: list[dict[str, Any]] = []
     try:
-        for rel in runnable[:max_files]:
-            text = (head_dir / rel).read_text(encoding="utf-8-sig", errors="replace")
+        for full in runnable[:max_files]:
+            rel, head_here, base_here, product_here = _where(full, project_dir, head_dir, base_dir, product)
+            key = str(head_here)
+            if key not in projects:
+                projects[key] = project_for(head_here)
+            project = projects[key]
+            text = (head_here / rel).read_text(encoding="utf-8-sig", errors="replace")
             if rel.endswith(".py"):
                 try:
                     compile(text, rel, "exec")
                 except SyntaxError as error:
-                    rows.append({"path": rel, "outcome": NOT_RUN,
+                    rows.append({"path": full, "outcome": NOT_RUN,
                                  "why": f"the test file itself does not parse (SyntaxError, line {error.lineno})"})
                     continue
-            command = npx_command(project, head_dir, rel)
-            if command is not None and link is None:
-                link = link_node_modules(head_dir, base_dir)
+            command = npx_command(project, head_here, rel)
+            if command is not None and key not in links:
+                links[key] = link_node_modules(head_here, base_here)
             if command is None:
                 try:
-                    command = pre_submit_gate._test_command(project_detect, project, rel, head_dir)
+                    command = pre_submit_gate._test_command(project_detect, project, rel, head_here)
                 except project_detect.UnrunnableCheck as error:
-                    rows.append({"path": rel, "outcome": NOT_RUN, "why": str(error)})
+                    rows.append({"path": full, "outcome": NOT_RUN, "why": str(error)})
                     continue
-            code, stdout, stderr = harness_checks.run(command, base_dir, timeout=timeout)
-            outcome, why = pre_submit_gate._old_code_outcome(rel, stdout + "\n" + stderr, code, head_dir, base_dir,
-                                                             product, check_admission.classify_failure)
-            rows.append({"path": rel, "outcome": outcome, "why": why,
-                         "command": [str(part) for part in command] if isinstance(command, list) else str(command)})
+            code, stdout, stderr = harness_checks.run(command, base_here, timeout=timeout)
+            outcome, why = pre_submit_gate._old_code_outcome(rel, stdout + "\n" + stderr, code, head_here, base_here,
+                                                             product_here, check_admission.classify_failure)
+            row = {"path": full, "outcome": outcome, "why": why,
+                   "command": [str(part) for part in command] if isinstance(command, list) else str(command)}
+            if head_here != head_dir:
+                row["cwd"] = project_dir
+            rows.append(row)
     finally:
-        unlink_node_modules(link)
+        for link in links.values():
+            unlink_node_modules(link)
         harness_checks.remove_placed(placed)
     return rows, runnable[max_files:]
 
@@ -303,6 +346,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT, help="seconds per test file")
     parser.add_argument("--max-files", type=int, default=DEFAULT_MAX_FILES, help="test files run at most")
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
+    parser.add_argument("--project-dir", default=None,
+                        help="the folder holding the project (a monorepo's backend); its test files run from there")
     return parser
 
 
@@ -315,7 +360,7 @@ def main(argv: list[str] | None = None) -> int:
         report = run(Path(args.repo), args.base, None if args.working_tree else args.head,
                      use_merge_base=not args.no_merge_base, require_red=args.require_red, labels=labels,
                      title=args.title, from_commits=args.commits, fail_on_green=args.fail_on_green,
-                     timeout=args.timeout, max_files=args.max_files)
+                     timeout=args.timeout, max_files=args.max_files, project_dir=args.project_dir)
     except CheckError as error:
         if args.json:
             print(json.dumps({"tool": "red_on_base", "verdict": "ERROR", "exit_code": EXIT_ERROR,

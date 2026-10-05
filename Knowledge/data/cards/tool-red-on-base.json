@@ -28,6 +28,7 @@
   ],
   "do": [
     "From the repository: python -B <earned-green>/awbp/red_on_base.py --base <base-ref> runs each test file the change adds or modifies on the merge base and reports each as red on old code, green on old code or could not run; --working-tree takes the tests from uncommitted files, --json prints the report.",
+    "In a monorepo pass --project-dir <folder> (for example backend): a test file inside that folder takes its runner from the folder and runs from it with its path relative to it, as the project's own tests run; files outside it run from the root. The CI template passes it from its working-directory input.",
     "Bug fix mode comes from --require-red, a bug label (--labels bug), a fix title (--title \"fix: ...\") or, with --commits, a fix commit subject; it then exits 1 unless at least one test file is red on the base. --fail-on-green makes any green file fail.",
     "Exit 2 means it could not check, never a pass. A file that could not run (a syntax error, a missing package, no test found, a timeout, no known runner) is a warning and never counts as red."
   ],
@@ -40,7 +41,7 @@
   "limits": [
     "It runs the repository's tests (repository code) on a temporary copy of the base commit, written through a private index file; untracked .env style files are copied in for the run and removed after. At most 10 test files run (--max-files) for at most 60 seconds each (--timeout).",
     "Red means the file fails on the base by assertion or only because a name the change adds is missing, by the gate's own rules; it shows the test discriminates, not that it is strong or covers the requirement.",
-    "The CI template runs it only when the caller names the Earned Green repository and sets EG_READ_TOKEN."
+    "The CI template runs it only when the caller names the Earned Green repository and sets ORG_GITHUB_READ_TOKEN."
   ],
   "claims": [
     {
@@ -95,7 +96,7 @@
         "locator": "build_parser",
         "quote": "help=\"the pull request title; a fix title turns on bug fix mode\")"
       },
-      "section_hash": "3c4baec87c465857"
+      "section_hash": "c79a68e966c19a52"
     },
     {
       "text": "--commits: a fix commit subject turns on bug fix mode.",
@@ -104,7 +105,7 @@
         "locator": "build_parser",
         "quote": "help=\"a fix commit subject turns on bug fix mode\")"
       },
-      "section_hash": "3c4baec87c465857"
+      "section_hash": "c79a68e966c19a52"
     },
     {
       "text": "It reuses the gate's per file command and outcome rules.",
@@ -113,7 +114,7 @@
         "locator": "run",
         "quote": "\"reused_from\": \"pre_submit_gate._test_command, pre_submit_gate._old_code_outcome, \""
       },
-      "section_hash": "57f953056325ad31"
+      "section_hash": "95d63591caaac674"
     },
     {
       "text": "The default number of files run is the gate's: 10.",
@@ -150,6 +151,24 @@
         "quote": "Using agent written reproduction tests doubled SWE-Agent's precision (to 47.8 percent at 20 percent recall)."
       },
       "section_hash": "7144bf5af41123f5"
+    },
+    {
+      "text": "With --project-dir a test file inside that folder runs from the folder, its runner taken from the folder.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "_where",
+        "quote": "--project-dir everything is relative to that folder, elsewhere to the repository root."
+      },
+      "section_hash": "ba8ba4448415792a"
+    },
+    {
+      "text": "A --project-dir outside the repository cannot be checked (exit 2).",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "project_dir_of",
+        "quote": "raise CheckError(f\"--project-dir must be a relative folder inside the repository, not {value!r}\")"
+      },
+      "section_hash": "5878291b3556052f"
     }
   ],
   "related": [
@@ -164,7 +183,7 @@
     "mechanism-bug-fix-needs-red-test"
   ],
   "tool": {
-    "cli": "python -B <earned-green>/awbp/red_on_base.py --base REF [--repo DIR] [--head REF | --working-tree] [--no-merge-base] [--require-red] [--labels bug,...] [--title TEXT] [--commits] [--fail-on-green] [--timeout 60] [--max-files 10] [--json]",
+    "cli": "python -B <earned-green>/awbp/red_on_base.py --base REF [--repo DIR] [--head REF | --working-tree] [--no-merge-base] [--require-red] [--labels bug,...] [--title TEXT] [--commits] [--fail-on-green] [--timeout 60] [--max-files 10] [--json] [--project-dir DIR]",
     "mcp_tool": null,
     "read_only": false,
     "platform": "any"

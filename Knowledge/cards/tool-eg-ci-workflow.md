@@ -11,22 +11,22 @@
 
 ## Do
 - python -B <earned-green>/awbp/ci_templates.py --target <repo> --what-if lists what it would write; without --what-if it writes each missing template and never overwrites one (--only T1 for the two workflows). tools/init.ps1 and awbp/repo_setup.py write the same templates by default, fitted to the stack.
-- Edit .github/workflows/eg-ci.yml, the repository's own file: install-command, test-command, migrations-paths, and for Earned Green's own secret scan, test integrity and red on base earned-green-repository, earned-green-ref (a commit SHA) and the secret EG_READ_TOKEN; without them those three steps are skipped with a notice, and with earned-green-repository set but no checkout they fail. Leave eg-required.yml as shipped.
+- Edit .github/workflows/eg-ci.yml, the repository's own file: working-directory (the project folder in a monorepo, for example backend; the setup fills it in when it finds the Python project there), install-command, test-command, migrations-paths, and for Earned Green's own secret scan, test integrity and red on base earned-green-repository, earned-green-ref (a commit SHA) and the secret ORG_GITHUB_READ_TOKEN; without them those three steps are skipped with a notice, and with earned-green-repository set but no checkout they fail. Leave eg-required.yml as shipped.
 - Where branch protection or a ruleset is available, require the status eg / eg-required.
 
 ## Check
 - [mechanical] The pull request's run shows the eg-required job, and its Verdict step lists every check as success.
 
 ## Limits
-- One job with steps, not one job per check: each check step continues on error and a Verdict step that always runs fails the job unless every outcome is success (failure, cancelled, skipped or empty all fail). The caller has no path filters. The SAST step needs the T3 files and the migration check needs T18 (.earned-green/ci files init and repo_setup write only for a Python repository or one with Alembic); without them each step skips with a notice and passes, while an incomplete T3 set, or migrations-paths set without T18, fails. ci_templates.py writes every template whatever the stack. Not run on GitHub in this round.
+- One job with steps, not one job per check: each check step continues on error and a Verdict step that always runs fails the job unless every outcome is success (failure, cancelled, skipped or empty all fail). The caller has no path filters. The SAST step needs the T3 files and the migration check needs T18 (.earned-green/ci files init and repo_setup write only for a Python repository or one with Alembic); without them each step skips with a notice and passes, while an incomplete T3 set, or migrations-paths set without T18, fails. ci_templates.py writes every template whatever the stack. Not run on GitHub in this round. working-directory (default ".", the root, so existing callers are unchanged) decides where the stack is detected and where the detected install, test, type check and lint commands, the dependency audit (pip-audit on that folder's requirements, npm audit on its package-lock.json), Bandit and red on base (red_on_base.py --project-dir) run; Node is also set up for a package.json at the root. Commands set in the caller still run from the repository root. Red on base with a working-directory other than the root needs an earned-green-ref whose red_on_base.py has --project-dir.
 - On the GitHub Free plan Hermes's private repositories have no branch protection or rulesets (release 0.7.4), so the status shows red but cannot stop a merge (rule-merge-gate-is-server-side).
-- Secrets are scanned twice: gitleaks always, pinned by version and sha256, and Earned Green's awbp/secret_scan.py --diff on the change when the Earned Green checkout step ran (earned-green-repository and EG_READ_TOKEN set). Scanners are free ones (Semgrep, Bandit, a dependency audit) and there is no AI review step. Actions minutes on private repositories are billed beyond the account's free quota.
+- Secrets are scanned twice: gitleaks always, pinned by version and sha256, and Earned Green's awbp/secret_scan.py --diff on the change when the Earned Green checkout step ran (earned-green-repository and ORG_GITHUB_READ_TOKEN set). Scanners are free ones (Semgrep, Bandit, a dependency audit) and there is no AI review step. Actions minutes on private repositories are billed beyond the account's free quota.
 
 ## Evidence
 mechanism: Template T1 of release 0.7.4's CI templates; O2 (free scanners) and O3 (no AI review in CI) shape its steps. Why one non skippable job: GitHub leaves a path filtered required workflow pending and reports a job skipped by a condition as success (sources page, checked). Its what-if listing ran in this round; the workflow itself was not run on GitHub here. Not measured.
 
 ## Tool
-- cli: python -B <earned-green>/awbp/ci_templates.py --target DIR [--list] [--what-if] [--only T1,T3] [--tests-dir DIR]
+- cli: python -B <earned-green>/awbp/ci_templates.py --target DIR [--list] [--what-if] [--only T1,T3] [--tests-dir DIR] [--project-dir DIR]
 - mcp_tool: None
 - platform: any
 - read_only: False
@@ -68,6 +68,14 @@ mechanism: Template T1 of release 0.7.4's CI templates; O2 (free scanners) and O
   - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("gitleaks is kept as a second scanner", "gitleaks" in by_id.get("secrets", {}).get("run", ""))"
 - Earned Green configured but not checked out fails the secret scan step.
   - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("Earned Green configured but not checked out: the secret scan fails", out.returncode == 1 and "not checked out" in out.stdout)"
+- ci_templates.py and the setup write eg-ci.yml with the project folder as its working-directory input, and leave it byte for byte at the root.
+  - `awbp/ci_templates.py` > render: "working-directory input when the project is not at the root (awbp/repo_setup.py plans with it too)."
+- In a monorepo with working-directory backend, Python is detected from backend/ and Node is still set up for the root package.json.
+  - `awbp/tests/test_ci_templates.py` > _monorepo_steps: "check("monorepo, working-directory backend: python from backend/, Node still set up for the root package.json","
+- With working-directory backend the dependency audit runs pip-audit in backend/ on its requirements.
+  - `awbp/tests/test_ci_templates.py` > _monorepo_steps: "check("the dependency audit runs pip-audit in backend/ on its requirements", out.returncode == 0"
+- eg-required declares working-directory with the root as its default.
+  - `awbp/tests/test_ci_templates.py` > _monorepo_steps: "check("eg-required declares working-directory, default the root", inputs.get("working-directory", {}).get("default") == ".","
 
 ## Related
 `tool-repo-setup`, `rule-merge-gate-is-server-side`, `tool-test-integrity`, `tool-red-on-base`, `tool-secret-scan`, `rule-enforce-hard-boundaries-mechanically`, `tool-bootstrap-init`

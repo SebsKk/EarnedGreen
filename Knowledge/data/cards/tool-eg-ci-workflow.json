@@ -29,7 +29,7 @@
   ],
   "do": [
     "python -B <earned-green>/awbp/ci_templates.py --target <repo> --what-if lists what it would write; without --what-if it writes each missing template and never overwrites one (--only T1 for the two workflows). tools/init.ps1 and awbp/repo_setup.py write the same templates by default, fitted to the stack.",
-    "Edit .github/workflows/eg-ci.yml, the repository's own file: install-command, test-command, migrations-paths, and for Earned Green's own secret scan, test integrity and red on base earned-green-repository, earned-green-ref (a commit SHA) and the secret EG_READ_TOKEN; without them those three steps are skipped with a notice, and with earned-green-repository set but no checkout they fail. Leave eg-required.yml as shipped.",
+    "Edit .github/workflows/eg-ci.yml, the repository's own file: working-directory (the project folder in a monorepo, for example backend; the setup fills it in when it finds the Python project there), install-command, test-command, migrations-paths, and for Earned Green's own secret scan, test integrity and red on base earned-green-repository, earned-green-ref (a commit SHA) and the secret ORG_GITHUB_READ_TOKEN; without them those three steps are skipped with a notice, and with earned-green-repository set but no checkout they fail. Leave eg-required.yml as shipped.",
     "Where branch protection or a ruleset is available, require the status eg / eg-required."
   ],
   "check": [
@@ -39,9 +39,9 @@
     }
   ],
   "limits": [
-    "One job with steps, not one job per check: each check step continues on error and a Verdict step that always runs fails the job unless every outcome is success (failure, cancelled, skipped or empty all fail). The caller has no path filters. The SAST step needs the T3 files and the migration check needs T18 (.earned-green/ci files init and repo_setup write only for a Python repository or one with Alembic); without them each step skips with a notice and passes, while an incomplete T3 set, or migrations-paths set without T18, fails. ci_templates.py writes every template whatever the stack. Not run on GitHub in this round.",
+    "One job with steps, not one job per check: each check step continues on error and a Verdict step that always runs fails the job unless every outcome is success (failure, cancelled, skipped or empty all fail). The caller has no path filters. The SAST step needs the T3 files and the migration check needs T18 (.earned-green/ci files init and repo_setup write only for a Python repository or one with Alembic); without them each step skips with a notice and passes, while an incomplete T3 set, or migrations-paths set without T18, fails. ci_templates.py writes every template whatever the stack. Not run on GitHub in this round. working-directory (default \".\", the root, so existing callers are unchanged) decides where the stack is detected and where the detected install, test, type check and lint commands, the dependency audit (pip-audit on that folder's requirements, npm audit on its package-lock.json), Bandit and red on base (red_on_base.py --project-dir) run; Node is also set up for a package.json at the root. Commands set in the caller still run from the repository root. Red on base with a working-directory other than the root needs an earned-green-ref whose red_on_base.py has --project-dir.",
     "On the GitHub Free plan Hermes's private repositories have no branch protection or rulesets (release 0.7.4), so the status shows red but cannot stop a merge (rule-merge-gate-is-server-side).",
-    "Secrets are scanned twice: gitleaks always, pinned by version and sha256, and Earned Green's awbp/secret_scan.py --diff on the change when the Earned Green checkout step ran (earned-green-repository and EG_READ_TOKEN set). Scanners are free ones (Semgrep, Bandit, a dependency audit) and there is no AI review step. Actions minutes on private repositories are billed beyond the account's free quota."
+    "Secrets are scanned twice: gitleaks always, pinned by version and sha256, and Earned Green's awbp/secret_scan.py --diff on the change when the Earned Green checkout step ran (earned-green-repository and ORG_GITHUB_READ_TOKEN set). Scanners are free ones (Semgrep, Bandit, a dependency audit) and there is no AI review step. Actions minutes on private repositories are billed beyond the account's free quota."
   ],
   "claims": [
     {
@@ -69,7 +69,7 @@
         "locator": "plan",
         "quote": "\"kept (exists; not overwritten)\""
       },
-      "section_hash": "2b61e582fc5315eb"
+      "section_hash": "5e1c5f82c734616e"
     },
     {
       "text": "--what-if shows what would be written and writes nothing.",
@@ -78,7 +78,7 @@
         "locator": "main",
         "quote": "help=\"show what would be written; write nothing\")"
       },
-      "section_hash": "f87513ec98fb9634"
+      "section_hash": "de1b68bcfbbb12f1"
     },
     {
       "text": "The target may not be Earned Green itself.",
@@ -87,7 +87,7 @@
         "locator": "main",
         "quote": "\"ci_templates: the target is Earned Green itself; give a product repository\""
       },
-      "section_hash": "f87513ec98fb9634"
+      "section_hash": "de1b68bcfbbb12f1"
     },
     {
       "text": "A job skipped by a condition reports success, so a required job must not be skippable.",
@@ -205,6 +205,42 @@
         "quote": "check(\"Earned Green configured but not checked out: the secret scan fails\", out.returncode == 1 and \"not checked out\" in out.stdout)"
       },
       "section_hash": "6cc135dbc912a822"
+    },
+    {
+      "text": "ci_templates.py and the setup write eg-ci.yml with the project folder as its working-directory input, and leave it byte for byte at the root.",
+      "source": {
+        "path": "awbp/ci_templates.py",
+        "locator": "render",
+        "quote": "working-directory input when the project is not at the root (awbp/repo_setup.py plans with it too)."
+      },
+      "section_hash": "acbbac553dbfaedd"
+    },
+    {
+      "text": "In a monorepo with working-directory backend, Python is detected from backend/ and Node is still set up for the root package.json.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_monorepo_steps",
+        "quote": "check(\"monorepo, working-directory backend: python from backend/, Node still set up for the root package.json\","
+      },
+      "section_hash": "1c3b6cde3467866c"
+    },
+    {
+      "text": "With working-directory backend the dependency audit runs pip-audit in backend/ on its requirements.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_monorepo_steps",
+        "quote": "check(\"the dependency audit runs pip-audit in backend/ on its requirements\", out.returncode == 0"
+      },
+      "section_hash": "1c3b6cde3467866c"
+    },
+    {
+      "text": "eg-required declares working-directory with the root as its default.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_monorepo_steps",
+        "quote": "check(\"eg-required declares working-directory, default the root\", inputs.get(\"working-directory\", {}).get(\"default\") == \".\","
+      },
+      "section_hash": "1c3b6cde3467866c"
     }
   ],
   "related": [
@@ -222,7 +258,7 @@
     "mechanism-single-aggregated-required-job"
   ],
   "tool": {
-    "cli": "python -B <earned-green>/awbp/ci_templates.py --target DIR [--list] [--what-if] [--only T1,T3] [--tests-dir DIR]",
+    "cli": "python -B <earned-green>/awbp/ci_templates.py --target DIR [--list] [--what-if] [--only T1,T3] [--tests-dir DIR] [--project-dir DIR]",
     "mcp_tool": null,
     "read_only": false,
     "platform": "any"

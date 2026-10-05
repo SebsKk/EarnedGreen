@@ -2,7 +2,7 @@
 """Write the Earned Green CI and security templates into a product repository.
 
     python -B awbp/ci_templates.py --target <repo> [--list] [--what-if] [--only T1,T3]
-                                   [--tests-dir tests/security]
+                                   [--tests-dir tests/security] [--project-dir backend]
 
 Templates (sources under awbp/templates/, synthesis items of the 2026-10-03 review and
 security workstream):
@@ -10,7 +10,7 @@ security workstream):
        .github/workflows/eg-ci.yml         the caller: pull requests, pushes, merge queue
        Test integrity (awbp/test_integrity.py) and red on base (awbp/red_on_base.py) import
        other awbp modules, so they are not copied: the workflow checks out Earned Green into .eg
-       when the caller sets earned-green-repository and the EG_READ_TOKEN secret, and otherwise
+       when the caller sets earned-green-repository and the ORG_GITHUB_READ_TOKEN secret, and otherwise
        skips those two steps with a note.
   T3   .earned-green/ci/hermes-semgrep.yml, bandit.yml, sast_gate.py
   T18  .earned-green/ci/migration_check.py
@@ -19,6 +19,10 @@ security workstream):
   T2 and T4 share <tests-dir>/eg_route_inventory.py and <tests-dir>/eg_security_config.py
   (the config is the repository's own file: written once, then edited there).
 
+--project-dir names the folder holding the project when it is not the root (a monorepo's
+backend): eg-ci.yml is written with it as the working-directory input, and the pytest templates
+default to <project-dir>/tests/security. Without it every file is the template, byte for byte.
+
 Never overwrites: a file that already exists is kept and reported as "kept" (or "same" when it
 already matches the template). --what-if prints what would be written and writes nothing.
 Exit 0 on success, 2 on a bad target or option.
@@ -26,6 +30,7 @@ Exit 0 on success, 2 on a bad target or option.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -74,6 +79,26 @@ def dest_path(item: Item, tests_dir: str) -> str:
     return item.dest.replace("{tests}", tests_dir.replace("\\", "/").strip("/"))
 
 
+# A project folder written into eg-ci.yml: plain path segments only, so it can never break the YAML.
+PROJECT_DIR_OK = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$")
+WORKING_DIRECTORY_LINE = '      # working-directory: "."\n'
+
+
+def render(item: Item, project_dir: str = "") -> bytes:
+    """The bytes written for `item`: the template itself, except that eg-ci.yml gets the project folder as its
+    working-directory input when the project is not at the root (awbp/repo_setup.py plans with it too)."""
+    data = item.source.read_bytes()
+    project = (project_dir or "").replace("\\", "/").strip("/")
+    if not project or project == "." or item.source.name != "eg-ci.yml":
+        return data
+    if not PROJECT_DIR_OK.match(project):
+        raise ValueError(f"project folder {project!r} must be plain path segments (letters, digits, . _ -)")
+    text = data.decode("utf-8")
+    if WORKING_DIRECTORY_LINE not in text:
+        raise ValueError("eg-ci.yml template has no working-directory line to fill in")
+    return text.replace(WORKING_DIRECTORY_LINE, f'      working-directory: "{project}"\n', 1).encode("utf-8")
+
+
 def tests_dir_problem(tests_dir: str) -> str | None:
     """Why `tests_dir` is not a relative path inside the target, or None when it is."""
     tests_dir = tests_dir.replace("\\", "/")
@@ -82,14 +107,14 @@ def tests_dir_problem(tests_dir: str) -> str | None:
     return None
 
 
-def plan(target: Path, tests_dir: str, only: set[str] | None) -> list[tuple[Item, Path, str]]:
+def plan(target: Path, tests_dir: str, only: set[str] | None, project_dir: str = "") -> list[tuple[Item, Path, str]]:
     rows = []
     for item in catalogue():
         if only and not (set(item.template.split(",")) & only):
             continue
         dest = target / dest_path(item, tests_dir)
         if dest.exists():
-            same = dest.is_file() and dest.read_bytes() == item.source.read_bytes()
+            same = dest.is_file() and dest.read_bytes() == render(item, project_dir)
             rows.append((item, dest, "same" if same else "kept (exists; not overwritten)"))
         else:
             rows.append((item, dest, "write"))
@@ -106,7 +131,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--list", action="store_true", help="list the templates and exit")
     ap.add_argument("--what-if", action="store_true", help="show what would be written; write nothing")
     ap.add_argument("--only", help="comma separated template ids, for example T1,T3")
-    ap.add_argument("--tests-dir", default="tests/security", help="where the pytest templates go")
+    ap.add_argument("--tests-dir", default=None,
+                    help="where the pytest templates go (default tests/security, under --project-dir when given)")
+    ap.add_argument("--project-dir", default="",
+                    help="the project folder when it is not the root; written into eg-ci.yml as working-directory")
     a = ap.parse_args(argv)
 
     if a.list:
@@ -123,7 +151,13 @@ def main(argv: list[str] | None = None) -> int:
     if target == AWBP.parent:
         print("ci_templates: the target is Earned Green itself; give a product repository", file=sys.stderr)
         return 2
-    tests_dir = a.tests_dir.replace("\\", "/")
+    project_dir = a.project_dir.replace("\\", "/").strip("/")
+    if project_dir == ".":
+        project_dir = ""
+    if project_dir and (not PROJECT_DIR_OK.match(project_dir) or not (target / project_dir).is_dir()):
+        print("ci_templates: --project-dir must be an existing folder inside the target", file=sys.stderr)
+        return 2
+    tests_dir = (a.tests_dir or (f"{project_dir}/tests/security" if project_dir else "tests/security")).replace("\\", "/")
     problem = tests_dir_problem(tests_dir)
     if problem:
         print(f"ci_templates: {problem}", file=sys.stderr)
@@ -134,7 +168,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ci_templates: unknown template id(s) {sorted(only - known)}; known {sorted(known)}", file=sys.stderr)
         return 2
 
-    rows = plan(target, tests_dir, only)
+    rows = plan(target, tests_dir, only, project_dir)
     written = 0
     for item, dest, status in rows:
         rel = dest.relative_to(target).as_posix()
@@ -143,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"would write  {rel}")
                 continue
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes(item.source.read_bytes())
+            dest.write_bytes(render(item, project_dir))
             written += 1
             print(f"wrote        {rel}")
         else:

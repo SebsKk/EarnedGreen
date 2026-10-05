@@ -8,6 +8,10 @@
 # and one status to require once the plan allows required checks (O1: on GitHub Free the job
 # shows red but cannot block a merge yet). No AI review here (O3). Free scanners only (O2).
 #
+# Monorepos: the working-directory input names the folder holding the project (default ".", the root). Stack
+# detection, the detected install, test, type check and lint commands, the dependency audit, Bandit and red on base
+# run there; commands you set (install-command, test-command, ...) run from the repository root as before.
+#
 # Optional files: SAST needs T3 (.earned-green/ci/, written for Python repositories) and the migration check
 # needs T18 (written with Alembic); without them each step skips with a notice and passes. Secrets are scanned
 # twice: gitleaks always, and Earned Green's own scan (awbp/secret-patterns.json, the list the gate and the
@@ -24,6 +28,10 @@ on:
   workflow_call:
     inputs:
       python-version: {type: string, default: "3.11"}
+      working-directory:
+        type: string
+        default: "."
+        description: The folder holding the project, relative to the repository root (a monorepo's backend); "." is the root. When it is not the root, red on base needs an Earned Green ref whose red_on_base.py has --project-dir.
       node-version: {type: string, default: "20"}
       install-command:
         type: string
@@ -48,11 +56,11 @@ on:
         description: Test integrity (G2), run from the Earned Green checkout in .eg.
       red-on-base-command:
         type: string
-        default: "python -B .eg/awbp/red_on_base.py --base \"$EG_BASE\" --labels \"$EG_LABELS\" --title \"$EG_TITLE\""
-        description: Red on base (G5), run from the Earned Green checkout in .eg.
+        default: "python -B .eg/awbp/red_on_base.py --base \"$EG_BASE\" --labels \"$EG_LABELS\" --title \"$EG_TITLE\" ${EG_PROJECT_DIR:+--project-dir \"$EG_PROJECT_DIR\"}"
+        description: Red on base (G5), run from the Earned Green checkout in .eg; EG_PROJECT_DIR holds the working-directory when it is not the root.
       timeout-minutes: {type: number, default: 20}
     secrets:
-      EG_READ_TOKEN:
+      ORG_GITHUB_READ_TOKEN:
         required: false
         description: Read only token for the Earned Green repository (it is private).
 
@@ -70,7 +78,7 @@ jobs:
       PYTHONDONTWRITEBYTECODE: "1"
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
       SEMGREP_SEND_METRICS: "off"
-      HAS_EG_TOKEN: ${{ secrets.EG_READ_TOKEN != '' }}
+      HAS_EG_TOKEN: ${{ secrets.ORG_GITHUB_READ_TOKEN != '' }}
     steps:
       - name: Check out (full history, for diffs against the base)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -86,8 +94,15 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
           MG_BASE: ${{ github.event.merge_group.base_sha }}
+          WD_IN: ${{ inputs.working-directory }}
         run: |
           set -euo pipefail
+          wd="${WD_IN:-.}"; wd="${wd#./}"; wd="${wd%/}"; [ -n "$wd" ] || wd="."
+          case "/$wd/" in
+            *"/../"*|//*) echo "::error::working-directory must be a folder inside the repository: $wd"; exit 1 ;;
+          esac
+          if [ ! -d "$wd" ]; then echo "::error::working-directory $wd is not a folder in this repository"; exit 1; fi
+          echo "wd=$wd" >> "$GITHUB_OUTPUT"
           base=""
           case "$EVENT" in
             pull_request|pull_request_target) base="$PR_BASE" ;;
@@ -99,12 +114,15 @@ jobs:
             base=""
           fi
           echo "base=$base" >> "$GITHUB_OUTPUT"
-          py=false; node=false
-          if ls requirements*.txt >/dev/null 2>&1 || [ -f pyproject.toml ] || [ -f setup.py ]; then py=true; fi
-          if [ -f package.json ]; then node=true; fi
+          py=false; node=false; node_any=false
+          if ls "$wd"/requirements*.txt >/dev/null 2>&1 || [ -f "$wd/pyproject.toml" ] || [ -f "$wd/setup.py" ]; then py=true; fi
+          if [ -f "$wd/package.json" ]; then node=true; fi
+          # Node is set up for a package.json in the project folder or at the root (your own commands may need it).
+          if [ "$node" = true ] || [ -f package.json ]; then node_any=true; fi
           echo "python=$py" >> "$GITHUB_OUTPUT"
           echo "node=$node" >> "$GITHUB_OUTPUT"
-          echo "stack: python=$py node=$node base=${base:-none}"
+          echo "node_any=$node_any" >> "$GITHUB_OUTPUT"
+          echo "stack: python=$py node=$node working-directory=$wd base=${base:-none}"
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -112,7 +130,7 @@ jobs:
           python-version: ${{ inputs.python-version }}
 
       - name: Set up Node
-        if: steps.ctx.outputs.node == 'true'
+        if: steps.ctx.outputs.node_any == 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: ${{ inputs.node-version }}
@@ -125,9 +143,11 @@ jobs:
           CMD: ${{ inputs.install-command }}
           PY: ${{ steps.ctx.outputs.python }}
           NODE: ${{ steps.ctx.outputs.node }}
+          WD: ${{ steps.ctx.outputs.wd }}
         run: |
           set -euo pipefail
           if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi
+          cd "${WD:-.}"
           if [ "$PY" = true ]; then
             python -m pip install --upgrade pip >/dev/null
             for f in requirements*.txt; do [ -f "$f" ] && python -m pip install -r "$f"; done
@@ -143,9 +163,11 @@ jobs:
           CMD: ${{ inputs.test-command }}
           PY: ${{ steps.ctx.outputs.python }}
           NODE: ${{ steps.ctx.outputs.node }}
+          WD: ${{ steps.ctx.outputs.wd }}
         run: |
           set -euo pipefail
           if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi
+          cd "${WD:-.}"
           ran=false
           if [ "$PY" = true ] && { [ -d tests ] || [ -d test ]; }; then python -m pip install pytest >/dev/null; python -m pytest -q; ran=true; fi
           if [ "$NODE" = true ] && node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then npm test; ran=true; fi
@@ -158,9 +180,11 @@ jobs:
         env:
           CMD: ${{ inputs.typecheck-command }}
           PY: ${{ steps.ctx.outputs.python }}
+          WD: ${{ steps.ctx.outputs.wd }}
         run: |
           set -euo pipefail
           if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi
+          cd "${WD:-.}"
           ran=false
           if [ "$PY" = true ] && { [ -f mypy.ini ] || [ -f .mypy.ini ] || grep -q '^\[tool.mypy\]' pyproject.toml 2>/dev/null; }; then
             python -m pip install mypy >/dev/null; python -m mypy .; ran=true
@@ -176,9 +200,11 @@ jobs:
           CMD: ${{ inputs.lint-command }}
           PY: ${{ steps.ctx.outputs.python }}
           NODE: ${{ steps.ctx.outputs.node }}
+          WD: ${{ steps.ctx.outputs.wd }}
         run: |
           set -euo pipefail
           if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi
+          cd "${WD:-.}"
           ran=false
           if [ "$PY" = true ] && { [ -f ruff.toml ] || [ -f .ruff.toml ] || grep -q '^\[tool.ruff' pyproject.toml 2>/dev/null; }; then
             python -m pip install ruff >/dev/null; ruff check .; ran=true
@@ -212,8 +238,10 @@ jobs:
         env:
           PY: ${{ steps.ctx.outputs.python }}
           NODE: ${{ steps.ctx.outputs.node }}
+          WD: ${{ steps.ctx.outputs.wd }}
         run: |
           set -euo pipefail
+          cd "${WD:-.}"
           ran=false
           if [ "$PY" = true ]; then
             python -m pip install "pip-audit==2.10.1" >/dev/null
@@ -227,7 +255,7 @@ jobs:
             ran=true
           fi
           if [ "$NODE" = true ] && [ -f package-lock.json ]; then npm audit --audit-level=high --omit=dev; ran=true; fi
-          if [ "$ran" = false ]; then echo "::notice::Dependency audit skipped: no Python requirements and no package-lock.json."; fi
+          if [ "$ran" = false ]; then echo "::notice::Dependency audit skipped: no Python requirements and no package-lock.json in ${WD:-.}."; fi
 
       - name: SAST (Semgrep and Bandit, blocking only on new high findings)
         id: sast
@@ -237,6 +265,7 @@ jobs:
           BASE: ${{ steps.ctx.outputs.base }}
           PACKS: ${{ inputs.semgrep-packs }}
           PY: ${{ steps.ctx.outputs.python }}
+          WD: ${{ steps.ctx.outputs.wd }}
         run: |
           set -euo pipefail
           # T3 is written by Earned Green's setup for Python repositories only: no T3 files is a skip with a
@@ -257,7 +286,7 @@ jobs:
           semgrep scan $configs --metrics off --exclude .earned-green --exclude .eg --json --output semgrep.json --quiet || [ -s semgrep.json ]
           args="--semgrep semgrep.json"
           if [ "$PY" = true ]; then
-            bandit -c .earned-green/ci/bandit.yml -r . -f json -o bandit.json -q || [ -s bandit.json ]
+            bandit -c .earned-green/ci/bandit.yml -r "${WD:-.}" -f json -o bandit.json -q || [ -s bandit.json ]
             args="$args --bandit bandit.json"
           fi
           python -B .earned-green/ci/sast_gate.py --base "$BASE" $args
@@ -292,7 +321,7 @@ jobs:
         with:
           repository: ${{ inputs.earned-green-repository }}
           ref: ${{ inputs.earned-green-ref }}
-          token: ${{ secrets.EG_READ_TOKEN }}
+          token: ${{ secrets.ORG_GITHUB_READ_TOKEN }}
           path: .eg
           persist-credentials: false
 
@@ -306,8 +335,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ ! -f .eg/awbp/secret_scan.py ]; then
-            if [ -n "$EG_REPO" ]; then echo "::error::Earned Green ($EG_REPO) is configured but was not checked out; is EG_READ_TOKEN set?"; exit 1; fi
-            echo "::notice::Earned Green secret scan skipped: set earned-green-repository and the EG_READ_TOKEN secret to run it (gitleaks still ran)."
+            if [ -n "$EG_REPO" ]; then echo "::error::Earned Green ($EG_REPO) is configured but was not checked out; is ORG_GITHUB_READ_TOKEN set?"; exit 1; fi
+            echo "::notice::Earned Green secret scan skipped: set earned-green-repository and the ORG_GITHUB_READ_TOKEN secret to run it (gitleaks still ran)."
             exit 0
           fi
           if [ -z "$EG_BASE" ]; then echo "::notice::Earned Green secret scan skipped: no base commit (gitleaks scanned the whole tree)."; exit 0; fi
@@ -325,8 +354,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ ! -f .eg/awbp/test_integrity.py ]; then
-            if [ -n "$EG_REPO" ]; then echo "::error::Earned Green ($EG_REPO) is configured but was not checked out; is EG_READ_TOKEN set?"; exit 1; fi
-            echo "::notice::Test integrity skipped: set earned-green-repository and the EG_READ_TOKEN secret to run it."
+            if [ -n "$EG_REPO" ]; then echo "::error::Earned Green ($EG_REPO) is configured but was not checked out; is ORG_GITHUB_READ_TOKEN set?"; exit 1; fi
+            echo "::notice::Test integrity skipped: set earned-green-repository and the ORG_GITHUB_READ_TOKEN secret to run it."
             exit 0
           fi
           if [ -z "$EG_BASE" ]; then echo "::notice::Test integrity skipped: no base commit."; exit 0; fi
@@ -342,14 +371,16 @@ jobs:
           EG_BASE: ${{ steps.ctx.outputs.base }}
           EG_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
           EG_TITLE: ${{ github.event.pull_request.title }}
+          WD: ${{ steps.ctx.outputs.wd }}
         run: |
           set -euo pipefail
           if [ ! -f .eg/awbp/red_on_base.py ]; then
-            if [ -n "$EG_REPO" ]; then echo "::error::Earned Green ($EG_REPO) is configured but was not checked out; is EG_READ_TOKEN set?"; exit 1; fi
-            echo "::notice::Red on base skipped: set earned-green-repository and the EG_READ_TOKEN secret to run it."
+            if [ -n "$EG_REPO" ]; then echo "::error::Earned Green ($EG_REPO) is configured but was not checked out; is ORG_GITHUB_READ_TOKEN set?"; exit 1; fi
+            echo "::notice::Red on base skipped: set earned-green-repository and the ORG_GITHUB_READ_TOKEN secret to run it."
             exit 0
           fi
           if [ -z "$EG_BASE" ]; then echo "::notice::Red on base skipped: no base commit."; exit 0; fi
+          if [ -n "${WD:-}" ] && [ "$WD" != "." ]; then export EG_PROJECT_DIR="$WD"; else export EG_PROJECT_DIR=""; fi
           bash -c "$CMD"
 
       - name: Verdict

@@ -9,7 +9,10 @@ Three checks:
   coverage  every authenticated route with an id path parameter has a case or is listed in
             NOT_TENANT_SCOPED with a reason (a new id route without a case fails)
   isolation tenant B gets 403 or 404 on each request of each case, then tenant A does not
-  forging   an object A creates while sending tenant B's id in the body stays A's
+  forging   an object A creates while sending tenant B's id in the body stays A's; with no
+            forge case, FORGE_NOT_APPLICABLE in the config must say why (no create takes a
+            tenant id in its body), or the test fails. There is no skip: an untested case
+            either fails or carries a stated reason a reviewer reads in the config.
 
 Cannot catch: leaks through list or search endpoints without an id in the path (add them as
 cases whose request checks the body yourself), leaks inside a 200 response that only hides
@@ -101,10 +104,21 @@ def test_second_tenant_is_denied(ctx, res):
 FORGE_CASES = [r for r in cfg.RESOURCES if r.get("forge")]
 
 
-@pytest.mark.parametrize("res", FORGE_CASES or [None], ids=lambda r: r["name"] if r else "none")
+def test_forge_cases_or_a_stated_reason():
+    """No forge case is allowed only with a reason in the config; a forge case and a reason contradict."""
+    reason = getattr(cfg, "FORGE_NOT_APPLICABLE", "")
+    stated = isinstance(reason, str) and len(reason.strip()) >= 8
+    if FORGE_CASES:
+        assert not stated, ("FORGE_NOT_APPLICABLE is set but RESOURCES has forge cases; clear the reason or "
+                            "drop the cases")
+        return
+    assert stated, ("no resource defines forge: add one for each create that accepts a body, or, when no create "
+                    "accepts a tenant id in its body, say so in FORGE_NOT_APPLICABLE in eg_security_config.py "
+                    "(a real reason, read by the reviewer)")
+
+
+@pytest.mark.parametrize("res", FORGE_CASES, ids=lambda r: r["name"])
 def test_forged_tenant_in_body_is_ignored(ctx, res):
-    if res is None:
-        pytest.skip("no resource defines forge; add one for each create that accepts a body")
     params = res["forge"](ctx.client, ctx.headers_a, ctx.tenant_b)
     method, template = res["read"]
     path = template.format(**params)
@@ -113,3 +127,9 @@ def test_forged_tenant_in_body_is_ignored(ctx, res):
                                         f"it ({method} {template} -> {as_b.status_code})")
     as_a = _send(ctx.client, method, path, None, ctx.headers_a)
     assert as_a.status_code not in DENIED, f"{res['name']}: the creator cannot read its own object"
+
+
+if not FORGE_CASES:
+    # Not collected without a case: an empty parameter list would make pytest report a skip, and the no case
+    # situation is judged by test_forge_cases_or_a_stated_reason instead (it fails unless the config says why).
+    del test_forged_tenant_in_body_is_ignored

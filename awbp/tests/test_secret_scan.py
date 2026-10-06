@@ -50,7 +50,10 @@ SKIPPED: list[str] = []
 CONCURRENT_EDITS = re.compile(r"^(knowledge\.py|mcp_server\.py|mcp_exclusions\.json|prepare_context\.py|test_integrity\.py"
                               r"|templates/.*|tests/fixtures/ci_templates/.*|tests/test_test_integrity\w*\.py"
                               r"|tests/test_catalogue\.py|tests/test_knowledge\w*\.py|tests/test_mcp\w*\.py"
-                              r"|tests/test_templates?\w*\.py)$")
+                              r"|tests/test_templates?\w*\.py"
+                              # another builder edits these at the same time (RQ-002 round, 2026-10-06)
+                              r"|client_identifiers\.py|repo_setup\.py|tests/test_repo_setup\w*\.py"
+                              r"|tests/test_client_identifiers\w*\.py|sql_helper_rule\.py|tests/test_sql_helper\w*\.py)$")
 ENV_KEEP = ("SYSTEMROOT", "WINDIR", "COMSPEC", "PATH", "PATHEXT", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE",
             "OS", "LANG", "LC_ALL", "PSModulePath")
 DRAFT_PS1 = ROOT / "workstreams" / "2026-10-03-review-and-security" / "stable-drafts" / "Evals" / "tools" / \
@@ -115,6 +118,9 @@ def secret_fakes() -> dict[str, tuple[str, str]]:
     dbpw = "Pg" + "s3cur3" + "Value9"
     env_val = "Zk2" + "pQ9xL" + "7vB"
     ent = base62("entropy", 40)
+    admin = "sk-" + "admin-" + base62("adm", 40)
+    generic = base62("msg", 13).lower() + "7q2"       # 16 lower case letters and digits, no vendor format
+    getenv_pw = "Qx7" + "mPw2" + "Lr9t"
     return {
         "anthropic-api-key": (f"KEY = '{'sk-' + 'ant-' + 'api03-' + base62('a', 32)}'", 'sk-' + 'ant-' + 'api03-' + base62('a', 32)),
         "openai-project-key": (f"KEY = '{'sk-' + 'proj-' + base62('p', 30)}'", 'sk-' + 'proj-' + base62('p', 30)),
@@ -134,6 +140,33 @@ def secret_fakes() -> dict[str, tuple[str, str]]:
         "password-assignment": ('db_password = "' + pw + '"', pw),
         "env-file-secret": ("DB_" + "PASSWORD=" + env_val, env_val),
         "high-entropy-string": ('signing = "' + ent + '"', ent),
+        # E1, after the history measurement
+        "openai-admin-key": (f"OPENAI_ADMIN_KEY = '{admin}'", admin),
+        "secret-name-assignment": ('TOKEN = "' + generic + '"', generic),
+        "getenv-secret-default": ('pw = os.getenv("APP_DB_PASSWORD", "' + getenv_pw + '")', getenv_pw),
+        # RQ-002 G-002-01: a word default in a password position is a shipped credential, whatever it spells
+        "getenv-password-default": ('pw = os.getenv("SMTP_PASSWORD", "' + "fictional" + "mail" + '")',
+                                    "fictional" + "mail"),
+    }
+
+
+def webhook_urls() -> dict[str, str]:
+    """{provider: a chat webhook URL with a random looking credential}: the secret scan ignores every one (owner rule
+    2026-10-06). Built at run time from a seed, so this file holds none of them."""
+    slack_path = "T" + base62("team", 8).upper() + "/B" + base62("bot", 10).upper() + "/" + base62("hook", 24)
+    discord_id = "".join(str(int(c, 16) % 10) for c in hashlib.sha256(b"discord").hexdigest()[:18])
+    discord_token = base62("dtok", 34) + "-" + base62("dtok2", 33)
+    teams = (base62("tg1", 8) + "-" + base62("tg2", 4) + "@" + base62("tg3", 8) + "/IncomingWebhook/"
+             + base62("tw1", 32) + "/" + base62("tw2", 8) + "-" + base62("tw3", 4))
+    return {
+        "slack": "https://" + "hooks.slack" + ".com/services/" + slack_path,
+        "slack-workflow": "https://" + "hooks.slack" + ".com/workflows/" + "T" + base62("wft", 8).upper() + "/A"
+                          + base62("wfa", 10).upper() + "/" + base62("wfh", 18) + "/" + base62("wfk", 24),
+        "discord": "https://" + "discord" + ".com/api/webhooks/" + discord_id + "/" + discord_token,
+        "discordapp": "https://" + "discordapp" + ".com/api/webhooks/" + discord_id + "/" + discord_token,
+        "teams": "https://" + "contoso.webhook.office" + ".com/webhookb2/" + teams,
+        "google-chat": "https://" + "chat.googleapis" + ".com/v1/spaces/" + base62("sp", 11) + "/messages?key="
+                       + "AI" + "za" + base62("gk", 35) + "&token=" + base62("gt", 43),
     }
 
 
@@ -144,9 +177,7 @@ def secret_near_misses() -> list[tuple[str, str]]:
         ("environment reference", 'password = "${DB_PASSWORD}"'),
         ("a call, not a literal", "password = get_password()"),
         ("a comparison, not an assignment", 'if password == "hunter2hunter":'),
-        ("placeholder word", 'password = "changeme"'),
         ("angle bracket placeholder", 'api_key: "<your api key>"'),
-        ("a fake marked as one", 'api_key = "' + "sk-" + 'test-not-a-real-key-123"'),
         ("a name that does not end in a credential word", 'password_hash_field = "argon2id_column_name"'),
         ("a database URL without a password", 'DATABASE_URL = "' + "postgresql" + '://app@localhost:5432/db"'),
         ("a database URL whose password is a reference", "postgresql" + "://app:${PGPASSWORD}@db/app"),
@@ -163,6 +194,52 @@ def secret_near_misses() -> list[tuple[str, str]]:
         ("an access key id one character short", "id = " + "AK" + "IA" + base62("id", 15).upper()),
         ("an aws secret read from the environment", 'aws_secret_' + 'access_key = os.environ["AWS_SECRET"]'),
         ("a path in quotes", '"candidate_path": "Research/candidate-packages/2026-10-03-review/notes"'),
+        # E1 near misses, one or more per pattern added after the history measurement.
+        ("a Slack webhook in its documented placeholder form",
+         'url = "https://' + "hooks.slack" + '.com/services/T00000000/B00000000/' + "X" * 24 + '"'),
+        ("a Slack webhook URL read from the environment",
+         'url = "https://' + "hooks.slack" + '.com/services/" + os.environ["SLACK_PATH"]'),
+        ("a Discord webhook template", 'url = f"https://' + "discord" + '.com/api/webhooks/{hook_id}/{hook_token}"'),
+        ("an OpenAI admin key prefix test", 'if key.startswith("sk-' + 'admin-"):'),
+        ("a TOKEN constant that names a header, no digit", 'CSRF_TOKEN = "X-CSRF-Token-Header"'),
+        ("a TOKEN constant that is a reference", 'TOKEN = "${WHATSAPP_TOKEN}"'),
+        ("a TOKEN constant too short to be a key", 'TOKEN = "abc12"'),
+        ("a pagination cursor named next_token (a word segment)", 'next_token = "page-2-cursor-0001"'),
+        ("a URL under a name with auth", 'authorization_endpoint = "https://login.example.org/oauth2/v2.0/authorize"'),
+        ("a cache key made of words", 'CACHE_KEY = "user-profile-cache-v2-2024"'),
+        ("a token-named value under 16 characters", 'token = "ab12cd34ef56"'),
+        ("a token-named value of one repeated pair (low entropy)", 'TOKEN = "' + "a1" * 10 + '"'),
+        ("a key-named value without a digit", 'SORT_KEY = "createdAtDescendingOrder"'),
+        ("a key-named value that repeats one short unit", 'TEST_KEY = "' + "qwe12" * 4 + '"'),
+        ("a key-named value made of upper case words", 'FACT_KEY = "SANCTION_9_PERSONLIST_2"'),
+        ("an i18n key under a key name", '"key": "home.cardTitle2.subtitleText"'),
+        ("a key-named value with a non-ASCII separator",
+         '"labelKey": "4' + chr(0xB7).join(["ab12cd", "ef34gh", "ij56kl"]) + '"'),
+        ("a SERVER_TOKEN placeholder", 'POSTMARK_SERVER_TOKEN = "your-server-token-here-0000"'),
+        ("an empty getenv default", 'os.getenv("DB_PASSWORD", "")'),
+        ("a getenv default for a name that is not a secret", 'os.getenv("CACHE_TTL_SECONDS", "36000000")'),
+        ("a getenv default that is an environment reference", 'os.getenv("DB_PASSWORD", "${PGPASSWORD}")'),
+        ("a test DSN with a one letter password", 'dsn = "' + "postgresql" + '://u:p@localhost:5432/t"'),
+        ("a test DSN with a three character password", 'dsn = "' + "postgresql" + '://u:pw1@localhost:5432/t"'),
+        # E4 placeholders that are syntax (word and phrase values in password positions are found since RQ-002).
+        ("an .env.example xxx mask", "DB_" + "PASSWORD=xxxxxxxxxx"),
+        ("an .env.example angle bracket value", "DB_" + "PASSWORD=<db-password>"),
+    ]
+
+
+def e1_extra_fakes() -> list[tuple[str, str, str]]:
+    """(pattern, line, value): more shapes from the history measurement than the one fake per pattern."""
+    uuid = "-".join(base62(s, n).lower() for s, n in (("u1", 8), ("u2", 4), ("u3", 4), ("u4", 4), ("u5", 12)))
+    srv = base62("srv", 30)
+    adm = "sk-" + "svcacct-" + base62("svc", 40)
+    env = base62("envdef", 24)
+    return [
+        ("secret-name-assignment", 'EMAIL_SERVER_TOKEN = "' + uuid + '"', uuid),
+        ("secret-name-assignment", '"botCredential": "' + srv + '"', srv),
+        ("secret-name-assignment", 'server_token = "' + srv + '"', srv),
+        ("openai-admin-key", "key = '" + adm + "'", adm),
+        ("getenv-secret-default", "s = os.environ.get('JWT_SECRET', default='" + env + "')", env),
+        ("getenv-secret-default", 'k = getenv("ZYTE_API_KEY", "' + env + '")', env),
     ]
 
 
@@ -253,6 +330,11 @@ def test_module(scan) -> None:
     for why, line in secret_near_misses():
         rows = scan.find_secrets(line + "\n", "src/config.py", patterns=patterns)
         check(f"G1 near miss does not fire: {why}", rows == [], rows)
+    for name, line, value in e1_extra_fakes():
+        rows = scan.find_secrets(line + "\n", "src/config.py", patterns=patterns)
+        check(f"E1 fires on a further history shape: {name} in {line.split('=')[0].strip()[:30]}",
+              (1, name, scan.secret_fingerprint(value)) in [(r["line"], r["pattern"], r["fingerprint"]) for r in rows],
+              rows)
     check("a value two patterns match is named once, by the more specific pattern",
           [r["pattern"] for r in scan.find_secrets('{"' + 'accessToken": "' + base62("at", 30) + '"}', "a.json",
                                                    patterns=patterns)] == ["json-oauth-token"])
@@ -272,12 +354,16 @@ def test_module(scan) -> None:
           and scan.find_secrets(ent_line, "web/app.json", patterns=patterns) != [])
     check("entropy: entropy=False leaves the rule out",
           scan.find_secrets(ent_line, "a.py", entropy=False, patterns=patterns) == [])
+    name_line = secret_fakes()["secret-name-assignment"][0]
+    check("entropy: entropy=False also leaves out the value_check name rules (machine records hold run tokens)",
+          scan.find_secrets(name_line, "a.json", entropy=False, patterns=patterns) == []
+          and scan.find_secrets(name_line, "a.json", patterns=patterns) != [])
 
     for kind, (line, value) in personal_fakes().items():
         rows = scan.find_personal_data(line + "\n", "tests/fixtures/users.json", patterns=patterns)
         hit = [r for r in rows if r["pattern"] == kind]
         check(f"G17 fires: {kind}", [r["fingerprint"] for r in hit] == [scan.personal_fingerprint(kind, value)], rows)
-        expected = "block" if kind in patterns.block_kinds else "warn"
+        expected = "block" if kind in patterns.block_kinds and kind != "email" else "warn"
         check(f"G17 severity in test data: {kind} is {expected}", [r["severity"] for r in hit] == [expected], hit)
         src = scan.find_personal_data(line + "\n", "app/service.py", patterns=patterns)
         check(f"G17 outside test data only warns: {kind}", [r["severity"] for r in src if r["pattern"] == kind]
@@ -325,9 +411,55 @@ def test_repo_config_and_allowlist(scan, root: Path) -> None:
     config = scan.load_repo_config(repo, patterns=patterns)
     check("repository config: an allowed test domain does not fire",
           scan.find_personal_data("a" + "@" + "corp-staging.pl\n", "tests/x.py", patterns=patterns, config=config) == [])
-    check("repository config: a declared test data folder makes an email block",
+    (repo / ".agentic" / "personal-data.json").write_text(json.dumps(
+        {"allowed_email_domains": ["corp-staging.pl"], "test_data_paths": ["qa/data"],
+         "email_block_domains": ["realco.pl"]}), encoding="utf-8")
+    config = scan.load_repo_config(repo, patterns=patterns)
+    check("repository config: a declared test data folder makes an email at a listed domain block",
           [r["severity"] for r in scan.find_personal_data("a" + "@" + "realco.pl\n", "qa/data/users.csv",
                                                           patterns=patterns, config=config)] == ["block"])
+
+    # E5: in test data an email blocks only at a domain the repository lists itself (no shipped domain list).
+    def sev(line: str, path: str, cfg=None) -> list[str]:
+        return [r["severity"] for r in scan.find_personal_data(line + "\n", path, patterns=patterns, config=cfg)
+                if r["pattern"] == "email"]
+    company = "anna.nowak" + "@" + "hermesintelligence.com"
+    mock = "buyer" + "@" + "acme-widgets.io"
+    check("E5: the shipped default is email_block listed", patterns.email_block == "listed")
+    check("E5: a company domain email in a test file warns, not blocks",
+          sev(f'"owner": "{company}"', "tests/test_auth.py") == ["warn"], sev(company, "tests/test_auth.py"))
+    check("E5: a fictional mock domain email in mock data warns, not blocks",
+          sev(f"email: '{mock}'", "src/mocks/users.js") == ["warn"])
+    check("E5: a public mailbox email in a fixture warns by default (no shipped list of mailbox domains)",
+          sev("x = '" + "jan.kowal" + "@" + "outlook.com'", "tests/fixtures/u.py") == ["warn"])
+    any_repo = root / "e5-any"
+    (any_repo / ".agentic").mkdir(parents=True)
+    (any_repo / ".agentic" / "personal-data.json").write_text(json.dumps({"email_block": "any"}), encoding="utf-8")
+    strict = scan.load_repo_config(any_repo, patterns=patterns)
+    check("E5: a repository that sets email_block any blocks a company domain email in test data",
+          sev(company, "tests/test_auth.py", strict) == ["block"] and strict.problems == [], strict.problems)
+    (any_repo / ".agentic" / "personal-data.json").write_text(json.dumps(
+        {"email_block_domains": ["acme-widgets.io"]}), encoding="utf-8")
+    added = scan.load_repo_config(any_repo, patterns=patterns)
+    check("E5: a domain the repository adds to email_block_domains blocks in test data",
+          sev(mock, "src/mocks/users.js", added) == ["block"] and sev(company, "tests/a.py", added) == ["warn"])
+    (any_repo / ".agentic" / "personal-data.json").write_text(json.dumps({"email_block": "always"}), encoding="utf-8")
+    broken = scan.load_repo_config(any_repo, patterns=patterns)
+    check("E5: an unknown email_block value is a config problem and the default applies",
+          any("email_block" in p for p in broken.problems) and sev(company, "tests/a.py", broken) == ["warn"],
+          broken.problems)
+    reg_repo = root / "e5-registry"
+    (reg_repo / ".earned-green").mkdir(parents=True)
+    (reg_repo / ".earned-green" / "client-registry.json").write_text(json.dumps(
+        {"clients": [{"id": "client-x", "name": "Client X Ltd", "domains": ["client-x.example-corp.it"]}]}),
+        encoding="utf-8")
+    reg = scan.load_repo_config(reg_repo, patterns=patterns)
+    check("E5: a client domain from the client registry blocks in test data, and its subdomains",
+          sev("a" + "@" + "client-x.example-corp.it", "tests/a.py", reg) == ["block"]
+          and sev("a" + "@" + "mail.client-x.example-corp.it", "tests/a.py", reg) == ["block"]
+          and reg.client_domains == ("client-x.example-corp.it",), reg.client_domains)
+    check("E5: a domain that only ends with a listed name is not that domain",
+          sev("a" + "@" + "notclient-x.example-corp.it", "tests/a.py", reg) == ["warn"])
 
     fp = scan.secret_fingerprint(secret_fakes()["password-assignment"][1])
     (repo / ".agentic" / "secret-allowlist.json").write_text(json.dumps({"entries": [
@@ -468,6 +600,480 @@ def test_cli(scan, root: Path) -> None:
     check("CLI: outside a git repository exits 2", code == 2, out[-300:])
 
 
+# ── RQ-002 (GPT outside review, 2026-10-06): its counterexamples first, then varied cases ──
+
+def gpt_values() -> dict[str, str]:
+    """GPT's probe values, regenerated exactly as its probe_secrets.py made them (random.Random(61006), ASCII letters
+    and digits), at run time, so this file holds none of them."""
+    import random
+    import string
+    rng = random.Random(61006)
+
+    def token(n: int) -> str:
+        return "".join(rng.choice(string.ascii_letters + string.digits) for _ in range(n))
+    v = token(28)
+    return {"v": v, "slack": token(45), "slack_a": token(20), "slack_b": token(21), "discord_a": token(25),
+            "discord_b": token(30)}
+
+
+def pats(scan, text: str, path: str = "app.py", **kw) -> list[str]:
+    return [r["pattern"] for r in scan.find_secrets(text, path, **kw)]
+
+
+def test_rq002(scan, root: Path) -> None:
+    patterns = sp(scan)
+    g = gpt_values()
+    v = g["v"]
+    slack_host = "https://" + "hooks.slack" + ".com/services/"
+    discord_host = "https://" + "discord" + ".com/api/webhooks/"
+    pg = "postgresql" + "://"
+
+    # G-002-01: spelling never proves a credential harmless.
+    # owner rule 2026-10-06: GPT's webhook controls are now ignored, whatever their path spells
+    for why, url in (("a Slack webhook control", slack_host + g["slack"]),
+                     ("a Slack webhook with fake inside its path", slack_host + g["slack_a"] + "fa" + "ke" + g["slack_b"]),
+                     ("a Discord webhook with test_ inside its token",
+                      discord_host + "123456789012345678/" + g["discord_a"] + "te" + "st_" + g["discord_b"])):
+        check(f"owner rule 2026-10-06: GPT's {why} is ignored", pats(scan, url) == [], pats(scan, url))
+    check("G-002-01 GPT: a database URL whose password is a three word phrase is found",
+          pats(scan, pg + "service:" + "violet-river" + "-bridge@localhost/db") == ["database-url-password"])
+    # varied: phrase and word shaped values in password positions, provider keys holding placeholder words
+    phrase = "violet-river" + "-bridge"
+    for why, line, want in (
+            ("a phrase password assigned in Python", 'db_password = "' + phrase + '"', "password-assignment"),
+            ("a phrase password in a JavaScript object", "  DB_PASSWORD: '" + phrase + "',", "password-assignment"),
+            ("a word password in a .env line", "DB_" + "PASSWORD=" + "fictional", "env-file-secret"),
+            ("a phrase under SECRET in an .env.example", "AUTH_" + "SECRET=change" + "-me-in-production", "env-file-secret"),
+            ("an .env.example your-...-here", "OPENAI_" + "API_KEY=your-openai" + "-api-key-here", "env-file-secret"),
+            ("an .env.example changeme with digits", "JWT_" + "SECRET=change" + "me123", "env-file-secret"),
+            ("an .env.example example value under TOKEN", "API_" + "TOKEN=exam" + "ple-token-value", "env-file-secret"),
+            ("a phrase password", 'db_password = "' + "replace-with" + '-the-real-one"', "password-assignment"),
+            ("a placeholder word password", 'password = "' + "change" + 'me"', "password-assignment"),
+            ("a key marked as a test key by its spelling", 'api_key = "sk-' + 'test-not-a-real-key-123"',
+             "password-assignment"),
+            ("a getenv default of change-me for SECRET_KEY",
+             'os.environ.get("SECRET_KEY", "change' + '-me-in-production")', "getenv-password-default"),
+            ("a getenv phrase default for API_KEY", 'os.getenv("API_KEY", "your' + '-api-key-here")',
+             "getenv-password-default"),
+            ("an AWS secret key whose random text holds EXAMPLE",
+             "aws_secret_" + "access_key = " + base62("aw2", 20) + "EXAM" + "PLE" + base62("aw3", 13),
+             "aws-secret-access-key")):
+        check(f"G-002-01 varied: {why} is found", want in pats(scan, line + "\n", "src/settings.py"),
+              pats(scan, line + "\n", "src/settings.py"))
+    for why, line in (
+            ("an environment reference", 'db_password = "${DB_PASSWORD}"'),
+            ("a CI template reference", "DB_" + "PASSWORD=${{ secrets.DB_PASSWORD }}"),
+            ("a Python format reference", 'password = "%(password)s"'),
+            ("angle brackets", "DB_" + "PASSWORD=<db-password>"),
+            ("a one character mask", "DB_" + "PASSWORD=xxxxxxxxxx"),
+            ("Slack's own documented example webhook (a webhook: ignored by the owner rule)",
+             'url = "' + slack_host + "T00000000/B00000000/" + "X" * 24 + '"'),
+            ("AWS's own documented example secret key (exact published value)",
+             "aws_secret_" + "access_key = " + "wJalrXUtnFEMI/K7MDENG/bPxRfiCY" + "EXAMPLEKEY")):
+        check(f"G-002-01 varied: syntax or an exact published value is not a finding: {why}",
+              pats(scan, line + "\n", "src/settings.py") == [], pats(scan, line + "\n", "src/settings.py"))
+    check("G-002-01: provider patterns never take the placeholder filter (the data says so)",
+          not [row.name for row in patterns.secrets if row.placeholder_check and row.name in (
+              "aws-secret-access-key", "github-token", "slack-token", "stripe-live-key")])
+
+    # G-002-02: parse the value, do not regex it.
+    gp = {
+        "Python parentheses over lines": ("app.py", "api_token = (\n" + repr(v) + "\n)\n", 1),
+        "two concatenated Python literals": ("app.py", "api_token = " + repr(v[:14]) + " + " + repr(v[14:]) + "\n", 1),
+        "lowercase unquoted YAML": ("config.yaml", "api_token: " + v + "\n", 1),
+        "an unknown credential name (bearer)": ("app.py", "bearer = " + repr(v) + "\n", 1),
+    }
+    for why, (path, text, line) in gp.items():
+        rows = scan.find_secrets(text, path)
+        check(f"G-002-02 GPT: {why} is found", any(r["line"] == line for r in rows), rows)
+    for why, (path, text) in {"the plain Python control": ("app.py", "api_token = " + repr(v)),
+                              "JSON": ("a.json", '{"api_token": ' + json.dumps(v) + "}"),
+                              "a shell export": ("run.sh", "export API_" + "TOKEN=" + v),
+                              "a getenv default": ("app.py", 'os.getenv("SERVICE_TOKEN", ' + repr(v) + ")"),
+                              "a getenv default over lines": ("app.py", 'os.getenv(\n"SERVICE_TOKEN",\n' + repr(v) + "\n)")
+                              }.items():
+        check(f"G-002-02 GPT control: {why} is found", scan.find_secrets(text + "\n", path) != [])
+    w = base62("rq2w", 26)
+    varied = {
+        "a keyword argument over lines": ("app.py", "client = Client(\n    api_key=(\n        " + repr(w[:10]) + "\n        "
+                                          + repr(w[10:]) + "\n    ),\n)\n", 2),
+        "a dict literal entry": ("app.py", "CONFIG = {\n    'auth_token': " + repr(w[:13]) + " + " + repr(w[13:]) + ",\n}\n", 2),
+        "an f-string without placeholders": ("app.py", 'client_secret = f"' + w + '"\n', 1),
+        "a str.join of literals": ("app.py", "secret = ''.join([" + repr(w[:9]) + ", " + repr(w[9:]) + "])\n", 1),
+        "an environ subscript assignment": ("app.py", 'os.environ["SERVICE_TOKEN"] = ' + repr(w[:5]) + " + " + repr(w[5:])
+                                            + "\n", 1),
+        "a function default": ("app.py", "def connect(host, password=" + repr("Pw" + w[:10]) + "):\n    pass\n", 1),
+        "a JavaScript concatenation": ("app.js", "const apiToken = '" + w[:12] + "' +\n  '" + w[12:] + "';\n", 1),
+        "a TypeScript typed constant in parentheses": ("app.ts", "export const sessionSecret: string = (\n  \"" + w
+                                                       + "\"\n);\n", 1),
+        "a process.env fallback": ("app.mjs", "const t = process.env.SERVICE_TOKEN ?? '" + w + "';\n", 1),
+        "a JSON value on the line after its key": ("cfg.json", '{\n  "refresh_secret":\n    "' + w + '"\n}\n', 2),
+        "a double quoted YAML value": ("ci.yml", "env:\n  SERVICE_TOKEN: \"" + w + "\"  # set by ops\n", 2),
+        "a docker compose environment list entry": ("docker-compose.yml", "environment:\n  - DB_" + "PASSWORD="
+                                                    + "Pw" + w[:10] + "\n", 2),
+        "a quoted .env value": (".env.local", "SERVICE_TOKEN='" + w + "'\n", 1),
+        "a high entropy value under any name, concatenated": ("app.py", "blob = " + repr(base62("e1", 20)) + " + "
+                                                              + repr(base62("e2", 20)) + "\n", 1),
+    }
+    for why, (path, text, line) in varied.items():
+        rows = scan.find_secrets(text, path)
+        check(f"G-002-02 varied: {why} is found at line {line}", any(r["line"] == line for r in rows), rows)
+    for why, (path, text) in {
+            "a value read from the environment": ("app.py", 'api_token = os.environ["API_TOKEN"]\n'),
+            "an f-string with a placeholder": ("app.py", 'api_token = f"{prefix}' + w[:10] + '"\n'),
+            "a comparison": ("app.py", "if api_token == (\n" + repr(w) + "\n):\n    pass\n"),
+            "a YAML reference": ("ci.yml", "env:\n  SERVICE_TOKEN: ${{ secrets.SERVICE_TOKEN }}\n"),
+            "a JavaScript property read": ("app.js", "const apiToken = config.apiToken;\n")}.items():
+        check(f"G-002-02 varied near miss: {why} is not a finding", scan.find_secrets(text, path) == [],
+              scan.find_secrets(text, path))
+    limits: list = []
+    scan.find_secrets("api_token = (\n", "broken.py", coverage=limits)
+    scan.find_secrets("api_token=x\n", "app.properties", coverage=limits)
+    check("G-002-02: a file that does not parse and a format without a parser are named as coverage limits",
+          [c.get("path") for c in limits] == ["broken.py", "app.properties"] and all(c.get("reason") for c in limits),
+          limits)
+
+    # G-002-03: names by token boundaries.
+    for name in ("authored_id", "monkey_id"):
+        check(f"G-002-03 GPT: {name} with an ordinary 28 character identifier is not a finding",
+              pats(scan, name + " = " + repr(v)) == [], pats(scan, name + " = " + repr(v)))
+    for name in ("keyboard_layout", "tokenizer_name", "authority_id", "sigma_value", "passwordless_mode", "donkey_ref",
+                 "turnkeyId", "TOKENIZER_ID", "Authored", "secretary_ref", "hotkeyMap"):
+        check(f"G-002-03 varied: {name} holds no secret word as a token", pats(scan, name + " = " + repr(w)) == [],
+              pats(scan, name + " = " + repr(w)))
+    for name in ("apiKey", "api_key", "APIKEY", "SecretKey", "authToken", "x_auth", "BEARER_TOKEN", "x_signature",
+                 "requestSignature", "client-secret", "db.password", "refreshTokens", "authsecret"):
+        check(f"G-002-03 varied: {name} holds a secret word as a token", pats(scan, name + " = " + repr(w)) != [],
+              pats(scan, name + " = " + repr(w)))
+    check("G-002-03: sig is not a signal word (it named DOM structure signatures on the Hermes repositories): a 26 "
+          "character sig value is not a finding, a 40 character random one is, by the entropy rule",
+          pats(scan, "sig = " + repr(w)) == [] and pats(scan, "sig = " + repr(base62("sig40", 40))) == ["high-entropy-string"],
+          (pats(scan, "sig = " + repr(w)), pats(scan, "sig = " + repr(base62("sig40", 40)))))
+    general = next((row for row in patterns.secrets if row.name == "secret-name-assignment"), None)
+    corpus = ["authored_id", "monkey_id", "keyboard_layout", "tokenizer_name", "authority_id", "sigma_value",
+              "passwordless_mode", "donkey_ref", "turnkeyId", "TOKENIZER_ID", "Authored", "secretary_ref", "hotkeyMap",
+              "apiKey", "api_key", "APIKEY", "SecretKey", "authToken", "x_auth", "BEARER_TOKEN", "sig", "requestSignature",
+              "client-secret", "db.password", "refreshTokens", "authsecret", "APIKey", "keys", "my2fa_pwd", "Passphrase", "sig", "sigToken",
+              "credentials_path", "OAuthToken", "signingKey", "csrfTokenHeader", "monkeys", "keystone", "skeleton"]
+    disagree = [name for name in corpus if general is None or bool(general.regex.search(name + ' = "' + w + '"'))
+                != scan.name_has_signal(name, patterns.credential_name_words)]
+    check("G-002-03: the general name rule's regex and secret_scan.name_has_signal agree on every name tried",
+          disagree == [], disagree)
+    check("G-002-03: a value of one short unit repeated is not a key (the ignore rule's back reference works)",
+          pats(scan, 'TOKEN = "' + "a1b2c3d4e5" * 2 + '"') == [], pats(scan, 'TOKEN = "' + "a1b2c3d4e5" * 2 + '"'))
+
+    # G-002-07: configured client domains win over every exemption.
+    lumen = scan.RepoConfig(client_domains=("fictional-lumen.com", "fictional-lumen.internal"))
+    for local, domain in (("person", "fictional-lumen.com"), ("noreply", "fictional-lumen.com"), ("git", "fictional-lumen.com"),
+                          ("person", "fictional-lumen.internal"), ("no-reply", "mail.fictional-lumen.com")):
+        rows = scan.find_personal_data(local + "@" + domain, "tests/fixture.json", config=lumen)
+        check(f"G-002-07: {local}@{domain} at a configured client domain blocks in test data",
+              [(r["pattern"], r["severity"]) for r in rows] == [("email", "block")], rows)
+    both = scan.RepoConfig(client_domains=("fictional-lumen.com",), allowed_email_domains=("fictional-lumen.com",))
+    check("G-002-07: a client domain wins over the repository's own allowed domains",
+          [r["severity"] for r in scan.find_personal_data("a" + "@" + "fictional-lumen.com", "tests/x.py", config=both)]
+          == ["block"])
+    check("G-002-07: a client domain wins over the scp address reading (git@host:path)",
+          [r["severity"] for r in scan.find_personal_data("git" + "@" + "fictional-lumen.com:team/repo.git", "tests/x.py",
+                                                          config=lumen)] == ["block"])
+    for addr in ("a" + "@" + "example.com", "a" + "@" + "sub.example.org", "a" + "@" + "shop.test", "a" + "@" + "x.invalid",
+                 "a" + "@" + "host.localhost", "a" + "@" + "corp.example"):
+        check(f"G-002-07: a standards reserved address is not a finding: {addr.split('@')[1]}",
+              scan.find_personal_data(addr, "tests/x.py") == [])
+    for addr in ("person" + "@" + "server.internal", "noreply" + "@" + "unlisted-co.com", "git" + "@" + "unlisted-co.com",
+                 "a" + "@" + "box.local", "a" + "@" + "users.noreply.github.com"):
+        rows = scan.find_personal_data(addr, "tests/x.py")
+        check(f"G-002-07: no universal exemption for an ordinary local part or private suffix: {addr.split('@')[1]} "
+              "warns", [r["severity"] for r in rows] == ["warn"], rows)
+    check("G-002-07: the shipped data holds no local part exemption and only reserved domains",
+          not hasattr(patterns, "allowed_email_local_parts") and all(
+              d.rstrip(".").split(".")[-1] in ("example", "com", "org", "net", "test", "invalid", "localhost")
+              and ("example" in d or d.lstrip("*.") in ("test", "invalid", "localhost")) for d in patterns.allowed_email_domains),
+          patterns.allowed_email_domains)
+
+
+def scan_with_limits(scan, text: str, path: str) -> tuple[list[dict], list[dict]]:
+    limits: list = []
+    rows = scan.find_secrets(text, path, coverage=limits)
+    return rows, limits
+
+
+def test_rq002_recheck(scan, root: Path) -> None:
+    """GPT's second RQ-002 re-check (2026-10-06): its counterexamples first, exactly as it described them, then varied
+    equivalent forms. Every form either gives a finding or names itself as a coverage limit: never a silent zero."""
+    g = gpt_values()
+    v = g["v"]
+    words = " ".join(["violet", "river", "bridge"])           # three words separated by spaces, fictional
+
+    # G-002-01 re-check: a password position value is a parsed value, whitespace included.
+    for why, path, text in (
+            ("a literal db_password of three words separated by spaces", "app.py", "db_password = " + repr(words) + "\n"),
+            ("the same db_password rebuilt from concatenation", "app.py",
+             "db_password = " + repr(words[:11]) + " + " + repr(words[11:]) + "\n")):
+        rows, limits = scan_with_limits(scan, text, path)
+        check(f"G-002-01 recheck GPT: {why} is found (the whole phrase, by its fingerprint)",
+              scan.secret_fingerprint(words) in [r["fingerprint"] for r in rows if r["line"] == 1], (rows, limits))
+    split = "db_password = " + " + ".join(repr(part) for part in ("violet", " river", " bridge")) + "\n"
+    rows, _ = scan_with_limits(scan, split, "app.py")
+    check("G-002-01 recheck: a phrase password rebuilt from pieces each under the length floor is found by the parsed "
+          "value alone", scan.secret_fingerprint(words) in [r["fingerprint"] for r in rows], rows)
+    for why, path, text, line in (
+            ("a phrase password in a JavaScript object", "app.js", "const env = {\n  DB_PASSWORD: '" + words + "',\n};\n", 2),
+            ("a phrase password in plain YAML", "cfg.yml", "db:\n  db_password: " + words + "\n", 2),
+            ("a phrase password in double quoted YAML", "cfg.yml", "db_password: \"" + words + "\"\n", 1),
+            ("a quoted phrase password in .env", ".env", "DB_" + "PASSWORD=\"" + words + "\"\n", 1),
+            ("an unquoted phrase password in .env", ".env", "DB_" + "PASSWORD=" + words + "\n", 1),
+            ("a phrase getenv default", "app.py", 'pw = os.getenv("DB_PASSWORD", ' + repr(words) + ")\n", 1),
+            ("a phrase keyword argument", "app.py", "conn = connect(host='h', password=" + repr(words) + ")\n", 1),
+            ("a phrase function default", "app.py", "def connect(password=" + repr(words) + "):\n    pass\n", 1),
+            ("a phrase in a JSON password entry", "cfg.json", '{"db": {"password": ' + json.dumps(words) + "}}\n", 1),
+            ("a phrase password in TOML", "cfg.toml", "[db]\npassword = " + json.dumps(words) + "\n", 2),
+            ("a phrase password in an INI file", "app.ini", "[db]\npassword = " + words + "\n", 2),
+            ("a phrase with a tab inside", "app.py", "db_password = " + repr(words.replace(" ", "\t", 1)) + "\n", 1),
+            ("a phrase password in a format without a parser (one line rule)", "settings.rb",
+             "db_password = \"" + words + "\"\n", 1)):
+        rows, _ = scan_with_limits(scan, text, path)
+        check(f"G-002-01 recheck varied: {why} is found at line {line}", any(r["line"] == line for r in rows), rows)
+    for why, path, text in (
+            ("an environment reference", "app.py", 'db_password = "${DB_PASSWORD}"\n'),
+            ("an angle bracket placeholder with spaces", "app.py", 'db_password = "<your db password>"\n'),
+            ("a square bracket placeholder with spaces", "app.py", 'db_password = "[set in vault]"\n'),
+            ("spaces only", "app.py", 'db_password = "' + " " * 10 + '"\n'),
+            ("a phrase under a name that is not a password position", "app.py", 'db_password_hint = "' + words + '"\n'),
+            ("a label under a name ending in label", "app.js", "const passwordLabel = 'Enter your password here';\n"),
+            ("a short phrase under the length floor", "app.py", 'db_password = "a b c"\n')):
+        rows, _ = scan_with_limits(scan, text, path)
+        check(f"G-002-01 recheck near miss: {why} is not a finding", rows == [], rows)
+
+    # G-002-02 re-check: GPT's JavaScript and YAML forms.
+    gpt_forms = {
+        "JavaScript concatenation with a nested parenthesized operand":
+            ("app.js", "const api_token = '" + v[:10] + "' + ('" + v[10:20] + "' + '" + v[20:] + "');\n", 1),
+        "JavaScript assignment to a member (cfg.api_token = ...)": ("app.js", "cfg.api_token = '" + v + "';\n", 1),
+        "JavaScript member assignment built by concatenation": ("app.js", "cfg.api_token = '" + v[:14] + "' +\n  '"
+                                                                + v[14:] + "';\n", 1),
+        "JavaScript member assignment with a nested parenthesized operand":
+            ("app.js", "cfg.api_token = ('" + v[:9] + "' + ('" + v[9:19] + "')) + '" + v[19:] + "';\n", 1),
+        "a YAML literal block scalar (|)": ("cfg.yaml", "api_token: |\n  " + v + "\n", 1),
+        "a YAML folded block scalar (>)": ("cfg.yaml", "api_token: >\n  " + v + "\n", 1),
+        "a YAML flow mapping ({a: b})": ("cfg.yaml", "{api_token: " + v + "}\n", 1),
+    }
+    for why, (path, text, line) in gpt_forms.items():
+        rows, limits = scan_with_limits(scan, text, path)
+        check(f"G-002-02 recheck GPT: {why} is found", any(r["line"] == line for r in rows), (rows, limits))
+    w = base62("rq2r", 26)
+    varied = {
+        "JavaScript parentheses three deep": ("app.js", "const apiToken = (('" + w[:8] + "') + ('" + w[8:16] + "' + ('"
+                                              + w[16:] + "')));\n", 1),
+        "JavaScript this member": ("app.js", "class A {\n  constructor() {\n    this.apiToken = '" + w + "';\n  }\n}\n", 3),
+        "JavaScript bracket member": ("app.js", "cfg['api_token'] = '" + w + "';\n", 1),
+        "JavaScript module.exports member": ("app.js", "module.exports.apiToken = '" + w + "';\n", 1),
+        "JavaScript object property in Object.assign": ("app.js", "Object.assign(cfg, { apiToken: '" + w[:13] + "' + '"
+                                                        + w[13:] + "' });\n", 1),
+        "a JavaScript template literal without placeholders": ("app.ts", "export const apiToken = `" + w + "`;\n", 1),
+        "a JavaScript array join": ("app.js", "const apiToken = ['" + w[:13] + "', '" + w[13:] + "'].join('');\n", 1),
+        "a JavaScript concat call": ("app.js", "const apiToken = '" + w[:13] + "'.concat('" + w[13:] + "');\n", 1),
+        "a JavaScript class field": ("app.ts", "class C {\n  private apiToken = '" + w + "';\n}\n", 2),
+        "a JavaScript string array under a credential name": ("app.js", "const API_KEYS = ['" + w + "'];\n", 1),
+        "a YAML literal block scalar with strip chomping (|-)": ("cfg.yaml", "auth:\n  api_token: |-\n    " + w + "\n", 2),
+        "a YAML folded block scalar with keep chomping and an indent indicator (>2+)":
+            ("cfg.yaml", "api_token: >2+\n   " + w + "\n", 1),
+        "a YAML block scalar with a comment after the indicator": ("cfg.yaml", "api_token: |  # from ops\n  " + w + "\n", 1),
+        "a nested YAML flow mapping": ("cfg.yaml", "service: {auth: {api_token: '" + w + "'}, port: 80}\n", 1),
+        "a YAML flow mapping over lines": ("cfg.yaml", "service: {\n  api_token: " + w + ",\n  port: 80\n}\n", 2),
+        "a YAML flow mapping in a list (name and value pair)": ("k8s.yaml", "env:\n  - {name: API_TOKEN, value: '" + w + "'}\n",
+                                                                2),
+        "a Kubernetes name and value pair over two entries": ("k8s.yaml", "env:\n  - name: SERVICE_TOKEN\n    value: " + w
+                                                              + "\n", 3),
+        "a YAML anchor before the value": ("cfg.yaml", "api_token: &tok " + w + "\n", 1),
+        "a YAML tag before the value": ("cfg.yaml", "api_token: !!str " + w + "\n", 1),
+        "a YAML plain scalar continued on the next line": ("cfg.yaml", "db_password: violet\n  river bridge\n", 1),
+        "a Python dict(...) keyword form": ("app.py", "cfg = dict(api_token=" + repr(w) + ", port=80)\n", 1),
+        "a Python conditional expression (both branches ship)": ("app.py", "api_token = " + repr(w) + " if prod else 'x'\n", 1),
+        "a Python list of tokens": ("app.py", "API_TOKENS = [\n    " + repr(w) + ",\n]\n", 2),
+        "a Python bytes literal password": ("app.py", "db_password = b" + repr(words) + "\n", 1),
+        "a TOML basic string": ("pyproject.toml", "[tool.svc]\napi_token = \"" + w + "\"\n", 2),
+        "a TOML multi-line string": ("cfg.toml", "api_token = \"\"\"\n" + w + "\"\"\"\n", 1),
+        "a TOML inline table": ("cfg.toml", "auth = { api_token = \"" + w + "\" }\n", 1),
+        "an INI entry": ("setup.cfg", "[auth]\napi_token = " + w + "\n", 2),
+        "an INI entry with a colon": ("app.ini", "[auth]\napi_token: " + w + "\n", 2),
+        "a Dockerfile ENV with =": ("Dockerfile", "FROM python:3.11\nENV API_TOKEN=" + w + " PORT=80\n", 2),
+        "a Dockerfile ENV in the legacy form": ("Dockerfile", "FROM python:3.11\nENV API_TOKEN " + w + "\n", 2),
+        "a Dockerfile ARG phrase password": ("build.dockerfile", "ARG DB_PASSWORD=\"" + words + "\"\n", 1),
+        "a shell export": ("deploy.sh", "#!/bin/sh\nexport API_TOKEN=\"" + w + "\"\n", 2),
+        "a shell assignment in single quotes": ("deploy.sh", "api_token='" + w + "'\n", 1),
+        "a shell readonly phrase password": ("env.bash", "readonly DB_PASSWORD=\"" + words + "\"\n", 1),
+    }
+    for why, (path, text, line) in varied.items():
+        rows, limits = scan_with_limits(scan, text, path)
+        check(f"G-002-02 recheck varied: {why} is found at line {line}", any(r["line"] == line for r in rows),
+              (rows, limits))
+    for why, (path, text) in {
+            "a JavaScript ternary reading a member": ("app.js", "const t = cond ? cfg.api_token : 'default-value';\n"),
+            "a JavaScript member compared, not assigned": ("app.js", "if (cfg.api_token === '" + w + "x') {}\n"),
+            "a JavaScript member read from the environment": ("app.js", "cfg.api_token = process.env.API_TOKEN;\n"),
+            "a shell value from a command": ("deploy.sh", "export API_TOKEN=\"$(vault read -field=t secret/x)\"\n"),
+            "a shell default reference": ("deploy.sh", "API_TOKEN=${API_TOKEN:-}\n"),
+            "a Dockerfile ENV reference": ("Dockerfile", "ENV API_TOKEN=${API_TOKEN}\n"),
+            "a YAML block scalar of prose under a plain name": ("cfg.yaml", "description: |\n  A service that sends mail.\n"),
+            "a TOML reference": ("cfg.toml", "api_token = \"${API_TOKEN}\"\n")}.items():
+        rows, _ = scan_with_limits(scan, text, path)
+        check(f"G-002-02 recheck near miss: {why} is not a finding", rows == [], rows)
+    # what is not reduced is named, construct by construct: never a silent zero
+    for why, (path, text, line) in {
+            "a Python string repeated by *": ("app.py", "api_token = 'ab' * 14\n", 1),
+            "a Python % format of literals": ("app.py", "api_token = '%s%s' % (" + repr(w[:13]) + ", " + repr(w[13:]) + ")\n", 1),
+            "a JavaScript repeat call": ("app.js", "const apiToken = 'ab'.repeat(14);\n", 1),
+            "a YAML complex key": ("cfg.yaml", "? api_token\n: " + w + "\n", 1),
+            "a YAML double quoted scalar over lines (escaped line break)": ("cfg.yaml", "api_token: \"" + w[:13] + "\\\n  "
+                                                                            + w[13:] + "\"\n", 1),
+            "a YAML double quoted phrase password over lines": ("cfg.yaml", "db_password: \"violet river\n  bridge\"\n", 1),
+            "a YAML flow mapping that never closes": ("cfg.yaml", "service: {api_token: " + w + ",\n  port: 80\n", 1)}.items():
+        rows, limits = scan_with_limits(scan, text, path)
+        named = [c for c in limits if c.get("path") == path and c.get("line") == line]
+        check(f"G-002-02 recheck: {why} is a finding or a coverage limit at line {line}",
+              any(r["line"] == line for r in rows) or bool(named), (rows, limits))
+    # the next gaps, hunted after GPT's: each further equivalent form is a finding (or a limit, below)
+    hunted = {
+        "a Python setattr": ("app.py", "setattr(cfg, 'api_token', " + repr(w) + ")\n", 1),
+        "a Python os.putenv": ("app.py", "os.putenv('API_TOKEN', " + repr(w[:13]) + " + " + repr(w[13:]) + ")\n", 1),
+        "a Python assignment expression": ("app.py", "if (api_token := " + repr(w) + "):\n    pass\n", 1),
+        "a Python header value Bearer <token>": ("app.py", "h = {'auth_header': 'Bearer " + w + "'}\n", 1),
+        "a JSX attribute": ("app.jsx", "const x = <Client apiToken=\"" + w + "\" />;\n", 1),
+        "a JavaScript destructuring default": ("app.js", "const { apiToken = '" + w + "' } = cfg;\n", 1),
+        "a YAML list of tokens under a key": ("cfg.yaml", "api_tokens:\n  - " + w + "\n", 2),
+        "YAML under a Helm template line": ("cfg.yaml", "{{- if .Values.x }}\napi_token: " + w + "\n{{- end }}\n", 2),
+        "a TOML dotted key": ("cfg.toml", "auth.api_token = \"" + w + "\"\n", 1),
+        "an INI file without a section header": ("app.ini", "api_token = " + w + "\n", 1),
+        "a Dockerfile RUN export": ("Dockerfile", "RUN export API_TOKEN=" + w + " && make\n", 1),
+        "a Dockerfile ENV over continuation lines": ("Dockerfile", "ENV PORT=80 \\\n    API_TOKEN=" + w + "\n", 1),
+        "a shell docker run -e": ("run.sh", "docker run -e API_TOKEN=" + w + " img\n", 1),
+        "a shell export after &&": ("run.sh", "cd app && export API_TOKEN='" + w + "'\n", 1),
+        "a shell env prefix": ("run.sh", "env API_TOKEN=" + w + " ./run\n", 1),
+        "a shell local in a function": ("run.sh", "f() {\n  local api_token=\"" + w + "\"\n}\n", 2),
+    }
+    for why, (path, text, line) in hunted.items():
+        rows, limits = scan_with_limits(scan, text, path)
+        check(f"G-002-02 hunt: {why} is found at line {line}", any(r["line"] == line for r in rows), (rows, limits))
+    run_hunt = {"a shell export inside a YAML run: block": ("ci.yml", "steps:\n  - run: |\n      export API_TOKEN=" + w
+                                                            + "\n", 3)}
+    for why, (path, text, line) in run_hunt.items():
+        rows, limits = scan_with_limits(scan, text, path)
+        check(f"G-002-02 hunt: {why} is found at line {line}", any(r["line"] == line for r in rows), (rows, limits))
+    # false alarms the six repositories showed on the first run of these parsers, kept out without a word list
+    host_key = "AAAA" + base62("hostkey", 64)
+    for why, (path, text) in {
+            "a JSX ternary of two labels (the one line rule read password\" : as a key)":
+                ("Login.jsx", "<b aria-label={show ? \"Hide password\" : \"Show password\"} />\n"),
+            "a public host key echoed in a YAML run: block (words of a script block are not values)":
+                ("ci.yml", "steps:\n  - run: |\n      echo \"github.com ssh-ed25519 " + host_key + "\" > known_hosts\n"),
+            "a tuple of variable names under SECRETS": ("deploy.py", "SECRETS = (\"OPENAI_API_KEY\", \"DB_PASSWORD_NAME\")\n")}.items():
+        rows, _ = scan_with_limits(scan, text, path)
+        check(f"G-002-02 hunt near miss: {why} is not a finding", rows == [], rows)
+    rows, limits = scan_with_limits(scan, "PASSWORDS = [" + repr(words) + "]\n", "app.py")
+    check("G-002-01 recheck: a phrase in a list under a password position name is a coverage limit by line (a collection "
+          "element is judged by the name and entropy rules, never silently passed)",
+          rows == [] and any(c.get("line") == 1 for c in limits), (rows, limits))
+    for why, (path, text) in {"a Java properties file": ("app.properties", "api.token=" + w + "\n"),
+                              "an XML file": ("app.xml", "<apiToken>" + w + "</apiToken>\n"),
+                              "a notebook (JSON code cells are not parsed)": ("n.ipynb", '{"cells": []}\n')}.items():
+        rows, limits = scan_with_limits(scan, text, path)
+        check(f"G-002-02 hunt: {why} is a coverage limit by file", any(c.get("path") == path and "line" not in c
+                                                                        for c in limits), limits)
+    check("G-002-01 recheck: PASSWORD_MIN_LENGTH is the minimum of the password position patterns",
+          all("{%d,}" % scan.PASSWORD_MIN_LENGTH in row.regex.pattern for row in sp(scan).secrets
+              if row.name in ("password-assignment", "getenv-password-default")))
+    rows, limits = scan_with_limits(scan, "$env:API_TOKEN = '" + w + "'\n", "deploy.ps1")
+    check("G-002-02 recheck: a format without a parser is still a coverage limit (PowerShell)",
+          any(c.get("path") == "deploy.ps1" for c in limits), limits)
+    rows, limits = scan_with_limits(scan, "[db\npassword = x\n", "broken.toml")
+    check("G-002-02 recheck: a TOML file that does not parse is a coverage limit",
+          any(c.get("path") == "broken.toml" for c in limits), limits)
+
+
+def test_rq002_cli(scan, root: Path) -> None:
+    """The --allow command and the diff mode's full file parse, in a scratch repository."""
+    repo = root / "rq002-repo"
+    (repo / "test").mkdir(parents=True)
+    git(repo, "init", "-q", "-b", "main")
+    word = "ficti" + "onal"
+    (repo / "test" / "price-feed.test.mjs").write_text(
+        "const env = {\n  DB_HOST: 'localhost',\n  DB_" + "PASSWORD: '" + word + "',\n};\n", encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "fixture")
+    code, out = cli(repo, "--files", "test/price-feed.test.mjs")
+    check("--allow: the fictional DB_PASSWORD in a JavaScript test blocks before any entry exists",
+          code == 1 and "BLOCK test/price-feed.test.mjs: line 3: password-assignment (" in out, out[-300:])
+    code, out = cli(repo, "--allow", "test/price-feed.test.mjs:3")
+    check("--allow: refused without --reason (exit 2), nothing written",
+          code == 2 and not (repo / ".agentic" / "secret-allowlist.json").exists(), out[-300:])
+    code, out = cli(repo, "--allow", "test/price-feed.test.mjs:2", "--reason", "a fictional test value")
+    check("--allow: refused for a line with no finding (exit 2), nothing written",
+          code == 2 and "no blocking finding" in out and not (repo / ".agentic" / "secret-allowlist.json").exists(),
+          out[-300:])
+    code, out = cli(repo, "--allow", "test/price-feed.test.mjs:3", "--reason", "  ")
+    check("--allow: refused for a blank reason", code == 2, out[-300:])
+    code, out = cli(repo, "--allow", "test/price-feed.test.mjs:3", "--reason", "a made up test value, no service")
+    allow_file = repo / ".agentic" / "secret-allowlist.json"
+    entries = json.loads(allow_file.read_text(encoding="utf-8"))["entries"] if allow_file.is_file() else []
+    fp = scan.secret_fingerprint(word)
+    check("--allow: writes exactly one entry with path, fingerprint and reason for the finding just reported",
+          code == 0 and entries == [{"path": "test/price-feed.test.mjs", "fingerprint": fp,
+                                     "reason": "a made up test value, no service"}], (code, out[-300:], entries))
+    check("--allow: prints the entry it wrote", '"fingerprint": "' + fp + '"' in out, out[-300:])
+    no_fragment("--allow output", out, [word], width=len(word))
+    code, out = cli(repo, "--files", "test/price-feed.test.mjs")
+    check("--allow: the finding is now listed as ALLOWED and the scan passes", code == 0 and "ALLOWED " in out, out[-300:])
+    code, out = cli(repo, "--allow", "test/price-feed.test.mjs:3", "--reason", "again")
+    entries = json.loads(allow_file.read_text(encoding="utf-8"))["entries"]
+    check("--allow: a second call for an allowlisted finding adds nothing", code == 0 and len(entries) == 1, out[-300:])
+    two = "Pw" + base62("two1", 12)
+    (repo / "test" / "two.py").write_text('db_password = "' + two + '"; aws_secret_' + 'access_key = "'
+                                          + base62("two2", 40) + '"\n', encoding="utf-8")
+    code, out = cli(repo, "--allow", "test/two.py:1", "--reason", "fixture")
+    check("--allow: two findings on one line need --pattern (exit 2), never a bulk entry",
+          code == 2 and "--pattern" in out and len(json.loads(allow_file.read_text(encoding="utf-8"))["entries"]) == 1,
+          out[-300:])
+    code, out = cli(repo, "--allow", "test/two.py:1", "--pattern", "password-assignment", "--reason", "fixture")
+    check("--allow: --pattern picks one of them", code == 0
+          and len(json.loads(allow_file.read_text(encoding="utf-8"))["entries"]) == 2, out[-300:])
+
+    # diff mode parses the whole file and keeps findings on added lines
+    base = git(repo, "rev-parse", "HEAD")
+    tok = base62("difftok", 26)
+    (repo / "src").mkdir()
+    (repo / "src" / "cfg.py").write_text("api_token = (\n    " + repr(tok[:13]) + "\n    " + repr(tok[13:]) + "\n)\n",
+                                         encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "token over lines")
+    code, out = cli(repo, "--diff", base, "--only", "secrets")
+    check("--diff: a credential over lines in an added Python file blocks (the whole file is parsed)",
+          code == 1 and "src/cfg.py: line 1" in out, out[-400:])
+    mid = git(repo, "rev-parse", "HEAD")
+    (repo / "src" / "cfg.py").write_text((repo / "src" / "cfg.py").read_text(encoding="utf-8") + "TIMEOUT = 3\n",
+                                         encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "unrelated line")
+    code, out = cli(repo, "--diff", mid, "--only", "secrets")
+    check("--diff: an unrelated added line does not blame the credential already there", code == 0, out[-400:])
+    old_tok = "Short1"
+    (repo / "src" / "edit.py").write_text("api_token = (\n    " + repr(old_tok) + "\n)\n", encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "a short value")
+    before_edit = git(repo, "rev-parse", "HEAD")
+    (repo / "src" / "edit.py").write_text("api_token = (\n    " + repr(base62("edit", 26)) + "\n)\n", encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "the value replaced inside the parentheses")
+    code, out = cli(repo, "--diff", before_edit, "--only", "secrets")
+    check("--diff: a value changed inside an existing construct blocks (the name is on an unchanged line; git show "
+          "reads the whole file)", code == 1 and "src/edit.py: line 1" in out, out[-400:])
+    (repo / "notes.properties").write_text("x = 1\n", encoding="utf-8")
+    code, out = cli(repo, "--files", "notes.properties", "--json")
+    report = json.loads(out) if out.strip().startswith("{") else {}
+    check("--files --json: a format without a parser is reported under coverage_limits",
+          any(c.get("path") == "notes.properties" for c in (report.get("coverage_limits") or [])), out[-300:])
+
+
 # ── the gate ────────────────────────────────────────────────────────────────────────
 
 LEDGER = {"schema_version": 2, "ledger_profile": "compact", "task_sha256": "0" * 64,
@@ -477,6 +1083,172 @@ LEDGER = {"schema_version": 2, "ledger_profile": "compact", "task_sha256": "0" *
 EVIDENCE = {"schema_version": 4, "evidence_model": "harness-generated", "mode": "standard",
             "capabilities": ["harness-evidence"], "ambiguity_resolutions": [], "consumer_inspections": [],
             "requirements": [{"requirement_id": "REQ-1", "status": "not_applicable", "reason": "a test fixture"}]}
+
+
+def test_webhooks_ignored(scan, root: Path) -> None:
+    """Owner rule 2026-10-06: chat webhook URLs are never a finding, under any name, in any format, built by
+    concatenation or not, and no other rule (entropy, name rules, parsed contexts) catches them instead; another
+    secret on the same line or in the same file is still found."""
+    patterns = sp(scan)
+    hooks = webhook_urls()
+    check("webhooks: the pattern file has no webhook pattern",
+          not [row.name for row in patterns.secrets if "webhook" in row.name]
+          and not [p for p, _ in patterns.published_fixtures if "webhook" in p], [r.name for r in patterns.secrets])
+    check("webhooks: the pattern file lists the ignored webhook URL shapes",
+          len(patterns.ignored_urls) >= 4 and all(r.groups == 0 for r in patterns.ignored_urls))
+    tok = "gh" + "p_" + base62("hooktok", 36)
+    for name, url in hooks.items():
+        cases = {
+            "app.py": f'SLACK_WEBHOOK_TOKEN = "{url}"\nWEBHOOK_SECRET = "{url}"\nsend(url="{url}")\n',
+            "app.js": f"const webhookSecret = '{url}';\nconst cfg = {{ token: '{url}' }};\n",
+            "conf.json": json.dumps({"webhook_token": url, "nested": {"secret": url}}),
+            "conf.yaml": f"webhook_secret: {url}\nalerts:\n  token: '{url}'\n",
+            ".env": f"WEBHOOK_SECRET={url}\nDISCORD_TOKEN={url}\n",
+            "notes.md": f"Post to {url} when done.\n",
+            "deploy.sh": f'curl -X POST "{url}" -d @payload.json\n',
+        }
+        for path, text in cases.items():
+            got = pats(scan, text, path)
+            check(f"webhooks: a {name} webhook URL in {path} under secret names is no finding", got == [], got)
+        mixed = f'HOOK_SECRET = "{url}"; api_token = "{tok}"\n'
+        got = pats(scan, mixed, "app.py")
+        check(f"webhooks: a {name} webhook on the same line as a GitHub token: only the token is found",
+              got == ["github-token"], got)
+    cut = hooks["slack"].index("/services/") + len("/services/")
+    split = f'u = ("{hooks["slack"][:cut]}"\n     "{hooks["slack"][cut:]}")\n'
+    check("webhooks: a Slack webhook split over two concatenated literals is no finding", pats(scan, split, "app.py") == [],
+          pats(scan, split, "app.py"))
+    path_only = hooks["slack"][cut:]
+    check("webhooks: the bare webhook path outside its URL is judged like any other value (the rule ignores URLs)",
+          isinstance(pats(scan, f'x = "{path_only}"\n', "app.py"), list))
+    entropy_seed = hooks["discord"].rsplit("/", 1)[1]
+    check("webhooks: the Discord token alone after an assignment is still a high entropy value (control)",
+          pats(scan, f'signing = "{entropy_seed}"\n', "app.py") != [], pats(scan, f'signing = "{entropy_seed}"\n', "app.py"))
+    lookalike = "https://hooks.slack.com.evil.example/services/x?token=" + tok
+    check("webhooks: a token inside a URL on another host is still found", "github-token" in pats(scan, lookalike))
+    slack_bot = "xo" + "xb-" + base62("bot1", 12) + "-" + base62("bot2", 24)
+    check("webhooks: a Slack bot token (not a webhook) is still found", pats(scan, f'T = "{slack_bot}"\n') == ["slack-token"])
+    multi = "\n".join(f'hook_{i} = "{u}"' for i, u in enumerate(hooks.values())) + f'\nOTHER_TOKEN = "{tok}"\n'
+    rows = scan.find_secrets(multi, "settings.py")
+    check("webhooks: in a file of webhooks plus one token, the token alone is found, on its own line",
+          [(r["pattern"], r["line"]) for r in rows] == [("github-token", len(hooks) + 1)], rows)
+    # the CLI and the gate go through find_secrets: one end to end check each
+    repo = root / "webhook-repo"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "main")
+    (repo / "notify.py").write_text("\n".join(f'URL_{i} = "{u}"' for i, u in enumerate(hooks.values())) + "\n",
+                                    encoding="utf-8")
+    code, out = cli(repo, "--files", "notify.py")
+    check("webhooks: the CLI passes a file of webhook URLs", code == 0 and "0 blocking" in out, out[-300:])
+    no_fragment("webhook CLI output", out, list(hooks.values()))
+    ws = workspace(root, "webhooks-gate")
+    (ws / "notify.py").write_text("\n".join(f'URL_{i} = "{u}"' for i, u in enumerate(hooks.values())) + "\n",
+                                  encoding="utf-8")
+    result, _ = gate(ws, root)
+    check("webhooks: the pre-submit gate finds no secret in a change of webhook URLs",
+          "secret-in-change" not in ids(result.get("failures"))
+          and not (result.get("secret_scan") or {}).get("findings"), (result.get("secret_scan") or {}).get("findings"))
+
+
+def test_third_party_file(scan, root: Path) -> None:
+    """A committed third party file is exempt by {path, sha256, reason} while its whole content is unchanged; one byte
+    changed brings every finding back; an entry without a reason, with a glob, or with a bad hash is refused."""
+    repo = root / "vendored-repo"
+    (repo / "static" / "js").mkdir(parents=True)
+    git(repo, "init", "-q", "-b", "main")
+    key = "AKIA" + base62("vend", 16).upper()
+    tok = "gh" + "p_" + base62("vendtok", 36)
+    body = ("/*! vendor bundle v1 */\nvar cfg = {awsKey: '" + key + "'};\nvar t = '" + tok + "';\n")
+    vendor = repo / "static" / "js" / "vendor.js"
+    vendor.write_text(body, encoding="utf-8", newline="\n")
+    (repo / "static" / "js" / "copy.js").write_text(body, encoding="utf-8", newline="\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "vendor")
+    code, out = cli(repo, "--files", "static/js/vendor.js")
+    before = out.count("BLOCK static/js/vendor.js")
+    check("third party: the vendored file blocks before any entry exists", code == 1 and before >= 2, out[-300:])
+
+    code, out = cli(repo, "--allow-file", "static/js/vendor.js")
+    allow_path = repo / ".agentic" / "secret-allowlist.json"
+    check("third party: --allow-file without --reason is refused (exit 2), nothing written",
+          code == 2 and not allow_path.exists(), out[-300:])
+    code, out = cli(repo, "--allow-file", "static/js/*.js", "--reason", "vendor bundle")
+    check("third party: --allow-file on a glob is refused (exit 2), nothing written",
+          code == 2 and not allow_path.exists(), out[-300:])
+    code, out = cli(repo, "--allow-file", "static/js/vendor.js", "--reason", "vendor bundle v1, committed unmodified")
+    digest = scan.file_sha256(vendor)
+    entries = json.loads(allow_path.read_text(encoding="utf-8"))["entries"] if allow_path.is_file() else []
+    check("third party: --allow-file writes exactly one entry {path, sha256, reason} pinned to the content",
+          code == 0 and entries == [{"path": "static/js/vendor.js", "sha256": digest,
+                                     "reason": "vendor bundle v1, committed unmodified"}], (code, out[-300:], entries))
+    check("third party: the hash is sha256 of the whole content, CRLF read as LF",
+          digest == hashlib.sha256(body.encode("utf-8")).hexdigest()
+          and scan.content_sha256(body.replace("\n", "\r\n").encode("utf-8")) == digest)
+    no_fragment("--allow-file output", out, [key, tok])
+
+    code, out = cli(repo, "--files", "static/js/vendor.js", "static/js/copy.js")
+    check("third party: every finding in the pinned file is ALLOWED while it is unchanged",
+          "BLOCK static/js/vendor.js" not in out and out.count("ALLOWED static/js/vendor.js") == before, out[-400:])
+    check("third party: the exemption is that exact file only (a byte-identical copy elsewhere still blocks)",
+          code == 1 and out.count("BLOCK static/js/copy.js") == before, out[-400:])
+    allow = scan.load_allowlist(repo)
+    check("third party: Allowlist.reason without a digest hashes the file on disk (the gate's path)",
+          allow.reason("static/js/vendor.js", "github-token", "any") == "vendor bundle v1, committed unmodified"
+          and allow.reason("static/js/copy.js", "github-token", "any") is None)
+
+    vendor.write_bytes(body.replace("v1 */", "v2 */").encode("utf-8"))
+    code, out = cli(repo, "--files", "static/js/vendor.js")
+    check("third party: one byte changed brings every finding back",
+          code == 1 and out.count("BLOCK static/js/vendor.js") == before and "ALLOWED" not in out, out[-400:])
+    check("third party: Allowlist.reason refuses the changed file",
+          scan.load_allowlist(repo).reason("static/js/vendor.js", "github-token", "any") is None)
+    code, out = cli(repo, "--allow-file", "static/js/vendor.js", "--reason", "re-pin")
+    check("third party: --allow-file will not silently re-pin a changed file (exit 2)",
+          code == 2 and "another sha256" in out and len(json.loads(allow_path.read_text(encoding="utf-8"))["entries"]) == 1,
+          out[-300:])
+
+    # diff and staged modes hash the scanned version (the commit, the index), not the working tree
+    vendor.write_text(body, encoding="utf-8", newline="\n")
+    git(repo, "add", ".agentic/secret-allowlist.json")
+    git(repo, "commit", "-q", "-m", "allowlist")
+    base = git(repo, "rev-parse", "HEAD")
+    tok2 = "gh" + "p_" + base62("vendtok2", 36)
+    edited = body + "var t2 = '" + tok2 + "';\n"
+    vendor.write_text(edited, encoding="utf-8", newline="\n")
+    git(repo, "add", "static/js/vendor.js")
+    vendor.write_text(body, encoding="utf-8", newline="\n")      # the working tree matches the pin, the index does not
+    code, out = cli(repo, "--staged")
+    check("third party: --staged hashes the index, so a staged edit to the pinned file blocks its added token",
+          code == 1 and "BLOCK static/js/vendor.js" in out and "ALLOWED" not in out, out[-400:])
+    git(repo, "commit", "-q", "-m", "token into the vendored file")
+    code, out = cli(repo, "--diff", base)
+    check("third party: --diff hashes the commit, not the working tree, so the edited pinned file blocks",
+          code == 1 and "BLOCK static/js/vendor.js" in out and "ALLOWED" not in out, out[-400:])
+    vendor.write_text(edited, encoding="utf-8", newline="\n")    # as committed
+    base2 = git(repo, "rev-parse", "HEAD")
+    lib = repo / "static" / "js" / "lib.js"
+    lib.write_text("/*! lib */\nvar k = '" + tok + "';\n", encoding="utf-8", newline="\n")
+    code, out = cli(repo, "--allow-file", "static/js/lib.js", "--reason", "lib v1, committed unmodified")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "new vendored lib with its pin")
+    code, out = cli(repo, "--diff", base2)
+    check("third party: --diff allows a newly committed vendored file pinned in the same change",
+          code == 0 and "ALLOWED static/js/lib.js" in out and "BLOCK" not in out, out[-400:])
+
+    bad = [{"path": "static/js/vendor.js", "sha256": digest},
+           {"path": "static/js/*.js", "sha256": digest, "reason": "glob"},
+           {"path": "static/js/vendor.js", "sha256": "abc", "reason": "short hash"},
+           {"path": "../outside.js", "sha256": digest, "reason": "outside"},
+           {"path": "static/js/vendor.js", "sha256": digest, "fingerprint": "x", "reason": "mixed"}]
+    allow_path.write_text(json.dumps({"entries": bad}), encoding="utf-8")
+    allow = scan.load_allowlist(repo)
+    check("third party: a missing reason, a glob, a bad hash, a path outside the root and a mixed entry are each a "
+          "problem and allowlist nothing",
+          not allow.files and len(allow.problems) == 5 and "gives no reason" in allow.problems[0]
+          and "glob" in allow.problems[1] and "64 hex" in allow.problems[2], allow.problems)
+    code, out = cli(repo, "--files", "static/js/vendor.js")
+    check("third party: a refused entry fails the scan and the findings stay blocking",
+          code == 1 and "BLOCK static/js/vendor.js" in out and "gives no reason" in out, out[-400:])
 
 
 def workspace(root: Path, name: str) -> Path:
@@ -515,7 +1287,8 @@ def test_gate(scan, root: Path) -> None:
     values = [v for _, v in secret_fakes().values()] + [v for _, v in personal_fakes().values()]
     ws = workspace(root, "g1-new-patterns")
     wanted = ("database-url-password", "password-assignment", "jwt", "aws-secret-access-key", "high-entropy-string",
-              "env-file-secret", "google-api-key", "stripe-live-key")
+              "env-file-secret", "google-api-key", "stripe-live-key", "openai-admin-key",
+              "secret-name-assignment", "getenv-secret-default")
     (ws / "settings.py").write_text("\n".join(secret_fakes()[n][0] for n in wanted) + "\n", encoding="utf-8")
     result, output = gate(ws, root)
     found = {r.get("pattern") for r in (result.get("secret_scan") or {}).get("findings") or []}
@@ -537,13 +1310,14 @@ def test_gate(scan, root: Path) -> None:
           [(r.get("path"), r.get("pattern")) for r in rows] == [("keys.json", "high-entropy-string")], rows)
 
     ws = workspace(root, "g17-fixture")
+    (ws / ".agentic" / "personal-data.json").write_text(json.dumps({"email_block": "any"}), encoding="utf-8")
     (ws / "tests" / "fixtures").mkdir()
     (ws / "tests" / "fixtures" / "users.json").write_text(
         "\n".join(line for line, _ in personal_fakes().values()) + "\n", encoding="utf-8")
     result, output = gate(ws, root)
     pdata = result.get("personal_data") or {}
     blocked = {r.get("pattern") for r in pdata.get("findings") or []}
-    check("gate: block kinds in a fixture fail as personal-data-in-change",
+    check("gate: block kinds in a fixture fail as personal-data-in-change (email under email_block any)",
           {"email", "pesel", "iban", "codice-fiscale"} <= blocked and "personal-data-in-change" in ids(result.get("failures"))
           and result.get("verdict") == "FAIL", pdata)
     check("gate: phone, passport and SSN in a fixture only warn (personal-data-shape)",
@@ -585,8 +1359,16 @@ def test_gate(scan, root: Path) -> None:
 
 def test_powershell(scan, root: Path) -> None:
     shell = shutil.which("powershell") or shutil.which("pwsh")
-    stable_reads = STABLE_PS1.is_file() and "secret-patterns.json" in STABLE_PS1.read_text(encoding="utf-8")
-    script = STABLE_PS1 if stable_reads else DRAFT_PS1
+    stable_text = STABLE_PS1.read_text(encoding="utf-8") if STABLE_PS1.is_file() else ""
+    stable_reads = "secret-patterns.json" in stable_text
+    uses_value_check = '"value_check"' in (AWBP / "secret-patterns.json").read_text(encoding="utf-8")
+    # A pattern file field the Stable script does not read yet (value_check, history measurement E1) is checked
+    # against the draft, which carries it until the next Stable release; the lag is printed, not hidden.
+    stable_lags = stable_reads and uses_value_check and "value_check" not in stable_text
+    if stable_lags:
+        SKIPPED.append("Stable Evals/tools/check-secret-hygiene.ps1 does not read value_check yet: it over-reports the "
+                       "name rules until the stable-drafts version is promoted; parity checked on the draft")
+    script = STABLE_PS1 if stable_reads and not stable_lags else DRAFT_PS1
     if not shell or not script.is_file():
         SKIPPED.append(f"PowerShell consumer not checked: {'no PowerShell' if not shell else 'no script reads the list'}")
         return
@@ -615,6 +1397,37 @@ def test_powershell(scan, root: Path) -> None:
     check("PowerShell: no near miss fires (clean.py has no finding)",
           not any(r.get("path") == "clean.py" for r in rows), [r for r in rows if r.get("path") == "clean.py"][:3])
     no_fragment("PowerShell", done.stdout + done.stderr, [v for _, v in fakes.values()])
+    if script == DRAFT_PS1:
+        # the third party file entry: the same hash (CRLF read as LF) exempts config.py, a changed byte does not
+        (repo / "config.py").write_bytes((repo / "config.py").read_bytes().replace(b"\n", b"\r\n"))
+        pin = repo / "pin.json"
+        pin.write_text(json.dumps({"entries": [{"path": "config.py", "sha256": scan.file_sha256(repo / "config.py"),
+                                                "reason": "vendored fixture"}]}), encoding="utf-8")
+
+        def ps_rows(allowlist: Path) -> list[dict]:
+            run = subprocess.run([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script), "-Root",
+                                  str(repo), "-Allowlist", str(allowlist)], capture_output=True, text=True,
+                                 encoding="utf-8-sig", errors="replace", timeout=300, cwd=root)
+            try:
+                return [r for r in json.loads(run.stdout).get("findings") or [] if r.get("path") == "config.py"]
+            except ValueError:
+                return [{"error": run.stderr[-300:]}]
+        check("PowerShell: a third party file entry with the Python hash (CRLF file) exempts every finding there",
+              ps_rows(pin) == [])
+        with open(repo / "config.py", "ab") as handle:
+            handle.write(b"# one more line\r\n")
+        unpinned = len(ps_rows(repo / "none.json"))
+        back = ps_rows(pin)
+        check("PowerShell: one changed byte brings every finding back", unpinned > 0 and len(back) == unpinned,
+              (unpinned, len(back)))
+        # owner rule 2026-10-06: webhook URLs are blanked before any rule, as in Python; a token beside them is found
+        tok = "gh" + "p_" + base62("pshook", 36)
+        (repo / "config.py").write_text("\n".join(f'HOOK_SECRET_{i} = "{u}"' for i, u in enumerate(webhook_urls().values()))
+                                        + f'\nOTHER = "{tok}"\n', encoding="utf-8")
+        hooks_rows = ps_rows(repo / "none.json")
+        check("PowerShell: webhook URLs are no finding; the token in the same file is",
+              [(r.get("pattern"), r.get("line")) for r in hooks_rows] == [("github-token", len(webhook_urls()) + 1)],
+              hooks_rows)
 
 
 def main() -> int:
@@ -631,6 +1444,11 @@ def main() -> int:
         test_module(secret_scan)
         test_repo_config_and_allowlist(secret_scan, root)
         test_cli(secret_scan, root)
+        test_rq002(secret_scan, root)
+        test_rq002_recheck(secret_scan, root)
+        test_rq002_cli(secret_scan, root)
+        test_third_party_file(secret_scan, root)
+        test_webhooks_ignored(secret_scan, root)
         test_gate(secret_scan, root)
         test_powershell(secret_scan, root)
     finally:

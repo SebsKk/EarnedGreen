@@ -11,14 +11,17 @@
 
 ## Do
 - Pass every value as a bound parameter ($1 for asyncpg, :name with text() in SQLAlchemy, a parameter tuple for psycopg); never put a value into the SQL with an f-string, %, + or format.
-- Take table, column and sort names from a fixed mapping in code and map the requested name to one of them; refuse a name that is not in it.
+- Take table, column and sort names from a fixed mapping in code and map the requested name to one of them; refuse a name that is not in it. The shipped rule cannot prove a mapping unchanged, so a reviewed lookup carries # nosemgrep: <rule id> and # eg-reason: <why the value is fixed> on the line Semgrep reports.
 - Treat a model's output and another service's data like user input when either reaches a query.
+- If the repository runs SQL through its own helper (read_multiple_records(query, params) and kin), declare it a sink: python -B <earned-green>/awbp/sql_helper_rule.py --root . --helper read_multiple_records writes .earned-green/semgrep-sql-helpers.yml, the shipped ERROR rule with that helper as its sink; the eg-required SAST step loads every .earned-green/semgrep-*.yml, and setup never writes, refreshes or removes them. Run it again after an Earned Green update.
 
 ## Check
 - [judgement] No query in the diff is built with an f-string, %, + or format around user, file, model or service data; where the repository runs the shipped T3 Semgrep step, it reports no new finding of the SQL rules.
 
 ## Limits
-- A pattern scanner sees SQL built at the call; a statement assembled in another function or module can pass it, so a reviewer still reads every query built from strings.
+- The shipped Semgrep SQL rules are intraprocedural taint rules. They block (ERROR) only when a route or request value reaches a SQL looking string that a supported driver's query method runs (asyncpg, psycopg, sqlite3, SQLAlchemy text() and execute; matched by those drivers' method names on any receiver); the same string going to a log, a message or a repository helper is a WARNING (an ERROR at a helper the repository declared in its own .earned-green/semgrep-*.yml rule file), and so is a function parameter in a SQL looking string.
+- Outside the rules: SQL joined from fragments without a formatted SQL looking string, helpers in another function, file or module, and a value read elsewhere; a reviewer still reads every query built from strings; also an alias chain (B = A = D), a container reached through an attribute (self.d), runtime patching of a built-in (builtins.int = f), a name bound by nested unpacking, and a file where Semgrep times out (the rules cost more time than before on very large files).
+- Nothing is cleared unless its provenance is proven inside the function (G-002-04): no container lookup sanitizes (MAP.get(key) and MAP[key] keep the key's taint, because another function, module, alias or helper may have written to MAP), and taint is kept through item assignment, the writing methods of dict, list and set, a container changed through an alias or an element taken out of it, a container handed to a call, and loops. int(), float(), bool(), len(), uuid.UUID(), psycopg sql composition, a placeholder helper and a parameter typed int, float, bool, UUID, date or datetime count only while no def, class, import, assignment, loop, with or except target, parameter or star import of that name reaches the use. A helper handed an allow list (assignments(body, EDITABLE)) keeps the finding; a reviewed exception is a nosemgrep comment that also carries eg-reason: <why> on the same line (sast_gate.py blocks a suppression without one).
 
 ## Evidence
 stable-rule: The practice is the OWASP SQL Injection Prevention Cheat Sheet as admitted on the promoted sources page (Stable 0.7.4, SRC-37), CWE-89 ranks 2nd in the CWE Top 25 2025 (SRC-31); Pearce et al. and Veracode 2025 (vendor) show generated code still gets it wrong (SRC-46, SRC-50). The Hermes Semgrep rule is a shipped template (awbp/templates/sast, item T3).
@@ -36,6 +39,18 @@ stable-rule: The practice is the OWASP SQL Injection Prevention Cheat Sheet as a
   - `awbp/templates/sast/hermes-semgrep.py` > sql_cases: "await db.fetch(f"SELECT * FROM notes WHERE name = '{name}'")"
 - The same target marks a query with a bound $1 parameter as clean.
   - `awbp/templates/sast/hermes-semgrep.py` > sql_cases: "await db.fetch("SELECT * FROM notes WHERE name = $1", name)"
+- sql_helper_rule.py writes the repository's rule to .earned-green/semgrep-sql-helpers.yml by default.
+  - `awbp/sql_helper_rule.py` > DEFAULT_OUT: "DEFAULT_OUT = ".earned-green/semgrep-sql-helpers.yml""
+- sql_helper_rule.py writes the repository rule with the shipped rule's sources and the declared helpers as sinks.
+  - `awbp/tests/test_ci_templates.py` > _helper_rule: "check("the helper rule copies the shipped rule's sources, propagators, sanitizers and options unchanged","
+- The SAST step passes the repository's .earned-green/semgrep-*.yml to Semgrep with the Hermes rules and the packs.
+  - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("SAST loads the repository's .earned-green/semgrep-*.yml with the Hermes rules and the packs","
+- Setup never plans a .earned-green/semgrep-*.yml, and applying it twice leaves the repository's rule file byte identical.
+  - `awbp/tests/test_ci_templates.py` > test_installer: "check("repo_setup --apply, twice, leaves the repository's semgrep-sql-helpers.yml byte identical","
+- The shipped test target marks a sort column looked up in a dict literal with a route parameter as a finding.
+  - `awbp/templates/sast/hermes-semgrep.py` > sql_sort_from_literal_dict: "col = SORT_SQL.get(sort)"
+- The shipped test target marks a local function named int as no sanitizer.
+  - `awbp/templates/sast/hermes-semgrep.shadow-local-def.py` > sql_local_function_named_int: "return await db.execute(f"SELECT * FROM notes WHERE id = {int(name)}")"
 
 ## Related
 `rule-crossed-data-never-executed`, `rule-html-output-escaped`, `finding-scanners-catch-a-minority`, `rule-model-output-validated`

@@ -3,7 +3,7 @@
 
 `tool-secret-scan` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** About to commit, push or share a change in a repository that holds credentials or client data: awbp/secret_scan.py scans staged lines, a diff, a push or whole files with Earned Green's one pattern list; a secret blocks, personal data in test data blocks, and only a fingerprint is shown.
+**Summary:** Before a commit, push or share: awbp/secret_scan.py scans staged lines, a diff, a push or files with one pattern list and parses nine formats; a secret blocks, personal data in test data blocks, only a fingerprint shows; --allow and --allow-file record fakes and vendored files; webhooks are ignored.
 
 **Applies when:** a change is about to be committed, pushed or merged, or files are about to be shared, and it could carry a key, password, connection string or token, or a real person's email, PESEL, IBAN or codice fiscale
 
@@ -11,25 +11,26 @@
 
 ## Do
 - From inside the repository (or with --root <repo>): before a commit python -B <earned-green>/awbp/secret_scan.py --staged; before a push or pull request python -B <earned-green>/awbp/secret_scan.py --diff <base-ref>; a whole tree python -B <earned-green>/awbp/secret_scan.py --files (every file git lists) or --files <path>.
-- Exit 1 means a blocking value or a broken allowlist: remove it and rotate a secret that was real; for a known fake add an entry with the path, the printed fingerprint and a reason to .agentic/secret-allowlist.json. Exit 2 means the scan could not run, which never counts as clean.
-- Personal data: a checksum valid PESEL, IBAN or codice fiscale, or an email outside the allowed test domains, blocks in test data (fixture, seed, mock and test files and folders) and warns elsewhere; --strict makes warnings fail; .agentic/personal-data.json can add allowed test email domains and test data folders.
+- Exit 1 means a blocking value or a broken allowlist: remove it and rotate a secret that was real. For a fictional value (a test password, an .env.example placeholder) run python -B <earned-green>/awbp/secret_scan.py --allow PATH:LINE --reason "<why it is fictional>" with the path and line the scan printed: it writes one entry with path, fingerprint and reason to .agentic/secret-allowlist.json, never more than one, never without a reason. For a committed third party or vendored file (a vendor bundle you did not write), python -B <earned-green>/awbp/secret_scan.py --allow-file PATH --reason "<what it is and where it comes from>" writes one entry {path, sha256, reason}: every finding in that exact file is exempt while the sha256 of its whole content (CRLF read as LF) matches, and every finding comes back when one byte changes; no globs. Exit 2 means the scan could not run (or --allow wrote nothing), which never counts as clean.
+- Read the NOTE coverage line: files of a format the scan does not parse, and files that did not parse, had their name rules read line by line only.
+- Personal data: a checksum valid PESEL, IBAN or codice fiscale blocks in test data (fixture, seed, mock and test files and folders) and warns elsewhere. An email blocks in test data only at a domain the repository lists itself (the domains of a client in its client registry, or email_block_domains in .agentic/personal-data.json), whatever its local part, and its subdomains too; every other address warns unless it is at a standards reserved name, and "email_block": "any" in that file makes every email in test data block. --strict makes warnings fail; the same file can add allowed test email domains and test data folders.
 
 ## Check
 - [mechanical] The scan of the final change exited 0, and every allowlisted row it printed carries a reason a reviewer accepts.
 
 ## Limits
-- It matches shapes: named provider keys, password assignments, connection strings with a password, JWTs, private key blocks, credential file names and a high entropy rule, so a secret in another shape passes. --diff, --staged and the pre-push mode read only added lines; a secret already in history needs --files or a history scanner. The CI template always runs gitleaks, and runs this scanner on the change (--diff) when its Earned Green checkout step ran (earned-green-repository and the ORG_GITHUB_READ_TOKEN secret set).
-- An allowlist entry without a reason allowlists nothing, and a provider key or a password needs its exact fingerprint; only the entropy rule and personal data kinds may be allowlisted by a path glob. The fingerprint shows a secret's first four characters, its length and twelve hex digits of its sha256.
-- The pre-push hook init installs runs it on each pushed ref and stops the push on a finding or when the scan cannot run; EG_SKIP_CHECKS with a reason skips it and logs the skip, and git push --no-verify skips any hook.
+- It matches shapes and parsed contexts. Provider formats whose shape the vendor fixes (Anthropic, OpenAI including sk-admin- and sk-svcacct- keys, AWS, GitHub, Slack tokens, Stripe live keys, Google), JWTs, private key blocks, credential file names and connection strings with a password of 4 or more characters match anywhere and never take the placeholder test. A literal of 8 or more characters under a name whose last tokens are a password word or credential phrase (password, secret, api key, auth token and kin) is a finding whatever it spells, spaces included: in a parsed file the parsed value itself is judged (also when rebuilt from concatenation or written over lines), and in any other file the one line rule reads up to the closing quote. An element of a list, tuple, set or sequence under such a name is judged by the rules below and, when they pass it, listed as a coverage limit by line (SECRETS = ("API_KEY", ...) names variables). Under a name holding any signal word as a token (token, key, auth, credential, bearer, signature and the password words) a value needs at least 16 characters, letters and digits and 3.0 bits per character; under any other name the entropy rule (32 characters, 4.2 bits). A one line value with spaces under those names is judged word by word (Bearer <token>), a value over lines line by line. Only reference syntax (${...}, $NAME, $(...), %(name)s, {{...}}, <...>) and a one character mask are not secrets, and the two published AWS examples in published_fixtures. Chat webhook URLs (Slack incoming webhooks and workflow triggers, Discord, Microsoft Teams, Google Chat) are never a finding (owner rule 2026-10-06): every URL matching ignored_urls in the pattern file is blanked before any rule runs, so no other rule catches it, while another secret on the same line or in the same file is still found.
+- Parsed: Python (ast: assignments, keyword arguments so dict(name=...), dict entries, defaults, getenv, setattr and putenv, both branches of a conditional, collection elements), JavaScript and TypeScript (tokens: name = value, obj.name = value, obj['name'] = value, object properties, class fields, process.env fallbacks), JSON, YAML (plain, quoted and continued scalars, block scalars | and >, flow mappings and sequences at any depth, anchors and tags, environment list entries, name/value pairs, NAME=value words in a block such as a CI run: script), .env, TOML and INI (the standard library's tomllib and configparser), Dockerfiles (ENV, ARG, NAME=value words of RUN) and shell scripts (NAME=value words anywhere in a command, as the shell splits them). A value is rebuilt from string literals, f-strings and template literals without placeholders, + concatenation, parentheses at any depth, joins and concat. Inside a parsed file a construct of literals that is not rebuilt (a literal repeated by *, a % format, a method call on a literal other than join or concat, a YAML complex key, a flow collection or quoted scalar that does not close, a shell line whose quotes do not close) is listed as a coverage limit by line when its name holds a signal word or is a password position. Not read: notebooks' code cells, Java properties, XML, Terraform, PowerShell and every other format, which get the one line rules only and are listed as coverage limits by file; a value computed at run time (a decoding call, a variable) is not a value the scan can see. --diff, --staged and the pre-push mode judge added lines (a parsed construct counts when one of its lines is added); a secret already in history needs --files or a history scanner. The CI template always runs gitleaks, and runs this scanner on the change (--diff) when its Earned Green checkout step ran.
+- An allowlist entry without a reason allowlists nothing, and a provider key or a password needs its exact fingerprint; only the entropy rule and personal data kinds may be allowlisted by a path glob, so a vendored file is exempted either per value or whole by a third party file entry {path, sha256, reason}, which names one exact file (no glob, no path outside the repository) and stops exempting anything once the content changes. The fingerprint shows a secret's first four characters, its length and twelve hex digits of its sha256. The pre-push hook init installs runs it on each pushed ref and stops the push on a finding or when the scan cannot run; EG_SKIP_CHECKS with a reason skips it and logs the skip, and git push --no-verify skips any hook. The PowerShell consumer (Evals/tools/check-secret-hygiene.ps1) runs the one line rules only.
 
 ## Evidence
-mechanism: One pattern file, awbp/secret-patterns.json, read by this scanner, the pre-submit gate and the pre-push hook init installs (release 0.7.4: a secret finding stops the push, and so does a scan that cannot run). Run in this round on a throwaway repository: --staged and --files exited 1 on a planted connection string password, --diff on a clean change exited 0. Not measured.
+mechanism: One pattern file, awbp/secret-patterns.json, read by this scanner, the pre-submit gate and the pre-push hook init installs (release 0.7.4: a secret finding stops the push, and so does a scan that cannot run). After the GPT outside review RQ-002 (2026-10-06) and its second re-check: its counterexamples are tests and pass (a phrase password in a database URL and in a password assignment, directly and rebuilt from concatenation; a credential in Python parentheses, concatenated or in unquoted YAML; JavaScript concatenation with a nested parenthesized operand and assignment to cfg.api_token; YAML block scalars and flow mappings; a bearer name; authored_id and monkey_id; noreply and git at a client domain), with further equivalent forms hunted after them (TOML, INI, Dockerfile ENV and RUN, shell export and docker run -e, setattr, dict(...) keywords, array joins, template literals, Kubernetes name/value pairs) each found or listed as a coverage limit. The bug back runner (workstreams/2026-10-03-review-and-security/artifacts/fix-history-gaps-bugback.py) reruns every mutant from one frozen snapshot against a green baseline and counts a catch only when the mutant's named assertion turns red: 39 of 39 caught from a 500 check green baseline on 2026-10-06, and a scanner that exits 127 fails that measurement. Rerun read only on the HEADs of six Hermes repositories and the 60 clean changes of the 2026-10-05 history measurement (artifacts/rq002-secret-measure.py, 2026-10-06): blocking rows on the six trees 368 before the re-check fixes, 370 after (two new, each a fictional value in a password position: a test fixture secret with a space and a UI label in an i18n file, findings until an allowlist entry records them); the same 5 of 60 clean changes blocked before and after; the 8 committed secrets that remain after the owner rule of 2026-10-06 ignored the 5 webhook rows are all still caught at their introducing commit. Precision on other code is not measured.
 
 ## Tool
-- cli: python -B <earned-green>/awbp/secret_scan.py --staged | --diff BASE [--head REV] | --files [PATH ...] | --pre-push [--root DIR] [--allowlist FILE] [--config FILE] [--only secrets|personal-data] [--strict] [--json]
+- cli: python -B <earned-green>/awbp/secret_scan.py --staged | --diff BASE [--head REV] | --files [PATH ...] | --pre-push | --allow PATH:LINE --reason TEXT [--pattern NAME] | --allow-file PATH --reason TEXT [--root DIR] [--allowlist FILE] [--config FILE] [--only secrets|personal-data] [--strict] [--json]
 - mcp_tool: None
 - platform: any
-- read_only: True
+- read_only: False
 
 ## Sources
 - The patterns live in one data file, awbp/secret-patterns.json, beside the module.
@@ -54,8 +55,8 @@ mechanism: One pattern file, awbp/secret-patterns.json, read by this scanner, th
   - `awbp/secret_scan.py` > load_allowlist: "personal data kinds: a provider key or a password needs its exact fingerprint."
 - The repository's personal data settings are .agentic/personal-data.json.
   - `awbp/secret_scan.py` > REPO_CONFIG: "REPO_CONFIG = ".agentic/personal-data.json""
-- A personal data value blocks only for a block kind in a test data file.
-  - `awbp/secret_scan.py` > find_personal_data: ""block" for a block_kinds value in a test data file, else "warn"."
+- A personal data value blocks only for a block kind in a test data file, and an email only when email_blocks says so.
+  - `awbp/secret_scan.py` > find_personal_data: ""block" for a block_kinds value in a test data file (an email only when email_blocks says so), else"
 - The fingerprint carries only the first 12 hex digits of the sha256.
   - `awbp/secret_scan.py` > secret_fingerprint: "the first 12 hex digits of its sha256. Enough to recognise it again, not to use it.""""
 - Release 0.7.4: the pre-push hook runs the secret scan and test integrity on each pushed ref.
@@ -72,6 +73,50 @@ mechanism: One pattern file, awbp/secret-patterns.json, read by this scanner, th
   - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("the Earned Green secret scan runs secret_scan.py --diff from .eg","
 - The CI template keeps gitleaks as a second scanner.
   - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("gitleaks is kept as a second scanner", "gitleaks" in by_id.get("secrets", {}).get("run", ""))"
+- In test data an email blocks by default only at a domain the repository lists itself.
+  - `awbp/secret_scan.py` > email_blocks: ""listed" only for a domain the repository lists itself (email_block_domains in its personal data settings,"
+- A pattern's value_check keeps a name rule general without a list of variable names.
+  - `awbp/secret-patterns.json` > value_check_rule: "It is how a name rule stays general without a list of variable names."
+- A provider format never takes the placeholder test, and spelling never clears a value in a password position.
+  - `awbp/secret-patterns.json` > placeholder_rule: "never a provider format, RQ-002 G-002-01). Syntax only, no words:"
+- --allow writes one allowlist entry for the blocking finding the scan reports at PATH:LINE.
+  - `awbp/secret_scan.py` > main: "help="write one allowlist entry (path, fingerprint, reason) for the blocking finding the scan ""
+- --allow writes nothing without a reason, for a line with no finding, or for several findings without --pattern.
+  - `awbp/secret_scan.py` > allow_finding: "Never more than one entry per call, never"
+- Python, JavaScript and TypeScript, JSON, YAML, .env, TOML, INI, Dockerfiles and shell scripts are parsed.
+  - `awbp/secret_scan.py` > parsed_format: """"The parser for `path` (python, js, json, yaml, env, toml, ini, dockerfile, shell), or None for a format this"
+- A format without a parser, and a file that does not parse, is reported as a coverage limit.
+  - `awbp/secret_scan.py` > find_secrets: "A file this module cannot parse, and a format it has"
+- Names are matched by whole tokens split at separators and camel case.
+  - `awbp/secret_scan.py` > name_tokens: """"`name` split at separators, digits and camel case, lower cased: apiKey and API_KEY are [api, key].""""
+- An email at a configured client domain is judged before every exemption.
+  - `awbp/secret_scan.py` > _personal_ok: "configured client domain is always real: it is judged before every exemption (RQ-002 G-002-07)."
+- The gate test plants a general secret name assignment and a getenv default, and each fails the change.
+  - `awbp/tests/test_secret_scan.py` > test_gate: ""secret-name-assignment", "getenv-secret-default")"
+- Chat webhook URLs are blanked before any secret rule runs (owner rule 2026-10-06).
+  - `awbp/secret-patterns.json` > ignored_urls_rule: "Owner rule 2026-10-06: a URL matching one of these is blanked (each character turned into a space, so lines and columns stay put) before any secret rule runs"
+- A webhook URL on the same line as a GitHub token: only the token is found.
+  - `awbp/tests/test_secret_scan.py` > test_webhooks_ignored: "check(f"webhooks: a {name} webhook on the same line as a GitHub token: only the token is found","
+- --allow-file writes one third party file entry (path, sha256, reason) for a committed vendored file.
+  - `awbp/secret_scan.py` > main: "help="write one third party file entry (path, sha256, reason) for a committed vendored file: ""
+- A third party file entry hashes the whole file with CRLF read as LF.
+  - `awbp/secret_scan.py` > content_sha256: "The sha256 a third party file entry pins: the whole file's bytes with CRLF read as LF"
+- One changed byte in the pinned file brings every finding back.
+  - `awbp/tests/test_secret_scan.py` > test_third_party_file: "check("third party: one byte changed brings every finding back","
+- A third party file entry without a reason, with a glob or with a bad hash allowlists nothing.
+  - `awbp/secret_scan.py` > _file_entry_problem: "return f"({path}) gives no reason: say what the file is and where it comes from""
+- In a password position the parsed value itself is judged, spaces included.
+  - `awbp/secret_scan.py` > _context_rows: "password position the parsed value itself is judged, whitespace and quotes included: anything but reference syntax,"
+- The one line password rules read a value up to its closing quote, spaces included.
+  - `awbp/secret-patterns.json` > secrets: "spaces included (RQ-002 G-002-01, re-check: the value runs to the closing quote on its line"
+- GPT's re-check counterexamples are tests: a phrase password directly and rebuilt from concatenation.
+  - `awbp/tests/test_secret_scan.py` > test_rq002_recheck: "check(f"G-002-01 recheck GPT: {why} is found (the whole phrase, by its fingerprint)","
+- JavaScript concatenation with a nested parenthesized operand is reconstructed.
+  - `awbp/tests/test_secret_scan.py` > test_rq002_recheck: ""JavaScript concatenation with a nested parenthesized operand":"
+- YAML block scalars and flow mappings are read.
+  - `awbp/tests/test_secret_scan.py` > test_rq002_recheck: ""a YAML flow mapping ({a: b})": ("cfg.yaml", "{api_token: " + v + "}\n", 1),"
+- A construct a parser recognises but does not reduce is a coverage limit by line.
+  - `awbp/secret_scan.py` > find_secrets: ""reason": f"{why}: only the one line rules read it"})"
 
 ## Related
 `tool-pre-submit-gate`, `tool-repo-setup`, `tool-test-integrity`, `rule-never-expose-secrets`, `tool-eg-ci-workflow`, `rule-enforce-hard-boundaries-mechanically`

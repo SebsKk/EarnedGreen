@@ -3,24 +3,24 @@
 
 `rule-authorization-on-every-endpoint` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Adding or changing an API endpoint that serves client data: require authentication on every route unless it is on a named public list with a reason, check on the server that the object asked for by id belongs to the caller's tenant, and take tenant and role from the verified token only.
+**Summary:** Adding or changing an API endpoint that serves client data: require authentication on every route unless the route carries a public route marker with its reason, check on the server that the object asked for by id belongs to the caller's tenant, and take tenant and role from the verified token only.
 
 **Applies when:** adding, changing or reviewing an HTTP or websocket endpoint, router or dependency in a service that holds data of more than one client, user or tenant, especially a route that reads or writes an object by id
 
 **Concerns:** security-boundary, privacy | **Phases:** plan, implement, verify
 
 ## Do
-- Require the authentication dependency on every route; a route reachable without it goes on a short named public list with the reason.
+- Require the authentication dependency on every route; a route reachable without it says so next to itself with a public route marker and the reason (public_route("<reason>") in FastAPI).
 - On every request that reads or writes an object by id, check on the server that the object belongs to the caller's tenant or user, for that object, and answer 403 or 404 when it does not.
 - Take the tenant, user and role from the verified token claims, never from a body field, query parameter or header the client sets.
-- In a FastAPI service, write the shipped route inventory and cross tenant tests with python -B <earned-green>/awbp/ci_templates.py --target <repo> --only T2,T4, then fill eg_security_config.py with the auth dependency names, the public list with reasons and the two test tenants.
+- In a FastAPI service, write the shipped route inventory and cross tenant tests with python -B <earned-green>/awbp/ci_templates.py --target <repo> --only T2,T4 (repo_setup also writes the public_route helper into the app package), then fill eg_security_config.py with the auth dependency names and the two test tenants, and mark each public route in code.
 
 ## Check
-- [mechanical] The route inventory test passes: every route carries one of the configured auth dependencies or is on PUBLIC_ROUTES with a reason, and no entry names a route that is gone.
+- [mechanical] The route inventory test passes: every route carries one of the configured auth dependencies or a public route marker with a reason, no marker sits on a route that has an auth dependency, and no exception list entry names a route that is gone.
 - [mechanical] The cross tenant test passes: for each resource read or written by id, tenant B gets 403 or 404 and the owner does not, and an object created with tenant B's id in the body stays unreadable to B.
 
 ## Limits
-- The inventory reads the dependency tree only: authentication in middleware or inline in the endpoint body shows as missing and is listed as public with that reason; a dependency named like the auth dependency that checks nothing, and wrong roles, pass it.
+- The inventory reads the dependency tree only: authentication in middleware or inline in the endpoint body shows as missing and gets a public route marker with that reason; a dependency named like the auth dependency that checks nothing, and wrong roles, pass it. A repository set up before markers keeps its PUBLIC_ROUTES list, which passes with a deprecation warning until DEPRECATED_PUBLIC_LIST_FAILS is set.
 - The cross tenant test covers routes with an id in the path; list and search endpoints need cases written by hand.
 - That static scanners rarely find a missing authorization check is our judgement (a missing check has no sink for a scanner to match); no source on the sources page measures scanners on access control.
 
@@ -38,16 +38,20 @@ stable-rule: The practice is the OWASP Authorization Cheat Sheet as admitted on 
   - `Setup/review-and-security-sources.md` > 3. Application security: standards: "CWE-862 4, CWE-22 6, CWE-78 9, CWE-94 10, CWE-434 12, CWE-502 15, CWE-863 17, CWE-284 19, CWE-200 20, CWE-918 22, CWE-639 24"
 - CWE-639 rose from 30th in 2024.
   - `Setup/review-and-security-sources.md` > 3. Application security: standards: "CWE-639 rose from 30th in 2024; CWE-284 was unranked in 2024."
-- The route inventory test fails on a route with none of the configured auth dependencies that is not on PUBLIC_ROUTES.
-  - `awbp/templates/security/test_route_auth_inventory.py` > test_every_route_is_authenticated_or_public: "and is not in PUBLIC_ROUTES"
-- Each public list entry needs a real reason.
+- The route inventory test fails on a route with none of the configured auth dependencies and no public route marker.
+  - `awbp/templates/security/test_route_auth_inventory.py` > test_every_route_is_authenticated_or_public: "f"and no public route marker" for r in classified["missing"]]"
+- Each entry of an exception list (and of the deprecated public list) needs a real reason.
   - `awbp/templates/security/test_route_auth_inventory.py` > test_public_list_has_reasons_and_no_stale_entries: "give a real reason, got {reason!r}"
 - The cross tenant test expects 403 or 404 for tenant B on each request of each resource.
   - `awbp/templates/security/test_cross_tenant.py` > test_second_tenant_is_denied: "as tenant B -> {resp.status_code}, expected 403 or 404"
 - The forging case fails when an object created with tenant B's id in the body becomes readable by B.
   - `awbp/templates/security/test_cross_tenant.py` > test_forged_tenant_in_body_is_ignored: "A sent tenant B's id in the body and B can now read "
 - The template writer installs the route inventory test as T2.
-  - `awbp/ci_templates.py` > catalogue: ""every FastAPI route has the auth dependency or a named public reason; no untyped bodies""
+  - `awbp/ci_templates.py` > catalogue: ""every FastAPI route has the auth dependency or a public_route marker with a reason; no untyped bodies""
+- A public route marker on a route that has an auth dependency is reported as redundant.
+  - `awbp/templates/security/eg_route_inventory.py` > classify: "redundant      a public route marker on a route that has an auth dependency"
+- The deprecated public list fails once DEPRECATED_PUBLIC_LIST_FAILS is true, and only warns before.
+  - `awbp/templates/security/test_route_auth_inventory.py` > test_deprecated_public_list: "if getattr(cfg, "DEPRECATED_PUBLIC_LIST_FAILS", False):"
 
 ## Related
 `finding-scanners-catch-a-minority`, `finding-correct-is-not-secure`, `rule-cache-and-shared-state-cases`

@@ -12,19 +12,19 @@
 ## Do
 - Put each client's id, name, slug, thresholds, mappings and feature switches in configuration or data the code reads, never as literals in production code.
 - Never branch on a client value (if client == ...); express the difference as a configured property that any client can carry, with a default for clients that do not set it.
-- Keep client names to configuration, the repository's client registry and declared test data; a client name anywhere else in production code is a finding to move.
-- Where the repository keeps a client registry (.agentic/client-registry.json), run `python -B <earned-green>/awbp/secret_scan.py --diff <ref> --only personal-data` and move each client-name warning in production code into configuration.
+- Keep client names to configuration, the client data the code reads and declared test data; a client name anywhere else in production code is a finding to move.
+- Run python -B <earned-green>/awbp/client_identifiers.py --diff <base-ref> from the repository (it reads the client inventory from the AI Space with a staff token in EG_AI_SPACE_TOKEN) and move each listed-client and client-branch finding into configuration; a literal that truly belongs takes the comment eg-allow-client: <why> on its line.
 
 ## Check
-- [mechanical] secret_scan.py with the repository's client registry shows no client-name warning in a production code file of the change.
+- [mechanical] client_identifiers.py --diff on the change reports no listed-client or client-branch finding, or each one carries an eg-allow-client reason.
 - [judgement] No branch in the change compares a value to one specific client.
 
 ## Limits
-- No blocking client identifier check ships yet: the scan only warns, only where a client registry exists, and on a name in any scanned file, configuration included.
+- The client identifier check warns in pre-push and CI unless the registry sets enforcement block (or --mode block); inside an awbp task the gate blocks. It finds a listed value only when it can read the client inventory from the AI Space (otherwise it says NOT CHECKED), and its detectors' error rates are unmeasured.
 - How often agents write client literals is not measured; the rule rests on the configuration standard, the Core suspicious pattern and the system card's definition of special casing.
 
 ## Evidence
-stable-rule: Core states repeated if value == branches without a domain invariant as a suspicious pattern (Core/policies/generalization-assurance.md); the Twelve-Factor App standard, promoted in release 0.7.4 (Setup/review-and-security-sources.md, SRC-44), puts everything likely to vary between deploys in config; the Claude 4 system card (SRC-16) names special-casing as a measured agent failure. Mechanical side today: when a repository has a client registry, awbp/secret_scan.py warns on each registry name found in a scanned file; the blocking check for code (plan item G3) is not built, and its detector is unmeasured.
+stable-rule: Core states repeated if value == branches without a domain invariant as a suspicious pattern (Core/policies/generalization-assurance.md); the Twelve-Factor App standard, promoted in release 0.7.4 (Setup/review-and-security-sources.md, SRC-44), puts everything likely to vary between deploys in config; the Claude 4 system card (SRC-16) names special-casing as a measured agent failure. Mechanical side: awbp/client_identifiers.py (plan item G3) reads what a change adds in production code; in pre-push and CI it warns unless the registry sets enforcement block, and the pre-submit gate fails a task on a listed value. Its detectors are unmeasured.
 
 ## Sources
 - Twelve-Factor App: config is everything likely to vary between deploys, and it is kept apart from code.
@@ -37,6 +37,10 @@ stable-rule: Core states repeated if value == branches without a domain invarian
   - `awbp/secret_scan.py` > find_personal_data: ""fingerprint": personal_fingerprint(patterns.registry_kind, name), "severity": "warn"})"
 - The registry rule says client facts belong in configuration and leaves the blocking check for code to G3.
   - `awbp/secret-patterns.json` > personal_data/client_registry/rule: "client facts belong in configuration, and G3 owns the blocking check for code."
+- In pre-push and CI the client identifier check's findings warn unless the registry sets enforcement block; inside an awbp task the gate blocks on listed values.
+  - `awbp/client_identifiers.py` > RULE: "findings warn unless the registry sets enforcement block; inside an awbp task the gate blocks on listed"
+- The pre-submit gate fails a change with a listed client identifier as client-identifier-in-change.
+  - `awbp/pre_submit_gate.py` > _client_identifiers: "failures.append({"id": "client-identifier-in-change", "reason": ("
 
 ## Related
 `rule-hardcoded-constants-traceable`, `deadend-agents-edit-tests-and-special-case`, `rule-classify-open-or-closed-world`

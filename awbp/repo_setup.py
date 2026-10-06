@@ -33,6 +33,18 @@ What a repository gets (owner decisions D5, O4 and D6 of the 2026-10-03 review a
             first level subfolder that has one (a monorepo's backend/), or --project-dir. The security tests then
             go to <project>/tests/security unless --tests-dir names a folder, and eg-ci.yml gets the project folder
             as its working-directory input.
+  config    (with the CI templates) .earned-green/client-registry.json from awbp/templates/config: the repository's
+            own client registry for the client identifier check (G3), written empty with notes on how to fill it.
+            Created only when absent; once it exists it is the repository's file and never refreshed or a conflict
+            (a different copy is kept and noted). Earned Green ships no client names: the client inventory is read
+            from the AI Space, and the registry holds only enforcement, allow entries and exclude_paths.
+  helper    (with the FastAPI templates) the public_route helper from awbp/templates/security/public_route.py, in
+            the app package (<project>/app/public_route.py when <project>/app/ holds __init__.py or main.py, else
+            <project>/public_route.py with a note to move it): routes that answer without the auth dependency carry
+            public_route("<reason>") next to themselves, and the route auth inventory (T2) reads those markers.
+            Setup no longer writes a PUBLIC_ROUTES list; a repository set up before keeps its list in its own
+            eg_security_config.py, which T2 accepts with a warning until DEPRECATED_PUBLIC_LIST_FAILS is True.
+            Created only when absent, like the registry: an existing helper is the repository's file and is kept.
   manifest  .earned-green/setup-manifest.json: the Earned Green release and the sha256 of every file the setup
             wrote or found already as planned (the pointer files excepted: their block is merged into the person's
             text). Written last; earlier records are kept for files this run did not plan.
@@ -83,13 +95,17 @@ BEGIN = "<!-- AGENTIC-WORK:BEGIN -->"
 END = "<!-- AGENTIC-WORK:END -->"
 ACTIONS = ("create", "update", "same", "conflict")
 WRITE_ACTIONS = ("create", "update")
-GROUPS = ("pointer", "hooks", "pre-push", "ci", "manifest")
+GROUPS = ("pointer", "hooks", "pre-push", "ci", "config", "manifest")
 DEFAULT_EG_NAME = "EarnedGreen"                     # the usual clone folder, used when no clone is named
 HOOKS_DIR = "Claude/hooks"
 SETTINGS_TEMPLATE = "Claude/templates/settings.json"
 PRE_PUSH_TEMPLATE = "Claude/templates/pre-push"
 SETTINGS_PATH = ".claude/settings.json"
 MANIFEST_PATH = ".earned-green/setup-manifest.json"   # what the setup wrote: release and sha256 per file
+CLIENT_REGISTRY_PATH = ".earned-green/client-registry.json"   # the repository's own client registry (G3)
+CLIENT_REGISTRY_TEMPLATE = "awbp/templates/config/client-registry.json"
+PUBLIC_ROUTE_TEMPLATE = "awbp/templates/security/public_route.py"   # the public route marker helper (T2)
+SECURITY_CONFIG_NAME = "eg_security_config.py"
 MANIFEST_SCHEMA = 1
 MANIFEST_NOTE = ("Written by Earned Green's setup (awbp/repo_setup.py). A file listed here (.claude/settings.json, "
                  "a Claude/hooks/ file, the Earned Green pre-push hook, a CI or security template) is refreshed only "
@@ -445,11 +461,14 @@ def describe(target: Path, eg_root: str | None, tests_dir: str | None = None,
                 add(prefix + item.name, True)
         add(prefix + "alembic.ini", False)
     add(MANIFEST_PATH, True)
+    add(CLIENT_REGISTRY_PATH, False)
     index = {f["path"]: {"content": f.get("content"), "sha256": f["sha256"]} for f in files}
     chosen, _notes = choose_project(index, explicit)
     effective = tests_dir or default_tests_dir(chosen)
     for item in ci_templates.catalogue():
         add(ci_dest(item, effective), False)
+    for rel in public_route_paths(chosen):
+        add(rel, False)
     git = _read_git(target)
     if git.get("state") == "clone":
         hook = git["hooks_dir"] + "/pre-push"
@@ -526,6 +545,14 @@ def choose_project(files: dict[str, dict], explicit: str | None) -> tuple[str, l
 
 def ci_dest(item, tests_dir: str) -> str:
     return ci_templates.dest_path(item, tests_dir)
+
+
+def public_route_paths(project: str) -> list[str]:
+    """The paths that decide where the public_route helper goes: the app package's __init__.py and main.py, and the
+    two places the helper itself can already be."""
+    prefix = f"{project}/" if project else ""
+    return [f"{prefix}app/__init__.py", f"{prefix}app/main.py", f"{prefix}app/public_route.py",
+            f"{prefix}public_route.py"]
 
 
 # ── the plan ────────────────────────────────────────────────────────────────────
@@ -780,11 +807,74 @@ def plan(description: dict, sources: list[Path] | None = None, *, no_hooks: bool
         for t in sorted(left_out):
             notes.append(f"{t} not planned: the repository does not show {left_out[t]} (send stack.{left_out[t]} "
                          "true to include it).")
+        if stack.get("fastapi"):
+            helper_row, helper_notes = _public_route_helper(files, sources, project, tests_dir)
+            if helper_row is not None:
+                rows.append(helper_row)
+            notes += helper_notes
+        registry_row, registry_note = _client_registry(files, sources)
+        if registry_row is not None:
+            rows.append(registry_row)
+        if registry_note:
+            notes.append(registry_note)
     if not in_source:
         manifest = _manifest_row(rows, files, records, manifest_problem, release_of(sources))
         if manifest is not None:
             rows.append(manifest)
     return _finish(rows, notes, None, description, stack=stack, project=project, tests_dir=tests_dir)
+
+
+def _client_registry(files: dict[str, dict], sources: list[Path]) -> tuple[dict | None, str | None]:
+    """The client registry row (G3): create while absent, same while it is still the template; a repository's own
+    edited copy gets no row (never refreshed, never a conflict: it is the repository's file) and a note."""
+    template = _first(sources, CLIENT_REGISTRY_TEMPLATE)
+    if template is None:
+        return None, f"{CLIENT_REGISTRY_TEMPLATE} is not in these Earned Green sources, so no client registry is planned."
+    content = template.read_bytes()
+    existing = files.get(CLIENT_REGISTRY_PATH)
+    if existing is not None and existing["sha256"] != sha256(content):
+        return None, (f"{CLIENT_REGISTRY_PATH} exists and is this repository's own client registry; it is kept as it "
+                      "is (the client identifier check reads it).")
+    return _entry(CLIENT_REGISTRY_PATH, "config", "settings for the client identifier check (G3): enforcement, allow "
+                  "entries and exclude_paths; no client names (the inventory is read from the AI Space)", content,
+                  existing), None
+
+
+def _public_route_helper(files: dict[str, dict], sources: list[Path], project: str, tests_dir: str
+                         ) -> tuple[dict | None, list[str]]:
+    """The public_route helper row (T2 markers): create while absent, in the app package when one is described;
+    an existing helper (either place) is the repository's file: same when it is still the template, else no row
+    and a note. A repository's own eg_security_config.py gets a note on the deprecated PUBLIC_ROUTES list."""
+    notes: list[str] = []
+    config = f"{tests_dir}/{SECURITY_CONFIG_NAME}"
+    template_config = _first(sources, f"awbp/templates/security/{SECURITY_CONFIG_NAME}")
+    existing_config = files.get(config)
+    if existing_config is not None and (template_config is None
+                                        or existing_config["sha256"] != sha256(template_config.read_bytes())):
+        notes.append(f"{config} is this repository's own file: a PUBLIC_ROUTES list in it still passes, with a "
+                     "deprecation warning from test_route_auth_inventory.py, until DEPRECATED_PUBLIC_LIST_FAILS = True "
+                     "is set there; move each reason to a public_route(\"<reason>\") marker on its route.")
+    template = _first(sources, PUBLIC_ROUTE_TEMPLATE)
+    if template is None:
+        return None, notes + [f"{PUBLIC_ROUTE_TEMPLATE} is not in these Earned Green sources, so no public_route "
+                              "helper is planned."]
+    content = template.read_bytes()
+    app_init, app_main, in_app, at_root = public_route_paths(project)
+    what = ("public_route helper: a route that answers without the auth dependency carries public_route(\"<reason>\") "
+            "next to itself, and the route auth inventory (T2) reads it")
+    for candidate in (in_app, at_root):
+        existing = files.get(candidate)
+        if existing is None:
+            continue
+        if existing["sha256"] == sha256(content):
+            return _entry(candidate, "config", what, content, existing), notes
+        return None, notes + [f"{candidate} exists and is this repository's own public_route helper; it is kept (the "
+                              "route auth inventory reads the __public_route__ attribute its markers carry)."]
+    if app_init in files or app_main in files:
+        return _entry(in_app, "config", what, content, None), notes
+    return _entry(at_root, "config", what, content, None), notes + [
+        f"No app package was seen ({app_init} or {app_main}), so the public_route helper goes to {at_root}: move it "
+        "into your app package and import it from there."]
 
 
 def _pointer_row(name: str, files: dict[str, dict], refs: tuple[str, str, str]) -> dict:
@@ -856,11 +946,11 @@ def _finish(rows: list[dict], notes: list[str], refused: str | None, description
             "earned_green_path": description.get("earned_green_path"),
             "files": rows, "counts": counts, "notes": notes, "refused": refused,
             "stack": stack, "project_dir": None if project is None else (project or "."), "plan_hash": plan_hash,
-            "checked_paths": checked_paths(description, tests_dir),
+            "checked_paths": checked_paths(description, tests_dir, None if project in (None, ".") else project),
             "instructions": INSTRUCTIONS}
 
 
-def checked_paths(description: dict, tests_dir: str | None = None) -> list[str]:
+def checked_paths(description: dict, tests_dir: str | None = None, chosen_project: str | None = None) -> list[str]:
     """Every path whose presence changes the plan: an agent describing a target sends each one that exists (a
     leading */ means each first level folder)."""
     tests_dir = (tests_dir or description.get("tests_dir") or DEFAULT_TESTS_DIR).replace("\\", "/").strip("/")
@@ -873,7 +963,10 @@ def checked_paths(description: dict, tests_dir: str | None = None) -> list[str]:
     if project and "/" in project:
         out += [f"{project}/{m}" for m in manifests]
     out.append(MANIFEST_PATH)
+    out.append(CLIENT_REGISTRY_PATH)
     out += [ci_dest(item, tests_dir) for item in ci_templates.catalogue()]
+    helper = public_route_paths(chosen_project if chosen_project is not None else (project or ""))
+    out += helper + [p for p in (f"*/{q}" for q in public_route_paths("")) if p not in helper]
     git = description.get("git") or {}
     if git.get("hooks_dir"):
         out.append(norm_path(git["hooks_dir"]) + "/pre-push")

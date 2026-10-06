@@ -321,9 +321,75 @@
       "reason": "writes CI workflow, scanner and security test templates into a caller-chosen repository; --list and --what-if are read only but only describe what it would write"
     },
     {
+      "id": "py:sql_helper_rule",
+      "category": "writes-files",
+      "reason": "writes the repository's own Semgrep rule file (.earned-green/semgrep-sql-helpers.yml) into a caller-chosen repository; --print only shows the rule text, which the SQL card and the hermes-semgrep.yml header already describe"
+    },
+    {
       "id": "py:secret_scan",
       "category": "arbitrary-read",
       "reason": "reads every file under a caller-named root or path list and runs git there; it is a pre-push hook and CI step, and its output names files holding secrets"
+    },
+    {
+      "id": "py:client_identifiers",
+      "category": "hook-or-ci",
+      "reason": "reads the lines a change adds in a caller-named repository through git and that repository's client registry, to flag client facts in production code; built for a pre-push hook, CI and the pre-submit gate (synthesis item G3); a read-only tool form is a later decision"
+    },
+    {
+      "id": "py:dependency_names",
+      "category": "hook-or-ci",
+      "reason": "reads the manifests a change touches in a caller-named repository through git and looks each added package up in the public PyPI and npm registries; built for CI and the pre-submit gate (synthesis item G11); a read-only tool form is a later decision"
+    },
+    {
+      "id": "py:refresh_popular_packages",
+      "category": "writes-files",
+      "reason": "a maintainer step: downloads the public top PyPI packages dataset and the npm-high-impact list and rewrites awbp/popular-packages.json, the measured snapshot the dependency name check compares with (RQ-001 G-001-03); it writes a shipped file, so it is not a tool"
+    },
+    {
+      "id": "py:review hash",
+      "category": "arbitrary-read",
+      "reason": "hashes the change in a caller-named repository through git (diff, ls-tree, hash-object of working tree files); the review command (synthesis item G6) runs from a local clone, and the hosted rules keep repository tools out"
+    },
+    {
+      "id": "py:review brief",
+      "category": "writes-files",
+      "reason": "writes one review brief per lens, holding the diff, into the repository's .agentic/review/briefs/ (synthesis item G6)"
+    },
+    {
+      "id": "py:review record",
+      "category": "writes-files",
+      "reason": "checks findings files against the schema and writes .agentic/review/record.json in the repository (synthesis item G6)"
+    },
+    {
+      "id": "py:review address",
+      "category": "writes-files",
+      "reason": "rewrites .agentic/review/record.json to set what was done about one finding (synthesis item G6)"
+    },
+    {
+      "id": "py:review rebind",
+      "category": "writes-files",
+      "reason": "rewrites .agentic/review/record.json to add a note of why the change moved after the review; the record keeps the reviewed diff hash (synthesis item G6)"
+    },
+    {
+      "id": "py:review check",
+      "category": "hook-or-ci",
+      "reason": "reads the review record and hashes the change in a caller-named repository through git; warnings only (O5), run by the pre-submit gate and the optional CI step (synthesis item G6); a read-only tool form is a later decision"
+    },
+    {
+      "id": "py:review calibration-setup",
+      "category": "writes-files",
+      "reason": "builds two git repositories (a planted and a clean case) in a caller-chosen folder and writes a lens brief into each (synthesis item G15)"
+    },
+    {
+      "id": "py:review calibration-score",
+      "category": "arbitrary-read",
+      "reason": "reads the review records in a caller-named folder and hashes each case through git; the read-only part is eg_check_calibration once the two scores are known (synthesis item G15)",
+      "read_only_form": "eg_check_calibration"
+    },
+    {
+      "id": "py:review calibration-selftest",
+      "category": "runs-code",
+      "reason": "writes a lens's sealed planted and clean cases into a temporary folder and runs the hidden test and the shipped negative findings' reproduce commands in bash on each (synthesis item G15)"
     }
   ]
 }

@@ -35,6 +35,11 @@ no git), record folders included, and fails on:
   copied into a foreign fixture (Evals/fixtures/foreign-*: public/ except .eg-fixture/, and
   hidden/reference/ and hidden/tests-overlay/) when its hidden/task-provenance.json names the
   upstream repository; a self-test proves the fixture's own files and every other path are still caught.
+- One exclusion from both rules: an outside reviewer's findings file
+  (workstreams/<ws>/reviews/<reviewer>/findings/RQ-NNN.md). The review protocol of that folder
+  (reviews/<reviewer>/PROTOCOL.md) forbids us to edit the reviewer's file, which is kept verbatim as
+  evidence of what the reviewer ran; only that exact shape is skipped, and a self-test proves the
+  requests, responses, protocol, other files in findings/ and every other path are still scanned.
 
     python -B tests/test_org_machine_agnostic.py
 """
@@ -74,6 +79,31 @@ HOME_RX = re.compile(r"(?<![\w}$.])(?:[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2}|/home/|
 # config, public/.eg-fixture/) are scanned in full.
 FOREIGN_UPSTREAM_RX = re.compile(r"^(Evals/fixtures/foreign-[a-z0-9-]+)/(?:public/(?!\.eg-fixture/)|hidden/reference/|"
                                  r"hidden/tests-overlay/)")
+
+
+# An outside reviewer's findings file (reviews/<reviewer>/PROTOCOL.md: neither side edits the other's files; the
+# reviewer's findings are kept verbatim as evidence). We may not rewrite a path the reviewer quoted, so this exact
+# shape, and nothing else in the review folder, is left out of both rules.
+EXTERNAL_REVIEW_RX = re.compile(r"^workstreams/[^/]+/reviews/[^/]+/findings/RQ-\d{3,}\.md$")
+
+
+def external_review_output(rel: str) -> bool:
+    """True only for an outside reviewer's findings file, which the review protocol forbids us to edit."""
+    return EXTERNAL_REVIEW_RX.match(rel) is not None
+
+
+def external_review_exclusion_is_narrow() -> None:
+    skipped = ["workstreams/2026-10-03-review-and-security/reviews/gpt/findings/RQ-001.md",
+               "workstreams/w/reviews/other/findings/RQ-1234.md"]
+    scanned = ["workstreams/w/reviews/gpt/requests/RQ-001-x.md", "workstreams/w/reviews/gpt/responses/RQ-001.md",
+               "workstreams/w/reviews/gpt/PROTOCOL.md", "workstreams/w/reviews/gpt/INDEX.md",
+               "workstreams/w/reviews/gpt/findings/notes.md", "workstreams/w/reviews/gpt/findings/RQ-001.json",
+               "workstreams/w/reviews/gpt/findings/sub/RQ-001.md", "workstreams/w/x/reviews/gpt/findings/RQ-001.md",
+               "awbp/reviews/gpt/findings/RQ-001.md", "workstreams/w/artifacts/RQ-001.md"]
+    check("external review: only an outside reviewer's findings file RQ-NNN.md is excluded",
+          all(map(external_review_output, skipped)) and not any(map(external_review_output, scanned)),
+          f"skipped {[p for p in skipped if not external_review_output(p)]} wrongly scanned, "
+          f"{[p for p in scanned if external_review_output(p)]} wrongly skipped")
 
 
 def foreign_upstream(rel: str, root: Path | None = None) -> bool:
@@ -428,6 +458,8 @@ def scan() -> None:
     markers = machine_markers()
     own, foreign = [], []
     for rel in files:
+        if external_review_output(rel):
+            continue
         try:
             text = read_text(ROOT / rel)
         except OSError:
@@ -451,7 +483,7 @@ def main() -> int:
     try:
         for step in (lambda: converters(shell, box / "c"), lambda: run_all_json(box / "r"),
                      lambda: knowledge_round(box / "k"), report_writers_use_the_converter,
-                     lambda: foreign_fixture_exclusion_is_narrow(box / "ff"),
+                     lambda: foreign_fixture_exclusion_is_narrow(box / "ff"), external_review_exclusion_is_narrow,
                      *((lambda: release_gate_and_promote(shell, box / "g"),
                         lambda: platform_portability(shell, box / "pp")) if shell else ())):
             try:

@@ -13,6 +13,7 @@
 - Keep a known-good fixture and a deliberately hollow one (a stub, a fake or an empty answer, which must fail) for the instrument, and score both through the same path the real grading uses.
 - Run python -B <earned-green>/awbp/calibration_gate.py --good <score> --hollow <score> with scores as fractions 0 to 1 (convert 0 to 100 scores), or --config cal.json holding {good, hollow, bands?: {good: [lo, hi], hollow: [lo, hi]}, min_separation?} for custom bands. Exit 0 means grade; 2 means refuse; --output F also writes the verdict as JSON.
 - Over MCP: eg_check_calibration with {good_score, hollow_score}; it uses the default bands and separation only.
+- For a review lens brief (G15): python -B <earned-green>/awbp/review.py calibration-score --lens <lens> --dir <folder> scores the lens's planted and clean cases, which review.py calibration-setup built and a fresh reviewer recorded, and passes the two scores here with the default bands. It is a standalone command, never part of the task gate.
 - When it refuses, fix the instrument before grading anything and report no score.
 
 ## Check
@@ -100,6 +101,8 @@ mechanism: Promoted in release 0.6.3, earned by five instrument defects in one d
   - `BENCHMARKS.md` > External corroboration — CodeScaleBench (2026-07-30): "And their gate is the same layer as our **internal** `fixture_admission`"
 - BENCHMARKS.md: it is not the dev-facing check_admission.
   - `BENCHMARKS.md` > External corroboration — CodeScaleBench (2026-07-30): "(validating a benchmark oracle), not the dev-facing `check_admission`."
+- review.py scores a lens's calibration pair through CalibrationGate's default bands.
+  - `awbp/review.py` > calibration_score: "verdict = calibration_gate.CalibrationGate().check(good_score=scores["good"], hollow_score=scores["hollow"])"
 
 ## Related
 `lesson-instrument-wrong-more-than-work`, `lesson-check-must-be-seen-red`, `tool-instrument-hygiene`, `rule-validate-the-validator-first`, `tool-mcp-server`

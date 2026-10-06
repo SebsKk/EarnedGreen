@@ -10,18 +10,20 @@
 **Concerns:** dependencies, security-boundary | **Phases:** implement, verify
 
 ## Do
-- Look up each new direct dependency in its registry: it exists, its project link and maintainers match the package meant, and its name is not a near spelling of a popular package.
+- Run python -B <earned-green>/awbp/dependency_names.py --diff <base-ref> from the repository: a new package its registry does not have blocks, a package first published under 7 days ago or a name one or two edits from a popular package or an existing dependency warns, and a registry it could not ask prints NOT CHECKED, never a pass.
+- For each new direct dependency confirm by hand what the check cannot: its project link and maintainers match the package meant.
 - Record in the change why the dependency is needed and why an existing one does not serve.
 - Treat a name that does not exist as a mistake in the code to fix, never as a package to find on another index.
 
 ## Check
-- [judgement] Every new name in the manifest or lockfile diff was looked up in its registry and matches the intended project.
+- [mechanical] dependency_names.py --diff on the change exits 0 and prints no NOT CHECKED row, or each warning was looked at.
+- [judgement] Every new name in the manifest diff matches the intended project.
 
 ## Limits
-- No Earned Green check confirms new dependency names yet; the lookup is done by hand.
+- The check reads direct dependencies in requirements*.txt, pyproject.toml and package.json only (no lockfiles, setup.py or transitive packages); its seven days count from a project's first release, not the version's, and whether a name is the project meant stays a judgement.
 
 ## Evidence
-mechanism: Rests on the promoted sources page: Spracklen et al., USENIX Security 2025 (n = 2.23 million generated package names from 576,000 code samples; 19.7 percent did not exist; 43 percent of hallucinated names repeated in all 10 queries; checked) and OWASP Top 10 2025 A03 (checked).
+mechanism: Rests on the promoted sources page: Spracklen et al., USENIX Security 2025 (n = 2.23 million generated package names from 576,000 code samples; 19.7 percent did not exist; 43 percent of hallucinated names repeated in all 10 queries; checked) and OWASP Top 10 2025 A03 (checked). Mechanical side: awbp/dependency_names.py (plan item G11) looks up each package a change adds; it found nothing on 30 days of 21 Hermes repositories (132 packages), so its catch rate is unmeasured.
 
 ## Sources
 - Spracklen et al. (USENIX Security 2025) found 19.7 percent of 2.23 million package names generated from 576,000 code samples did not exist (checked).
@@ -30,6 +32,12 @@ mechanism: Rests on the promoted sources page: Spracklen et al., USENIX Security
   - `Setup/review-and-security-sources.md` > 4. Application security: what models get wrong: "43 percent of hallucinated names repeated in all 10 queries"
 - OWASP Top 10 2025 lists Software Supply Chain Failures as A03 (checked).
   - `Setup/review-and-security-sources.md` > 3. Application security: standards: "A03 is Software Supply Chain Failures"
+- A package the change makes resolve from the public registry must exist there; a missing one blocks.
+  - `awbp/dependency_names.py` > RULE: "must exist there (missing blocks)"
+- A registry that could not be asked is NOT CHECKED, a warning and never a pass.
+  - `awbp/dependency_names.py` > RULE: "NOT CHECKED, a warning, never a pass"
+- The pre-submit gate fails a change that adds a package missing from its registry as dependency-not-in-registry.
+  - `awbp/pre_submit_gate.py` > _dependency_names: "failures = [{"id": "dependency-not-in-registry", "reason": ("
 
 ## Related
 `rule-install-from-lock-with-hashes`, `rule-dependency-cooldown`, `rule-known-vulnerable-dependency-fails`

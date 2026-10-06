@@ -136,11 +136,17 @@ PACK_MODULES = (
     "check_admission.py",        # the gate's new-tests check classifies an old-code failure as admit does
     "project_detect.py",         # and finds the repository's test command the same way
     "secret_scan.py",            # the gate's secret and personal data scan, reading secret-patterns.json
+    "review.py",                 # the gate's review record warning (G6, O5), with the two modules it imports:
+    "test_integrity.py",         # hardened git, refs, merge base and the change listing
+    "safe_git.py",               # git hardening flags and environment
+    "client_identifiers.py",     # the gate's client identifier check (G3), reading the repository's registry
+    "dependency_names.py",       # the gate's dependency name check (G11), reading popular-packages.json
 )
 PACK_MODULES += tuple(name for name in derived_check_modules()[0] if name not in PACK_MODULES)
 # Data files a pack module reads from its own folder, copied with the modules (the stamp names modules only):
-# secret_scan's one secret and personal data pattern list (synthesis item G1).
-PACK_DATA = ("secret-patterns.json",)
+# secret_scan's one secret and personal data pattern list (synthesis item G1), and dependency_names' list of
+# popular package names (G11).
+PACK_DATA = ("secret-patterns.json", "popular-packages.json")
 # Read from Core/, the promoted copy; awbp/modules/ held an unread duplicate.
 RISK_DISCOVERY = Path("Core", "knowledge-modules", "risk-discovery.md")
 

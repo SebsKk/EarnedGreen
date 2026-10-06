@@ -63,7 +63,8 @@ def test_every_id_route_has_a_cross_tenant_case():
     keys = set()
     for r in inv.iter_routes(app):
         keys.add(r.key)
-        if r.key in cfg.PUBLIC_ROUTES or not inv.matches_auth(r, cfg.AUTH_DEPENDENCIES):
+        legacy = getattr(cfg, "PUBLIC_ROUTES", None) or {}
+        if r.public_reasons or r.key in legacy or not inv.matches_auth(r, cfg.AUTH_DEPENDENCIES):
             continue
         if not any(pattern.search(p) for p in r.path_params):
             continue

@@ -1,0 +1,121 @@
+[
+  {
+    "id": "stable-075-01",
+    "bucket": "pre-push-g3-g11",
+    "statement": "The git pre-push hook that init and awbp/repo_setup.py install runs the client identifier check (G3, with --mode warn) and the dependency name check (G11) after the secret scan and test integrity; their findings and their errors warn and the push goes on (D6); only the secret scan stops a push.",
+    "applicability": "Repositories set up with Earned Green, after they rerun init (or eg_repo_setup) on 0.7.5.",
+    "version_sensitive": false,
+    "candidate_guidance": "Payload: Claude/templates/pre-push (from artifacts/build-G3-G11/pre-push.next, checked against the CLIs as they are on 2026-10-05) and Evals/test-security-hooks.ps1 (3 new cases). Non-Stable: awbp/tests/test_pre_push_hook.py, the test G-001-12 asks for.",
+    "sources": [
+      {
+        "title": "GPT review RQ-001, finding G-001-12",
+        "url": "workstreams/2026-10-03-review-and-security/reviews/gpt/findings/RQ-001.md",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-05"
+      },
+      {
+        "title": "G3 and G11 build",
+        "url": "workstreams/2026-10-03-review-and-security/artifacts/build-G3-G11.md",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-05"
+      },
+      {
+        "title": "owner rule D6",
+        "url": "Runtime/stable/release-notes/0.7.4.md",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-05"
+      }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-PRE-PUSH-HOOK (the suite passes on the payload copy and fails on the base copy; every hook mutant caught) and EV-EVALS (the three new security hook cases pass)."
+  },
+  {
+    "id": "stable-075-02",
+    "bucket": "init-options",
+    "statement": "tools/init.ps1 passes -ProjectDir and -SharedHooks through to awbp/repo_setup.py (--project-dir, --shared-hooks), refuses them with -Global (and -SharedHooks with -NoHooks), and its help states the setup manifest rule.",
+    "applicability": "New at 0.7.5.",
+    "version_sensitive": false,
+    "candidate_guidance": "Payload: tools/init.ps1. The help text is the text PLAN.md (2026-10-04) and artifacts/fix-refresh-and-cards.md kept after it was reverted from the live file.",
+    "sources": [
+      {
+        "title": "PLAN.md change log 2026-10-04 and 2026-10-05",
+        "url": "workstreams/2026-10-03-review-and-security/PLAN.md",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-05"
+      },
+      {
+        "title": "proposed init help text",
+        "url": "workstreams/2026-10-03-review-and-security/artifacts/fix-refresh-and-cards.md",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-04"
+      }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-INIT-PARITY (init, the planner and eg_repo_setup agree on 12 variants; the options change the plan as described) and EV-TEXT-EDITS (the code adds exactly the parameters, refusals and pass throughs)."
+  },
+  {
+    "id": "stable-075-03",
+    "bucket": "text-corrections",
+    "statement": "Setup/review-and-security-sources.md no longer calls itself an unpromoted draft, and Core/knowledge-modules/security-boundaries.md states owner rule D6 (fail open on their own errors except where a hook guards secrets) instead of 'hooks must fail closed'.",
+    "applicability": "Text only.",
+    "version_sensitive": false,
+    "candidate_guidance": "One line each. The security module change breaks one card claim (rule-enforce-hard-boundaries-mechanically claim 1) on purpose: that card states the old rule and is rewritten after promotion.",
+    "sources": [
+      {
+        "title": "PLAN.md change log 2026-10-04",
+        "url": "workstreams/2026-10-03-review-and-security/PLAN.md",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-04"
+      }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-TEXT-EDITS and EV-KNOWLEDGE."
+  },
+  {
+    "id": "stable-075-04",
+    "bucket": "secret-hygiene",
+    "statement": "Evals/tools/check-secret-hygiene.ps1 applies value_check as awbp/secret_scan.py does, so on the same files its findings equal the Python scan's.",
+    "applicability": "Evals.",
+    "version_sensitive": false,
+    "candidate_guidance": "Payload: the workstream draft byte for byte (findings-ledger F-080).",
+    "sources": [
+      {
+        "title": "findings ledger F-080",
+        "url": "workstreams/2026-10-03-review-and-security/findings-ledger.md",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-05"
+      }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-SECRET-HYGIENE: the payload script's findings equal secret_scan.py's on the same copy; the 0.7.4 script adds over reports. Not claimed: a clean scan; the remaining findings are the pattern list's."
+  },
+  {
+    "id": "stable-075-05",
+    "bucket": "review-command",
+    "statement": "Core/runtime.md (Completion) and Claude/OPERATING_CONTRACT.md (review panel) point at awbp/review.py: brief, record (bound to the diff hash), check (warns only, O5).",
+    "applicability": "Text only; awbp/review.py must be committed before promotion.",
+    "version_sensitive": false,
+    "candidate_guidance": "One sentence added to each, nothing removed except the contract's old example lens list, which the shipped lenses replace.",
+    "sources": [
+      {
+        "title": "findings G6-1",
+        "url": "workstreams/2026-10-03-review-and-security/artifacts/findings-G6.md",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-05"
+      },
+      {
+        "title": "awbp/review.py docstring",
+        "url": "awbp/review.py",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-05"
+      }
+    ],
+    "verdict": "confirmed",
+    "confidence": "high",
+    "reason": "EV-TEXT-EDITS (the review command's --help names brief, record and check; the four lenses exist)."
+  }
+]

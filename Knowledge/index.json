@@ -2653,7 +2653,7 @@
    "id": "rule-authorization-on-every-endpoint",
    "type": "rule",
    "title": "Deny by default and check tenant ownership on every endpoint",
-   "summary": "Adding or changing an API endpoint that serves client data: require authentication on every route unless it is on a named public list with a reason, check on the server that the object asked for by id belongs to the caller's tenant, and take tenant and role from the verified token only.",
+   "summary": "Adding or changing an API endpoint that serves client data: require authentication on every route unless the route carries a public route marker with its reason, check on the server that the object asked for by id belongs to the caller's tenant, and take tenant and role from the verified token only.",
    "status": "current",
    "tier": "supporting",
    "scope": "portable",
@@ -3196,7 +3196,7 @@
    "id": "rule-fixtures-are-synthetic",
    "type": "rule",
    "title": "Fixtures, seeds and test data are synthetic, never copied from production",
-   "summary": "About to add a fixture, seed or test record: generate it or use published test values, never a row copied from production or a client's real document. A real email, PESEL, IBAN or codice fiscale in test data fails the pre-submit gate and the pre-push scan.",
+   "summary": "Adding a fixture, seed or test record: generate it or use published test values, never production rows. A real PESEL, IBAN or codice fiscale, or an email at a domain the repository lists, in test data fails the gate and the pre-push scan; a fictional credential needs an allowlist entry.",
    "status": "current",
    "tier": "supporting",
    "scope": "portable",
@@ -3838,6 +3838,25 @@
     "plan"
    ],
    "strength": "stable-rule"
+  },
+  {
+   "id": "rule-no-hand-lists-no-copied-facts",
+   "type": "rule",
+   "title": "Judge open input by a mechanism; read facts other systems own from their source",
+   "summary": "About to decide something about open input with a list of words, names or patterns, or to type in a value another system owns: first ask whether a list is the right mechanism at all and whether the set is really closed; read an owned fact from its source, or from a dated cache refused when stale.",
+   "status": "candidate",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "open-world-inputs",
+    "evidence-provenance"
+   ],
+   "phases": [
+    "plan",
+    "implement",
+    "verify"
+   ],
+   "strength": "candidate"
   },
   {
    "id": "rule-no-hardcoded-content-collections",
@@ -4676,6 +4695,24 @@
    "strength": "mechanism"
   },
   {
+   "id": "tool-client-identifiers",
+   "type": "tool",
+   "title": "Check a change for client facts in production code (client_identifiers)",
+   "summary": "For a multi client product: awbp/client_identifiers.py parses the Python, JS, TS and SQL a change adds to and names each value from the client inventory the AI Space serves (client-branch as a comparison, membership, key or case operand) and each UUID literal; an unread inventory is NOT CHECKED.",
+   "status": "candidate",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "open-world-inputs",
+    "gaming-the-grader"
+   ],
+   "phases": [
+    "implement",
+    "verify"
+   ],
+   "strength": "candidate"
+  },
+  {
    "id": "tool-commit-miner",
    "type": "tool",
    "title": "Find fix commits worth turning into checks",
@@ -4710,6 +4747,24 @@
     "verify"
    ],
    "strength": "mechanism"
+  },
+  {
+   "id": "tool-dependency-names",
+   "type": "tool",
+   "title": "Check that every package a change adds exists in its registry (dependency_names)",
+   "summary": "A change adds a Python or npm package, or moves one to the public registry: awbp/dependency_names.py looks it up on PyPI or npm; missing blocks, under 7 days old or near a measured popular or existing name warns, and a failed lookup, the cap or an unreadable manifest is NOT CHECKED, never a pass.",
+   "status": "candidate",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "dependencies",
+    "security-boundary"
+   ],
+   "phases": [
+    "implement",
+    "verify"
+   ],
+   "strength": "candidate"
   },
   {
    "id": "tool-eg-ci-workflow",
@@ -5135,7 +5190,7 @@
    "id": "tool-repo-setup",
    "type": "tool",
    "title": "Plan a repository's Earned Green setup before writing it (repo_setup)",
-   "summary": "Setting up a repository with Earned Green, from a clone or the AI Space: awbp/repo_setup.py and eg_repo_setup give the same plan (pointer block, hooks, pre-push hook, CI templates, setup manifest); an Earned Green file is refreshed only while it matches its record, and a conflict is never written.",
+   "summary": "Setting up a repository with Earned Green: awbp/repo_setup.py and eg_repo_setup give one plan (pointer block, hooks, pre-push hook, CI templates, client check settings, a public_route helper for FastAPI, setup manifest); a file is refreshed only while it matches its record, never on a conflict.",
    "status": "current",
    "tier": "reference",
    "scope": "portable",
@@ -5147,6 +5202,24 @@
     "configure"
    ],
    "strength": "mechanism"
+  },
+  {
+   "id": "tool-review-command",
+   "type": "tool",
+   "title": "Organise and record a review before push (awbp/review.py)",
+   "summary": "Before a push: awbp/review.py writes lens briefs for a fresh reviewer, checks findings against a schema, records them bound to the reviewed diff hash, and warns when the record is missing, malformed, covers an older diff or has an open high finding. No model call, never blocks.",
+   "status": "candidate",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "self-grading",
+    "regression-risk",
+    "honest-reporting"
+   ],
+   "phases": [
+    "verify"
+   ],
+   "strength": "candidate"
   },
   {
    "id": "tool-route-context-pack",
@@ -5169,7 +5242,7 @@
    "id": "tool-secret-scan",
    "type": "tool",
    "title": "Scan a change for secrets and personal data before it leaves the machine",
-   "summary": "About to commit, push or share a change in a repository that holds credentials or client data: awbp/secret_scan.py scans staged lines, a diff, a push or whole files with Earned Green's one pattern list; a secret blocks, personal data in test data blocks, and only a fingerprint is shown.",
+   "summary": "Before a commit, push or share: awbp/secret_scan.py scans staged lines, a diff, a push or files with one pattern list and parses nine formats; a secret blocks, personal data in test data blocks, only a fingerprint shows; --allow and --allow-file record fakes and vendored files; webhooks are ignored.",
    "status": "current",
    "tier": "supporting",
    "scope": "portable",

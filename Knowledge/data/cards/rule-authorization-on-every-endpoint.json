@@ -2,7 +2,7 @@
   "id": "rule-authorization-on-every-endpoint",
   "type": "rule",
   "title": "Deny by default and check tenant ownership on every endpoint",
-  "summary": "Adding or changing an API endpoint that serves client data: require authentication on every route unless it is on a named public list with a reason, check on the server that the object asked for by id belongs to the caller's tenant, and take tenant and role from the verified token only.",
+  "summary": "Adding or changing an API endpoint that serves client data: require authentication on every route unless the route carries a public route marker with its reason, check on the server that the object asked for by id belongs to the caller's tenant, and take tenant and role from the verified token only.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
@@ -33,14 +33,14 @@
     "verify"
   ],
   "do": [
-    "Require the authentication dependency on every route; a route reachable without it goes on a short named public list with the reason.",
+    "Require the authentication dependency on every route; a route reachable without it says so next to itself with a public route marker and the reason (public_route(\"<reason>\") in FastAPI).",
     "On every request that reads or writes an object by id, check on the server that the object belongs to the caller's tenant or user, for that object, and answer 403 or 404 when it does not.",
     "Take the tenant, user and role from the verified token claims, never from a body field, query parameter or header the client sets.",
-    "In a FastAPI service, write the shipped route inventory and cross tenant tests with python -B <earned-green>/awbp/ci_templates.py --target <repo> --only T2,T4, then fill eg_security_config.py with the auth dependency names, the public list with reasons and the two test tenants."
+    "In a FastAPI service, write the shipped route inventory and cross tenant tests with python -B <earned-green>/awbp/ci_templates.py --target <repo> --only T2,T4 (repo_setup also writes the public_route helper into the app package), then fill eg_security_config.py with the auth dependency names and the two test tenants, and mark each public route in code."
   ],
   "check": [
     {
-      "text": "The route inventory test passes: every route carries one of the configured auth dependencies or is on PUBLIC_ROUTES with a reason, and no entry names a route that is gone.",
+      "text": "The route inventory test passes: every route carries one of the configured auth dependencies or a public route marker with a reason, no marker sits on a route that has an auth dependency, and no exception list entry names a route that is gone.",
       "kind": "mechanical"
     },
     {
@@ -49,7 +49,7 @@
     }
   ],
   "limits": [
-    "The inventory reads the dependency tree only: authentication in middleware or inline in the endpoint body shows as missing and is listed as public with that reason; a dependency named like the auth dependency that checks nothing, and wrong roles, pass it.",
+    "The inventory reads the dependency tree only: authentication in middleware or inline in the endpoint body shows as missing and gets a public route marker with that reason; a dependency named like the auth dependency that checks nothing, and wrong roles, pass it. A repository set up before markers keeps its PUBLIC_ROUTES list, which passes with a deprecation warning until DEPRECATED_PUBLIC_LIST_FAILS is set.",
     "The cross tenant test covers routes with an id in the path; list and search endpoints need cases written by hand.",
     "That static scanners rarely find a missing authorization check is our judgement (a missing check has no sink for a scanner to match); no source on the sources page measures scanners on access control."
   ],
@@ -100,22 +100,22 @@
       "section_hash": "5e4b9ef234e7e093"
     },
     {
-      "text": "The route inventory test fails on a route with none of the configured auth dependencies that is not on PUBLIC_ROUTES.",
+      "text": "The route inventory test fails on a route with none of the configured auth dependencies and no public route marker.",
       "source": {
         "path": "awbp/templates/security/test_route_auth_inventory.py",
         "locator": "test_every_route_is_authenticated_or_public",
-        "quote": "and is not in PUBLIC_ROUTES"
+        "quote": "f\"and no public route marker\" for r in classified[\"missing\"]]"
       },
-      "section_hash": "692a3ba93bc84315"
+      "section_hash": "c2cacaa02b164f5b"
     },
     {
-      "text": "Each public list entry needs a real reason.",
+      "text": "Each entry of an exception list (and of the deprecated public list) needs a real reason.",
       "source": {
         "path": "awbp/templates/security/test_route_auth_inventory.py",
         "locator": "test_public_list_has_reasons_and_no_stale_entries",
         "quote": "give a real reason, got {reason!r}"
       },
-      "section_hash": "8dc4c0bfa9df12a9"
+      "section_hash": "86c087e4aca939f6"
     },
     {
       "text": "The cross tenant test expects 403 or 404 for tenant B on each request of each resource.",
@@ -140,9 +140,27 @@
       "source": {
         "path": "awbp/ci_templates.py",
         "locator": "catalogue",
-        "quote": "\"every FastAPI route has the auth dependency or a named public reason; no untyped bodies\""
+        "quote": "\"every FastAPI route has the auth dependency or a public_route marker with a reason; no untyped bodies\""
       },
-      "section_hash": "c056bef62053106e"
+      "section_hash": "a26f61af96c20341"
+    },
+    {
+      "text": "A public route marker on a route that has an auth dependency is reported as redundant.",
+      "source": {
+        "path": "awbp/templates/security/eg_route_inventory.py",
+        "locator": "classify",
+        "quote": "redundant      a public route marker on a route that has an auth dependency"
+      },
+      "section_hash": "57e91a307468307e"
+    },
+    {
+      "text": "The deprecated public list fails once DEPRECATED_PUBLIC_LIST_FAILS is true, and only warns before.",
+      "source": {
+        "path": "awbp/templates/security/test_route_auth_inventory.py",
+        "locator": "test_deprecated_public_list",
+        "quote": "if getattr(cfg, \"DEPRECATED_PUBLIC_LIST_FAILS\", False):"
+      },
+      "section_hash": "bb85f10582ce8bae"
     }
   ],
   "related": [

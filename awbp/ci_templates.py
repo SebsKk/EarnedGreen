@@ -64,13 +64,13 @@ def catalogue() -> list[Item]:
         Item("T18", t / "ci" / "migration_check.py", ".earned-green/ci/migration_check.py",
              "flags destructive operations in new Alembic migrations"),
         Item("T2", t / "security" / "test_route_auth_inventory.py", "{tests}/test_route_auth_inventory.py",
-             "every FastAPI route has the auth dependency or a named public reason; no untyped bodies"),
+             "every FastAPI route has the auth dependency or a public_route marker with a reason; no untyped bodies"),
         Item("T4", t / "security" / "test_cross_tenant.py", "{tests}/test_cross_tenant.py",
              "a second tenant's token gets 403 or 404 on every resource read or written by id"),
         Item("T2,T4", t / "security" / "eg_route_inventory.py", "{tests}/eg_route_inventory.py",
              "route walker shared by T2 and T4"),
         Item("T2,T4", t / "security" / "eg_security_config.py", "{tests}/eg_security_config.py",
-             "the repository's facts: auth dependency names, public list, tenant fixtures (edit it)"),
+             "the repository's facts: auth dependency names, exception lists, tenant fixtures (edit it)"),
     ]
 
 

@@ -40,6 +40,7 @@
     "Keep a known-good fixture and a deliberately hollow one (a stub, a fake or an empty answer, which must fail) for the instrument, and score both through the same path the real grading uses.",
     "Run python -B <earned-green>/awbp/calibration_gate.py --good <score> --hollow <score> with scores as fractions 0 to 1 (convert 0 to 100 scores), or --config cal.json holding {good, hollow, bands?: {good: [lo, hi], hollow: [lo, hi]}, min_separation?} for custom bands. Exit 0 means grade; 2 means refuse; --output F also writes the verdict as JSON.",
     "Over MCP: eg_check_calibration with {good_score, hollow_score}; it uses the default bands and separation only.",
+    "For a review lens brief (G15): python -B <earned-green>/awbp/review.py calibration-score --lens <lens> --dir <folder> scores the lens's planted and clean cases, which review.py calibration-setup built and a fresh reviewer recorded, and passes the two scores here with the default bands. It is a standalone command, never part of the task gate.",
     "When it refuses, fix the instrument before grading anything and report no score."
   ],
   "check": [
@@ -209,7 +210,7 @@
         "locator": "PACK_MODULES",
         "quote": "\"calibration_gate.py\","
       },
-      "section_hash": "7c413f7f5144121c"
+      "section_hash": "ae8d9147fc7357e7"
     },
     {
       "text": "With no calibration.json the gate reports not-registered.",
@@ -354,6 +355,15 @@
         "quote": "(validating a benchmark oracle), not the dev-facing `check_admission`."
       },
       "section_hash": "96b821c2f6d1a665"
+    },
+    {
+      "text": "review.py scores a lens's calibration pair through CalibrationGate's default bands.",
+      "source": {
+        "path": "awbp/review.py",
+        "locator": "calibration_score",
+        "quote": "verdict = calibration_gate.CalibrationGate().check(good_score=scores[\"good\"], hollow_score=scores[\"hollow\"])"
+      },
+      "section_hash": "cd6e080777bb04a9"
     }
   ],
   "related": [
@@ -383,5 +393,5 @@
     "read_only": true,
     "platform": "any"
   },
-  "last_review": "2026-10-03"
+  "last_review": "2026-10-05"
 }

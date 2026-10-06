@@ -32,7 +32,29 @@ The gate does not trust recorded outcomes. It:
   * runs each new or changed test file on a copy of the code before the change
     (result `new_tests_red`): green there fails as new-test-green-on-old-code when
     a requirement's proof cites the test, and is a warning otherwise; a test that
-    could not run is a warning and never counts as red.
+    could not run is a warning and never counts as red;
+  * reads the review record (.agentic/review/record.json, written by review.py beside
+    this gate; result `review_record`): a missing record for a non empty change, a
+    record for another diff hash (also after a rebind, until a fresh review covers
+    the files changed since), an unreadable record and a kept P0 or P1 finding
+    not addressed are named warnings, never failures (owner ruling O5);
+  * parses each changed production file and reads what the change adds for client
+    facts (client_identifiers.py beside this gate; result `client_identifiers`):
+    a value from the repository's client inventory, alone or as the operand of a
+    branch, fails as client-identifier-in-change;
+    a UUID literal or a listed value in a comment warns as client-identifier-shape;
+    a changed file with no parser is client-identifier-not-read and an empty,
+    unsourced or stale inventory is client-identifier-inventory, both warnings;
+    no client inventory at all is a NOTE line and the section's notes, every run;
+  * looks up each package the change adds to requirements*.txt, pyproject.toml or
+    package.json in its public registry (dependency_names.py beside this gate;
+    result `dependency_names`): a package the registry does not have fails as
+    dependency-not-in-registry (a name whose source moves to the registry counts as
+    added); a package first published under 7 days ago and a name one or two edits
+    from a measured popular package or an existing dependency are
+    dependency-name-warning; a registry that could not be asked (offline,
+    --no-reexecute, the lookup cap, a failed uv source lookup) and a manifest that
+    could not be read are dependency-not-checked, a warning and never a pass.
 Any missing, mismatched, or failing re-execution turns the verdict into FAIL.
 
 Requirements are CAPABILITY-driven (evidence.capabilities), not mode-rank
@@ -1887,6 +1909,201 @@ def _new_tests_red(workspace: Path, measured: dict[str, Any] | None, unmeasured:
     return failures, warnings, section
 
 
+# Synthesis item G6, owner ruling O5: the review record is advisory. These ids are only ever warnings; nothing
+# here can add a failure, and any error reading the record or the repository leaves the section "unchecked".
+REVIEW_WARNINGS = ("review-record-missing", "review-record-stale", "review-covers-older-diff",
+                   "review-record-unreadable", "review-high-unaddressed")
+
+
+def _review_record(workspace: Path) -> tuple[list[Finding], dict[str, Any]]:
+    """The review record check from review.py beside this gate: (warnings, section). Never a failure (O5)."""
+    if str(HERE) not in sys.path:
+        sys.path.insert(0, str(HERE))
+    try:
+        import review as review_module
+    except Exception as error:  # noqa: BLE001  (a pack without review.py: report, never fail)
+        return [], {"checked": False, "why": f"review.py is not beside the gate ({_error_text(error)})"}
+    try:
+        report = review_module.check_record(workspace)
+    except Exception as error:  # noqa: BLE001  (not a git repository, no default branch: report, never fail)
+        return [], {"checked": False, "why": _error_text(error)}
+    warnings = [_warn(row["id"], row["reason"]) for row in report.get("warnings", [])
+                if row.get("id") in REVIEW_WARNINGS]
+    section = {"checked": True, "verdict": report.get("verdict"), "diff_sha256": report.get("diff_sha256"),
+               "base_ref": report.get("base_ref"), "files": report.get("files"), "record": report.get("record"),
+               "notes": report.get("notes", []), "advisory": "owner ruling O5: warnings only, never a failure"}
+    return warnings, section
+
+
+# ── client identifiers (synthesis item G3) and dependency names (G11) ──────────────
+#
+# Both read only what the change adds against the baseline snapshot, through the modules beside this gate
+# that the pre-push hook and CI run too. A module missing from the pack is a named warning, never a guessed
+# pass. Client identifiers: an identifier from the repository's own client registry in production code
+# fails (clients live in configuration or the database); a branch on a client value and a UUID literal
+# warn. Dependency names: a package the change adds that its registry does not have fails; a brand new
+# package, a lookalike name and a registry that could not be asked warn. Registry calls are free public
+# GETs with a timeout; --no-reexecute (diagnostics) asks no registry, so every package is "not checked".
+DEPENDENCY_GATE_LOOKUPS = 20        # registry calls per gate run; the rest are "not checked"
+
+
+def _beside_gate(name: str) -> tuple[Any, str | None]:
+    """(the module `name` from beside this gate, None) or (None, why it is missing)."""
+    if str(HERE) not in sys.path:
+        sys.path.insert(0, str(HERE))
+    sys.dont_write_bytecode = True
+    try:
+        return __import__(name), None
+    except ImportError as error:
+        return None, f"{name}.py is not beside this gate ({error})"
+
+
+def _changed_pairs(workspace: Path, unmeasured: str | None) -> tuple[list[tuple[str, str | None, str]] | None, str]:
+    """([(path, its text in the baseline snapshot or None when new, its text now)] for each changed file outside
+    .agentic, ""), or (None, why the change could not be read)."""
+    harness = _harness_checks()
+    if unmeasured is not None:
+        return None, unmeasured
+    if harness is None or not hasattr(harness, "changed_files"):
+        return None, "harness_checks.py (which lists the changed files) is not beside the gate"
+    baseline_dir = harness.baseline_dir_of(workspace)
+    if baseline_dir is None:
+        return None, "there is no complete baseline snapshot of the code before the change"
+    rows: list[tuple[str, str | None, str]] = []
+    for rel in harness.changed_files(baseline_dir, workspace):
+        if rel.startswith(".agentic/"):
+            continue
+        try:
+            after, _cut = _read_capped(workspace / rel)
+            before = _read_capped(baseline_dir / rel)[0] if (baseline_dir / rel).is_file() else None
+        except OSError:
+            continue
+        if _SCAN is not None and _SCAN.is_binary(rel, after, _PATTERNS):
+            continue
+        rows.append((rel, before, after))
+    return rows, ""
+
+
+def _client_identifiers(workspace: Path, unmeasured: str | None
+                        ) -> tuple[list[Finding], list[Finding], dict[str, Any]]:
+    """(failures, warnings, the `client_identifiers` section). See client_identifiers.py."""
+    workspace = Path(workspace)
+    module, missing = _beside_gate("client_identifiers")
+    if module is None:
+        return [], [_warn("client-identifier-check-unavailable", (
+            f"{missing}; the change was not checked for client identifiers (the task pack should carry it)"))], {
+            "status": "unavailable", "reason": missing}
+    pairs, why = _changed_pairs(workspace, unmeasured)
+    if pairs is None:
+        return [], [_warn("client-identifier-unmeasured", f"the change was not checked for client identifiers: {why}")], {
+            "status": "not run", "reason": why, "rule": module.RULE}
+    registry = module.load_registry(workspace)
+    # The client inventory is read from the AI Space (or its dated cache); an older pack's module has no reader.
+    if hasattr(module, "attach_inventory"):
+        registry = module.attach_inventory(registry, module.load_inventory())
+    # The whole file is parsed (so formatting cannot hide a construct); only what the change added or changed counts.
+    result = module.check_texts([(rel, after, module.added_line_numbers(before, after)) for rel, before, after in pairs],
+                                registry, gate=True)
+    failures: list[Finding] = []
+    warnings: list[Finding] = []
+    for row in result.blocking[:NAMED_AT_MOST]:
+        failures.append({"id": "client-identifier-in-change", "reason": (
+            f"{row['path']} line {row['line']}: {row['kind']} {row['value']}: {row['why']}. If this literal truly "
+            f"belongs in this code, add the comment eg-allow-client: <why> on the line, or an allow entry with a "
+            f"reason to {result.registry}")})
+    if len(result.blocking) > NAMED_AT_MOST:
+        failures.append({"id": "client-identifier-in-change", "reason": (
+            f"and {len(result.blocking) - NAMED_AT_MOST} more (client_identifiers.findings lists every one)")})
+    # The findings client_identifiers.severity only warns on: a UUID literal or a listed value in a comment.
+    if result.warnings:
+        warnings.append(_warn("client-identifier-shape", (
+            "client facts may be hard coded in production code (warnings; a reviewer should confirm each is not one "
+            "client's id, name or special case): " + "; ".join(
+                f"{row['path']} line {row['line']} {row['kind']} {row['value']}"
+                for row in result.warnings[:NAMED_AT_MOST]) + (
+                f" and {len(result.warnings) - NAMED_AT_MOST} more" if len(result.warnings) > NAMED_AT_MOST else ""))))
+    if result.allowed:
+        warnings.append(_warn("client-identifier-allowed", "allowed with a reason, so a reviewer should confirm each: "
+                              + "; ".join(f"{row['path']} line {row['line']} {row['value']} ({row['allowed']})"
+                                          for row in result.allowed[:NAMED_AT_MOST])))
+    for problem in result.problems:
+        warnings.append(_warn("client-identifier-config", problem))
+    # A repository with no client inventory has not opted in (it may serve one client, or be a library): it is told
+    # on every run, as a NOTE line and in the section's notes, but that standing state is not a warning, or every
+    # gate run there would carry the same warning and teach people to skip warnings. An empty, unsourced or stale
+    # inventory is a repository that did opt in and is not being kept: a warning (client-identifier-inventory).
+    # With the AI Space inventory attached, the standing state is no inventory configured here (no token or address):
+    # a note (result.notes); unreachable, refused, stale, incomplete and a deprecated registry list are warnings.
+    if getattr(registry, "inventory", None) is not None:
+        notes = list(result.notes)
+        warn_states = list(result.states)
+    else:
+        notes = list(result.states) if registry.path is None else []
+        warn_states = [] if notes else list(result.states)
+    for state in notes:
+        print(f"NOTE: {redact_secrets(state)}", file=sys.stderr, flush=True)
+    for state in warn_states:
+        warnings.append(_warn("client-identifier-inventory", state))
+    if result.not_read or result.unparsed:
+        warnings.append(_warn("client-identifier-not-read", (
+            "changed files this check could not read, so client identifiers there are NOT checked: "
+            + module.not_read_text(result) + ("; " + "; ".join(result.unparsed[:NAMED_AT_MOST]) if result.unparsed
+                                               else ""))))
+    return failures, warnings, {
+        "status": "checked", "registry": result.registry, "enforcement": result.mode,
+        "identifiers": result.identifiers, "files_checked": result.files_checked,
+        "files_left_out": result.files_skipped, "not_read": result.not_read, "unparsed": result.unparsed,
+        "inventory": result.states, "notes": notes, "findings": result.blocking, "warnings": result.warnings,
+        "allowed": result.allowed, "client_inventory": getattr(result, "inventory", None),
+        "verdict": getattr(result, "verdict", None), "rule": module.RULE}
+
+
+def _dependency_names(workspace: Path, unmeasured: str | None, reexecute: bool
+                      ) -> tuple[list[Finding], list[Finding], dict[str, Any]]:
+    """(failures, warnings, the `dependency_names` section). See dependency_names.py."""
+    workspace = Path(workspace)
+    module, missing = _beside_gate("dependency_names")
+    if module is None:
+        return [], [_warn("dependency-names-unavailable", (
+            f"{missing}; new dependencies were not looked up (the task pack should carry it)"))], {
+            "status": "unavailable", "reason": missing}
+    pairs, why = _changed_pairs(workspace, unmeasured)
+    if pairs is None:
+        return [], [], {"status": "not run", "reason": why, "rule": module.RULE}
+    manifests = [row for row in pairs if module.manifest_kind(row[0])]
+    if not manifests:
+        return [], [], {"status": "no manifest changed", "rule": module.RULE}
+    try:
+        registry = module.default_registry(offline=not reexecute)
+        popular = module.load_popular()
+    except module.CheckError as error:
+        return [], [_warn("dependency-not-checked", f"new dependencies were not looked up: {error}")], {
+            "status": "not run", "reason": str(error), "rule": module.RULE}
+    result = module.check_manifests(manifests, registry=registry, settings=module.load_settings(workspace),
+                                    popular=popular, max_lookups=DEPENDENCY_GATE_LOOKUPS)
+    failures = [{"id": "dependency-not-in-registry", "reason": (
+        f"{row['path']} line {row['line']}: {row['ecosystem']} package {row['name']}: {row['why']}")}
+        for row in result.blocking]
+    warnings: list[Finding] = []
+    unchecked = [row for row in result.warnings if row["outcome"] == "not checked"]
+    other = [row for row in result.warnings if row["outcome"] != "not checked"]
+    if unchecked or result.not_checked:
+        warnings.append(_warn("dependency-not-checked", (
+            "these new packages or manifests were NOT checked, so nothing shows the packages exist (never counted as "
+            "checked): " + "; ".join([f"{row['path']} {row['name']} ({row['why']})" for row in unchecked[:NAMED_AT_MOST]]
+                                     + list(result.not_checked[:NAMED_AT_MOST])))))
+    if other:
+        warnings.append(_warn("dependency-name-warning", "; ".join(
+            f"{row['path']} line {row['line']} {row['name']}: {row['outcome']}: {row['why']}"
+            for row in other[:NAMED_AT_MOST])))
+    for problem in result.problems:
+        warnings.append(_warn("dependency-names-config", problem))
+    return failures, warnings, {
+        "status": "checked" if not (unchecked or result.not_checked) else "not all checked", "verdict": result.verdict,
+        "manifests": result.manifests, "findings": result.findings, "not_checked": result.not_checked,
+        "coverage": module.COVERAGE, "cooldown_days": module.COOLDOWN_DAYS, "rule": module.RULE}
+
+
 def validate(ledger: dict[str, Any], evidence: dict[str, Any], workspace: Path,
              baseline: dict[str, Any] | None = None, task_path: Path | None = None,
              schema: dict[str, Any] | None = None, reexecute: bool = True,
@@ -1964,13 +2181,23 @@ def validate(ledger: dict[str, Any], evidence: dict[str, Any], workspace: Path,
                                              check_suite, reexecute)
     failures += found
     warnings += noted
+    found, noted, client_ids = _client_identifiers(workspace, unmeasured)
+    failures += found
+    warnings += noted
+    found, noted, dependency_names = _dependency_names(workspace, unmeasured, reexecute)
+    failures += found
+    warnings += noted
+    noted, review_record = _review_record(workspace)
+    warnings += noted
     if _harness_checks() is None and any(_names_python3(key) for key in cache):
         warnings.append({"id": "gate-tooling", "reason": (
             "harness_checks.py is not beside this gate, so recorded python3 commands ran as written; on a "
             "host without python3 (Windows) they fail. The task pack should carry harness_checks.py.")})
     personal_data = secret_scan.pop("personal_data", None)
     extra: dict[str, Any] = {"requirement_proof": proof, "necessity": necessity, "secret_scan": secret_scan,
-                             "personal_data": personal_data, "new_tests_red": new_tests}
+                             "personal_data": personal_data, "new_tests_red": new_tests,
+                             "review_record": review_record, "client_identifiers": client_ids,
+                             "dependency_names": dependency_names}
     if change is not None:
         extra["change"] = change
     else:

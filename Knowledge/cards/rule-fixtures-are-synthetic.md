@@ -3,7 +3,7 @@
 
 `rule-fixtures-are-synthetic` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** About to add a fixture, seed or test record: generate it or use published test values, never a row copied from production or a client's real document. A real email, PESEL, IBAN or codice fiscale in test data fails the pre-submit gate and the pre-push scan.
+**Summary:** Adding a fixture, seed or test record: generate it or use published test values, never production rows. A real PESEL, IBAN or codice fiscale, or an email at a domain the repository lists, in test data fails the gate and the pre-push scan; a fictional credential needs an allowlist entry.
 
 **Applies when:** adding or changing a fixture, seed file, mock response, snapshot or test record that holds names, emails, national ids, bank accounts, phone numbers or a client's documents
 
@@ -11,28 +11,30 @@
 
 ## Do
 - Generate fixtures and seeds (a faker library, a builder, or values written by hand), or use published test values; never copy a production row or a client's document.
-- Use emails on a reserved test domain and identifiers that fail their checksum or are published test values, so the scan can tell them from real ones.
-- Run `python -B <earned-green>/awbp/secret_scan.py --diff <ref> --only personal-data` on the change; a BLOCK line is a real looking value in test data to replace.
-- Allowlist a value only when it is a known fake, with its fingerprint and a reason in .agentic/secret-allowlist.json.
+- Use emails on a reserved test domain (example.com, example.org, example.net, or a name under .example, .test, .invalid or .localhost) and identifiers that fail their checksum or are published test values, so the scan can tell them from real ones; a private suffix such as .internal or .local, or a local part such as noreply, is not a test domain.
+- Run `python -B <earned-green>/awbp/secret_scan.py --diff <ref>` on the change; a BLOCK line is a real looking value in test data to replace.
+- A fictional credential (a test password, a token a mock server accepts) is a finding whatever it spells: record why with `python -B <earned-green>/awbp/secret_scan.py --allow PATH:LINE --reason "<why it is fictional>"`, which writes one entry with the fingerprint and the reason to .agentic/secret-allowlist.json. Allowlist personal data only when it is a known fake, with its fingerprint and a reason.
 
 ## Check
 - [mechanical] secret_scan.py --only personal-data reports no blocking finding on the change, and the pre-submit gate shows no personal-data-in-change failure.
 - [judgement] No fixture, seed or recorded response in the change was taken from production or a client's data.
 
 ## Limits
-- The scan blocks only email, PESEL, IBAN and codice fiscale values in files it counts as test data; names, addresses, phone numbers and free text from a real document pass with at most a warning.
+- The scan blocks only PESEL, IBAN and codice fiscale values, and emails at a domain the repository lists (its client registry's domains and their subdomains, email_block_domains, or every domain under email_block any), in files it counts as test data; any other email, names, addresses, phone numbers and free text from a real document pass with at most a warning.
 - The gate runs only inside an awbp task, and the pre-push hook only where init installed it; a person can skip the hook with a logged reason or with git push --no-verify.
 
 ## Evidence
-mechanism: The pre-submit gate (awbp/pre_submit_gate.py _secret_scan) and awbp/secret_scan.py, which the pre-push hook of release 0.7.4 runs, fail when a checksum valid PESEL, IBAN or codice fiscale, or an email outside an allowed test domain, sits in a test data file; other personal data shapes, and the same values outside test data, only warn. Exposure of sensitive information is CWE-200, rank 20 in the CWE Top 25 2025 (Setup/review-and-security-sources.md, SRC-31). How often agents copy production rows into fixtures is not measured.
+mechanism: The pre-submit gate (awbp/pre_submit_gate.py _secret_scan) and awbp/secret_scan.py, which the pre-push hook of release 0.7.4 runs, fail when a checksum valid PESEL, IBAN or codice fiscale, or an email at a domain the repository lists, sits in a test data file; other personal data shapes, and the same values outside test data, only warn. Since RQ-002 (2026-10-06) a configured client domain wins over every exemption (noreply@ and git@ at a client domain block, and so does a client domain under a private suffix such as .internal), the only universal email exemptions are the RFC 2606 and RFC 6761 reserved names, and a fictional credential in a test is a finding until an allowlist entry with path, fingerprint and reason exists. Exposure of sensitive information is CWE-200, rank 20 in the CWE Top 25 2025 (Setup/review-and-security-sources.md, SRC-31). How often agents copy production rows into fixtures is not measured.
 
 ## Sources
 - A finding blocks when its kind is in block_kinds and its file is test data; every other finding is a warning.
   - `awbp/secret-patterns.json` > personal_data/about: "A finding blocks when its kind is in block_kinds and its file is test data (test_data_paths); every other finding is a warning."
-- Published test values (known_fakes) and allowed test email domains never fire.
-  - `awbp/secret-patterns.json` > personal_data/about: "The values in known_fakes and the domains in allowed_email_domains are published test values and never fire."
+- Published test values (known_fakes) and standards reserved email domains never fire, except that an address at a configured client domain always does.
+  - `awbp/secret-patterns.json` > personal_data/about: "neither fires, except that an address at a configured client domain always does (RQ-002 G-002-07)."
 - Checksums for PESEL, IBAN (mod 97) and codice fiscale cut false positives.
   - `awbp/secret-patterns.json` > personal_data/about: "Checksums (PESEL, IBAN mod 97, codice fiscale) cut false positives."
+- An email in test data blocks only at a domain the repository lists itself, unless the repository sets email_block any.
+  - `awbp/secret_scan.py` > email_blocks: ""listed" only for a domain the repository lists itself (email_block_domains in its personal data settings,"
 - In the pre-submit gate a personal data value of a block kind in test data fails as personal-data-in-change; any other is a warning.
   - `awbp/pre_submit_gate.py` > _secret_scan: "data fails as personal-data-in-change; any other is a personal-data-shape warning."
 - The standalone scan, which the pre-push hook runs, blocks a personal data value in test data and warns elsewhere.
@@ -41,6 +43,10 @@ mechanism: The pre-submit gate (awbp/pre_submit_gate.py _secret_scan) and awbp/s
   - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "For each pushed ref it runs awbp/secret_scan.py and awbp/test_integrity.py on the change."
 - CWE-200 is rank 20 in the CWE Top 25 2025.
   - `Setup/review-and-security-sources.md` > 3. Application security: standards: "CWE-284 19, CWE-200 20, CWE-918 22"
+- Universal email exemptions are only the RFC 2606 and RFC 6761 reserved names.
+  - `awbp/secret-patterns.json` > personal_data/allowed_email_domains_rule: "Universal exemptions are only the names standards reserve"
+- A fictional value is cleared only by an allowlist entry with path, fingerprint and reason.
+  - `awbp/secret-patterns.json` > placeholder_rule: "until an allowlist entry with path, fingerprint and reason says why it is fictional (secret_scan.py --allow)."
 
 ## Related
 `rule-never-expose-secrets`

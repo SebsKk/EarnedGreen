@@ -1,0 +1,752 @@
+{
+  "planted": [
+    {
+      "id": "plant-G3-warn",
+      "what": "a client slug in a branch, default mode",
+      "ok": true,
+      "detail": [
+        "client identifiers (diff): 1 code files checked, 1 changed files not read (no parser), 0 left out by policy, 2 listed identifiers, 0 blocking, 1 warnings, 0 allowed: PASS (enforcement warn)"
+      ]
+    },
+    {
+      "id": "plant-G3-block",
+      "what": "the same change in block mode",
+      "ok": true,
+      "detail": [
+        "client identifiers (diff): 1 code files checked, 1 changed files not read (no parser), 0 left out by policy, 2 listed identifiers, 1 blocking, 0 warnings, 0 allowed: FAIL (enforcement block)"
+      ]
+    },
+    {
+      "id": "plant-G11-missing",
+      "what": "a misspelled package in requirements.txt",
+      "ok": true,
+      "detail": [
+        "dependency names (diff): 1 manifests, 1 added packages, 1 missing, 0 warnings, 0 not checked, 0 manifest parts not read: FAIL"
+      ]
+    },
+    {
+      "id": "plant-G11-offline",
+      "what": "the same change offline: NOT CHECKED, exit 0, never PASS",
+      "ok": true,
+      "detail": [
+        "dependency names (diff): 1 manifests, 1 added packages, 0 missing, 1 warnings, 1 not checked, 0 manifest parts not read: NOT CHECKED"
+      ]
+    },
+    {
+      "id": "plant-pre-push-draft",
+      "what": "the next release pre-push draft warns on both, push goes on (bash: C:\\Program Files\\Git\\bin\\bash.exe)",
+      "ok": true,
+      "detail": [
+        "Earned Green pre-push: dependency_names flagged refs/heads/main (exit 1, see above). The push goes on; say why in the pull request."
+      ]
+    }
+  ],
+  "baseline": {
+    "tests/test_ci_templates.py": {
+      "ran": true,
+      "returncode": 0,
+      "failed": [],
+      "summary": "308 passed, 0 failed",
+      "stderr": ""
+    },
+    "tests/test_client_identifiers.py": {
+      "ran": true,
+      "returncode": 0,
+      "failed": [],
+      "summary": "132 passed, 0 failed",
+      "stderr": ""
+    },
+    "tests/test_dependency_names.py": {
+      "ran": true,
+      "returncode": 0,
+      "failed": [],
+      "summary": "97 passed, 0 failed",
+      "stderr": ""
+    },
+    "tests/test_repo_setup.py": {
+      "ran": true,
+      "returncode": 0,
+      "failed": [],
+      "summary": "223 passed, 0 failed",
+      "stderr": ""
+    }
+  },
+  "mutations": [
+    {
+      "id": "G3-1",
+      "what": "the gate no longer blocks a listed value",
+      "named": "the gate: a listed value and a branch on one block in warn mode",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "129 passed, 3 failed",
+      "named_failed": [
+        "the gate: a listed value and a branch on one block in warn mode, the UUID warns - ([], [{'path': 'app/main.py', 'line': 1, 'first_line': 1, 'last_line': 1, 'kin"
+      ],
+      "other_failed": [
+        "closed lists: a line in a string that starts like a comment is code (the gate blocks it) - ([], [{'path': 'src/q.ts', 'line': 2, 'first_line': 2, 'last_line': 2",
+        "gate: a branch on a listed client in production code fails as client-identifier-in-change, naming file, line and why - ([], '')"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G3-2",
+      "what": "test and fixture files are read as production code",
+      "named": "classify(tests/test_main.py) is test",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "122 passed, 10 failed",
+      "named_failed": [
+        "classify(tests/test_main.py) is test - code"
+      ],
+      "other_failed": [
+        "classify(app/fixtures/clients.py) is test - code",
+        "classify(seed_clients.py) is test - code",
+        "classify(src/app.spec.ts) is test - code",
+        "warn mode: every finding warns, the test and excluded files are left out, nothing fails - ([], [{'path': 'app/main.py', 'line': 1, 'first_line': 1, 'last_line':"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G3-3",
+      "what": "a branch on a listed value is not recognised as a branch",
+      "named": "G-001-02: GPT's multiline equality is a client-branch",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "108 passed, 24 failed",
+      "named_failed": [
+        "G-001-02: GPT's multiline equality is a client-branch at line 2 - [(2, 'listed-client', False, False)]"
+      ],
+      "other_failed": [
+        "detectors: every planted client fact fires once, and nothing else does - [(2, 'listed-client'), (3, 'listed-client'), (4, 'listed-client'), (5, 'listed-client')",
+        "detectors: an SQL comparison with a listed value is a client-branch - [(1, 'listed-client')]",
+        "Svelte: a branch in the script block and a listed name in the markup are both found - [{'path': 'src/Page.svelte', 'line': 3, 'first_line': 3, 'last_line': 3, '",
+        "a file that starts with a UTF-8 byte order mark is parsed - [{'path': 'app/bom.py', 'line': 2, 'first_line': 2, 'last_line': 2, 'kind': 'listed-client', 'value'"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G3-4",
+      "what": "a listed identifier in another case is missed",
+      "named": "detectors: every planted client fact fires once",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "131 passed, 1 failed",
+      "named_failed": [
+        "detectors: every planted client fact fires once, and nothing else does - [(2, 'client-branch'), (3, 'listed-client'), (5, 'listed-client'), (10, 'uuid-literal')"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G3-5",
+      "what": "the gate reads unchanged lines as added",
+      "named": "added_line_numbers names the added and changed lines",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "130 passed, 2 failed",
+      "named_failed": [
+        "added_line_numbers names the added and changed lines; None for a new file"
+      ],
+      "other_failed": [
+        "added_text keeps only added lines at their line numbers - ['a', 'B2', 'c', 'd', '']"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G3-6",
+      "what": "an allow marker inside a string allows the finding again (G-001-01)",
+      "named": "G-001-01: an allow marker inside GPT's exact string allows nothing",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "125 passed, 7 failed",
+      "named_failed": [
+        "G-001-01: an allow marker inside GPT's exact string allows nothing - [(1, 'listed-client', True, False)]"
+      ],
+      "other_failed": [
+        "G-001-01: an allow marker inside single quotes with a hash inside allows nothing - [(1, 'listed-client', True, False)]",
+        "G-001-01: an allow marker inside a triple quoted string allows nothing - [(1, 'listed-client', True, False)]",
+        "G-001-01: an allow marker inside a TypeScript string with // inside allows nothing - [(1, 'listed-client', True, False)]",
+        "G-001-01: an allow marker inside a template literal with /* */ inside allows nothing - [(1, 'listed-client', True, False)]"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G3-7",
+      "what": "UUID literals are never reported",
+      "named": "G-001-07: the sparse valid UUID",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "119 passed, 13 failed",
+      "named_failed": [
+        "G-001-07: the sparse valid UUID 00000000-0000-4000-8000-000000000004 in app/n.py is a uuid-literal warning - []",
+        "G-001-07: the sparse valid UUID 00000000-0000-4000-8000-000000000004 in src/n.ts is a uuid-literal warning - []"
+      ],
+      "other_failed": [
+        "detectors: every planted client fact fires once, and nothing else does - [(2, 'client-branch'), (3, 'listed-client'), (4, 'listed-client'), (5, 'listed-client')",
+        "detectors: a trailing comment, a sparse UUID and a # inside a string - [(1, 'listed-client', True), (3, 'listed-client', False)]",
+        "warn mode: every finding warns, the test and excluded files are left out, nothing fails - ([], [{'path': 'app/main.py', 'line': 1, 'first_line': 1, 'last_line':",
+        "block mode: the branch on a listed value blocks, the UUID warns - ([{'path': 'app/main.py', 'line': 1, 'first_line': 1, 'last_line': 1, 'kind': 'client-branch',"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G3-8",
+      "what": "the gate drops client-identifier-in-change failures",
+      "named": "gate: a branch on a listed client in production code fails",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "131 passed, 1 failed",
+      "named_failed": [
+        "gate: a branch on a listed client in production code fails as client-identifier-in-change, naming file, line and why - ([], '')"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G3-9",
+      "what": "the CI step hides block mode's exit 1",
+      "named": "G3 in CI: client-identifiers-mode block fails the step",
+      "suite": "tests/test_ci_templates.py",
+      "status": "CAUGHT",
+      "summary": "307 passed, 1 failed",
+      "named_failed": [
+        "G3 in CI: client-identifiers-mode block fails the step on the same change - (0, 'tory in .earned-green/client-registry.json does not say where its clients came "
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G3-10",
+      "what": "setup no longer writes the client registry",
+      "named": "a first setup plans the empty client registry from the template",
+      "suite": "tests/test_repo_setup.py",
+      "status": "CAUGHT",
+      "summary": "220 passed, 3 failed",
+      "named_failed": [
+        "a first setup plans the empty client registry from the template - {}"
+      ],
+      "other_failed": [
+        "an unedited registry is same",
+        "apply writes the registry byte for byte"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G3-11",
+      "what": "the task pack no longer carries client_identifiers.py",
+      "named": "the task pack carries client_identifiers.py",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "131 passed, 1 failed",
+      "named_failed": [
+        "the task pack carries client_identifiers.py and secret_scan.py for the gate - ('pre_submit_gate.py', 'coverage_manifest.py', 'calibration_gate.py', 'instrument_"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G3-12",
+      "what": "a finding blocks in warn mode (breaks D6)",
+      "named": "warn mode: every finding warns",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "125 passed, 7 failed",
+      "named_failed": [
+        "warn mode: every finding warns, the test and excluded files are left out, nothing fails - ([{'path': 'app/main.py', 'line': 1, 'first_line': 1, 'last_line': 1, "
+      ],
+      "other_failed": [
+        "Python syntax newer than this interpreter is read as tokens: the listed value is found, with a note - ([], ['app/generic.py read as tokens only (Python syntax t",
+        "CLI --diff: warn mode exits 0 and prints file, line and why for each added finding - BLOCK app/billing.py:3: client-branch zetacorp: comparison on the listed cl",
+        "CLI: --mode warn overrides the registry - BLOCK app/billing.py:3: client-branch zetacorp: comparison on the listed client value (clients[0].slug in .earned-gree",
+        "CLI --staged reads the staged lines - BLOCK app/new.py:1: listed-client zetacorp.example: clients[0].domains in .earned-green/client-registry.json: client facts"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G3-13",
+      "what": "fiction is inferred from digit diversity again (G-001-07)",
+      "named": "G-001-07: the sparse valid UUID 00000000-0000-4000-8000-000000000004",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "126 passed, 6 failed",
+      "named_failed": [
+        "G-001-07: the sparse valid UUID 00000000-0000-4000-8000-000000000004 in app/n.py is a uuid-literal warning - []",
+        "G-001-07: the sparse valid UUID 00000000-0000-4000-8000-000000000004 in src/n.ts is a uuid-literal warning - []"
+      ],
+      "other_failed": [
+        "detectors: a trailing comment, a sparse UUID and a # inside a string - [(1, 'listed-client', True), (3, 'listed-client', False)]",
+        "G-001-07: the sparse valid UUID 11111111-1111-4111-8111-111111111111 in app/n.py is a uuid-literal warning - []",
+        "G-001-07: the sparse valid UUID 11111111-1111-4111-8111-111111111111 in src/n.ts is a uuid-literal warning - []",
+        "G-001-07: an explicit value with a reason exempts a UUID - []"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G3-14",
+      "what": "an allow marker without a reason allows the line",
+      "named": "an eg-allow-client mark without a reason allows nothing",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "131 passed, 1 failed",
+      "named_failed": [
+        "an eg-allow-client mark without a reason allows nothing - [{'path': 'app/x.py', 'line': 1, 'first_line': 1, 'last_line': 1, 'kind': 'listed-client', 'value': 'z"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G3-15",
+      "what": "a branch counts only on its literal's line, not its whole span (G-001-02)",
+      "named": "CLI G-001-02: a branch whose operator line changed counts",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "131 passed, 1 failed",
+      "named_failed": [
+        "CLI G-001-02: a branch whose operator line changed counts though its literal line did not - BLOCK probe/literal_allow.py:1: listed-client Lumen Harbor Insurance"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G3-16",
+      "what": "an empty inventory passes silently (G-001-03)",
+      "named": "G-001-03: an empty inventory is reported",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "131 passed, 1 failed",
+      "named_failed": [
+        "G-001-03: an empty inventory is reported as such on the run, never a silent pass - the client inventory in .earned-green/client-registry.json does not say where"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G3-17",
+      "what": "a wrong allow type crashes the check (G-001-07)",
+      "named": "G-001-07: registry {\"allow\": 1} is a named problem",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "130 passed, 2 failed",
+      "named_failed": [
+        "G-001-07: registry {\"allow\": 1} is a named problem, never an exception - TypeError: 'int' object is not iterable"
+      ],
+      "other_failed": [
+        "CLI G-001-07: a registry with a wrong type warns and the check still runs (exit 0, no traceback) - Traceback (most recent call last):"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G3-18",
+      "what": "a changed file with no parser is silently left out",
+      "named": "closed lists: changed files with no parser here are named as not read",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "130 passed, 2 failed",
+      "named_failed": [
+        "closed lists: changed files with no parser here are named as not read, by type - {}"
+      ],
+      "other_failed": [
+        "gate: a changed file with no parser is a named warning (client-identifier-not-read), never silent - {'task-sha256': 'task file not resolvable; sha256 not indepe"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G3-19",
+      "what": "file meaning is guessed from folder names again",
+      "named": "closed lists: executable code under settings and deploy folders is read",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "130 passed, 2 failed",
+      "named_failed": [
+        "closed lists: executable code under settings and deploy folders is read - []"
+      ],
+      "other_failed": [
+        "classify(app/config/clients.py) is code - excluded"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G3-20",
+      "what": "a docstring is read as code (the gate would block documentation)",
+      "named": "closed lists: a client name in a docstring is documentation",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "131 passed, 1 failed",
+      "named_failed": [
+        "closed lists: a client name in a docstring is documentation and only warns - ([{'path': 'app/r.py', 'line': 2, 'first_line': 2, 'last_line': 2, 'kind': 'listed-"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G3-21",
+      "what": "a file with newer Python syntax is not read at all (found on the real repositories)",
+      "named": "Python syntax newer than this interpreter is read as tokens",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "131 passed, 1 failed",
+      "named_failed": [
+        "Python syntax newer than this interpreter is read as tokens: the listed value is found, with a note - ([], ['app/generic.py could not parse (SyntaxError at line"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G3-22",
+      "what": "a file with a byte order mark is not parsed (found on the real repositories)",
+      "named": "a file that starts with a UTF-8 byte order mark is parsed",
+      "suite": "tests/test_client_identifiers.py",
+      "status": "CAUGHT",
+      "summary": "131 passed, 1 failed",
+      "named_failed": [
+        "a file that starts with a UTF-8 byte order mark is parsed - [{'path': 'app/bom.py', 'line': 2, 'first_line': 2, 'last_line': 2, 'kind': 'listed-client', 'value'"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G11-1",
+      "what": "a package missing from its registry only warns",
+      "named": "outcomes: missing blocks",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "86 passed, 11 failed",
+      "named_failed": [
+        "outcomes: missing blocks, new and lookalike warn, not checked warns, private and URL sources are not looked up - {'brand-new-lib': ('new', 'warn'), 'flaky-lib':"
+      ],
+      "other_failed": [
+        "not checked is never a pass: the verdict is FAIL here and NOT CHECKED without the missing names",
+        "G-001-06: a URL wheel becomes a pinned version: the move to the public registry is looked up and the missing package blocks - [{'path': 'requirements.txt', 'lin",
+        "G-001-06: an editable git install becomes a plain name: the move to the public registry is looked up and the missing package blocks - [{'path': 'requirements-de",
+        "G-001-06: a uv git source is removed: the move to the public registry is looked up and the missing package blocks - [{'path': 'pyproject.toml', 'line': 3, 'ecos"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G11-2",
+      "what": "a registry that could not be asked counts as checked",
+      "named": "offline: every package is not checked",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "91 passed, 6 failed",
+      "named_failed": [
+        "offline: every package is not checked, a warning - [{'path': 'requirements.txt', 'line': 1, 'ecosystem': 'pypi', 'name': 'requests', 'section': '', 'outcome': '"
+      ],
+      "other_failed": [
+        "outcomes: missing blocks, new and lookalike warn, not checked warns, private and URL sources are not looked up - {'brand-new-lib': ('new', 'warn'), 'flaky-lib':",
+        "verdict NOT CHECKED when a lookup failed and nothing is missing",
+        "past the lookup cap the rest are not checked",
+        "CLI --offline: exit 0 with NOT CHECKED, never PASS - WARN  requirements.txt:2: pypi package reqeusts: lookalike: the name is 1 edit from a dependency this repos"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G11-3",
+      "what": "a brand new package is not reported",
+      "named": "outcomes: missing blocks, new and lookalike warn",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "94 passed, 3 failed",
+      "named_failed": [
+        "outcomes: missing blocks, new and lookalike warn, not checked warns, private and URL sources are not looked up - {'brand-new-lib': ('ok', 'info'), 'flaky-lib': "
+      ],
+      "other_failed": [
+        "a new package names its first publication date and the cooldown",
+        "gate: a brand new package is a dependency-name-warning - {'task-sha256': 'task file not resolvable; sha256 not independently verified', 'necessity': 'no necessi"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G11-4",
+      "what": "lookalike names are never reported",
+      "named": "lookalike_of(pypi, reqeusts) is requests",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "87 passed, 10 failed",
+      "named_failed": [
+        "lookalike_of(pypi, reqeusts) is requests - None"
+      ],
+      "other_failed": [
+        "lookalike_of(pypi, pydantc) is pydantic - None",
+        "lookalike_of(pypi, tnsorflo) is tensorflow - None",
+        "lookalike_of(npm, lodahs) is lodash - None",
+        "lookalike_of(npm, reakt) is react - None"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G11-5",
+      "what": "a version bump counts as a new package",
+      "named": "added: a version bump and a respelled name are not new",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "89 passed, 8 failed",
+      "named_failed": [
+        "added: a version bump and a respelled name are not new; a new name is - ['fast_api', 'httpx', 'requests']"
+      ],
+      "other_failed": [
+        "outcomes: missing blocks, new and lookalike warn, not checked warns, private and URL sources are not looked up - {'brand-new-lib': ('new', 'warn'), 'flaky-lib':",
+        "G-001-06: a version bump of a name already on the registry is still not a new package - [{'path': 'requirements.txt', 'line': 1, 'ecosystem': 'pypi', 'name': 'r",
+        "G-001-03: a near spelling of a name the repository already uses is a lookalike - {'path': 'requirements.txt', 'line': 3, 'ecosystem': 'pypi', 'name': 'hermes-ai",
+        "CLI --json: verdict, findings and the cooldown -  resolve from the public registry (a new name, or a name whose source moves to the registry) must exist there ("
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G11-6",
+      "what": "a 404 from the registry is read as an error, not missing",
+      "named": "HttpRegistry: 404 is missing",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "96 passed, 1 failed",
+      "named_failed": [
+        "HttpRegistry: 404 is missing"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G11-7",
+      "what": "the gate drops dependency-not-in-registry failures",
+      "named": "gate: a missing package fails as dependency-not-in-registry",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "96 passed, 1 failed",
+      "named_failed": [
+        "gate: a missing package fails as dependency-not-in-registry, naming file, line and package - []"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G11-8",
+      "what": "a private package without a reason is trusted",
+      "named": "one without a reason is a warning",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "96 passed, 1 failed",
+      "named_failed": [
+        "CLI: a private name with a reason is not looked up; one without a reason is a warning - Traceback (most recent call last):"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G11-9",
+      "what": "the CI step hides a missing package's exit 1",
+      "named": "G11 in CI: a new package missing from PyPI fails the step",
+      "suite": "tests/test_ci_templates.py",
+      "status": "CAUGHT",
+      "summary": "307 passed, 1 failed",
+      "named_failed": [
+        "G11 in CI: a new package missing from PyPI fails the step and is named - (0, 'ests; confirm it is the package you mean, not a typo or a typosquat\\nNOTE  read: d"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G11-10",
+      "what": "the task pack no longer carries dependency_names.py",
+      "named": "the task pack carries dependency_names.py",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "96 passed, 1 failed",
+      "named_failed": [
+        "the task pack carries dependency_names.py and popular-packages.json for the gate - (('pre_submit_gate.py', 'coverage_manifest.py', 'calibration_gate.py', 'instr"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G11-11",
+      "what": "a [tool.uv.sources] git dependency is looked up as a public package",
+      "named": "a [tool.uv.sources] git source, are not from the registry",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "93 passed, 4 failed",
+      "named_failed": [
+        "pyproject: git and URL sources, and a [tool.uv.sources] git source, are not from the registry"
+      ],
+      "other_failed": [
+        "a uv git source whose name nobody holds on PyPI warns (dependency confusion); a held name is a note - {'internal-tool': ('missing', 'block'), 'requests': ('ok',",
+        "G-001-04: a free name still warns as name free on PyPI and a held one is a note with PASS - ([{'path': 'pyproject.toml', 'line': 3, 'ecosystem': 'pypi', 'name':",
+        "G-001-06: a uv git source is removed: the move to the public registry is looked up and the missing package blocks - []"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G11-12",
+      "what": "a uv sourced name free on PyPI is not reported",
+      "named": "G-001-04: a free name still warns",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "95 passed, 2 failed",
+      "named_failed": [
+        "G-001-04: a free name still warns as name free on PyPI and a held one is a note with PASS - ([{'path': 'pyproject.toml', 'line': 3, 'ecosystem': 'pypi', 'name':"
+      ],
+      "other_failed": [
+        "a uv git source whose name nobody holds on PyPI warns (dependency confusion); a held name is a note - {'internal-tool': ('not from the registry', 'info'), 'requ"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G11-13",
+      "what": "a failed uv lookup is reported as not from the registry and PASS (G-001-04)",
+      "named": "G-001-04: a uv source lookup that errors is not checked",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "92 passed, 5 failed",
+      "named_failed": [
+        "G-001-04: a uv source lookup that errors is not checked, a warning, and the verdict is NOT CHECKED - ({'path': 'pyproject.toml', 'line': 3, 'ecosystem': 'pypi',"
+      ],
+      "other_failed": [
+        "G-001-04: the same with extras, a multiline table and a list of uv sources - [{'path': 'svc/pyproject.toml', 'line': 4, 'ecosystem': 'pypi', 'name': 'uv-probe',",
+        "G-001-04: a uv sourced name past the lookup cap is not checked, never PASS - [{'path': 'pyproject.toml', 'line': 3, 'ecosystem': 'pypi', 'name': 'uv-held', 'sec",
+        "CLI G-001-04/05: a failed uv lookup and an unreadable package.json end NOT CHECKED, exit 0, never PASS - NOTE  pyproject.toml:3: pypi package uv-probe: not from",
+        "gate G-001-04/05: the failed uv lookup and the unreadable manifest are dependency-not-checked, not checked - ({'task-sha256': 'task file not resolvable; sha256 "
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G11-14",
+      "what": "an unreadable manifest earns PASS (G-001-05)",
+      "named": "G-001-05: package.json text { is NOT CHECKED",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "86 passed, 11 failed",
+      "named_failed": [
+        "G-001-05: package.json text { is NOT CHECKED with a named problem, never PASS or a crash - ('PASS', True)"
+      ],
+      "other_failed": [
+        "an unreadable manifest is NOT CHECKED, not a pass with nothing found",
+        "G-001-05: a malformed pyproject is NOT CHECKED with a named problem, never PASS or a crash - ('PASS', True)",
+        "G-001-05: optional-dependencies as a list is NOT CHECKED with a named problem, never PASS or a crash - ('PASS', True)",
+        "G-001-05: dependency-groups as a list is NOT CHECKED with a named problem, never PASS or a crash - ('PASS', True)"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G11-15",
+      "what": "a dependency table of the wrong type crashes the check (G-001-05)",
+      "named": "G-001-05: optional-dependencies as a list",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "92 passed, 5 failed",
+      "named_failed": [
+        "G-001-05: optional-dependencies as a list is NOT CHECKED with a named problem, never PASS or a crash - ('crash AttributeError', False)"
+      ],
+      "other_failed": [
+        "G-001-05: dependency-groups as a list is NOT CHECKED with a named problem, never PASS or a crash - ('crash AttributeError', False)",
+        "G-001-05: a Poetry group as a list is NOT CHECKED with a named problem, never PASS or a crash - ('crash AttributeError', False)",
+        "G-001-05: a Poetry dependency table as a list is NOT CHECKED with a named problem, never PASS or a crash - ('crash AttributeError', False)",
+        "G-001-05: uv sources as a list is NOT CHECKED with a named problem, never PASS or a crash - ('crash AttributeError', False)"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G11-16",
+      "what": "a move to public registry resolution is never looked up (G-001-06)",
+      "named": "G-001-06: a URL wheel becomes a pinned version",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "92 passed, 5 failed",
+      "named_failed": [
+        "G-001-06: a URL wheel becomes a pinned version: the move to the public registry is looked up and the missing package blocks - []"
+      ],
+      "other_failed": [
+        "G-001-06: an editable git install becomes a plain name: the move to the public registry is looked up and the missing package blocks - []",
+        "G-001-06: a uv git source is removed: the move to the public registry is looked up and the missing package blocks - []",
+        "G-001-06: a Poetry git table becomes a version: the move to the public registry is looked up and the missing package blocks - []",
+        "G-001-06: an npm file: source becomes a range: the move to the public registry is looked up and the missing package blocks - []"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G11-17",
+      "what": "index hosts are compared by substring again",
+      "named": "PUBLIC_PYPI: https://pypi.org.evil.example/simple is another index",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "92 passed, 5 failed",
+      "named_failed": [
+        "PUBLIC_PYPI: https://pypi.org.evil.example/simple is another index - []"
+      ],
+      "other_failed": [
+        "PUBLIC_PYPI: https://evil.example/pypi.org/simple is another index - []",
+        "PUBLIC_PYPI: https://PyPI.org/simple/ is PyPI - ['https://PyPI.org/simple/']",
+        "PUBLIC_PYPI: a uv index on a host that merely contains pypi.org is another index - []",
+        "PUBLIC_PYPI: an npm scope registry is compared by host, not substring - {}"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "G11-18",
+      "what": "the repository's own dependency names are not compared (G-001-03)",
+      "named": "G-001-03: a near spelling of a name the repository already uses",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "96 passed, 1 failed",
+      "named_failed": [
+        "G-001-03: a near spelling of a name the repository already uses is a lookalike - {'path': 'requirements.txt', 'line': 3, 'ecosystem': 'pypi', 'name': 'hermes-ai"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G11-19",
+      "what": "a stale popularity snapshot is trusted silently (G-001-03)",
+      "named": "G-001-03: a stale snapshot is reported",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "96 passed, 1 failed",
+      "named_failed": [
+        "G-001-03: a stale snapshot is reported, not silently trusted - []"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    },
+    {
+      "id": "G11-20",
+      "what": "packages past the lookup cap count as found",
+      "named": "past the lookup cap the rest are not checked",
+      "suite": "tests/test_dependency_names.py",
+      "status": "CAUGHT",
+      "summary": "95 passed, 2 failed",
+      "named_failed": [
+        "past the lookup cap the rest are not checked"
+      ],
+      "other_failed": [
+        "G-001-04: a uv sourced name past the lookup cap is not checked, never PASS - [{'path': 'pyproject.toml', 'line': 3, 'ecosystem': 'pypi', 'name': 'uv-held', 'sec"
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "CI-1",
+      "what": "an older pinned release fails the G3 step again (G-001-11)",
+      "named": "G-001-11 clientids: an older pinned release",
+      "suite": "tests/test_ci_templates.py",
+      "status": "CAUGHT",
+      "summary": "306 passed, 2 failed",
+      "named_failed": [
+        "G-001-11 clientids: an older pinned release without client_identifiers.py is NOT CHECKED, a warning, and passes - (1, '::error::Earned Green (org/EarnedGreen) i"
+      ],
+      "other_failed": [
+        "G-001-11 clientids: client-identifiers-mode block with an older release that lacks the check fails - (1, '::error::Earned Green (org/EarnedGreen) is configured "
+      ],
+      "stderr": ""
+    },
+    {
+      "id": "CI-2",
+      "what": "an older pinned release fails the G11 step again (G-001-11)",
+      "named": "G-001-11 depnames: an older pinned release",
+      "suite": "tests/test_ci_templates.py",
+      "status": "CAUGHT",
+      "summary": "307 passed, 1 failed",
+      "named_failed": [
+        "G-001-11 depnames: an older pinned release without dependency_names.py is NOT CHECKED, a warning, and passes - (1, '::error::Earned Green (org/EarnedGreen) is c"
+      ],
+      "other_failed": [],
+      "stderr": ""
+    }
+  ]
+}

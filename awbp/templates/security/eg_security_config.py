@@ -2,8 +2,10 @@
 
 Written once by `python -B awbp/ci_templates.py --target <repo>` and never overwritten. The
 tests next to it (test_route_auth_inventory.py for T2, test_cross_tenant.py for T4) read only
-the names below. Every exception list needs a reason per entry; an entry for a route that no
-longer exists fails the test, so the lists cannot go stale quietly.
+the names below. Public routes are not listed here: each one carries a public_route marker with
+its reason next to the route in code (the public_route helper setup writes into the app package),
+and the inventory reads the markers from the app. Every exception list needs a reason per entry;
+an entry for a route that no longer exists fails the test, so the lists cannot go stale quietly.
 
 Presets seen in Hermes repositories on 2026-10-04 (read only):
   VextrumBackend (app.main:app):  get_current_user (app.auth and the Kairos client app),
@@ -12,13 +14,14 @@ Presets seen in Hermes repositories on 2026-10-04 (read only):
       Client apps are mounted with app.mount(...); the inventory walks into them.
   ArtificialIntelligence backend (app.main:app):  get_current_user, require_internal
       (depends on get_current_user). /machine/{path:path} checks machine credentials inline,
-      so it has no dependency and belongs in PUBLIC_ROUTES with that reason.
+      so it has no dependency and carries a public_route marker with that reason.
 
 A read only dry run of the inventory on 2026-10-04 (FastAPI 0.141.1 installed locally):
   VextrumBackend: 409 routes, 18 without an auth dependency (login, register, password
       recovery, health, /metrics, /v0/make-error, /v0/demo-shells, Kairos auth routes, the
       kairos-proposals tester), 13 untyped dict bodies (config, home layout, exposure,
-      skill library). Each needs a PUBLIC_ROUTES or RAW_BODY_ALLOWED line with a reason, or a fix.
+      skill library). Each needs a public_route marker or a RAW_BODY_ALLOWED line with a reason,
+      or a fix.
   AI backend: 41 routes, 15 without an auth dependency (login, OAuth, MCP and machine routes
       that check tokens inline, health, /metrics), 9 write routes taking the raw Request
       (the evaluations proxy, OAuth, MCP).
@@ -37,12 +40,12 @@ APP_IMPORT = os.environ.get("EG_APP_IMPORT", "app.main:app")
 AUTH_DEPENDENCIES = {"get_current_user", "require_role", "require_internal", "feature_gate",
                      "require_client_scope"}
 
-# Routes reachable without the auth dependency. Key (METHOD, path) exactly as the app declares
-# it, with mount prefixes; METHOD "*" for a mounted app the inventory cannot look into.
-PUBLIC_ROUTES: dict[tuple[str, str], str] = {
-    # ("POST", "/v0/auth/login"): "issues the token; rate limited",
-    # ("GET", "/health"): "load balancer probe, returns no data",
-}
+# Routes reachable without the auth dependency are declared next to the route, never listed here:
+#     @app.get("/health", dependencies=[public_route("load balancer probe, returns no data")])
+# The old PUBLIC_ROUTES list is deprecated: a repository set up before markers keeps its list (its
+# entries still pass, with a warning) until it moves each reason to a marker; with this flag True an
+# entry in PUBLIC_ROUTES fails the test.
+DEPRECATED_PUBLIC_LIST_FAILS = True
 
 # Framework routes that serve no data.
 IGNORED_PATHS = {"/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"}

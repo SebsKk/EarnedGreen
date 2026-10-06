@@ -101,6 +101,19 @@ def semgrep_findings(data: dict | None) -> list[dict]:
     return rows
 
 
+def semgrep_unverified(data: dict | None) -> list[str]:
+    """Files Semgrep did not finish (a timeout or another per file error): their rules did not run, so a missing
+    finding there proves nothing. Reported as unverified, never counted as clean."""
+    rows = []
+    for e in (data or {}).get("errors", []):
+        kind = e.get("type")
+        kind = kind[0] if isinstance(kind, list) and kind else kind
+        path = e.get("path") or ""
+        if path:
+            rows.append(f"{norm(path)} [{kind or 'error'}]")
+    return sorted(set(rows))
+
+
 def bandit_findings(data: dict | None) -> list[dict]:
     rows = []
     for r in (data or {}).get("results", []):
@@ -149,6 +162,11 @@ def main(argv: list[str] | None = None) -> int:
     have_base = bool(a.base.strip()) and set(a.base.strip()) != {"0"}
     added, text = added_lines(root, a.base) if have_base else ({}, {})
     blocks, notes = judge(findings, added, text, have_base)
+    unverified = semgrep_unverified(load(a.semgrep, "semgrep"))
+    for u in unverified:
+        print("UNVERIFIED " + u + ": Semgrep did not finish this file, so its rules were not applied")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print(f"::warning::sast gate: Semgrep did not finish {u}; that file is unverified")
     for n in notes:
         print("NOTE " + n)
     for b in blocks:
@@ -157,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     if not have_base:
         print("sast gate: no base commit, so nothing counts as new; reporting only")
     print(f"sast gate: {len(findings)} finding(s), {len(blocks)} blocking (new high or bare suppression), "
-          f"{len(notes)} reported only")
+          f"{len(notes)} reported only, {len(unverified)} file(s) unverified")
     return 1 if blocks else 0
 
 

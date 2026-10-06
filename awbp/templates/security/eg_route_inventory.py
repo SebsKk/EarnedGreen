@@ -10,7 +10,16 @@ dependencies), the request body parameters and whether the endpoint takes the ra
 
 What it cannot see: authentication done by middleware, inline checks inside the endpoint body
 (for example `if not token_ok(request): raise ...`), and anything decided at request time.
-Such routes show up as unauthenticated and must be listed in PUBLIC_ROUTES with the reason.
+Such routes show up as unauthenticated and must carry a public route marker with the reason.
+
+Public route marker: a dependency whose callable has the attribute PUBLIC_MARKER_ATTRIBUTE set to
+the reason the route is safe without authentication, declared next to the route, for example
+`@router.get("/health", dependencies=[public_route("load balancer probe")])` where public_route
+returns Depends(<a no-op function carrying the attribute>). The inventory reads markers from the
+app (route, router and nested dependencies), so there is no separate list to keep in step.
+classify() is the one rule: a route passes with an auth dependency, or with a marker whose reason
+is not empty; a marker on a route that has an auth dependency is redundant. The old PUBLIC_ROUTES
+list in eg_security_config.py is still accepted as a deprecated fallback, and reported.
 """
 from __future__ import annotations
 
@@ -24,6 +33,7 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable
 
 IGNORED_METHODS = {"HEAD", "OPTIONS"}
+PUBLIC_MARKER_ATTRIBUTE = "__public_route__"
 
 
 @dataclass
@@ -36,6 +46,7 @@ class RouteInfo:
     body_params: list[tuple[str, Any]] = field(default_factory=list)
     takes_request: bool = False
     path_params: list[str] = field(default_factory=list)
+    public_reasons: list[str] = field(default_factory=list)   # one per public route marker found
 
     @property
     def key(self) -> tuple[str, str]:
@@ -89,6 +100,23 @@ def _walk_dependant(dependant: Any, seen: set[int] | None = None) -> set[str]:
     return tokens
 
 
+def _walk_markers(dependant: Any, seen: set[int] | None = None) -> list[str]:
+    """The reason of every public route marker in the dependency tree. A marker whose reason is not
+    a string counts as an empty reason."""
+    seen = set() if seen is None else seen
+    reasons: list[str] = []
+    for dep in getattr(dependant, "dependencies", []) or []:
+        if id(dep) in seen:
+            continue
+        seen.add(id(dep))
+        call = getattr(dep, "call", None)
+        if call is not None and hasattr(call, PUBLIC_MARKER_ATTRIBUTE):
+            reason = getattr(call, PUBLIC_MARKER_ATTRIBUTE)
+            reasons.append(reason.strip() if isinstance(reason, str) else "")
+        reasons += _walk_markers(dep, seen)
+    return reasons
+
+
 def _field_annotation(model_field: Any) -> Any:
     info = getattr(model_field, "field_info", None)
     ann = getattr(info, "annotation", None) if info is not None else None
@@ -127,15 +155,16 @@ def iter_routes(app: Any, prefix: str = "") -> Iterable[RouteInfo]:
         if isinstance(route, APIWebSocketRoute):
             yield RouteInfo("WS", prefix + route.path, "websocket", _endpoint_name(route.endpoint),
                             _walk_dependant(dependant), [], False,
-                            [p.name for p in (dependant.path_params or [])])
+                            [p.name for p in (dependant.path_params or [])], _walk_markers(dependant))
         elif dependant is not None and getattr(route, "methods", None):
             tokens = _walk_dependant(dependant)
+            reasons = _walk_markers(dependant)
             body = [(f.name, _field_annotation(f)) for f in (dependant.body_params or [])]
             path = prefix + route.path
             params = [p.name for p in (dependant.path_params or [])]
             for method in sorted(set(route.methods) - IGNORED_METHODS):
                 yield RouteInfo(method, path, "api", _endpoint_name(route.endpoint), set(tokens), list(body),
-                                bool(dependant.request_param_name), list(params))
+                                bool(dependant.request_param_name), list(params), list(reasons))
         elif isinstance(route, Mount):
             sub_routes = getattr(route.app, "routes", None)
             if sub_routes:
@@ -159,6 +188,34 @@ def is_framework_route(info: RouteInfo) -> bool:
 def matches_auth(info: RouteInfo, auth_dependencies: Iterable[str]) -> bool:
     wanted = set(auth_dependencies)
     return bool(info.dependency_tokens & wanted)
+
+
+def classify(routes: Iterable[RouteInfo], auth_dependencies: Iterable[str],
+             legacy_public: dict | None = None) -> dict[str, list[RouteInfo]]:
+    """The route auth rule, used by the inventory test and by its proofs.
+
+    missing        no auth dependency, no public route marker, not on the deprecated list
+    empty_reason   a public route marker with an empty reason (and no auth dependency)
+    redundant      a public route marker on a route that has an auth dependency
+    legacy_public  passes only because of the deprecated PUBLIC_ROUTES list
+    """
+    legacy = legacy_public or {}
+    result: dict[str, list[RouteInfo]] = {"missing": [], "empty_reason": [], "redundant": [], "legacy_public": []}
+    for r in routes:
+        authed = matches_auth(r, auth_dependencies)
+        if r.public_reasons:
+            if authed:
+                result["redundant"].append(r)
+            elif not all(reason.strip() for reason in r.public_reasons):
+                result["empty_reason"].append(r)
+            continue
+        if authed:
+            continue
+        if r.key in legacy or ("*", r.path) in legacy:
+            result["legacy_public"].append(r)
+            continue
+        result["missing"].append(r)
+    return result
 
 
 def _is_untyped(ann: Any) -> bool:

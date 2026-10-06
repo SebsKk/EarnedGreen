@@ -1,0 +1,14 @@
+{
+  "schema_version": 2,
+  "about": "This repository's own settings for Earned Green's client identifier check (awbp/client_identifiers.py, item G3): enforcement, allow entries and exclude_paths, each with its reason. It holds no client names: the client inventory is read from the AI Space (GET /v0/space/clients, served from the Portal's ops.clients master list and the other client tables, staff only), so nobody keeps a copy by hand. Earned Green's setup wrote it; it is this repository's own file, never overwritten by a later setup.",
+  "how_to": [
+    "The inventory: the check fetches it with a Hermes staff bearer token in EG_AI_SPACE_TOKEN from the AI Space address in AI_SPACE_API_URL (or the AI Space agent client's setting and sign in), and keeps a dated cache outside the repository, refused after 24 hours. In CI, add the repository secret EG_AI_SPACE_TOKEN and set the ai-space-api-url input of eg-ci.yml; without them the check says NOT CHECKED for listed clients on every run (a notice, never a pass).",
+    "enforcement: warn (the default) prints findings in the pre-push hook and CI and never stops them; block makes a listed identifier and a branch on one fail there. Inside an awbp task the gate blocks on both either way.",
+    "allow: entries {\"path\": \"<glob>\", \"value\": \"<text matched, optional>\", \"line_pattern\": \"<regex the line must match, optional>\", \"reason\": \"<why it belongs in that code>\"}; an entry without a reason allows nothing. For example the AI meter's product tags: {\"path\": \"*\", \"line_pattern\": \"product[=:]\", \"reason\": \"the meter names the product that pays\"}. A line can also carry eg-allow-client: <why> inside a real comment (a marker inside a string allows nothing).",
+    "exclude_paths: entries {\"path\": \"<glob>\", \"reason\": \"<who owns these files and why they are not production code>\"}, for generated, vendored or data files written in a language the check parses. A bare glob without a reason excludes nothing.",
+    "clients, source, exported and max_age_days are deprecated: a registry that still lists client values is told so on every run (its values are still checked until they are removed)."
+  ],
+  "enforcement": "warn",
+  "allow": [],
+  "exclude_paths": []
+}

@@ -7,6 +7,9 @@ param([string]$Root, [string]$PatternFile, [string]$Allowlist)
 # script carries its PowerShell twin, Get-ShannonEntropy, run against the same planted fakes as Python's
 # secret_scan.shannon_entropy (awbp/tests/test_secret_scan.py). Only a masked fingerprint of a value is ever
 # written. Scans every file git lists, as before; the personal data shapes (G17) are the Python CLI's job.
+# Not mirrored (RQ-002): the Python scan's parsed contexts (values reconstructed from parentheses, concatenation and
+# line breaks in Python, JavaScript, JSON, YAML and .env files), its coverage report and its --allow command. This
+# script runs the pattern file's rules line by line, as the Python scan does for a format it cannot parse.
 # ASCII only: Windows PowerShell reads a .ps1 without a byte-order mark as ANSI.
 
 $ErrorActionPreference = 'Stop'
@@ -37,9 +40,14 @@ function Get-Fingerprint([string]$Value) {
     return "{0}:len={1}:sha256={2}" -f $head, $Value.Length, $hex.Substring(0, 12)
 }
 
+function Get-Sha256Hex([string]$Value) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    return -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Value)) | ForEach-Object { $_.ToString('x2') })
+}
+
 function Test-HasClasses([string]$Value, $Classes) {
     foreach ($class in $Classes) {
-        $pattern = switch ($class) { 'upper' { '[A-Z]' } 'lower' { '[a-z]' } 'digit' { '[0-9]' } default { throw "unknown class $class" } }
+        $pattern = switch ($class) { 'upper' { '[A-Z]' } 'lower' { '[a-z]' } 'digit' { '[0-9]' } 'letter' { '[A-Za-z]' } default { throw "unknown class $class" } }
         if ($Value -cnotmatch $pattern) { return $false }
     }
     return $true
@@ -62,10 +70,20 @@ try {
     $data = Get-Content -Raw -Encoding UTF8 -LiteralPath $PatternFile | ConvertFrom-Json
     if ($data.schema_version -ne 1) { throw 'expected schema_version 1' }
     $secretRules = @(foreach ($row in $data.secrets) {
-        [pscustomobject]@{ name = $row.name; regex = [regex]::new($row.pattern); placeholder = [bool]$row.placeholder_check }
+        $check = $row.value_check
+        $ignoreValue = if ($check -and $check.ignore_value) { [regex]::new($check.ignore_value) } else { $null }
+        [pscustomobject]@{ name = $row.name; regex = [regex]::new($row.pattern); placeholder = [bool]$row.placeholder_check
+                           check = $check; checkIgnore = $ignoreValue }
     })
     $placeholder = [regex]::new($data.placeholder_value)
+    # Exact published example values (sha256 of the value, by pattern): never a finding (RQ-002, twin of
+    # secret_scan._published).
+    $published = @{}
+    foreach ($row in @($data.published_fixtures)) { if ($row) { $published["$($row.pattern)|$($row.sha256)"] = $true } }
     $credentialName = [regex]::new($data.credential_file_names)
+    # Chat webhook URLs are always ignored (owner rule 2026-10-06): blanked before any rule, twin of
+    # secret_scan.blank_ignored_urls.
+    $ignoredUrls = @(foreach ($row in @($data.ignored_urls)) { if ($row) { [regex]::new($row.pattern) } })
     $entropy = $data.entropy
     $candidate = [regex]::new($entropy.candidate)
     $ignore = [regex]::new($entropy.ignore_value)
@@ -74,7 +92,21 @@ try {
     exit 2
 }
 
-# Allowlist: {"entries": [{"path", "fingerprint", "reason"}]}, or for the entropy rule {"path": "<glob>", "pattern", "reason"}.
+# Allowlist: {"entries": [{"path", "fingerprint", "reason"}]}, or for the entropy rule {"path": "<glob>", "pattern", "reason"},
+# or for a committed third party file {"path": "<exact file>", "sha256", "reason"}: every finding in that file is exempt while
+# the sha256 of its whole content (CRLF read as LF, as secret_scan.content_sha256) matches.
+function Get-ContentSha256([string]$File) {
+    $bytes = [IO.File]::ReadAllBytes($File)
+    $out = New-Object System.IO.MemoryStream
+    for ($i = 0; $i -lt $bytes.Length; $i++) {
+        if ($bytes[$i] -eq 13 -and ($i + 1) -lt $bytes.Length -and $bytes[$i + 1] -eq 10) { continue }
+        $out.WriteByte($bytes[$i])
+    }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    (($sha.ComputeHash($out.ToArray()) | ForEach-Object { $_.ToString('x2') }) -join '')
+}
+$pinnedFiles = @{}
+$pinnedDigests = @{}
 $exact = @{}
 $globs = @()
 $problems = @()
@@ -84,6 +116,10 @@ if (Test-Path -LiteralPath $Allowlist -PathType Leaf) {
     foreach ($entry in @($entries)) {
         if (-not $entry -or -not $entry.path -or -not ([string]$entry.reason).Trim()) { $problems += "allowlist entry without path or reason allowlists nothing"; continue }
         $path = ([string]$entry.path).Replace('\', '/')
+        if ($entry.PSObject.Properties['sha256']) {
+            if ($path -match '[\*\?\[\]]' -or ([string]$entry.sha256) -notmatch '^[0-9a-fA-F]{64}$' -or $entry.fingerprint -or $entry.pattern) { $problems += "allowlist third party file entry for $path must be one exact path, a 64 hex sha256 and a reason; it allowlists nothing"; continue }
+            $pinnedFiles[$path] = ([string]$entry.sha256).ToLowerInvariant(); continue
+        }
         if ($entry.fingerprint) { $exact["$path|$($entry.fingerprint)"] = $entry.reason }
         elseif ($entry.pattern -eq $entropy.name) { $globs += [pscustomobject]@{ path = $path; pattern = $entry.pattern } }
         else { $problems += "allowlist entry for $path names $($entry.pattern) without a fingerprint; only $($entropy.name) may be allowlisted by path" }
@@ -115,11 +151,20 @@ foreach ($normalized in $files) {
         if ($bytes.Length -gt $maxBytes) { $bytes = $bytes[0..($maxBytes - 1)] }
         $content = [Text.Encoding]::UTF8.GetString($bytes).Replace("`r`n", "`n")
         if ($content.Length -gt 0 -and $content.Substring(0, [Math]::Min(8192, $content.Length)).Contains([string][char]0)) { $content = '' }
+        foreach ($url in $ignoredUrls) { $content = $url.Replace($content, { param($m) ' ' * $m.Value.Length }) }
         $spans = New-Object System.Collections.Generic.List[int[]]
         foreach ($rule in $secretRules) {
             foreach ($m in $rule.regex.Matches($content)) {
                 $g = if ($m.Groups.Count -gt 1 -and $m.Groups[1].Success -and $m.Groups[1].Length) { $m.Groups[1] } else { $m.Groups[0] }
                 if ($rule.placeholder -and $placeholder.IsMatch($g.Value)) { continue }
+                if ($published.Count -and $published.ContainsKey("$($rule.name)|$(Get-Sha256Hex $g.Value)")) { continue }
+                if ($rule.check) {
+                    # value_check (twin of secret_scan.value_passes): length, classes, entropy, no word segment.
+                    if ($g.Value.Length -lt [int]$rule.check.min_length) { continue }
+                    if (-not (Test-HasClasses $g.Value @($rule.check.needs_classes))) { continue }
+                    if ((Get-ShannonEntropy $g.Value) -lt [double]$rule.check.min_entropy) { continue }
+                    if ($rule.checkIgnore -and $rule.checkIgnore.IsMatch($g.Value)) { continue }
+                }
                 $start = $g.Index; $end = $g.Index + $g.Length
                 if (@($spans | Where-Object { $start -lt $_[1] -and $_[0] -lt $end }).Count) { continue }
                 $spans.Add(@($start, $end))
@@ -145,6 +190,12 @@ foreach ($normalized in $files) {
     }
     foreach ($hit in $hits) {
         if ($exact.ContainsKey("$($hit.path)|$($hit.fingerprint)")) { continue }
+        if ($pinnedFiles.ContainsKey($hit.path)) {
+            if (-not $pinnedDigests.ContainsKey($hit.path)) {
+                try { $pinnedDigests[$hit.path] = Get-ContentSha256 (Join-Path $rootPath $hit.path) } catch { $pinnedDigests[$hit.path] = '' }
+            }
+            if ($pinnedDigests[$hit.path] -eq $pinnedFiles[$hit.path]) { continue }
+        }
         if ($hit.pattern -eq $entropy.name -and @($globs | Where-Object { $hit.path -clike $_.path }).Count) { continue }
         $findings += $hit
     }

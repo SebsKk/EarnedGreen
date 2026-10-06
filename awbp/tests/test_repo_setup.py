@@ -802,11 +802,101 @@ def _parent_of(path: str) -> str:
     return path.rsplit("/", 1)[0]
 
 
+def test_client_registry():
+    """G3: the setup writes the repository's client registry empty, once; afterwards it is the repository's file."""
+    template = (AWBP / "templates" / "config" / "client-registry.json").read_bytes()
+    res = R.plan(desc())
+    row = rows(res).get(R.CLIENT_REGISTRY_PATH, {})
+    check(row.get("action") == "create" and row.get("group") == "config" and row.get("_content") == template,
+          "a first setup plans the empty client registry from the template", str(row)[:200])
+    data = json.loads(template.decode("utf-8"))
+    check(not {"clients", "source", "exported", "max_age_days"} & set(data) and data.get("enforcement") == "warn"
+          and data.get("allow") == [] and data.get("exclude_paths") == [],
+          "the template holds no client list (the inventory comes from the AI Space), only enforcement warn, allow "
+          "and exclude_paths")
+    check(R.CLIENT_REGISTRY_PATH in res["checked_paths"], "the client registry is a checked path")
+    same = rows(R.plan(desc([{"path": R.CLIENT_REGISTRY_PATH, "content": template.decode("utf-8")}])))
+    check(same.get(R.CLIENT_REGISTRY_PATH, {}).get("action") == "same", "an unedited registry is same")
+    edited = R.plan(desc([{"path": R.CLIENT_REGISTRY_PATH, "content": '{"clients": ["x"]}'}]))
+    check(R.CLIENT_REGISTRY_PATH not in rows(edited) and edited["counts"]["conflict"] == 0
+          and any("own client registry" in n for n in edited["notes"]),
+          "an edited registry is the repository's own: no row, no conflict, a note", edited["notes"])
+    check(R.CLIENT_REGISTRY_PATH not in rows(R.plan(desc(), no_ci=True)), "--no-ci plans no client registry")
+    check(R.CLIENT_REGISTRY_PATH not in rows(R.plan(desc(target=EG))), "inside Earned Green itself: no client registry")
+    with tempfile.TemporaryDirectory() as raw:
+        root = Path(raw) / "app"
+        root.mkdir()
+        written, skipped = R.apply(R.plan(R.describe(root, EG)), root)
+        target = root / R.CLIENT_REGISTRY_PATH
+        check(target.is_file() and target.read_bytes() == template and not skipped,
+              "apply writes the registry byte for byte")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text('{"clients": ["example-client"]}\n', encoding="utf-8")
+        again = R.plan(R.describe(root, EG))
+        check(R.CLIENT_REGISTRY_PATH not in rows(again) and again["counts"]["conflict"] == 0,
+              "after the repository fills it in, a new setup keeps it untouched", again["counts"])
+
+
+def test_public_route_helper():
+    """T2 markers: a FastAPI repository gets the public_route helper in its app package, once; setup writes no
+    PUBLIC_ROUTES list any more, and a repository's own config with one gets a deprecation note."""
+    template = (AWBP / "templates" / "security" / "public_route.py").read_bytes()
+    config_template = (AWBP / "templates" / "security" / "eg_security_config.py").read_text(encoding="utf-8")
+    check("\nPUBLIC_ROUTES" not in config_template and "DEPRECATED_PUBLIC_LIST_FAILS = True" in config_template,
+          "the shipped eg_security_config.py defines no PUBLIC_ROUTES list and sets DEPRECATED_PUBLIC_LIST_FAILS")
+    fast = {"path": "requirements.txt", "content": "fastapi\n"}
+    app = {"path": "app/__init__.py", "sha256": "3" * 64}
+    res = R.plan(desc([fast, app]))
+    row = rows(res).get("app/public_route.py", {})
+    check(row.get("action") == "create" and row.get("group") == "config" and row.get("_content") == template,
+          "FastAPI with an app/ package: the helper is planned as app/public_route.py from the template", str(row)[:200])
+    check(all(p in res["checked_paths"] for p in ("app/__init__.py", "app/main.py", "app/public_route.py",
+                                                    "public_route.py", "*/app/__init__.py")),
+          "the app package and helper paths are checked paths", res["checked_paths"])
+    bare = R.plan(desc([fast]))
+    check("public_route.py" in rows(bare) and any("move it into your app package" in n for n in bare["notes"]),
+          "no app package seen: the helper goes to the project root with a note to move it", bare["notes"])
+    plain = R.plan(desc([{"path": "requirements.txt", "content": "flask\n"}]))
+    check(not any(r["path"].endswith("public_route.py") for r in plain["files"]), "no FastAPI: no helper")
+    check(not any(r["path"].endswith("public_route.py") for r in R.plan(desc([fast, app]), no_ci=True)["files"]),
+          "--no-ci: no helper")
+    mono = R.plan(desc([{"path": "backend/requirements.txt", "content": "fastapi\n"},
+                        {"path": "backend/app/main.py", "sha256": "4" * 64}]))
+    check("backend/app/public_route.py" in rows(mono), "a monorepo's backend/ gets backend/app/public_route.py",
+          sorted(rows(mono)))
+    same = R.plan(desc([fast, app, {"path": "app/public_route.py", "content": template.decode("utf-8")}]))
+    check(rows(same).get("app/public_route.py", {}).get("action") == "same", "the unedited helper is same")
+    own = R.plan(desc([fast, app, {"path": "app/public_route.py", "sha256": "5" * 64}]))
+    check("app/public_route.py" not in rows(own) and own["counts"]["conflict"] == 0
+          and any("own public_route helper" in n for n in own["notes"]),
+          "a repository's own helper is kept: no row, no conflict, a note", own["notes"])
+    legacy = R.plan(desc([fast, app, {"path": "tests/security/eg_security_config.py", "content":
+                                      'PUBLIC_ROUTES = {("GET", "/health"): "probe"}\n'}]))
+    check(any("PUBLIC_ROUTES" in n and "DEPRECATED_PUBLIC_LIST_FAILS" in n for n in legacy["notes"]),
+          "a repository's own security config: a note that its PUBLIC_ROUTES list warns until the flag is set",
+          legacy["notes"])
+    with tempfile.TemporaryDirectory() as raw:
+        root = Path(raw) / "svc"
+        (root / "app").mkdir(parents=True)
+        (root / "app" / "main.py").write_text("app = None\n", encoding="utf-8")
+        (root / "requirements.txt").write_text("fastapi\n", encoding="utf-8")
+        written, skipped = R.apply(R.plan(R.describe(root, EG)), root)
+        target = root / "app" / "public_route.py"
+        check(target.is_file() and target.read_bytes() == template and not skipped,
+              "describe and apply write app/public_route.py byte for byte", (written, skipped))
+        target.write_text(template.decode("utf-8") + "# ours\n", encoding="utf-8")
+        again = R.plan(R.describe(root, EG))
+        check("app/public_route.py" not in rows(again) and again["counts"]["conflict"] == 0,
+              "after the repository edits it, a new setup keeps it untouched", again["counts"])
+
+
 def main():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
+    test_client_registry()
+    test_public_route_helper()
     test_monorepo()
     test_worktree_hooks()
     test_pointer_block()

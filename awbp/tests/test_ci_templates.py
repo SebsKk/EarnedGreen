@@ -36,6 +36,7 @@ FIX = TESTS / "fixtures" / "ci_templates"
 CLI = AWBP / "ci_templates.py"
 MIG = TEMPLATES / "ci" / "migration_check.py"
 GATE = TEMPLATES / "ci" / "sast_gate.py"
+HELPER_RULE = AWBP / "sql_helper_rule.py"
 PY = sys.executable
 
 PASS: list[str] = []
@@ -119,6 +120,31 @@ def test_installer(tmp: Path) -> None:
     check("rerun reports the edited file as kept", re.search(r"^kept\s+tests/security/eg_security_config.py", out.stdout, re.M)
           is not None, out.stdout)
     check("rerun writes nothing", "0 written" in out.stdout, out.stdout)
+    own = target / ".earned-green" / "semgrep-sql-helpers.yml"
+    own.write_text("# the repository's own rules\nrules: []\n", encoding="utf-8")
+    out = run([PY, "-B", str(CLI), "--target", str(target)])
+    check("rerun leaves the repository's .earned-green/semgrep-*.yml alone",
+          own.read_text(encoding="utf-8") == "# the repository's own rules\nrules: []\n"
+          and "semgrep-sql-helpers" not in out.stdout, out.stdout)
+    py = tmp / "setup-own-rules"
+    py.mkdir()
+    git(py, "init", "-q", "-b", "main")
+    (py / "pyproject.toml").write_text("[project]\nname = 'x'\nversion = '0'\n", encoding="utf-8")
+    (py / ".earned-green").mkdir()
+    mine = py / ".earned-green" / "semgrep-sql-helpers.yml"
+    mine.write_text("# mine\nrules: []\n", encoding="utf-8")
+    plan = run([PY, "-B", str(AWBP / "repo_setup.py"), "--target", str(py), "--plan-json", "--no-hooks"])
+    try:
+        planned = [row.get("path", "") for row in json.loads(plan.stdout).get("files", [])]
+    except ValueError:
+        planned = ["<unparsed>"]
+    check("repo_setup plans T3 for a Python repository and never plans a .earned-green/semgrep-*.yml",
+          ".earned-green/ci/hermes-semgrep.yml" in planned
+          and not [x for x in planned if x.startswith(".earned-green/semgrep-")], (plan.returncode, planned[:12]))
+    run([PY, "-B", str(AWBP / "repo_setup.py"), "--target", str(py), "--apply", "--no-hooks"])
+    run([PY, "-B", str(AWBP / "repo_setup.py"), "--target", str(py), "--apply", "--no-hooks"])
+    check("repo_setup --apply, twice, leaves the repository's semgrep-sql-helpers.yml byte identical",
+          mine.read_text(encoding="utf-8") == "# mine\nrules: []\n" and (py / ".earned-green/ci/hermes-semgrep.yml").is_file())
 
     only = tmp / "only"
     only.mkdir()
@@ -223,7 +249,7 @@ def test_workflow(tmp: Path) -> None:
     check("no AI review step (O3)", not re.search(r"claude|anthropic|openai|ai[- ]review", code_lines, re.I))
     names = " ".join(s.get("name", "") for s in steps).lower()
     for part in ("tests", "type check", "lint", "secret scan", "dependency audit", "sast", "migration",
-                 "test integrity", "red on base"):
+                 "test integrity", "red on base", "client identifiers", "dependency names"):
         check(f"workflow has a step for {part}", part in names, names)
     checks = [s for s in steps if s.get("id") not in (None, "ctx", "egcheckout")]
     verdict = next((s for s in steps if s.get("name") == "Verdict"), {})
@@ -246,7 +272,7 @@ def test_workflow(tmp: Path) -> None:
     ids = [s["id"].upper() for s in checks]
     keys = {"install": "INSTALL", "tests": "TESTS", "types": "TYPES", "lint": "LINT", "secrets": "SECRETS",
             "deps": "DEPS", "sast": "SAST", "migrations": "MIGRATIONS", "egsecrets": "EGSECRETS",
-            "integrity": "INTEGRITY", "redbase": "REDBASE"}
+            "integrity": "INTEGRITY", "redbase": "REDBASE", "clientids": "CLIENTIDS", "depnames": "DEPNAMES"}
     check("verdict covers exactly the check steps", sorted(keys[s["id"]] for s in checks) == sorted(keys.values()), ids)
     base_env = {**ENV, **{f"R_{v}": "success" for v in keys.values()}}
     check("verdict passes when every check succeeded", run([bash, "-c", script], env=base_env).returncode == 0)
@@ -254,6 +280,7 @@ def test_workflow(tmp: Path) -> None:
         out = run([bash, "-c", script], env={**base_env, "R_SAST": outcome})
         check(f"verdict fails when one check is {outcome or 'missing'}", out.returncode == 1, out.stdout)
     _optional_steps(tmp, bash, steps, script, base_env)
+    _client_and_dependency_steps(tmp, bash, steps, script, base_env)
 
     ctx = next(s for s in steps if s.get("id") == "ctx")["run"]
     repo = new_repo(tmp, "wfrepo")
@@ -422,6 +449,31 @@ def _optional_steps(tmp: Path, bash: str, steps: list, verdict: str, base_env: d
     out = step("sast", plain, BASE=base, PACKS="p/python", PY="false", PATH=path)
     check("SAST with the T3 files present runs, and a failure there fails the step",
           out.returncode == 3 and "shim-ran" in out.stderr and "skipped" not in out.stdout, (out.returncode, out.stdout[-300:]))
+    # The repository's own rule files (.earned-green/semgrep-*.yml, G-002-05) go to semgrep next to the Hermes file.
+    shim2 = tmp / "shim-sast"
+    shim2.mkdir()
+    (shim2 / "python").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8", newline="\n")
+    (shim2 / "semgrep").write_text('#!/bin/sh\necho "$@" > semgrep-args.txt\necho \'{"results": []}\' > semgrep.json\n',
+                                   encoding="utf-8", newline="\n")
+    for name in ("python", "semgrep"):
+        os.chmod(shim2 / name, 0o755)
+    path2 = str(shim2) + os.pathsep + os.environ.get("PATH", "")
+    if os.name == "nt":
+        path2 = run([bash, "-c", 'printf %s "$(cygpath -u "$1"):$PATH"', "_", str(shim2)]).stdout
+    (plain / ".earned-green" / "semgrep-sql-helpers.yml").write_text("rules: []\n", encoding="utf-8")
+    (plain / ".earned-green" / "notes.yml").write_text("rules: []\n", encoding="utf-8")
+    out = step("sast", plain, BASE=base, PACKS="p/python", PY="false", PATH=path2)
+    args = (plain / "semgrep-args.txt").read_text(encoding="utf-8") if (plain / "semgrep-args.txt").is_file() else ""
+    check("SAST loads the repository's .earned-green/semgrep-*.yml with the Hermes rules and the packs",
+          out.returncode == 0 and "--config .earned-green/ci/hermes-semgrep.yml" in args and "--config p/python" in args
+          and "--config .earned-green/semgrep-sql-helpers.yml" in args, (out.returncode, args, out.stdout[-300:]))
+    check("SAST loads only semgrep-*.yml from .earned-green, not every yml there", "notes.yml" not in args, args)
+    (plain / ".earned-green" / "semgrep-sql-helpers.yml").unlink()
+    (plain / "semgrep-args.txt").unlink()
+    out = step("sast", plain, BASE=base, PACKS="p/python", PY="false", PATH=path2)
+    args = (plain / "semgrep-args.txt").read_text(encoding="utf-8") if (plain / "semgrep-args.txt").is_file() else ""
+    check("SAST without a repository rule file runs with the Hermes rules and the packs only (no stray glob)",
+          out.returncode == 0 and "semgrep-*" not in args and args.count("--config") == 2, (out.returncode, args))
     (ci / "migration_check.py").write_text("import sys\nprint('migration-check-ran', sys.argv[1:])\nraise SystemExit(1)\n",
                                            encoding="utf-8")
     out = step("migrations", plain, BASE=base, PATHS="")
@@ -462,6 +514,140 @@ def _optional_steps(tmp: Path, bash: str, steps: list, verdict: str, base_env: d
     out = step("egsecrets", repo, EG_REPO="org/EarnedGreen", EG_BASE="")
     check("with the checkout but no base commit the Earned Green scan skips with a notice",
           out.returncode == 0 and "no base commit" in out.stdout)
+
+
+def _client_and_dependency_steps(tmp: Path, bash: str, steps: list, verdict: str, base_env: dict) -> None:
+    """G3 and G11 in the workflow: both run from the .eg checkout on the change; client identifiers warn by default
+    and fail in block mode; dependency names fail on a missing package and only warn when the registry could not be
+    asked; the Verdict prints each one's summary line. No registry is asked here: the command is given a fixture."""
+    by_id = {s.get("id"): s for s in steps}
+    order = [s.get("id") for s in steps]
+    check("the G3 and G11 steps come after the Earned Green checkout",
+          "clientids" in order and "depnames" in order and order.index("clientids") > order.index("egcheckout")
+          and order.index("depnames") > order.index("egcheckout"), order)
+    check("the G3 step runs client_identifiers.py --diff from .eg with the mode input",
+          "client_identifiers.py --diff" in (TEMPLATES / "ci" / "eg-required.yml").read_text(encoding="utf-8")
+          and "EG_CLIENT_MODE" in by_id["clientids"].get("env", {}))
+    verdict_env = json.dumps(next(s for s in steps if s.get("name") == "Verdict").get("env", {}))
+    check("the Verdict reads the G3 and G11 summary lines",
+          "steps.clientids.outputs.note" in verdict_env and "steps.depnames.outputs.note" in verdict_env)
+
+    def step(sid: str, cwd: Path, **env) -> subprocess.CompletedProcess:
+        return run([bash, "-c", by_id[sid]["run"]], cwd=cwd, env={**ENV, **env})
+
+    repo = new_repo(tmp, "g3g11")
+    (repo / "app.py").write_text("x = 1\n", encoding="utf-8")
+    (repo / "requirements.txt").write_text("requests==2.32.3\n", encoding="utf-8")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "base")
+    base = git(repo, "rev-parse", "HEAD")
+    for sid, word in (("clientids", "Client identifier check skipped"), ("depnames", "Dependency name check skipped")):
+        out = step(sid, repo, EG_REPO="", EG_BASE=base, CMD="exit 9", EG_CLIENT_MODE="")
+        check(f"{sid}: without the Earned Green checkout and none configured it skips with a notice",
+              out.returncode == 0 and f"::notice::{word}" in out.stdout, (out.returncode, out.stdout[-300:]))
+        out = step(sid, repo, EG_REPO="org/EarnedGreen", EG_BASE=base, CMD="exit 9", EG_CLIENT_MODE="")
+        check(f"{sid}: configured but not checked out fails", out.returncode == 1 and "not checked out" in out.stdout)
+    # RQ-001 G-001-11: a caller pinned to an older Earned Green release (a checkout in .eg without the new module)
+    # gets NOT CHECKED, a warning, not a failure; a caller who opted into block mode still fails.
+    (repo / ".eg" / "awbp").mkdir(parents=True)
+    shutil.copy2(AWBP / "secret_scan.py", repo / ".eg" / "awbp" / "secret_scan.py")
+    old_out = tmp / "g3g11-old-release-output.txt"
+    for sid, module in (("clientids", "client_identifiers.py"), ("depnames", "dependency_names.py")):
+        old_out.write_text("", encoding="utf-8")
+        out = step(sid, repo, EG_REPO="org/EarnedGreen", EG_BASE=base, CMD="exit 9", EG_CLIENT_MODE="",
+                   GITHUB_OUTPUT=str(old_out))
+        note = old_out.read_text(encoding="utf-8")
+        check(f"G-001-11 {sid}: an older pinned release without {module} is NOT CHECKED, a warning, and passes",
+              out.returncode == 0 and "::warning::" in out.stdout and "NOT CHECKED" in out.stdout and module in out.stdout
+              and "NOT CHECKED" in note, (out.returncode, out.stdout[-400:], note))
+    out = step("clientids", repo, EG_REPO="org/EarnedGreen", EG_BASE=base, CMD="exit 9", EG_CLIENT_MODE="block")
+    check("G-001-11 clientids: client-identifiers-mode block with an older release that lacks the check fails",
+          out.returncode == 1 and "::error::" in out.stdout and "client_identifiers.py" in out.stdout,
+          (out.returncode, out.stdout[-400:]))
+    shutil.rmtree(repo / ".eg")
+    (repo / ".eg" / "awbp").mkdir(parents=True)
+    for name in ("secret_scan.py", "secret-patterns.json", "client_identifiers.py", "dependency_names.py",
+                 "popular-packages.json"):
+        shutil.copy2(AWBP / name, repo / ".eg" / "awbp" / name)
+    (repo / ".gitignore").write_text(".eg/\nfx.json\n", encoding="utf-8")
+    client = "zeta" + "corp"
+    # The client inventory comes from the AI Space, not the repository: the repository's registry holds only its
+    # enforcement and allow entries; the inventory is a fresh dated cache read offline (no network here), in a
+    # private home folder so no real AI Space sign in on this machine is read.
+    (repo / ".earned-green").mkdir()
+    (repo / ".earned-green" / "client-registry.json").write_text(json.dumps({"enforcement": "warn", "allow": [],
+                                                                             "exclude_paths": []}), encoding="utf-8")
+    (repo / "app.py").write_text(f"x = 1\nif tenant == '{client}':\n    x = 2\n", encoding="utf-8")
+    home = tmp / "g3-home"
+    home.mkdir()
+    cache = tmp / "g3-inventory.json"
+    import datetime as _dt
+    exported = _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+    cache.write_text(json.dumps({"schema_version": 1, "source": "https://ai.example.test/v0/space/clients",
+                                 "read_at": exported, "response": {
+                                     "exported": exported, "sources_answered": ["hermes:ops.clients"],
+                                     "sources_failed": [], "master_source": "hermes:ops.clients",
+                                     "clients": [{"name": "Zeta Corp", "source": "hermes:ops.clients", "id": "1",
+                                                  "short_forms": ["zeta corp", "zeta-corp", "zeta_corp", client]}]}}),
+                     encoding="utf-8")
+    inv_env = {"HOME": str(home), "USERPROFILE": str(home), "EG_CLIENT_INVENTORY_CACHE": str(cache),
+               "AI_SPACE_API_URL": "https://ai.example.test", "EG_AI_SPACE_TOKEN": "", "AI_SPACE_URL": "",
+               "EG_OFFLINE": "1"}
+    (repo / "requirements.txt").write_text("requests==2.32.3\nreqeusts==1.0\n", encoding="utf-8")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "planted")
+    clientcmd = by_id["clientids"]["env"]["CMD"]
+    out = step("clientids", repo, EG_REPO="org/EarnedGreen", EG_BASE=base, EG_CLIENT_MODE="", **inv_env,
+               CMD='python -B .eg/awbp/client_identifiers.py --diff "$EG_BASE" ${EG_CLIENT_MODE:+--mode "$EG_CLIENT_MODE"}')
+    check("G3 in CI: a listed client in the change warns and passes by default (D6)",
+          out.returncode == 0 and "WARN  app.py:2: client-branch" in out.stdout and "PASS (enforcement warn)" in out.stdout,
+          (out.returncode, out.stdout[-500:], out.stderr[-300:]))
+    out = step("clientids", repo, EG_REPO="org/EarnedGreen", EG_BASE=base, EG_CLIENT_MODE="block", **inv_env,
+               CMD='python -B .eg/awbp/client_identifiers.py --diff "$EG_BASE" ${EG_CLIENT_MODE:+--mode "$EG_CLIENT_MODE"}')
+    check("G3 in CI: client-identifiers-mode block fails the step on the same change",
+          out.returncode == 1 and "BLOCK app.py:2" in out.stdout, (out.returncode, out.stdout[-500:]))
+    no_token = {**inv_env, "EG_CLIENT_INVENTORY_CACHE": str(tmp / "g3-no-cache.json"), "EG_OFFLINE": "",
+                "GITHUB_ACTIONS": "true"}
+    nt_out = tmp / "g3-no-token-output.txt"
+    nt_out.write_text("", encoding="utf-8")
+    out = step("clientids", repo, EG_REPO="org/EarnedGreen", EG_BASE=base, EG_CLIENT_MODE="", **no_token,
+               GITHUB_OUTPUT=str(nt_out),
+               CMD='python -B .eg/awbp/client_identifiers.py --diff "$EG_BASE" ${EG_CLIENT_MODE:+--mode "$EG_CLIENT_MODE"}')
+    note = nt_out.read_text(encoding="utf-8")
+    check("G3 in CI without the EG_AI_SPACE_TOKEN secret: a ::notice:: naming the secret, the step passes, and the "
+          "summary says NOT CHECKED (never PASS)", out.returncode == 0
+          and "::notice::Client identifiers: client inventory NOT CHECKED" in out.stdout and "EG_AI_SPACE_TOKEN" in out.stdout
+          and ": NOT CHECKED (enforcement warn)" in note and ": PASS" not in note, (out.returncode, out.stdout[-600:], note))
+    check("G3 in CI: the step passes the EG_AI_SPACE_TOKEN secret and the ai-space-api-url input to the check",
+          by_id["clientids"]["env"].get("EG_AI_SPACE_TOKEN") == "${{ secrets.EG_AI_SPACE_TOKEN }}"
+          and by_id["clientids"]["env"].get("AI_SPACE_API_URL") == "${{ inputs.ai-space-api-url }}",
+          by_id["clientids"]["env"])
+    check("G3 in CI: the input's default command is the one tested", "${{ inputs.client-identifiers-command }}" == clientcmd)
+    fixture = repo / "fx.json"
+    fixture.write_text(json.dumps({"pypi": {"requests": {"created": "2011-02-14T00:00:00Z"}, "reqeusts": None}}),
+                       encoding="utf-8")
+    cmd = 'python -B .eg/awbp/dependency_names.py --diff "$EG_BASE" --registry-fixture fx.json'
+    out = step("depnames", repo, EG_REPO="org/EarnedGreen", EG_BASE=base, CMD=cmd)
+    check("G11 in CI: a new package missing from PyPI fails the step and is named",
+          out.returncode == 1 and "BLOCK requirements.txt:2: pypi package reqeusts: missing" in out.stdout,
+          (out.returncode, out.stdout[-500:], out.stderr[-300:]))
+    out = step("depnames", repo, EG_REPO="org/EarnedGreen", EG_BASE=base,
+               CMD='python -B .eg/awbp/dependency_names.py --diff "$EG_BASE" --offline')
+    check("G11 in CI: offline is NOT CHECKED, a warning that passes the step (never a block, never a pass)",
+          out.returncode == 0 and "NOT CHECKED" in out.stdout and ": PASS" not in out.stdout, out.stdout[-400:])
+    out_file = tmp / "g3g11-github-output.txt"
+    out_file.write_text("", encoding="utf-8")
+    step("depnames", repo, EG_REPO="org/EarnedGreen", EG_BASE=base, GITHUB_OUTPUT=str(out_file),
+         CMD='python -B .eg/awbp/dependency_names.py --diff "$EG_BASE" --offline')
+    note = out_file.read_text(encoding="utf-8")
+    check("G11 in CI: the summary line goes to the step output for the Verdict",
+          note.startswith("note=dependency names (diff):") and "NOT CHECKED" in note, note)
+    env = {**base_env, "N_DEPNAMES": note.strip()[len("note="):]}
+    out = run([bash, "-c", verdict], env=env)
+    check("the Verdict prints a passing check's warnings summary", out.returncode == 0
+          and "DEPNAMES: success (dependency names (diff):" in out.stdout, out.stdout[-400:])
+    out = run([bash, "-c", verdict], env={**base_env, "R_CLIENTIDS": "failure"})
+    check("the Verdict fails when the G3 step failed (block mode)", out.returncode == 1)
 
 
 # ------------------------------------------------------------------ T2 and T4
@@ -592,6 +778,91 @@ def test_fastapi_templates(tmp: Path) -> None:
           and "eg_security_config.make_client" in out.stdout, out.stdout[-1200:])
 
 
+# Public route markers (owner decision 2026-10-06): a public route says so next to itself with public_route(reason)
+# (awbp/templates/security/public_route.py, written into the app package by repo_setup); the inventory reads the
+# markers from the app. The fixture app keeps the old PUBLIC_ROUTES list (a repository set up before markers).
+CFG_REL = "tests/security/eg_security_config.py"
+LEGACY_LIST = ('PUBLIC_ROUTES = {\n    ("GET", "/health"): "load balancer probe, returns no data",\n'
+               '    ("POST", "/login"): "issues the token, so it cannot require one",\n}\n')
+MARKED_EDITS = [
+    (APP, "from pydantic import BaseModel\n", "from pydantic import BaseModel\n\nfrom app.public_route import public_route\n"),
+    (APP, '@app.get("/health")', '@app.get("/health", dependencies=[public_route("load balancer probe, returns no data")])'),
+    (APP, '@app.post("/login")', '@app.post("/login", dependencies=[public_route("issues the token, so it cannot require one")])'),
+    (CFG_REL, LEGACY_LIST, "DEPRECATED_PUBLIC_LIST_FAILS = True\n"),
+]
+BLANK_MARKER_ROUTE = ('\n\nasync def _blank_marker() -> None:\n    return None\n\n\n'
+                      '_blank_marker.__public_route__ = "   "\n\n\n'
+                      '@app.get("/status", dependencies=[Depends(_blank_marker)])\nasync def status():\n    return {}\n')
+BUGBACKS_MARKERS = [
+    ("public marker removed", [(APP, '@app.get("/health", dependencies=[public_route("load balancer probe, returns no data")])',
+                                '@app.get("/health")')],
+     ["routes without auth:", "GET /health", "no public route marker"]),
+    ("new route without a marker or auth", [(APP, "\n\n@admin.get(\"/admin/export\")",
+                                             '\n\n@app.get("/debug/dump")\nasync def dump():\n    return list(NOTES.values())'
+                                             '\n\n\n@admin.get("/admin/export")')],
+     ["routes without auth:", "GET /debug/dump", "no public route marker"]),
+    ("public marker with an empty reason", [(APP, '\n\n# A client app mounted', BLANK_MARKER_ROUTE + '\n\n# A client app mounted')],
+     ["GET /status", "public route marker with an empty reason"]),
+    ("redundant marker on an authenticated route", [(APP, '@app.post("/notes")',
+                                                     '@app.post("/notes", dependencies=[public_route("not needed here")])')],
+     ["redundant public markers:", "POST /notes", "remove the marker"]),
+]
+
+
+def _marked_copy(tmp: Path, name: str) -> Path:
+    copy = _app_copy(tmp, "fixed", name)
+    shutil.copy2(TEMPLATES / "security" / "public_route.py", copy / "app" / "public_route.py")
+    for rel, old, new in MARKED_EDITS:
+        mutate(copy / rel, old, new)
+    return copy
+
+
+def test_public_route_markers(tmp: Path) -> None:
+    version, missing = _have_fastapi()
+    if not version:
+        SKIPS.append(f"not importable here ({missing}): the public route markers were not run against the fixture app")
+        return
+    marked = _marked_copy(tmp, "marked")
+    out = _pytest(marked)
+    check("markers: the fixture app with public_route markers and no PUBLIC_ROUTES list passes T2 and T4",
+          out.returncode == 0 and "PUBLIC_ROUTES in eg_security_config.py is deprecated" not in out.stdout
+          and "DeprecationWarning" not in out.stdout, out.stdout[-1500:] + out.stderr[-600:])
+    check("markers: the redundant marker and deprecated list tests ran",
+          "test_public_markers_are_not_redundant PASSED" in out.stdout
+          and "test_deprecated_public_list PASSED" in out.stdout, out.stdout[-1500:])
+
+    legacy = _app_copy(tmp, "fixed", "legacy_list")
+    out = _pytest(legacy)
+    check("markers: a repository set up before markers keeps its PUBLIC_ROUTES list: it passes, with a deprecation "
+          "warning naming the routes", out.returncode == 0 and "PUBLIC_ROUTES in eg_security_config.py is deprecated"
+          in out.stdout and "GET /health" in out.stdout, out.stdout[-1500:])
+    with open(legacy / CFG_REL, "a", encoding="utf-8", newline="\n") as handle:
+        handle.write("\nDEPRECATED_PUBLIC_LIST_FAILS = True\n")
+    out = _pytest(legacy)
+    check("markers: with DEPRECATED_PUBLIC_LIST_FAILS set, the same list fails T2 (test_deprecated_public_list)",
+          _failed_by_tests(out) and "test_deprecated_public_list FAILED" in out.stdout, out.stdout[-1500:])
+
+    def one(case):
+        label, edits, needles = case
+        copy = _marked_copy(tmp, "mk_" + re.sub(r"\W+", "_", label))
+        for rel, old, new in edits:
+            mutate(copy / rel, old, new)
+        return label, needles, _pytest(copy)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        for label, needles, out in pool.map(one, BUGBACKS_MARKERS):
+            check(f"markers bug-back caught: {label}", _failed_by_tests(out), out.stdout[-1500:] + out.stderr[-600:])
+            for needle in needles:
+                check(f"markers bug-back {label}: names '{needle}'", needle in out.stdout, out.stdout[-2500:])
+
+    empty = _marked_copy(tmp, "mk_empty_reason_helper")
+    mutate(empty / APP, 'public_route("issues the token, so it cannot require one")', 'public_route("")')
+    out = _pytest(empty)
+    check("markers: the helper refuses an empty reason when the app is imported (T2 cannot pass)",
+          out.returncode != 0 and "public_route needs the reason" in out.stdout + out.stderr,
+          out.stdout[-1200:] + out.stderr[-600:])
+
+
 # ------------------------------------------------------------------ T18
 
 MIG_FIXED = FIX / "alembic_fixed/migrations/versions/0002_add_status.py"
@@ -698,6 +969,96 @@ def test_migrations(tmp: Path) -> None:
 
 # ------------------------------------------------------------------ T3
 
+HELPER_TARGET = """from fastapi import FastAPI
+
+app = FastAPI()
+
+
+@app.get("/items")
+def items(name: str, db):
+    # ruleid: repo-sql-to-query-helper
+    return read_multiple_records(f"SELECT * FROM items WHERE name = '{name}'", ())
+
+
+@app.get("/method")
+async def by_method(name: str, repo):
+    # ruleid: repo-sql-to-query-helper
+    return await repo.read_multiple_records(query="SELECT * FROM items WHERE name = '%s'" % name)
+
+
+@app.get("/bound")
+def bound(name: str):
+    # ok: repo-sql-to-query-helper
+    return read_multiple_records("SELECT * FROM items WHERE name = %s", (name,))
+
+
+@app.get("/other")
+def other(name: str):
+    # ok: repo-sql-to-query-helper
+    return log_line(f"SELECT * FROM items WHERE name = '{name}'")
+
+
+@app.get("/count")
+def count(limit: int):
+    # ok: repo-sql-to-query-helper
+    return read_multiple_records(f"SELECT * FROM items LIMIT {limit}", ())
+"""
+
+
+def _helper_rule(tmp: Path, yaml, rules: list) -> None:
+    """awbp/sql_helper_rule.py writes the repository's own rule: the shipped ERROR rule's sources, propagators and
+    sanitizers, the declared helpers as sinks (G-002-05)."""
+    repo = tmp / "helper-repo"
+    repo.mkdir()
+    out = run([PY, "-B", str(HELPER_RULE), "--root", str(repo), "--helper", "read_multiple_records"])
+    target = repo / ".earned-green" / "semgrep-sql-helpers.yml"
+    check("sql_helper_rule writes .earned-green/semgrep-sql-helpers.yml", out.returncode == 0 and target.is_file(),
+          out.stdout + out.stderr)
+    if not target.is_file():
+        return
+    made = yaml.safe_load(target.read_text(encoding="utf-8"))["rules"]
+    shipped = next(r for r in rules if r["id"] == "hermes-sql-built-from-strings")
+    rule = made[0] if made else {}
+    check("the helper rule is one ERROR taint rule named repo-sql-to-query-helper",
+          len(made) == 1 and rule.get("id") == "repo-sql-to-query-helper" and rule.get("severity") == "ERROR"
+          and rule.get("mode") == "taint" and rule.get("metadata", {}).get("cwe") == "CWE-89", rule.get("id"))
+    check("the helper rule copies the shipped rule's sources, propagators, sanitizers and options unchanged",
+          all(rule.get(k) == shipped.get(k) for k in ("pattern-sources", "pattern-propagators", "pattern-sanitizers",
+                                                         "options", "languages")))
+    sink_text = json.dumps(rule.get("pattern-sinks"))
+    check("the helper rule's only sinks are the declared helper (call and method, first argument or query keyword)",
+          "^(read_multiple_records)$" in sink_text and "$H($Q, ...)" in sink_text and "$O.$H($Q, ...)" in sink_text
+          and "^(query|sql|statement)$" in sink_text and "execute" not in sink_text, sink_text[:400])
+    check("the helper rule names the source rule's hash and how to regenerate it",
+          "sha256 of that rule's text" in target.read_text(encoding="utf-8")
+          and "--helper read_multiple_records" in target.read_text(encoding="utf-8"))
+    out = run([PY, "-B", str(HELPER_RULE), "--root", str(repo), "--helper", "read_multiple_records", "--helper", "run_sql"])
+    check("several helpers go into one sink regex", "^(read_multiple_records|run_sql)$" in target.read_text(encoding="utf-8"))
+    for bad in (["--helper", "read(x)"], ["--helper", "a|b"], [], ["--helper", "ok", "--keyword", "q)"],
+                ["--helper", "ok", "--out", "rules/semgrep-x.yml"], ["--helper", "ok", "--out", ".earned-green/ci/x.yml"]):
+        before = target.read_bytes()
+        out = run([PY, "-B", str(HELPER_RULE), "--root", str(repo), *bad])
+        check(f"sql_helper_rule refuses {bad} (exit 2) and writes nothing", out.returncode == 2
+              and target.read_bytes() == before, out.stdout + out.stderr)
+    drifted = tmp / "drifted-semgrep.yml"
+    drifted.write_text((TEMPLATES / "sast/hermes-semgrep.yml").read_text(encoding="utf-8").replace(
+        "  - id: hermes-sql-built-from-strings\n", "  - id: renamed-rule\n"), encoding="utf-8")
+    out = run([PY, "-B", str(HELPER_RULE), "--root", str(repo), "--helper", "x", "--source", str(drifted), "--print"])
+    check("sql_helper_rule fails loudly (exit 2) when the shipped rule it copies from is gone",
+          out.returncode == 2 and "no rule hermes-sql-built-from-strings" in out.stderr, out.stderr)
+    if shutil.which("semgrep"):
+        folder = tmp / "helper-semgrep-test"
+        folder.mkdir()
+        shutil.copyfile(target, folder / "semgrep-sql-helpers.yml")
+        (folder / "semgrep-sql-helpers.py").write_text(HELPER_TARGET, encoding="utf-8")
+        out = run(["semgrep", "--test", "--metrics", "off", str(folder)], timeout=600)
+        check("semgrep --test passes the generated helper rule (ERROR at the helper, quiet when bound, elsewhere or "
+              "an int)", out.returncode == 0, out.stdout[-2000:] + out.stderr[-500:])
+    else:
+        SKIPS.append("semgrep not installed: the generated helper rule (sql_helper_rule.py) is checked for shape only; "
+                     "its matching is unverified until semgrep --test runs on it")
+
+
 def test_sast(tmp: Path) -> None:
     try:
         import yaml
@@ -726,6 +1087,8 @@ def test_sast(tmp: Path) -> None:
     bandit = yaml.safe_load((TEMPLATES / "sast/bandit.yml").read_text(encoding="utf-8"))
     check("bandit.yml parses with exclude_dirs and skips", isinstance(bandit.get("exclude_dirs"), list)
           and all(re.fullmatch(r"B\d{3}", s) for s in bandit.get("skips", [])), bandit)
+
+    _helper_rule(tmp, yaml, rules)
 
     if shutil.which("semgrep"):
         out = run(["semgrep", "--test", "--metrics", "off", str(TEMPLATES / "sast")], timeout=600)
@@ -791,6 +1154,19 @@ def test_sast(tmp: Path) -> None:
     out = gate([], [])
     check("a nosec with eg-reason passes", out.returncode == 0, out.stdout)
 
+    # A file Semgrep did not finish was not checked: it is reported as unverified, never counted as clean.
+    (tmp / "s.json").write_text(json.dumps({"results": [], "errors": [
+        {"type": ["Timeout", "rule"], "path": "app/svc.py", "rule_id": "hermes-sql-built-from-strings"}]}),
+        encoding="utf-8")
+    (tmp / "b.json").write_text(json.dumps({"results": []}), encoding="utf-8")
+    out = run([PY, "-B", str(GATE), "--base", base, "--semgrep", str(tmp / "s.json"),
+               "--bandit", str(tmp / "b.json")], cwd=repo)
+    check("a Semgrep timeout is reported as an unverified file, not a clean one",
+          out.returncode == 0 and "UNVERIFIED app/svc.py [Timeout]" in out.stdout
+          and "1 file(s) unverified" in out.stdout, out.stdout)
+    wf = (TEMPLATES / "ci" / "eg-required.yml").read_text(encoding="utf-8")
+    check("CI gives Semgrep a per file timeout of 30 seconds", "--timeout 30" in wf)
+
     # The gate installed into a repository is itself an added file: its own source must not block.
     ci = repo / ".earned-green" / "ci"
     ci.mkdir(parents=True, exist_ok=True)
@@ -810,6 +1186,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="eg-ci-templates-", ignore_cleanup_errors=True) as raw:
         tmp = Path(raw)
         for name, fn in (("installer", test_installer), ("workflow", test_workflow), ("fastapi", test_fastapi_templates),
+                         ("markers", test_public_route_markers),
                          ("migrations", test_migrations), ("sast", test_sast)):
             area = tmp / name
             area.mkdir()

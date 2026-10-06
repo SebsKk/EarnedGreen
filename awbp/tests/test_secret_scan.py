@@ -798,6 +798,105 @@ def scan_with_limits(scan, text: str, path: str) -> tuple[list[dict], list[dict]
     return rows, limits
 
 
+def test_allow_fingerprint(scan, root: Path) -> None:
+    repo = root / "fingerprint-selection"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "main")
+    values = [base62("invented-fingerprint-first", 24), base62("invented-fingerprint-second", 24)]
+    fp = [scan.secret_fingerprint(value) for value in values]
+    target = repo / "fixture.py"
+    target.write_text(f"db_password = {values[0]!r}; other_password = {values[1]!r}\n", encoding="utf-8")
+    destination = repo / scan.ALLOWLIST
+    code, out = cli(repo, "--allow", "fixture.py:1", "--pattern", "password-assignment", "--reason", "invented local controls")
+    check("F-097: same pattern remains ambiguous without a fingerprint", code == 2 and not destination.exists(), code)
+    for why, args in (("unknown fingerprint", ["--fingerprint", "unknown"]),
+                      ("fingerprint prefix", ["--fingerprint", fp[0][:8]]),
+                      ("mismatched pattern", ["--fingerprint", fp[0], "--pattern", "high-entropy"])):
+        code, out = cli(repo, "--allow", "fixture.py:1", "--reason", "invented local controls", *args)
+        check(f"F-097: {why} writes no exemption", code == 2 and not destination.exists(), code)
+    code, out = cli(repo, "--allow", "fixture.py:1", "--fingerprint", fp[0], "--reason", " ")
+    check("F-097: selected fingerprint still requires a reason", code == 2 and not destination.exists(), code)
+    code, out = cli(repo, "--allow", "fixture.py:1", "--fingerprint", fp[0], "--reason", "first invented control")
+    entries = json.loads(destination.read_text(encoding="utf-8"))["entries"] if destination.exists() else []
+    check("F-097: the exact fingerprint writes only the selected exemption", code == 0 and len(entries) == 1 and entries[0]["fingerprint"] == fp[0], code)
+    no_fragment("F-097 selection", out, values)
+    code, out = cli(repo, "--files", "fixture.py", "--json")
+    report = json.loads(out) if out.startswith("{") else {}
+    check("F-097: the other value still blocks after selecting one", code == 1 and len(report.get("blocking", [])) == 1 and report["blocking"][0]["fingerprint"] == fp[1], code)
+    code, out = cli(repo, "--allow", "fixture.py:1", "--fingerprint", fp[0], "--reason", "duplicate control")
+    entries = json.loads(destination.read_text(encoding="utf-8"))["entries"] if destination.exists() else []
+    check("F-097: repeated selection is idempotent", code == 0 and len(entries) == 1, code)
+    code, out = cli(repo, "--allow", "fixture.py:1", "--fingerprint", fp[1], "--pattern", "password-assignment", "--reason", "second invented control")
+    entries = json.loads(destination.read_text(encoding="utf-8"))["entries"] if destination.exists() else []
+    check("F-097: the second exact fingerprint adds only one entry", code == 0 and len(entries) == 2, code)
+    code, out = cli(repo, "--files", "fixture.py", "--fingerprint", fp[0])
+    check("F-097: fingerprint selection outside allow mode is refused", code == 2, code)
+
+
+def test_rq002_expression_followup(scan) -> None:
+    value = base62("fictional-expression-followup", 28)
+    left, right = repr(value[:14]), repr(value[14:])
+    for name, text in (
+            ("named assignment", f"if (api_token := {left} + {right}):\n    pass\n"),
+            ("named mapping assignment", f"cfg = {{'credential': (api_token := ({left} + {right}))}}\n"),
+            ("named call argument", f"use(api_token := {left} + {right})\n")):
+        rows, limits = scan_with_limits(scan, text, "fixture.py")
+        check(f"G-002-02 followup: Python {name} finds the rebuilt value",
+              any(r["fingerprint"] == scan.secret_fingerprint(value) for r in rows),
+              (len(rows), len(limits)))
+    rows, limits = scan_with_limits(scan, f"api_token = {left}\napi_token += {right}\n", "fixture.py")
+    check("G-002-02 followup: augmented assignment declares its data flow boundary",
+          any(c.get("line") == 2 and "augmented" in c["reason"] for c in limits), (len(rows), limits))
+    for name, text in (
+            ("conditional", f"const api_token = ready ? {left} + {right} : runtime;\n"),
+            ("nested conditional", f"cfg.api_token = (ready ? ({left} + {right}) : runtime);\n"),
+            ("compound condition", f"const apiToken = (ready && enabled) ? {left} + {right} : runtime;\n"),
+            ("multiline conditional", f"const api_token = ready\n  ? {left} + {right}\n  : runtime;\n")):
+        rows, limits = scan_with_limits(scan, text, "fixture.ts")
+        check(f"G-002-02 followup: JavaScript {name} is found or declared unverified",
+              bool(rows or limits), (len(rows), len(limits)))
+    for why, text in (
+            ("postfix increment", "const api_token = counter++\nconst label = ready ? 'start' : 'stop'\n"),
+            ("non-null assertion", "const api_token = runtime!\nconst label = ready ? 'start' : 'stop'\n"),
+            ("JSX other attribute", "const x = <Input api_token='${VALUE}' label={ready ? 'start' : 'stop'} />;"),
+            ("JSX child", "const x = <Input api_token='${VALUE}'> {ready ? a : b} </Input>;"),
+            ("JSX sibling", "const x = <><Input api_token={runtime} />{ready ? a : b}</>;"),
+            ("JSX literal sibling", "const x = <><Input api_token='${VALUE}' />{ready ? a : b}</>;"),
+            ("JSX nested literal sibling", "const x = <Outer><Input api_token='${VALUE}' />{ready ? a : b}</Outer>;")):
+        rows, limits = scan_with_limits(scan, text, "fixture.tsx")
+        check(f"G-002-02 reviewer: {why} does not borrow an unrelated conditional",
+              rows == [] and limits == [], (len(rows), len(limits)))
+    for why, condition in (("unary prefix", "!\nready"), ("postfix condition", "counter++\n")):
+        rows, limits = scan_with_limits(scan, f"const api_token = {condition} ? {left} + {right} : runtime;", "fixture.ts")
+        check(f"G-002-02 reviewer: {why} still declares its own conditional",
+              any("conditional" in c["reason"] for c in limits), (len(rows), len(limits)))
+    for condition in ("1 as number", "1!", "1 satisfies number"):
+        rows, limits = scan_with_limits(scan, f"const api_token = {condition} ? {left} + {right} : runtime;\n", "fixture.ts")
+        check(f"G-002-02 reviewer: TypeScript condition {condition} is declared unverified",
+              any("conditional" in c["reason"] for c in limits), (len(rows), len(limits)))
+    for operator in ("<", ">", "<=", ">=", "==", "===", "!=", "!=="):
+        rows, limits = scan_with_limits(scan, f"const api_token = 1 {operator} 2 ? {left} + {right} : runtime;\n", "fixture.js")
+        check(f"G-002-02 reviewer: a {operator} comparison conditional is declared unverified",
+              any("conditional" in c["reason"] for c in limits), (len(rows), len(limits)))
+    for why, text in (
+            ("declaration", "const api_token = runtime\nconst label = ready ? 'start' : 'stop'\n"),
+            ("assignment", "const api_token = runtime\nlabel = ready ? 'start' : 'stop'\n"),
+            ("comment line break", "const api_token = runtime /* public comment\n */ const label = ready ? 'start' : 'stop'\n")):
+        rows, limits = scan_with_limits(scan, text, "fixture.js")
+        check(f"G-002-02 reviewer: ASI before an unrelated {why} preserves the runtime reference",
+              rows == [] and limits == [], (len(rows), len(limits)))
+    for why, text in (
+            ("operator on following line", f"const api_token = runtime\n + ready ? {left} + {right} : runtime\n"),
+            ("condition after prefix", f"const api_token = typeof\n ready ? {left} + {right} : runtime\n"),
+            ("nested call", f"const api_token = call(ready\n ? {left} + {right} : runtime)\n")):
+        rows, limits = scan_with_limits(scan, text, "fixture.js")
+        check(f"G-002-02 reviewer: a continued {why} still declares its conditional boundary",
+              any("conditional" in c["reason"] for c in limits), (len(rows), len(limits)))
+    rows, limits = scan_with_limits(scan, "const api_token = runtime;\nconst label = ready ? 'start' : 'stop';\n", "fixture.js")
+    check("G-002-02 followup: an unrelated conditional does not taint a runtime reference",
+          rows == [] and limits == [], (len(rows), limits))
+
+
 def test_rq002_recheck(scan, root: Path) -> None:
     """GPT's second RQ-002 re-check (2026-10-06): its counterexamples first, exactly as it described them, then varied
     equivalent forms. Every form either gives a finding or names itself as a coverage limit: never a silent zero."""
@@ -1430,6 +1529,70 @@ def test_powershell(scan, root: Path) -> None:
               hooks_rows)
 
 
+def test_email_suffix_corrections(scan):
+    # Newly invented addresses exercise the four wrong exemptions confirmed for F094.
+    for suffix in ("py", "md", "zip", "map"):
+        value = "invented-review" + "@" + "synthetic-domain." + suffix
+        for path in ("docs/invented.txt", "tests/fixtures/invented.json"):
+            rows = scan.find_personal_data(value, path)
+            check(f"email suffix {suffix}: detected in {path}",
+                  any(row["pattern"] == "email" and row["severity"] == "warn" for row in rows))
+    for path in ("docs/invented.txt", "tests/fixtures/invented.json"):
+        rows = scan.find_personal_data("invented-review" + "@" + "synthetic-domain.newlyinventedroot", path)
+        check(f"unlisted email suffix is not silently exempted in {path}",
+              any(row["pattern"] == "email" and row["severity"] == "warn" for row in rows))
+    check("email suffix correction preserves reserved example exemption",
+          scan.find_personal_data("invented-review" + "@" + "example.com", "tests/fixtures/invented.json") == [])
+    check("email suffix correction preserves file reference near miss",
+          scan.find_personal_data("invented-review" + "@" + "file.png", "docs/invented.txt") == [])
+
+
+def test_public_ui_policy(scan, root: Path) -> None:
+    repo = root / "public-ui-policy"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "main")
+    public_copy = "Enter your password to continue."
+    passphrase = "maple river violet"
+    target = repo / "labels.ts"
+    source = f'const labels = {{password: {public_copy!r}}};\nconst db_password = {passphrase!r};\n'
+    target.write_text(source, encoding="utf-8")
+    public_fp = scan.secret_fingerprint(public_copy)
+    secret_fp = scan.secret_fingerprint(passphrase)
+
+    def report(path: str) -> tuple[int, dict, str]:
+        code, output = cli(repo, "--files", path, "--json")
+        return code, json.loads(output), output
+
+    code, data, output = report("labels.ts")
+    check("G00209: public text is not automatically exempt", code == 1 and
+            {row["fingerprint"] for row in data["blocking"]} >= {public_fp, secret_fp})
+    code, output = cli(repo, "--allow", "labels.ts:1", "--fingerprint", public_fp, "--reason", " ")
+    check("G00209: a public copy exemption still needs a reason", code == 2 and not (repo / scan.ALLOWLIST).exists())
+    reason = "Newly invented interface label, verified as public copy in this policy fixture."
+    code, output = cli(repo, "--allow", "labels.ts:1", "--fingerprint", public_fp, "--reason", reason)
+    check("G00209: explicit verified public copy can be exempted", code == 0)
+    entries = json.loads((repo / scan.ALLOWLIST).read_text(encoding="utf-8"))["entries"]
+    check("G00209: exemption pins path, exact value and provenance reason", len(entries) == 1 and
+            entries[0]["path"] == "labels.ts" and entries[0]["fingerprint"] == public_fp and entries[0]["reason"] == reason)
+    code, data, output = report("labels.ts")
+    check("G00209: approved copy is visible as one reasoned exemption", len(data["allowlisted"]) == 1 and
+            data["allowlisted"][0]["fingerprint"] == public_fp and data["allowlisted"][0]["reason"] == reason)
+    check("G00209: adjacent human word passphrase still blocks", code == 1 and
+            {row["fingerprint"] for row in data["blocking"]} == {secret_fp})
+    no_fragment("G00209", output, [passphrase])
+    target.write_text(f'const labels = {{password: {public_copy!r}}};\n', encoding="utf-8")
+    code, data, output = report("labels.ts")
+    check("G00209: only approved public copy can pass", code == 0 and not data["blocking"] and len(data["allowlisted"]) == 1)
+    target.write_text(f'const labels = {{password: {(public_copy + " Please sign in.")!r}}};\n', encoding="utf-8")
+    code, data, output = report("labels.ts")
+    check("G00209: changed copy requires fresh review", code == 1 and len(data["blocking"]) == 1 and not data["allowlisted"])
+    target.write_text(f'const labels = {{password: {public_copy!r}}};\n', encoding="utf-8")
+    target.rename(repo / "moved-labels.ts")
+    code, data, output = report("moved-labels.ts")
+    check("G00209: an unapproved path is not exempt", code == 1 and len(data["blocking"]) == 1 and not data["allowlisted"])
+
+
+
 def main() -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -1442,9 +1605,13 @@ def main() -> int:
     import secret_scan  # noqa: E402
     try:
         test_module(secret_scan)
+        test_email_suffix_corrections(secret_scan)
         test_repo_config_and_allowlist(secret_scan, root)
         test_cli(secret_scan, root)
         test_rq002(secret_scan, root)
+        test_rq002_expression_followup(secret_scan)
+        test_allow_fingerprint(secret_scan, root)
+        test_public_ui_policy(secret_scan, root)
         test_rq002_recheck(secret_scan, root)
         test_rq002_cli(secret_scan, root)
         test_third_party_file(secret_scan, root)

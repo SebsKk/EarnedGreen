@@ -327,8 +327,9 @@ jobs:
           configs="--config .earned-green/ci/hermes-semgrep.yml"
           for p in $PACKS; do configs="$configs --config $p"; done
           for extra in .earned-green/semgrep-*.yml; do [ -f "$extra" ] && configs="$configs --config $extra"; done
-          semgrep scan $configs --metrics off --timeout 30 --exclude .earned-green --exclude .eg --json --output semgrep.json --quiet || [ -s semgrep.json ]
-          args="--semgrep semgrep.json"
+          semgrep_code=0
+          semgrep scan $configs --metrics off --timeout 30 --exclude .earned-green --exclude .eg --json --output semgrep.json --quiet || semgrep_code=$?
+          args="--semgrep semgrep.json --semgrep-exit $semgrep_code"
           if [ "$PY" = true ]; then
             bandit -c .earned-green/ci/bandit.yml -r "${WD:-.}" -f json -o bandit.json -q || [ -s bandit.json ]
             args="$args --bandit bandit.json"

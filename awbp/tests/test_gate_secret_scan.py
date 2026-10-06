@@ -166,6 +166,24 @@ def no_leak(name: str, output: str, values: list[str]) -> None:
     check(f"{name}: no secret value appears in stdout, stderr or the result file", not leaked, leaked)
 
 
+def test_coverage_limits(root):
+    ws=workspace(root,'coverage-limits')
+    inputs={'broken.py':'def broken(:\n', 'branches.ts':'const password = choose ? left : right;\n', 'plain.txt':'public instructions\n'}
+    for rel,source in inputs.items(): (ws/rel).write_text(source,encoding='utf-8')
+    (ws/'.agentic'/'note.txt').write_text('public record\n',encoding='utf-8')
+    result,output=gate(ws,root)
+    rows=(result.get('secret_scan') or {}).get('coverage_limits',[])
+    paths={r.get('path') for r in rows}
+    check('coverage: malformed Python is named', 'broken.py' in paths)
+    check('coverage: unsupported conditional includes its line',any(r.get('path')=='branches.ts' and r.get('line')==1 for r in rows))
+    check('coverage: unsupported file type is named','plain.txt' in paths)
+    check('coverage: run record limits are named','.agentic/note.txt' in paths)
+    warning=reasons(result.get('warnings'),'secret-scan-coverage')
+    check('coverage: warning directs reviewer to complete limits','coverage_limits' in warning and 'unverified' in warning.lower())
+    check('coverage: clean parsed Python has no limit','pricing.py' not in paths)
+    check('coverage: reports retain ordinary finding fields', isinstance((result.get('secret_scan') or {}).get('findings'),list))
+
+
 def main() -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -178,6 +196,7 @@ def main() -> int:
     import pre_submit_gate  # noqa: E402
     values = [value for _, value in fakes().values()]
     try:
+        test_coverage_limits(root)
         # S1. A clean change: scanned, nothing found, no secret finding.
         ws = workspace(root, "s1-clean")
         (ws / "pricing.py").write_text("def name():\n    return 'p'\n\n\ndef discount(x):\n    return x\n",

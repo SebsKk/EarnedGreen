@@ -91,3 +91,76 @@ High findings in the ledger: committed credentials at HEAD and in history (F-017
 
 ## Where things are
 - Plan and decisions: PLAN.md. Findings: findings-ledger.md. Designs: artifacts/rq001-fix-design.md, artifacts/rq002-fix-design.md. Measurements: artifacts/history-measurement.md, artifacts/fix-history-gaps.md. Build logs: artifacts/build-*.md, artifacts/*-responses-*.md. Research: artifacts/research/, artifacts/synthesis.md, Setup/review-and-security-sources.md. Deliverables: deliverables/ (team deck, research note). Blueprint: blueprint/.
+
+### Committed tree verification by Codex (2026-10-06)
+
+The first verification ran before any builder source changes, on commit 1a1fc564bab5fef7ca5a36bdb39803698643547a. No competing regression or mutation process was running at its start. Python 3.11.9 ran with bytecode disabled and Git Bash first on PATH.
+
+Command: `python -B awbp/tests/run_all.py --json <temp>/eg-takeover-verification-20261006/run-all-committed.json`.
+
+Result: exit 1, 685.81 seconds, 126 rows. There were 116 PASS, 5 FAIL and 5 SKIP rows. Suite assertions: 7,214 passed and 21 failed. There were no crashes or timeouts. The tracked files row passed. Knowledge check passed with 251 cards and 0 problems.
+
+`test_review.py` passed 235 checks in 685.20 seconds, within the 900 second limit. Its timeout remains unchanged.
+
+The failed suites were `test_org_platform_tools.py` (47 passed, 7 failed), `test_org_machine_agnostic.py` (24 passed, 2 failed), `test_org_promotion_gate.py` (22 passed, 8 failed), `test_mcp_capabilities.py` (285 passed, 1 failed) and `test_org_platform_reports.py` (20 passed, 3 failed). Several failures report that PowerShell cannot find Get-FileHash. The MCP failure is eg_doctor. The cause remains under investigation.
+
+Skipped coverage: Semgrep and Bandit matching, pytest cases because pygments is missing, the directory symlink branch, Stable secret hygiene value_check parity and the real CRLF execution check. These remain unverified on this host.
+
+Evidence: `<temp>/eg-takeover-verification-20261006/run-all-committed.json`. This baseline is red. It does not approve rollout or Stable promotion.
+
+### Verification completed with compatible PowerShell modules (2026-10-06)
+
+The first run's failures came from the inherited module path. A temporary probe reproduced Get-FileHash being unavailable in Windows PowerShell 5.1 when the bundled PowerShell 7 modules preceded its own modules. The same probe found Get-FileHash after using only the Windows PowerShell module paths.
+
+The platform tools suite also failed alone in the original environment: 47 passed and 7 failed. Contention was not its cause.
+
+The second full run used this process setting: `PSModulePath=C:/Program Files/WindowsPowerShell/Modules;C:/Windows/System32/WindowsPowerShell/v1.0/Modules`. No machine setting or repository source was changed. It used the same committed source and Python 3.11.9 with bytecode disabled.
+
+Result: exit 0, 660.08 seconds, 126 rows. There were 121 PASS and 5 SKIP rows, 7,255 suite checks passed and 0 failed. No crashes or timeouts. All five suites that failed in the first run passed. The tracked files and knowledge rows passed. `test_review.py` passed all 235 checks in 659.22 seconds, so its timeout remains unchanged.
+
+Evidence: `<temp>/eg-takeover-verification-20261006/run-all-compatible-powershell.json`, `platform-tools-alone.json`, `ps-environment-probe.py` and `ps-compatible-probe.py`. The skipped coverage listed above remains unverified. The requested first verification is complete. Independent review and owner approval still govern rollout and Stable promotion.
+
+### Builder changes by Codex (2026-10-06)
+
+G-002-08 and G-002-02 fixes are applied and uncommitted. The Semgrep gate rejects malformed reports and global errors; the workflow forwards scanner exit codes. Python named assignments are scanned. JavaScript conditional branches and Python augmented assignments are declared unverified where the parser does not reconstruct them.
+
+Full regression: 7,274 passed, 0 failed. Setup rerun after citation refresh: 257 passed, 0 failed, no skips. Knowledge check: 251 cards, 0 problems. The original optional tool, pytest, symlink, Stable parity and CRLF limits remain. Twelve citation hashes in three card data files were refreshed after checking that each quoted assertion still holds.
+
+Evidence and reviewer brief: artifacts/codex-builder-followup-20261006.md. No own review finding is closed. G-002-09 needs the owner decision requested in chat: explicit provenance exemptions for verified public UI copy, or a blocking rule that requires proven credential use. That earlier family requirement is superseded for this checkpoint by the owner request for GPT 6.1 sol medium while Claude is unavailable. No commit, push or Stable promotion ran.
+
+### Latest builder checkpoint and authorized reviewer
+
+Next action: resolve the owner policy for G00209 before changing public UI copy classification.
+
+The owner requested GPT 6.1 sol medium verification. Same family independent controls passed for G00208, G00202, F097, F098, F095 and the three bounded F094 corrections. This is scoped evidence, not cross family certification. Formal review files were not closed by the builder.
+
+Current public scanner suite: 554 passed and 0 failed, with Stable parity skipped. Current public gate suite: 58 passed and 0 failed. Current CI suite: 373 passed and 0 failed, with real Semgrep and Bandit matching skipped. Knowledge: 251 cards and 0 problems. Test integrity passed with five custom-check warnings. The previous full regression is historical and does not verify the final current tree.
+
+F095 now reports coverage_limits and a reviewer warning. F097 selects one exact fingerprint. F098 exposes only the root reasoned allowlist for future version control; the actual allowlist is still uncommitted. F094 removes py, md and zip from the suffix exemption list but the remainder remains unverified. Public UI copy policy is unchanged.
+
+Evidence, source hashes, before failures and coverage gaps are in artifacts/codex-builder-followup-20261006.md. The 153 catalogue classifications and 71 checklist dispositions are in artifacts/codex-guidance-audit-20261006.json. No commit, push, rollout or Stable promotion ran. Reviewer monitor remains paused.
+
+### Public UI copy decision resolved
+
+The owner approved option 1: exact path and fingerprint exemptions with evidence in a reason for verified public copy. No credential detection rule was weakened. No production exemption was created. The previous owner policy blocker is resolved. Next action: complete the formal RQ002 recheck against this decision and current repair evidence. Policy and controls: artifacts/public-ui-copy-policy-20261006.md.
+
+### Formal review completed for the latest repairs
+
+Next action: obtain direct owner confirmation of the recorded webhook exception for G00201. The question is pending in chat.
+
+The authorized GPT 6.1 sol medium verifier closed G00202, G00208 and G00209 within their inspected scopes, with processed response hash 099c51e8aac1cfe375504d88743c7cb344e5001e97e536ccf73714428b874b62. RQ002 stays reopened for G00201 authorization evidence. Independent copied scanner suite: 557 passed and 0 failed; PowerShell excluded on that copy. Builder current public scanner suite: 564 passed and 0 failed, with Stable parity skipped. These counts are distinct. No new production exemption, commit, push or Stable promotion ran. Policy and evidence: artifacts/public-ui-copy-policy-20261006.md and reviews/gpt/findings/RQ-002.md.
+
+### Webhook confirmation received
+
+The owner directly confirmed in chat that provider hosted chat webhook URLs should continue to be ignored under the existing rule. The response records this confirmation for G00201. The prior owner question is resolved; verifier closure is pending. Next action: audit remaining F094 suffix exemptions against authoritative public registry data. Existing tokens, lookalike hosts and bare values remain outside the webhook exception.
+
+
+### Final repair checkpoint on 2026-10-06
+
+RQ002 is closed within its recorded scopes. The separate GPT 6.1 sol medium verifier recorded final response SHA256 1c2ac8dfa2b1e76ad2d6f0d32ab85383504d7426c2d2136c6f117e84b5546216. Webhook controls passed 59 checks. The current suffix source snapshot passed 12 public and 34 independent controls. This is same family scoped evidence.
+
+Current public suites: scanner 568 passed, gate 58 passed, setup 257 passed, CI 373 passed; zero failures in each. The CI source is unchanged since its recorded run. Stable consumer parity and real Semgrep and Bandit matching remain skipped. Knowledge check: 251 cards, zero problems. Test integrity passes with six custom check helper warnings. The earlier full regression is historical; the whole current tree and forbidden evaluation coverage remain unverified.
+
+F094 removed four delegated suffixes. All 19 remaining exemptions have zero collisions with IANA version 2026100600, containing 1,437 entries. Unknown suffixes warn. Future namespace changes and non DNS email conventions remain unverified. Evidence: artifacts/email-suffix-audit-20261006.md and artifacts/suffix-registry-audit-20261006.json.
+
+The next action is owner permission to commit the exact package described in artifacts/commit-package-20261006.md. RQ001 still awaits owner Stable 0.7.5 approval. Push, promotion, product rollout and actual fresh clone CI remain pending. The stopped reviewer automation remains paused.

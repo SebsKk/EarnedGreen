@@ -25,7 +25,7 @@ client domain wins over every email exemption.
     python -B awbp/secret_scan.py --staged                       lines staged for the next commit
     python -B awbp/secret_scan.py --files [PATH ...]             whole files (no PATH: every file git lists)
     python -B awbp/secret_scan.py --pre-push                     a git pre-push hook: refs on stdin
-    python -B awbp/secret_scan.py --allow PATH:LINE --reason TEXT [--pattern NAME]
+    python -B awbp/secret_scan.py --allow PATH:LINE --reason TEXT [--pattern NAME] [--fingerprint VALUE]
                                        one allowlist entry for the blocking finding the scan reports there
     python -B awbp/secret_scan.py --allow-file PATH --reason TEXT
                                        one third party file entry {path, sha256, reason} for a committed vendored
@@ -1110,6 +1110,12 @@ def _py_contexts(text: str, limits: "list[Limit]") -> list[Context]:
                     add(_py_target(target), target, node.value)
         elif isinstance(node, ast.AnnAssign) and node.value is not None:
             add(_py_target(node.target), node.target, node.value)
+        elif isinstance(node, ast.NamedExpr):
+            add(_py_target(node.target), node.target, node.value)
+        elif isinstance(node, ast.AugAssign):
+            name = _py_target(node.target)
+            if name:
+                limits.append((node.lineno, name, "a Python augmented assignment whose value needs data flow across statements"))
         elif isinstance(node, ast.Call):
             for keyword in node.keywords:
                 if keyword.arg:
@@ -1175,7 +1181,7 @@ def _js_literal(token: str, kind: str) -> str | None:
 # After a value, a token that carries the expression on (a call, a member, an operator): the value is not the whole
 # expression. An arithmetic operator after literals is literal only but not reduced (a coverage limit).
 _JS_CONTINUES = frozenset({".", "[", "(", "?.", "?", "??", "||", "&&", "+", "-", "*", "/", "%", "instanceof", "in", "|", "&", "^",
-                           "<=", ">=", "==", "===", "!=", "!=="})
+                           "<", ">", "<=", ">=", "==", "===", "!=", "!=="})
 _JS_ARITHMETIC = frozenset({"-", "*", "/", "%"})
 
 
@@ -1277,7 +1283,66 @@ def _js_contexts(text: str, limits: "list[Limit]") -> list[Context]:
 
     out: list[Context] = []
 
+    def inside_jsx_tag(i: int) -> bool:
+        depth = 0
+        for k in range(i - 1, -1, -1):
+            w = word(k)
+            if w in (")", "]", "}"):
+                depth += 1
+            elif w in ("(", "[", "{"):
+                depth -= 1
+                if depth < 0:
+                    break
+            elif depth == 0:
+                if w in (";", ">"):
+                    break
+                if w == "<":
+                    return kind_of(k + 1) == "ident" and word(k - 1) in ("", "=", "(", "[", "{", "return", "=>", "?", ":", ">", "&&", "||")
+        return False
+
+    def has_conditional(j: int, jsx: bool = False) -> bool:
+        """Recognise a conditional inside this value without claiming to evaluate its branches."""
+        start = j
+        stack: list[str] = []
+        closers = {"(": ")", "[": "]", "{": "}"}
+        while j < count:
+            token = word(j)
+            if not stack and jsx and token in (">", "/"):
+                break
+            # A line break may end a complete value even without a semicolon. Keep operators,
+            # calls and member accesses attached, but do not borrow a later statement's ternary.
+            if not stack and j > start and "\n" in text[tokens[j - 1][2]:tokens[j][1]]:
+                previous = word(j - 1)
+                prefix = {"await", "new", "typeof", "void", "delete", "yield", "throw"}
+                complete = (kind_of(j - 1) in ("ident", "string", "template", "number", "regex")
+                            and previous not in prefix) or previous in (")", "]", "}")
+                # Postfix non-null assertions and increments finish a value, unlike unary !
+                # or a binary + awaiting its right operand.
+                operand = lambda k: kind_of(k) in ("ident", "string", "template", "number", "regex") or word(k) in (")", "]", "}")
+                complete = complete or (previous == "!" and operand(j - 2)) or (
+                    previous in ("+", "-") and word(j - 2) == previous and operand(j - 3))
+                if complete and token not in _JS_CONTINUES and token not in (":", ")", "]", "}"):
+                    break
+            if not stack and j > start and kind_of(j) == "ident" and word(j + 1) == "=":
+                break
+            if token == "?":
+                return True
+            if token in closers:
+                stack.append(closers[token])
+            elif token in (")", "]", "}"):
+                if not stack or stack.pop() != token:
+                    break
+            elif not stack and token in (";", ","):
+                break
+            j += 1
+        return False
+
     def value_at(name: str, i: int, j: int, kind: str) -> None:
+        # Conditional coverage is independent of whether the small literal reducer recognises
+        # the condition's syntax, including TypeScript assertions.
+        if has_conditional(j, inside_jsx_tag(i)):
+            limits.append((index.line(tokens[i][1]), name, "a JavaScript conditional expression whose branches this parser does not reduce"))
+            return
         try:
             result = expr(j)
         except RecursionError:
@@ -2319,9 +2384,9 @@ def coverage_note(coverage: list[dict[str, str]]) -> str:
 
 
 def allow_finding(root: Path, spec: str, reason: str | None, pattern: str | None, allowlist_path: str | None,
-                  config_path: str | None, patterns: Patterns) -> int:
+                  config_path: str | None, patterns: Patterns, *, fingerprint: str | None = None) -> int:
     """--allow PATH:LINE --reason TEXT: scan PATH now and, when exactly one blocking finding sits on LINE (or one of
-    --pattern), add one entry {path, fingerprint, reason} to the allowlist. Never more than one entry per call, never
+    --pattern or --fingerprint), add one entry {path, fingerprint, reason} to the allowlist. Never more than one entry per call, never
     without a reason, never for a line the scan does not flag. Exit 0 when written or already there, 2 otherwise."""
     found = re.fullmatch(r"(.+):(\d+)", spec.strip().replace("\\", "/"))
     if not found:
@@ -2340,14 +2405,15 @@ def allow_finding(root: Path, spec: str, reason: str | None, pattern: str | None
     text, _cut = read_capped(target)
     config = load_repo_config(root, config_path, patterns)
     result = scan_texts([(path, text)], root=root, allowlist=Allowlist([], {}, []), config=config, patterns=patterns)
-    rows = [r for r in result.blocking if r["line"] == line and (pattern is None or r["pattern"] == pattern)]
+    rows = [r for r in result.blocking if r["line"] == line and (pattern is None or r["pattern"] == pattern)
+            and (fingerprint is None or r["fingerprint"] == fingerprint)]
     if not rows:
         print(f"no blocking finding at {path}:{line}{' for ' + pattern if pattern else ''}; nothing written")
         return 2
     if len(rows) > 1:
         print(f"{len(rows)} blocking findings at {path}:{line}: "
               + ", ".join(f"{r['pattern']} ({r['fingerprint']})" for r in rows)
-              + "; name one with --pattern; nothing written")
+              + "; name one with --pattern or --fingerprint; nothing written")
         return 2
     row = rows[0]
     destination = Path(allowlist_path) if allowlist_path else root / ALLOWLIST
@@ -2454,7 +2520,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--reason", help="with --allow: why the value is fictional; with --allow-file: what the file "
                                          "is and where it comes from (it goes into the entry)")
     parser.add_argument("--pattern", help="with --allow: the pattern, when one line has several findings")
+    parser.add_argument("--fingerprint", help="with --allow: the exact fingerprint printed for the selected finding")
     args = parser.parse_args(argv)
+    if args.fingerprint is not None and args.allow is None:
+        parser.error("--fingerprint is only used with --allow")
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
@@ -2467,7 +2536,8 @@ def main(argv: list[str] | None = None) -> int:
             root = Path(_git(Path.cwd(), "rev-parse", "--show-toplevel").strip()).resolve()
         truncated: list[str] = []
         if args.allow is not None:
-            return allow_finding(root, args.allow, args.reason, args.pattern, args.allowlist, args.config, patterns)
+            return allow_finding(root, args.allow, args.reason, args.pattern, args.allowlist, args.config, patterns,
+                                 fingerprint=args.fingerprint)
         if args.allow_file is not None:
             return allow_file(root, args.allow_file, args.reason, args.allowlist, patterns)
         digest = None

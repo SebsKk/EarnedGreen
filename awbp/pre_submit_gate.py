@@ -1469,12 +1469,13 @@ def redact_secrets(value: Any) -> Any:
     return value
 
 
-def _secret_matches(text: str, path: str = "", entropy: bool = True) -> list[dict[str, Any]]:
+def _secret_matches(text: str, path: str = "", entropy: bool = True,
+                    coverage: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Every secret in `text` (secret_scan.find_secrets: the pattern file's list, and the high entropy rule
     unless entropy is False): line, pattern name and fingerprint."""
     if _SCAN is None:
         return []
-    return _SCAN.find_secrets(text, path, entropy=entropy, patterns=_PATTERNS)
+    return _SCAN.find_secrets(text, path, entropy=entropy, patterns=_PATTERNS, coverage=coverage)
 
 
 def _read_capped(path: Path) -> tuple[str, bool]:
@@ -1551,7 +1552,7 @@ def _secret_scan(workspace: Path, unmeasured: str | None
                   "beside the gate (prepare_context PACK_MODULES); a safety check does not fall back to a "
                   "guessed list, so nothing counts as scanned")
         return ([{"id": "secret-scan-unavailable", "reason": reason}], [],
-                {"status": "unavailable", "reason": reason, "findings": [], "allowlisted": [],
+                {"status": "unavailable", "reason": reason, "findings": [], "allowlisted": [], "coverage_limits": [],
                  "personal_data": {"status": "unavailable", "reason": reason, "findings": [], "warnings": []}})
     harness = _harness_checks()
     changed: list[str] | None = None
@@ -1567,6 +1568,7 @@ def _secret_scan(workspace: Path, unmeasured: str | None
     found: list[dict[str, Any]] = []
     personal: list[dict[str, Any]] = []
     truncated: list[str] = []
+    coverage: list[dict[str, Any]] = []
     for rel in [*(changed or []), *artifacts]:
         target = workspace / rel
         try:
@@ -1577,7 +1579,7 @@ def _secret_scan(workspace: Path, unmeasured: str | None
             truncated.append(rel)
         record = rel.startswith(".agentic/")
         binary = _SCAN.is_binary(rel, text, _PATTERNS)
-        rows = _secret_matches(text, rel, entropy=not record and not binary)
+        rows = _secret_matches(text, rel, entropy=not record and not binary, coverage=coverage)
         if _PATTERNS.credential_file_names.search(rel):
             rows.insert(0, {"line": 0, "pattern": "credential-file-name", "fingerprint": secret_fingerprint(text)})
         found += [{"path": rel, "where": "run record" if record else "change", **row} for row in rows]
@@ -1632,6 +1634,7 @@ def _secret_scan(workspace: Path, unmeasured: str | None
         "status": "scanned" if changed is not None else "records only",
         "files_scanned": len(changed or []), "records_scanned": len(artifacts),
         "findings": blocking, "allowlisted": allowlisted, "truncated": truncated,
+        "coverage_limits": coverage,
         "allowlist": SECRET_ALLOWLIST, "patterns": _PATTERNS.secret_names,
         "pattern_file": "awbp/secret-patterns.json",
         "rule": "a secret shaped value in the change or in the run's records fails the gate; only a fingerprint "
@@ -1650,6 +1653,10 @@ def _secret_scan(workspace: Path, unmeasured: str | None
         warnings.append(_warn("secret-scan-unmeasured", (
             f"the changed files were not scanned for secrets: {why}. Only the run's records in .agentic were "
             "scanned, so a secret in the change itself would not be caught here")))
+    if coverage:
+        warnings.append(_warn("secret-scan-coverage", (
+            "Parsed secret coverage remains unverified for the limits below. "
+            + _SCAN.coverage_note(coverage) + ". See secret_scan.coverage_limits for every path and reason.")))
     if truncated:
         warnings.append(_warn("secret-scan-truncated", (
             f"scanned only the first {SECRET_SCAN_MAX_BYTES} bytes of: {_named(truncated)}")))

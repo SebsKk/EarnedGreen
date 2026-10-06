@@ -474,6 +474,21 @@ def _optional_steps(tmp: Path, bash: str, steps: list, verdict: str, base_env: d
     args = (plain / "semgrep-args.txt").read_text(encoding="utf-8") if (plain / "semgrep-args.txt").is_file() else ""
     check("SAST without a repository rule file runs with the Hermes rules and the packs only (no stray glob)",
           out.returncode == 0 and "semgrep-*" not in args and args.count("--config") == 2, (out.returncode, args))
+    # G-002-08: execute the shipped workflow with a failed scanner and the actual gate.
+    (ci / "sast_gate.py").write_text(GATE.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+    python_path = PY.replace("\\", "/")
+    (shim2 / "python").write_text(
+        f'#!/bin/sh\nif [ "$1" = "-m" ]; then exit 0; fi\nexec "{python_path}" "$@"\n',
+        encoding="utf-8", newline="\n")
+    for scanner_exit, expected in ((7, 1), (2, 1), (0, 0)):
+        (shim2 / "semgrep").write_text(
+            "#!/bin/sh\nprintf '%s\\n' '{\"results\": [], \"errors\": []}' > semgrep.json\n"
+            f'exit {scanner_exit}\n', encoding="utf-8", newline="\n")
+        out = step("sast", plain, BASE=base, PACKS="p/python", PY="false", PATH=path2)
+        check(f"G-002-08: actual workflow scanner exit {scanner_exit} gives gate exit {expected}",
+              out.returncode == expected and (scanner_exit == 0 or "scanner exit" in out.stdout),
+              (out.returncode, out.stdout[-400:], out.stderr[-300:]))
+    (shim2 / "python").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8", newline="\n")
     (ci / "migration_check.py").write_text("import sys\nprint('migration-check-ran', sys.argv[1:])\nraise SystemExit(1)\n",
                                            encoding="utf-8")
     out = step("migrations", plain, BASE=base, PATHS="")
@@ -1124,6 +1139,16 @@ def test_sast(tmp: Path) -> None:
         return run([PY, "-B", str(GATE), "--base", base_ref, "--semgrep", str(tmp / "s.json"),
                     "--bandit", str(tmp / "b.json")], cwd=repo)
 
+    nullable = sem(5)
+    nullable["extra"]["metadata"] = None
+    out = gate([nullable], [])
+    check("G-002-08 reviewer: null optional metadata preserves a valid finding", out.returncode == 0 and "existing high" in out.stdout, out.stdout)
+    for why, extra in (("list severity", {"severity": []}), ("wrong metadata", {"severity": "ERROR", "metadata": []}),
+                       ("wrong CWE", {"severity": "ERROR", "metadata": {"cwe": [1]}})):
+        malformed = sem(5)
+        malformed["extra"] = extra
+        out = gate([malformed], [])
+        check(f"G-002-08 reviewer: {why} fails with a diagnostic", out.returncode == 1 and "UNVERIFIED" in out.stdout and "Traceback" not in out.stderr, out.stdout + out.stderr)
     out = gate([sem(5)], [ban(5)])
     check("gate passes the fixed change: high findings only on untouched lines", out.returncode == 0, out.stdout)
     check("gate reports untouched high findings as existing", out.stdout.count("existing high") == 2, out.stdout)
@@ -1166,6 +1191,45 @@ def test_sast(tmp: Path) -> None:
           and "1 file(s) unverified" in out.stdout, out.stdout)
     wf = (TEMPLATES / "ci" / "eg-required.yml").read_text(encoding="utf-8")
     check("CI gives Semgrep a per file timeout of 30 seconds", "--timeout 30" in wf)
+    # G-002-08: configuration failures have spans, not a top level path.
+    reports = [
+        ("invalid rule", {"results": [], "errors": [
+            {"type": "InvalidRuleSchemaError", "code": 4, "level": "error",
+             "spans": [{"file": "fictional-rule.yml"}]},
+            {"type": "SemgrepError", "code": 7, "level": "error"}]}),
+        ("global scanner error", {"results": [], "errors": [{"type": "SemgrepError", "code": 2}]}),
+        ("missing result arrays", {}),
+        ("malformed errors", {"results": [], "errors": "broken"}),
+        ("malformed error entry", {"results": [], "errors": [None]}),
+        ("missing result fields", {"results": [{}], "errors": []}),
+        ("missing result severity", {"results": [{"check_id": "fictional.rule", "path": "app.py",
+             "start": {"line": 1}, "end": {"line": 1}, "extra": {}}], "errors": []}),
+        ("unknown result severity", {"results": [{"check_id": "fictional.rule", "path": "app.py",
+             "start": {"line": 1}, "end": {"line": 1}, "extra": {"severity": "UNKNOWN"}}], "errors": []}),
+        ("invalid result line", {"results": [{"check_id": "fictional.rule", "path": "app.py",
+             "start": {"line": True}, "end": {"line": 1}, "extra": {"severity": "ERROR"}}], "errors": []}),
+        ("reversed result range", {"results": [{"check_id": "fictional.rule", "path": "app.py",
+             "start": {"line": 2}, "end": {"line": 1}, "extra": {"severity": "ERROR"}}], "errors": []}),
+    ]
+    for name, report in reports:
+        (tmp / "s.json").write_text(json.dumps(report), encoding="utf-8")
+        out = run([PY, "-B", str(GATE), "--base", base, "--semgrep", str(tmp / "s.json")], cwd=repo)
+        check(f"G-002-08: {name} fails the gate", out.returncode != 0, out.stdout + out.stderr)
+    (tmp / "s.json").write_text(json.dumps({"results": [], "errors": []}), encoding="utf-8")
+    out = run([PY, "-B", str(GATE), "--base", base, "--semgrep", str(tmp / "s.json"),
+               "--semgrep-exit", "7"], cwd=repo)
+    check("G-002-08: a failed scanner with a report and no errors fails the gate",
+          out.returncode != 0 and "scanner exit" in out.stdout, out.stdout + out.stderr)
+    (tmp / "s.json").write_text(json.dumps({"results": [], "errors": [
+        {"type": ["Timeout", "rule"], "path": "app/svc.py"}]}), encoding="utf-8")
+    out = run([PY, "-B", str(GATE), "--base", base, "--semgrep", str(tmp / "s.json"),
+               "--semgrep-exit", "3"], cwd=repo)
+    check("G-002-08: a completed report of per file errors remains visibly unverified",
+          out.returncode == 0 and "UNVERIFIED app/svc.py" in out.stdout, out.stdout + out.stderr)
+    check("G-002-08: CI forwards the scanner exit to the gate",
+          "--semgrep-exit" in wf and "semgrep_code=$?" in wf and
+          "--quiet || [ -s semgrep.json ]" not in wf)
+
 
     # The gate installed into a repository is itself an added file: its own source must not block.
     ci = repo / ".earned-green" / "ci"

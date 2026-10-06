@@ -87,11 +87,45 @@ def load(path: str | None, tool: str) -> dict | None:
         raise SystemExit(f"sast gate: {tool} output {path} is not JSON: {exc}")
 
 
+
+def semgrep_report_errors(data: object, scanner_exit: int | None) -> list[str]:
+    """Reject an unusable report or a failed scan, while preserving per file coverage warnings."""
+    if not isinstance(data, dict) or any(not isinstance(data.get(k), list) for k in ("results", "errors")):
+        return ["Semgrep report must contain results and errors arrays"]
+    if any(not isinstance(row, dict) for k in ("results", "errors") for row in data[k]):
+        return ["Semgrep report contains a malformed result or error entry"]
+    for row in data["results"]:
+        extra, start, end = row.get("extra"), row.get("start"), row.get("end")
+        if (not all(isinstance(row.get(k), str) and row[k].strip() for k in ("check_id", "path"))
+                or not isinstance(extra, dict) or not isinstance(extra.get("severity"), str)
+                or extra["severity"] not in
+                {"INFO", "WARNING", "ERROR", "LOW", "MEDIUM", "HIGH", "CRITICAL"}
+                or not all(isinstance(pos, dict) and type(pos.get("line")) is int and pos["line"] > 0
+                           for pos in (start, end)) or end["line"] < start["line"]):
+            return ["Semgrep report contains a malformed result location or severity"]
+        meta = extra.get("metadata")
+        if meta is not None and not isinstance(meta, dict):
+            return ["Semgrep report contains malformed result metadata"]
+        cwe = (meta or {}).get("cwe")
+        if cwe is not None and not isinstance(cwe, str) and not (
+                isinstance(cwe, list) and all(isinstance(item, str) for item in cwe)):
+            return ["Semgrep report contains malformed result CWE metadata"]
+    errors = []
+    for row in data["errors"]:
+        path = row.get("path")
+        if not isinstance(path, str) or not path.strip():
+            errors.append("Semgrep reported a global scanner error")
+    # Exit 3 can accompany errors in scanned files. Other failures cannot prove a completed scan.
+    if scanner_exit not in (None, 0) and (scanner_exit != 3 or not data["errors"]):
+        errors.append(f"Semgrep scanner exit {scanner_exit}")
+    return errors
+
+
 def semgrep_findings(data: dict | None) -> list[dict]:
     rows = []
     for r in (data or {}).get("results", []):
         extra = r.get("extra", {})
-        meta = extra.get("metadata", {})
+        meta = extra.get("metadata") or {}
         cwe = meta.get("cwe")
         rows.append({"tool": "semgrep", "rule": r.get("check_id", "?"), "path": norm(r.get("path", "")),
                      "start": int(r.get("start", {}).get("line", 0)), "end": int(r.get("end", {}).get("line", 0)),
@@ -156,13 +190,23 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--base", default="", help="base commit; empty means report only")
     ap.add_argument("--semgrep", help="semgrep --json output file")
     ap.add_argument("--bandit", help="bandit -f json output file")
+    ap.add_argument("--semgrep-exit", type=int, help="Semgrep process exit code")
     a = ap.parse_args(argv)
     root = Path(a.root).resolve()
-    findings = semgrep_findings(load(a.semgrep, "semgrep")) + bandit_findings(load(a.bandit, "bandit"))
+    semgrep = load(a.semgrep, "semgrep")
+    scanner_errors = semgrep_report_errors(semgrep, a.semgrep_exit) if a.semgrep else []
+    if a.semgrep_exit is not None and not a.semgrep:
+        scanner_errors.append("Semgrep scanner exit supplied without a report")
+    if scanner_errors:
+        for error in scanner_errors:
+            print("UNVERIFIED " + error)
+        print("sast gate: Semgrep scan failed; coverage is unverified")
+        return 1
+    findings = semgrep_findings(semgrep) + bandit_findings(load(a.bandit, "bandit"))
     have_base = bool(a.base.strip()) and set(a.base.strip()) != {"0"}
     added, text = added_lines(root, a.base) if have_base else ({}, {})
     blocks, notes = judge(findings, added, text, have_base)
-    unverified = semgrep_unverified(load(a.semgrep, "semgrep"))
+    unverified = semgrep_unverified(semgrep)
     for u in unverified:
         print("UNVERIFIED " + u + ": Semgrep did not finish this file, so its rules were not applied")
         if os.environ.get("GITHUB_ACTIONS") == "true":

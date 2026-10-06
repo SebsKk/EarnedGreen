@@ -1,6 +1,6 @@
 # Review and security sources
 
-Draft for Stable candidate A (workstreams/2026-10-03-review-and-security/PLAN.md step P3). Not promoted. When promoted, this page is the one place cards about code review, tests first, application security and enforcement quote outside facts from; a card never quotes the research files or the web page directly.
+Promoted in release 0.7.4 (Runtime/stable/release-notes/0.7.4.md, item 1). This page is the one place cards about code review, tests first, application security and enforcement quote outside facts from; a card never quotes the research files or the web page directly.
 
 How an entry got here. Every entry was checked against its source in workstreams/2026-10-03-review-and-security/artifacts/source-check.md: the first pass on 2026-10-03, the review 2 rows the same day, and the S3 re-audit rows of 2026-10-04, which opened every standard, every Anthropic page and every opinion source again. Read marks:
 

@@ -164,3 +164,14 @@ Current public suites: scanner 568 passed, gate 58 passed, setup 257 passed, CI 
 F094 removed four delegated suffixes. All 19 remaining exemptions have zero collisions with IANA version 2026100600, containing 1,437 entries. Unknown suffixes warn. Future namespace changes and non DNS email conventions remain unverified. Evidence: artifacts/email-suffix-audit-20261006.md and artifacts/suffix-registry-audit-20261006.json.
 
 The next action is owner permission to commit the exact package described in artifacts/commit-package-20261006.md. RQ001 still awaits owner Stable 0.7.5 approval. Push, promotion, product rollout and actual fresh clone CI remain pending. The stopped reviewer automation remains paused.
+
+
+### Local Stable promotion checkpoint on 2026-10-06
+
+Stable 0.7.5 is promoted locally under the owner's explicit approval. The owner also explicitly approved skipping the full release gate. Runtime/releases/0.7.5/promotion-record.json records that exception and the ten promoted hashes, with rollback files. The earlier repair commit ec5d51c was pushed by the owner. Promotion and its card refresh are not committed or published yet.
+
+
+Evidence and next actions: artifacts/promotion-status-20261006.md. Public installed hook suite: 14 passed, zero failed. Knowledge: 251 cards, zero problems. RQ001 final hook recheck pending.
+
+
+Final promotion review: RQ001 and RQ002 original finding scopes are closed. F103 inventory warning logging remains open separately. The next action is owner permission to commit and publish the exact promotion package. No commit or push followed the local promotion. Full release gate was explicitly skipped by owner approval. Evidence: artifacts/promotion-status-20261006.md.

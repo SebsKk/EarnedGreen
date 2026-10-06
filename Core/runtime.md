@@ -26,6 +26,6 @@ This is the only statement of the startup steps. `AGENTS.md`, `CLAUDE.md`, `Clau
 
 ## Completion
 
-Completion requires: applicable objective requirements covered, routed gates satisfied, final diff reviewed, relevant checks recorded and a resumable handoff written when work continues.
+Completion requires: applicable objective requirements covered, routed gates satisfied, final diff reviewed, relevant checks recorded and a resumable handoff written when work continues. Review the diff with `awbp/review.py`: `brief` writes the lens briefs for a fresh reviewer, `record` stores the findings bound to the diff hash, so the record proves which diff was reviewed, and `check` warns when the record is missing or stale; a missing record is a warning only (owner ruling O5).
 
 Objective coverage has two scopes. A repository-level objective ledger applies only where a repository has one: here, the objective the manifest names (checked by `tools/objective-check.ps1`); a foreign repository that loads this Core uses its own when present. Every task, in any repository, keeps a per-task requirement ledger: each material requirement from the task gets a stable ID and evidence (rule 3, `Core/knowledge-modules/objective-integrity.md`). A repository is never failed for lacking a repository-level ledger, and a task is never complete while a requirement in its own ledger lacks evidence.

@@ -39,7 +39,7 @@ function Get-Fingerprint([string]$Value) {
 
 function Test-HasClasses([string]$Value, $Classes) {
     foreach ($class in $Classes) {
-        $pattern = switch ($class) { 'upper' { '[A-Z]' } 'lower' { '[a-z]' } 'digit' { '[0-9]' } default { throw "unknown class $class" } }
+        $pattern = switch ($class) { 'upper' { '[A-Z]' } 'lower' { '[a-z]' } 'digit' { '[0-9]' } 'letter' { '[A-Za-z]' } default { throw "unknown class $class" } }
         if ($Value -cnotmatch $pattern) { return $false }
     }
     return $true
@@ -62,7 +62,10 @@ try {
     $data = Get-Content -Raw -Encoding UTF8 -LiteralPath $PatternFile | ConvertFrom-Json
     if ($data.schema_version -ne 1) { throw 'expected schema_version 1' }
     $secretRules = @(foreach ($row in $data.secrets) {
-        [pscustomobject]@{ name = $row.name; regex = [regex]::new($row.pattern); placeholder = [bool]$row.placeholder_check }
+        $check = $row.value_check
+        $ignoreValue = if ($check -and $check.ignore_value) { [regex]::new($check.ignore_value) } else { $null }
+        [pscustomobject]@{ name = $row.name; regex = [regex]::new($row.pattern); placeholder = [bool]$row.placeholder_check
+                           check = $check; checkIgnore = $ignoreValue }
     })
     $placeholder = [regex]::new($data.placeholder_value)
     $credentialName = [regex]::new($data.credential_file_names)
@@ -120,6 +123,13 @@ foreach ($normalized in $files) {
             foreach ($m in $rule.regex.Matches($content)) {
                 $g = if ($m.Groups.Count -gt 1 -and $m.Groups[1].Success -and $m.Groups[1].Length) { $m.Groups[1] } else { $m.Groups[0] }
                 if ($rule.placeholder -and $placeholder.IsMatch($g.Value)) { continue }
+                if ($rule.check) {
+                    # value_check (twin of secret_scan.value_passes): length, classes, entropy, no word segment.
+                    if ($g.Value.Length -lt [int]$rule.check.min_length) { continue }
+                    if (-not (Test-HasClasses $g.Value @($rule.check.needs_classes))) { continue }
+                    if ((Get-ShannonEntropy $g.Value) -lt [double]$rule.check.min_entropy) { continue }
+                    if ($rule.checkIgnore -and $rule.checkIgnore.IsMatch($g.Value)) { continue }
+                }
                 $start = $g.Index; $end = $g.Index + $g.Length
                 if (@($spans | Where-Object { $start -lt $_[1] -and $_[0] -lt $end }).Count) { continue }
                 $spans.Add(@($start, $end))

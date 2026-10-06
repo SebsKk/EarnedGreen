@@ -20,11 +20,11 @@
 - [judgement] No branch in the change compares a value to one specific client.
 
 ## Limits
-- The client identifier check warns in pre-push and CI unless the registry sets enforcement block (or --mode block); inside an awbp task the gate blocks. It finds a listed value only when it can read the client inventory from the AI Space (otherwise it says NOT CHECKED), and its detectors' error rates are unmeasured.
+- The client identifier check always warns in the installed pre-push hook; CLI and CI honour registry enforcement block (or --mode block); inside an awbp task the gate blocks. It finds a listed value only when it can read the client inventory from the AI Space (otherwise it says NOT CHECKED), and its detectors' error rates are unmeasured.
 - How often agents write client literals is not measured; the rule rests on the configuration standard, the Core suspicious pattern and the system card's definition of special casing.
 
 ## Evidence
-stable-rule: Core states repeated if value == branches without a domain invariant as a suspicious pattern (Core/policies/generalization-assurance.md); the Twelve-Factor App standard, promoted in release 0.7.4 (Setup/review-and-security-sources.md, SRC-44), puts everything likely to vary between deploys in config; the Claude 4 system card (SRC-16) names special-casing as a measured agent failure. Mechanical side: awbp/client_identifiers.py (plan item G3) reads what a change adds in production code; in pre-push and CI it warns unless the registry sets enforcement block, and the pre-submit gate fails a task on a listed value. Its detectors are unmeasured.
+stable-rule: Core states repeated if value == branches without a domain invariant as a suspicious pattern (Core/policies/generalization-assurance.md); the Twelve-Factor App standard, promoted in release 0.7.4 (Setup/review-and-security-sources.md, SRC-44), puts everything likely to vary between deploys in config; the Claude 4 system card (SRC-16) names special-casing as a measured agent failure. Mechanical side: awbp/client_identifiers.py (plan item G3) reads what a change adds in production code; the installed pre-push hook forces warnings; CLI and CI honour registry enforcement block, and the pre-submit gate fails a task on a listed value. Its detectors are unmeasured.
 
 ## Sources
 - Twelve-Factor App: config is everything likely to vary between deploys, and it is kept apart from code.
@@ -37,10 +37,12 @@ stable-rule: Core states repeated if value == branches without a domain invarian
   - `awbp/secret_scan.py` > find_personal_data: ""fingerprint": personal_fingerprint(patterns.registry_kind, name), "severity": "warn"})"
 - The registry rule says client facts belong in configuration and leaves the blocking check for code to G3.
   - `awbp/secret-patterns.json` > personal_data/client_registry/rule: "client facts belong in configuration, and G3 owns the blocking check for code."
-- In pre-push and CI the client identifier check's findings warn unless the registry sets enforcement block; inside an awbp task the gate blocks on listed values.
+- The client checker supports registry enforcement block; inside an awbp task the gate blocks on listed values.
   - `awbp/client_identifiers.py` > RULE: "findings warn unless the registry sets enforcement block; inside an awbp task the gate blocks on listed"
 - The pre-submit gate fails a change with a listed client identifier as client-identifier-in-change.
   - `awbp/pre_submit_gate.py` > _client_identifiers: "failures.append({"id": "client-identifier-in-change", "reason": ("
+- The installed pre-push hook forces warn mode even when a client registry requests blocking.
+  - `Runtime/stable/release-notes/0.7.5.md` > Release 0.7.5: "The hook runs the client check with --mode warn, so a client registry set to enforcement block does not stop a push here; CI and the pre-submit gate still honour it."
 
 ## Related
 `rule-hardcoded-constants-traceable`, `deadend-agents-edit-tests-and-special-case`, `rule-classify-open-or-closed-world`

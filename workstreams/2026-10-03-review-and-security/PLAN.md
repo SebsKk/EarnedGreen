@@ -1,6 +1,6 @@
 # Code review, security and test quality: step plan
 
-Now: request owner permission to commit the prepared Earned Green repair package; push and Stable promotion remain separate actions.
+Now: request owner permission to commit and publish the prepared 0.7.5 promotion package; keep F103 inventory warning logging open for a public regression and fix.
 
 Owner ask, 2026-10-03: Hermes ships with few developers into an environment where one mistake costs a lot. Agents must review code before it is pushed and merged, write tests first, avoid hard-coding, generalize across our use cases, and keep the code secure. Earned Green must hold precise, sourced, durable practice for this, and push agents to follow it. Outputs: cards and enforcement in Earned Green, plus one document in the owner's own voice (plain words, no dashes, no AI phrasing).
 

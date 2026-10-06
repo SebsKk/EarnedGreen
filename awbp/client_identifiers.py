@@ -55,9 +55,9 @@ Left out, by declared policy only: test, fixture, seed and mock files and vendor
 secret_scan.py), Earned Green's own folders (.earned-green, .agentic, .eg), and the registry's exclude_paths, each
 of which needs a reason ({"path": "<glob>", "reason": "<why>"}; a bare glob excludes nothing).
 
-Enforcement (owner rule D6, hooks never block developers): in a pre-push hook and CI every finding WARNS by
-default. A repository makes listed-client and client-branch findings block by setting "enforcement": "block"
-in its registry (or --mode block). Inside an awbp task the pre-submit gate blocks on both whatever the mode.
+Enforcement (owner rule D6): the installed pre-push hook forces --mode warn, even when registry enforcement
+is block. CLI and CI findings warn by default; registry enforcement block or --mode block makes listed-client
+and client-branch findings block there. Inside an awbp task the pre-submit gate blocks on both whatever the mode.
 
 A finding can carry its own reason: the marker `eg-allow-client: <why>` inside a real comment of that language
 (# for Python, // and /* */ for JavaScript and TypeScript, -- and /* */ for SQL) on a line of the finding. A marker

@@ -32,15 +32,29 @@
   Stop hook nudges once when changed code fails a fast check in <repo>/.claude/earned-green-hooks.json and lets the
   second attempt through; the pre-push hook can be skipped with EG_SKIP_CHECKS="<why>" (logged) or --no-verify.
   A <repo>/.claude/settings.json that already exists and differs from what would be written is never overwritten
+  unless it is Earned Green's own copy that nobody edited (see the setup manifest below); otherwise it is kept
   (the hand merge rule). By default init then installs no Claude hook files, says so with the merge to do by hand,
   and still writes the pointer block and the pre-push hook. With -InstallHooks named explicitly it stops before
   writing anything, as before. An existing pre-push hook that Earned Green did not write is kept, with a note;
   so is a clone whose core.hooksPath points elsewhere (a hook manager), and a folder that is not a git clone gets
-  no pre-push hook. In this checkout itself the hooks are already live, so nothing is copied.
+  no pre-push hook. The hooks folder is the one git reads (asked of git, so a linked worktree works); when that
+  folder is shared with other worktrees of the clone, a hook written there would run for their pushes too, so
+  init prints a warning and writes no pre-push hook unless -SharedHooks is named (D6: a note, never a block). In
+  this checkout itself the hooks are already live, so nothing is copied.
 
   The CI and security templates (awbp/ci_templates.py) are written by default too (-NoCI opts out), fitted to the
   repository: the workflows always, the Python scanners when it is Python, the FastAPI route and tenant tests when
-  it uses FastAPI, the migration check when it uses Alembic. An existing file is never overwritten.
+  it uses FastAPI, the migration check when it uses Alembic. An existing file that differs is kept unless it is
+  Earned Green's own copy that nobody edited. The Python project is the repository root when it has a Python
+  manifest, else the one first level folder that has one (a monorepo's backend/); -ProjectDir names it when that
+  guess is wrong or there are several, and the security tests go into that project's tests folder.
+
+  The setup manifest: init writes .earned-green/setup-manifest.json last, with the Earned Green release and the
+  sha256 of each file it wrote (the pointer files excepted). On a later run .claude/settings.json, a Claude/hooks/
+  file, the pre-push hook or a CI template that differs from the current template is refreshed only while it
+  still hashes to its record, so nobody edited it. A file edited since then, or one that differs with no record (a
+  repository set up before the manifest), is kept as a conflict with a note on what to merge by hand; move it
+  aside and run init again to take Earned Green's copy.
 
   -WhatIf names each file it would write and writes nothing. -PlanJson prints the whole plan as JSON and writes
   nothing.
@@ -61,6 +75,14 @@
 .PARAMETER NoCI
   Opt out: write no CI or security templates.
 
+.PARAMETER ProjectDir
+  The folder, relative to the repository, that holds the Python project (for example backend). Default: the root
+  when it has a Python manifest, else the one first level folder that has one. Not with -Global.
+
+.PARAMETER SharedHooks
+  Install the pre-push hook even when the git hooks folder is shared with other worktrees of the clone (it then
+  runs for their pushes too). Without it init warns and writes no pre-push hook there. Not with -Global or -NoHooks.
+
 .PARAMETER PlanJson
   Print the plan as JSON (content included) and write nothing.
 
@@ -72,6 +94,9 @@
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <repo> -NoHooks -NoCI
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File <earned-green>/tools/init.ps1 -TargetRepo <monorepo> -ProjectDir backend
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
@@ -80,6 +105,8 @@ param(
     [switch]$InstallHooks,
     [switch]$NoHooks,
     [switch]$NoCI,
+    [string]$ProjectDir,
+    [switch]$SharedHooks,
     [switch]$PlanJson
 )
 
@@ -88,6 +115,8 @@ $sourceRoot = Split-Path -Parent $PSScriptRoot
 
 if ($Global -and $InstallHooks) { throw "-InstallHooks installs into a repository; it cannot be used with -Global." }
 if ($InstallHooks -and $NoHooks) { throw "-InstallHooks and -NoHooks contradict each other; name one." }
+if ($Global -and ($ProjectDir -or $SharedHooks)) { throw "-ProjectDir and -SharedHooks set up a repository; they cannot be used with -Global." }
+if ($SharedHooks -and $NoHooks) { throw "-SharedHooks installs the pre-push hook and -NoHooks installs none; name one." }
 
 . (Join-Path $PSScriptRoot '_python.ps1')
 $python = Get-EGPython
@@ -104,6 +133,8 @@ if ($Global) {
     if ($NoHooks) { $plannerArgs += '--no-hooks' }
     if ($NoCI) { $plannerArgs += '--no-ci' }
     if ($InstallHooks) { $plannerArgs += '--install-hooks' }
+    if ($SharedHooks) { $plannerArgs += '--shared-hooks' }
+    if ($ProjectDir) { $plannerArgs += @('--project-dir', $ProjectDir) }
 }
 if ($PlanJson) { $plannerArgs += '--plan-json' }
 elseif ($PSCmdlet.ShouldProcess($where, "write the Earned Green setup plan (create and update files only)")) { $plannerArgs += '--apply' }

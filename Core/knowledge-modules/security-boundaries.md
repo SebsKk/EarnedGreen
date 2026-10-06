@@ -4,7 +4,7 @@
 - Keep filesystem and network access narrow. Never expose secrets in prompts, logs, workstreams or reports.
 - Distinguish guidance from enforcement. Use sandbox, permissions, CI and tested hooks for hard boundaries.
 - Require explicit human approval for credential changes, production actions, publication, destructive migration, force push, data deletion and external messages.
-- Hooks must fail closed for the exact protected action, be platform-compatible and have tests for malformed payloads and bypass variants.
+- Hooks follow owner rule D6 (release 0.7.4): a hook denies only clear harm, asks the person about borderline actions and fails open on its own errors, except where it guards secrets (the secret scan, and protect-files for secret paths), which fails closed. Hooks must be platform-compatible and have tests for malformed payloads and bypass variants.
 - Do not use a generic command deny regex as the only security boundary.
 
 ## Claude Code permission rules

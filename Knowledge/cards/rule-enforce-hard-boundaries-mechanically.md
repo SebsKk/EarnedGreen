@@ -3,7 +3,7 @@
 
 `rule-enforce-hard-boundaries-mechanically` | rule | status: current | tier: headline | scope: portable
 
-**Summary:** Trusting a written rule to guard secrets or production: instructions are guidance, not enforcement. Put hard boundaries in sandboxes, permissions, CI or hooks that fail closed for the exact protected action, tested on malformed payloads and bypass variants, never a generic deny regex alone.
+**Summary:** Use tested sandboxes, permissions, CI and hooks for hard boundaries. Earned Green hooks deny clear harm, ask about borderline actions and fail open on errors except secret protection. Test malformed inputs and bypass variants.
 
 **Applies when:** a rule must hold even if an agent, script or person ignores it: protected files, secrets, production access, destructive commands or branches nobody may push to
 
@@ -11,10 +11,10 @@
 
 ## Do
 - Decide which boundaries are hard, and put each in a sandbox, permission setting, CI check or hook rather than in instructions alone.
-- Make each hook fail closed for the exact action it protects and work on every platform in use.
+- Make hooks follow owner rule D6: deny clear harm, ask about borderline actions and fail open on errors except secret protection. Test every platform in use.
 - Test each hook with malformed payloads and bypass variants (other spellings, paths, shells).
 - Example, Claude Code permissions: only Read(...) and Edit(...) path rules are consulted, so a rule naming Write, NotebookEdit, Glob or MultiEdit is accepted and protects nothing; a Read deny blocks edits but not notebook edits; a rule path with one leading slash is relative to the settings file, and an absolute path needs two; a path that must stay unreadable also needs the sandbox, since scripts and recursive greps bypass the rules.
-- Example, a repository set up with Earned Green: the git pre-push hook runs the secret scan (it stops the push, and fails closed) and the test integrity check (it warns); the eg-required CI job runs gitleaks, a dependency audit, Semgrep and Bandit and an Alembic migration check; the Claude Code Stop hook nudges once on a failing fast check. A CI check stops a merge only where a server side rule requires it (rule-merge-gate-is-server-side).
+- Example, a repository set up with Earned Green: the git pre-push hook runs the secret scan (it stops the push, and fails closed) and the test integrity, client identifier and dependency name checks (they warn); the eg-required CI job runs gitleaks, a dependency audit, Semgrep and Bandit and an Alembic migration check; the Claude Code Stop hook nudges once on a failing fast check. A CI check stops a merge only where a server side rule requires it (rule-merge-gate-is-server-side).
 
 ## Check
 - [judgement] Each hard boundary the task relies on is enforced by a tested mechanism, not only stated in instructions.
@@ -30,8 +30,8 @@ stable-rule: Security-boundaries module of the stable Core.
 ## Sources
 - Guidance is not enforcement.
   - `Core/knowledge-modules/security-boundaries.md` > Security Boundaries: "Distinguish guidance from enforcement. Use sandbox, permissions, CI and tested hooks for hard boundaries."
-- Hooks.
-  - `Core/knowledge-modules/security-boundaries.md` > Security Boundaries: "Hooks must fail closed for the exact protected action, be platform-compatible and have tests for malformed payloads and bypass variants."
+- Owner rule D6: hooks deny clear harm, ask about borderline actions and fail open on errors except secret protection, with platform and bypass tests.
+  - `Core/knowledge-modules/security-boundaries.md` > Security Boundaries: "a hook denies only clear harm, asks the person about borderline actions and fails open on its own errors, except where it guards secrets"
 - No deny regex alone.
   - `Core/knowledge-modules/security-boundaries.md` > Security Boundaries: "Do not use a generic command deny regex as the only security boundary."
 - A Claude Code path rule written for Write, NotebookEdit, Glob or MultiEdit is accepted and then ignored, so a deny rule written that way protects nothing.

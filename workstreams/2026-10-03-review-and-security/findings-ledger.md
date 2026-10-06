@@ -125,3 +125,20 @@ Current public suites: scanner 568 passed, gate 58 passed, setup 257 passed, CI 
 F094 removed four delegated suffixes. All 19 remaining exemptions have zero collisions with IANA version 2026100600, containing 1,437 entries. Unknown suffixes warn. Future namespace changes and non DNS email conventions remain unverified. Evidence: artifacts/email-suffix-audit-20261006.md and artifacts/suffix-registry-audit-20261006.json.
 
 The next action is owner permission to commit the exact package described in artifacts/commit-package-20261006.md. RQ001 still awaits owner Stable 0.7.5 approval. Push, promotion, product rollout and actual fresh clone CI remain pending. The stopped reviewer automation remains paused.
+
+
+### Local Stable promotion checkpoint on 2026-10-06
+
+Stable 0.7.5 is promoted locally under the owner's explicit approval. The owner also explicitly approved skipping the full release gate. Runtime/releases/0.7.5/promotion-record.json records that exception and the ten promoted hashes, with rollback files. The earlier repair commit ec5d51c was pushed by the owner. Promotion and its card refresh are not committed or published yet.
+
+
+Evidence and next actions: artifacts/promotion-status-20261006.md. Public installed hook suite: 14 passed, zero failed. Knowledge: 251 cards, zero problems. RQ001 final hook recheck pending.
+
+
+### Separate post promotion finding
+
+| ID | Date | Repository | Finding | Evidence | Severity | Owner | State |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| F-103 | 2026-10-06 | EarnedGreen | an invalid client inventory produces visible WARN and NOT CHECKED output in the installed pre push hook but no client warning event, because the summary warning count is zero | separate verifier synthetic invalid JSON and wrong clients type controls; reviews/gpt/findings/RQ-001.md; hook lines 129 to 141 | low | AI | open; warning event completeness needs a public regression and fix before broader logging claims |
+
+RQ001 final recheck closed all 13 original findings within scope. Response SHA256: 665e0d9ac44af3a8235257c294fbe1b92aaab26c792ac22fd33dafb4b9e8fa6e. Same family verification and full gate skip limits remain. F103 is not hidden by that closure.

@@ -328,7 +328,7 @@ try {
     $results += [pscustomobject]@{ id = 'init-default-keeps-own-settings-and-says-merge'; passed = ($defaultOwnRun.exit_code -eq 0 -and $defaultOwnKept -and (Test-Path -LiteralPath (Join-Path $defaultOwnRepo 'AGENTS.md')) -and -not (Test-Path -LiteralPath (Join-Path $defaultOwnRepo 'Claude')) -and (($defaultOwnRun.stdout + $defaultOwnRun.stderr) -match 'by\s+hand')); exit_code = $defaultOwnRun.exit_code }
     $prePushPath = Join-Path $defaultOwnRepo '.git/hooks/pre-push'
     $prePushText = if (Test-Path -LiteralPath $prePushPath) { [IO.File]::ReadAllText($prePushPath) } else { '' }
-    $results += [pscustomobject]@{ id = 'init-installs-pre-push-with-this-checkout'; passed = ($prePushText -match '(?m)^# earned-green-pre-push v1' -and $prePushText.Contains("EG_ROOT='" + $root.Replace('\', '/') + "'") -and -not $prePushText.Contains("`r") -and -not $prePushText.Contains('__EG_ROOT__')) }
+    $results += [pscustomobject]@{ id = 'init-installs-pre-push-with-this-checkout'; passed = ($prePushText -match '(?m)^# earned-green-pre-push v2' -and $prePushText.Contains("EG_ROOT='" + $root.Replace('\', '/') + "'") -and -not $prePushText.Contains("`r") -and -not $prePushText.Contains('__EG_ROOT__')) }
     $foreignRepo = Join-Path $work 'foreign pre-push repo'
     New-Item -ItemType Directory -Force -Path (Join-Path $foreignRepo '.git/hooks') | Out-Null
     [IO.File]::WriteAllText((Join-Path $foreignRepo '.git/hooks/pre-push'), "#!/bin/sh`nexit 0`n")
@@ -345,9 +345,12 @@ try {
     $py = Get-EGPython
     $fakeEg = Join-Path $work 'fake eg'
     New-Item -ItemType Directory -Force -Path (Join-Path $fakeEg 'awbp') | Out-Null
-    $scanner = "import os, sys`nprint('scanner args: ' + ' '.join(sys.argv[1:]))`nname = os.path.basename(sys.argv[0]).split('.')[0].upper()`nsys.exit(int(os.environ.get('EG_FAKE_' + name + '_EXIT', '0')))`n"
+    $scanner = "import os, sys`nprint('scanner args: ' + ' '.join(sys.argv[1:]))`nname = os.path.basename(sys.argv[0]).split('.')[0].upper()`nsay = os.environ.get('EG_FAKE_' + name + '_SAY')`nif say: print(say)`nsys.exit(int(os.environ.get('EG_FAKE_' + name + '_EXIT', '0')))`n"
     [IO.File]::WriteAllText((Join-Path $fakeEg 'awbp/secret_scan.py'), $scanner)
     [IO.File]::WriteAllText((Join-Path $fakeEg 'awbp/test_integrity.py'), $scanner)
+    # Release 0.7.5: the hook also runs the client identifier (G3) and dependency name (G11) checks, warn only.
+    [IO.File]::WriteAllText((Join-Path $fakeEg 'awbp/client_identifiers.py'), $scanner)
+    [IO.File]::WriteAllText((Join-Path $fakeEg 'awbp/dependency_names.py'), $scanner)
     $g4Git = Join-Path $work 'g4-fake-git'
     New-Item -ItemType Directory -Force -Path $g4Git | Out-Null
     [IO.File]::WriteAllText((Join-Path $g4Git 'git'), "#!/bin/sh`ncase `"`$*`" in *abbrev-ref*) echo `"`$EG_FAKE_BRANCH`"; exit 0 ;; *show-toplevel*) echo `"`$EG_FAKE_TOPLEVEL`"; exit 0 ;; *status*) cat `"`$EG_FAKE_STATUS_FILE`"; exit 0 ;; esac`nexit 1`n")
@@ -355,7 +358,7 @@ try {
     if (-not $onWindows) { & chmod 755 (Join-Path $g4Git 'git') }
     $sha = 'a' * 40; $sha2 = 'b' * 40
     $pushLine = "refs/heads/feature $sha refs/heads/feature $sha2`n"
-    $prePushIds = 'pre-push-secret-finding-stops-push', 'pre-push-human-skip-goes-ahead-and-is-logged', 'pre-push-test-integrity-only-warns', 'pre-push-clean-lets-push-go', 'pre-push-absent-scanners-skipped-with-note', 'pre-push-branch-deletion-not-scanned'
+    $prePushIds = 'pre-push-secret-finding-stops-push', 'pre-push-human-skip-goes-ahead-and-is-logged', 'pre-push-test-integrity-only-warns', 'pre-push-clean-lets-push-go', 'pre-push-absent-scanners-skipped-with-note', 'pre-push-branch-deletion-not-scanned', 'pre-push-client-identifiers-only-warns', 'pre-push-dependency-names-only-warns', 'pre-push-new-check-error-fails-open'
     if ($shExe -and $prePushText) {
         $standIn = Join-Path $work 'pre-push stand-in'
         [IO.File]::WriteAllText($standIn, $prePushText.Replace("EG_ROOT='" + $root.Replace('\', '/') + "'", "EG_ROOT='" + $fakeEg.Replace('\', '/') + "'"))
@@ -378,6 +381,24 @@ try {
         $results += [pscustomobject]@{ id = $prePushIds[4]; passed = ($run.exit_code -eq 0 -and $run.stderr -match 'skipped'); exit_code = $run.exit_code; stderr = $run.stderr.Trim() }
         $run = Invoke-Native $shExe @($standIn, 'origin', 'https://example.invalid/repo.git') "refs/heads/gone $('0' * 40) refs/heads/gone $sha2`n" $defaultOwnRepo $secretEnv
         $results += [pscustomobject]@{ id = $prePushIds[5]; passed = ($run.exit_code -eq 0) }
+        # G3 and G11 (release 0.7.5): a finding is printed and logged as a warning and the push goes on; the client
+        # identifier check runs with --mode warn, so a registry set to block does not stop a push here (D6).
+        # With --mode warn the real check exits 0 whatever it finds; the hook counts its warnings from the summary line.
+        $clientEnv = $gitEnv.Clone(); $clientEnv['EG_FAKE_CLIENT_IDENTIFIERS_SAY'] = 'client identifiers (diff): 1 code files checked, 0 changed files not read (no parser), 0 left out by policy, 1 listed identifiers, 0 blocking, 2 warnings, 0 allowed: PASS (enforcement warn)'
+        $run = Invoke-Native $shExe @($standIn, 'origin', 'https://example.invalid/repo.git') $pushLine $defaultOwnRepo $clientEnv
+        $clientLogged = @(Get-G4Events | Where-Object { $_.hook -eq 'pre-push' -and $_.decision -eq 'warn' -and $_.rule -eq 'client-identifiers' }).Count -ge 1
+        $results += [pscustomobject]@{ id = $prePushIds[6]; passed = ($run.exit_code -eq 0 -and $run.stderr -match 'client_identifiers flagged' -and $run.stderr -match 'The push goes on' -and $run.stdout -match "--diff $sha2 --head $sha --mode warn" -and $clientLogged); exit_code = $run.exit_code; stderr = $run.stderr.Trim() }
+        $depsEnv = $gitEnv.Clone(); $depsEnv['EG_FAKE_DEPENDENCY_NAMES_EXIT'] = '1'
+        $run = Invoke-Native $shExe @($standIn, 'origin', 'https://example.invalid/repo.git') $pushLine $defaultOwnRepo $depsEnv
+        $depsLogged = @(Get-G4Events | Where-Object { $_.hook -eq 'pre-push' -and $_.decision -eq 'warn' -and $_.rule -eq 'dependency-names' }).Count -ge 1
+        $results += [pscustomobject]@{ id = $prePushIds[7]; passed = ($run.exit_code -eq 0 -and $run.stderr -match 'dependency_names flagged' -and $run.stderr -match 'The push goes on' -and $depsLogged); exit_code = $run.exit_code; stderr = $run.stderr.Trim() }
+        # A check that cannot run (the client identifier check exiting non zero under --mode warn, the dependency name
+        # check exiting 2) fails open: reported, logged, and the push goes on. Only the secret scan
+        # fails closed (pre-push-secret-finding-stops-push above).
+        $errorEnv = $gitEnv.Clone(); $errorEnv['EG_FAKE_CLIENT_IDENTIFIERS_EXIT'] = '1'; $errorEnv['EG_FAKE_DEPENDENCY_NAMES_EXIT'] = '2'; $errorEnv['EG_FAKE_TEST_INTEGRITY_EXIT'] = '2'
+        $run = Invoke-Native $shExe @($standIn, 'origin', 'https://example.invalid/repo.git') $pushLine $defaultOwnRepo $errorEnv
+        $errorsLogged = @(Get-G4Events | Where-Object { $_.hook -eq 'pre-push' -and $_.decision -eq 'warn' -and $_.rule -in @('client-identifiers-error', 'dependency-names-error') }).Count -ge 2
+        $results += [pscustomobject]@{ id = $prePushIds[8]; passed = ($run.exit_code -eq 0 -and $run.stderr -match 'client_identifiers could not run' -and $run.stderr -match 'dependency_names could not run' -and $errorsLogged); exit_code = $run.exit_code; stderr = $run.stderr.Trim() }
     } else {
         foreach ($id in $prePushIds) { Add-Skipped $id 'no POSIX sh on this host, or no pre-push hook was installed' }
     }

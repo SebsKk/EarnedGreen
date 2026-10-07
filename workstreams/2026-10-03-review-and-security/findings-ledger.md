@@ -225,3 +225,10 @@ Independent GPT 6.1 sol medium adjudicated saved source, process and output bind
 The two page report text passed the document check with one length warning. The configured direct PDF extractors are unavailable; PyMuPDF extracted the actual PDF text for the derived text check. Root visual inspection of the earlier identical PDF is separate evidence. Independent PDF visual review remains unverified.
 
 F114 and F115 have temporary verified repairs and a reviewable release candidate. They are not installed. Whole M3, product rollout, full forbidden coverage and M5 remain open. No production or CTO policy change occurred. Next: finish exact publication review, publish this candidate, then obtain owner promotion approval and any new full release gate exception. Continue product signal adjudication and the matched AI writing and review study in parallel with that owner step. Evidence: Research/candidate-packages/2026-10-07-scanner-coverage-boundaries/report.md and evidence/portable-evals.json.
+
+
+## Scanner warning precision on 2026-10-07
+
+| ID | Date | Repository | Finding | Evidence | Severity | Owner | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| F-116 | 2026-10-07 | EarnedGreen | Conservative SQL parameter warning emits on a non SQL LLM prompt | Exact source hash and range, independent signal adjudication; artifacts/scanner-signal-adjudication-20261007.md | low | AI | measured; general precision controls pending; no rule relaxed |

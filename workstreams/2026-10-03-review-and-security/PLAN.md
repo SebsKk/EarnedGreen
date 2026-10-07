@@ -8,7 +8,7 @@ This dashboard is current. Earlier P0 to P6 rows and logs preserve the historica
 | --- | --- | --- |
 | M1 warning and hook repair | Stable 0.7.6 installed and published within scoped evidence | Full current regression remains unverified |
 | M2 inventory and route mechanisms | Real database guard, aggregation, permission and timeout controls verified | Complete app and routes, deployed access and CI |
-| M3 scanner behaviour and performance | Nine of thirteen selected native files measured; generic candidate verified | Four excluded files, sixteen unadjudicated signals, broader rules and languages |
+| M3 scanner behaviour and performance | Nine of thirteen selected native files measured; sixteen signals adjudicated; generic candidate verified | Four excluded files, four unresolved identifier cases, broader rules and languages |
 | M4 developer integration | Product setup plans and backend preparation branch published | Installed developer journeys and actual product CI |
 | M5 AI writing and review outcomes | Research and comparison proposal prepared | Frozen matched study, independent outcome adjudication and alternatives comparison |
 
@@ -207,3 +207,8 @@ Independent GPT 6.1 sol medium adjudicated saved source, process and output bind
 The two page report text passed the document check with one length warning. The configured direct PDF extractors are unavailable; PyMuPDF extracted the actual PDF text for the derived text check. Root visual inspection of the earlier identical PDF is separate evidence. Independent PDF visual review remains unverified.
 
 F114 and F115 have temporary verified repairs and a reviewable release candidate. They are not installed. Whole M3, product rollout, full forbidden coverage and M5 remain open. No production or CTO policy change occurred. Next: finish exact publication review, publish this candidate, then obtain owner promotion approval and any new full release gate exception. Continue product signal adjudication and the matched AI writing and review study in parallel with that owner step. Evidence: Research/candidate-packages/2026-10-07-scanner-coverage-boundaries/report.md and evidence/portable-evals.json.
+
+
+### Scanner signal checkpoint on 2026-10-07
+
+Six fictional coordinate calibrations and eighty seven metadata controls conform within scope. The preserved metadata draft has ten named failures. Three unchanged screened product files completed reviewed location collection. All sixteen warnings were independently adjudicated: eleven locally closed or parameterized constructions, four unresolved identifier and helper cases, and one non SQL prompt alarm. They form fourteen lexical review units, not security catches. Exact temporary file absence was independently inspected; process counts remain root receipts. F116 records the warning precision issue without relaxing any rule. Native coverage remains nine of thirteen selected files; recall, broader rules, deployed CI, full forbidden coverage and M5 remain unverified. Evidence: artifacts/scanner-signal-adjudication-20261007.md and matching JSON. Next: general warning precision controls, remaining screening exclusions and permitted helper provenance, then developer integration and matched AI outcomes. No production or CTO policy change occurred.

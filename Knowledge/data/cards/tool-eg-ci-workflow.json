@@ -41,7 +41,7 @@
   "limits": [
     "One job with steps, not one job per check: each check step continues on error and a Verdict step that always runs fails the job unless every outcome is success (failure, cancelled, skipped or empty all fail). The caller has no path filters. The SAST step needs the T3 files and the migration check needs T18 (.earned-green/ci files init and repo_setup write only for a Python repository or one with Alembic); without them each step skips with a notice and passes, while an incomplete T3 set, or migrations-paths set without T18, fails. The SAST step also loads every .earned-green/semgrep-*.yml the repository adds (its own Semgrep rules, such as the SQL query helper sinks awbp/sql_helper_rule.py writes); setup never writes them. ci_templates.py writes every template whatever the stack. Not run on GitHub in this round. working-directory (default \".\", the root, so existing callers are unchanged) decides where the stack is detected and where the detected install, test, type check and lint commands, the dependency audit (pip-audit on that folder's requirements, npm audit on its package-lock.json), Bandit and red on base (red_on_base.py --project-dir) run; Node is also set up for a package.json at the root. Commands set in the caller still run from the repository root. Red on base with a working-directory other than the root needs an earned-green-ref whose red_on_base.py has --project-dir.",
     "On the GitHub Free plan Hermes's private repositories have no branch protection or rulesets (release 0.7.4), so the status shows red but cannot stop a merge (rule-merge-gate-is-server-side).",
-    "Secrets are scanned twice: gitleaks always, pinned by version and sha256, and Earned Green's awbp/secret_scan.py --diff on the change when the Earned Green checkout step ran (earned-green-repository and ORG_GITHUB_READ_TOKEN set). Scanners are free ones (Semgrep, Bandit, a dependency audit) and there is no AI review step. Actions minutes on private repositories are billed beyond the account's free quota. Two more steps run from the Earned Green checkout on what the change adds: client identifiers (G3) warns and passes by default, and fails only when the repository's .earned-green/client-registry.json sets enforcement block or the client-identifiers-mode input is block; dependency names (G11) fails on a new package missing from PyPI or npm, and warns on a brand new or lookalike name or a registry it could not ask (NOT CHECKED, never a pass). An Earned Green checkout of an older release that lacks either module reports that step NOT CHECKED, a warning (a failure only when client-identifiers-mode is block). The Verdict prints each one's summary line."
+    "Secrets are scanned twice: gitleaks always, pinned by version and sha256, and Earned Green's awbp/secret_scan.py --diff on the change when the Earned Green checkout step ran (earned-green-repository and ORG_GITHUB_READ_TOKEN set). Scanners are free ones (Semgrep, Bandit, a dependency audit) and there is no AI review step. Actions minutes on private repositories are billed beyond the account's free quota. Two more steps run from the Earned Green checkout on what the change adds: client identifiers (G3) warns and passes by default, and fails only when the repository's .earned-green/client-registry.json sets enforcement block or the client-identifiers-mode input is block; dependency names (G11) fails on a new package missing from PyPI or npm, and warns on a brand new or lookalike name or a registry it could not ask (NOT CHECKED, never a pass). An Earned Green checkout of an older release that lacks either module reports that step NOT CHECKED, a warning (a failure only when client-identifiers-mode is block). The Verdict prints each one's summary line. Release 0.7.6 was promoted with an owner approved full release gate exception. Deployed CI and whole current regression remain unverified. Public controls establish only their named coverage."
   ],
   "claims": [
     {
@@ -295,6 +295,15 @@
         "quote": "check(\"SAST loads the repository's .earned-green/semgrep-*.yml with the Hermes rules and the packs\","
       },
       "section_hash": "48ee148716b3db42"
+    },
+    {
+      "text": "Release 0.7.6 names Bandit file parse failures as unverified coverage and blocks malformed output and global failures.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.6.md",
+        "locator": "Release 0.7.6",
+        "quote": "Bandit parse failures now name unverified files. Malformed output and global failures block."
+      },
+      "section_hash": "f4255cca9d932247"
     }
   ],
   "related": [
@@ -317,6 +326,6 @@
     "read_only": false,
     "platform": "any"
   },
-  "last_review": "2026-10-05",
+  "last_review": "2026-10-07",
   "retire_when": "A shared organization workflow or another CI definition runs the same checks on every product repository and supersedes the template; a step inside it goes when GitHub's own scanning or another required check does the same job."
 }

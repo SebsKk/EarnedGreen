@@ -157,3 +157,12 @@ F105 update, 2026-10-07: simple rule and one job controls remain incomplete. Sam
 F105 update, 2026-10-07: identical fictional large file completes on native Linux in 1.523 seconds but exceeds 45.157 seconds on Windows mounted storage. This establishes a filesystem effect in the control. Actual product rule completion remains unverified. No runtime rule was changed or product source copied.
 
 F105 clarification, 2026-10-07: the synthetic comparison establishes observed path or mount sensitivity for one fixture, rule and environment. Fixed arm order and absent repetitions prevent a broader causal claim.
+
+
+### Owner executed 0.7.6 promotion on 2026-10-07
+
+Stable is now 0.7.6. Five installed payloads and four rollback files match the record. Installed public controls passed 37 hook, seven Bandit coverage and 84 SAST assertions, with zero failures. Three Windows scanner availability skips remain. The separate GPT verifier checked the payloads and three guidance edits. Knowledge build and check passed with 251 cards and zero problems.
+
+F103, F104 and F107 are installed within their tested scopes. Six refreshed product plans have no conflicts. Product installation and deployed CI are pending. F105 native Linux product performance, M2 real database integration and M5 measured workflow outcomes remain open. The approved full gate exception stays recorded. No git write or deployment ran.
+
+Next: obtain separate permission for the concrete promotion commit package, then publish and start VextrumBackend rollout. Evidence: artifacts/promotion-status-076-20261007.md.

@@ -191,3 +191,16 @@ Read artifacts/implementation-checkpoint-20261007.md and the M1 to M5 plan befor
 ### Candidate and performance checkpoint on 2026-10-07
 
 The combined 0.7.6 package is ready for owner review. Read its report.md and artifacts/implementation-checkpoint-20261007.md. Five payloads passed independent hash review. Full gate, product integration, performance and matched AI outcomes remain unverified. Stable remains 0.7.5. Scanner process samples suggest WSL filesystem waiting, without proving the cause. Local workflow deployment conditions are recorded in artifacts/rollout-deployment-conditions-20261007.json. Next: finish the bounded filesystem comparison and continue platform integration. Any 0.7.6 promotion and gate exception need new owner approval.
+
+### Owner approval received for 0.7.6 on 2026-10-07
+
+The owner explicitly approved promotion and a new full release gate skip in chat. Evidence: Research/candidate-packages/2026-10-06-f103-hook-events/evidence/owner-approval-20261007.json. The owner execution rule remains: the agent never passes -Approve. Stable is still 0.7.5 while that command is pending. Read artifacts/promotion-owner-step-076-20261007.md. Six plans now use a full explicit public candidate snapshot and verify the actual workflow and Python gate hashes. No Airflow SSH installation is needed for those CI checks. No commit, push, deployment or promotion execution ran. Next: verify the owner promotion record when available, then apply staged public tests and recheck card citations.
+
+
+### Owner executed 0.7.6 promotion on 2026-10-07
+
+Stable is now 0.7.6. Five installed payloads and four rollback files match the record. Installed public controls passed 37 hook, seven Bandit coverage and 84 SAST assertions, with zero failures. Three Windows scanner availability skips remain. The separate GPT verifier checked the payloads and three guidance edits. Knowledge build and check passed with 251 cards and zero problems.
+
+F103, F104 and F107 are installed within their tested scopes. Six refreshed product plans have no conflicts. Product installation and deployed CI are pending. F105 native Linux product performance, M2 real database integration and M5 measured workflow outcomes remain open. The approved full gate exception stays recorded. No git write or deployment ran.
+
+Next: obtain separate permission for the concrete promotion commit package, then publish and start VextrumBackend rollout. Evidence: artifacts/promotion-status-076-20261007.md.

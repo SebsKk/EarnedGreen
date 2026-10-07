@@ -249,6 +249,73 @@ def test_crashing_check_fails_open(root: Path, env: dict) -> None:
           out[-1200:])
 
 
+def test_inventory_events(root: Path, env: dict) -> None:
+    fixture = root / "inventory-package-fixture.json"
+    fixture.write_text(json.dumps(FIXTURE), encoding="utf-8")
+    now = dt.datetime.now(dt.timezone.utc)
+    response = {"exported": now.isoformat(), "clients": [{"name": CLIENT_NAME, "short_forms": [CLIENT]}],
+                "sources_answered": ["fictional:master"], "sources_failed": []}
+    cache = {"schema_version": 1, "source": "https://inventory.example/v0/space/clients",
+             "read_at": now.isoformat(), "response": response}
+    partial = json.loads(json.dumps(cache))
+    partial["response"]["sources_failed"] = [{"source": "fictional:secondary", "reason": "unavailable"}]
+    stale = json.loads(json.dumps(cache))
+    stale["response"]["exported"] = (now - dt.timedelta(days=3)).isoformat()
+    scenarios = (
+        ("invalid-registry-json", "{", None, "NOT CHECKED"),
+        ("wrong-clients-type", json.dumps({"clients": 42}), None, "NOT CHECKED"),
+        ("missing-inventory", json.dumps({"enforcement": "warn"}), None, "NOT CHECKED"),
+        ("malformed-cache", json.dumps({"enforcement": "warn"}), "{", "NOT CHECKED"),
+        ("stale-inventory", json.dumps({"enforcement": "warn"}), json.dumps(stale), "NOT CHECKED"),
+        ("partial-inventory", json.dumps({"enforcement": "warn"}), json.dumps(partial), "INCOMPLETE"),
+        ("complete-inventory", json.dumps({"enforcement": "warn"}), json.dumps(cache), "PASS"),
+        ("complete-bad-json-policy", "{", json.dumps(cache), "PASS"),
+        ("complete-bad-allow-policy", json.dumps({"allow": 42}), json.dumps(cache), "PASS"),
+        ("complete-bad-exclude-policy", json.dumps({"exclude_paths": 42}), json.dumps(cache), "PASS"),
+    )
+    for label, policy, cache_text, expected_state in scenarios:
+        cached = root / (label + "-cache.json")
+        if cache_text is not None:
+            cached.write_text(cache_text, encoding="utf-8")
+        local_env = dict(env, EG_DEPENDENCY_REGISTRY_FIXTURE=str(fixture), EG_CLIENT_INVENTORY_CACHE=str(cached))
+        clone, remote = make_clone(root, label, local_env)
+        git(clone, local_env, "add", ".")
+        setup_result, installed, expected = setup(clone, local_env)
+        if setup_result.returncode or installed != expected:
+            raise RuntimeError("fixture hook setup failed: " + label)
+        initial = push(clone, local_env, "main")
+        if initial.returncode:
+            raise RuntimeError("fixture initial push failed: " + label)
+        head = commit(clone, local_env, label, {
+            ".earned-green/client-registry.json": policy,
+            "app/billing.py": "def rate(client):\n    return 3\n"})
+        before = len(events(local_env))
+        result = push(clone, local_env, "main")
+        output = result.stdout + result.stderr
+        new = events(local_env)[before:]
+        client_events = [e for e in new if e.get("rule", "").startswith("client-identifiers")]
+        check(label + ": real push succeeds and reports its actual coverage state",
+              result.returncode == 0 and remote_head(remote, local_env, "main") == head
+              and (": " + expected_state + " (enforcement warn)") in output,
+              output[-1000:])
+        diagnostic_events = [e for e in client_events if e.get("rule") == "client-identifiers-diagnostics"]
+        inventory_events = [e for e in client_events if e.get("rule") == "client-identifiers-inventory-unverified"]
+        if label.startswith("complete-bad-"):
+            check(label + ": diagnostic warning is logged without policy or client values",
+                  len(diagnostic_events) == 1 and diagnostic_events[0].get("decision") == "warn"
+                  and diagnostic_events[0].get("reason", "").startswith("diagnostic warnings ")
+                  and CLIENT not in json.dumps(diagnostic_events), diagnostic_events)
+            check(label + ": complete inventory has no false inventory warning", not inventory_events, inventory_events)
+        elif expected_state == "PASS":
+            check(label + ": no false client warning event", not client_events, client_events)
+        else:
+            check(label + ": exactly one inventory warning event with no secret or client data",
+                  len(inventory_events) == 1 and inventory_events[0].get("decision") == "warn"
+                  and inventory_events[0].get("rule") == "client-identifiers-inventory-unverified"
+                  and inventory_events[0].get("reason", "").startswith("inventory ")
+                  and CLIENT not in json.dumps(client_events), client_events)
+
+
 def main() -> int:
     if not shutil.which("git"):
         print("SKIP: git is not on PATH, so no clone can be pushed")
@@ -257,7 +324,7 @@ def main() -> int:
     root = Path(tempfile.mkdtemp(prefix="eg-pre-push-"))
     try:
         env = sandbox(root)
-        for test in (test_installed_hook_warns, test_crashing_check_fails_open):
+        for test in (test_installed_hook_warns, test_crashing_check_fails_open, test_inventory_events):
             try:
                 test(root, env)
             except Exception as error:  # noqa: BLE001  (a crash in one test is a failure, not a lost run)

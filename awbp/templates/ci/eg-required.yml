@@ -331,8 +331,9 @@ jobs:
           semgrep scan $configs --metrics off --timeout 30 --exclude .earned-green --exclude .eg --json --output semgrep.json --quiet || semgrep_code=$?
           args="--semgrep semgrep.json --semgrep-exit $semgrep_code"
           if [ "$PY" = true ]; then
-            bandit -c .earned-green/ci/bandit.yml -r "${WD:-.}" -f json -o bandit.json -q || [ -s bandit.json ]
-            args="$args --bandit bandit.json"
+            bandit_code=0
+            bandit -c .earned-green/ci/bandit.yml -r "${WD:-.}" -f json -o bandit.json -q || bandit_code=$?
+            args="$args --bandit bandit.json --bandit-exit $bandit_code"
           fi
           python -B .earned-green/ci/sast_gate.py --base "$BASE" $args
 

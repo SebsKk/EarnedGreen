@@ -148,6 +148,38 @@ def semgrep_unverified(data: dict | None) -> list[str]:
     return sorted(set(rows))
 
 
+def bandit_report_errors(data: object, scanner_exit: int | None) -> list[str]:
+    """Validate the pinned scanner report before treating it as completed coverage."""
+    if not isinstance(data, dict) or any(not isinstance(data.get(k), list) for k in ("results", "errors")):
+        return ["Bandit report must contain results and errors arrays"]
+    if any(not isinstance(row, dict) for k in ("results", "errors") for row in data[k]):
+        return ["Bandit report contains a malformed result or error entry"]
+    for row in data["results"]:
+        line, rng = row.get("line_number"), row.get("line_range")
+        if (not isinstance(row.get("filename"), str) or not row["filename"].strip()
+                or not isinstance(row.get("test_id"), str) or not row["test_id"].strip()
+                or type(line) is not int or line <= 0
+                or row.get("issue_severity") not in ("LOW", "MEDIUM", "HIGH", "UNDEFINED")
+                or row.get("issue_confidence") not in ("LOW", "MEDIUM", "HIGH", "UNDEFINED")
+                or not isinstance(row.get("issue_text"), str)
+                or (rng is not None and (not isinstance(rng, list)
+                    or any(type(n) is not int or n <= 0 for n in rng)))):
+            return ["Bandit report contains a malformed result location or severity"]
+        cwe = row.get("issue_cwe")
+        if cwe is not None and (not isinstance(cwe, dict)
+                or (cwe.get("id") is not None and type(cwe["id"]) is not int)):
+            return ["Bandit report contains malformed result CWE metadata"]
+    errors = []
+    for row in data["errors"]:
+        if not isinstance(row.get("filename"), str) or not row["filename"].strip():
+            errors.append("Bandit reported a global scanner error")
+    if scanner_exit not in (None, 0, 1):
+        errors.append(f"Bandit scanner exit {scanner_exit}")
+    if scanner_exit == 1 and not data["results"]:
+        errors.append("Bandit finding exit without findings")
+    return errors
+
+
 def bandit_findings(data: dict | None) -> list[dict]:
     rows = []
     for r in (data or {}).get("results", []):
@@ -191,6 +223,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--semgrep", help="semgrep --json output file")
     ap.add_argument("--bandit", help="bandit -f json output file")
     ap.add_argument("--semgrep-exit", type=int, help="Semgrep process exit code")
+    ap.add_argument("--bandit-exit", type=int, help="Bandit process exit code")
     a = ap.parse_args(argv)
     root = Path(a.root).resolve()
     semgrep = load(a.semgrep, "semgrep")
@@ -202,7 +235,16 @@ def main(argv: list[str] | None = None) -> int:
             print("UNVERIFIED " + error)
         print("sast gate: Semgrep scan failed; coverage is unverified")
         return 1
-    findings = semgrep_findings(semgrep) + bandit_findings(load(a.bandit, "bandit"))
+    bandit = load(a.bandit, "bandit")
+    bandit_errors = bandit_report_errors(bandit, a.bandit_exit) if a.bandit else []
+    if a.bandit_exit is not None and not a.bandit:
+        bandit_errors.append("Bandit scanner exit supplied without a report")
+    if bandit_errors:
+        for error in bandit_errors:
+            print("UNVERIFIED " + error)
+        print("sast gate: Bandit scan failed; coverage is unverified")
+        return 1
+    findings = semgrep_findings(semgrep) + bandit_findings(bandit)
     have_base = bool(a.base.strip()) and set(a.base.strip()) != {"0"}
     added, text = added_lines(root, a.base) if have_base else ({}, {})
     blocks, notes = judge(findings, added, text, have_base)
@@ -211,6 +253,13 @@ def main(argv: list[str] | None = None) -> int:
         print("UNVERIFIED " + u + ": Semgrep did not finish this file, so its rules were not applied")
         if os.environ.get("GITHUB_ACTIONS") == "true":
             print(f"::warning::sast gate: Semgrep did not finish {u}; that file is unverified")
+    bandit_incomplete = sorted({norm(e["filename"]) for e in (bandit or {}).get("errors", [])})
+    for path in bandit_incomplete:
+        print(f"UNVERIFIED {path} [bandit]: Bandit did not finish this file, so its rules were not applied")
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            print(f"::warning::sast gate: Bandit did not finish {path}; that file is unverified")
+    incomplete_paths = {norm(e["path"]) for e in (semgrep or {}).get("errors", []) if e.get("path")}
+    incomplete_paths.update(bandit_incomplete)
     for n in notes:
         print("NOTE " + n)
     for b in blocks:
@@ -219,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
     if not have_base:
         print("sast gate: no base commit, so nothing counts as new; reporting only")
     print(f"sast gate: {len(findings)} finding(s), {len(blocks)} blocking (new high or bare suppression), "
-          f"{len(notes)} reported only, {len(unverified)} file(s) unverified")
+          f"{len(notes)} reported only, {len(incomplete_paths)} file(s) unverified")
     return 1 if blocks else 0
 
 

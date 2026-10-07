@@ -117,3 +117,14 @@ The owner instructed continued methodical implementation and proof of the assemb
 Checkpoint 2026-10-07: candidate event tests 37 passed, original hook nine named failures. Platform reader and generic marker controls pass within scope. Real scanner controls pass; actual Bandit error coverage needed an additional correction. Large file SQL runs did not complete within bounded runs. Generator reproduction restored with exact text parity. Six read only product setup plans have no conflicts. Current evidence: artifacts/implementation-checkpoint-20261007.md.
 
 2026-10-07: final 0.7.6 package reviewed with five matching payload hashes and dry run exit 3. Stable stays 0.7.5. Recorded local rollout deployment conditions. Bounded scanner controls suggest filesystem waiting, with cause and product completion unverified. M1 to M5 ledger now matches the scoped evidence. No git write, deployment or promotion ran.
+
+2026-10-07: owner approved 0.7.6 and its explicit full gate exception. Promotion execution remains the owner step under HANDOFF.md. Refreshed six read only rollout plans using the full public candidate source snapshot; workflow and Python gate hashes match the reviewed payloads, with zero conflicts. CI installs scanners on its Ubuntu runner. No Airflow SSH action, product write, git write or promotion execution ran. See artifacts/promotion-owner-step-076-20261007.md.
+
+
+### Owner executed 0.7.6 promotion on 2026-10-07
+
+Stable is now 0.7.6. Five installed payloads and four rollback files match the record. Installed public controls passed 37 hook, seven Bandit coverage and 84 SAST assertions, with zero failures. Three Windows scanner availability skips remain. The separate GPT verifier checked the payloads and three guidance edits. Knowledge build and check passed with 251 cards and zero problems.
+
+F103, F104 and F107 are installed within their tested scopes. Six refreshed product plans have no conflicts. Product installation and deployed CI are pending. F105 native Linux product performance, M2 real database integration and M5 measured workflow outcomes remain open. The approved full gate exception stays recorded. No git write or deployment ran.
+
+Next: obtain separate permission for the concrete promotion commit package, then publish and start VextrumBackend rollout. Evidence: artifacts/promotion-status-076-20261007.md.

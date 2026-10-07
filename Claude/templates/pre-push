@@ -128,6 +128,19 @@ while read -r local_ref local_sha remote_ref remote_sha; do
                 [ -n "$out" ] && printf '%s\n' "$out"
                 warnings=$(count_of "$out" warnings)
                 unchecked=$(count_of "$out" "not checked")
+                # Inventory coverage is a closed state in the final client summary, independent of finding counts.
+                if [ "$tool" = client_identifiers ]; then
+                    # WARN is the scanner's owned diagnostic severity tag. Log only its count, never its text.
+                    diagnostics=$(printf '%s\n' "$out" | awk '/^WARN  / {n++} END {print n+0}')
+                    if [ "$diagnostics" -gt 0 ]; then
+                        log_event warn client-identifiers-diagnostics "diagnostic warnings $diagnostics for $local_ref"
+                    fi
+                    inventory_state=$(printf '%s\n' "$out" | tail -n 1 | sed -n 's/^client identifiers ([^)]*): .*, client inventory \(not checked\|incomplete\): .*/\1/p')
+                    if [ -n "$inventory_state" ]; then
+                        echo "Earned Green pre-push: client inventory is $inventory_state for $local_ref; logged as unverified. The push goes on." >&2
+                        log_event warn client-identifiers-inventory-unverified "inventory $inventory_state for $local_ref"
+                    fi
+                fi
                 # Run with --mode warn, the client identifier check exits 0 whatever it finds, so any other exit is a
                 # check that could not run; for the dependency name check exit 1 is a missing package.
                 if [ "$code" -ne 0 ] && { [ "$code" -ne 1 ] || [ "$tool" = client_identifiers ]; }; then

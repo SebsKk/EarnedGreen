@@ -1135,7 +1135,7 @@ def test_sast(tmp: Path) -> None:
 
     def gate(sem_rows, ban_rows, base_ref=base):
         (tmp / "s.json").write_text(json.dumps({"results": sem_rows, "errors": []}), encoding="utf-8")
-        (tmp / "b.json").write_text(json.dumps({"results": ban_rows}), encoding="utf-8")
+        (tmp / "b.json").write_text(json.dumps({"results": ban_rows, "errors": []}), encoding="utf-8")
         return run([PY, "-B", str(GATE), "--base", base_ref, "--semgrep", str(tmp / "s.json"),
                     "--bandit", str(tmp / "b.json")], cwd=repo)
 
@@ -1183,7 +1183,7 @@ def test_sast(tmp: Path) -> None:
     (tmp / "s.json").write_text(json.dumps({"results": [], "errors": [
         {"type": ["Timeout", "rule"], "path": "app/svc.py", "rule_id": "hermes-sql-built-from-strings"}]}),
         encoding="utf-8")
-    (tmp / "b.json").write_text(json.dumps({"results": []}), encoding="utf-8")
+    (tmp / "b.json").write_text(json.dumps({"results": [], "errors": []}), encoding="utf-8")
     out = run([PY, "-B", str(GATE), "--base", base, "--semgrep", str(tmp / "s.json"),
                "--bandit", str(tmp / "b.json")], cwd=repo)
     check("a Semgrep timeout is reported as an unverified file, not a clean one",

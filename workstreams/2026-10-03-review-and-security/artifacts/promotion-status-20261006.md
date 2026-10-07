@@ -1,6 +1,6 @@
 # Promotion and remaining work on 2026-10-06
 
-Stable 0.7.5 is promoted locally under the owner's explicit approval. The owner also explicitly approved skipping the full release gate. Runtime/releases/0.7.5/promotion-record.json records that exception and the ten promoted hashes, with rollback files. The earlier repair commit ec5d51c was pushed by the owner. Promotion and its card refresh are not committed or published yet.
+Stable 0.7.5 is promoted locally under the owner's explicit approval. The owner also explicitly approved skipping the full release gate. Runtime/releases/0.7.5/promotion-record.json records that exception and the ten promoted hashes, with rollback files. The earlier repair commit ec5d51c was pushed by the owner. The owner later approved the exact 51 file promotion package commit and push. It is now published on main as 7503370516eccfc7fa2972d345efbb818d4cdd5e. The remote hash matches.
 
 ## Evidence
 
@@ -16,7 +16,7 @@ The implementation uses parsing, data flow and source owned inventory where supp
 
 ## Next steps
 
-1. Commit and publish the reviewed promotion after owner permission, and fix the separately recorded inventory warning logging gap F103.
+1. Fix the separately recorded inventory warning logging gap F103 with a public regression and separate verification. The promotion package is published.
 2. Review and finish the AI platform inventory access and route marker changes, then prepare pull requests and update the Earned Green CI pin.
 3. Measure real scanner results and large file performance before rollout.
 4. Install and check the controls one product repository at a time, measuring useful catches, false alarms and checks that could not run.
@@ -24,6 +24,8 @@ The implementation uses parsing, data flow and source owned inventory where supp
 
 Credentials and infrastructure findings remain with Karol under the existing owner assignment. They are separate from the AI control work.
 
-Separate verifier result: ten promoted hashes match and fourteen installed hook checks pass independently with no skips. The verifier closed G00112 for installed wiring and preserved the preceding twelve closures. Its novel invalid inventory controls show visible WARN and NOT CHECKED output without a client event. This is open finding F103, not a claim of complete warning logging.
+Separate verifier: ten promoted hashes match; fourteen hook checks pass with no skips. G00112 is closed. Its invalid inventory controls show WARN and NOT CHECKED without a client event. This is open F103.
 
-Final scans before the reviewer append: 35 tracked changed files and 13 new files, zero blocking findings, warnings or problems. There are 17 and 10 explicit coverage limits respectively. The diff check passes. The prose check passes with zero violations and warnings. Subsequent record edits receive a separate final scan.
+
+
+Research assessment: artifacts/research-evidence-assessment-20261006.md records the existing research and current primary source refresh. Research supports the design choices. Comparative leadership and reliable secure coding across products still need measured evidence. The source audit's 139 rows are historical, not a fresh full audit today.

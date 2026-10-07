@@ -1,0 +1,29 @@
+# Implementation and measured outcomes plan
+
+Date: 2026-10-06. Owner request: complete the controls, integration, scanner verification and product rollout, and establish how well the assembled workflow performs.
+
+## Requirement ledger
+
+| ID | Requirement | Acceptance evidence | Current state |
+|---|---|---|---|
+| M1 | F103 inventory warning events | Public installed hook controls fail before the correction and pass after it. Missing, invalid, stale and partial coverage each log a warning. Complete coverage does not log a false warning. Secret blocking stays intact. Separate verifier checks the candidate. | F103 and F104 candidate: 37 public controls pass. Original hook: nine named failures. Final package independently reviewed. Awaiting owner promotion of 0.7.6 and a new full gate decision. |
+| M2 | AI platform inventory and route markers | Login and staff connection access work. External, revoked and expired access remain denied. Source failures stay explicit. Public routes carry local reasons. Public tests and separate review pass. CI token provisioning remains with its owner. | 15 offline access controls and 14 independent novel controls pass. Six generic marker controls pass. Actual database queries, five real route imports and deployed integration remain unverified. |
+| M3 | Real scanner behaviour and performance | Installed scanner versions match the recorded configuration. Public positive and negative controls have the expected named results. Large file runs report duration, timeout and incomplete coverage per file. | Pinned Semgrep passes 16 public rule tests. Bandit correction has five real controls and scoped independent verification. Largest product scan exceeds bounds. Performance remains unverified. |
+| M4 | Product rollout | Each repository has a setup plan, conflict review, deployment consequence, installed configuration and first permitted CI result. Catches, false alarms and skips are recorded with independent adjudication. | Six conflict free setup plans prepared. Local deployment triggers reviewed. Product installation, actual deployment behaviour and first CI results pending. |
+| M5 | Reliable AI writing and review outcomes | Frozen comparison of existing and proposed workflows on the same permitted cases, followed by product observations. Record correctness, confirmed security defects, review catches and misses, false alarms, time, cost and incomplete checks. Independent adjudication is required. | Required. Design and evidence are separate from rollout completion. |
+
+## Measurement sequence
+
+1. Freeze baseline and candidate hashes, task scope, cases, adjudication, model versions, prompts, tool access, budgets and repetition protocol before each comparison. Public or newly invented development controls come first. Neither builder nor reviewer reads forbidden sets.
+2. For each small comparison, declare its target and a meaningful improvement threshold before execution. All existing secret and regression controls must remain passing. No critical defect in the selected controls may be silently missed. Incomplete execution is unverified. Record any accepted tradeoff before drawing the result.
+3. Independently adjudicate all selected outputs, including unflagged items, to establish the denominator for misses. Retain reproducible evidence and report unresolved cases separately. Count catches only when a separate adjudicator confirms the defect. Count false alarms and misses explicitly. Vendor response rates and test counts cannot replace these outcome measures. Small samples support only their named scopes.
+4. Observe installed product checks on actual changes. Record the observation window, change count, language and risk coverage. An absence of reported incidents is insufficient proof of reliability. Compare equivalent changes and review conditions where possible.
+5. Compare against current alternatives using the research assessment and matching task conditions. A claim of leadership requires an actual comparative result. Publish scoped conclusions and remaining gaps before changing promoted claims.
+
+No paid call or broad campaign is authorized by this plan. Any required paid comparison needs a concrete design, meter coverage and an owner budget. Production credential work belongs to Karol. Repository commits, pushes and Stable promotions retain their separate approval requirements.
+
+## Verification and next action
+
+Use the owner's requested separate GPT 6.1 sol medium verifier while Claude is unavailable. Record its exact inspected scope and hashes. This is same family verification. Each correction needs a failing public control, a passing candidate and a bug put back control on a frozen temporary copy.
+
+Next: owner promotion decision for the reviewed M1 and F107 package; continue M2 integration and M3 performance diagnosis. M4 records product evidence; M5 remains required until its measured outcomes and limits are reported. Source research is documented in artifacts/research-evidence-assessment-20261006.md.

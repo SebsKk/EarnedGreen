@@ -175,3 +175,19 @@ Evidence and next actions: artifacts/promotion-status-20261006.md. Public instal
 
 
 Final promotion review: RQ001 and RQ002 original finding scopes are closed. F103 inventory warning logging remains open separately. The next action is owner permission to commit and publish the exact promotion package. No commit or push followed the local promotion. Full release gate was explicitly skipped by owner approval. Evidence: artifacts/promotion-status-20261006.md.
+
+### Published Stable checkpoint on 2026-10-06
+
+The latest owner approval authorized committing and pushing the exact 51 file promotion package. Commit 7503370516eccfc7fa2972d345efbb818d4cdd5e is now published to main at github.com/Hermes-Intelligence/EarnedGreen. The remote hash was verified. This supersedes the earlier waiting statements about publishing that package. Stable 0.7.5 retains the owner's full release gate skip and its coverage gaps.
+
+The research exists: five topic reports, five synthesis reviews and 139 audit rows. A fresh bounded primary source assessment explains what it supports and what needs our own measured evidence. Read artifacts/research-evidence-assessment-20261006.md. The separate verifier checked its counts, source distinctions and decision rule. One low attribution issue was corrected.
+
+Next action: fix F103 with a public regression and separate review. Continue AI platform inventory access and route markers, real scanner checks and product rollout. No new decision is needed to begin these authorized steps. Any new commit or push requires permission for that occasion. Full current regression and forbidden evaluation coverage remain unverified. The outside reviewer heartbeat remains paused.
+
+### Latest checkpoint 2026-10-07
+
+Read artifacts/implementation-checkpoint-20261007.md and the M1 to M5 plan before acting on older state above. Stable remains 0.7.5. F103 and F104 candidate controls pass with named original hook failures. Platform access and generic markers have scoped separate verification. Real public scanner checks pass, but F107 parse coverage needs its candidate installed and large product file completion remains unverified. Generator reproduction is restored without changing runtime rules. Six product setup plans are prepared. No new git write or promotion permission is inferred. Reviewer monitor remains paused.
+
+### Candidate and performance checkpoint on 2026-10-07
+
+The combined 0.7.6 package is ready for owner review. Read its report.md and artifacts/implementation-checkpoint-20261007.md. Five payloads passed independent hash review. Full gate, product integration, performance and matched AI outcomes remain unverified. Stable remains 0.7.5. Scanner process samples suggest WSL filesystem waiting, without proving the cause. Local workflow deployment conditions are recorded in artifacts/rollout-deployment-conditions-20261007.json. Next: finish the bounded filesystem comparison and continue platform integration. Any 0.7.6 promotion and gate exception need new owner approval.

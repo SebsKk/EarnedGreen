@@ -1,6 +1,6 @@
 # Code review, security and test quality: step plan
 
-Now: request owner permission to commit and publish the prepared 0.7.5 promotion package; keep F103 inventory warning logging open for a public regression and fix.
+Now: execute M1 to M5 in artifacts/implementation-and-measurement-plan-20261006.md. F103 and F104 are verified in a candidate. F107 real scanner coverage correction is verified on temporary copies. Large file completion remains unverified. Comparative AI writing and review outcomes are explicitly required alongside product rollout.
 
 Owner ask, 2026-10-03: Hermes ships with few developers into an environment where one mistake costs a lot. Agents must review code before it is pushed and merged, write tests first, avoid hard-coding, generalize across our use cases, and keep the code secure. Earned Green must hold precise, sourced, durable practice for this, and push agents to follow it. Outputs: cards and enforcement in Earned Green, plus one document in the owner's own voice (plain words, no dashes, no AI phrasing).
 
@@ -103,3 +103,17 @@ Owner decision, 2026-10-06: option 1 approved. Verified public copy uses exact p
 Formal RQ002 recheck completed: G00202, G00208 and G00209 closed within the inspected scope. G00201 remains open only for independent direct owner confirmation of the webhook exception. The confirmation question is pending in chat. No commit, push or Stable promotion is authorized by these scoped closures.
 
 Owner directly confirmed on 2026-10-06 that provider hosted chat webhook URLs should continue to be ignored. G00201 authorization evidence is now available for the verifier. No scanner behaviour changes for this confirmation.
+
+### Publication and research evidence on 2026-10-06
+
+The owner explicitly approved the prepared 51 file commit and push. Commit 7503370516eccfc7fa2972d345efbb818d4cdd5e is published to main in the verified private Hermes-Intelligence/EarnedGreen repository. The remote branch matches and the tree was clean after publication. Package hashes matched before staging. Staged secret scan: zero blocking findings, warnings or problems, with 31 coverage limits. The company meter census of exactly the reviewed package returned zero findings across 51 files. Full repository census remains unverified because it would read forbidden sets. The approved full release gate exception remains recorded.
+
+The owner's research question prompted a bounded primary source refresh. The five original topic reports, five synthesis reviews and 139 source audit rows already support the design. They do not establish comparative leadership or reliable secure coding across our products. The new assessment records present alternatives, metric limits, remaining coverage and the decision rule for a small permitted comparison. Evidence: artifacts/research-evidence-assessment-20261006.md. The separate verifier checked the historical counts, source distinctions and decision rule. One low attribution issue was corrected. No further commit or push ran.
+
+### Measured outcomes explicitly required on 2026-10-06
+
+The owner instructed continued methodical implementation and proof of the assembled workflow. The new task ledger M1 to M5 covers F103, platform integration, real scanner performance, product rollout and comparative AI writing and review outcomes. M5 is required; research and rollout alone cannot complete it. Thresholds, equivalent conditions and independent adjudication must be declared before each small comparison. Evidence: artifacts/implementation-and-measurement-plan-20261006.md. No paid campaign, commit, push or new Stable promotion ran.
+
+Checkpoint 2026-10-07: candidate event tests 37 passed, original hook nine named failures. Platform reader and generic marker controls pass within scope. Real scanner controls pass; actual Bandit error coverage needed an additional correction. Large file SQL runs did not complete within bounded runs. Generator reproduction restored with exact text parity. Six read only product setup plans have no conflicts. Current evidence: artifacts/implementation-checkpoint-20261007.md.
+
+2026-10-07: final 0.7.6 package reviewed with five matching payload hashes and dry run exit 3. Stable stays 0.7.5. Recorded local rollout deployment conditions. Bounded scanner controls suggest filesystem waiting, with cause and product completion unverified. M1 to M5 ledger now matches the scoped evidence. No git write, deployment or promotion ran.

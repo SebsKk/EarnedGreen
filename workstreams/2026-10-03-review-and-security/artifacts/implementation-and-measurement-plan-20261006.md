@@ -20,7 +20,7 @@ Date: 2026-10-06. Owner request: complete the controls, integration, scanner ver
 4. Observe installed product checks on actual changes. Record the observation window, change count, language and risk coverage. An absence of reported incidents is insufficient proof of reliability. Compare equivalent changes and review conditions where possible.
 5. Compare against current alternatives using the research assessment and matching task conditions. A claim of leadership requires an actual comparative result. Publish scoped conclusions and remaining gaps before changing promoted claims.
 
-No paid call or broad campaign is authorized by this plan. Any required paid comparison needs a concrete design, meter coverage and an owner budget. Production credential work belongs to Karol. Repository commits, pushes and Stable promotions retain their separate approval requirements.
+No paid call or broad campaign is authorized by this plan. Any required paid comparison needs a concrete design, meter coverage and an owner budget. Production credential work belongs to Karol. Standing owner authorization covers scoped commits and pushes. Stable promotion remains the owner step. See artifacts/continuation-scope-20261007.md.
 
 ## Verification and next action
 
@@ -30,3 +30,6 @@ Next: publish the installed M1 and F107 promotion package after separate commit 
 
 
 Publication and preparation checkpoint: artifacts/rollout-progress-20261007.md. No claim of full product security or SOTA follows.
+
+
+Current checkpoint on 2026-10-07: M1 is published. The first M4 backend preparation branch is pushed but not merged or deployed. M2 full inventory integration and M3 large product performance remain open. M5 has a partial control comparison with 84 observations and all observations independently adjudicated; principal model review is unexecuted. Next: close permitted control registration gaps, complete approved inventory integration and bounded scanner performance work. Product authorization policy belongs to the CTO. Routine scoped publication does not need another owner approval.

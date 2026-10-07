@@ -137,3 +137,21 @@ Commit a3b43dc7d9a13cf7369ea0feaba643755506099b published the owner approved 34 
 Exact inventory SQL passed 13 independent PostgreSQL cases. Python authenticate controls passed 26. Asyncpg, full staff guard integration and deployed schema remain unverified. Both temporary databases were removed; an initially overlooked builder anonymous volume was removed after review. M3 product performance and M5 measured workflow outcomes remain open. Full regression and forbidden sets remain unverified.
 
 Next: owner review of artifacts/backend-publication-package-20261007.md before separate commit and push approval. Then complete isolated product authorization and tenant evidence. Do not merge master. Scope and receipts: artifacts/rollout-progress-20261007.md. Karol owns CI credentials.
+
+
+### Continuing authority and corrected scope on 2026-10-07
+
+The owner approved and published both reviewed packages: backend 128f341a69b9fa27c65f0485ff49c773d9cdf251, Earned Green f448ab147e5a2a087894109bb858a93d2b163cbb. Both remote branches matched. No backend master merge or deployment ran.
+
+Standing owner authorization now covers future commits and pushes within this workstream. It supersedes the earlier per occasion permission rule. Stable promotion, production deployment, credential work and paid calls keep their existing boundaries. Do not ask again for routine scoped publication.
+
+The owner clarified that product authorization policy belongs to the CTO. The builder detour into workspace permission design is excluded. Organisation membership access was confirmed. Other policy observations are recorded for the CTO without a vulnerability claim or behaviour change. Focus stays on AI coding and review mechanisms, honest coverage and measured outcomes.
+
+Next: freeze public P0 controls before a bounded mechanism comparison. P0 does not complete M5. Evidence: artifacts/continuation-scope-20261007.md and artifacts/rollout-publication-receipts-20261007.json.
+
+
+### Partial measured mechanism checkpoint on 2026-10-07
+
+The bounded public P0 comparison completed 84 observations with zero execution failures. A separate GPT 6.1 sol medium verifier adjudicated all 84 and matched the registered hashes and schedule. Candidate conditions passed in scope; baseline reproduced known F103, F107 and separate logger defects. The first incomplete adapter run is preserved and separately explained. Principal model review remains unselected. P0 advancement and M5 completion remain false. No deployed CI, full regression, forbidden coverage, unseen reliability or SOTA conclusion follows.
+
+Next: finish approved inventory guard integration, diagnose large product scanner performance and register the permitted semantic review executor. Product authorization policy stays with the CTO. Evidence: artifacts/p0-mechanism-comparison-20261007.md. Standing scoped commit and push authorization remains in force.

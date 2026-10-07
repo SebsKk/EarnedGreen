@@ -6,7 +6,7 @@ Date: 2026-10-07. Stable 0.7.6 is published. Product rollout is in preparation.
 
 The owner approved the exact 34 file package. Commit a3b43dc7d9a13cf7369ea0feaba643755506099b reached remote main. The tree was clean after push. Staged secret scan found zero blocking findings, warnings or problems, with 15 coverage limits. The company meter census of those 34 files found zero findings. Eight files had only Git newline normalization. The approved full release gate exception remains recorded.
 
-Evidence: artifacts/publication-receipt-076-20261007.json. No later commit or push ran.
+Evidence: artifacts/publication-receipt-076-20261007.json. Later reviewed preparation packages were published at backend 128f341a and Earned Green f448ab14. See artifacts/rollout-publication-receipts-20261007.json.
 
 ## First product preparation
 
@@ -26,7 +26,7 @@ The prepared package has 19 files. Static Python parsing and Git whitespace chec
 
 One generated manifest checksum was a confirmed scanner false alarm. Its exact path and checksum fingerprint have a reasoned exemption. Changed values, relocated paths and adjacent values remain unexempted. The matcher does not bind the exemption to a rule. No broad file or pattern exemption was added.
 
-Ten unchanged managed template records match. The customized caller differs from its original setup hash and remains repository owned. Security templates are scaffolding. Real route markers, tenant fixtures and app authorization are still NOT CHECKED. A master push declares SSH deployment. No merge, push, service change or deployment ran.
+Ten unchanged managed template records match. The customized caller differs from its original setup hash and remains repository owned. Security templates are scaffolding. Real route markers, tenant fixtures and app authorization are still NOT CHECKED. A master push declares SSH deployment. No master merge or master push, service change or deployment ran.
 
 Evidence: artifacts/backend-readiness-20261007.json, backend-fixture-controls-20261007.json, backend-entrypoint-controls-20261007.json, backend-branch-verification-20261007.json and backend-publication-package-20261007.json.
 
@@ -46,4 +46,9 @@ Evidence: artifacts/inventory-postgres-controls-20261007.json, inventory-python-
 
 M1 is installed and published within its scoped evidence. M2 still needs complete inventory guard integration and real route imports. M3 still needs native Linux product performance evidence. M4 needs configured app and tenant controls, permitted baseline evidence and actual product CI. M5 still needs a frozen outcome comparison and measured product catches, misses and false alarms. These controls do not establish SOTA.
 
-Next action: review the exact backend preparation package before separate commit and push approval. It stays incomplete in CI and must not be merged to master. Continue isolated app and tenant verification before deployment readiness. Karol owns the repository read credential and CI inventory machine credential. No SSH installation is needed for this preparation.
+Next action: finish independently adjudicated mechanism controls, complete inventory integration and diagnose large product scanner performance. The backend preparation branch is pushed and stays incomplete in CI. Do not merge master or redesign CTO owned authorization policy. Continue product verification within the approved mechanism scope. Standing scoped commit and push authorization is recorded in artifacts/continuation-scope-20261007.md. Karol owns the repository read credential and CI inventory machine credential. No SSH installation is needed for this preparation.
+
+
+## Measured control checkpoint
+
+The partial P0 attempt completed 84 observations with zero execution failures. Candidate mechanism and logger conditions passed within scope. Independent final adjudication agrees with all 84 observations. The principal model review executor is unselected, so P0 advancement and M5 completion remain false. Evidence: artifacts/p0-mechanism-comparison-20261007.md.

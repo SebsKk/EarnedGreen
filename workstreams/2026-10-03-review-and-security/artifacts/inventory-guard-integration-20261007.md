@@ -1,0 +1,23 @@
+# Inventory guard integration evidence
+
+Date: 2026-10-07.
+
+The frozen candidate inventory access guard matched all 35 registered cases using real asyncpg 0.31.0, PostgreSQL 16.15 and FastAPI ASGI requests. Login and staff connection access returned the invented inventory payload once with Cache-Control no-store. Denied requests made no inventory call. Current inactive, external and wrong organisation owners, expired or revoked access and stale identity claims were denied with their registered status.
+
+Four sequential checks first allowed a request, committed a state change and then reused the same token. Inactivation, revocation, access expiry and organisation change were denied after the change. This does not prove concurrent revocation atomicity.
+
+Three named assertions became red when protections were deliberately removed on temporary copies. Restoring the old JWT only dependency denied a valid staff connection. Removing the current membership check allowed an inactive owner and an owner in the wrong organisation. The fourth mutation observation retained the positive login control. Both network boundary controls rejected a different target before transport. The actual Windows Proactor loop made four allowed driver connections.
+
+All data, identities, credentials and inventory output were invented. Five frozen public source files and the exact handler AST and schemas were checked by hash. The actual guard and pool manager were imported from those files. The clients handler retained its real dependency but ran in a separate ASGI app with counted invented inventory output. Both pools used the same disposable database and a minimal users schema.
+
+The cached image ran on a dedicated internal Docker network, with no published container ports, no host bind mounts and temporary memory backed data. A parent proxy bound only to an ephemeral loopback port and forwarded binary traffic through the local Docker control connection to PostgreSQL loopback. A generic three second relay idle timeout was explicitly registered. This may close idle connections or cause reconnections. Successful pool shutdown in this setup does not prove immediate graceful EOF propagation, native production transport or TLS behavior.
+
+Attempts 01 and 02 stopped during setup before any guard case. Attempt 02 diagnosed an empty published port binding on the internal network. Attempt 01 recorded an assertion failure without that diagnostic, so its exact cause remains unconfirmed. Attempt 03 matched all guard and mutation expectations but timed out closing the pools, so it remained incomplete. Its relay, container and network were cleaned up. The registered transport adaptation enabled attempt 04 to complete. Earlier attempts remain preserved outside the repository. No guard source, oracle or ten second pool close bound changed between attempts.
+
+Attempt 04 stopped all four owned relay processes and its threads. The listener, container, owned volumes and network were removed, with zero recorded cleanup errors. No global prune ran. Active relay deadlines and cleanup bounds were reviewed statically. Deliberate deadline failure and unknown creation recovery were not exercised.
+
+Full app startup, full route imports, actual inventory aggregation, provider failure handling, deployed schemas, deployed CI, native networking, TLS and concurrency remain UNVERIFIED. No production service, real credential, paid API, forbidden evaluation set or full release gate was used. This is scoped mechanism evidence and does not close M2, M4 or M5 or establish SOTA.
+
+Evidence: inventory-integration-registration-20261007.json, inventory-integration-results-20261007.json, inventory-integration-environment-20261007.json, inventory-integration-cleanup-20261007.json, inventory-integration-relay-cleanup-20261007.json and inventory-integration-attempts-20261007.json. The requested independent GPT 6.1 Sol verifier at medium reviewed all results against the original oracle and accepted this scope. The builder ran the experiment. The verifier did not rerun it or inspect resource absence at the daemon. Reviews: inventory-integration-independent-review-20261007.json and inventory-integration-preexecution-review-20261007.json.
+
+Source provenance: four files match the AI platform preparation branch exactly. auth.py differs only in the get_current_user docstring encoding. All five executable ASTs match after excluding docstrings. The registered frozen candidate was tested, with this static link to the preparation branch. Full branch app imports and deployment remain unverified. No resolver code change is needed. Comparison: inventory-integration-source-provenance-20261007.json.

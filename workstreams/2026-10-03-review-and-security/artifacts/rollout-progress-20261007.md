@@ -38,7 +38,7 @@ The builder initially overlooked the image declared anonymous data volume. Its r
 
 The verifier also passed 26 Python controls on the exact authenticate AST with a fake pool and fixed clock. These cover token type and length, unknown digests, row identity and update timing. Exactly 60 seconds does not update. An older timestamp does. A 43 character unknown value reaches lookup regardless of its alphabet; an earlier test expectation was corrected before execution.
 
-SQL execution and Python controls are separate evidence. Asyncpg binding, races, the complete current staff and organisation guard against real queries, actual deployed schema and endpoint remain NOT CHECKED. No production database or provider call ran.
+SQL execution and Python controls are separate evidence. The new bounded integration uses actual asyncpg and the frozen candidate staff and organisation guard against real PostgreSQL queries. All 35 registered ASGI cases and four mutation observations conform. Races, the full app and route imports, actual inventory aggregation, deployed schema and endpoint remain NOT CHECKED. No production database or provider call ran.
 
 Evidence: artifacts/inventory-postgres-controls-20261007.json, inventory-python-controls-20261007.json and inventory-postgres-cleanup-20261007.json.
 
@@ -52,3 +52,5 @@ Next action: finish independently adjudicated mechanism controls, complete inven
 ## Measured control checkpoint
 
 The partial P0 attempt completed 84 observations with zero execution failures. Candidate mechanism and logger conditions passed within scope. Independent final adjudication agrees with all 84 observations. The principal model review executor is unselected, so P0 advancement and M5 completion remain false. Evidence: artifacts/p0-mechanism-comparison-20261007.md.
+
+Inventory integration checkpoint on 2026-10-07: real asyncpg and PostgreSQL with the frozen candidate guard matched 35 registered ASGI cases, four mutation observations and two pretransport boundary controls. Attempt 04 completed cleanup. Earlier setup failures and the pool shutdown timeout remain preserved. The binary proxy and generic idle timeout are explicit adaptations. Full app and route imports, actual inventory aggregation, deployed schema and CI, native transport, TLS and concurrency remain UNVERIFIED. See artifacts/inventory-guard-integration-20261007.md. M2 remains open. Continue permitted route and inventory aggregation verification, then M3 large product scanner performance. No product policy redesign or owner decision is required for this scope.

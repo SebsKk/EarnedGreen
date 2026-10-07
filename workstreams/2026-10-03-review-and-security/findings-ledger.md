@@ -166,3 +166,17 @@ Stable is now 0.7.6. Five installed payloads and four rollback files match the r
 F103, F104 and F107 are installed within their tested scopes. Six refreshed product plans have no conflicts. Product installation and deployed CI are pending. F105 native Linux product performance, M2 real database integration and M5 measured workflow outcomes remain open. The approved full gate exception stays recorded. No git write or deployment ran.
 
 Next: obtain separate permission for the concrete promotion commit package, then publish and start VextrumBackend rollout. Evidence: artifacts/promotion-status-076-20261007.md.
+
+
+### First product preparation findings on 2026-10-07
+
+| ID | Date | Repository | Finding | Evidence | Severity | Owner | State |
+|---|---|---|---|---|---|---|---|
+| F-108 | 2026-10-07 | VextrumBackend | Integration defaults can select a live HTTP target or production database variable; cleanup operates during import | Independent baseline controls and inspected public test entry points; artifacts/backend-entrypoint-controls-20261007.json | high | AI | corrected on preparation branch; not committed or deployed |
+| F-109 | 2026-10-07 | VextrumBackend | Status failure diagnostics can print request headers, response content, URLs and arbitrary context | Invented sentinel channels and 33 separate fixture controls; artifacts/backend-fixture-controls-20261007.json | high | AI | status helper corrected on preparation branch; arbitrary child logs remain outside scope |
+| F-110 | 2026-10-07 | VextrumBackend | Test runner annotation references nonexistent subprocess.CompletedResult and fails on import | Baseline import reproduced separately; candidate CompletedProcess and inert import verified | low | AI | corrected on preparation branch; not deployed |
+| F-111 | 2026-10-07 | EarnedGreen and VextrumBackend | Default baseline runner copies environment files outside the current owner boundary | Inspected red_on_base.py and caller command controls; artifacts/backend-branch-verification-20261007.json | medium | AI | contained by explicit failing caller commands; permitted regression design remains open |
+| F-112 | 2026-10-07 | EarnedGreen | Generated setup checksum is classified as a secret name assignment | Exact checksum equals the public template; separate matcher boundary checks | low | AI | confirmed false alarm; exact path and checksum exemption prepared, no runtime scanner change |
+| F-113 | 2026-10-07 | VextrumBackend preparation | New offline test script initially executes tests and raises SystemExit during import | Builder identified; separate final inert import, direct 14 and scoped pytest 14 passed | low | AI | corrected before publication; no broad product test pass |
+
+Publication of 0.7.6 completed under separate owner approval. F103, F104 and F107 remain installed within their tested scopes. F105 is open. M2 has new exact SQL and Python evidence but full integration remains unverified. See artifacts/rollout-progress-20261007.md.

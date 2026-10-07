@@ -128,3 +128,12 @@ Stable is now 0.7.6. Five installed payloads and four rollback files match the r
 F103, F104 and F107 are installed within their tested scopes. Six refreshed product plans have no conflicts. Product installation and deployed CI are pending. F105 native Linux product performance, M2 real database integration and M5 measured workflow outcomes remain open. The approved full gate exception stays recorded. No git write or deployment ran.
 
 Next: obtain separate permission for the concrete promotion commit package, then publish and start VextrumBackend rollout. Evidence: artifacts/promotion-status-076-20261007.md.
+
+
+### Published 0.7.6 and first rollout preparation on 2026-10-07
+
+Commit a3b43dc7d9a13cf7369ea0feaba643755506099b published the owner approved 34 file package. Remote main matched and the tree was clean. VextrumBackend now has a prepared sparse branch with four test entry point corrections, 14 passing offline controls and an explicit incomplete CI status. Independent fixture and entry point controls passed within scope. Exact package has 19 files, zero blocking scan findings and zero meter findings, with three scan coverage limits. No backend commit, push or deployment ran.
+
+Exact inventory SQL passed 13 independent PostgreSQL cases. Python authenticate controls passed 26. Asyncpg, full staff guard integration and deployed schema remain unverified. Both temporary databases were removed; an initially overlooked builder anonymous volume was removed after review. M3 product performance and M5 measured workflow outcomes remain open. Full regression and forbidden sets remain unverified.
+
+Next: owner review of artifacts/backend-publication-package-20261007.md before separate commit and push approval. Then complete isolated product authorization and tenant evidence. Do not merge master. Scope and receipts: artifacts/rollout-progress-20261007.md. Karol owns CI credentials.

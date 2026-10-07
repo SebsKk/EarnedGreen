@@ -1,0 +1,49 @@
+# Rollout progress
+
+Date: 2026-10-07. Stable 0.7.6 is published. Product rollout is in preparation.
+
+## Publication
+
+The owner approved the exact 34 file package. Commit a3b43dc7d9a13cf7369ea0feaba643755506099b reached remote main. The tree was clean after push. Staged secret scan found zero blocking findings, warnings or problems, with 15 coverage limits. The company meter census of those 34 files found zero findings. Eight files had only Git newline normalization. The approved full release gate exception remains recorded.
+
+Evidence: artifacts/publication-receipt-076-20261007.json. No later commit or push ran.
+
+## First product preparation
+
+VextrumBackend uses branch codex/earned-green-076 in <temp>/eg-vbackend-076-worktree-20261007. Its base is e8b5b2db2c94b17e97d187dcabcbad884cbdae58. Sparse checkout materialized verified public paths only. The primary checkout stayed unchanged within the inspected scope. Shared Git hooks were not installed.
+
+Tests previously selected a live HTTP target by default. Database helpers could use DATABASE_URL. Cleanup ran during import. Status failures printed request headers, response content, URL and arbitrary context. The runner also used a nonexistent subprocess type annotation.
+
+Four prepared corrections require explicit test targets and TEST_ALLOW_WRITES=1. Cleanup import is inert. Status failure messages contain expected and actual status numbers only. The runner uses CompletedProcess and child Python with bytecode disabled. Arbitrary child output and report traces remain outside the log safety claim. Explicit configuration does not prove that an operator selected a disposable service.
+
+Separate fixture controls passed 33 checks. Separate entry point controls passed 39 checks. These include mocked baseline defect reproductions and network tripwires. They are separate scopes and do not form 72 unique product tests. Runner baseline import failure is recorded separately from latent configuration defects.
+
+The final offline suite passed 14 tests through direct execution and scoped pytest, with zero failures or errors. Pytest also reported 12 configuration subtests. This repeats the same tests. The suite initially ran during import; the builder corrected its main guard. The verifier confirmed the final import is inert. Runner EOF cleanup preserves its AST.
+
+The caller pins the published Earned Green commit. It installs pytest and httpx for the offline controls. It then prints NOT CHECKED and returns failure for missing product authorization, tenant and baseline coverage. A separate command prevents the default baseline runner from copying environment files. The verifier executed these exact commands offline and confirmed their expected failure statuses. No actual GitHub CI ran.
+
+The prepared package has 19 files. Static Python parsing and Git whitespace checks passed. The builder package scan found zero blocking findings, warnings or problems, with three coverage limits. Its meter census found zero findings in 19 files. The verifier independently matched all 19 hashes.
+
+One generated manifest checksum was a confirmed scanner false alarm. Its exact path and checksum fingerprint have a reasoned exemption. Changed values, relocated paths and adjacent values remain unexempted. The matcher does not bind the exemption to a rule. No broad file or pattern exemption was added.
+
+Ten unchanged managed template records match. The customized caller differs from its original setup hash and remains repository owned. Security templates are scaffolding. Real route markers, tenant fixtures and app authorization are still NOT CHECKED. A master push declares SSH deployment. No merge, push, service change or deployment ran.
+
+Evidence: artifacts/backend-readiness-20261007.json, backend-fixture-controls-20261007.json, backend-entrypoint-controls-20261007.json, backend-branch-verification-20261007.json and backend-publication-package-20261007.json.
+
+## Inventory database evidence
+
+The exact public SCHEMA and Connections.authenticate SQL passed nine builder controls on a temporary PostgreSQL database. The verifier ran 13 cases on a separate temporary database, including four novel owner isolation and revocation cases. All passed. The actual server was PostgreSQL 16.15 from a cached image. Neither run published ports or used host bind mounts. Inputs were invented.
+
+The builder initially overlooked the image declared anonymous data volume. Its report was corrected. Only that exact test volume was recovered and removed. The verifier confirmed absence. The independent run used tmpfs and verified its own cleanup.
+
+The verifier also passed 26 Python controls on the exact authenticate AST with a fake pool and fixed clock. These cover token type and length, unknown digests, row identity and update timing. Exactly 60 seconds does not update. An older timestamp does. A 43 character unknown value reaches lookup regardless of its alphabet; an earlier test expectation was corrected before execution.
+
+SQL execution and Python controls are separate evidence. Asyncpg binding, races, the complete current staff and organisation guard against real queries, actual deployed schema and endpoint remain NOT CHECKED. No production database or provider call ran.
+
+Evidence: artifacts/inventory-postgres-controls-20261007.json, inventory-python-controls-20261007.json and inventory-postgres-cleanup-20261007.json.
+
+## Remaining work
+
+M1 is installed and published within its scoped evidence. M2 still needs complete inventory guard integration and real route imports. M3 still needs native Linux product performance evidence. M4 needs configured app and tenant controls, permitted baseline evidence and actual product CI. M5 still needs a frozen outcome comparison and measured product catches, misses and false alarms. These controls do not establish SOTA.
+
+Next action: review the exact backend preparation package before separate commit and push approval. It stays incomplete in CI and must not be merged to master. Continue isolated app and tenant verification before deployment readiness. Karol owns the repository read credential and CI inventory machine credential. No SSH installation is needed for this preparation.

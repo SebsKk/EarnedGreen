@@ -1,0 +1,66 @@
+{
+  "scope": "Read-only first-rollout readiness; no app import, tests, network, Git writes or deployment",
+  "verdict": "Preparation can continue; default test execution is not ready",
+  "plan": {
+    "release": "0.7.6",
+    "plan_hash": "79ba19cbee23a03ae31651be9a6f2722a39a398ab0ddba2e671f6ebf2a46cd0a",
+    "create": 23,
+    "update": 1,
+    "recorded_conflicts": 0,
+    "current_create_paths_absent": 23,
+    "workflow_sha256": "9e2818e8972712f922cfcac1096b95fce06e39f9556a3aaab586d9131c95f0df",
+    "gate_sha256": "97bf0a1ba292a71c3ddcbdfa3f331c7a7504ba9f3b023f3253b7f7d21728bbbf"
+  },
+  "findings": [
+    {
+      "id": "BACKEND-ROLLOUT-01",
+      "file": "tests/conftest.py",
+      "line": 8,
+      "impact": "Default TEST_BASE_URL targets live backend. Generic pytest reaches ordered mutating auth tests, including registration. It also collects a test named test_approve_org_directly whose implementation was not executed.",
+      "required": "Explicit isolated test-command and offline transport or disposable test service. Do not rely on default pytest or merely point it at another live URL."
+    },
+    {
+      "id": "BACKEND-ROLLOUT-02",
+      "file": "tests/conftest.py",
+      "line": 71,
+      "impact": "Failure helper serializes request headers, including bearer or API credentials when present.",
+      "required": "Redact authentication and other sensitive headers before any authenticated integration CI."
+    },
+    {
+      "id": "BACKEND-ROLLOUT-03",
+      "file": "app/universe/engine.py",
+      "line": 20,
+      "impact": "Import-time optional dotenv discovery is reached by app.main through routes.universe. Real app import is not permitted under current forbidden-file boundary.",
+      "required": "Explicit public temporary app snapshot, private working directory/home and no dotenv discovery. Database lifespan and mounted apps require further bounded integration design."
+    },
+    {
+      "id": "BACKEND-ROLLOUT-04",
+      "file": "planned tests/security/eg_security_config.py",
+      "impact": "Default tenant functions are unimplemented; resources and forge reason empty. T2 markers/body reasons and T4 cases are configuration work, not completed security evidence.",
+      "required": "Fictional offline tenant fixtures; independent denial and owner-positive controls. Genuine public markers and raw-body exceptions require route-specific review."
+    }
+  ],
+  "safe_path": [
+    "Revalidate only planned before hashes and paths before write; preserve existing AGENTS instructions and add managed pointer only.",
+    "Prepare reviewed nondefault branch with explicit test-command, precise Earned Green commit and credential configuration. Do not merge master automatically.",
+    "Run public generic marker/config sanity only from explicit temp files, Python 3.11 -B, pytest --noconftest, plugins disabled, no real app imports. Attribute generic mechanism evidence only.",
+    "Prepare isolated full-app route inventory after inspecting all imports and mounting dependencies; do not load dotenv or real databases.",
+    "Implement T4 against fictional disposable data and offline clients; include expected denials and successful owner access, then independently verify."
+  ],
+  "requires_owner_or_karol": [
+    "Karol: repository read credential and scoped CI inventory credential/address. Never substitute personal token.",
+    "Owner: deployment consequences and approval before master merge, which declares an existing SSH deployment.",
+    "Owner or maintainers: intended public routes, raw request exceptions, tenant boundary and disposable integration environment."
+  ],
+  "deployment": {
+    "workflow_sha256": "83edffea6afd56d2a42865900fa9cd72080a8de58192e221b505fb3358674dbf",
+    "matches_prior_sanitized_conditions": true,
+    "declaration": "master push invokes SSH action; no execution proof",
+    "current_eg_workflows": "absent"
+  },
+  "limits": [
+    "No actual auth logic certification, deployed access, live schema, database queries, provider calls or performance pass.",
+    "Existing dependency install and tests may have additional operational effects beyond inspected entry points.",
+    "Safe initial CI subset must label app-level authorization and tenant integration NOT CHECKED until the isolated design is completed."
+  ]
+}

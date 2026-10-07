@@ -1,5 +1,20 @@
 # Code review, security and test quality: step plan
 
+## Current milestone dashboard on 2026-10-07
+
+This dashboard is current. Earlier P0 to P6 rows and logs preserve the historical build sequence.
+
+| Milestone | Current state | Remaining completion evidence |
+| --- | --- | --- |
+| M1 warning and hook repair | Stable 0.7.6 installed and published within scoped evidence | Full current regression remains unverified |
+| M2 inventory and route mechanisms | Real database guard, aggregation, permission and timeout controls verified | Complete app and routes, deployed access and CI |
+| M3 scanner behaviour and performance | Nine of thirteen selected native files measured; generic candidate verified | Four excluded files, sixteen unadjudicated signals, broader rules and languages |
+| M4 developer integration | Product setup plans and backend preparation branch published | Installed developer journeys and actual product CI |
+| M5 AI writing and review outcomes | Research and comparison proposal prepared | Frozen matched study, independent outcome adjudication and alternatives comparison |
+
+None of M2 to M5 is complete. No SOTA claim is supported yet.
+
+
 Now: execute M1 to M5 in artifacts/implementation-and-measurement-plan-20261006.md. F103 and F104 are verified in a candidate. F107 real scanner coverage correction is verified on temporary copies. Large file completion remains unverified. Comparative AI writing and review outcomes are explicitly required alongside product rollout.
 
 Owner ask, 2026-10-03: Hermes ships with few developers into an environment where one mistake costs a lot. Agents must review code before it is pushed and merged, write tests first, avoid hard-coding, generalize across our use cases, and keep the code secure. Earned Green must hold precise, sourced, durable practice for this, and push agents to follow it. Outputs: cards and enforcement in Earned Green, plus one document in the owner's own voice (plain words, no dashes, no AI phrasing).
@@ -181,3 +196,14 @@ Framed database checkpoint on 2026-10-07: one reviewed isolated retry completed 
 
 
 Generic scanner checkpoint on 2026-10-07: a temporary coverage correction passed 33 registered controls, and removed mapping and size warnings produced three and one named reds. The independent 26 exposed a complete INI password omission. A second correction passed the original 33 and expanded 46, retaining general value limits and existing exclusions. Removing complete password fallback produced six detection reds with coverage intact. Baseline omissions and exact lexical extra row amendments remain recorded. Independent final adjudication is complete. Scoped publication gates remain separate. Stable remains 0.7.6. Evidence: artifacts/scanner-generic-correction-20261007.md. Whole M3, product integration, forbidden full coverage and M5 remain open.
+
+
+### Portable scanner candidate checkpoint on 2026-10-07
+
+Candidate 2026-10-07-scanner-coverage-boundaries proposes release 0.7.7. Stable remains 0.7.6. The final public module preserves 46 frozen fixtures and requires no new dependencies or developer commands. Baseline has 13 passes and 33 expected failures. Candidate has 46 passes. Removing complete password fallback produces six expected failures; removing mapping warnings produces five; removing size warnings produces 28. All five final arms have zero infrastructure errors. These are 230 repeated observations across 46 fixtures, not 230 unique defects.
+
+Independent GPT 6.1 sol medium adjudicated saved source, process and output bindings. It did not rerun these final arms. Prior collector failures and previous test representations remain historical. Final evidence references now distinguish current and historical versions. The promotion preview verified four payload files and returned exit 3 without approval or installation. Full release gate was not run. Candidate only checks passed with zero blocking findings, warnings or problems and three coverage limits; the candidate meter census found zero findings. The broader publication scan covers 40 text files and records seven coverage limits with zero blocking findings, warnings or problems.
+
+The two page report text passed the document check with one length warning. The configured direct PDF extractors are unavailable; PyMuPDF extracted the actual PDF text for the derived text check. Root visual inspection of the earlier identical PDF is separate evidence. Independent PDF visual review remains unverified.
+
+F114 and F115 have temporary verified repairs and a reviewable release candidate. They are not installed. Whole M3, product rollout, full forbidden coverage and M5 remain open. No production or CTO policy change occurred. Next: finish exact publication review, publish this candidate, then obtain owner promotion approval and any new full release gate exception. Continue product signal adjudication and the matched AI writing and review study in parallel with that owner step. Evidence: Research/candidate-packages/2026-10-07-scanner-coverage-boundaries/report.md and evidence/portable-evals.json.

@@ -1,0 +1,1255 @@
+{
+  "scope": "Scoped test evidence. Original hashes describe original bytes, not normalized JSON serialization. Executable inputs remain hash bound in the canonical temp archive. No production proof.",
+  "canonical_archive": "<temp>/eg-m2-perl-transport-controls-20261007/attempt-03",
+  "index_raw_sha256": "714154912c71922ce7cefb5ea564f541c14717b68a6f6d012353b959ea4d3a85",
+  "files": [
+    {
+      "path": "oracle.json",
+      "raw_sha256": "0d9901e02ab1836f984d1d0c1fab8dfdd197cbe0b8d69b830cb8a8aed7cb1faf",
+      "bytes": 12227,
+      "normalized_json": {
+        "state": "normative_oracle_frozen_before_execution",
+        "reviewer": "Owner-requested GPT6.1 Sol medium same-family independent oracle design; no execution",
+        "scope": "Seven ordinary generic native TCP/stdio observations and one named mutation. No PostgreSQL, app, TLS or cancellation proof.",
+        "relay_source_sha256": "2319291fa993ec5292bff31478753ab6e4fbc343a0f2f7e0e0e7cab1bec41048",
+        "payload_policy": "Newly invented deterministic bytes only; raw traffic/logs kept in memory; persist counts/digests/fixed booleans only.",
+        "cases": [
+          {
+            "id": "PR01",
+            "name": "client-first EOF preserves delayed server tail",
+            "up": {
+              "bytes": 65579,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "38dcca7d6075cc9d65d39c368f4f44dbcbfffb34e07a2e252226547e7df4b81c"
+            },
+            "down": {
+              "bytes": 131113,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "6fa318f8d1b8fc0540f5bf231cff5e2ba7c181a181e05c2823516c2518f3a40e"
+            },
+            "schedule": "Client sends up then closes stdin; server consumes until TCP EOF, waits 150ms, sends down in varied chunks then closes its write half.",
+            "required": [
+              "Exact server received up digest and byte count",
+              "Exact host received down digest and byte count",
+              "Server observes upstream EOF only after complete up",
+              "Relay ordinary exit0,stderr0,host stdout EOF,all owned sessions closed"
+            ],
+            "bound_seconds": 5
+          },
+          {
+            "id": "PR02",
+            "name": "server-first EOF reaches host promptly while reverse remains usable",
+            "up": {
+              "bytes": 32789,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "eb97b716532dcbf409f0e9f83f11a5b27e0a3952845525a36d740c429caa1689"
+            },
+            "down": {
+              "bytes": 257,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "0e032fbedfb1549b857889b30ebc8779a12d28b264dfd43280945c484115bdb9"
+            },
+            "schedule": "Server sends down then SHUT_WR; client keeps stdin open. Host must receive complete down and stdout EOF within1s of server SHUT_WR while relay remains alive. Wait300ms, then send complete up and close stdin; server receives complete up and EOF.",
+            "required": [
+              "Host actual Docker pipe EOF before relay process exit and before idle25; in-container stdout-close receipt alone is insufficient",
+              "Reverse still open and accepts late full up after host stdout EOF",
+              "Both digests exact",
+              "Ordinary exit0 and stderr0 after both directions finish"
+            ],
+            "bound_seconds": 5
+          },
+          {
+            "id": "PR03",
+            "name": "binary backpressure and buffer-boundary drain",
+            "up": {
+              "bytes": 262147,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "641576eedbad997cb44e2719087ff89450b33d2bf8884e46da15435f5f65868d"
+            },
+            "down": {
+              "bytes": 262147,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "9ede8a71747ff61ba6cc76b027c4b6cdfd259d732d64cb770a440b3b8092f05f"
+            },
+            "schedule": "Concurrent traffic, host writes at most17 bytes per call, server writes at most31, both receivers vary reads and pause150ms after first4096 bytes. Include every byte value and lengths exceeding64KiB buffer.",
+            "required": [
+              "Both exact byte counts and digests",
+              "No duplicated or omitted bytes across pauses and final tails",
+              "No EOF before scheduled sender finish",
+              "Ordinary exit0/stderr0"
+            ],
+            "bound_seconds": 10,
+            "limitation": "Small external chunks and backpressure exercise drain logic but do not prove kernel partial syswrite occurred unless measured counters attest it."
+          },
+          {
+            "id": "PR04",
+            "name": "empty competing EOF",
+            "up": {
+              "bytes": 0,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "down": {
+              "bytes": 0,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "schedule": "Barrier confirms server accepted, then release client stdin close and server SHUT_WR concurrently; neither sends bytes.",
+            "required": [
+              "Zero received bytes each direction",
+              "Both EOF delivered without idle fallback",
+              "Exit0/stderr0; all resources stopped"
+            ],
+            "bound_seconds": 5,
+            "limitation": "One controlled schedule, not exhaustive concurrency exploration."
+          },
+          {
+            "id": "PR05",
+            "name": "competing final bytes preserve both tails",
+            "up": {
+              "bytes": 65537,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "d96db8728920b0bbbf53048193bce0238a30a7d7d01b16ecd1c1c892d972bedb"
+            },
+            "down": {
+              "bytes": 65537,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "f79d9783dd5f8622271f91024c65c44e264b45aa8efc77b62f9185dea17327ee"
+            },
+            "schedule": "Send all but final byte each way, barrier confirms receipt of prefixes, then release final-byte-plus-EOF in both directions concurrently.",
+            "required": [
+              "Both complete ordered digests including final bytes",
+              "Host EOF promptly after final down drain",
+              "Exit0/stderr0; all resources stopped"
+            ],
+            "bound_seconds": 8,
+            "limitation": "Must record actual barrier acknowledgements; scheduler coincidence alone is not a simultaneous-close control."
+          },
+          {
+            "id": "PR06",
+            "name": "generic unchanged idle deadline is fail closed",
+            "up": {
+              "bytes": 0,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "down": {
+              "bytes": 0,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "schedule": "Server accepts and keeps both directions open without payload; host stdin remains open. No shutdown or cancellation until relay exits.",
+            "required": [
+              "Relay exits2 at25s idle, acceptable measured window24.8 to28s",
+              "Only fixed relay-idle-deadline diagnostic; compare in memory, serialize digest/count only",
+              "No success status and no payload",
+              "All owned resources removed under shared cleanup budget"
+            ],
+            "bound_seconds": 30
+          },
+          {
+            "id": "PR07",
+            "name": "fixed invalid-target diagnostic contains no arbitrary input",
+            "schedule": "Pass a newly invented nonnumeric target argument with a sentinel. Relay must reject before connecting or reading stdin.",
+            "required": [
+              "Exit2 and exact fixed relay-target diagnostic, zero stdout",
+              "No sentinel in stderr or any serialized report",
+              "No server accept or external connection; invalid target never echoed",
+              "All owned resources removed"
+            ],
+            "bound_seconds": 3
+          },
+          {
+            "id": "PRM01",
+            "name": "premature first-EOF close mutation is detected",
+            "mutation": "On only a temporary copy, replace upstream EOF handling to close TCP immediately after client EOF, preserving all unrelated target, deadline and cleanup guards. Freeze exact mutated source and AST diff before execution.",
+            "up": {
+              "bytes": 257,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "f0d07b3462c17cdb8bbc9c0f691b4508c82011fc9455ef9296bb55a9f0fa2cc0"
+            },
+            "down": {
+              "bytes": 257,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "0e032fbedfb1549b857889b30ebc8779a12d28b264dfd43280945c484115bdb9"
+            },
+            "schedule": "Server reads complete up then holds reverse open300ms before attempting down; client closes stdin after up. Observe early full close before intentional bounded teardown.",
+            "expected_red": "reverse_direction_closed_before_server_tail",
+            "required": [
+              "Named red directly evidenced by server reverse closure or host premature EOF before release barrier",
+              "No generic timeout, missing receipt or unrelated infrastructure failure can stand in for named red",
+              "Only preregistered broken-pipe/reset errors permitted from deliberate early close; classify them separately",
+              "Exact owned cleanup still succeeds, shared timeout failures remain infrastructure"
+            ],
+            "bound_seconds": 5
+          }
+        ],
+        "prerequisites": [
+          "Exact cached image sha256:41fc5342eefba6cc2ccda736aaf034bbbb7c3df0fdb81516eba1ba33f360162c; no pull/download",
+          "Before any runtime controls, cached Perl syntax and IO::Select/Socket/Time::HiRes/Fcntl/Errno import availability checked through fixed code, count/hash-only unexpected stderr",
+          "Exact owned helper with network none, readonly rootfs, cap-dropALL,no-new-privileges,UID65534,pids/memory/cpu bounds,tmpfs only,no host ports/binds/anonymous volumes; selective prestart inspect",
+          "Synthetic native TCP server and relay share only this helper network namespace; server listens127.0.0.1 fixed5432 in exclusively owned networknone helper; relay connects only exact own port",
+          "Host driver Python3.11 -B, stripped private environment; no app/product imports",
+          "All relay/control sources, frozen argv/versions/oracle and runner/supervisor hashes registered and independently reviewed before execution"
+        ],
+        "observation_contract": [
+          "Exact scheduled8 rows, ordinary7 and mutation1 separated; no omitted/unattempted rows counted conforming",
+          "Ordinary process returncodes0 except PR06/PR07 preregistered intentional exit2",
+          "PR02 measures host Docker stdout EOF and late reverse transfer through actual proposed deployment path; direct Perl-only measurements cannot substitute",
+          "Per-case exact process/container intent before launch; unknown creation recovered only exact name+label+immutableimage or classified unverified",
+          "Driver100s execution budget, outer supervisor140s total, exact owned process kill/reap bounded5s; separate shared cleanup budget30s, exact helper removal and absence; no global prune",
+          "Every cleanup error, unexpected stderr, missing receipt, unexplained exit or timeout fails complete; expected mutation errors isolated from infrastructure",
+          "Do not suppress production failures or change source10/query20/request13/absence2/close10/worker90; idle25 stays unchanged"
+        ],
+        "acceptance": "No execution accepted by this oracle alone. Require reviewed concrete control runner and mutation registration first.",
+        "limitations": [
+          "Availability of three modules is insufficient relay acceptance.",
+          "No exhaustive race, saturation, fairness, kernel partial-write, TLS or production transport assurance.",
+          "Even all generic controls conforming do not establish real asyncpg/PostgreSQL teardown or source timeout; new realDB preregistration required."
+        ],
+        "amendments_before_execution": [
+          "Own networknone native loopback server uses fixed5432, explicitly closed fixture; no host publication or shared PG namespace in these controls.",
+          "Driver execution budget100s plus separate shared cleanup30s; outer supervisor140s total permits10s receipt margin and independently cleans exact owned helper on driver timeout. No increase to relay idle25/global100.",
+          "PR03 host Capture now pauses150ms after first4096 bytes as preregistered."
+        ]
+      }
+    },
+    {
+      "path": "oracle-original.json",
+      "raw_sha256": "ae55d61d31bc9ca404f023bd4e127cdf835db49aae027c8ebc6f37f0ae55c8a5",
+      "bytes": 11656,
+      "normalized_json": {
+        "state": "normative_oracle_frozen_before_execution",
+        "reviewer": "Owner-requested GPT6.1 Sol medium same-family independent oracle design; no execution",
+        "scope": "Seven ordinary generic native TCP/stdio observations and one named mutation. No PostgreSQL, app, TLS or cancellation proof.",
+        "relay_source_sha256": "2319291fa993ec5292bff31478753ab6e4fbc343a0f2f7e0e0e7cab1bec41048",
+        "payload_policy": "Newly invented deterministic bytes only; raw traffic/logs kept in memory; persist counts/digests/fixed booleans only.",
+        "cases": [
+          {
+            "id": "PR01",
+            "name": "client-first EOF preserves delayed server tail",
+            "up": {
+              "bytes": 65579,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "38dcca7d6075cc9d65d39c368f4f44dbcbfffb34e07a2e252226547e7df4b81c"
+            },
+            "down": {
+              "bytes": 131113,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "6fa318f8d1b8fc0540f5bf231cff5e2ba7c181a181e05c2823516c2518f3a40e"
+            },
+            "schedule": "Client sends up then closes stdin; server consumes until TCP EOF, waits 150ms, sends down in varied chunks then closes its write half.",
+            "required": [
+              "Exact server received up digest and byte count",
+              "Exact host received down digest and byte count",
+              "Server observes upstream EOF only after complete up",
+              "Relay ordinary exit0,stderr0,host stdout EOF,all owned sessions closed"
+            ],
+            "bound_seconds": 5
+          },
+          {
+            "id": "PR02",
+            "name": "server-first EOF reaches host promptly while reverse remains usable",
+            "up": {
+              "bytes": 32789,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "eb97b716532dcbf409f0e9f83f11a5b27e0a3952845525a36d740c429caa1689"
+            },
+            "down": {
+              "bytes": 257,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "0e032fbedfb1549b857889b30ebc8779a12d28b264dfd43280945c484115bdb9"
+            },
+            "schedule": "Server sends down then SHUT_WR; client keeps stdin open. Host must receive complete down and stdout EOF within1s of server SHUT_WR while relay remains alive. Wait300ms, then send complete up and close stdin; server receives complete up and EOF.",
+            "required": [
+              "Host actual Docker pipe EOF before relay process exit and before idle25; in-container stdout-close receipt alone is insufficient",
+              "Reverse still open and accepts late full up after host stdout EOF",
+              "Both digests exact",
+              "Ordinary exit0 and stderr0 after both directions finish"
+            ],
+            "bound_seconds": 5
+          },
+          {
+            "id": "PR03",
+            "name": "binary backpressure and buffer-boundary drain",
+            "up": {
+              "bytes": 262147,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "641576eedbad997cb44e2719087ff89450b33d2bf8884e46da15435f5f65868d"
+            },
+            "down": {
+              "bytes": 262147,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "9ede8a71747ff61ba6cc76b027c4b6cdfd259d732d64cb770a440b3b8092f05f"
+            },
+            "schedule": "Concurrent traffic, host writes at most17 bytes per call, server writes at most31, both receivers vary reads and pause150ms after first4096 bytes. Include every byte value and lengths exceeding64KiB buffer.",
+            "required": [
+              "Both exact byte counts and digests",
+              "No duplicated or omitted bytes across pauses and final tails",
+              "No EOF before scheduled sender finish",
+              "Ordinary exit0/stderr0"
+            ],
+            "bound_seconds": 10,
+            "limitation": "Small external chunks and backpressure exercise drain logic but do not prove kernel partial syswrite occurred unless measured counters attest it."
+          },
+          {
+            "id": "PR04",
+            "name": "empty competing EOF",
+            "up": {
+              "bytes": 0,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "down": {
+              "bytes": 0,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "schedule": "Barrier confirms server accepted, then release client stdin close and server SHUT_WR concurrently; neither sends bytes.",
+            "required": [
+              "Zero received bytes each direction",
+              "Both EOF delivered without idle fallback",
+              "Exit0/stderr0; all resources stopped"
+            ],
+            "bound_seconds": 5,
+            "limitation": "One controlled schedule, not exhaustive concurrency exploration."
+          },
+          {
+            "id": "PR05",
+            "name": "competing final bytes preserve both tails",
+            "up": {
+              "bytes": 65537,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "d96db8728920b0bbbf53048193bce0238a30a7d7d01b16ecd1c1c892d972bedb"
+            },
+            "down": {
+              "bytes": 65537,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "f79d9783dd5f8622271f91024c65c44e264b45aa8efc77b62f9185dea17327ee"
+            },
+            "schedule": "Send all but final byte each way, barrier confirms receipt of prefixes, then release final-byte-plus-EOF in both directions concurrently.",
+            "required": [
+              "Both complete ordered digests including final bytes",
+              "Host EOF promptly after final down drain",
+              "Exit0/stderr0; all resources stopped"
+            ],
+            "bound_seconds": 8,
+            "limitation": "Must record actual barrier acknowledgements; scheduler coincidence alone is not a simultaneous-close control."
+          },
+          {
+            "id": "PR06",
+            "name": "generic unchanged idle deadline is fail closed",
+            "up": {
+              "bytes": 0,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "down": {
+              "bytes": 0,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "schedule": "Server accepts and keeps both directions open without payload; host stdin remains open. No shutdown or cancellation until relay exits.",
+            "required": [
+              "Relay exits2 at25s idle, acceptable measured window24.8 to28s",
+              "Only fixed relay-idle-deadline diagnostic; compare in memory, serialize digest/count only",
+              "No success status and no payload",
+              "All owned resources removed under shared cleanup budget"
+            ],
+            "bound_seconds": 30
+          },
+          {
+            "id": "PR07",
+            "name": "fixed invalid-target diagnostic contains no arbitrary input",
+            "schedule": "Pass a newly invented nonnumeric target argument with a sentinel. Relay must reject before connecting or reading stdin.",
+            "required": [
+              "Exit2 and exact fixed relay-target diagnostic, zero stdout",
+              "No sentinel in stderr or any serialized report",
+              "No server accept or external connection; invalid target never echoed",
+              "All owned resources removed"
+            ],
+            "bound_seconds": 3
+          },
+          {
+            "id": "PRM01",
+            "name": "premature first-EOF close mutation is detected",
+            "mutation": "On only a temporary copy, replace upstream EOF handling to close TCP immediately after client EOF, preserving all unrelated target, deadline and cleanup guards. Freeze exact mutated source and AST diff before execution.",
+            "up": {
+              "bytes": 257,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "f0d07b3462c17cdb8bbc9c0f691b4508c82011fc9455ef9296bb55a9f0fa2cc0"
+            },
+            "down": {
+              "bytes": 257,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "0e032fbedfb1549b857889b30ebc8779a12d28b264dfd43280945c484115bdb9"
+            },
+            "schedule": "Server reads complete up then holds reverse open300ms before attempting down; client closes stdin after up. Observe early full close before intentional bounded teardown.",
+            "expected_red": "reverse_direction_closed_before_server_tail",
+            "required": [
+              "Named red directly evidenced by server reverse closure or host premature EOF before release barrier",
+              "No generic timeout, missing receipt or unrelated infrastructure failure can stand in for named red",
+              "Only preregistered broken-pipe/reset errors permitted from deliberate early close; classify them separately",
+              "Exact owned cleanup still succeeds, shared timeout failures remain infrastructure"
+            ],
+            "bound_seconds": 5
+          }
+        ],
+        "prerequisites": [
+          "Exact cached image sha256:41fc5342eefba6cc2ccda736aaf034bbbb7c3df0fdb81516eba1ba33f360162c; no pull/download",
+          "Before any runtime controls, cached Perl syntax and IO::Select/Socket/Time::HiRes/Fcntl/Errno import availability checked through fixed code, count/hash-only unexpected stderr",
+          "Exact owned helper with network none, readonly rootfs, cap-dropALL,no-new-privileges,UID65534,pids/memory/cpu bounds,tmpfs only,no host ports/binds/anonymous volumes; selective prestart inspect",
+          "Synthetic native TCP server and relay share only this helper network namespace; server listens127.0.0.1 ephemeral; relay connects only exact own port",
+          "Host driver Python3.11 -B, stripped private environment; no app/product imports",
+          "All relay/control sources, frozen argv/versions/oracle and runner/supervisor hashes registered and independently reviewed before execution"
+        ],
+        "observation_contract": [
+          "Exact scheduled8 rows, ordinary7 and mutation1 separated; no omitted/unattempted rows counted conforming",
+          "Ordinary process returncodes0 except PR06/PR07 preregistered intentional exit2",
+          "PR02 measures host Docker stdout EOF and late reverse transfer through actual proposed deployment path; direct Perl-only measurements cannot substitute",
+          "Per-case exact process/container intent before launch; unknown creation recovered only exact name+label+immutableimage or classified unverified",
+          "Independent supervisor100s total, exact owned process kill/reap bounded5s; shared cleanup budget30s, exact helper removal and absence; no global prune",
+          "Every cleanup error, unexpected stderr, missing receipt, unexplained exit or timeout fails complete; expected mutation errors isolated from infrastructure",
+          "Do not suppress production failures or change source10/query20/request13/absence2/close10/worker90; idle25 stays unchanged"
+        ],
+        "acceptance": "No execution accepted by this oracle alone. Require reviewed concrete control runner and mutation registration first.",
+        "limitations": [
+          "Availability of three modules is insufficient relay acceptance.",
+          "No exhaustive race, saturation, fairness, kernel partial-write, TLS or production transport assurance.",
+          "Even all generic controls conforming do not establish real asyncpg/PostgreSQL teardown or source timeout; new realDB preregistration required."
+        ]
+      }
+    },
+    {
+      "path": "relay.pl",
+      "raw_sha256": "2319291fa993ec5292bff31478753ab6e4fbc343a0f2f7e0e0e7cab1bec41048",
+      "bytes": 3509
+    },
+    {
+      "path": "relay-mutant.pl",
+      "raw_sha256": "a26f91b01937f89305229008f48d42b0f062c71ac13d77c46a21e8ce9e32030b",
+      "bytes": 3553
+    },
+    {
+      "path": "server.pl",
+      "raw_sha256": "46174c4b2f6f5613377c9168e88be93c6b6673bd02f294c9ef4567d66cc524eb",
+      "bytes": 3369
+    },
+    {
+      "path": "driver.py",
+      "raw_sha256": "ffbd064931ec3537e4e22f7f420d6bcc9ac6e6b550434230354bd6c927913de6",
+      "bytes": 16667
+    },
+    {
+      "path": "supervisor.py",
+      "raw_sha256": "045dbe1eb4718ab6af775933b72ef12bdb04fd0d366739bcff904dada4e844a1",
+      "bytes": 6849
+    },
+    {
+      "path": "process_identity.py",
+      "raw_sha256": "124481c8217d4224d23dc109ea8d9eaebcca7cc12588593fbc4d6ab76e257845",
+      "bytes": 1754
+    },
+    {
+      "path": "registration.json",
+      "raw_sha256": "4d2b29b0799e5627df2fd3581bd9dc601258005ff5fe103478fd4376c9743b1a",
+      "bytes": 3403,
+      "normalized_json": {
+        "state": "accepted before execution",
+        "image": "sha256:41fc5342eefba6cc2ccda736aaf034bbbb7c3df0fdb81516eba1ba33f360162c",
+        "files": {
+          "oracle.json": "0d9901e02ab1836f984d1d0c1fab8dfdd197cbe0b8d69b830cb8a8aed7cb1faf",
+          "oracle-original.json": "ae55d61d31bc9ca404f023bd4e127cdf835db49aae027c8ebc6f37f0ae55c8a5",
+          "relay.pl": "2319291fa993ec5292bff31478753ab6e4fbc343a0f2f7e0e0e7cab1bec41048",
+          "relay-mutant.pl": "a26f91b01937f89305229008f48d42b0f062c71ac13d77c46a21e8ce9e32030b",
+          "server.pl": "46174c4b2f6f5613377c9168e88be93c6b6673bd02f294c9ef4567d66cc524eb",
+          "driver.py": "ffbd064931ec3537e4e22f7f420d6bcc9ac6e6b550434230354bd6c927913de6",
+          "supervisor.py": "045dbe1eb4718ab6af775933b72ef12bdb04fd0d366739bcff904dada4e844a1",
+          "process_identity.py": "124481c8217d4224d23dc109ea8d9eaebcca7cc12588593fbc4d6ab76e257845"
+        },
+        "oracle_sha256": "0d9901e02ab1836f984d1d0c1fab8dfdd197cbe0b8d69b830cb8a8aed7cb1faf",
+        "supervisor_sha256": "045dbe1eb4718ab6af775933b72ef12bdb04fd0d366739bcff904dada4e844a1",
+        "python_executable": "C:/Users/kaczm/AppData/Local/Programs/Python/Python311/python.exe",
+        "entrypoint": "Python3.11 -B supervisor.py",
+        "ordinary_observations": 7,
+        "mutation_observations": 1,
+        "complete_run_host_process_receipts": 15,
+        "bounds": {
+          "driver_execution_seconds": 100,
+          "driver_cleanup_shared_seconds": 30,
+          "outer_supervisor_seconds": 140,
+          "receipt_margin_seconds": 10,
+          "kill_reap_seconds": 5,
+          "relay_idle_seconds": 25,
+          "relay_global_seconds": 100
+        },
+        "topology": "One cached helper networknone/read-only UID65534; native fictional Perl server127.0.0.1:5432 and relay connected only inside same helper. Host Python3.11 -B actual Docker exec pipes; no fake subprocess, PostgreSQL or published host TCP.",
+        "staging": "Only invented registered source bytes via actual Docker exec -i fixed Perl writer into exclusive owned tmpfs. Closed-set relay.pl/server.pl/relay-mutant.pl only; refuse existing/symlink, maximum65536 bytes, binary partial syswrite loops, close/chmod0644. Readonly root and no binds/volumes remain; exact staged hashes mandatory before syntax/runtime.",
+        "isolation": "Exact name+label+immutableimage inspected beforestart; capsALLdrop,nnp,pids32,memory128MiB,cpus.25,tmpfsPGpath+/tmp,no binds/volumes/ports; selectivemetadata only, no Config.Env.",
+        "mutation": "Only clientEOF branch additionally closes TCP; original frozen relay unchanged. Named first-EOF fullclose observation mandatory; unrelated wait timeout/cleanup error never namedred.",
+        "stop_rule": "First ordinary/oracle/infrastructure failure stops, explicit unexecuted IDs; raw diagnostics only RAM,count/digest in reports.",
+        "status": "No controls, syntax prerequisite, Docker helper or relay executed by verifier.",
+        "containment_repair": "Exact retained driver process handle and PID+creation FILETIME-bound child cleanup only, shared5s. No process-tree termination; identity mismatch/unknown lookup is unverified and cannot yield green.",
+        "diagnostic_retry": "Only phase/argv hash/exit/output count+hash; narrow missing-Digest/read-permission flags classified in memory. No semantic control or staging repair.",
+        "staging_adaptation_provenance": "Workaround for observed first stage-copy exit1. Exact archive API root cause unproven; no dependency or control expectation change."
+      }
+    },
+    {
+      "path": "prepared-review.json",
+      "raw_sha256": "83a0fa04e9b6fbf8ee619a2de0644a78c9473ddb27539df65579d4ffe7473850",
+      "bytes": 3478,
+      "normalized_json": {
+        "ready_for_root_review": true,
+        "execution_accepted": false,
+        "registration_sha256": "47ba8f26e2289e60f49ad46be727cc2095fd6ecac4a1a8201233dea893f44b55",
+        "bindings": {
+          "oracle.json": "0d9901e02ab1836f984d1d0c1fab8dfdd197cbe0b8d69b830cb8a8aed7cb1faf",
+          "oracle-original.json": "ae55d61d31bc9ca404f023bd4e127cdf835db49aae027c8ebc6f37f0ae55c8a5",
+          "relay.pl": "2319291fa993ec5292bff31478753ab6e4fbc343a0f2f7e0e0e7cab1bec41048",
+          "relay-mutant.pl": "a26f91b01937f89305229008f48d42b0f062c71ac13d77c46a21e8ce9e32030b",
+          "server.pl": "46174c4b2f6f5613377c9168e88be93c6b6673bd02f294c9ef4567d66cc524eb",
+          "driver.py": "ffbd064931ec3537e4e22f7f420d6bcc9ac6e6b550434230354bd6c927913de6",
+          "supervisor.py": "045dbe1eb4718ab6af775933b72ef12bdb04fd0d366739bcff904dada4e844a1",
+          "process_identity.py": "124481c8217d4224d23dc109ea8d9eaebcca7cc12588593fbc4d6ab76e257845"
+        },
+        "scope": "Independent construction/static AST parse of invented driver/server/supervisor only, no experiment execution. Concrete acceptance reserved to root after source review.",
+        "known_risks": [
+          "PR02 actual host Docker pipe EOF may be withheld until relay exit; this must fail and remain preserved, not be counted as relay success.",
+          "No runtime Perl syntax/core imports yet; preregistered in-container syntax/import controls must conform first.",
+          "Kernel partialwrites unproven absent direct counters, controls establish exact-byte backpressure/drain only.",
+          "No PostgreSQL, TLS, production or exhaustive race proof.",
+          "Supervisor emergency cleanup can act only on immediate known process receipts; unresolved late creation or missing identity remains incomplete."
+        ],
+        "amendments": "Original oracle preserved. Explicit owned fixed5432 and100execution+30cleanup+10outerreceipt budget amendment; PR03 actual host pause implemented.",
+        "reviewed_expectations": "Seven ordinary and one exact early-close mutation; full schedule requires15 immediate PID+creation receipts and all hostCLI children reaped; exacthelpercleanup; no generic timeout counted namedred.",
+        "rejected_prior_review_sha256": "be28afab9380447744e528d0c169524bae57baf17c939f0d6fac5245474e12ad",
+        "containment_repair": "Exact retained driver process handle and PID+creation FILETIME-bound child cleanup only, shared5s. No process-tree termination; identity mismatch/unknown lookup is unverified and cannot yield green. Each receipt cleanup failure is recorded separately while later exact owned cleanup attempts continue.",
+        "attempt01_archive_index_sha256": "cb734e9b66e3327b32ac71e15b7a06d05f94a9ed078cacbac155b199b4ceccda",
+        "diagnostic_retry": "Only phase/argv hash/exit/output count+hash; narrow missing-Digest/read-permission flags classified in memory. No semantic control or staging repair.",
+        "attempt02_archive_index_sha256": "180f4bacaffe812ad1b59cd6c70493bd2a82079ffb33eec0ec8beae2ae17ce21",
+        "staging_adaptation": "Only invented registered source bytes via actual Docker exec -i fixed Perl writer into exclusive owned tmpfs. Closed-set relay.pl/server.pl/relay-mutant.pl only; refuse existing/symlink, maximum65536 bytes, binary partial syswrite loops, close/chmod0644. Readonly root and no binds/volumes remain; exact staged hashes mandatory before syntax/runtime.",
+        "staging_adaptation_provenance": "Workaround for observed first stage-copy exit1. Exact archive API root cause unproven; no dependency or control expectation change."
+      }
+    },
+    {
+      "path": "results.json",
+      "raw_sha256": "7788f4c39b70cb7121a5e8c0c34924826a08d5c704b81caa2291a1aa143193b1",
+      "bytes": 7026,
+      "normalized_json": {
+        "rows": [
+          {
+            "id": "PR01",
+            "conforms": true,
+            "server_receipt": {
+              "up_bytes": 65579,
+              "up_sha256": "38dcca7d6075cc9d65d39c368f4f44dbcbfffb34e07a2e252226547e7df4b81c",
+              "up_ok": 1,
+              "down_sent_bytes": 131113,
+              "broken_write": false
+            },
+            "relay_exit": 0,
+            "stdout_bytes": 131113,
+            "stdout_sha256": "6fa318f8d1b8fc0540f5bf231cff5e2ba7c181a181e05c2823516c2518f3a40e",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "all_capture_threads_stopped": true,
+            "capture_errors": []
+          },
+          {
+            "id": "PR02",
+            "conforms": false,
+            "server_down_half_observed": true,
+            "host_eof_check_started": 1393239.984,
+            "error_type": "AssertionError",
+            "failed_check": "host_stdout_eof_withheld",
+            "host_stdout_eof": false,
+            "host_eof_check_elapsed_seconds": 1.0,
+            "stdout_bytes": 257,
+            "stdout_sha256": "0e032fbedfb1549b857889b30ebc8779a12d28b264dfd43280945c484115bdb9",
+            "relay_alive_before_forced_cleanup": true,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "all_capture_threads_stopped": true,
+            "capture_errors": []
+          }
+        ],
+        "scope": "Invented native loopback TCP and actual Docker stdio only; no PostgreSQL/app proof.",
+        "setup_steps": [
+          {
+            "phase": "container-create",
+            "argv_sha256": "46f6e14a79ec6a4fdc00e18a5e1e6c514ca61e53aa989be3a8fc4e599b2f862f",
+            "exit": 0,
+            "stdout_bytes": 65,
+            "stdout_sha256": "45bc3f268a933bfaf468303123f7ad614917ff47eb0e5e0a1e70ced65f1ca369",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "phase": "container-start",
+            "argv_sha256": "187722f75438f78e9e239ef90a4c13b65c47b59d93ea586158c21a59be84a2cc",
+            "exit": 0,
+            "stdout_bytes": 65,
+            "stdout_sha256": "45bc3f268a933bfaf468303123f7ad614917ff47eb0e5e0a1e70ced65f1ca369",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "phase": "stage-write",
+            "argv_sha256": "11a17c1bfcc47a1e1ef0a3f2411df25d533ca5e31979c918b5db0b34eb1743ce",
+            "input_bytes": 3509,
+            "input_sha256": "2319291fa993ec5292bff31478753ab6e4fbc343a0f2f7e0e0e7cab1bec41048",
+            "exit": 0,
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "phase": "stage-write",
+            "argv_sha256": "75471c28d6f6f53422c5e4e44808ad10a4b1628624d20fa019d779374cf72bd0",
+            "input_bytes": 3369,
+            "input_sha256": "46174c4b2f6f5613377c9168e88be93c6b6673bd02f294c9ef4567d66cc524eb",
+            "exit": 0,
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "phase": "stage-write",
+            "argv_sha256": "8ae1579a014919f3f535b24cad8fa9bf9f2d50d754fb5c74309d4fbdfbc31cb7",
+            "input_bytes": 3553,
+            "input_sha256": "a26f91b01937f89305229008f48d42b0f062c71ac13d77c46a21e8ce9e32030b",
+            "exit": 0,
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "phase": "stage-hash",
+            "argv_sha256": "dbb2fbe1631a981a4d44ec79dfa83bdb267b91aef2444741c08ccdbad5afe14a",
+            "exit": 0,
+            "stdout_bytes": 64,
+            "stdout_sha256": "4503a8a405de691f461bb9233093ea451ce405ab1a6f345357fbff4ba6fc5217",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "phase": "stage-hash",
+            "argv_sha256": "aa92cf7dac2e3312d7ffb0b9e0abf028a0d7c677e90363ed463252f934b1bccc",
+            "exit": 0,
+            "stdout_bytes": 64,
+            "stdout_sha256": "6c171b6c6570cec12d0adf221ec81413bac463c11fa5c50c82890968bf782560",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "phase": "stage-hash",
+            "argv_sha256": "9a4c55d1e3768b41f327eb676c798a3bff5a18c107d25f63db7c97f89a67dd76",
+            "exit": 0,
+            "stdout_bytes": 64,
+            "stdout_sha256": "7aa66d8ab3ad8851a700cc880cdff561ac509fe5515f2d7cf30b17a88d45f46a",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "phase": "core-import-prerequisite",
+            "argv_sha256": "09b17bacdc910b9dd8622c950d9d6b168183d9d2832164df220160e4edf0e638",
+            "exit": 0,
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ],
+        "syntax_import_checks": [
+          {
+            "file": "relay.pl",
+            "exit": 0,
+            "stdout_bytes": 0,
+            "stderr_bytes": 24,
+            "stderr_sha256": "13b01cad6b208b1bb28fd0fc172947bf4ffee6377d7bebf92e80e1242d7dea22"
+          },
+          {
+            "file": "server.pl",
+            "exit": 0,
+            "stdout_bytes": 0,
+            "stderr_bytes": 25,
+            "stderr_sha256": "0d1e2a9333fbeeaa9c97f2b58053b1fb698dea386fba5222fb19f5f07b4374f3"
+          },
+          {
+            "file": "relay-mutant.pl",
+            "exit": 0,
+            "stdout_bytes": 0,
+            "stderr_bytes": 31,
+            "stderr_sha256": "6481e5b35569992440bfefa2a4401f599d913df64d78bc0f9b19aed22c464969"
+          }
+        ],
+        "cleanup": {
+          "errors": [],
+          "container_absent": true,
+          "children": [
+            {
+              "case": "PR01",
+              "phase": "server",
+              "pid": 75108,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "PR01",
+              "phase": "relay",
+              "pid": 70112,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "PR02",
+              "phase": "server",
+              "pid": 53388,
+              "returncode": 1,
+              "reaped": true
+            },
+            {
+              "case": "PR02",
+              "phase": "relay",
+              "pid": 38508,
+              "returncode": 1,
+              "reaped": true
+            }
+          ]
+        },
+        "elapsed_seconds": 6.015999999828637,
+        "registration_sha256": "4d2b29b0799e5627df2fd3581bd9dc601258005ff5fe103478fd4376c9743b1a",
+        "oracle_sha256": "0d9901e02ab1836f984d1d0c1fab8dfdd197cbe0b8d69b830cb8a8aed7cb1faf",
+        "unexecuted": [
+          "PR03",
+          "PR04",
+          "PR05",
+          "PR06",
+          "PR07",
+          "PRM01"
+        ],
+        "complete": false
+      }
+    },
+    {
+      "path": "supervisor-results.json",
+      "raw_sha256": "631446933a6c06df4fd98c84a3362972db75736335f6302dfa66457cdf5d061f",
+      "bytes": 1257,
+      "normalized_json": {
+        "cleanup_errors": [],
+        "exact_child_cleanup": [
+          {
+            "case": "PR01",
+            "phase": "relay",
+            "pid": 70112,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "PR01",
+            "phase": "server",
+            "pid": 75108,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "PR02",
+            "phase": "relay",
+            "pid": 38508,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "PR02",
+            "phase": "server",
+            "pid": 53388,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          }
+        ],
+        "driver_pid": 36644,
+        "driver_reaped": true,
+        "driver_exit": 1,
+        "timed_out": false,
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exact_owned_helper_absent": true,
+        "process_receipts_verified": 4,
+        "complete": false,
+        "scope": "Supervisor receipt only; no independent process replay or PostgreSQL proof."
+      }
+    },
+    {
+      "path": "resource-intent.json",
+      "raw_sha256": "1298e368fd44858c1218fa6da6ba66acd135a5664f16754b2b7999743a115cab",
+      "bytes": 405,
+      "normalized_json": {
+        "name": "eg-perl-transport-ef052e09e7f2",
+        "label_key": "eg.probe.scope",
+        "label_value": "perl-native-transport-controls",
+        "image": "sha256:41fc5342eefba6cc2ccda736aaf034bbbb7c3df0fdb81516eba1ba33f360162c",
+        "registration_sha256": "4d2b29b0799e5627df2fd3581bd9dc601258005ff5fe103478fd4376c9743b1a",
+        "runner_sha256": "ffbd064931ec3537e4e22f7f420d6bcc9ac6e6b550434230354bd6c927913de6"
+      }
+    },
+    {
+      "path": "pre-start-inspection.json",
+      "raw_sha256": "bf69c60e3e2c57e0ca884a3fa5b539a563034eb82d16439c94e91d91294e61ad",
+      "bytes": 370,
+      "normalized_json": {
+        "container_id": "24efbe29fb43eacd3f6ceb9af2cd0fd42792e3b77cb2ac306f8e90ff4a35f09c",
+        "checks": {
+          "identity": true,
+          "network_none": true,
+          "readonly": true,
+          "caps": true,
+          "nnp": true,
+          "uid": true,
+          "pids": true,
+          "memory": true,
+          "cpus": true,
+          "ports": true,
+          "no_binds_volumes": true,
+          "tmpfs": true
+        }
+      }
+    },
+    {
+      "path": "cleanup.json",
+      "raw_sha256": "06de07d64621484e5c53463b23a88e236da8bb1665da6c7bc14ce1222725beea",
+      "bytes": 595,
+      "normalized_json": {
+        "errors": [],
+        "container_absent": true,
+        "children": [
+          {
+            "case": "PR01",
+            "phase": "server",
+            "pid": 75108,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "PR01",
+            "phase": "relay",
+            "pid": 70112,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "PR02",
+            "phase": "server",
+            "pid": 53388,
+            "returncode": 1,
+            "reaped": true
+          },
+          {
+            "case": "PR02",
+            "phase": "relay",
+            "pid": 38508,
+            "returncode": 1,
+            "reaped": true
+          }
+        ]
+      }
+    },
+    {
+      "path": "driver-intent.json",
+      "raw_sha256": "5249f1763394f3d19e4ac4a54c0b27aac93e6e4a917a1f0f535e84824ce35c73",
+      "bytes": 248,
+      "normalized_json": {
+        "pid": 36644,
+        "creation_filetime": 134358539129293466,
+        "driver_sha256": "ffbd064931ec3537e4e22f7f420d6bcc9ac6e6b550434230354bd6c927913de6",
+        "registration_sha256": "4d2b29b0799e5627df2fd3581bd9dc601258005ff5fe103478fd4376c9743b1a"
+      }
+    },
+    {
+      "path": "setup-diagnostics.json",
+      "raw_sha256": "97e9ad1c0dcecafeda9dfe9e76a80e4e380079e461978c8c86f190d24d28e4c2",
+      "bytes": 3713,
+      "normalized_json": [
+        {
+          "phase": "container-create",
+          "argv_sha256": "46f6e14a79ec6a4fdc00e18a5e1e6c514ca61e53aa989be3a8fc4e599b2f862f",
+          "exit": 0,
+          "stdout_bytes": 65,
+          "stdout_sha256": "45bc3f268a933bfaf468303123f7ad614917ff47eb0e5e0a1e70ced65f1ca369",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "phase": "container-start",
+          "argv_sha256": "187722f75438f78e9e239ef90a4c13b65c47b59d93ea586158c21a59be84a2cc",
+          "exit": 0,
+          "stdout_bytes": 65,
+          "stdout_sha256": "45bc3f268a933bfaf468303123f7ad614917ff47eb0e5e0a1e70ced65f1ca369",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "phase": "stage-write",
+          "argv_sha256": "11a17c1bfcc47a1e1ef0a3f2411df25d533ca5e31979c918b5db0b34eb1743ce",
+          "input_bytes": 3509,
+          "input_sha256": "2319291fa993ec5292bff31478753ab6e4fbc343a0f2f7e0e0e7cab1bec41048",
+          "exit": 0,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "phase": "stage-write",
+          "argv_sha256": "75471c28d6f6f53422c5e4e44808ad10a4b1628624d20fa019d779374cf72bd0",
+          "input_bytes": 3369,
+          "input_sha256": "46174c4b2f6f5613377c9168e88be93c6b6673bd02f294c9ef4567d66cc524eb",
+          "exit": 0,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "phase": "stage-write",
+          "argv_sha256": "8ae1579a014919f3f535b24cad8fa9bf9f2d50d754fb5c74309d4fbdfbc31cb7",
+          "input_bytes": 3553,
+          "input_sha256": "a26f91b01937f89305229008f48d42b0f062c71ac13d77c46a21e8ce9e32030b",
+          "exit": 0,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "phase": "stage-hash",
+          "argv_sha256": "dbb2fbe1631a981a4d44ec79dfa83bdb267b91aef2444741c08ccdbad5afe14a",
+          "exit": 0,
+          "stdout_bytes": 64,
+          "stdout_sha256": "4503a8a405de691f461bb9233093ea451ce405ab1a6f345357fbff4ba6fc5217",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "phase": "stage-hash",
+          "argv_sha256": "aa92cf7dac2e3312d7ffb0b9e0abf028a0d7c677e90363ed463252f934b1bccc",
+          "exit": 0,
+          "stdout_bytes": 64,
+          "stdout_sha256": "6c171b6c6570cec12d0adf221ec81413bac463c11fa5c50c82890968bf782560",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "phase": "stage-hash",
+          "argv_sha256": "9a4c55d1e3768b41f327eb676c798a3bff5a18c107d25f63db7c97f89a67dd76",
+          "exit": 0,
+          "stdout_bytes": 64,
+          "stdout_sha256": "7aa66d8ab3ad8851a700cc880cdff561ac509fe5515f2d7cf30b17a88d45f46a",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "phase": "core-import-prerequisite",
+          "argv_sha256": "09b17bacdc910b9dd8622c950d9d6b168183d9d2832164df220160e4edf0e638",
+          "exit": 0,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "path": "evidence/PR01/server-intent.json",
+      "raw_sha256": "00da403528e2dce85cfd003a3cb02c3ac150788afd19a4e1f6af7d7702d88185",
+      "bytes": 281,
+      "normalized_json": {
+        "pid": 75108,
+        "creation_filetime": 134358539164176644,
+        "case": "PR01",
+        "phase": "server",
+        "argv_sha256": "ad4a7ee460b1dd69113278df492ed345e8886995bd517f60451e2f4eddf15545",
+        "driver_sha256": "ffbd064931ec3537e4e22f7f420d6bcc9ac6e6b550434230354bd6c927913de6"
+      }
+    },
+    {
+      "path": "evidence/PR01/relay-intent.json",
+      "raw_sha256": "cebf0645dd72a76cdd02009008014b22f38edc0d360df2e19d3f317f54434d45",
+      "bytes": 280,
+      "normalized_json": {
+        "pid": 70112,
+        "creation_filetime": 134358539166292360,
+        "case": "PR01",
+        "phase": "relay",
+        "argv_sha256": "1279a614446da136f669db9213c728c369e9108d00242d1a807d155b4ec5c3c3",
+        "driver_sha256": "ffbd064931ec3537e4e22f7f420d6bcc9ac6e6b550434230354bd6c927913de6"
+      }
+    },
+    {
+      "path": "evidence/PR01/result.json",
+      "raw_sha256": "fbc02113b53828c28e2501f208ff118ae788f891e4a216e49c6edc4fd7b6706b",
+      "bytes": 568,
+      "normalized_json": {
+        "id": "PR01",
+        "conforms": true,
+        "server_receipt": {
+          "up_bytes": 65579,
+          "up_sha256": "38dcca7d6075cc9d65d39c368f4f44dbcbfffb34e07a2e252226547e7df4b81c",
+          "up_ok": 1,
+          "down_sent_bytes": 131113,
+          "broken_write": false
+        },
+        "relay_exit": 0,
+        "stdout_bytes": 131113,
+        "stdout_sha256": "6fa318f8d1b8fc0540f5bf231cff5e2ba7c181a181e05c2823516c2518f3a40e",
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "all_capture_threads_stopped": true,
+        "capture_errors": []
+      }
+    },
+    {
+      "path": "evidence/PR02/server-intent.json",
+      "raw_sha256": "58fc87d947427f79a0b1023cd5e7349c6fc63ab29e2567ee950f05c8e22c91af",
+      "bytes": 281,
+      "normalized_json": {
+        "pid": 53388,
+        "creation_filetime": 134358539171773836,
+        "case": "PR02",
+        "phase": "server",
+        "argv_sha256": "f34095629d27b78b188553b0ff9875b2b96fc8bb27ea4d64c01df79421b576eb",
+        "driver_sha256": "ffbd064931ec3537e4e22f7f420d6bcc9ac6e6b550434230354bd6c927913de6"
+      }
+    },
+    {
+      "path": "evidence/PR02/relay-intent.json",
+      "raw_sha256": "e43b7f2f796d3514cb8bf7d7c6714e8bf99b1dfc0f397bd5a5abebec0659fc9b",
+      "bytes": 280,
+      "normalized_json": {
+        "pid": 38508,
+        "creation_filetime": 134358539173683005,
+        "case": "PR02",
+        "phase": "relay",
+        "argv_sha256": "1279a614446da136f669db9213c728c369e9108d00242d1a807d155b4ec5c3c3",
+        "driver_sha256": "ffbd064931ec3537e4e22f7f420d6bcc9ac6e6b550434230354bd6c927913de6"
+      }
+    },
+    {
+      "path": "evidence/PR02/result.json",
+      "raw_sha256": "46d009d309bafa9dda5fb3d90ae14de446f01fdec4450fc54bb46ebc2d579e81",
+      "bytes": 610,
+      "normalized_json": {
+        "id": "PR02",
+        "conforms": false,
+        "server_down_half_observed": true,
+        "host_eof_check_started": 1393239.984,
+        "error_type": "AssertionError",
+        "failed_check": "host_stdout_eof_withheld",
+        "host_stdout_eof": false,
+        "host_eof_check_elapsed_seconds": 1.0,
+        "stdout_bytes": 257,
+        "stdout_sha256": "0e032fbedfb1549b857889b30ebc8779a12d28b264dfd43280945c484115bdb9",
+        "relay_alive_before_forced_cleanup": true,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "all_capture_threads_stopped": true,
+        "capture_errors": []
+      }
+    },
+    {
+      "path": "attempt03-review.json",
+      "raw_sha256": "e89aeb833ea8a026301a48cd4fb7ad8b85e40e4a65b170caeced25e334e44bfe",
+      "bytes": 5363,
+      "normalized_json": {
+        "accepted_classification": true,
+        "raw_transport_pass": false,
+        "reviewer": "Owner-requested GPT6.1 Sol medium same-family independent static adjudication; root executed, verifier did not rerun.",
+        "source_and_outcome_bindings": [
+          {
+            "path": "oracle.json",
+            "sha256": "0d9901e02ab1836f984d1d0c1fab8dfdd197cbe0b8d69b830cb8a8aed7cb1faf",
+            "bytes": 12227
+          },
+          {
+            "path": "oracle-original.json",
+            "sha256": "ae55d61d31bc9ca404f023bd4e127cdf835db49aae027c8ebc6f37f0ae55c8a5",
+            "bytes": 11656
+          },
+          {
+            "path": "relay.pl",
+            "sha256": "2319291fa993ec5292bff31478753ab6e4fbc343a0f2f7e0e0e7cab1bec41048",
+            "bytes": 3509
+          },
+          {
+            "path": "relay-mutant.pl",
+            "sha256": "a26f91b01937f89305229008f48d42b0f062c71ac13d77c46a21e8ce9e32030b",
+            "bytes": 3553
+          },
+          {
+            "path": "server.pl",
+            "sha256": "46174c4b2f6f5613377c9168e88be93c6b6673bd02f294c9ef4567d66cc524eb",
+            "bytes": 3369
+          },
+          {
+            "path": "driver.py",
+            "sha256": "ffbd064931ec3537e4e22f7f420d6bcc9ac6e6b550434230354bd6c927913de6",
+            "bytes": 16667
+          },
+          {
+            "path": "supervisor.py",
+            "sha256": "045dbe1eb4718ab6af775933b72ef12bdb04fd0d366739bcff904dada4e844a1",
+            "bytes": 6849
+          },
+          {
+            "path": "process_identity.py",
+            "sha256": "124481c8217d4224d23dc109ea8d9eaebcca7cc12588593fbc4d6ab76e257845",
+            "bytes": 1754
+          },
+          {
+            "path": "registration.json",
+            "sha256": "4d2b29b0799e5627df2fd3581bd9dc601258005ff5fe103478fd4376c9743b1a",
+            "bytes": 3403
+          },
+          {
+            "path": "prepared-review.json",
+            "sha256": "83a0fa04e9b6fbf8ee619a2de0644a78c9473ddb27539df65579d4ffe7473850",
+            "bytes": 3478
+          },
+          {
+            "path": "results.json",
+            "sha256": "7788f4c39b70cb7121a5e8c0c34924826a08d5c704b81caa2291a1aa143193b1",
+            "bytes": 7026
+          },
+          {
+            "path": "supervisor-results.json",
+            "sha256": "631446933a6c06df4fd98c84a3362972db75736335f6302dfa66457cdf5d061f",
+            "bytes": 1257
+          },
+          {
+            "path": "resource-intent.json",
+            "sha256": "1298e368fd44858c1218fa6da6ba66acd135a5664f16754b2b7999743a115cab",
+            "bytes": 405
+          },
+          {
+            "path": "pre-start-inspection.json",
+            "sha256": "bf69c60e3e2c57e0ca884a3fa5b539a563034eb82d16439c94e91d91294e61ad",
+            "bytes": 370
+          },
+          {
+            "path": "cleanup.json",
+            "sha256": "06de07d64621484e5c53463b23a88e236da8bb1665da6c7bc14ce1222725beea",
+            "bytes": 595
+          },
+          {
+            "path": "driver-intent.json",
+            "sha256": "5249f1763394f3d19e4ac4a54c0b27aac93e6e4a917a1f0f535e84824ce35c73",
+            "bytes": 248
+          },
+          {
+            "path": "setup-diagnostics.json",
+            "sha256": "97e9ad1c0dcecafeda9dfe9e76a80e4e380079e461978c8c86f190d24d28e4c2",
+            "bytes": 3713
+          },
+          {
+            "path": "evidence/PR01/server-intent.json",
+            "sha256": "00da403528e2dce85cfd003a3cb02c3ac150788afd19a4e1f6af7d7702d88185",
+            "bytes": 281
+          },
+          {
+            "path": "evidence/PR01/relay-intent.json",
+            "sha256": "cebf0645dd72a76cdd02009008014b22f38edc0d360df2e19d3f317f54434d45",
+            "bytes": 280
+          },
+          {
+            "path": "evidence/PR01/result.json",
+            "sha256": "fbc02113b53828c28e2501f208ff118ae788f891e4a216e49c6edc4fd7b6706b",
+            "bytes": 568
+          },
+          {
+            "path": "evidence/PR02/server-intent.json",
+            "sha256": "58fc87d947427f79a0b1023cd5e7349c6fc63ab29e2567ee950f05c8e22c91af",
+            "bytes": 281
+          },
+          {
+            "path": "evidence/PR02/relay-intent.json",
+            "sha256": "e43b7f2f796d3514cb8bf7d7c6714e8bf99b1dfc0f397bd5a5abebec0659fc9b",
+            "bytes": 280
+          },
+          {
+            "path": "evidence/PR02/result.json",
+            "sha256": "46d009d309bafa9dda5fb3d90ae14de446f01fdec4450fc54bb46ebc2d579e81",
+            "bytes": 610
+          }
+        ],
+        "registration_sha256": "4d2b29b0799e5627df2fd3581bd9dc601258005ff5fe103478fd4376c9743b1a",
+        "ordinary_conforming": 1,
+        "ordinary_failed": 1,
+        "unexecuted": 6,
+        "named_counterexample": {
+          "case": "PR02",
+          "check": "host_stdout_eof_withheld",
+          "down_bytes_received": 257,
+          "host_stdout_eof": false,
+          "relay_alive": true,
+          "observation_seconds": 1.0
+        },
+        "setup_prerequisites": "Staged source byte bindings, core imports and all three syntax checks conform. Digest::SHA was available; no dependency repair required.",
+        "forced_teardown": "PR02 relay/server nonzero exits after deliberate failure cleanup do not count as ordinary conforming process exits.",
+        "cleanup": {
+          "independent_exact_helper_absence": {
+            "id": "24efbe29fb43eacd3f6ceb9af2cd0fd42792e3b77cb2ac306f8e90ff4a35f09c",
+            "query_exit": 0,
+            "stdout_bytes": 0,
+            "stderr_bytes": 0
+          },
+          "builder_receipts": "Four host CLI PIDs reaped/absent, capture/writer threads stopped, helper absent, no cleanup errors; independent verifier did not rerun PID/thread queries."
+        },
+        "limitations": [
+          "No raw EOF repair or real PostgreSQL/app timeout proof.",
+          "Underlying Docker stream EOF did not reach host within tested deadline; exact daemon transport implementation cause not proven.",
+          "New framed semantic EOF protocol requires fresh oracle/code review and measurements; raw oracle remains failed."
+        ]
+      }
+    }
+  ]
+}

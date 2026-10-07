@@ -1,0 +1,4612 @@
+{
+  "scope": "Scoped test evidence. Original hashes describe original bytes, not normalized JSON serialization. Executable inputs remain hash bound in the canonical temp archive. No production proof.",
+  "canonical_archive": "<temp>/eg-m2-perl-framed-transport-controls-20261007/attempt-01",
+  "index_raw_sha256": "3b8d616ba8ef5e0d6cd33e63e61f89c57162811169ea9550060123bd99cf3e1b",
+  "files": [
+    {
+      "path": "oracle.json",
+      "raw_sha256": "e30fbb66d243bc789373d4dd26347fe45a02671a1c3fda59ce9671826a338e68",
+      "bytes": 20831,
+      "normalized_json": {
+        "state": "normative_design_only_unexecuted",
+        "reviewer": "Owner-requested GPT6.1 Sol medium same-family independent oracle design",
+        "raw_failure_binding": {
+          "review_sha256": "e89aeb833ea8a026301a48cd4fb7ad8b85e40e4a65b170caeced25e334e44bfe",
+          "raw_oracle_sha256": "0d9901e02ab1836f984d1d0c1fab8dfdd197cbe0b8d69b830cb8a8aed7cb1faf",
+          "raw_oracle_status": "PR02 failed; original evidence unchanged."
+        },
+        "wire": {
+          "header": "4-byte unsigned big-endian length of kind+payload",
+          "kind_bytes": {
+            "data": "ASCII D",
+            "eof": "ASCII E"
+          },
+          "D_length": {
+            "min": 2,
+            "max": 65537
+          },
+          "E_length": 1,
+          "data_payload_max": 65536,
+          "eof_per_direction": 1,
+          "no_empty_D": true,
+          "invalid": "Zero/oversized length, unknownkind, malformed E, duplicateE, DafterE, physicalEOFbeforeE or partialtrailingframe reject fixed reason; do not resynchronize or silently drop.",
+          "validation_after_E": "Semantic EOF and physical inputEOF tracked separately. Helper stdin decoder and host stdout decoder remain active after E until physicalEOF.",
+          "half_close": "Forward all preceding D before nativeTCP SHUT_WR/hostTCP SHUT_WR. Helper queues E after all preceding downD; keeps stdout open until process end. Host maps E promptly without requiring Docker physicalEOF.",
+          "finish": "Helper ends only physicalstdinEOF + nativeTCPEOF + all queued payload/control frames drained. PhysicalEOFafterE only normal at clean frame boundary.",
+          "buffer_bound": "Each directional serialized/parser/forward buffer bounded before allocation from length; explicit total limits registered in implementation. Oversized lengths rejected using header alone.",
+          "activity": "Idle25 resets only actual data-forward progress, never E/header-only traffic.",
+          "no_protocol_awareness": "Opaque bytes only; no SQL/PostgreSQL parsing or packet decisions."
+        },
+        "codec_vectors": {
+          "valid": [
+            {
+              "id": "FV01",
+              "wire_hex": "0000000145",
+              "wire_recipe": null,
+              "wire_bytes": 5,
+              "wire_sha256": "c77b63143ee56bb71350a61f9c77b4307c1fcf50be412b0284e3a2506b1b8986",
+              "chunks": "coalesced",
+              "expected": {
+                "data_bytes": 0,
+                "semantic_eof": 1
+              }
+            },
+            {
+              "id": "FV02",
+              "wire_hex": "0000000244000000000145",
+              "wire_recipe": null,
+              "wire_bytes": 11,
+              "wire_sha256": "ea0c05ad8be4aa0f3649d3b40a12084128c28ea0e1f5fa6c6a1f6705f15ba977",
+              "chunks": "one byte per read",
+              "expected": {
+                "data_bytes": 1,
+                "data_sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+                "semantic_eof": 1
+              }
+            },
+            {
+              "id": "FV03",
+              "wire_hex": null,
+              "wire_recipe": {
+                "frames": [
+                  {
+                    "kind": "D",
+                    "payload_bytes": 257,
+                    "seed": 19
+                  },
+                  {
+                    "kind": "E"
+                  }
+                ]
+              },
+              "wire_bytes": 267,
+              "wire_sha256": "95185a0250b522d4dd4bb1fc4f5961902f3b4137bb2104f9a941776c511ad427",
+              "chunks": "coalesced",
+              "expected": {
+                "data_bytes": 257,
+                "data_sha256": "f0d07b3462c17cdb8bbc9c0f691b4508c82011fc9455ef9296bb55a9f0fa2cc0",
+                "semantic_eof": 1
+              }
+            },
+            {
+              "id": "FV04",
+              "wire_hex": null,
+              "wire_recipe": {
+                "frames": [
+                  {
+                    "kind": "D",
+                    "payload_bytes": 65536,
+                    "seed": 19
+                  },
+                  {
+                    "kind": "E"
+                  }
+                ]
+              },
+              "wire_bytes": 65546,
+              "wire_sha256": "52dfd797ca686b4c0b569731149b48ad09c5e7289cc68f252ef7b5261cdef321",
+              "chunks": "header one byte; payload17 bytes",
+              "expected": {
+                "data_bytes": 65536,
+                "data_sha256": "008de4b87f36ee29bda9db6a969bd47dcb1a9c86d071ee5144c3a8755c29d0f6",
+                "semantic_eof": 1
+              }
+            },
+            {
+              "id": "FV05",
+              "wire_hex": null,
+              "wire_recipe": {
+                "frames": [
+                  {
+                    "kind": "D",
+                    "payload_bytes": 1,
+                    "seed": 19
+                  },
+                  {
+                    "kind": "D",
+                    "payload_bytes": 65536,
+                    "seed": 43
+                  },
+                  {
+                    "kind": "D",
+                    "payload_bytes": 3,
+                    "seed": 71
+                  },
+                  {
+                    "kind": "E"
+                  }
+                ]
+              },
+              "wire_bytes": 65560,
+              "wire_sha256": "89daa31bbadb378b6d67dca140d50248c5d383ced909d09e5a379f5ff6bdce29",
+              "chunks": "alternating1/7/31-byte reads",
+              "expected": {
+                "data_bytes": 65540,
+                "data_sha256": "e8ef64237842fa8a0825c369f2f89a647d6477740090ff0530097573803d8c21",
+                "semantic_eof": 1
+              }
+            }
+          ],
+          "invalid": [
+            {
+              "id": "FI01",
+              "wire_hex": "00000000",
+              "wire_recipe": null,
+              "wire_bytes": 4,
+              "wire_sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119",
+              "chunks": "coalesced",
+              "expected": {
+                "reject": true,
+                "fixed_reason": "invalid_length",
+                "physical_stream_eof": true
+              }
+            },
+            {
+              "id": "FI02",
+              "wire_hex": "00010002",
+              "wire_recipe": null,
+              "wire_bytes": 4,
+              "wire_sha256": "b3b19812dd51ef044f7e0016ff19a634d1812d051595aa55426dc6e91b310e93",
+              "chunks": "coalesced",
+              "expected": {
+                "reject": true,
+                "fixed_reason": "oversized_frame",
+                "physical_stream_eof": true
+              }
+            },
+            {
+              "id": "FI03",
+              "wire_hex": "0000000158",
+              "wire_recipe": null,
+              "wire_bytes": 5,
+              "wire_sha256": "7d561ab23b130203743b52cd761ba5d905353f2740f39c4a7310b0368814fd02",
+              "chunks": "coalesced",
+              "expected": {
+                "reject": true,
+                "fixed_reason": "unknown_kind",
+                "physical_stream_eof": true
+              }
+            },
+            {
+              "id": "FI04",
+              "wire_hex": "000000024578",
+              "wire_recipe": null,
+              "wire_bytes": 6,
+              "wire_sha256": "40b6064cea1c079cf4d4f6acafbae3df66f35e1a45a4a1d0c444ccaa420061e6",
+              "chunks": "coalesced",
+              "expected": {
+                "reject": true,
+                "fixed_reason": "invalid_eof_length",
+                "physical_stream_eof": true
+              }
+            },
+            {
+              "id": "FI05",
+              "wire_hex": "0000000144",
+              "wire_recipe": null,
+              "wire_bytes": 5,
+              "wire_sha256": "9dab9e1f48a9ca7eeed7925a8c25d38a3f4b53f070a2dc57e826425fb08d71e5",
+              "chunks": "coalesced",
+              "expected": {
+                "reject": true,
+                "fixed_reason": "empty_data",
+                "physical_stream_eof": true
+              }
+            },
+            {
+              "id": "FI06",
+              "wire_hex": "00000001450000000145",
+              "wire_recipe": null,
+              "wire_bytes": 10,
+              "wire_sha256": "08f4778e1f8958a3e72068b5d100c5a637891c2e5276cc649c64f423417cbe32",
+              "chunks": "coalesced",
+              "expected": {
+                "reject": true,
+                "fixed_reason": "duplicate_eof",
+                "physical_stream_eof": true
+              }
+            },
+            {
+              "id": "FI07",
+              "wire_hex": "0000000145000000024478",
+              "wire_recipe": null,
+              "wire_bytes": 11,
+              "wire_sha256": "2ca7784c3e7caab8254cdd7ebcdbcc6f0503cc7050439af00aff74c8ae96aff8",
+              "chunks": "coalesced",
+              "expected": {
+                "reject": true,
+                "fixed_reason": "data_after_eof",
+                "physical_stream_eof": true
+              }
+            },
+            {
+              "id": "FI08",
+              "wire_hex": "000000",
+              "wire_recipe": null,
+              "wire_bytes": 3,
+              "wire_sha256": "709e80c88487a2411e1ee4dfb9f22a861492d20c4765150c0c794abd70f8147c",
+              "chunks": "coalesced",
+              "expected": {
+                "reject": true,
+                "fixed_reason": "truncated_header",
+                "physical_stream_eof": true
+              }
+            },
+            {
+              "id": "FI09",
+              "wire_hex": "000000044461",
+              "wire_recipe": null,
+              "wire_bytes": 6,
+              "wire_sha256": "e69e6381c014e7d689695c15d4e005abab5715783dc3a169204704c6e4cda7f3",
+              "chunks": "coalesced",
+              "expected": {
+                "reject": true,
+                "fixed_reason": "truncated_body",
+                "physical_stream_eof": true
+              }
+            },
+            {
+              "id": "FI10",
+              "wire_hex": "000000024461",
+              "wire_recipe": null,
+              "wire_bytes": 6,
+              "wire_sha256": "b2bf0e0bf4ea15cb36726f391f1633a9985bdf0c8f906fd04a53ea0f879329f0",
+              "chunks": "coalesced",
+              "expected": {
+                "reject": true,
+                "fixed_reason": "missing_semantic_eof",
+                "physical_stream_eof": true
+              }
+            },
+            {
+              "id": "FI11",
+              "wire_hex": "00000001450000",
+              "wire_recipe": null,
+              "wire_bytes": 7,
+              "wire_sha256": "c54cdb4c37ca6b57ce39c527323681ede8c1cde375a55ce056ba1ffdea21c105",
+              "chunks": "coalesced",
+              "expected": {
+                "reject": true,
+                "fixed_reason": "truncated_header",
+                "physical_stream_eof": true
+              }
+            },
+            {
+              "id": "FI12",
+              "wire_hex": "ffffffff",
+              "wire_recipe": null,
+              "wire_bytes": 4,
+              "wire_sha256": "ad95131bc0b799c0b1af477fb14fcf26a6a9f76079e48bf090acb7e8367bfd0e",
+              "chunks": "coalesced",
+              "expected": {
+                "reject": true,
+                "fixed_reason": "oversized_frame",
+                "physical_stream_eof": true
+              }
+            }
+          ],
+          "applies_to": [
+            "actual_host_decoder",
+            "actual_helper_decoder"
+          ],
+          "expected_observations": 34,
+          "expected_valid": 10,
+          "expected_rejected": 24,
+          "execution": "Before native cases; test actual selected decoder code, not separate generic grader. Preserve input schedule and fixed rejection reason without raw output."
+        },
+        "native_cases": [
+          {
+            "id": "FN01",
+            "basis": "PR01",
+            "up": {
+              "bytes": 65579,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "38dcca7d6075cc9d65d39c368f4f44dbcbfffb34e07a2e252226547e7df4b81c"
+            },
+            "down": {
+              "bytes": 131113,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "6fa318f8d1b8fc0540f5bf231cff5e2ba7c181a181e05c2823516c2518f3a40e"
+            },
+            "schedule": "Client sends up then closes stdin; server consumes until TCP EOF, waits 150ms, sends down in varied chunks then closes its write half.",
+            "assertions": [
+              "Exact ordered payload counts/digests",
+              "E after all prior D in each direction; native SHUT_WR after all prior upstream D drained",
+              "Closed-state decoders remain active until physical EOF; no illegal trailing frames",
+              "Ordinary exit0,stderr0,source/control assertions and owned cleanup conform"
+            ],
+            "bound_seconds": 5
+          },
+          {
+            "id": "FN02",
+            "basis": "PR02",
+            "up": {
+              "bytes": 32789,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "eb97b716532dcbf409f0e9f83f11a5b27e0a3952845525a36d740c429caa1689"
+            },
+            "down": {
+              "bytes": 257,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "0e032fbedfb1549b857889b30ebc8779a12d28b264dfd43280945c484115bdb9"
+            },
+            "schedule": "Server sends down then SHUT_WR; client keeps stdin open. Host parser must receive complete down then valid E within1s of server SHUT_WR while helper and actual Docker stream remain open. Wait300ms, then send complete up and close stdin; server receives complete up and EOF.",
+            "assertions": [
+              "Exact ordered payload counts/digests",
+              "E after all prior D in each direction; native SHUT_WR after all prior upstream D drained",
+              "Closed-state decoders remain active until physical EOF; no illegal trailing frames",
+              "Ordinary exit0,stderr0,source/control assertions and owned cleanup conform",
+              "Host observes one downstream E within1s even while physical Docker stdout EOF is false",
+              "Wait300ms after E then late full upstream data succeeds; downstream EOF does not close reverse",
+              "Raw Docker EOF is not required for semantic half-close and must not be labelled repaired"
+            ],
+            "bound_seconds": 5
+          },
+          {
+            "id": "FN03",
+            "basis": "PR03",
+            "up": {
+              "bytes": 262147,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "641576eedbad997cb44e2719087ff89450b33d2bf8884e46da15435f5f65868d"
+            },
+            "down": {
+              "bytes": 262147,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "9ede8a71747ff61ba6cc76b027c4b6cdfd259d732d64cb770a440b3b8092f05f"
+            },
+            "schedule": "Concurrent traffic, host writes at most17 bytes per call, server writes at most31, both receivers vary reads and pause150ms after first4096 bytes. Include every byte value and lengths exceeding64KiB buffer.",
+            "assertions": [
+              "Exact ordered payload counts/digests",
+              "E after all prior D in each direction; native SHUT_WR after all prior upstream D drained",
+              "Closed-state decoders remain active until physical EOF; no illegal trailing frames",
+              "Ordinary exit0,stderr0,source/control assertions and owned cleanup conform",
+              "Both receivers pause150ms after first4096 payload bytes; exact data exceeds64KiB",
+              "No claim actual kernel partialwrites without counters"
+            ],
+            "bound_seconds": 10
+          },
+          {
+            "id": "FN04",
+            "basis": "PR04",
+            "up": {
+              "bytes": 0,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "down": {
+              "bytes": 0,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "schedule": "Barrier confirms server accepted, then release client stdin close and server SHUT_WR concurrently; neither sends bytes.",
+            "assertions": [
+              "Exact ordered payload counts/digests",
+              "E after all prior D in each direction; native SHUT_WR after all prior upstream D drained",
+              "Closed-state decoders remain active until physical EOF; no illegal trailing frames",
+              "Ordinary exit0,stderr0,source/control assertions and owned cleanup conform"
+            ],
+            "bound_seconds": 5
+          },
+          {
+            "id": "FN05",
+            "basis": "PR05",
+            "up": {
+              "bytes": 65537,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 19,
+              "sha256": "d96db8728920b0bbbf53048193bce0238a30a7d7d01b16ecd1c1c892d972bedb"
+            },
+            "down": {
+              "bytes": 65537,
+              "generator": "byte(i)=(37*i+seed)%256 for i in range(bytes)",
+              "seed": 43,
+              "sha256": "f79d9783dd5f8622271f91024c65c44e264b45aa8efc77b62f9185dea17327ee"
+            },
+            "schedule": "Send all but final byte each way, barrier confirms receipt of prefixes, then release final-byte-plus-EOF in both directions concurrently.",
+            "assertions": [
+              "Exact ordered payload counts/digests",
+              "E after all prior D in each direction; native SHUT_WR after all prior upstream D drained",
+              "Closed-state decoders remain active until physical EOF; no illegal trailing frames",
+              "Ordinary exit0,stderr0,source/control assertions and owned cleanup conform"
+            ],
+            "bound_seconds": 8
+          },
+          {
+            "id": "FN06",
+            "name": "unchanged generic idle fails closed",
+            "schedule": "Server accepts, no data progress in either direction. Keep stdin and TCP open; semantic metadata/header fragments do not reset last-data-progress clock.",
+            "assertions": [
+              "Exit2 with fixed idle-deadline reason at25s (window24.8..28)",
+              "No payload or success claim",
+              "No missing parser receipt or forced timeout counted as expected deadline"
+            ],
+            "bound_seconds": 30
+          },
+          {
+            "id": "FN07",
+            "name": "opaque framing and fragmented/coalesced wire",
+            "up": {
+              "bytes": 131077,
+              "seed": 71,
+              "sha256": "bd84d6057631ff9ab4bbdbeb995d25f0f1789331745c955e19f844bc0eeaf4e2"
+            },
+            "down": {
+              "bytes": 131077,
+              "seed": 71,
+              "sha256": "bd84d6057631ff9ab4bbdbeb995d25f0f1789331745c955e19f844bc0eeaf4e2"
+            },
+            "schedule": "Invented opaque bytes include all byte values, ASCII D/E and zero. Send wire in1/7/31-byte fragments and coalesced adjacent frames; divide payload into1,65536,65536,4-byte frames. Server consumes/replies exact payload; no packet or SQL interpretation.",
+            "assertions": [
+              "Payload exact both ways, no frame headers/kinds leaked into TCP",
+              "One semantic EOF each direction after last payload",
+              "Ordinary exit0/stderr0, bounded queues and cleanup"
+            ],
+            "bound_seconds": 10
+          },
+          {
+            "id": "FN08",
+            "name": "composed host TCP bridge maps semantic EOF",
+            "up": {
+              "bytes": 32789,
+              "seed": 19,
+              "sha256": "eb97b716532dcbf409f0e9f83f11a5b27e0a3952845525a36d740c429caa1689"
+            },
+            "down": {
+              "bytes": 257,
+              "seed": 43,
+              "sha256": "0e032fbedfb1549b857889b30ebc8779a12d28b264dfd43280945c484115bdb9"
+            },
+            "schedule": "Actual invented host loopback TCP client uses proposed host bridge to Docker helper/native server. Server sends257 bytes and SHUT_WR. Host client must get257 ordered bytes then readEOF within1s while raw Docker stdout stays open. Keep client write side open300ms, send32789 bytes, then SHUT_WR; remote server receives exact up and EOF.",
+            "assertions": [
+              "Host client EOF maps one E through socketSHUT_WR after all prior D sendall",
+              "Reverse remains usable after downstream semantic EOF",
+              "Host frame reader continues to validate stream through physicalEOF",
+              "Exact data/ordinary process exits and owned cleanup"
+            ],
+            "bound_seconds": 6
+          }
+        ],
+        "mutation": {
+          "id": "FNM01",
+          "basis": "FN08",
+          "change": "Temporary host bridge only: suppress exactly the socketSHUT_WR on accepted downstream E, retaining parser state, validation and all other cleanup/deadlines. Freeze source/ASTdiff beforeexecution.",
+          "expected_red": "host_client_semantic_eof_withheld",
+          "assertions": [
+            "Exact257-byte down still arrives and valid E is recorded",
+            "Host client lacks readEOF within1s with reverse/helper open; named assertion recorded before deliberate teardown",
+            "No generic outer timeout, decoder error or missing fixture receipt may substitute",
+            "All owned cleanup succeeds; expected forced teardown exits separate from ordinary"
+          ],
+          "bound_seconds": 6
+        },
+        "native_ordinary": 8,
+        "native_mutation": 1,
+        "isolation": [
+          "Exact cached helper41fc5342... networknone/read-only/unprivileged/capsdrop/nnp/tmpfs/noports/binds/download as previous accepted fixture",
+          "Native server only owned helper127.0.0.1:5432; FN08 host only owned127.0.0.1 ephemeral listener/client",
+          "Invented bytes, only registered new scripts staged via fixed stdin writer; count/digest-only outputs",
+          "Fresh concrete runner/server/helper/host-code/version/hash/argv/queue/bounds/cleanup registration and independent code acceptance required beforeexecution"
+        ],
+        "scope": [
+          "New framed semantic EOF experiment, no claim raw Docker EOF repaired",
+          "No PostgreSQL/app/provider/production timeout proof; later DB review needed",
+          "No whole security/SOTA/exhaustive race or kernel partialwrite claim"
+        ],
+        "bounds": "Keep helperidle25/global100; propose driver execution100+sharedcleanup30+outer140 as previous fixture. NextDB hostsession100/global110/max24/source10/query20/request13/absence2/close10/worker90 unchanged.",
+        "acceptance": "Normative oracle only; no code or execution accepted."
+      }
+    },
+    {
+      "path": "idle-counterexample-proposal.json",
+      "raw_sha256": "bf9ec838b647afc28889f00a80ce2857398a2109f4e835cf656d18fec4350671",
+      "bytes": 1278,
+      "normalized_json": {
+        "state": "static_counterexample_proposal_unverified",
+        "original_draft_sha256": "5b38da8bb5bd610a89e043a8d5280a0129ce7cb23fdc4c246debbc029f875f7b",
+        "fixed_draft_sha256": "c2416f1b4d5835fb698d395397b52a554eae271eb05a6907a09ce2d953702663",
+        "named_red": "downstream_payload_progress_ignored_by_idle_clock",
+        "premise": "A D frame is already queued, no further nativeTCP reads occur, and actual stdout payload writes continue over more than25s with no gap25s. Draft01 should exit idle despite progress; fixed should remain alive.",
+        "required_evidence": [
+          "Actual partial syswrite timing/byte counts and distinction from5metadata bytes",
+          "No further nativeTCP reads in measured window",
+          "No E/header-only write counted progress",
+          "Sameidle25 and payload queue limits both arms"
+        ],
+        "execution_status": "Not selected: Docker buffering and slow host reads alone do not establish actual helper partial-write premise within these bounds. No old-red/new-pass claim.",
+        "static_assessment": "Fixed remainingmetadata counter subtracts partial header writes and resets only when bytes cross into Dpayload. E-only total5bytes never resets; nativeTCP writes reset.",
+        "scope": "Static source review only, separate from43 scheduled controls."
+      }
+    },
+    {
+      "path": "relay.pl",
+      "raw_sha256": "c2416f1b4d5835fb698d395397b52a554eae271eb05a6907a09ce2d953702663",
+      "bytes": 4703
+    },
+    {
+      "path": "framing.py",
+      "raw_sha256": "44be0f00b590db87ccbb4d731170794cdf085662eb327cba687b9f469e3e8f32",
+      "bytes": 2300
+    },
+    {
+      "path": "server.pl",
+      "raw_sha256": "00eafa072f8c2194e82b4c76e4376c4c5ac77dcaa2409ae4e8ff6c7b789e83cd",
+      "bytes": 3811
+    },
+    {
+      "path": "control_logic.py",
+      "raw_sha256": "b3c61ccdba9a42671be6bd449443d01aff332a7e93ab10f447b3bfabdbab94c6",
+      "bytes": 11438
+    },
+    {
+      "path": "control_logic_mutant.py",
+      "raw_sha256": "ef748b8d022fd299389b2d59460aae41a9652c96a92f1f1c0eab0e267ea30d6d",
+      "bytes": 11434
+    },
+    {
+      "path": "driver.py",
+      "raw_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c",
+      "bytes": 12489
+    },
+    {
+      "path": "supervisor.py",
+      "raw_sha256": "4a250f8d149d6b358c5ab1efc16170528f3bc14cf1ec390712d6bf6da19a657f",
+      "bytes": 6710
+    },
+    {
+      "path": "process_identity.py",
+      "raw_sha256": "124481c8217d4224d23dc109ea8d9eaebcca7cc12588593fbc4d6ab76e257845",
+      "bytes": 1754
+    },
+    {
+      "path": "registration.json",
+      "raw_sha256": "ede0c4ad143293311655eea2e0fad0b0e51aedcbfee6dbef19f3a0856234ed4d",
+      "bytes": 9132,
+      "normalized_json": {
+        "state": "accepted before execution",
+        "image": "sha256:41fc5342eefba6cc2ccda736aaf034bbbb7c3df0fdb81516eba1ba33f360162c",
+        "files": {
+          "oracle.json": "e30fbb66d243bc789373d4dd26347fe45a02671a1c3fda59ce9671826a338e68",
+          "idle-counterexample-proposal.json": "bf9ec838b647afc28889f00a80ce2857398a2109f4e835cf656d18fec4350671",
+          "relay.pl": "c2416f1b4d5835fb698d395397b52a554eae271eb05a6907a09ce2d953702663",
+          "framing.py": "44be0f00b590db87ccbb4d731170794cdf085662eb327cba687b9f469e3e8f32",
+          "server.pl": "00eafa072f8c2194e82b4c76e4376c4c5ac77dcaa2409ae4e8ff6c7b789e83cd",
+          "control_logic.py": "b3c61ccdba9a42671be6bd449443d01aff332a7e93ab10f447b3bfabdbab94c6",
+          "control_logic_mutant.py": "ef748b8d022fd299389b2d59460aae41a9652c96a92f1f1c0eab0e267ea30d6d",
+          "driver.py": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c",
+          "supervisor.py": "4a250f8d149d6b358c5ab1efc16170528f3bc14cf1ec390712d6bf6da19a657f",
+          "process_identity.py": "124481c8217d4224d23dc109ea8d9eaebcca7cc12588593fbc4d6ab76e257845"
+        },
+        "oracle_sha256": "e30fbb66d243bc789373d4dd26347fe45a02671a1c3fda59ce9671826a338e68",
+        "supervisor_sha256": "4a250f8d149d6b358c5ab1efc16170528f3bc14cf1ec390712d6bf6da19a657f",
+        "python_executable": "C:/Users/kaczm/AppData/Local/Programs/Python/Python311/python.exe",
+        "entrypoint": "Python3.11 -B supervisor.py",
+        "row_schedule": [
+          "HOST_FV01",
+          "HOST_FV02",
+          "HOST_FV03",
+          "HOST_FV04",
+          "HOST_FV05",
+          "HOST_FI01",
+          "HOST_FI02",
+          "HOST_FI03",
+          "HOST_FI04",
+          "HOST_FI05",
+          "HOST_FI06",
+          "HOST_FI07",
+          "HOST_FI08",
+          "HOST_FI09",
+          "HOST_FI10",
+          "HOST_FI11",
+          "HOST_FI12",
+          "HELPER_FV01",
+          "HELPER_FV02",
+          "HELPER_FV03",
+          "HELPER_FV04",
+          "HELPER_FV05",
+          "HELPER_FI01",
+          "HELPER_FI02",
+          "HELPER_FI03",
+          "HELPER_FI04",
+          "HELPER_FI05",
+          "HELPER_FI06",
+          "HELPER_FI07",
+          "HELPER_FI08",
+          "HELPER_FI09",
+          "HELPER_FI10",
+          "HELPER_FI11",
+          "HELPER_FI12",
+          "FN01",
+          "FN02",
+          "FN03",
+          "FN04",
+          "FN05",
+          "FN06",
+          "FN07",
+          "FN08",
+          "FNM01"
+        ],
+        "process_schedule": [
+          {
+            "case": "HELPER_FV01",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FV01",
+            "phase": "relay"
+          },
+          {
+            "case": "HELPER_FV02",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FV02",
+            "phase": "relay"
+          },
+          {
+            "case": "HELPER_FV03",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FV03",
+            "phase": "relay"
+          },
+          {
+            "case": "HELPER_FV04",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FV04",
+            "phase": "relay"
+          },
+          {
+            "case": "HELPER_FV05",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FV05",
+            "phase": "relay"
+          },
+          {
+            "case": "HELPER_FI01",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FI01",
+            "phase": "relay"
+          },
+          {
+            "case": "HELPER_FI02",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FI02",
+            "phase": "relay"
+          },
+          {
+            "case": "HELPER_FI03",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FI03",
+            "phase": "relay"
+          },
+          {
+            "case": "HELPER_FI04",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FI04",
+            "phase": "relay"
+          },
+          {
+            "case": "HELPER_FI05",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FI05",
+            "phase": "relay"
+          },
+          {
+            "case": "HELPER_FI06",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FI06",
+            "phase": "relay"
+          },
+          {
+            "case": "HELPER_FI07",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FI07",
+            "phase": "relay"
+          },
+          {
+            "case": "HELPER_FI08",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FI08",
+            "phase": "relay"
+          },
+          {
+            "case": "HELPER_FI09",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FI09",
+            "phase": "relay"
+          },
+          {
+            "case": "HELPER_FI10",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FI10",
+            "phase": "relay"
+          },
+          {
+            "case": "HELPER_FI11",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FI11",
+            "phase": "relay"
+          },
+          {
+            "case": "HELPER_FI12",
+            "phase": "server"
+          },
+          {
+            "case": "HELPER_FI12",
+            "phase": "relay"
+          },
+          {
+            "case": "FN01",
+            "phase": "server"
+          },
+          {
+            "case": "FN01",
+            "phase": "relay"
+          },
+          {
+            "case": "FN02",
+            "phase": "server"
+          },
+          {
+            "case": "FN02",
+            "phase": "relay"
+          },
+          {
+            "case": "FN03",
+            "phase": "server"
+          },
+          {
+            "case": "FN03",
+            "phase": "relay"
+          },
+          {
+            "case": "FN04",
+            "phase": "server"
+          },
+          {
+            "case": "FN04",
+            "phase": "relay"
+          },
+          {
+            "case": "FN05",
+            "phase": "server"
+          },
+          {
+            "case": "FN05",
+            "phase": "relay"
+          },
+          {
+            "case": "FN06",
+            "phase": "server"
+          },
+          {
+            "case": "FN06",
+            "phase": "relay"
+          },
+          {
+            "case": "FN07",
+            "phase": "server"
+          },
+          {
+            "case": "FN07",
+            "phase": "relay"
+          },
+          {
+            "case": "FN08",
+            "phase": "server"
+          },
+          {
+            "case": "FN08",
+            "phase": "relay"
+          },
+          {
+            "case": "FNM01",
+            "phase": "server"
+          },
+          {
+            "case": "FNM01",
+            "phase": "relay"
+          }
+        ],
+        "counts": {
+          "host_codec": 17,
+          "helper_codec": 17,
+          "native_ordinary": 8,
+          "native_mutation": 1,
+          "total_observations": 43,
+          "host_cli_receipts": 52
+        },
+        "limits": {
+          "payload_bytes": 65536,
+          "host_pending_bytes": 65537,
+          "helper_wire_bytes": 65541,
+          "helper_up_bytes": 65536,
+          "helper_out_bytes": 65541,
+          "control_invented_capture_max_payload_bytes": 262147,
+          "driver_execution_seconds": 100,
+          "cleanup_shared_seconds": 30,
+          "outer_supervisor_seconds": 140,
+          "receipt_margin_seconds": 10,
+          "kill_reap_shared_seconds": 5,
+          "helper_idle_seconds": 25,
+          "helper_global_seconds": 100
+        },
+        "staging": "Registered invented relay/server bytes only via actual Docker exec-i fixed closed-set Perl tmpfswriter, max65536/close/chmod0644; exact hash recaptured before import/syntax. No copyAPI/productsource/bind/volume/rootfsrelaxation.",
+        "isolation": "One cached helpernetworknone/readonly/unprivileged65534/capsALLdrop/nnp/pids32/memory128MiB/cpus.25/two tmpfs/nopublish/novolumes; selective prestart fields no Config.Env. NativeTCP127.0.0.1:5432 in own helper. FN08 host own127loopback ephemeral socket pair only.",
+        "halfclose_mutation": {
+          "original": "b3c61ccdba9a42671be6bd449443d01aff332a7e93ab10f447b3bfabdbab94c6",
+          "mutant": "ef748b8d022fd299389b2d59460aae41a9652c96a92f1f1c0eab0e267ea30d6d",
+          "ast_differences": [
+            "module.body[8].body[1].body[1].body[0].body[2].body[0].orelse[0].test"
+          ],
+          "scope": "Only actual FramedCapture peer.shutdown conditional becomesFalse; semantic state and late reverse retained. Associated counter increment suppressed inside same block. Original FN08 must observe exactlyone shutdown; mutant FNM01 exactdown+validE+alive then named clientEOF-withheld before cleanup. No generic timeout asred."
+        },
+        "diagnostic_mapping": {
+          "invalid_length": [
+            "frame-length"
+          ],
+          "oversized_frame": [
+            "frame-length"
+          ],
+          "unknown_kind": [
+            "frame-kind"
+          ],
+          "invalid_eof_length": [
+            "frame-eof-length"
+          ],
+          "empty_data": [
+            "frame-empty-data"
+          ],
+          "duplicate_eof": [
+            "frame-after-eof"
+          ],
+          "data_after_eof": [
+            "frame-after-eof"
+          ],
+          "truncated_header": [
+            "frame-truncated",
+            "frame-after-eof"
+          ],
+          "truncated_body": [
+            "frame-truncated"
+          ],
+          "missing_semantic_eof": [
+            "frame-missing-eof"
+          ]
+        },
+        "mapping_scope": "Closed fixed integrity diagnostics for predeclared inputs; shared classes do not discriminate unique semantic categories. No generic RuntimeError/timeout/reap failure accepted asparser rejection.",
+        "idle_terminal": "FN06 only exactrelay-idle-deadline/exit2/window24.8..28/noD/noE allows Decoder.finish frame-missing-eof; all other native cases cleansemanticE+physicalfinish required.",
+        "slow_payload_counterexample": "Static proposal only, not scheduled or counted as measured red/fixedpass; Docker buffering alone not evidence of actual >25s partial syswrite.",
+        "stop_rule": "First nonconforming observation stops; exact remaining row IDs unexecuted; capture/forward errors fail except narrowly registered FN06 terminal rejection.",
+        "scope": "Framed semantic EOF experiments only; rawPR02 remainsfailed. No PostgreSQL,app,fullsecurity/SOTA or productionmemoryproof.",
+        "no_execution_by_verifier": true
+      }
+    },
+    {
+      "path": "prepared-review.json",
+      "raw_sha256": "5ad045a8f1c584ee41bc63ba87a89ff36b7a127864d480e51edba508079390c7",
+      "bytes": 2075,
+      "normalized_json": {
+        "ready_for_root_review": true,
+        "execution_accepted": false,
+        "registration_sha256": "5f7855b1f370d5153bc590bbd6285b5ea420bae7d99379b98508d474b0a3edee",
+        "bindings": {
+          "oracle.json": "e30fbb66d243bc789373d4dd26347fe45a02671a1c3fda59ce9671826a338e68",
+          "idle-counterexample-proposal.json": "bf9ec838b647afc28889f00a80ce2857398a2109f4e835cf656d18fec4350671",
+          "relay.pl": "c2416f1b4d5835fb698d395397b52a554eae271eb05a6907a09ce2d953702663",
+          "framing.py": "44be0f00b590db87ccbb4d731170794cdf085662eb327cba687b9f469e3e8f32",
+          "server.pl": "00eafa072f8c2194e82b4c76e4376c4c5ac77dcaa2409ae4e8ff6c7b789e83cd",
+          "control_logic.py": "b3c61ccdba9a42671be6bd449443d01aff332a7e93ab10f447b3bfabdbab94c6",
+          "control_logic_mutant.py": "ef748b8d022fd299389b2d59460aae41a9652c96a92f1f1c0eab0e267ea30d6d",
+          "driver.py": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c",
+          "supervisor.py": "4a250f8d149d6b358c5ab1efc16170528f3bc14cf1ec390712d6bf6da19a657f",
+          "process_identity.py": "124481c8217d4224d23dc109ea8d9eaebcca7cc12588593fbc4d6ab76e257845"
+        },
+        "ast_mutation_difference": [
+          "module.body[8].body[1].body[1].body[0].body[2].body[0].orelse[0].test"
+        ],
+        "reviewer": "Owner requested GPT6.1 Sol medium same-family static preparation; no controls/import/syntax/Docker execution.",
+        "notes": [
+          "Frozen normative oracle unchanged e30f...; actualhost/helper decoders used, full generator consumption and physicalfinish checked.",
+          "Valid PRC receipt counts/digest compared to normative expectedD, no meaningless up_ok field.",
+          "FV04 first4one-byte header chunks then17-byte remainder, both decoderpaths.",
+          "FN02 explicitE beforephysicalEOF pluslate reverse; FN08 actual host TCP EOF and reverse. RawDockerEOF notrepaired claim.",
+          "Declared controlcapturedpayload bounds do not establish production bridge memory.",
+          "Root owns relay/framing; copies bound exactly and unedited.",
+          "Original draft01 idle concern preserved as static unverified counterexample proposal."
+        ]
+      }
+    },
+    {
+      "path": "results.json",
+      "raw_sha256": "f4e09dcd1f5a5eadb02f4f9b5e86a902c4250c09a9ad38bd38bfe7640c46ca64",
+      "bytes": 29035,
+      "normalized_json": {
+        "rows": [
+          {
+            "id": "HOST_FV01",
+            "conforms": true,
+            "error_code": null,
+            "data_bytes": 0,
+            "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "semantic_eofs": 1,
+            "maximum_parser_buffer": 4
+          },
+          {
+            "id": "HOST_FV02",
+            "conforms": true,
+            "error_code": null,
+            "data_bytes": 1,
+            "data_sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+            "semantic_eofs": 1,
+            "maximum_parser_buffer": 4
+          },
+          {
+            "id": "HOST_FV03",
+            "conforms": true,
+            "error_code": null,
+            "data_bytes": 257,
+            "data_sha256": "f0d07b3462c17cdb8bbc9c0f691b4508c82011fc9455ef9296bb55a9f0fa2cc0",
+            "semantic_eofs": 1,
+            "maximum_parser_buffer": 258
+          },
+          {
+            "id": "HOST_FV04",
+            "conforms": true,
+            "error_code": null,
+            "data_bytes": 65536,
+            "data_sha256": "008de4b87f36ee29bda9db6a969bd47dcb1a9c86d071ee5144c3a8755c29d0f6",
+            "semantic_eofs": 1,
+            "maximum_parser_buffer": 65537
+          },
+          {
+            "id": "HOST_FV05",
+            "conforms": true,
+            "error_code": null,
+            "data_bytes": 65540,
+            "data_sha256": "e8ef64237842fa8a0825c369f2f89a647d6477740090ff0530097573803d8c21",
+            "semantic_eofs": 1,
+            "maximum_parser_buffer": 65537
+          },
+          {
+            "id": "HOST_FI01",
+            "conforms": true,
+            "error_code": "frame-length",
+            "data_bytes": 0,
+            "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "semantic_eofs": 0,
+            "maximum_parser_buffer": 4
+          },
+          {
+            "id": "HOST_FI02",
+            "conforms": true,
+            "error_code": "frame-length",
+            "data_bytes": 0,
+            "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "semantic_eofs": 0,
+            "maximum_parser_buffer": 4
+          },
+          {
+            "id": "HOST_FI03",
+            "conforms": true,
+            "error_code": "frame-kind",
+            "data_bytes": 0,
+            "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "semantic_eofs": 0,
+            "maximum_parser_buffer": 4
+          },
+          {
+            "id": "HOST_FI04",
+            "conforms": true,
+            "error_code": "frame-eof-length",
+            "data_bytes": 0,
+            "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "semantic_eofs": 0,
+            "maximum_parser_buffer": 4
+          },
+          {
+            "id": "HOST_FI05",
+            "conforms": true,
+            "error_code": "frame-empty-data",
+            "data_bytes": 0,
+            "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "semantic_eofs": 0,
+            "maximum_parser_buffer": 4
+          },
+          {
+            "id": "HOST_FI06",
+            "conforms": true,
+            "error_code": "frame-after-eof",
+            "data_bytes": 0,
+            "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "semantic_eofs": 1,
+            "maximum_parser_buffer": 4
+          },
+          {
+            "id": "HOST_FI07",
+            "conforms": true,
+            "error_code": "frame-after-eof",
+            "data_bytes": 0,
+            "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "semantic_eofs": 1,
+            "maximum_parser_buffer": 4
+          },
+          {
+            "id": "HOST_FI08",
+            "conforms": true,
+            "error_code": "frame-truncated",
+            "data_bytes": 0,
+            "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "semantic_eofs": 0,
+            "maximum_parser_buffer": 3
+          },
+          {
+            "id": "HOST_FI09",
+            "conforms": true,
+            "error_code": "frame-truncated",
+            "data_bytes": 0,
+            "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "semantic_eofs": 0,
+            "maximum_parser_buffer": 4
+          },
+          {
+            "id": "HOST_FI10",
+            "conforms": true,
+            "error_code": "frame-missing-eof",
+            "data_bytes": 1,
+            "data_sha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+            "semantic_eofs": 0,
+            "maximum_parser_buffer": 4
+          },
+          {
+            "id": "HOST_FI11",
+            "conforms": true,
+            "error_code": "frame-after-eof",
+            "data_bytes": 0,
+            "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "semantic_eofs": 1,
+            "maximum_parser_buffer": 4
+          },
+          {
+            "id": "HOST_FI12",
+            "conforms": true,
+            "error_code": "frame-length",
+            "data_bytes": 0,
+            "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "semantic_eofs": 0,
+            "maximum_parser_buffer": 4
+          },
+          {
+            "id": "HELPER_FV01",
+            "conforms": true,
+            "relay_exit": 0,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 5,
+            "stdout_sha256": "c77b63143ee56bb71350a61f9c77b4307c1fcf50be412b0284e3a2506b1b8986",
+            "server_received_bytes": 0,
+            "cleanup_errors": []
+          },
+          {
+            "id": "HELPER_FV02",
+            "conforms": true,
+            "relay_exit": 0,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 5,
+            "stdout_sha256": "c77b63143ee56bb71350a61f9c77b4307c1fcf50be412b0284e3a2506b1b8986",
+            "server_received_bytes": 1,
+            "cleanup_errors": []
+          },
+          {
+            "id": "HELPER_FV03",
+            "conforms": true,
+            "relay_exit": 0,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 5,
+            "stdout_sha256": "c77b63143ee56bb71350a61f9c77b4307c1fcf50be412b0284e3a2506b1b8986",
+            "server_received_bytes": 257,
+            "cleanup_errors": []
+          },
+          {
+            "id": "HELPER_FV04",
+            "conforms": true,
+            "relay_exit": 0,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 5,
+            "stdout_sha256": "c77b63143ee56bb71350a61f9c77b4307c1fcf50be412b0284e3a2506b1b8986",
+            "server_received_bytes": 65536,
+            "cleanup_errors": []
+          },
+          {
+            "id": "HELPER_FV05",
+            "conforms": true,
+            "relay_exit": 0,
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stdout_bytes": 5,
+            "stdout_sha256": "c77b63143ee56bb71350a61f9c77b4307c1fcf50be412b0284e3a2506b1b8986",
+            "server_received_bytes": 65540,
+            "cleanup_errors": []
+          },
+          {
+            "id": "HELPER_FI01",
+            "conforms": true,
+            "relay_exit": 2,
+            "stderr_bytes": 19,
+            "stderr_sha256": "bae95a35fdda35aabdc069e1b68e84c3603a563fe9b1c23551379e45094be540",
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "server_received_bytes": 0,
+            "cleanup_errors": []
+          },
+          {
+            "id": "HELPER_FI02",
+            "conforms": true,
+            "relay_exit": 2,
+            "stderr_bytes": 19,
+            "stderr_sha256": "bae95a35fdda35aabdc069e1b68e84c3603a563fe9b1c23551379e45094be540",
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "server_received_bytes": 0,
+            "cleanup_errors": []
+          },
+          {
+            "id": "HELPER_FI03",
+            "conforms": true,
+            "relay_exit": 2,
+            "stderr_bytes": 17,
+            "stderr_sha256": "639ecae887ee6197bfed2aefcd78bde8693c7456f2b305194312a21b55b0be59",
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "server_received_bytes": 0,
+            "cleanup_errors": []
+          },
+          {
+            "id": "HELPER_FI04",
+            "conforms": true,
+            "relay_exit": 2,
+            "stderr_bytes": 23,
+            "stderr_sha256": "76cdc655464b1a85029f889c55877f90408bea8a9aa91ade0248d7eddb2064aa",
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "server_received_bytes": 0,
+            "cleanup_errors": []
+          },
+          {
+            "id": "HELPER_FI05",
+            "conforms": true,
+            "relay_exit": 2,
+            "stderr_bytes": 23,
+            "stderr_sha256": "2eba446e70baf5fd8201f292322f9f6f86f306e00412dd56c8d448abfbdcc6e0",
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "server_received_bytes": 0,
+            "cleanup_errors": []
+          },
+          {
+            "id": "HELPER_FI06",
+            "conforms": true,
+            "relay_exit": 2,
+            "stderr_bytes": 22,
+            "stderr_sha256": "b04adcd0ca614924cedcc933b84f80f4a1da915026d9f4d6aeafba90e8d5f250",
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "server_received_bytes": 0,
+            "cleanup_errors": []
+          },
+          {
+            "id": "HELPER_FI07",
+            "conforms": true,
+            "relay_exit": 2,
+            "stderr_bytes": 22,
+            "stderr_sha256": "b04adcd0ca614924cedcc933b84f80f4a1da915026d9f4d6aeafba90e8d5f250",
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "server_received_bytes": 0,
+            "cleanup_errors": []
+          },
+          {
+            "id": "HELPER_FI08",
+            "conforms": true,
+            "relay_exit": 2,
+            "stderr_bytes": 22,
+            "stderr_sha256": "419e88afdcc1854b68f24cac38d31b384d1fae3c70c4c1325b4106f88fbb44fc",
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "server_received_bytes": 0,
+            "cleanup_errors": []
+          },
+          {
+            "id": "HELPER_FI09",
+            "conforms": true,
+            "relay_exit": 2,
+            "stderr_bytes": 22,
+            "stderr_sha256": "419e88afdcc1854b68f24cac38d31b384d1fae3c70c4c1325b4106f88fbb44fc",
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "server_received_bytes": 0,
+            "cleanup_errors": []
+          },
+          {
+            "id": "HELPER_FI10",
+            "conforms": true,
+            "relay_exit": 2,
+            "stderr_bytes": 24,
+            "stderr_sha256": "b2287699f90c8b55b7fae649fe56070f14eb6c09bff0a360059507d6ee3dc531",
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "server_received_bytes": 1,
+            "cleanup_errors": []
+          },
+          {
+            "id": "HELPER_FI11",
+            "conforms": true,
+            "relay_exit": 2,
+            "stderr_bytes": 22,
+            "stderr_sha256": "b04adcd0ca614924cedcc933b84f80f4a1da915026d9f4d6aeafba90e8d5f250",
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "server_received_bytes": 0,
+            "cleanup_errors": []
+          },
+          {
+            "id": "HELPER_FI12",
+            "conforms": true,
+            "relay_exit": 2,
+            "stderr_bytes": 19,
+            "stderr_sha256": "bae95a35fdda35aabdc069e1b68e84c3603a563fe9b1c23551379e45094be540",
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "server_received_bytes": 0,
+            "cleanup_errors": []
+          },
+          {
+            "id": "FN01",
+            "conforms": true,
+            "relay_exit": 0,
+            "server_receipt": {
+              "up_bytes": 65579,
+              "up_sha256": "38dcca7d6075cc9d65d39c368f4f44dbcbfffb34e07a2e252226547e7df4b81c",
+              "up_ok": 1,
+              "down_sent_bytes": 131113,
+              "broken_write": false
+            },
+            "down_bytes": 131113,
+            "down_sha256": "6fa318f8d1b8fc0540f5bf231cff5e2ba7c181a181e05c2823516c2518f3a40e",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "cleanup_errors": []
+          },
+          {
+            "id": "FN02",
+            "conforms": true,
+            "semantic_eof_seconds": 0.0,
+            "physical_stream_eof": false,
+            "relay_alive": true,
+            "relay_exit": 0,
+            "server_receipt": {
+              "up_bytes": 32789,
+              "up_sha256": "eb97b716532dcbf409f0e9f83f11a5b27e0a3952845525a36d740c429caa1689",
+              "up_ok": 1,
+              "down_sent_bytes": 257,
+              "broken_write": false
+            },
+            "down_bytes": 257,
+            "down_sha256": "0e032fbedfb1549b857889b30ebc8779a12d28b264dfd43280945c484115bdb9",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "cleanup_errors": []
+          },
+          {
+            "id": "FN03",
+            "conforms": true,
+            "relay_exit": 0,
+            "server_receipt": {
+              "up_bytes": 262147,
+              "up_sha256": "641576eedbad997cb44e2719087ff89450b33d2bf8884e46da15435f5f65868d",
+              "up_ok": 1,
+              "down_sent_bytes": 262147,
+              "broken_write": false
+            },
+            "down_bytes": 262147,
+            "down_sha256": "9ede8a71747ff61ba6cc76b027c4b6cdfd259d732d64cb770a440b3b8092f05f",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "cleanup_errors": []
+          },
+          {
+            "id": "FN04",
+            "conforms": true,
+            "relay_exit": 0,
+            "server_receipt": {
+              "up_bytes": 0,
+              "up_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "up_ok": 1,
+              "down_sent_bytes": 0,
+              "broken_write": false
+            },
+            "down_bytes": 0,
+            "down_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "cleanup_errors": []
+          },
+          {
+            "id": "FN05",
+            "conforms": true,
+            "relay_exit": 0,
+            "server_receipt": {
+              "up_bytes": 65537,
+              "up_sha256": "d96db8728920b0bbbf53048193bce0238a30a7d7d01b16ecd1c1c892d972bedb",
+              "up_ok": 1,
+              "down_sent_bytes": 65537,
+              "broken_write": false
+            },
+            "down_bytes": 65537,
+            "down_sha256": "f79d9783dd5f8622271f91024c65c44e264b45aa8efc77b62f9185dea17327ee",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "cleanup_errors": []
+          },
+          {
+            "id": "FN06",
+            "conforms": true,
+            "idle_seconds": 26.718000000109896,
+            "expected_terminal_protocol_rejection": "frame-missing-eof",
+            "relay_exit": 2,
+            "server_receipt": {
+              "up_bytes": 0,
+              "up_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "up_ok": 1,
+              "down_sent_bytes": 0,
+              "broken_write": false
+            },
+            "down_bytes": 0,
+            "down_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_bytes": 20,
+            "stderr_sha256": "e288e5a9a95db298cdda2ed5983825ddeb24b752b3745d24998c2868c280f476",
+            "cleanup_errors": []
+          },
+          {
+            "id": "FN07",
+            "conforms": true,
+            "relay_exit": 0,
+            "server_receipt": {
+              "up_bytes": 131077,
+              "up_sha256": "bd84d6057631ff9ab4bbdbeb995d25f0f1789331745c955e19f844bc0eeaf4e2",
+              "up_ok": 1,
+              "down_sent_bytes": 131077,
+              "broken_write": false
+            },
+            "down_bytes": 131077,
+            "down_sha256": "bd84d6057631ff9ab4bbdbeb995d25f0f1789331745c955e19f844bc0eeaf4e2",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "cleanup_errors": []
+          },
+          {
+            "id": "FN08",
+            "conforms": true,
+            "owned_host_loopback_port": 65121,
+            "semantic_eof_before_physical": true,
+            "host_tcp_eof_seconds": 0.0,
+            "relay_exit": 0,
+            "server_receipt": {
+              "up_bytes": 32789,
+              "up_sha256": "eb97b716532dcbf409f0e9f83f11a5b27e0a3952845525a36d740c429caa1689",
+              "up_ok": 1,
+              "down_sent_bytes": 257,
+              "broken_write": false
+            },
+            "down_bytes": 257,
+            "down_sha256": "0e032fbedfb1549b857889b30ebc8779a12d28b264dfd43280945c484115bdb9",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "cleanup_errors": []
+          },
+          {
+            "id": "FNM01",
+            "conforms": true,
+            "owned_host_loopback_port": 54522,
+            "semantic_eof_before_physical": true,
+            "named_red": "host_client_semantic_eof_withheld",
+            "relay_exit": 0,
+            "server_receipt": {
+              "up_bytes": 32789,
+              "up_sha256": "eb97b716532dcbf409f0e9f83f11a5b27e0a3952845525a36d740c429caa1689",
+              "up_ok": 1,
+              "down_sent_bytes": 257,
+              "broken_write": false
+            },
+            "down_bytes": 257,
+            "down_sha256": "0e032fbedfb1549b857889b30ebc8779a12d28b264dfd43280945c484115bdb9",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "cleanup_errors": []
+          }
+        ],
+        "scope": "Invented framed loopback TCP and actual Docker stdio only; semantic E never means raw Docker EOF repaired. No PostgreSQL/app proof.",
+        "setup_steps": [
+          {
+            "phase": "container-create",
+            "argv_sha256": "b05ff2f01860079785619f136185f169151e9bc2dcde5495ab16d3ee29eb4538",
+            "exit": 0,
+            "stdout_bytes": 65,
+            "stdout_sha256": "26bbe508816ecee56c829f176e6bf8a75304213ee7ee833fb24d0bd69ef836a1",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "phase": "container-start",
+            "argv_sha256": "7eb452dc348feb3f10c025d92fd3fdb40f7a732b1592d97cacb7baee2e7de60b",
+            "exit": 0,
+            "stdout_bytes": 65,
+            "stdout_sha256": "26bbe508816ecee56c829f176e6bf8a75304213ee7ee833fb24d0bd69ef836a1",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "phase": "stage-write",
+            "argv_sha256": "f251ab114dc92b819126df5603f0c8b48a0e62260122d3edd28858061200c6d4",
+            "input_bytes": 4703,
+            "input_sha256": "c2416f1b4d5835fb698d395397b52a554eae271eb05a6907a09ce2d953702663",
+            "exit": 0,
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "phase": "stage-write",
+            "argv_sha256": "2975228a43817c933ef86c71cc5886d08384a9d18de7e21b548702841789bc92",
+            "input_bytes": 3811,
+            "input_sha256": "00eafa072f8c2194e82b4c76e4376c4c5ac77dcaa2409ae4e8ff6c7b789e83cd",
+            "exit": 0,
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "phase": "stage-hash",
+            "argv_sha256": "d8ba921afb5a9eead56b75e89dcc59b23ed42151ecd33f7cdbe5b1309017747e",
+            "exit": 0,
+            "stdout_bytes": 64,
+            "stdout_sha256": "04825f1261e3a1bd5d3b783aa86e2b5de924eb58b55b19903f8bac058a0dd60d",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "phase": "stage-hash",
+            "argv_sha256": "77a0f0bde00ab757266f4bdcc186770ad3f69bcde2538ce7ed83851da2166e61",
+            "exit": 0,
+            "stdout_bytes": 64,
+            "stdout_sha256": "b229f030c87f3a715732db387a1b3eddb01a78062ac685ba562d03e97d918c8d",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "phase": "core-import-prerequisite",
+            "argv_sha256": "90165bd4c2dc02e10916067c26ed5ae8c8477d213c49ef1c34cc952227339c82",
+            "exit": 0,
+            "stdout_bytes": 0,
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_bytes": 0,
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ],
+        "syntax_import_checks": [
+          {
+            "file": "relay.pl",
+            "exit": 0,
+            "stdout_bytes": 0,
+            "stderr_bytes": 24,
+            "stderr_sha256": "13b01cad6b208b1bb28fd0fc172947bf4ffee6377d7bebf92e80e1242d7dea22"
+          },
+          {
+            "file": "server.pl",
+            "exit": 0,
+            "stdout_bytes": 0,
+            "stderr_bytes": 25,
+            "stderr_sha256": "0d1e2a9333fbeeaa9c97f2b58053b1fb698dea386fba5222fb19f5f07b4374f3"
+          }
+        ],
+        "measurement_groups": {
+          "host_codec": 17,
+          "helper_codec": 17,
+          "native_ordinary": 8,
+          "native_mutation": 1
+        },
+        "cleanup": {
+          "errors": [],
+          "container_absent": true,
+          "children": [
+            {
+              "case": "HELPER_FV01",
+              "phase": "server",
+              "pid": 64736,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FV01",
+              "phase": "relay",
+              "pid": 51536,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FV02",
+              "phase": "server",
+              "pid": 34964,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FV02",
+              "phase": "relay",
+              "pid": 65768,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FV03",
+              "phase": "server",
+              "pid": 73168,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FV03",
+              "phase": "relay",
+              "pid": 68112,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FV04",
+              "phase": "server",
+              "pid": 28596,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FV04",
+              "phase": "relay",
+              "pid": 12476,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FV05",
+              "phase": "server",
+              "pid": 54740,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FV05",
+              "phase": "relay",
+              "pid": 28928,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI01",
+              "phase": "server",
+              "pid": 5568,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI01",
+              "phase": "relay",
+              "pid": 38756,
+              "returncode": 2,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI02",
+              "phase": "server",
+              "pid": 62856,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI02",
+              "phase": "relay",
+              "pid": 27888,
+              "returncode": 2,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI03",
+              "phase": "server",
+              "pid": 45624,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI03",
+              "phase": "relay",
+              "pid": 57216,
+              "returncode": 2,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI04",
+              "phase": "server",
+              "pid": 25448,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI04",
+              "phase": "relay",
+              "pid": 41688,
+              "returncode": 2,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI05",
+              "phase": "server",
+              "pid": 50448,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI05",
+              "phase": "relay",
+              "pid": 72768,
+              "returncode": 2,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI06",
+              "phase": "server",
+              "pid": 14660,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI06",
+              "phase": "relay",
+              "pid": 13140,
+              "returncode": 2,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI07",
+              "phase": "server",
+              "pid": 50260,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI07",
+              "phase": "relay",
+              "pid": 7804,
+              "returncode": 2,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI08",
+              "phase": "server",
+              "pid": 74692,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI08",
+              "phase": "relay",
+              "pid": 73908,
+              "returncode": 2,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI09",
+              "phase": "server",
+              "pid": 35368,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI09",
+              "phase": "relay",
+              "pid": 49384,
+              "returncode": 2,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI10",
+              "phase": "server",
+              "pid": 39048,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI10",
+              "phase": "relay",
+              "pid": 60340,
+              "returncode": 2,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI11",
+              "phase": "server",
+              "pid": 51824,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI11",
+              "phase": "relay",
+              "pid": 44072,
+              "returncode": 2,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI12",
+              "phase": "server",
+              "pid": 75476,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "HELPER_FI12",
+              "phase": "relay",
+              "pid": 38708,
+              "returncode": 2,
+              "reaped": true
+            },
+            {
+              "case": "FN01",
+              "phase": "server",
+              "pid": 74380,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "FN01",
+              "phase": "relay",
+              "pid": 60108,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "FN02",
+              "phase": "server",
+              "pid": 72308,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "FN02",
+              "phase": "relay",
+              "pid": 68784,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "FN03",
+              "phase": "server",
+              "pid": 72736,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "FN03",
+              "phase": "relay",
+              "pid": 39300,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "FN04",
+              "phase": "server",
+              "pid": 74388,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "FN04",
+              "phase": "relay",
+              "pid": 49012,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "FN05",
+              "phase": "server",
+              "pid": 70776,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "FN05",
+              "phase": "relay",
+              "pid": 73852,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "FN06",
+              "phase": "server",
+              "pid": 75076,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "FN06",
+              "phase": "relay",
+              "pid": 18152,
+              "returncode": 2,
+              "reaped": true
+            },
+            {
+              "case": "FN07",
+              "phase": "server",
+              "pid": 51220,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "FN07",
+              "phase": "relay",
+              "pid": 37284,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "FN08",
+              "phase": "server",
+              "pid": 51256,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "FN08",
+              "phase": "relay",
+              "pid": 67948,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "FNM01",
+              "phase": "server",
+              "pid": 75212,
+              "returncode": 0,
+              "reaped": true
+            },
+            {
+              "case": "FNM01",
+              "phase": "relay",
+              "pid": 66864,
+              "returncode": 0,
+              "reaped": true
+            }
+          ]
+        },
+        "elapsed_seconds": 46.110000000102445,
+        "registration_sha256": "ede0c4ad143293311655eea2e0fad0b0e51aedcbfee6dbef19f3a0856234ed4d",
+        "oracle_sha256": "e30fbb66d243bc789373d4dd26347fe45a02671a1c3fda59ce9671826a338e68",
+        "unexecuted": [],
+        "complete": true
+      }
+    },
+    {
+      "path": "supervisor-results.json",
+      "raw_sha256": "322109a548613bfe8cdf6e1f720dab19fad19c0f89fe6a4b4430a1ffcb4ded51",
+      "bytes": 9823,
+      "normalized_json": {
+        "cleanup_errors": [],
+        "exact_child_cleanup": [
+          {
+            "case": "FN01",
+            "phase": "relay",
+            "pid": 60108,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FN01",
+            "phase": "server",
+            "pid": 74380,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FN02",
+            "phase": "relay",
+            "pid": 68784,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FN02",
+            "phase": "server",
+            "pid": 72308,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FN03",
+            "phase": "relay",
+            "pid": 39300,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FN03",
+            "phase": "server",
+            "pid": 72736,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FN04",
+            "phase": "relay",
+            "pid": 49012,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FN04",
+            "phase": "server",
+            "pid": 74388,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FN05",
+            "phase": "relay",
+            "pid": 73852,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FN05",
+            "phase": "server",
+            "pid": 70776,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FN06",
+            "phase": "relay",
+            "pid": 18152,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FN06",
+            "phase": "server",
+            "pid": 75076,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FN07",
+            "phase": "relay",
+            "pid": 37284,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FN07",
+            "phase": "server",
+            "pid": 51220,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FN08",
+            "phase": "relay",
+            "pid": 67948,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FN08",
+            "phase": "server",
+            "pid": 51256,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FNM01",
+            "phase": "relay",
+            "pid": 66864,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "FNM01",
+            "phase": "server",
+            "pid": 75212,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI01",
+            "phase": "relay",
+            "pid": 38756,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI01",
+            "phase": "server",
+            "pid": 5568,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI02",
+            "phase": "relay",
+            "pid": 27888,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI02",
+            "phase": "server",
+            "pid": 62856,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI03",
+            "phase": "relay",
+            "pid": 57216,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI03",
+            "phase": "server",
+            "pid": 45624,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI04",
+            "phase": "relay",
+            "pid": 41688,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI04",
+            "phase": "server",
+            "pid": 25448,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI05",
+            "phase": "relay",
+            "pid": 72768,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI05",
+            "phase": "server",
+            "pid": 50448,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI06",
+            "phase": "relay",
+            "pid": 13140,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI06",
+            "phase": "server",
+            "pid": 14660,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI07",
+            "phase": "relay",
+            "pid": 7804,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI07",
+            "phase": "server",
+            "pid": 50260,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI08",
+            "phase": "relay",
+            "pid": 73908,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI08",
+            "phase": "server",
+            "pid": 74692,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI09",
+            "phase": "relay",
+            "pid": 49384,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI09",
+            "phase": "server",
+            "pid": 35368,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI10",
+            "phase": "relay",
+            "pid": 60340,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI10",
+            "phase": "server",
+            "pid": 39048,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI11",
+            "phase": "relay",
+            "pid": 44072,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI11",
+            "phase": "server",
+            "pid": 51824,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI12",
+            "phase": "relay",
+            "pid": 38708,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FI12",
+            "phase": "server",
+            "pid": 75476,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FV01",
+            "phase": "relay",
+            "pid": 51536,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FV01",
+            "phase": "server",
+            "pid": 64736,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FV02",
+            "phase": "relay",
+            "pid": 65768,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FV02",
+            "phase": "server",
+            "pid": 34964,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FV03",
+            "phase": "relay",
+            "pid": 68112,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FV03",
+            "phase": "server",
+            "pid": 73168,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FV04",
+            "phase": "relay",
+            "pid": 12476,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FV04",
+            "phase": "server",
+            "pid": 28596,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FV05",
+            "phase": "relay",
+            "pid": 28928,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          },
+          {
+            "case": "HELPER_FV05",
+            "phase": "server",
+            "pid": 54740,
+            "status": {
+              "absent": true,
+              "identity_verified": false
+            }
+          }
+        ],
+        "driver_pid": 36020,
+        "driver_reaped": true,
+        "driver_exit": 0,
+        "timed_out": false,
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exact_owned_helper_absent": true,
+        "process_receipts_verified": 52,
+        "complete": true,
+        "scope": "Supervisor receipt only; no independent process replay or PostgreSQL proof."
+      }
+    },
+    {
+      "path": "resource-intent.json",
+      "raw_sha256": "dfd6dd1c648d2fe2b1717c3af3f8bcfa6c368c670049fdd6c17e60e3fe001938",
+      "bytes": 402,
+      "normalized_json": {
+        "name": "eg-perl-framed-b33e49b02b37",
+        "label_key": "eg.probe.scope",
+        "label_value": "perl-framed-transport-controls",
+        "image": "sha256:41fc5342eefba6cc2ccda736aaf034bbbb7c3df0fdb81516eba1ba33f360162c",
+        "registration_sha256": "ede0c4ad143293311655eea2e0fad0b0e51aedcbfee6dbef19f3a0856234ed4d",
+        "runner_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "pre-start-inspection.json",
+      "raw_sha256": "f7d851e48398c7b9fe1fee77b42c192ddd76e5365fbf2877a8cf373ad1e5a39f",
+      "bytes": 370,
+      "normalized_json": {
+        "container_id": "f96c80798a47ea5ea494c565fe487a87032768de620a549f2f38f14ba63e41df",
+        "checks": {
+          "identity": true,
+          "network_none": true,
+          "readonly": true,
+          "caps": true,
+          "nnp": true,
+          "uid": true,
+          "pids": true,
+          "memory": true,
+          "cpus": true,
+          "ports": true,
+          "no_binds_volumes": true,
+          "tmpfs": true
+        }
+      }
+    },
+    {
+      "path": "cleanup.json",
+      "raw_sha256": "c5b4f72d6156d611a844f07bf114e6b8efa9ddf291e1221da623ceec24834200",
+      "bytes": 7097,
+      "normalized_json": {
+        "errors": [],
+        "container_absent": true,
+        "children": [
+          {
+            "case": "HELPER_FV01",
+            "phase": "server",
+            "pid": 64736,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FV01",
+            "phase": "relay",
+            "pid": 51536,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FV02",
+            "phase": "server",
+            "pid": 34964,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FV02",
+            "phase": "relay",
+            "pid": 65768,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FV03",
+            "phase": "server",
+            "pid": 73168,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FV03",
+            "phase": "relay",
+            "pid": 68112,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FV04",
+            "phase": "server",
+            "pid": 28596,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FV04",
+            "phase": "relay",
+            "pid": 12476,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FV05",
+            "phase": "server",
+            "pid": 54740,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FV05",
+            "phase": "relay",
+            "pid": 28928,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI01",
+            "phase": "server",
+            "pid": 5568,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI01",
+            "phase": "relay",
+            "pid": 38756,
+            "returncode": 2,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI02",
+            "phase": "server",
+            "pid": 62856,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI02",
+            "phase": "relay",
+            "pid": 27888,
+            "returncode": 2,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI03",
+            "phase": "server",
+            "pid": 45624,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI03",
+            "phase": "relay",
+            "pid": 57216,
+            "returncode": 2,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI04",
+            "phase": "server",
+            "pid": 25448,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI04",
+            "phase": "relay",
+            "pid": 41688,
+            "returncode": 2,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI05",
+            "phase": "server",
+            "pid": 50448,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI05",
+            "phase": "relay",
+            "pid": 72768,
+            "returncode": 2,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI06",
+            "phase": "server",
+            "pid": 14660,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI06",
+            "phase": "relay",
+            "pid": 13140,
+            "returncode": 2,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI07",
+            "phase": "server",
+            "pid": 50260,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI07",
+            "phase": "relay",
+            "pid": 7804,
+            "returncode": 2,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI08",
+            "phase": "server",
+            "pid": 74692,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI08",
+            "phase": "relay",
+            "pid": 73908,
+            "returncode": 2,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI09",
+            "phase": "server",
+            "pid": 35368,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI09",
+            "phase": "relay",
+            "pid": 49384,
+            "returncode": 2,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI10",
+            "phase": "server",
+            "pid": 39048,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI10",
+            "phase": "relay",
+            "pid": 60340,
+            "returncode": 2,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI11",
+            "phase": "server",
+            "pid": 51824,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI11",
+            "phase": "relay",
+            "pid": 44072,
+            "returncode": 2,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI12",
+            "phase": "server",
+            "pid": 75476,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "HELPER_FI12",
+            "phase": "relay",
+            "pid": 38708,
+            "returncode": 2,
+            "reaped": true
+          },
+          {
+            "case": "FN01",
+            "phase": "server",
+            "pid": 74380,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "FN01",
+            "phase": "relay",
+            "pid": 60108,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "FN02",
+            "phase": "server",
+            "pid": 72308,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "FN02",
+            "phase": "relay",
+            "pid": 68784,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "FN03",
+            "phase": "server",
+            "pid": 72736,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "FN03",
+            "phase": "relay",
+            "pid": 39300,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "FN04",
+            "phase": "server",
+            "pid": 74388,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "FN04",
+            "phase": "relay",
+            "pid": 49012,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "FN05",
+            "phase": "server",
+            "pid": 70776,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "FN05",
+            "phase": "relay",
+            "pid": 73852,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "FN06",
+            "phase": "server",
+            "pid": 75076,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "FN06",
+            "phase": "relay",
+            "pid": 18152,
+            "returncode": 2,
+            "reaped": true
+          },
+          {
+            "case": "FN07",
+            "phase": "server",
+            "pid": 51220,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "FN07",
+            "phase": "relay",
+            "pid": 37284,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "FN08",
+            "phase": "server",
+            "pid": 51256,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "FN08",
+            "phase": "relay",
+            "pid": 67948,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "FNM01",
+            "phase": "server",
+            "pid": 75212,
+            "returncode": 0,
+            "reaped": true
+          },
+          {
+            "case": "FNM01",
+            "phase": "relay",
+            "pid": 66864,
+            "returncode": 0,
+            "reaped": true
+          }
+        ]
+      }
+    },
+    {
+      "path": "driver-intent.json",
+      "raw_sha256": "6334701653a6c3f377e5169e3960779d2a05a1ab5ff7a34112120bbba535cd05",
+      "bytes": 248,
+      "normalized_json": {
+        "pid": 36020,
+        "creation_filetime": 134358554668382484,
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c",
+        "registration_sha256": "ede0c4ad143293311655eea2e0fad0b0e51aedcbfee6dbef19f3a0856234ed4d"
+      }
+    },
+    {
+      "path": "setup-diagnostics.json",
+      "raw_sha256": "e78774acb01432578ac600f8cec57b8ba9f7e23a44247c0c61ae8906e3dfbf8b",
+      "bytes": 2856,
+      "normalized_json": [
+        {
+          "phase": "container-create",
+          "argv_sha256": "b05ff2f01860079785619f136185f169151e9bc2dcde5495ab16d3ee29eb4538",
+          "exit": 0,
+          "stdout_bytes": 65,
+          "stdout_sha256": "26bbe508816ecee56c829f176e6bf8a75304213ee7ee833fb24d0bd69ef836a1",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "phase": "container-start",
+          "argv_sha256": "7eb452dc348feb3f10c025d92fd3fdb40f7a732b1592d97cacb7baee2e7de60b",
+          "exit": 0,
+          "stdout_bytes": 65,
+          "stdout_sha256": "26bbe508816ecee56c829f176e6bf8a75304213ee7ee833fb24d0bd69ef836a1",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "phase": "stage-write",
+          "argv_sha256": "f251ab114dc92b819126df5603f0c8b48a0e62260122d3edd28858061200c6d4",
+          "input_bytes": 4703,
+          "input_sha256": "c2416f1b4d5835fb698d395397b52a554eae271eb05a6907a09ce2d953702663",
+          "exit": 0,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "phase": "stage-write",
+          "argv_sha256": "2975228a43817c933ef86c71cc5886d08384a9d18de7e21b548702841789bc92",
+          "input_bytes": 3811,
+          "input_sha256": "00eafa072f8c2194e82b4c76e4376c4c5ac77dcaa2409ae4e8ff6c7b789e83cd",
+          "exit": 0,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "phase": "stage-hash",
+          "argv_sha256": "d8ba921afb5a9eead56b75e89dcc59b23ed42151ecd33f7cdbe5b1309017747e",
+          "exit": 0,
+          "stdout_bytes": 64,
+          "stdout_sha256": "04825f1261e3a1bd5d3b783aa86e2b5de924eb58b55b19903f8bac058a0dd60d",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "phase": "stage-hash",
+          "argv_sha256": "77a0f0bde00ab757266f4bdcc186770ad3f69bcde2538ce7ed83851da2166e61",
+          "exit": 0,
+          "stdout_bytes": 64,
+          "stdout_sha256": "b229f030c87f3a715732db387a1b3eddb01a78062ac685ba562d03e97d918c8d",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "phase": "core-import-prerequisite",
+          "argv_sha256": "90165bd4c2dc02e10916067c26ed5ae8c8477d213c49ef1c34cc952227339c82",
+          "exit": 0,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "path": "evidence/HOST_FV01/result.json",
+      "raw_sha256": "06ef3128fb98bcc30eb144960eb7c225f6628629f098d061e6947841a59b7d28",
+      "bytes": 231,
+      "normalized_json": {
+        "id": "HOST_FV01",
+        "conforms": true,
+        "error_code": null,
+        "data_bytes": 0,
+        "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "semantic_eofs": 1,
+        "maximum_parser_buffer": 4
+      }
+    },
+    {
+      "path": "evidence/HOST_FV02/result.json",
+      "raw_sha256": "ed21cb6fc9dea1c09f39fa23c7066e290862e376cbeb5b06ab595be1ca34dac9",
+      "bytes": 231,
+      "normalized_json": {
+        "id": "HOST_FV02",
+        "conforms": true,
+        "error_code": null,
+        "data_bytes": 1,
+        "data_sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+        "semantic_eofs": 1,
+        "maximum_parser_buffer": 4
+      }
+    },
+    {
+      "path": "evidence/HOST_FV03/result.json",
+      "raw_sha256": "ffafa17622bd7f7d4e970728d4ed5187a3e50209678c6363767837a4f7e1d59e",
+      "bytes": 235,
+      "normalized_json": {
+        "id": "HOST_FV03",
+        "conforms": true,
+        "error_code": null,
+        "data_bytes": 257,
+        "data_sha256": "f0d07b3462c17cdb8bbc9c0f691b4508c82011fc9455ef9296bb55a9f0fa2cc0",
+        "semantic_eofs": 1,
+        "maximum_parser_buffer": 258
+      }
+    },
+    {
+      "path": "evidence/HOST_FV04/result.json",
+      "raw_sha256": "015ccd298409829a3a0d494eaf59597887eec07f9d54bb84aa2f4879156f1751",
+      "bytes": 239,
+      "normalized_json": {
+        "id": "HOST_FV04",
+        "conforms": true,
+        "error_code": null,
+        "data_bytes": 65536,
+        "data_sha256": "008de4b87f36ee29bda9db6a969bd47dcb1a9c86d071ee5144c3a8755c29d0f6",
+        "semantic_eofs": 1,
+        "maximum_parser_buffer": 65537
+      }
+    },
+    {
+      "path": "evidence/HOST_FV05/result.json",
+      "raw_sha256": "962f0dc5cdfcbf25bb13f889d605df321e00a908a41e5174f1fb4d7df87dfc81",
+      "bytes": 239,
+      "normalized_json": {
+        "id": "HOST_FV05",
+        "conforms": true,
+        "error_code": null,
+        "data_bytes": 65540,
+        "data_sha256": "e8ef64237842fa8a0825c369f2f89a647d6477740090ff0530097573803d8c21",
+        "semantic_eofs": 1,
+        "maximum_parser_buffer": 65537
+      }
+    },
+    {
+      "path": "evidence/HOST_FI01/result.json",
+      "raw_sha256": "80c8c62ec49a0f63d661c32200e78dcc4f336645bece897896eb1d7addcdef7d",
+      "bytes": 241,
+      "normalized_json": {
+        "id": "HOST_FI01",
+        "conforms": true,
+        "error_code": "frame-length",
+        "data_bytes": 0,
+        "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "semantic_eofs": 0,
+        "maximum_parser_buffer": 4
+      }
+    },
+    {
+      "path": "evidence/HOST_FI02/result.json",
+      "raw_sha256": "23a415feea2f66710a9027e3e36cdde947ca1cd85d9c0a85e58e281aedc46044",
+      "bytes": 241,
+      "normalized_json": {
+        "id": "HOST_FI02",
+        "conforms": true,
+        "error_code": "frame-length",
+        "data_bytes": 0,
+        "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "semantic_eofs": 0,
+        "maximum_parser_buffer": 4
+      }
+    },
+    {
+      "path": "evidence/HOST_FI03/result.json",
+      "raw_sha256": "86c8ab8c7b7c9d2339a46c5bbb0be54dec5b2fc83190a28ef95e32a0bf6b5510",
+      "bytes": 239,
+      "normalized_json": {
+        "id": "HOST_FI03",
+        "conforms": true,
+        "error_code": "frame-kind",
+        "data_bytes": 0,
+        "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "semantic_eofs": 0,
+        "maximum_parser_buffer": 4
+      }
+    },
+    {
+      "path": "evidence/HOST_FI04/result.json",
+      "raw_sha256": "594e021ed8da0a491deaa61f0a62c3e1d6b8923cc4245d2ee7181a0e962afc2e",
+      "bytes": 245,
+      "normalized_json": {
+        "id": "HOST_FI04",
+        "conforms": true,
+        "error_code": "frame-eof-length",
+        "data_bytes": 0,
+        "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "semantic_eofs": 0,
+        "maximum_parser_buffer": 4
+      }
+    },
+    {
+      "path": "evidence/HOST_FI05/result.json",
+      "raw_sha256": "4c378af0ba9e56f75e3e0aefab0bbe3edf0222d261f82875b8a2be4780bc8cb1",
+      "bytes": 245,
+      "normalized_json": {
+        "id": "HOST_FI05",
+        "conforms": true,
+        "error_code": "frame-empty-data",
+        "data_bytes": 0,
+        "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "semantic_eofs": 0,
+        "maximum_parser_buffer": 4
+      }
+    },
+    {
+      "path": "evidence/HOST_FI06/result.json",
+      "raw_sha256": "b3293d8a53c7b021f972e8c5a9cf4058ddecb70df34d401d2c4ccd80966d159c",
+      "bytes": 244,
+      "normalized_json": {
+        "id": "HOST_FI06",
+        "conforms": true,
+        "error_code": "frame-after-eof",
+        "data_bytes": 0,
+        "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "semantic_eofs": 1,
+        "maximum_parser_buffer": 4
+      }
+    },
+    {
+      "path": "evidence/HOST_FI07/result.json",
+      "raw_sha256": "d093de3f0d8dcc07c8d0ee8b76805689a84b8416bfe3c19a4964fb740ea17efd",
+      "bytes": 244,
+      "normalized_json": {
+        "id": "HOST_FI07",
+        "conforms": true,
+        "error_code": "frame-after-eof",
+        "data_bytes": 0,
+        "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "semantic_eofs": 1,
+        "maximum_parser_buffer": 4
+      }
+    },
+    {
+      "path": "evidence/HOST_FI08/result.json",
+      "raw_sha256": "9e4c296538e298190cac6bb7ea35a7a1778aa97e60ec162e32d22d64bbec8dbb",
+      "bytes": 244,
+      "normalized_json": {
+        "id": "HOST_FI08",
+        "conforms": true,
+        "error_code": "frame-truncated",
+        "data_bytes": 0,
+        "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "semantic_eofs": 0,
+        "maximum_parser_buffer": 3
+      }
+    },
+    {
+      "path": "evidence/HOST_FI09/result.json",
+      "raw_sha256": "3214e8fdbb8b26839be65b4e3633db77ac340776661004b744dd6fd4a4694356",
+      "bytes": 244,
+      "normalized_json": {
+        "id": "HOST_FI09",
+        "conforms": true,
+        "error_code": "frame-truncated",
+        "data_bytes": 0,
+        "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "semantic_eofs": 0,
+        "maximum_parser_buffer": 4
+      }
+    },
+    {
+      "path": "evidence/HOST_FI10/result.json",
+      "raw_sha256": "8bc82095c0be121f736a7c52d9273f44a3982c56faa4ebc056d76fcbd69939c0",
+      "bytes": 246,
+      "normalized_json": {
+        "id": "HOST_FI10",
+        "conforms": true,
+        "error_code": "frame-missing-eof",
+        "data_bytes": 1,
+        "data_sha256": "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+        "semantic_eofs": 0,
+        "maximum_parser_buffer": 4
+      }
+    },
+    {
+      "path": "evidence/HOST_FI11/result.json",
+      "raw_sha256": "e5170abe007bbeec7da3713130cd5b0fa3f72b5561ac3ba9855249a3607a94cd",
+      "bytes": 244,
+      "normalized_json": {
+        "id": "HOST_FI11",
+        "conforms": true,
+        "error_code": "frame-after-eof",
+        "data_bytes": 0,
+        "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "semantic_eofs": 1,
+        "maximum_parser_buffer": 4
+      }
+    },
+    {
+      "path": "evidence/HOST_FI12/result.json",
+      "raw_sha256": "62455ecde0a4d23ab64eeddcf6206767fcea5aebbd1508a8911853da4c1ca7d6",
+      "bytes": 241,
+      "normalized_json": {
+        "id": "HOST_FI12",
+        "conforms": true,
+        "error_code": "frame-length",
+        "data_bytes": 0,
+        "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "semantic_eofs": 0,
+        "maximum_parser_buffer": 4
+      }
+    },
+    {
+      "path": "evidence/HELPER_FV01/result.json",
+      "raw_sha256": "f648152ecd4454e447ee7d453655cf3b0145eff560943097426ef39d82238072",
+      "bytes": 346,
+      "normalized_json": {
+        "id": "HELPER_FV01",
+        "conforms": true,
+        "relay_exit": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 5,
+        "stdout_sha256": "c77b63143ee56bb71350a61f9c77b4307c1fcf50be412b0284e3a2506b1b8986",
+        "server_received_bytes": 0,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FV02/result.json",
+      "raw_sha256": "ef3beb6f28798e48979d38dca0ae5c6dedc7346023710126b8e18781447c16a8",
+      "bytes": 346,
+      "normalized_json": {
+        "id": "HELPER_FV02",
+        "conforms": true,
+        "relay_exit": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 5,
+        "stdout_sha256": "c77b63143ee56bb71350a61f9c77b4307c1fcf50be412b0284e3a2506b1b8986",
+        "server_received_bytes": 1,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FV03/result.json",
+      "raw_sha256": "c5b42f09c2e8b735b8aae287520fc20251224820ec39e2c347ab89709717a266",
+      "bytes": 348,
+      "normalized_json": {
+        "id": "HELPER_FV03",
+        "conforms": true,
+        "relay_exit": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 5,
+        "stdout_sha256": "c77b63143ee56bb71350a61f9c77b4307c1fcf50be412b0284e3a2506b1b8986",
+        "server_received_bytes": 257,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FV04/result.json",
+      "raw_sha256": "22b8c7ffdf25711a09a529887d45f2c8bffa3258aa1966a3aee800e5a4129816",
+      "bytes": 350,
+      "normalized_json": {
+        "id": "HELPER_FV04",
+        "conforms": true,
+        "relay_exit": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 5,
+        "stdout_sha256": "c77b63143ee56bb71350a61f9c77b4307c1fcf50be412b0284e3a2506b1b8986",
+        "server_received_bytes": 65536,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FV05/result.json",
+      "raw_sha256": "340b6dcdef870edb24d86135df2f8c1a77ef5b3c7aadd4dc244ed0b7de50c224",
+      "bytes": 350,
+      "normalized_json": {
+        "id": "HELPER_FV05",
+        "conforms": true,
+        "relay_exit": 0,
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stdout_bytes": 5,
+        "stdout_sha256": "c77b63143ee56bb71350a61f9c77b4307c1fcf50be412b0284e3a2506b1b8986",
+        "server_received_bytes": 65540,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI01/result.json",
+      "raw_sha256": "f5e5146e095b8850249b844bc92ccb4429994cc3a276fa3b5c47ace5932d42b0",
+      "bytes": 347,
+      "normalized_json": {
+        "id": "HELPER_FI01",
+        "conforms": true,
+        "relay_exit": 2,
+        "stderr_bytes": 19,
+        "stderr_sha256": "bae95a35fdda35aabdc069e1b68e84c3603a563fe9b1c23551379e45094be540",
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "server_received_bytes": 0,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI02/result.json",
+      "raw_sha256": "5fa8eee93c2f9484ceccdbedccae2ec30c62dee6578e689f5a799b485eff648c",
+      "bytes": 347,
+      "normalized_json": {
+        "id": "HELPER_FI02",
+        "conforms": true,
+        "relay_exit": 2,
+        "stderr_bytes": 19,
+        "stderr_sha256": "bae95a35fdda35aabdc069e1b68e84c3603a563fe9b1c23551379e45094be540",
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "server_received_bytes": 0,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI03/result.json",
+      "raw_sha256": "5b5a44ccc3e23dbc3a0a7403d9bf9a8a243d5e9755a832608faa0975d50da2b2",
+      "bytes": 347,
+      "normalized_json": {
+        "id": "HELPER_FI03",
+        "conforms": true,
+        "relay_exit": 2,
+        "stderr_bytes": 17,
+        "stderr_sha256": "639ecae887ee6197bfed2aefcd78bde8693c7456f2b305194312a21b55b0be59",
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "server_received_bytes": 0,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI04/result.json",
+      "raw_sha256": "705c9647c862b2d24c56a42624af0ae9610a0db3bda29c36c4fafcebf5bdc53e",
+      "bytes": 347,
+      "normalized_json": {
+        "id": "HELPER_FI04",
+        "conforms": true,
+        "relay_exit": 2,
+        "stderr_bytes": 23,
+        "stderr_sha256": "76cdc655464b1a85029f889c55877f90408bea8a9aa91ade0248d7eddb2064aa",
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "server_received_bytes": 0,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI05/result.json",
+      "raw_sha256": "56579b5356d52037f10f86750a0e738dcd438913e9823826f516bfe1b7a93b70",
+      "bytes": 347,
+      "normalized_json": {
+        "id": "HELPER_FI05",
+        "conforms": true,
+        "relay_exit": 2,
+        "stderr_bytes": 23,
+        "stderr_sha256": "2eba446e70baf5fd8201f292322f9f6f86f306e00412dd56c8d448abfbdcc6e0",
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "server_received_bytes": 0,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI06/result.json",
+      "raw_sha256": "634b59697e3e418d6fa05c568934a2571ed82fb5bf45ccbf941cb650cd2e0ffc",
+      "bytes": 347,
+      "normalized_json": {
+        "id": "HELPER_FI06",
+        "conforms": true,
+        "relay_exit": 2,
+        "stderr_bytes": 22,
+        "stderr_sha256": "b04adcd0ca614924cedcc933b84f80f4a1da915026d9f4d6aeafba90e8d5f250",
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "server_received_bytes": 0,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI07/result.json",
+      "raw_sha256": "782462d6bf6df989be955e8bb60e71427023609291ab4fb1766233976ca98808",
+      "bytes": 347,
+      "normalized_json": {
+        "id": "HELPER_FI07",
+        "conforms": true,
+        "relay_exit": 2,
+        "stderr_bytes": 22,
+        "stderr_sha256": "b04adcd0ca614924cedcc933b84f80f4a1da915026d9f4d6aeafba90e8d5f250",
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "server_received_bytes": 0,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI08/result.json",
+      "raw_sha256": "d114b30dece3d1315d8ea9ad838519b116842e0c74a4c0a6659f8f366f90f345",
+      "bytes": 347,
+      "normalized_json": {
+        "id": "HELPER_FI08",
+        "conforms": true,
+        "relay_exit": 2,
+        "stderr_bytes": 22,
+        "stderr_sha256": "419e88afdcc1854b68f24cac38d31b384d1fae3c70c4c1325b4106f88fbb44fc",
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "server_received_bytes": 0,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI09/result.json",
+      "raw_sha256": "fe6c550a624528758f984ac997e9379dd109e81c6a7c719a87d86ad12bab7b40",
+      "bytes": 347,
+      "normalized_json": {
+        "id": "HELPER_FI09",
+        "conforms": true,
+        "relay_exit": 2,
+        "stderr_bytes": 22,
+        "stderr_sha256": "419e88afdcc1854b68f24cac38d31b384d1fae3c70c4c1325b4106f88fbb44fc",
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "server_received_bytes": 0,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI10/result.json",
+      "raw_sha256": "1b348c3cabae6097a6ccdb4a0d35e19c9c45ea2891c41ab7273a9398ff0b04c4",
+      "bytes": 347,
+      "normalized_json": {
+        "id": "HELPER_FI10",
+        "conforms": true,
+        "relay_exit": 2,
+        "stderr_bytes": 24,
+        "stderr_sha256": "b2287699f90c8b55b7fae649fe56070f14eb6c09bff0a360059507d6ee3dc531",
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "server_received_bytes": 1,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI11/result.json",
+      "raw_sha256": "4b4454c3f3cd765aff1abe8af807051366927e59acf82128dec382d260839519",
+      "bytes": 347,
+      "normalized_json": {
+        "id": "HELPER_FI11",
+        "conforms": true,
+        "relay_exit": 2,
+        "stderr_bytes": 22,
+        "stderr_sha256": "b04adcd0ca614924cedcc933b84f80f4a1da915026d9f4d6aeafba90e8d5f250",
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "server_received_bytes": 0,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI12/result.json",
+      "raw_sha256": "d8063f2f6b16e1ce0d9042191988196cb9038425dacd146e50c4082de8e6b3c4",
+      "bytes": 347,
+      "normalized_json": {
+        "id": "HELPER_FI12",
+        "conforms": true,
+        "relay_exit": 2,
+        "stderr_bytes": 19,
+        "stderr_sha256": "bae95a35fdda35aabdc069e1b68e84c3603a563fe9b1c23551379e45094be540",
+        "stdout_bytes": 0,
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "server_received_bytes": 0,
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/FN01/result.json",
+      "raw_sha256": "8b5e298b85be7d14794329403e1060e4e48af1113103eecd863c1aadb95bbc1d",
+      "bytes": 524,
+      "normalized_json": {
+        "id": "FN01",
+        "conforms": true,
+        "relay_exit": 0,
+        "server_receipt": {
+          "up_bytes": 65579,
+          "up_sha256": "38dcca7d6075cc9d65d39c368f4f44dbcbfffb34e07a2e252226547e7df4b81c",
+          "up_ok": 1,
+          "down_sent_bytes": 131113,
+          "broken_write": false
+        },
+        "down_bytes": 131113,
+        "down_sha256": "6fa318f8d1b8fc0540f5bf231cff5e2ba7c181a181e05c2823516c2518f3a40e",
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/FN02/result.json",
+      "raw_sha256": "77f3795566771938729771a478568d20993f66db1f37335ec5ce9924f6ad1c65",
+      "bytes": 607,
+      "normalized_json": {
+        "id": "FN02",
+        "conforms": true,
+        "semantic_eof_seconds": 0.0,
+        "physical_stream_eof": false,
+        "relay_alive": true,
+        "relay_exit": 0,
+        "server_receipt": {
+          "up_bytes": 32789,
+          "up_sha256": "eb97b716532dcbf409f0e9f83f11a5b27e0a3952845525a36d740c429caa1689",
+          "up_ok": 1,
+          "down_sent_bytes": 257,
+          "broken_write": false
+        },
+        "down_bytes": 257,
+        "down_sha256": "0e032fbedfb1549b857889b30ebc8779a12d28b264dfd43280945c484115bdb9",
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/FN03/result.json",
+      "raw_sha256": "644f099d07cda21002f0fb328a55640198e14ec98e9974a061c47077f2ac5200",
+      "bytes": 525,
+      "normalized_json": {
+        "id": "FN03",
+        "conforms": true,
+        "relay_exit": 0,
+        "server_receipt": {
+          "up_bytes": 262147,
+          "up_sha256": "641576eedbad997cb44e2719087ff89450b33d2bf8884e46da15435f5f65868d",
+          "up_ok": 1,
+          "down_sent_bytes": 262147,
+          "broken_write": false
+        },
+        "down_bytes": 262147,
+        "down_sha256": "9ede8a71747ff61ba6cc76b027c4b6cdfd259d732d64cb770a440b3b8092f05f",
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/FN04/result.json",
+      "raw_sha256": "4f011a869bafc347c3ebd31023106339b3b2c76db1fae656075dd7af43745a1f",
+      "bytes": 510,
+      "normalized_json": {
+        "id": "FN04",
+        "conforms": true,
+        "relay_exit": 0,
+        "server_receipt": {
+          "up_bytes": 0,
+          "up_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "up_ok": 1,
+          "down_sent_bytes": 0,
+          "broken_write": false
+        },
+        "down_bytes": 0,
+        "down_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/FN05/result.json",
+      "raw_sha256": "6499cc775ea1db4c26df5ca056b4ef55bac285e02cb623957773c35ec73c429a",
+      "bytes": 522,
+      "normalized_json": {
+        "id": "FN05",
+        "conforms": true,
+        "relay_exit": 0,
+        "server_receipt": {
+          "up_bytes": 65537,
+          "up_sha256": "d96db8728920b0bbbf53048193bce0238a30a7d7d01b16ecd1c1c892d972bedb",
+          "up_ok": 1,
+          "down_sent_bytes": 65537,
+          "broken_write": false
+        },
+        "down_bytes": 65537,
+        "down_sha256": "f79d9783dd5f8622271f91024c65c44e264b45aa8efc77b62f9185dea17327ee",
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/FN06/result.json",
+      "raw_sha256": "9a1915811c2da27385ce66b1b35aba5738d34207b9c9d24bdd73f5a19217a5c9",
+      "bytes": 614,
+      "normalized_json": {
+        "id": "FN06",
+        "conforms": true,
+        "idle_seconds": 26.718000000109896,
+        "expected_terminal_protocol_rejection": "frame-missing-eof",
+        "relay_exit": 2,
+        "server_receipt": {
+          "up_bytes": 0,
+          "up_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "up_ok": 1,
+          "down_sent_bytes": 0,
+          "broken_write": false
+        },
+        "down_bytes": 0,
+        "down_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_bytes": 20,
+        "stderr_sha256": "e288e5a9a95db298cdda2ed5983825ddeb24b752b3745d24998c2868c280f476",
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/FN07/result.json",
+      "raw_sha256": "726f11222c46daa2781d6d04b9e76897448eac40b825f96f6ad46c26ee943056",
+      "bytes": 525,
+      "normalized_json": {
+        "id": "FN07",
+        "conforms": true,
+        "relay_exit": 0,
+        "server_receipt": {
+          "up_bytes": 131077,
+          "up_sha256": "bd84d6057631ff9ab4bbdbeb995d25f0f1789331745c955e19f844bc0eeaf4e2",
+          "up_ok": 1,
+          "down_sent_bytes": 131077,
+          "broken_write": false
+        },
+        "down_bytes": 131077,
+        "down_sha256": "bd84d6057631ff9ab4bbdbeb995d25f0f1789331745c955e19f844bc0eeaf4e2",
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/FN08/result.json",
+      "raw_sha256": "9a1339a1de5497ce70425721bdec8cc4b1d8e574b261dfac587b7b2141be39af",
+      "bytes": 629,
+      "normalized_json": {
+        "id": "FN08",
+        "conforms": true,
+        "owned_host_loopback_port": 65121,
+        "semantic_eof_before_physical": true,
+        "host_tcp_eof_seconds": 0.0,
+        "relay_exit": 0,
+        "server_receipt": {
+          "up_bytes": 32789,
+          "up_sha256": "eb97b716532dcbf409f0e9f83f11a5b27e0a3952845525a36d740c429caa1689",
+          "up_ok": 1,
+          "down_sent_bytes": 257,
+          "broken_write": false
+        },
+        "down_bytes": 257,
+        "down_sha256": "0e032fbedfb1549b857889b30ebc8779a12d28b264dfd43280945c484115bdb9",
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/FNM01/result.json",
+      "raw_sha256": "057c4e5565ec8074b4b8009a0b44b828eb2be6fec9e46983418760c1cd371c75",
+      "bytes": 651,
+      "normalized_json": {
+        "id": "FNM01",
+        "conforms": true,
+        "owned_host_loopback_port": 54522,
+        "semantic_eof_before_physical": true,
+        "named_red": "host_client_semantic_eof_withheld",
+        "relay_exit": 0,
+        "server_receipt": {
+          "up_bytes": 32789,
+          "up_sha256": "eb97b716532dcbf409f0e9f83f11a5b27e0a3952845525a36d740c429caa1689",
+          "up_ok": 1,
+          "down_sent_bytes": 257,
+          "broken_write": false
+        },
+        "down_bytes": 257,
+        "down_sha256": "0e032fbedfb1549b857889b30ebc8779a12d28b264dfd43280945c484115bdb9",
+        "stderr_bytes": 0,
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "cleanup_errors": []
+      }
+    },
+    {
+      "path": "evidence/HELPER_FV01/server-intent.json",
+      "raw_sha256": "404d699cffaf64ba5fbc69d3ea168fd83d77456cda83059eac53a84aa0fde12c",
+      "bytes": 288,
+      "normalized_json": {
+        "pid": 64736,
+        "creation_filetime": 134358554694963033,
+        "case": "HELPER_FV01",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FV01/relay-intent.json",
+      "raw_sha256": "cd73f084b7ff5426a6aef8ee15bdbb86c2ab7d1e544d56890021bbf68d6a1a88",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 51536,
+        "creation_filetime": 134358554697922850,
+        "case": "HELPER_FV01",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FV02/server-intent.json",
+      "raw_sha256": "4f3eb51b1a3237b9eea98fcb6f88d0a3d7ca632f5816f748a67adf31f482214a",
+      "bytes": 288,
+      "normalized_json": {
+        "pid": 34964,
+        "creation_filetime": 134358554700069150,
+        "case": "HELPER_FV02",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FV02/relay-intent.json",
+      "raw_sha256": "2008e8dcdf785aee18a761202302bb192003ce5101f56d98de86a2a91e37cc8f",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 65768,
+        "creation_filetime": 134358554703233165,
+        "case": "HELPER_FV02",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FV03/server-intent.json",
+      "raw_sha256": "12bf760c126651ff2dba60399ca2cb424a159cf64fea348c85257db38618cb45",
+      "bytes": 288,
+      "normalized_json": {
+        "pid": 73168,
+        "creation_filetime": 134358554706504205,
+        "case": "HELPER_FV03",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FV03/relay-intent.json",
+      "raw_sha256": "7fa3c0eb17bf0034a0f84f468cbbf1d07310e548b34315f6a12b8ff76a65afda",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 68112,
+        "creation_filetime": 134358554708598524,
+        "case": "HELPER_FV03",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FV04/server-intent.json",
+      "raw_sha256": "e5df770a66b0bb2033a465397db9f93176957c8aeb5cd42b3a4a4afd04ead78d",
+      "bytes": 288,
+      "normalized_json": {
+        "pid": 28596,
+        "creation_filetime": 134358554710629481,
+        "case": "HELPER_FV04",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FV04/relay-intent.json",
+      "raw_sha256": "5e5b5beeb33757e959ce61b9eefc913d51271a9a55dee46272a3732f2be669dd",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 12476,
+        "creation_filetime": 134358554712745595,
+        "case": "HELPER_FV04",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FV05/server-intent.json",
+      "raw_sha256": "85b20dda50a1fcd0c68bc2c1ded51dda314f5edc16ff063c8f7f50e19f6b1540",
+      "bytes": 288,
+      "normalized_json": {
+        "pid": 54740,
+        "creation_filetime": 134358554715005060,
+        "case": "HELPER_FV05",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FV05/relay-intent.json",
+      "raw_sha256": "2e458e5092d39c694c1ff12cc174057f1df0c1cb6b2bbd69ae9e7d1485bcae29",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 28928,
+        "creation_filetime": 134358554716918940,
+        "case": "HELPER_FV05",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI01/server-intent.json",
+      "raw_sha256": "a54fccb267d408a1828ed9df4418b61ded0c21f21d64016769badb26f4efcf5e",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 5568,
+        "creation_filetime": 134358554719308272,
+        "case": "HELPER_FI01",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI01/relay-intent.json",
+      "raw_sha256": "0a9c785800203ccd55b0625d616cc0c9719161d410fef0ee28f3bc2df9254b56",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 38756,
+        "creation_filetime": 134358554721149071,
+        "case": "HELPER_FI01",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI02/server-intent.json",
+      "raw_sha256": "5753feda41c2e82cb3eb2b7db1a7093a00f00449cab5b19293c9bd9e93858edb",
+      "bytes": 288,
+      "normalized_json": {
+        "pid": 62856,
+        "creation_filetime": 134358554723415348,
+        "case": "HELPER_FI02",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI02/relay-intent.json",
+      "raw_sha256": "8e27756abe771778b30ea0310ca814f526e0092da847dbdeb864305b0f4c4cf9",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 27888,
+        "creation_filetime": 134358554726580696,
+        "case": "HELPER_FI02",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI03/server-intent.json",
+      "raw_sha256": "955ee35d78b43f06127def61e4ecbc8e709dbbdabd75c4cab3e7556d0c8414ba",
+      "bytes": 288,
+      "normalized_json": {
+        "pid": 45624,
+        "creation_filetime": 134358554729828731,
+        "case": "HELPER_FI03",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI03/relay-intent.json",
+      "raw_sha256": "02816206427c60b9b6f5abb8344ed1bc369be7b11148269a628884208fdbc258",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 57216,
+        "creation_filetime": 134358554732873118,
+        "case": "HELPER_FI03",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI04/server-intent.json",
+      "raw_sha256": "0c74a29fe928bf911bed0c81ac2dd20a07e28193c77b359e08a82196a7f3f0d6",
+      "bytes": 288,
+      "normalized_json": {
+        "pid": 25448,
+        "creation_filetime": 134358554735007863,
+        "case": "HELPER_FI04",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI04/relay-intent.json",
+      "raw_sha256": "19658e12269afc6a851cd211e51b7aefc973d85112997af27bc8cfb519c1e8f8",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 41688,
+        "creation_filetime": 134358554736843776,
+        "case": "HELPER_FI04",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI05/server-intent.json",
+      "raw_sha256": "dfbe9d304b1e4e14992b7a1b183dafffe257f06fa96093a2cdc0c056a63faefe",
+      "bytes": 288,
+      "normalized_json": {
+        "pid": 50448,
+        "creation_filetime": 134358554740434924,
+        "case": "HELPER_FI05",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI05/relay-intent.json",
+      "raw_sha256": "f0b20dbcfb5d78798c5e4c1870ccc42e10abaf31296d63edd04bc5fb23490963",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 72768,
+        "creation_filetime": 134358554743469006,
+        "case": "HELPER_FI05",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI06/server-intent.json",
+      "raw_sha256": "b682a322a87bec19e5f4fb9ea8d3c648c2ac853c99a8100507c083fd35470881",
+      "bytes": 288,
+      "normalized_json": {
+        "pid": 14660,
+        "creation_filetime": 134358554746382777,
+        "case": "HELPER_FI06",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI06/relay-intent.json",
+      "raw_sha256": "607c33278a4a6eb1a396dd74bbedf3bf2a72238c90d000be1b33ded1c4fb7d29",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 13140,
+        "creation_filetime": 134358554748830657,
+        "case": "HELPER_FI06",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI07/server-intent.json",
+      "raw_sha256": "9d88a4eca89022d38206367e1b78d66e57fe849f5387c3fd5c14ce67582a6d28",
+      "bytes": 288,
+      "normalized_json": {
+        "pid": 50260,
+        "creation_filetime": 134358554752805795,
+        "case": "HELPER_FI07",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI07/relay-intent.json",
+      "raw_sha256": "7637e3d8d566fa28bc7be39812324ad654be58b16ec32897b44edb9df6937f97",
+      "bytes": 286,
+      "normalized_json": {
+        "pid": 7804,
+        "creation_filetime": 134358554755226652,
+        "case": "HELPER_FI07",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI08/server-intent.json",
+      "raw_sha256": "8b9892833dbd8d3c4ad262f0761367cf9160d74595090cdedc65b6bcd6dc788d",
+      "bytes": 288,
+      "normalized_json": {
+        "pid": 74692,
+        "creation_filetime": 134358554757508670,
+        "case": "HELPER_FI08",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI08/relay-intent.json",
+      "raw_sha256": "1460b265a555dd0bd28c2409376d457fc07e2c4820c56f8dd6f4720907cd9fe0",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 73908,
+        "creation_filetime": 134358554760734459,
+        "case": "HELPER_FI08",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI09/server-intent.json",
+      "raw_sha256": "3ecf8458e62e89338d8e5c1c3ab2e444dea268408f656b949933179d3d68f9b9",
+      "bytes": 288,
+      "normalized_json": {
+        "pid": 35368,
+        "creation_filetime": 134358554763829053,
+        "case": "HELPER_FI09",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI09/relay-intent.json",
+      "raw_sha256": "815d568043615df1833156cf6259fb5487851de99e92e0c063a143f4e51d3980",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 49384,
+        "creation_filetime": 134358554765898626,
+        "case": "HELPER_FI09",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI10/server-intent.json",
+      "raw_sha256": "a010d0c0fab376fdff699e1a2efcba7d68e63815ca40f633d8ad998cdce30475",
+      "bytes": 288,
+      "normalized_json": {
+        "pid": 39048,
+        "creation_filetime": 134358554768023298,
+        "case": "HELPER_FI10",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI10/relay-intent.json",
+      "raw_sha256": "5734a9d6911bd04e4f915841a02a3ebca52a4cbd8fe9de3c3f9fcfb8651c45f8",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 60340,
+        "creation_filetime": 134358554770061355,
+        "case": "HELPER_FI10",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI11/server-intent.json",
+      "raw_sha256": "efa63504e712fe46ce4f26346b612db418148018fcfea2cd696084a45a66a748",
+      "bytes": 288,
+      "normalized_json": {
+        "pid": 51824,
+        "creation_filetime": 134358554772241510,
+        "case": "HELPER_FI11",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI11/relay-intent.json",
+      "raw_sha256": "77ca1c4a002871b8d8e52f1a7cf1df756a31ac1fb8ffe4799f3a75c338ad2229",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 44072,
+        "creation_filetime": 134358554774386748,
+        "case": "HELPER_FI11",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI12/server-intent.json",
+      "raw_sha256": "484d6780840ad29b80803e2cffd4517a32fbe38fa79d929f7e3e00147420194d",
+      "bytes": 288,
+      "normalized_json": {
+        "pid": 75476,
+        "creation_filetime": 134358554776478521,
+        "case": "HELPER_FI12",
+        "phase": "server",
+        "argv_sha256": "c61596964eb9ac8a25f9e4fcdbb6fa5edfae3ef6cc4250175c219adef9de88be",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/HELPER_FI12/relay-intent.json",
+      "raw_sha256": "82e67fc6e50a37202837318da7d2168a513251c45f54525880dca69a2796aa80",
+      "bytes": 287,
+      "normalized_json": {
+        "pid": 38708,
+        "creation_filetime": 134358554778555490,
+        "case": "HELPER_FI12",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FN01/server-intent.json",
+      "raw_sha256": "389c41c671fa743e8bc3fa70aa42beefdc52fdd3a207cf84e6ea5c1372c58792",
+      "bytes": 281,
+      "normalized_json": {
+        "pid": 74380,
+        "creation_filetime": 134358554780875691,
+        "case": "FN01",
+        "phase": "server",
+        "argv_sha256": "0fec25bcd5bef7db8c9e225fd6f970dafb3859ed1178e8fffb3471cfc713a324",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FN01/relay-intent.json",
+      "raw_sha256": "af96f67882ce1123d09ea30c9047bdb2670372c0519da96cf2141bd6c793056e",
+      "bytes": 280,
+      "normalized_json": {
+        "pid": 60108,
+        "creation_filetime": 134358554782770708,
+        "case": "FN01",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FN02/server-intent.json",
+      "raw_sha256": "dd70fd7828f9c3f2b88b15711a81a2fee04f44312922f10061a7922a9f77e257",
+      "bytes": 281,
+      "normalized_json": {
+        "pid": 72308,
+        "creation_filetime": 134358554787946356,
+        "case": "FN02",
+        "phase": "server",
+        "argv_sha256": "ce5d28021366675d2cf4d3316fa9b2bee3ec70bea8ddf68b9cb484ee8d16228f",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FN02/relay-intent.json",
+      "raw_sha256": "7e1cca2b01d8f1e9ec22136b4566ddad273dd1c3e1e6be097a7fa2e447c7d0c0",
+      "bytes": 280,
+      "normalized_json": {
+        "pid": 68784,
+        "creation_filetime": 134358554790153452,
+        "case": "FN02",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FN03/server-intent.json",
+      "raw_sha256": "1b063334a02d753de972bf5c07307183b8b8da81a3092d5a7b579e2c96995f53",
+      "bytes": 281,
+      "normalized_json": {
+        "pid": 72736,
+        "creation_filetime": 134358554796886209,
+        "case": "FN03",
+        "phase": "server",
+        "argv_sha256": "e69479edb7eb4229e96eadfdfed7dadf9003d862504eadacac5c5d675eacba9e",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FN03/relay-intent.json",
+      "raw_sha256": "8b853a0f387b477088cb961d1d260548b2c59fe1ecd501cd6342562fb88d10cf",
+      "bytes": 280,
+      "normalized_json": {
+        "pid": 39300,
+        "creation_filetime": 134358554799759859,
+        "case": "FN03",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FN04/server-intent.json",
+      "raw_sha256": "746e21a40132444bdf6d3c4495b179807b5d80d46e5fe08e91f36c9d97c1d52e",
+      "bytes": 281,
+      "normalized_json": {
+        "pid": 74388,
+        "creation_filetime": 134358554807545530,
+        "case": "FN04",
+        "phase": "server",
+        "argv_sha256": "699880ba88a3e3bbd1efbcfc78ce58ff70e975dea131e69cac2ef5a1630ac5a7",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FN04/relay-intent.json",
+      "raw_sha256": "2a70cdd8e5e5270fb01bfec1d92f2fb1b1c578500f3448399cbc9f6e09104893",
+      "bytes": 280,
+      "normalized_json": {
+        "pid": 49012,
+        "creation_filetime": 134358554810206564,
+        "case": "FN04",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FN05/server-intent.json",
+      "raw_sha256": "ad36c9805c144f28ad84eca292826552680e322c702c91f04187ecf08188b0a2",
+      "bytes": 281,
+      "normalized_json": {
+        "pid": 70776,
+        "creation_filetime": 134358554812575440,
+        "case": "FN05",
+        "phase": "server",
+        "argv_sha256": "7ba11782192ff21dcf263bf862fcdf4b8bea19d4e1682516f33a78031ae71a69",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FN05/relay-intent.json",
+      "raw_sha256": "23e97be3cadd1225f22f2495034b5ce6ef08d6aff4e03375ed93806161955323",
+      "bytes": 280,
+      "normalized_json": {
+        "pid": 73852,
+        "creation_filetime": 134358554815617381,
+        "case": "FN05",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FN06/server-intent.json",
+      "raw_sha256": "2fe200d8ecd745798a23b0fda753a9f0dfec6561a790dcb7021f131431ebce60",
+      "bytes": 281,
+      "normalized_json": {
+        "pid": 75076,
+        "creation_filetime": 134358554818900184,
+        "case": "FN06",
+        "phase": "server",
+        "argv_sha256": "aef53f1aab72e6b72687ce907830fa729fbb0b249358b03cb248b6ca1c3c565d",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FN06/relay-intent.json",
+      "raw_sha256": "651a85186c0b37ec92473651d5c48aaa06cb4b8b3e45cc4c8fa1aa831d6b6edc",
+      "bytes": 280,
+      "normalized_json": {
+        "pid": 18152,
+        "creation_filetime": 134358554820875233,
+        "case": "FN06",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FN07/server-intent.json",
+      "raw_sha256": "bfa6b206bb2326e4c02fca5e51c32850bda2e7658ab342503f5c69ab61782703",
+      "bytes": 281,
+      "normalized_json": {
+        "pid": 51220,
+        "creation_filetime": 134358555088022838,
+        "case": "FN07",
+        "phase": "server",
+        "argv_sha256": "07553fcb237f82657878101e684857b0b58d35221d8df1a4130fa5bae00e0bdb",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FN07/relay-intent.json",
+      "raw_sha256": "bd3095abdc620f9b4ed7c1103f7be3d3d7c3e492e3190cf11c1ea31a6d9ef35b",
+      "bytes": 280,
+      "normalized_json": {
+        "pid": 37284,
+        "creation_filetime": 134358555091938349,
+        "case": "FN07",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FN08/server-intent.json",
+      "raw_sha256": "d4894ea0b50dffe2d8c760bda1fb23db7753d1946f59c8cea918499635f5f837",
+      "bytes": 281,
+      "normalized_json": {
+        "pid": 51256,
+        "creation_filetime": 134358555097542204,
+        "case": "FN08",
+        "phase": "server",
+        "argv_sha256": "ce5d28021366675d2cf4d3316fa9b2bee3ec70bea8ddf68b9cb484ee8d16228f",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FN08/relay-intent.json",
+      "raw_sha256": "7facc32a34021e83031f86d111e9cf505b5bb2263edea2a567a104e762476db8",
+      "bytes": 280,
+      "normalized_json": {
+        "pid": 67948,
+        "creation_filetime": 134358555100415540,
+        "case": "FN08",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FNM01/server-intent.json",
+      "raw_sha256": "704c9367c0cfa90b29176efdc948b275b498c875987e44ea70df20d1ea570d0d",
+      "bytes": 282,
+      "normalized_json": {
+        "pid": 75212,
+        "creation_filetime": 134358555106095836,
+        "case": "FNM01",
+        "phase": "server",
+        "argv_sha256": "ce5d28021366675d2cf4d3316fa9b2bee3ec70bea8ddf68b9cb484ee8d16228f",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "evidence/FNM01/relay-intent.json",
+      "raw_sha256": "42748c8a398219e52e083912e342d2d8cf0327f5b49dc61c91b6900fd781e511",
+      "bytes": 281,
+      "normalized_json": {
+        "pid": 66864,
+        "creation_filetime": 134358555108844978,
+        "case": "FNM01",
+        "phase": "relay",
+        "argv_sha256": "5bdad1d5617ab42ff289efec0469c337c85d9e77fc2ae817bade63eceae90f1c",
+        "driver_sha256": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c"
+      }
+    },
+    {
+      "path": "result-review.json",
+      "raw_sha256": "ec50a9103d3a390d2c1ea3582ba3b2475f987e5695beb0b9132716f37ee0aa2c",
+      "bytes": 8364,
+      "normalized_json": {
+        "accepted": true,
+        "scope": "Invented framed transport fixture only; root execution, owner-requested GPT6.1 Sol medium same-family independent source/hash/persisted-predicate adjudication. No rerun or raw payload recapture.",
+        "registration_sha256": "ede0c4ad143293311655eea2e0fad0b0e51aedcbfee6dbef19f3a0856234ed4d",
+        "oracle_sha256": "e30fbb66d243bc789373d4dd26347fe45a02671a1c3fda59ce9671826a338e68",
+        "source_hashes": {
+          "oracle.json": "e30fbb66d243bc789373d4dd26347fe45a02671a1c3fda59ce9671826a338e68",
+          "idle-counterexample-proposal.json": "bf9ec838b647afc28889f00a80ce2857398a2109f4e835cf656d18fec4350671",
+          "relay.pl": "c2416f1b4d5835fb698d395397b52a554eae271eb05a6907a09ce2d953702663",
+          "framing.py": "44be0f00b590db87ccbb4d731170794cdf085662eb327cba687b9f469e3e8f32",
+          "server.pl": "00eafa072f8c2194e82b4c76e4376c4c5ac77dcaa2409ae4e8ff6c7b789e83cd",
+          "control_logic.py": "b3c61ccdba9a42671be6bd449443d01aff332a7e93ab10f447b3bfabdbab94c6",
+          "control_logic_mutant.py": "ef748b8d022fd299389b2d59460aae41a9652c96a92f1f1c0eab0e267ea30d6d",
+          "driver.py": "3af58385195dc006b9deabb04d7b122da169d6d5889d3f4afe326d0f0df9f60c",
+          "supervisor.py": "4a250f8d149d6b358c5ab1efc16170528f3bc14cf1ec390712d6bf6da19a657f",
+          "process_identity.py": "124481c8217d4224d23dc109ea8d9eaebcca7cc12588593fbc4d6ab76e257845"
+        },
+        "result_sha256": "f4e09dcd1f5a5eadb02f4f9b5e86a902c4250c09a9ad38bd38bfe7640c46ca64",
+        "supervisor_result_sha256": "322109a548613bfe8cdf6e1f720dab19fad19c0f89fe6a4b4430a1ffcb4ded51",
+        "counts": {
+          "valid_decoder_observations": 10,
+          "expected_invalid_decoder_rejections": 24,
+          "ordinary_native": 8,
+          "named_mutation": 1,
+          "total_conforming": 43,
+          "cli_receipts": 52,
+          "unexecuted": 0
+        },
+        "adjudicated_rows": [
+          {
+            "id": "HOST_FV01",
+            "classification": "valid_decode",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FV01",
+            "classification": "valid_native_input_decode",
+            "verified": true
+          },
+          {
+            "id": "HOST_FV02",
+            "classification": "valid_decode",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FV02",
+            "classification": "valid_native_input_decode",
+            "verified": true
+          },
+          {
+            "id": "HOST_FV03",
+            "classification": "valid_decode",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FV03",
+            "classification": "valid_native_input_decode",
+            "verified": true
+          },
+          {
+            "id": "HOST_FV04",
+            "classification": "valid_decode",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FV04",
+            "classification": "valid_native_input_decode",
+            "verified": true
+          },
+          {
+            "id": "HOST_FV05",
+            "classification": "valid_decode",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FV05",
+            "classification": "valid_native_input_decode",
+            "verified": true
+          },
+          {
+            "id": "HOST_FI01",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FI01",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HOST_FI02",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FI02",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HOST_FI03",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FI03",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HOST_FI04",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FI04",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HOST_FI05",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FI05",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HOST_FI06",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FI06",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HOST_FI07",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FI07",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HOST_FI08",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FI08",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HOST_FI09",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FI09",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HOST_FI10",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FI10",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HOST_FI11",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FI11",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HOST_FI12",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "HELPER_FI12",
+            "classification": "expected_rejection",
+            "verified": true
+          },
+          {
+            "id": "FN01",
+            "classification": "ordinary_native_conformance",
+            "verified": true
+          },
+          {
+            "id": "FN02",
+            "classification": "ordinary_native_conformance",
+            "verified": true
+          },
+          {
+            "id": "FN03",
+            "classification": "ordinary_native_conformance",
+            "verified": true
+          },
+          {
+            "id": "FN04",
+            "classification": "ordinary_native_conformance",
+            "verified": true
+          },
+          {
+            "id": "FN05",
+            "classification": "ordinary_native_conformance",
+            "verified": true
+          },
+          {
+            "id": "FN06",
+            "classification": "expected_idle_terminal_failure",
+            "verified": true
+          },
+          {
+            "id": "FN07",
+            "classification": "ordinary_native_conformance",
+            "verified": true
+          },
+          {
+            "id": "FN08",
+            "classification": "ordinary_native_conformance",
+            "verified": true
+          },
+          {
+            "id": "FNM01",
+            "classification": "named_halfclose_mutation_red",
+            "verified": true
+          }
+        ],
+        "confidentiality": "Only invented bytes/control stdout counters/hashes; no product/provider/secret data in fixture.",
+        "cleanup": {
+          "independent_exact_helper_absence": {
+            "id": "f96c80798a47ea5ea494c565fe487a87032768de620a549f2f38f14ba63e41df",
+            "query_exit": 0,
+            "stdout_bytes": 0,
+            "stderr_bytes": 0
+          },
+          "builder_only": "Driver reaped,52 CLI receipt PID/creation bindings and absent-query receipts, capture/forward thread cleanup, tmpfs helper removal; verifier did not independently rerun these process/thread checks."
+        },
+        "key_controls": [
+          "FN02 semanticE within1s while physicalDockerEOFfalse/helperalive, then exact late reverse.",
+          "FN08 host TCP EOF before physical streamEOF with exact late reverse.",
+          "FNM01 only host_client_semantic_eof_withheld; relay0,exactdata,late reverse and cleanup still conform.",
+          "FN06 registered relayidle exit2 at26.718s with noD/E and only terminal frame-missing-eof rejection."
+        ],
+        "limitations": [
+          "Raw originalPR02 remains failed; framed semanticE does not repair raw Docker EOF.",
+          "Helper valid input payload digest and some native assertions are source-bound runtime predicates not independently recaptured raw traces.",
+          "Shared diagnostic integrity classes do not prove unique error-category discrimination.",
+          "Control-only262147-byte captures do not establish production bridge memory or kernel partialwrites/exhaustive races.",
+          "Idle draft01/fixed slow-drain boundary remains static unverified, not measured red/pass.",
+          "No real PostgreSQL/asyncpg/app/TLS/deployed security or timeout proof."
+        ]
+      }
+    }
+  ]
+}

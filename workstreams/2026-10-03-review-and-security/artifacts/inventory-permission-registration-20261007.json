@@ -1,0 +1,284 @@
+{
+  "schema": 1,
+  "state": "independently accepted before execution",
+  "oracle_sha256": "ac799b8b04511ab1fefa82cf5ae2cce9c1caa32380b449c02073b30777b0516a",
+  "sources": [
+    {
+      "path": "auth.py",
+      "sha256": "987c53c180bfd698665aa8ed44bf729d0f7dc92612a2ea37972337bbcc6f9f3a"
+    },
+    {
+      "path": "db.py",
+      "sha256": "dec5e39020c57b5e88645ccc53354c9982507e3f9ec753515589a5a605acf9c4"
+    },
+    {
+      "path": "connections.py",
+      "sha256": "4eee5d5e6da567a7f092b1653f3bf50f9d0dc0af73930dd2379581ee5bc235be"
+    },
+    {
+      "path": "access.py",
+      "sha256": "2ff64eaa48210a205b4ef6c9fa1bd9d70559d02c49d8cc6cd306cc7166d5b34f"
+    },
+    {
+      "path": "routes/space.py",
+      "sha256": "3797c6e823e5e3e5f57fd57d86322d35f6cc2327a5aa2e17e12b4d7a5676c808"
+    },
+    {
+      "path": "space/clients.py",
+      "sha256": "642c6cda49e9c53b096b8121fd133985ced940c2827a0dd9268303bcdb4bd09a"
+    }
+  ],
+  "cases": [
+    {
+      "name": "P01-restricted-role-readable",
+      "inputs": {
+        "rows": {
+          "hermes:ops.clients": [
+            {
+              "id": "101",
+              "name": "Alder Lantern"
+            }
+          ],
+          "hermes:webpage.organizations": [
+            {
+              "id": "202",
+              "name": "Birch Compass"
+            }
+          ],
+          "hermes:vextrum.clients": [
+            {
+              "id": "303",
+              "name": "Cedar Atlas"
+            }
+          ],
+          "vextrum:vextrum_v0.organizations": [
+            {
+              "id": "404",
+              "name": "Dune Orbit"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "status": 200,
+        "sources_answered": [
+          "hermes:ops.clients",
+          "hermes:webpage.organizations",
+          "hermes:vextrum.clients",
+          "vextrum:vextrum_v0.organizations"
+        ],
+        "sources_failed": [],
+        "client_names": [
+          "Alder Lantern",
+          "Birch Compass",
+          "Cedar Atlas",
+          "Dune Orbit"
+        ],
+        "client_ids": [
+          "101",
+          "202",
+          "303",
+          "404"
+        ],
+        "master_flags": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "each_row_source_matches_input": true,
+        "inventory_query_count": 4
+      },
+      "id": "P01"
+    },
+    {
+      "name": "P02-restricted-role-one-permission-denial",
+      "inputs": {
+        "rows": {
+          "hermes:ops.clients": [
+            {
+              "id": "101",
+              "name": "Alder Lantern"
+            }
+          ],
+          "hermes:webpage.organizations": [
+            {
+              "id": "202",
+              "name": "Birch Compass"
+            }
+          ],
+          "hermes:vextrum.clients": [
+            {
+              "id": "303",
+              "name": "Cedar Atlas"
+            }
+          ],
+          "vextrum:vextrum_v0.organizations": [
+            {
+              "id": "404",
+              "name": "Dune Orbit"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "status": 200,
+        "sources_answered": [
+          "hermes:webpage.organizations",
+          "hermes:vextrum.clients",
+          "vextrum:vextrum_v0.organizations"
+        ],
+        "sources_failed": [
+          {
+            "source": "hermes:ops.clients",
+            "database": "hermes",
+            "table": "ops.clients",
+            "reason": "no permission to read the table"
+          }
+        ],
+        "client_names": [
+          "Birch Compass",
+          "Cedar Atlas",
+          "Dune Orbit"
+        ],
+        "client_ids": [
+          "202",
+          "303",
+          "404"
+        ],
+        "master_flags": [
+          false,
+          false,
+          false
+        ],
+        "each_row_source_matches_input": true,
+        "inventory_query_count": 4
+      },
+      "id": "P02",
+      "missing_source": "hermes:ops.clients"
+    },
+    {
+      "name": "P03-restricted-role-regrant-recovery",
+      "inputs": {
+        "rows": {
+          "hermes:ops.clients": [
+            {
+              "id": "101",
+              "name": "Alder Lantern"
+            }
+          ],
+          "hermes:webpage.organizations": [
+            {
+              "id": "202",
+              "name": "Birch Compass"
+            }
+          ],
+          "hermes:vextrum.clients": [
+            {
+              "id": "303",
+              "name": "Cedar Atlas"
+            }
+          ],
+          "vextrum:vextrum_v0.organizations": [
+            {
+              "id": "404",
+              "name": "Dune Orbit"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "status": 200,
+        "sources_answered": [
+          "hermes:ops.clients",
+          "hermes:webpage.organizations",
+          "hermes:vextrum.clients",
+          "vextrum:vextrum_v0.organizations"
+        ],
+        "sources_failed": [],
+        "client_names": [
+          "Alder Lantern",
+          "Birch Compass",
+          "Cedar Atlas",
+          "Dune Orbit"
+        ],
+        "client_ids": [
+          "101",
+          "202",
+          "303",
+          "404"
+        ],
+        "master_flags": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "each_row_source_matches_input": true,
+        "inventory_query_count": 4
+      },
+      "id": "P03"
+    }
+  ],
+  "mutations": [
+    {
+      "name": "PM01-wrong-permission-reason",
+      "case_id": "P02",
+      "named_red": "failed",
+      "expected_red": [
+        "failed"
+      ]
+    }
+  ],
+  "versions": {
+    "python": "3.11.9",
+    "asyncpg": "0.31.0",
+    "fastapi": "0.141.1",
+    "starlette": "1.6.0",
+    "httpx": "0.28.1",
+    "PyJWT": "2.13.0",
+    "passlib": "1.7.4"
+  },
+  "image_id": "sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea",
+  "worker_sha256": "a7e952982709049a4da7e26d6d9499101f61d1082e241efc204956d1ca59ed66",
+  "runner_sha256": "21923e211b02ff656cd328de549374867f593474b09d2db4eb240fbd92b35c4c",
+  "handler_ast_sha256": "1094f642e588db603bd8cdb7531f3e42e633b2f2fcb4b8c9e8e83eda2a244066",
+  "schema_hashes": {
+    "connections.py": "0fb6cf1d606101e8e1dbf769abe939a1ae25006c2db735d35ea433821a3107b4",
+    "access.py": "7ffce6be94f4a6e5cbebb73b1ab8e727e127d72e699f996b37e0441def3c7e5b"
+  },
+  "adaptations": [
+    "Isolated existing binary Docker exec relay, generic three second idle timeout",
+    "Separate restricted asyncpg reader pool for hermes collector reads; admin pools seed/auth and read vextrum",
+    "Three permission cases, one reason reclassification mutation and two pretransport boundary controls",
+    "Exact permission oracle replaces previous aggregation fixtures; no suppressed expected fields",
+    "Recovery regrants the same ops.clients table relation OID; no fixture reseed"
+  ],
+  "bounds": {
+    "startup_attempts": 40,
+    "startup_sleep_seconds": 0.25,
+    "docker_command_seconds": 15,
+    "database_startup_seconds": 15,
+    "per_fixture_seconds": 10,
+    "per_request_seconds": 10,
+    "pool_close_seconds": 10,
+    "worker_seconds": 90,
+    "infrastructure_stop": "First infrastructure error stops cases; no incomplete pass"
+  },
+  "limitations": [
+    "Binary Docker exec relay idle limit3seconds, not native transport or TLS",
+    "No deployed roles, actual database permission configuration, full app imports or production data",
+    "Only hermes collector reads use a separate restricted asyncpg pool; Vextrum reads remain disposable admin pool",
+    "P03 regrants the same table object without reseeding it; exact relation OID is checked"
+  ],
+  "boundary_controls": [
+    "Event-loop different loopback port rejects before transport",
+    "Event-loop documentation-only different IP rejects before transport; no TCP connection attempted"
+  ],
+  "scope": "Three real PostgreSQL permission and recovery observations plus one named reason mutation. Invented restricted role and rows only. Actual frozen collector and ASGI guard path, adapted reader pool; no deployed role or product policy claim.",
+  "planned_observations": {
+    "ordinary": 3,
+    "mutations": 1,
+    "boundaries": 2
+  }
+}

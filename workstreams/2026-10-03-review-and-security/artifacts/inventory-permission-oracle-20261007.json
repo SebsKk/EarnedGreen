@@ -1,0 +1,245 @@
+{
+  "state": "permission specific normative registration pending independent review",
+  "source": {
+    "file": "backend/app/space/clients.py",
+    "sha256": "642c6cda49e9c53b096b8121fd133985ced940c2827a0dd9268303bcdb4bd09a"
+  },
+  "source_contracts": {
+    "queries": [
+      "hermes:ops.clients",
+      "hermes:webpage.organizations",
+      "hermes:vextrum.clients",
+      "vextrum:vextrum_v0.organizations"
+    ],
+    "master_source": "hermes:ops.clients",
+    "output_keys": [
+      "exported",
+      "sources_answered",
+      "sources_failed",
+      "master_source",
+      "clients"
+    ],
+    "client_keys": [
+      "name",
+      "source",
+      "database",
+      "table",
+      "id",
+      "master",
+      "short_forms"
+    ],
+    "failure_keys": [
+      "source",
+      "database",
+      "table",
+      "reason"
+    ]
+  },
+  "cases": [
+    {
+      "name": "P01-restricted-role-readable",
+      "inputs": {
+        "rows": {
+          "hermes:ops.clients": [
+            {
+              "id": "101",
+              "name": "Alder Lantern"
+            }
+          ],
+          "hermes:webpage.organizations": [
+            {
+              "id": "202",
+              "name": "Birch Compass"
+            }
+          ],
+          "hermes:vextrum.clients": [
+            {
+              "id": "303",
+              "name": "Cedar Atlas"
+            }
+          ],
+          "vextrum:vextrum_v0.organizations": [
+            {
+              "id": "404",
+              "name": "Dune Orbit"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "status": 200,
+        "sources_answered": [
+          "hermes:ops.clients",
+          "hermes:webpage.organizations",
+          "hermes:vextrum.clients",
+          "vextrum:vextrum_v0.organizations"
+        ],
+        "sources_failed": [],
+        "client_names": [
+          "Alder Lantern",
+          "Birch Compass",
+          "Cedar Atlas",
+          "Dune Orbit"
+        ],
+        "client_ids": [
+          "101",
+          "202",
+          "303",
+          "404"
+        ],
+        "master_flags": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "each_row_source_matches_input": true,
+        "inventory_query_count": 4
+      },
+      "id": "P01"
+    },
+    {
+      "name": "P02-restricted-role-one-permission-denial",
+      "inputs": {
+        "rows": {
+          "hermes:ops.clients": [
+            {
+              "id": "101",
+              "name": "Alder Lantern"
+            }
+          ],
+          "hermes:webpage.organizations": [
+            {
+              "id": "202",
+              "name": "Birch Compass"
+            }
+          ],
+          "hermes:vextrum.clients": [
+            {
+              "id": "303",
+              "name": "Cedar Atlas"
+            }
+          ],
+          "vextrum:vextrum_v0.organizations": [
+            {
+              "id": "404",
+              "name": "Dune Orbit"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "status": 200,
+        "sources_answered": [
+          "hermes:webpage.organizations",
+          "hermes:vextrum.clients",
+          "vextrum:vextrum_v0.organizations"
+        ],
+        "sources_failed": [
+          {
+            "source": "hermes:ops.clients",
+            "database": "hermes",
+            "table": "ops.clients",
+            "reason": "no permission to read the table"
+          }
+        ],
+        "client_names": [
+          "Birch Compass",
+          "Cedar Atlas",
+          "Dune Orbit"
+        ],
+        "client_ids": [
+          "202",
+          "303",
+          "404"
+        ],
+        "master_flags": [
+          false,
+          false,
+          false
+        ],
+        "each_row_source_matches_input": true,
+        "inventory_query_count": 4
+      },
+      "id": "P02",
+      "missing_source": "hermes:ops.clients"
+    },
+    {
+      "name": "P03-restricted-role-regrant-recovery",
+      "inputs": {
+        "rows": {
+          "hermes:ops.clients": [
+            {
+              "id": "101",
+              "name": "Alder Lantern"
+            }
+          ],
+          "hermes:webpage.organizations": [
+            {
+              "id": "202",
+              "name": "Birch Compass"
+            }
+          ],
+          "hermes:vextrum.clients": [
+            {
+              "id": "303",
+              "name": "Cedar Atlas"
+            }
+          ],
+          "vextrum:vextrum_v0.organizations": [
+            {
+              "id": "404",
+              "name": "Dune Orbit"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "status": 200,
+        "sources_answered": [
+          "hermes:ops.clients",
+          "hermes:webpage.organizations",
+          "hermes:vextrum.clients",
+          "vextrum:vextrum_v0.organizations"
+        ],
+        "sources_failed": [],
+        "client_names": [
+          "Alder Lantern",
+          "Birch Compass",
+          "Cedar Atlas",
+          "Dune Orbit"
+        ],
+        "client_ids": [
+          "101",
+          "202",
+          "303",
+          "404"
+        ],
+        "master_flags": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "each_row_source_matches_input": true,
+        "inventory_query_count": 4
+      },
+      "id": "P03"
+    }
+  ],
+  "sentinels": [],
+  "mutation": {
+    "name": "PM01-wrong-permission-reason",
+    "case_id": "P02",
+    "named_red": "failed",
+    "expected_red": [
+      "failed"
+    ]
+  },
+  "counts": {
+    "ordinary": 3,
+    "mutations": 1,
+    "boundaries": 2
+  },
+  "scope": "Three real PostgreSQL permission and recovery observations plus one named reason mutation. Invented restricted role and rows only. Actual frozen collector and ASGI guard path, adapted reader pool; no deployed role or product policy claim."
+}

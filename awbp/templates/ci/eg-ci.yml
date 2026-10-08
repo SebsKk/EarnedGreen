@@ -28,9 +28,16 @@ jobs:
     uses: ./.github/workflows/eg-required.yml
     permissions:
       contents: read
-    secrets: inherit
+    # Only the two secrets eg-required.yml declares, both optional. Never inherit all secrets: that hands
+    # every repository secret (deploy credentials included) to the reusable workflow (CWE-250).
+    secrets:
+      ORG_GITHUB_READ_TOKEN: ${{ secrets.ORG_GITHUB_READ_TOKEN }}
+      EG_AI_SPACE_TOKEN: ${{ secrets.EG_AI_SPACE_TOKEN }}
     with:
       python-version: "3.11"
+      # The Node version when the project has a package.json. Earned Green's setup fills it in from .nvmrc,
+      # .node-version or package.json engines.node when one is there; otherwise the workflow default applies:
+      # node-version: "20"
       # The folder holding the project when it is not the repository root (a monorepo's backend):
       # stack detection, the detected install, test, type check and lint commands, the dependency
       # audit, Bandit and red on base run there. Earned Green's setup fills it in when it finds the

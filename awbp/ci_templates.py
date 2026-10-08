@@ -82,21 +82,36 @@ def dest_path(item: Item, tests_dir: str) -> str:
 # A project folder written into eg-ci.yml: plain path segments only, so it can never break the YAML.
 PROJECT_DIR_OK = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$")
 WORKING_DIRECTORY_LINE = '      # working-directory: "."\n'
+NODE_VERSION_LINE = '      # node-version: "20"\n'
+# A Node version written into eg-ci.yml (what actions/setup-node reads: 20, v20.11.1, 20.x, lts/iron, >=18 <21):
+# letters, digits and the version range characters only, so it can never break the quoted YAML value.
+NODE_VERSION_OK = re.compile(r"^[0-9A-Za-z.*^~<>=|/-](?:[0-9A-Za-z.*^~<>=| /-]{0,38}[0-9A-Za-z.*^~<>=|/-])?$")
 
 
-def render(item: Item, project_dir: str = "") -> bytes:
+def render(item: Item, project_dir: str = "", node_version: str | None = None) -> bytes:
     """The bytes written for `item`: the template itself, except that eg-ci.yml gets the project folder as its
-    working-directory input when the project is not at the root (awbp/repo_setup.py plans with it too)."""
+    working-directory input when the project is not at the root, and the Node version as its node-version input
+    when one is given (awbp/repo_setup.py plans with it too)."""
     data = item.source.read_bytes()
     project = (project_dir or "").replace("\\", "/").strip("/")
-    if not project or project == "." or item.source.name != "eg-ci.yml":
+    project = "" if project == "." else project
+    node = (node_version or "").strip()
+    if item.source.name != "eg-ci.yml" or (not project and not node):
         return data
-    if not PROJECT_DIR_OK.match(project):
-        raise ValueError(f"project folder {project!r} must be plain path segments (letters, digits, . _ -)")
     text = data.decode("utf-8")
-    if WORKING_DIRECTORY_LINE not in text:
-        raise ValueError("eg-ci.yml template has no working-directory line to fill in")
-    return text.replace(WORKING_DIRECTORY_LINE, f'      working-directory: "{project}"\n', 1).encode("utf-8")
+    if project:
+        if not PROJECT_DIR_OK.match(project):
+            raise ValueError(f"project folder {project!r} must be plain path segments (letters, digits, . _ -)")
+        if WORKING_DIRECTORY_LINE not in text:
+            raise ValueError("eg-ci.yml template has no working-directory line to fill in")
+        text = text.replace(WORKING_DIRECTORY_LINE, f'      working-directory: "{project}"\n', 1)
+    if node:
+        if not NODE_VERSION_OK.match(node):
+            raise ValueError(f"Node version {node!r} must be letters, digits and . * ^ ~ < > = | / - only")
+        if NODE_VERSION_LINE not in text:
+            raise ValueError("eg-ci.yml template has no node-version line to fill in")
+        text = text.replace(NODE_VERSION_LINE, f'      node-version: "{node}"\n', 1)
+    return text.encode("utf-8")
 
 
 def tests_dir_problem(tests_dir: str) -> str | None:

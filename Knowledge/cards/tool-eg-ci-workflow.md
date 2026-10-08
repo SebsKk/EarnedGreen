@@ -68,8 +68,8 @@ mechanism: Template T1 of release 0.7.4's CI templates; O2 (free scanners) and O
   - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("gitleaks is kept as a second scanner", "gitleaks" in by_id.get("secrets", {}).get("run", ""))"
 - Earned Green configured but not checked out fails the secret scan step.
   - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("Earned Green configured but not checked out: the secret scan fails", out.returncode == 1 and "not checked out" in out.stdout)"
-- ci_templates.py and the setup write eg-ci.yml with the project folder as its working-directory input, and leave it byte for byte at the root.
-  - `awbp/ci_templates.py` > render: "working-directory input when the project is not at the root (awbp/repo_setup.py plans with it too)."
+- ci_templates.py and the setup write eg-ci.yml with the project folder as its working-directory input and a found Node version as its node-version input, and leave it byte for byte otherwise.
+  - `awbp/ci_templates.py` > render: "working-directory input when the project is not at the root, and the Node version as its node-version input"
 - In a monorepo with working-directory backend, Python is detected from backend/ and Node is still set up for the root package.json.
   - `awbp/tests/test_ci_templates.py` > _monorepo_steps: "check("monorepo, working-directory backend: python from backend/, Node still set up for the root package.json","
 - With working-directory backend the dependency audit runs pip-audit in backend/ on its requirements.

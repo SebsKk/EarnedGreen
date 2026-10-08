@@ -11,6 +11,7 @@ the same plan (plan_hash, rows, content). Every target is a temporary folder; th
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -645,9 +646,11 @@ SECURITY = ("test_route_auth_inventory.py", "test_cross_tenant.py", "eg_route_in
 
 def test_monorepo():
     backend = {"path": "backend/requirements.txt", "content": "fastapi==0.115\nasyncpg\n"}
-    res = R.plan(desc([{"path": "package.json", "sha256": "3" * 64}, backend]))
+    # No package.json at the root: a root Node project keeps the root (F-138, test_node_project).
+    res = R.plan(desc([backend]))
     r = rows(res)
-    check(res["stack"] == {"python": True, "fastapi": True, "alembic": False} and res["project_dir"] == "backend",
+    check(res["stack"] == {"python": True, "fastapi": True, "alembic": False, "node": False}
+          and res["project_dir"] == "backend",
           "backend/requirements.txt naming fastapi, nothing at the root: the stack is Python and FastAPI from backend/",
           str((res["stack"], res["project_dir"])))
     check(all(f"backend/tests/security/{n}" in r for n in SECURITY) and ".earned-green/ci/sast_gate.py" in r
@@ -689,7 +692,6 @@ def test_monorepo():
         (root / "backend" / "app").mkdir(parents=True)
         (root / "backend" / "requirements.txt").write_text("fastapi\npydantic\n", encoding="utf-8")
         (root / "backend" / "app" / "main.py").write_text("app = None\n", encoding="utf-8")
-        (root / "package.json").write_text("{}\n", encoding="utf-8")
         for skipped in ("node_modules/pkg", ".venv"):
             (root / skipped).mkdir(parents=True)
             (root / skipped / "requirements.txt").write_text("fastapi\n", encoding="utf-8")
@@ -726,6 +728,118 @@ def test_monorepo():
               "eg_repo_setup takes project_dir", str(first)[:300])
         code, _out, err = cli("--target", str(root), "--project-dir", "../up", "--plan-json")
         check(code == 2 and "project_dir" in err, "CLI: a bad --project-dir exits 2", err[-200:])
+
+
+# ── a Node project (F-138) and Semgrep for Node only repositories (F-139a) ────────────────────────────────────
+T3_FILES = (".earned-green/ci/hermes-semgrep.yml", ".earned-green/ci/bandit.yml", ".earned-green/ci/sast_gate.py")
+CALLER = ".github/workflows/eg-ci.yml"
+
+
+def _node_cases(module, sources) -> dict[str, bool]:
+    """Each F-138 / F-139a expectation, judged on `module` (the real planner or a bug back copy)."""
+    out: dict[str, bool] = {}
+    brand = [{"path": "package.json", "content": '{"name": "web", "scripts": {"test": "vitest"}}\n'},
+             {"path": "package-lock.json", "sha256": "4" * 64}, {"path": ".nvmrc", "content": "v20.11.1\n"},
+             {"path": "brand_mcp/requirements.txt", "content": "mcp\nhttpx\n"}]
+    res = module.plan(desc(brand), sources)
+    r = rows(res)
+    caller = content_of(r[CALLER]) if CALLER in r else ""
+    out["root package.json and a Python subfolder: the root is the project"] = res["project_dir"] == "."
+    out["the stack is Node"] = res["stack"].get("node") is True and res["stack"].get("python") is False
+    out["eg-ci.yml gets no working-directory and node-version from .nvmrc"] = (
+        '      node-version: "v20.11.1"\n' in caller and '      # working-directory: "."\n' in caller)
+    out["a note names the Python subfolder the workflow does not reach"] = any(
+        "brand_mcp/" in n and "project_dir" in n for n in res["notes"])
+    out["T3 (Semgrep) is planned for the Node project"] = all(p in r for p in T3_FILES)
+    node_only = module.plan(desc([{"path": "package.json", "content": '{"engines": {"node": ">=18 <21"}}'}]), sources)
+    r = rows(node_only)
+    out["engines.node is the version when there is no .nvmrc"] = '      node-version: ">=18 <21"\n' in content_of(r[CALLER])
+    out["a Node only repository gets T3"] = all(p in r for p in T3_FILES)
+    out["no npm lock file is said"] = any("package-lock.json" in n for n in node_only["notes"])
+    plain = module.plan(desc([{"path": "package.json", "content": "{}"}, {"path": "package-lock.json",
+                                                                         "sha256": "5" * 64}]), sources)
+    r = rows(plain)
+    template = (AWBP / "templates" / "ci" / "eg-ci.yml").read_bytes()
+    out["no version anywhere: eg-ci.yml is the template, the default named"] = (
+        r[CALLER]["_content"] == template and any("workflow default (20)" in n for n in plain["notes"])
+        and not any("package-lock.json" in n for n in plain["notes"]))
+    node_ver = module.plan(desc([{"path": "package.json", "content": "{}"}, {"path": ".node-version",
+                                                                            "content": "# pinned\n22\n"}]), sources)
+    out[".node-version is read, comments skipped"] = '      node-version: "22"\n' in content_of(rows(node_ver)[CALLER])
+    bad = module.plan(desc([{"path": "package.json", "content": "{}"},
+                            {"path": ".nvmrc", "content": '20"\n  secrets: inherit\n'}]), sources)
+    out["a version that is not a version is named and never written"] = (
+        rows(bad)[CALLER]["_content"] == template and any("cannot be written" in n for n in bad["notes"]))
+    mixed = module.plan(desc([{"path": "package.json", "content": "{}"},
+                              {"path": "requirements.txt", "content": "fastapi\n"}]), sources)
+    out["a mixed root gets both stacks"] = (mixed["stack"]["node"] and mixed["stack"]["python"]
+                                            and mixed["stack"]["fastapi"] and all(p in rows(mixed) for p in T3_FILES))
+    front = module.plan(desc([{"path": "frontend/package.json", "content": "{}"},
+                              {"path": "frontend/.nvmrc", "content": "18\n"}]), sources)
+    out["a Node project in one first level folder is the project"] = (
+        front["project_dir"] == "frontend" and '      working-directory: "frontend"\n' in content_of(rows(front)[CALLER])
+        and '      node-version: "18"\n' in content_of(rows(front)[CALLER]))
+    chosen = module.plan(desc(brand, project_dir="brand_mcp"), sources)
+    out["project_dir still chooses the Python subfolder"] = (chosen["project_dir"] == "brand_mcp"
+                                                             and chosen["stack"]["python"] is True)
+    nothing = module.plan(desc(), sources)
+    out["a repository showing no stack still gets no T3"] = not any(p in rows(nothing) for p in T3_FILES)
+    return out
+
+
+def test_node_project():
+    sources = [AWBP.parent]
+    for label, ok in _node_cases(R, sources).items():
+        check(ok, f"node: {label}")
+    check(all(p in R.checked_paths(desc()) for p in ("package.json", "*/package.json", ".nvmrc", "*/.node-version",
+                                                     "package-lock.json")),
+          "node: checked_paths asks for package.json, the version files and the lock file")
+    try:
+        ci_templates.render(next(i for i in ci_templates.catalogue() if i.source.name == "eg-ci.yml"), "", 'x"y')
+        check(False, "node: render refuses a node version with a quote")
+    except ValueError:
+        check(True, "node: render refuses a node version with a quote")
+    with tempfile.TemporaryDirectory() as raw:
+        root = Path(raw) / "web"
+        (root / "brand_mcp").mkdir(parents=True)
+        (root / "package.json").write_text('{"name": "web"}\n', encoding="utf-8")
+        (root / "package-lock.json").write_text("{}\n", encoding="utf-8")
+        (root / ".nvmrc").write_text("20\n", encoding="utf-8")
+        (root / "brand_mcp" / "requirements.txt").write_text("mcp\n", encoding="utf-8")
+        d = R.describe(root, EG)
+        described = {f["path"]: f for f in d["files"]}
+        check("package.json" in described and ".nvmrc" in described and "content" in described[".nvmrc"]
+              and "package-lock.json" in described and "content" not in described["package-lock.json"],
+              "node: describe reads package.json and .nvmrc with content, the lock file by sha256", str(sorted(described)))
+        res = R.plan(d, no_hooks=True)
+        check(res["project_dir"] == "." and '      node-version: "20"\n' in content_of(rows(res)[CALLER]),
+              "node: describe and plan of a real folder (the VextrumFrontend shape) keep the root, node-version 20")
+    # bug backs: each fix taken out on a copy of the planner fails its own expectations
+    source = (AWBP / "repo_setup.py").read_text(encoding="utf-8")
+    mutations = {
+        "F-138 root package.json preference removed": (
+            '    if _node_in(files, ""):\n        if not subs:', '    if False:\n        if not subs:',
+            ["root package.json and a Python subfolder: the root is the project"]),
+        "F-139a T3 for Python only": ('"T3": ("python", "node")', '"T3": ("python",)',
+                                      ["a Node only repository gets T3"]),
+        "F-138 node version not written": ("ci_templates.render(item, project, node_version)",
+                                           "ci_templates.render(item, project)",
+                                           ["eg-ci.yml gets no working-directory and node-version from .nvmrc"]),
+    }
+    with tempfile.TemporaryDirectory() as raw:
+        for i, (label, (old, new, expect_failing)) in enumerate(mutations.items()):
+            check(source.count(old) == 1, f"node bug back anchor present: {label}")
+            folder = Path(raw) / f"m{i}"
+            folder.mkdir()
+            path = folder / "repo_setup.py"
+            path.write_text(source.replace(old, new, 1), encoding="utf-8", newline="\n")
+            spec = importlib.util.spec_from_file_location(f"repo_setup_bugback_{i}", path)
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[spec.name] = module
+            spec.loader.exec_module(module)
+            got = _node_cases(module, sources)
+            check(all(not got[name] for name in expect_failing), f"node bug back: {label} is caught",
+                  str({k: got[k] for k in expect_failing}))
 
 
 # ── worktrees: the pre-push hook goes where git reads it, never silently into a shared folder ────────────────
@@ -898,6 +1012,7 @@ def main():
     test_client_registry()
     test_public_route_helper()
     test_monorepo()
+    test_node_project()
     test_worktree_hooks()
     test_pointer_block()
     test_hooks()

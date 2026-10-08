@@ -21,7 +21,7 @@
 
 ## Limits
 - Update means Earned Green's own content refreshed: the managed pointer block, always, and .claude/settings.json, a Claude/hooks/ file, the pre-push hook or a CI template only while it still hashes to the sha256 recorded in .earned-green/setup-manifest.json, which the setup writes last (the pointer files are not recorded). Such a file edited since then, or one that differs and has no record (a setup older than the manifest, or a file Earned Green never wrote), is a conflict and is kept; a pre-push hook without Earned Green's marker line and no matching record is never Earned Green's. With a settings conflict no Claude hook file is planned, and --install-hooks refuses the whole plan instead (exit 1).
-- The CI templates follow what the project folder shows (the root when it has a Python manifest, else the one first level folder that has one, or --project-dir): the workflows always, the Python scanners for a Python manifest, the FastAPI route and tenant tests when a manifest names fastapi, the migration check with Alembic. No pre-push hook is planned with no Earned Green clone named, outside a git clone, when core.hooksPath points at a hook manager (git is asked, so a global setting counts), or when the hooks folder git uses is shared with other worktrees of the clone: then a warning says so, the rest of the setup goes ahead, and --shared-hooks (eg_repo_setup: shared_hooks) installs it there anyway. In the Earned Green checkout itself nothing is installed. The pointer block is committed and shared, so it holds no machine path: an Earned Green clone next to the repository is named ../<name>/, any other is named by its files inside your Earned Green clone, with the AI Space tool eg_status to find it on a machine. Only the global pointers (--global, one machine's own files) name the clone by its path. With the CI templates it plans .earned-green/client-registry.json, the client identifier check's settings (enforcement, allow entries, exclude_paths; no client names, the inventory is read from the AI Space): created only while absent, and once the repository has its own copy that file is never refreshed or reported as a conflict (a note says it is kept). With the FastAPI templates it plans the public_route helper in the app package (app/public_route.py under the project folder when app/ holds __init__.py or main.py, else at the project root with a note), on the same created only while absent rule; the shipped eg_security_config.py holds no PUBLIC_ROUTES list, and a repository's own config with one gets a note that the route test warns on it until DEPRECATED_PUBLIC_LIST_FAILS is set.
+- The CI templates follow what the project folder shows (the root when it has a Python manifest or a package.json, else the one first level folder with a Python manifest, else the one with a package.json, or --project-dir): the workflows always, the SAST files (Semgrep, and Bandit for Python) for a Python manifest or a package.json, the Node version from .nvmrc, .node-version or engines.node as eg-ci.yml's node-version, the FastAPI route and tenant tests when a manifest names fastapi, the migration check with Alembic. No pre-push hook is planned with no Earned Green clone named, outside a git clone, when core.hooksPath points at a hook manager (git is asked, so a global setting counts), or when the hooks folder git uses is shared with other worktrees of the clone: then a warning says so, the rest of the setup goes ahead, and --shared-hooks (eg_repo_setup: shared_hooks) installs it there anyway. In the Earned Green checkout itself nothing is installed. The pointer block is committed and shared, so it holds no machine path: an Earned Green clone next to the repository is named ../<name>/, any other is named by its files inside your Earned Green clone, with the AI Space tool eg_status to find it on a machine. Only the global pointers (--global, one machine's own files) name the clone by its path. With the CI templates it plans .earned-green/client-registry.json, the client identifier check's settings (enforcement, allow entries, exclude_paths; no client names, the inventory is read from the AI Space): created only while absent, and once the repository has its own copy that file is never refreshed or reported as a conflict (a note says it is kept). With the FastAPI templates it plans the public_route helper in the app package (app/public_route.py under the project folder when app/ holds __init__.py or main.py, else at the project root with a note), on the same created only while absent rule; the shipped eg_security_config.py holds no PUBLIC_ROUTES list, and a repository's own config with one gets a note that the route test warns on it until DEPRECATED_PUBLIC_LIST_FAILS is set.
 - Run on Windows in this round; mode 755 for .sh hook files is set only off Windows, and no macOS or Linux run is recorded here.
 
 ## Evidence
@@ -53,9 +53,9 @@ mechanism: Owner decision D5 (release 0.7.4): one Python setup planner is the si
 - With --install-hooks a settings conflict refuses the plan and nothing is written.
   - `awbp/repo_setup.py` > plan: "refused = f"{settings['reason']}; nothing is written. {merge}""
 - Each CI template goes through the same refresh rule as the hook files.
-  - `awbp/repo_setup.py` > plan: "rows.append(_owned(rel, "ci", f"{item.template}: {item.what}", ci_templates.render(item, project),"
-- The stack each template needs: none for T1, python for T3, alembic for T18, fastapi for T2 and T4.
-  - `awbp/repo_setup.py` > TEMPLATE_NEEDS: "TEMPLATE_NEEDS = {"T1": None, "T3": "python", "T18": "alembic", "T2": "fastapi", "T4": "fastapi"}"
+  - `awbp/repo_setup.py` > plan: "rows.append(_owned(rel, "ci", f"{item.template}: {item.what}","
+- The stacks each template fits: any for T1, python or node for T3 (Semgrep runs for a Node project, Bandit only with Python), alembic for T18, fastapi for T2 and T4.
+  - `awbp/repo_setup.py` > TEMPLATE_NEEDS: "TEMPLATE_NEEDS = {"T1": (), "T3": ("python", "node"), "T18": ("alembic",), "T2": ("fastapi",), "T4": ("fastapi",)}"
 - A pre-push hook Earned Green did not write is kept.
   - `awbp/repo_setup.py` > _pre_push: "already exists and Earned Green did not write it, so it is kept"
 - Outside a git clone no pre-push hook is planned.
@@ -80,8 +80,8 @@ mechanism: Owner decision D5 (release 0.7.4): one Python setup planner is the si
   - `awbp/repo_setup.py` > _manifest_row: "if row["group"] != "pointer" and row["action"] in ("create", "update", "same") and row.get("sha256"):"
 - apply writes the setup manifest last.
   - `awbp/repo_setup.py` > apply: "+ [r for r in result["files"] if r["group"] == "manifest"])          # the manifest last"
-- With no Python manifest at the root, the one first level folder that has one is the project whose manifests decide the stack.
-  - `awbp/repo_setup.py` > choose_project: "Otherwise the root when it has a Python manifest, else the one first level folder that has one; of several,"
+- The root is the project when it has a Python manifest or a package.json (a root Node project is never traded for a Python subfolder); else the one first level folder with a Python manifest, else the one with a package.json.
+  - `awbp/repo_setup.py` > choose_project: "Otherwise the root when it has a Python manifest or a package.json (F-138: a root Node project is never traded"
 - The security tests default to the project folder's tests/security.
   - `awbp/repo_setup.py` > default_tests_dir: "return f"{project}/{DEFAULT_TESTS_DIR}" if project else DEFAULT_TESTS_DIR"
 - A repository's pointer block names a clone that is not a sibling by its files inside your Earned Green clone, with eg_status to find it, never by a machine path.
@@ -90,8 +90,8 @@ mechanism: Owner decision D5 (release 0.7.4): one Python setup planner is the si
   - `awbp/repo_setup.py` > _read_git_cli: "hooks = _git_text(target, "rev-parse", "--git-path", "hooks")"
 - A hooks folder shared with other worktrees gets no pre-push hook unless --shared-hooks is given.
   - `awbp/repo_setup.py` > _pre_push: "    if shared and not shared_hooks:"
-- --project-dir names the folder holding the Python project.
-  - `awbp/repo_setup.py` > main: "help="the folder holding the Python project (default: the root when it has a Python manifest, ""
+- --project-dir names the folder holding the project.
+  - `awbp/repo_setup.py` > main: "help="the folder holding the project (default: the root when it has a Python manifest or a ""
 - The client registry is created while absent; a repository's own edited copy gets no row and a note.
   - `awbp/repo_setup.py` > _client_registry: "The client registry row (G3): create while absent, same while it is still the template; a repository's own"
 - The public_route helper comes from awbp/templates/security/public_route.py.
@@ -102,6 +102,8 @@ mechanism: Owner decision D5 (release 0.7.4): one Python setup planner is the si
   - `awbp/repo_setup.py` > _public_route_helper: "exists and is this repository's own public_route helper; it is kept"
 - A repository's own security config is told its PUBLIC_ROUTES list warns until the flag is set.
   - `awbp/repo_setup.py` > _public_route_helper: "deprecation warning from test_route_auth_inventory.py, until DEPRECATED_PUBLIC_LIST_FAILS = True "
+- A Node project's version is read from .nvmrc, then .node-version, then package.json engines.node, and written into eg-ci.yml as node-version; without one the workflow default stays and is named.
+  - `awbp/repo_setup.py` > node_setup: "Read from .nvmrc, then .node-version, then package.json engines.node; the first one that is there decides."
 
 ## Related
 `tool-bootstrap-init`, `tool-eg-ci-workflow`, `tool-secret-scan`, `tool-test-integrity`, `tool-mcp-server`

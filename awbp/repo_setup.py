@@ -29,8 +29,10 @@ What a repository gets (owner decisions D5, O4 and D6 of the 2026-10-03 review a
             its sources), fitted to the stack: the workflows always, the Python scanners when the repository is
             Python, the FastAPI route and tenant tests when it uses FastAPI, the migration check when it uses
             Alembic. An existing file that differs is a conflict unless it is Earned Green's unedited copy.
-  project   the stack is read from the project folder: the root when it has a Python manifest, else the one
-            first level subfolder that has one (a monorepo's backend/), or --project-dir. The security tests then
+  project   the stack is read from the project folder: the root when it has a Python manifest or a package.json,
+            else the one first level subfolder with a Python manifest (a monorepo's backend/), else the one with a
+            package.json, or --project-dir. A Node project (package.json) gets T3 (Semgrep) and its Node version
+            (.nvmrc, .node-version or package.json engines.node) as eg-ci.yml's node-version input. The security tests then
             go to <project>/tests/security unless --tests-dir names a folder, and eg-ci.yml gets the project folder
             as its working-directory input.
   config    (with the CI templates) .earned-green/client-registry.json from awbp/templates/config: the repository's
@@ -118,9 +120,17 @@ PYTHON_MANIFESTS = ("pyproject.toml", "setup.py", "setup.cfg", "Pipfile")
 _MANIFEST_NAME = re.compile(r"^(?:pyproject\.toml|setup\.py|setup\.cfg|Pipfile|requirements[^/]*\.txt)$")
 # First level folders never searched for a project: tooling, caches, environments, vendored code.
 SKIP_PROJECT_DIRS = {"node_modules", "venv", "env", "site-packages", "dist", "build", "vendor", "third_party"}
-STACK_KEYS = ("python", "fastapi", "alembic")
-# Templates (ci_templates ids) and the stack each needs; T1 (the workflows) fits every repository.
-TEMPLATE_NEEDS = {"T1": None, "T3": "python", "T18": "alembic", "T2": "fastapi", "T4": "fastapi"}
+STACK_KEYS = ("python", "fastapi", "alembic", "node")
+# Templates (ci_templates ids) and the stacks each fits (any one of them); T1 (the workflows) fits every repository.
+# T3 fits Node too (F-139a): the workflow's SAST step runs Semgrep (the Hermes rules and the default JavaScript and
+# TypeScript packs) whenever the T3 files are there, and Bandit only when it finds Python in the project folder.
+TEMPLATE_NEEDS = {"T1": (), "T3": ("python", "node"), "T18": ("alembic",), "T2": ("fastapi",), "T4": ("fastapi",)}
+# The Node project (F-138): a package.json marks it. The files that name its Node version, in the order read, and
+# the npm lock files the workflow's npm ci and npm audit need. Tool file names, a closed set.
+NODE_MANIFEST = "package.json"
+NODE_VERSION_FILES = (".nvmrc", ".node-version")
+NPM_LOCKFILES = ("package-lock.json", "npm-shrinkwrap.json")
+NODE_FILES = (NODE_MANIFEST, *NODE_VERSION_FILES, *NPM_LOCKFILES)
 
 _IMPORTS_AGENTS = re.compile(r"(?mi)^\s*@AGENTS\.md\s*$")        # PowerShell -match ignores case
 _BLOCK = re.compile("(?s)" + re.escape(BEGIN) + ".*?" + re.escape(END))
@@ -456,6 +466,8 @@ def describe(target: Path, eg_root: str | None, tests_dir: str | None = None,
         base = target / folder if folder else target
         for rel in PYTHON_MANIFESTS:
             add(prefix + rel, True)
+        for rel in NODE_FILES:
+            add(prefix + rel, rel not in NPM_LOCKFILES)
         for item in sorted(base.glob("requirements*.txt"), key=lambda p: p.name.casefold()):
             if item.is_file():
                 add(prefix + item.name, True)
@@ -516,18 +528,42 @@ def _manifests_in(files: dict[str, dict], folder: str) -> list[str]:
     return out
 
 
+def _node_in(files: dict[str, dict], folder: str) -> bool:
+    """Whether `folder` ("" for the root) holds a described package.json."""
+    return (f"{folder}/{NODE_MANIFEST}" if folder else NODE_MANIFEST) in files
+
+
 def choose_project(files: dict[str, dict], explicit: str | None) -> tuple[str, list[str]]:
     """(the project folder whose manifests decide the stack, "" for the root; notes). Given, it is used as is.
-    Otherwise the root when it has a Python manifest, else the one first level folder that has one; of several,
-    the one whose manifests name fastapi when exactly one does, else the root with a note asking for one."""
+    Otherwise the root when it has a Python manifest or a package.json (F-138: a root Node project is never traded
+    for a Python subfolder, or npm ci, npm test, lint and npm audit would never run), else the one first level
+    folder with a Python manifest; of several, the one whose manifests name fastapi when exactly one does, else
+    the root with a note asking for one. With no Python folder, the one first level folder with a package.json."""
     if explicit is not None:
         return explicit, ([f"The project folder is {explicit}/ (given): its manifests decide the stack."]
                           if explicit else [])
-    if _manifests_in(files, ""):
-        return "", []
     subs = sorted({p.split("/")[0] for p in files if p.count("/") == 1 and _manifests_in(files, p.split("/")[0])},
                   key=str.casefold)
+    if _manifests_in(files, ""):
+        return "", []
+    if _node_in(files, ""):
+        if not subs:
+            return "", []
+        named = ", ".join(f"{d}/" for d in subs)
+        return "", [f"The root has a package.json, so the root is the project (Node). The Python project in {named} "
+                    "is not the workflow's project folder: its install, tests, lint, dependency audit and Bandit do "
+                    "not run there (Semgrep still scans the whole repository). Send project_dir (CLI "
+                    "--project-dir) to make it the project instead; the root's npm steps then do not run."]
     if not subs:
+        node_subs = sorted({p.split("/")[0] for p in files if p.count("/") == 1 and _node_in(files, p.split("/")[0])},
+                           key=str.casefold)
+        if len(node_subs) == 1:
+            return node_subs[0], [f"No manifest at the root; the Node project is {node_subs[0]}/: its package.json "
+                                  "decides the stack (send project_dir, CLI --project-dir, to choose another folder)."]
+        if node_subs:
+            return "", [f"Several first level folders hold a Node project ({', '.join(node_subs)}) and none was "
+                        "chosen, so the stack is read from the root; send project_dir (CLI --project-dir) to choose "
+                        "one."]
         return "", []
     if len(subs) == 1:
         return subs[0], [f"No Python manifest at the root; the Python project is {subs[0]}/: its manifests decide "
@@ -541,6 +577,64 @@ def choose_project(files: dict[str, dict], explicit: str | None) -> tuple[str, l
                          "--project-dir, to choose another)."]
     return "", [f"Several first level folders hold a Python project ({', '.join(subs)}) and none was chosen, so the "
                 "stack is read from the root; send project_dir (CLI --project-dir) to choose one."]
+
+
+def workflow_node_default(sources: list[Path]) -> str | None:
+    """The node-version default eg-required.yml declares (read from the template, never restated here)."""
+    path = _first(sources, "awbp/templates/ci/eg-required.yml")
+    try:
+        text = path.read_text(encoding="utf-8") if path else ""
+    except OSError:
+        return None
+    found = re.search(r'(?m)^\s*node-version:\s*\{[^}\n]*\bdefault:\s*"([^"\n]*)"', text)
+    return found.group(1) if found else None
+
+
+def node_setup(files: dict[str, dict], project: str, default: str | None) -> tuple[str | None, list[str]]:
+    """(the Node version eg-ci.yml gets, None to keep the workflow default; notes) for a Node project in `project`.
+    Read from .nvmrc, then .node-version, then package.json engines.node; the first one that is there decides. A
+    value that cannot be written as a version (ci_templates.NODE_VERSION_OK) is named and left out."""
+    prefix = f"{project}/" if project else ""
+    notes: list[str] = []
+    found: tuple[str, str] | None = None
+    for name in NODE_VERSION_FILES:
+        entry = files.get(prefix + name)
+        if entry is None:
+            continue
+        if entry["content"] is None:
+            notes.append(f"{prefix}{name} was described by its sha256 only, so the Node version it names was not read")
+            continue
+        lines = [ln.split("#", 1)[0].strip() for ln in entry["content"].splitlines()]
+        value = next((ln for ln in lines if ln), "")
+        if value:
+            found = (value, prefix + name)
+            break
+    if found is None:
+        entry = files.get(prefix + NODE_MANIFEST)
+        if entry is not None and entry["content"] is not None:
+            try:
+                engines = json.loads(entry["content"]).get("engines")
+            except (ValueError, AttributeError):
+                engines = None
+                notes.append(f"{prefix}{NODE_MANIFEST} is not a JSON object, so its engines.node was not read")
+            value = engines.get("node") if isinstance(engines, dict) else None
+            if isinstance(value, str) and value.strip():
+                found = (value.strip(), f"{prefix}{NODE_MANIFEST} engines.node")
+    if found is not None and not ci_templates.NODE_VERSION_OK.match(found[0]):
+        notes.append(f"The Node version in {found[1]} ({found[0][:60]!r}) cannot be written into eg-ci.yml as a "
+                     "version, so node-version is left at the workflow default; set it there by hand.")
+        found = None
+    if found is not None:
+        notes.append(f"eg-ci.yml gets node-version {found[0]}, from {found[1]}.")
+    else:
+        shown = f" ({default})" if default else ""
+        notes.append(f"No .nvmrc, .node-version or package.json engines.node in {prefix or 'the root'}: node-version "
+                     f"is the workflow default{shown}; set it in eg-ci.yml when the project needs another.")
+    if not any(prefix + name in files for name in NPM_LOCKFILES):
+        notes.append(f"No package-lock.json or npm-shrinkwrap.json in {prefix or 'the root'}: the workflow's npm ci "
+                     "needs one and its npm audit reads package-lock.json, so commit one or set install-command in "
+                     "eg-ci.yml.")
+    return (found[0] if found else None), notes
 
 
 def ci_dest(item, tests_dir: str) -> str:
@@ -578,7 +672,7 @@ def _index_files(description: dict) -> dict[str, dict]:
 
 
 def detect_stack(files: dict[str, dict], override: dict | None, project: str = "") -> tuple[dict, list[str]]:
-    """{python, fastapi, alembic} from the described manifests of the project folder ("" for the root; a
+    """{python, fastapi, alembic, node} from the described manifests of the project folder ("" for the root; a
     manifest's content names the framework, alembic.ini there or at the root counts), each overridden by the
     caller's `stack` when given; and notes on what could not be read."""
     notes: list[str] = []
@@ -593,7 +687,8 @@ def detect_stack(files: dict[str, dict], override: dict | None, project: str = "
     stack = {"python": bool(manifests),
              "fastapi": re.search(r"(?i)\bfastapi\b", text) is not None,
              "alembic": ("alembic.ini" in files or (bool(project) and f"{project}/alembic.ini" in files)
-                         or re.search(r"(?i)\balembic\b", text) is not None)}
+                         or re.search(r"(?i)\balembic\b", text) is not None),
+             "node": _node_in(files, project)}
     for key, value in (override or {}).items():
         if key in STACK_KEYS and isinstance(value, bool):
             stack[key] = value
@@ -790,23 +885,33 @@ def plan(description: dict, sources: list[Path] | None = None, *, no_hooks: bool
                      "repositories.")
     else:
         notes += project_notes + stack_notes
-        left_out: dict[str, str] = {}
+        node_version = None
+        if stack.get("node"):
+            node_version, node_notes = node_setup(files, project, workflow_node_default(sources))
+            notes += node_notes
+            if not stack.get("python"):
+                notes.append("T3 is planned for the Node project: the workflow runs Semgrep (the Hermes rules and the "
+                             "default JavaScript and TypeScript packs); bandit.yml is written so the T3 set is "
+                             "complete, and Bandit runs only when the workflow finds Python in the project folder.")
+        left_out: dict[str, tuple[str, ...]] = {}
         for item in ci_templates.catalogue():
-            needs = [TEMPLATE_NEEDS.get(t) for t in item.template.split(",")]
-            if not all(stack.get(n, False) for n in needs if n):
-                for t, n in zip(item.template.split(","), needs):
-                    left_out.setdefault(t, n)
+            needs = [TEMPLATE_NEEDS.get(t, ()) for t in item.template.split(",")]
+            if not all(any(stack.get(n, False) for n in need) for need in needs if need):
+                for t, need in zip(item.template.split(","), needs):
+                    left_out.setdefault(t, need)
                 continue
             rel = ci_dest(item, tests_dir)
-            rows.append(_owned(rel, "ci", f"{item.template}: {item.what}", ci_templates.render(item, project),
+            rows.append(_owned(rel, "ci", f"{item.template}: {item.what}",
+                               ci_templates.render(item, project, node_version),
                                files.get(rel),
                                records,
                                hand_merge=f"Keep {rel}; compare it with Earned Green's awbp/templates source for "
                                           f"{item.template} and take what you need by hand, or move it aside and "
                                           "run the setup again to get Earned Green's copy."))
         for t in sorted(left_out):
-            notes.append(f"{t} not planned: the repository does not show {left_out[t]} (send stack.{left_out[t]} "
-                         "true to include it).")
+            shown = " or ".join(left_out[t])
+            sent = " or ".join(f"stack.{n}" for n in left_out[t])
+            notes.append(f"{t} not planned: the repository does not show {shown} (send {sent} true to include it).")
         if stack.get("fastapi"):
             helper_row, helper_notes = _public_route_helper(files, sources, project, tests_dir)
             if helper_row is not None:
@@ -954,7 +1059,7 @@ def checked_paths(description: dict, tests_dir: str | None = None, chosen_projec
     """Every path whose presence changes the plan: an agent describing a target sends each one that exists (a
     leading */ means each first level folder)."""
     tests_dir = (tests_dir or description.get("tests_dir") or DEFAULT_TESTS_DIR).replace("\\", "/").strip("/")
-    manifests = [*PYTHON_MANIFESTS, "requirements*.txt", "alembic.ini"]
+    manifests = [*PYTHON_MANIFESTS, "requirements*.txt", "alembic.ini", *NODE_FILES]
     out = ["AGENTS.md", "CLAUDE.md", SETTINGS_PATH, f"{HOOKS_DIR}/*", *manifests, *[f"*/{m}" for m in manifests]]
     try:
         project = project_dir_of(description.get("project_dir"))
@@ -1137,8 +1242,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--shared-hooks", action="store_true",
                     help="install the pre-push hook even when the hooks folder is shared with other worktrees")
     ap.add_argument("--project-dir", default=None,
-                    help="the folder holding the Python project (default: the root when it has a Python manifest, "
-                         "else the one first level folder that has one, as in a monorepo's backend/)")
+                    help="the folder holding the project (default: the root when it has a Python manifest or a "
+                         "package.json, else the one first level folder with a Python manifest, as in a monorepo's "
+                         "backend/, else the one with a package.json)")
     ap.add_argument("--tests-dir", default=None,
                     help=f"where the pytest security templates go (default: <project>/{DEFAULT_TESTS_DIR})")
     ap.add_argument("--source", action="append", default=None,

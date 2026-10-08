@@ -42,7 +42,7 @@
   ],
   "limits": [
     "Update means Earned Green's own content refreshed: the managed pointer block, always, and .claude/settings.json, a Claude/hooks/ file, the pre-push hook or a CI template only while it still hashes to the sha256 recorded in .earned-green/setup-manifest.json, which the setup writes last (the pointer files are not recorded). Such a file edited since then, or one that differs and has no record (a setup older than the manifest, or a file Earned Green never wrote), is a conflict and is kept; a pre-push hook without Earned Green's marker line and no matching record is never Earned Green's. With a settings conflict no Claude hook file is planned, and --install-hooks refuses the whole plan instead (exit 1).",
-    "The CI templates follow what the project folder shows (the root when it has a Python manifest, else the one first level folder that has one, or --project-dir): the workflows always, the Python scanners for a Python manifest, the FastAPI route and tenant tests when a manifest names fastapi, the migration check with Alembic. No pre-push hook is planned with no Earned Green clone named, outside a git clone, when core.hooksPath points at a hook manager (git is asked, so a global setting counts), or when the hooks folder git uses is shared with other worktrees of the clone: then a warning says so, the rest of the setup goes ahead, and --shared-hooks (eg_repo_setup: shared_hooks) installs it there anyway. In the Earned Green checkout itself nothing is installed. The pointer block is committed and shared, so it holds no machine path: an Earned Green clone next to the repository is named ../<name>/, any other is named by its files inside your Earned Green clone, with the AI Space tool eg_status to find it on a machine. Only the global pointers (--global, one machine's own files) name the clone by its path. With the CI templates it plans .earned-green/client-registry.json, the client identifier check's settings (enforcement, allow entries, exclude_paths; no client names, the inventory is read from the AI Space): created only while absent, and once the repository has its own copy that file is never refreshed or reported as a conflict (a note says it is kept). With the FastAPI templates it plans the public_route helper in the app package (app/public_route.py under the project folder when app/ holds __init__.py or main.py, else at the project root with a note), on the same created only while absent rule; the shipped eg_security_config.py holds no PUBLIC_ROUTES list, and a repository's own config with one gets a note that the route test warns on it until DEPRECATED_PUBLIC_LIST_FAILS is set.",
+    "The CI templates follow what the project folder shows (the root when it has a Python manifest or a package.json, else the one first level folder with a Python manifest, else the one with a package.json, or --project-dir): the workflows always, the SAST files (Semgrep, and Bandit for Python) for a Python manifest or a package.json, the Node version from .nvmrc, .node-version or engines.node as eg-ci.yml's node-version, the FastAPI route and tenant tests when a manifest names fastapi, the migration check with Alembic. No pre-push hook is planned with no Earned Green clone named, outside a git clone, when core.hooksPath points at a hook manager (git is asked, so a global setting counts), or when the hooks folder git uses is shared with other worktrees of the clone: then a warning says so, the rest of the setup goes ahead, and --shared-hooks (eg_repo_setup: shared_hooks) installs it there anyway. In the Earned Green checkout itself nothing is installed. The pointer block is committed and shared, so it holds no machine path: an Earned Green clone next to the repository is named ../<name>/, any other is named by its files inside your Earned Green clone, with the AI Space tool eg_status to find it on a machine. Only the global pointers (--global, one machine's own files) name the clone by its path. With the CI templates it plans .earned-green/client-registry.json, the client identifier check's settings (enforcement, allow entries, exclude_paths; no client names, the inventory is read from the AI Space): created only while absent, and once the repository has its own copy that file is never refreshed or reported as a conflict (a note says it is kept). With the FastAPI templates it plans the public_route helper in the app package (app/public_route.py under the project folder when app/ holds __init__.py or main.py, else at the project root with a note), on the same created only while absent rule; the shipped eg_security_config.py holds no PUBLIC_ROUTES list, and a repository's own config with one gets a note that the route test warns on it until DEPRECATED_PUBLIC_LIST_FAILS is set.",
     "Run on Windows in this round; mode 755 for .sh hook files is set only off Windows, and no macOS or Linux run is recorded here."
   ],
   "claims": [
@@ -107,7 +107,7 @@
         "locator": "plan",
         "quote": "records, mode=\"755\" if name.endswith(\".sh\") else None))"
       },
-      "section_hash": "7043a5a1e319d32c"
+      "section_hash": "e5b0952e78f87a53"
     },
     {
       "text": "Settings that conflict are kept, and then no Claude hook files are planned.",
@@ -116,7 +116,7 @@
         "locator": "plan",
         "quote": "files.get(SETTINGS_PATH), records, also=\"; no Claude hook files are planned\","
       },
-      "section_hash": "7043a5a1e319d32c"
+      "section_hash": "e5b0952e78f87a53"
     },
     {
       "text": "With --install-hooks a settings conflict refuses the plan and nothing is written.",
@@ -125,25 +125,25 @@
         "locator": "plan",
         "quote": "refused = f\"{settings['reason']}; nothing is written. {merge}\""
       },
-      "section_hash": "7043a5a1e319d32c"
+      "section_hash": "e5b0952e78f87a53"
     },
     {
       "text": "Each CI template goes through the same refresh rule as the hook files.",
       "source": {
         "path": "awbp/repo_setup.py",
         "locator": "plan",
-        "quote": "rows.append(_owned(rel, \"ci\", f\"{item.template}: {item.what}\", ci_templates.render(item, project),"
+        "quote": "rows.append(_owned(rel, \"ci\", f\"{item.template}: {item.what}\","
       },
-      "section_hash": "7043a5a1e319d32c"
+      "section_hash": "e5b0952e78f87a53"
     },
     {
-      "text": "The stack each template needs: none for T1, python for T3, alembic for T18, fastapi for T2 and T4.",
+      "text": "The stacks each template fits: any for T1, python or node for T3 (Semgrep runs for a Node project, Bandit only with Python), alembic for T18, fastapi for T2 and T4.",
       "source": {
         "path": "awbp/repo_setup.py",
         "locator": "TEMPLATE_NEEDS",
-        "quote": "TEMPLATE_NEEDS = {\"T1\": None, \"T3\": \"python\", \"T18\": \"alembic\", \"T2\": \"fastapi\", \"T4\": \"fastapi\"}"
+        "quote": "TEMPLATE_NEEDS = {\"T1\": (), \"T3\": (\"python\", \"node\"), \"T18\": (\"alembic\",), \"T2\": (\"fastapi\",), \"T4\": (\"fastapi\",)}"
       },
-      "section_hash": "824b50aa508dfb6f"
+      "section_hash": "ce0aa5f99cbc84f8"
     },
     {
       "text": "A pre-push hook Earned Green did not write is kept.",
@@ -170,7 +170,7 @@
         "locator": "plan",
         "quote": "The hooks are already live in this checkout (.claude/settings.json, Claude/hooks/); nothing "
       },
-      "section_hash": "7043a5a1e319d32c"
+      "section_hash": "e5b0952e78f87a53"
     },
     {
       "text": "Mode 755 is applied only off Windows.",
@@ -188,7 +188,7 @@
         "locator": "main",
         "quote": "help=\"print the target's description as JSON and stop\")"
       },
-      "section_hash": "7d2344b474c5790b"
+      "section_hash": "ea0ab2df32513daf"
     },
     {
       "text": "eg_repo_setup reads nothing from, and writes nothing to, the caller's repository.",
@@ -254,13 +254,13 @@
       "section_hash": "10143bfda1a98372"
     },
     {
-      "text": "With no Python manifest at the root, the one first level folder that has one is the project whose manifests decide the stack.",
+      "text": "The root is the project when it has a Python manifest or a package.json (a root Node project is never traded for a Python subfolder); else the one first level folder with a Python manifest, else the one with a package.json.",
       "source": {
         "path": "awbp/repo_setup.py",
         "locator": "choose_project",
-        "quote": "Otherwise the root when it has a Python manifest, else the one first level folder that has one; of several,"
+        "quote": "Otherwise the root when it has a Python manifest or a package.json (F-138: a root Node project is never traded"
       },
-      "section_hash": "ac8ad89777c0081c"
+      "section_hash": "c6234ade076f1e16"
     },
     {
       "text": "The security tests default to the project folder's tests/security.",
@@ -299,13 +299,13 @@
       "section_hash": "35bb92d9b3540c22"
     },
     {
-      "text": "--project-dir names the folder holding the Python project.",
+      "text": "--project-dir names the folder holding the project.",
       "source": {
         "path": "awbp/repo_setup.py",
         "locator": "main",
-        "quote": "help=\"the folder holding the Python project (default: the root when it has a Python manifest, \""
+        "quote": "help=\"the folder holding the project (default: the root when it has a Python manifest or a \""
       },
-      "section_hash": "7d2344b474c5790b"
+      "section_hash": "ea0ab2df32513daf"
     },
     {
       "text": "The client registry is created while absent; a repository's own edited copy gets no row and a note.",
@@ -351,6 +351,15 @@
         "quote": "deprecation warning from test_route_auth_inventory.py, until DEPRECATED_PUBLIC_LIST_FAILS = True "
       },
       "section_hash": "e186991b12710fdd"
+    },
+    {
+      "text": "A Node project's version is read from .nvmrc, then .node-version, then package.json engines.node, and written into eg-ci.yml as node-version; without one the workflow default stays and is named.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "node_setup",
+        "quote": "Read from .nvmrc, then .node-version, then package.json engines.node; the first one that is there decides."
+      },
+      "section_hash": "f11facecb78d6bac"
     }
   ],
   "related": [

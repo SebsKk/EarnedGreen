@@ -212,6 +212,27 @@ def test_workflow(tmp: Path) -> None:
     check("caller token is read only", caller.get("permissions") == {"contents": "read"}
           and caller["jobs"]["eg"].get("permissions") == {"contents": "read"})
     check("job has a timeout", "timeout-minutes" in job)
+    # F-119: the caller passes exactly the two secrets eg-required declares, never every repository secret.
+    sys.path.insert(0, str(AWBP))
+    import ci_templates
+    item = next(i for i in ci_templates.catalogue() if i.source.name == "eg-ci.yml")
+    declared = set((on_r.get("workflow_call") or {}).get("secrets") or {})
+    wanted = {name: "${{ secrets.%s }}" % name for name in ("ORG_GITHUB_READ_TOKEN", "EG_AI_SPACE_TOKEN")}
+    check("eg-required declares exactly the two secrets the caller passes", declared == set(wanted), sorted(declared))
+    for label, project in (("root", ""), ("backend", "backend")):
+        text = ci_templates.render(item, project).decode("utf-8")
+        passed = yaml.safe_load(text)["jobs"]["eg"].get("secrets")
+        check(f"the caller rendered for {label} has no secrets: inherit",
+              not re.search(r"^\s*secrets\s*:\s*inherit\b", text, re.M) and passed != "inherit", passed)
+        check(f"the caller rendered for {label} passes exactly ORG_GITHUB_READ_TOKEN and EG_AI_SPACE_TOKEN",
+              passed == wanted, passed)
+    # F-138: the setup fills in node-version; the filled caller parses and passes an input eg-required declares.
+    declared_inputs = (on_r.get("workflow_call") or {}).get("inputs") or {}
+    for version in ("v20.11.1", ">=18 <21", "lts/iron"):
+        given = yaml.safe_load(ci_templates.render(item, "backend", version).decode("utf-8"))["jobs"]["eg"]["with"]
+        check(f"the caller rendered with node-version {version} passes it as a declared input",
+              given.get("node-version") == version and "node-version" in declared_inputs
+              and given.get("working-directory") == "backend", given)
     conc = caller.get("concurrency", {})
     check("caller has a concurrency group per ref", "github.ref" in str(conc.get("group", "")), conc)
     check("caller calls the local reusable workflow", caller["jobs"]["eg"].get("uses") == "./.github/workflows/eg-required.yml")

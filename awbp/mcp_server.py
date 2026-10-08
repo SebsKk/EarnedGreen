@@ -538,8 +538,10 @@ TOOLS: list[dict] = [
                      "conflict, show its hand_merge note instead; then tell the person what changed. Describe the "
                      "target in `files`: AGENTS.md, CLAUDE.md and an existing git pre-push hook with their content; "
                      ".claude/settings.json, every file under Claude/hooks/ and the CI files with content or "
-                     "sha256; pyproject.toml, setup.py, setup.cfg, Pipfile, requirements*.txt and alembic.ini at the "
-                     "root and in each first level folder (a monorepo's backend/) with content; "
+                     "sha256; pyproject.toml, setup.py, setup.cfg, Pipfile, requirements*.txt, alembic.ini, "
+                     "package.json, .nvmrc and .node-version at the root and in each first level folder (a "
+                     "monorepo's backend/) with content, package-lock.json and npm-shrinkwrap.json there with "
+                     "sha256; "
                      ".earned-green/setup-manifest.json with its content; leave out what does not exist. The "
                      "answer's `checked_paths` lists every path that matters: if one exists that you did not send, "
                      "call again with it. Content comes in pages (call again with page 2 up to `pages`); join a "
@@ -574,15 +576,17 @@ TOOLS: list[dict] = [
              "hooks_path": {"type": "string", "maxLength": 1000}},
              "required": ["state"], "additionalProperties": False},
          "stack": {"type": "object", "properties": {
-             "python": {"type": "boolean"}, "fastapi": {"type": "boolean"}, "alembic": {"type": "boolean"}},
+             "python": {"type": "boolean"}, "fastapi": {"type": "boolean"}, "alembic": {"type": "boolean"},
+             "node": {"type": "boolean"}},
              "additionalProperties": False,
              "description": "overrides what the described files show"},
          "tests_dir": {"type": "string", "minLength": 1, "maxLength": 200,
                        "description": "where the security pytest templates go (default <project>/tests/security)"},
          "project_dir": {"type": "string", "minLength": 1, "maxLength": 200,
-                         "description": ("the folder holding the Python project, relative (for example backend; "
-                                         "\".\" is the root). Default: the root when it has a Python manifest, "
-                                         "else the one first level folder that has one")},
+                         "description": ("the folder holding the project, relative (for example backend; "
+                                         "\".\" is the root). Default: the root when it has a Python manifest "
+                                         "or a package.json, else the one first level folder with a Python "
+                                         "manifest, else the one with a package.json")},
          "shared_hooks": {"type": "boolean",
                           "description": ("plan the pre-push hook even when its folder is shared with other "
                                           "worktrees (default false: a note instead)")},

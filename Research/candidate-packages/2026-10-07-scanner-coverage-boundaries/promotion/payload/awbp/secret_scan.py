@@ -1078,15 +1078,125 @@ def _py_getenv(call: ast.Call) -> tuple[str, Any] | None:
     return (name, default) if name is not None and default is not None else None
 
 
+def _py_adjacent_augmented(tree: Any) -> dict[int, tuple[str | None, int]]:
+    """Resolve only an immediately preceding literal binding in the same statement block.
+
+    No branch, loop, closure, alias, attribute, invocation or overloaded value inference.
+    Numeric operations establish absence of string literals, not runtime success.
+    """
+    resolved: dict[int, tuple[str | None, int]] = {}
+    parents = {id(child): parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+    def block(statements: list[Any]) -> None:
+        for index, statement in enumerate(statements):
+            if not isinstance(statement, ast.AugAssign) or not isinstance(statement.target, ast.Name) or index == 0:
+                continue
+            previous = statements[index - 1]
+            prior_value = None
+            if (isinstance(previous, ast.Assign) and len(previous.targets) == 1
+                    and isinstance(previous.targets[0], ast.Name)
+                    and previous.targets[0].id == statement.target.id):
+                prior_value = previous.value
+            elif (isinstance(previous, ast.AnnAssign) and isinstance(previous.target, ast.Name)
+                    and previous.target.id == statement.target.id and isinstance(previous.annotation, ast.Name)):
+                prior_value = previous.value
+            if prior_value is None:
+                continue
+            left, right = _py_static(prior_value), _py_static(statement.value)
+            string_types_known = not any(isinstance(part, ast.Constant) and isinstance(part.value, bytes)
+                    for operand in (prior_value, statement.value) for part in ast.walk(operand))
+            if isinstance(statement.op, ast.Add) and string_types_known and left is not None and right is not None:
+                resolved[id(statement)] = (left + right, previous.lineno)
+            elif (isinstance(prior_value, ast.Constant) and type(prior_value.value) in (int, float, complex, bool)
+                    and isinstance(statement.value, ast.Constant) and type(statement.value.value) in (int, float, complex, bool)
+                    and isinstance(statement.op, (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.Pow))):
+                resolved[id(statement)] = (None, previous.lineno)
+    for parent in ast.walk(tree):
+        scope = parent
+        while not isinstance(scope, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef, ast.Module)) and id(scope) in parents:
+            scope = parents[id(scope)]
+        if isinstance(scope, ast.ClassDef):
+            continue
+        for _, value in ast.iter_fields(parent):
+            if isinstance(value, list) and value and all(isinstance(item, ast.stmt) for item in value):
+                block(value)
+    return resolved
+
+
 def _py_contexts(text: str, limits: "list[Limit]") -> list[Context]:
     try:
         tree = ast.parse(text)
     except (SyntaxError, ValueError) as error:
         raise ParseLimit(f"Python syntax this interpreter cannot parse (line {getattr(error, 'lineno', '?')})") from None
     out: list[Context] = []
+    augmented = _py_adjacent_augmented(tree)
+    parents = {id(child): parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+    previous = {}
+    for parent in ast.walk(tree):
+        for _, sequence in ast.iter_fields(parent):
+            if isinstance(sequence, list) and sequence and all(isinstance(item, ast.stmt) for item in sequence):
+                previous.update({id(item): sequence[index - 1] if index else None for index, item in enumerate(sequence)})
+
+    def augmented_reason(node: Any) -> str:
+        family = "unknown binding or operator"
+        if isinstance(node.target, (ast.Attribute, ast.Subscript)):
+            family = "attribute or alias"
+        else:
+            ancestor = parents.get(id(node))
+            while ancestor is not None:
+                if isinstance(ancestor, (ast.For, ast.AsyncFor, ast.While)):
+                    family = "control flow"
+                    break
+                if isinstance(ancestor, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    if any(isinstance(item, (ast.Nonlocal, ast.Global)) and node.target.id in item.names
+                            for item in ast.walk(ancestor)):
+                        family = "closure binding"
+                    break
+                ancestor = parents.get(id(ancestor))
+            if family == "unknown binding or operator":
+                prior = previous.get(id(node))
+                if isinstance(prior, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.Try, ast.With, ast.AsyncWith, ast.Match)):
+                    family = "control flow"
+                elif _py_static(node.value) is None and not isinstance(node.value, ast.Constant):
+                    family = "unknown operand"
+        return "a Python augmented assignment with " + family + " whose value needs data flow across statements"
+
+    def mapping(names: tuple[tuple[str, str], ...], node: Any, kind: str) -> None:
+        def unknown(where: Any, family: str) -> None:
+            line = getattr(where, "lineno", getattr(node, "lineno", 1))
+            for context_name in dict.fromkeys(name for name, _ in names):
+                limits.append((line, context_name, "a Python mapping " + family + " whose value is unknown"))
+        if isinstance(node, ast.DictComp):
+            unknown(node, "comprehension")
+            return
+        if isinstance(node, ast.Dict):
+            inherited = tuple((name, "item" if prior_kind == "assign" else prior_kind) for name, prior_kind in names)
+            for key, item in zip(node.keys, node.values):
+                if key is None:
+                    unknown(item, "unpack")
+                    continue
+                key_name = _py_static(key)
+                known_key = isinstance(key, ast.Constant) and type(key.value) in (str, bytes, int, float, complex, bool, type(None))
+                if key_name is None and not known_key:
+                    unknown(key, "key")
+                mapping(inherited + (((key_name, kind),) if key_name else ()), item, kind)
+            return
+        if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+            inherited = tuple((name, "item" if prior_kind == "assign" else prior_kind) for name, prior_kind in names)
+            for item in node.elts:
+                mapping(inherited, item, kind)
+            return
+        value = _py_static(node)
+        if value is not None:
+            for context_name, context_kind in dict.fromkeys(names):
+                out.append(Context(context_name, value, node.lineno, getattr(node, "end_lineno", node.lineno), context_kind))
+        elif not (isinstance(node, ast.Constant) and type(node.value) in (int, float, complex, bool, type(None))):
+            unknown(node, "value")
 
     def add(name: str | None, where: Any, value_node: Any, kind: str = "assign") -> None:
         if not name or value_node is None:
+            return
+        if isinstance(value_node, (ast.Dict, ast.DictComp)):
+            mapping(((name, kind),), value_node, kind)
             return
         if isinstance(value_node, ast.IfExp):           # both branches are literals the code ships
             add(name, where, value_node.body, kind)
@@ -1121,14 +1231,22 @@ def _py_contexts(text: str, limits: "list[Limit]") -> list[Context]:
             add(_py_target(node.target), node.target, node.value)
         elif isinstance(node, ast.AugAssign):
             name = _py_target(node.target)
-            if name:
-                limits.append((node.lineno, name, "a Python augmented assignment whose value needs data flow across statements"))
+            if name and id(node) in augmented:
+                value, start_line = augmented[id(node)]
+                if value is not None:
+                    out.append(Context(name, value, start_line, node.end_lineno, "assign"))
+            elif name:
+                limits.append((node.lineno, name, augmented_reason(node)))
         elif isinstance(node, ast.Call):
             for keyword in node.keywords:
                 if keyword.arg:
                     add(keyword.arg, keyword, keyword.value)
             func = node.func
             callee = func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else ""
+            if isinstance(func, ast.Attribute) and callee in ("update", "__setitem__", "setdefault", "pop", "clear"):
+                mutation_name = _py_target(func.value)
+                if mutation_name:
+                    limits.append((node.lineno, mutation_name, "a Python mapping mutation whose effect is unknown"))
             if callee == "setattr" and len(node.args) == 3:          # setattr(obj, "name", value)
                 add(_py_static(node.args[1]), node, node.args[2])
             elif callee in ("putenv", "setdefault", "__setitem__") and len(node.args) == 2:

@@ -8,7 +8,7 @@ This dashboard is current. Earlier P0 to P6 rows and logs preserve the historica
 | --- | --- | --- |
 | M1 warning and hook repair | Stable 0.7.6 installed and published within scoped evidence | Full current regression remains unverified |
 | M2 inventory and route mechanisms | Real database guard, aggregation, permission and timeout controls verified | Complete app and routes, deployed access and CI |
-| M3 scanner behaviour and performance | Nine of thirteen selected native files measured; sixteen signals adjudicated; generic candidate verified | Four excluded files, four unresolved identifier cases, broader rules and languages |
+| M3 scanner behaviour and performance | Ten of thirteen selected files observed; parser05 and registered F116 at line 2934 SQL08 precision verified in an uninstalled candidate | Three exclusions with thirteen parser limits, four Portal signals, four other bucket_builder warnings, broader rules and languages |
 | M4 developer integration | Product setup plans and backend preparation branch published | Installed developer journeys and actual product CI |
 | M5 AI writing and review outcomes | Research and comparison proposal prepared | Frozen matched study, independent outcome adjudication and alternatives comparison |
 
@@ -212,3 +212,22 @@ F114 and F115 have temporary verified repairs and a reviewable release candidate
 ### Scanner signal checkpoint on 2026-10-07
 
 Six fictional coordinate calibrations and eighty seven metadata controls conform within scope. The preserved metadata draft has ten named failures. Three unchanged screened product files completed reviewed location collection. All sixteen warnings were independently adjudicated: eleven locally closed or parameterized constructions, four unresolved identifier and helper cases, and one non SQL prompt alarm. They form fourteen lexical review units, not security catches. Exact temporary file absence was independently inspected; process counts remain root receipts. F116 records the warning precision issue without relaxing any rule. Native coverage remains nine of thirteen selected files; recall, broader rules, deployed CI, full forbidden coverage and M5 remain unverified. Evidence: artifacts/scanner-signal-adjudication-20261007.md and matching JSON. Next: general warning precision controls, remaining screening exclusions and permitted helper provenance, then developer integration and matched AI outcomes. No production or CTO policy change occurred.
+
+
+## Expanded scanner candidate checkpoint on 2026-10-08
+
+The expanded 0.7.7 candidate is prepared for repository publication only. Stable remains 0.7.6. Seven runtime payloads remain uninstalled. The promoter preview on an exact temporary candidate root returned exit 3 and validated all seven target before and after hashes. No approval or full release gate ran.
+
+Parser05 has separately observed 46 methods/46 cases and one method/28 subtests, totaling 47 methods/74 cases. Four mutants produced exact frozen failures. Two new actual gate consumers cover current nested propagation and unknown mapping coverage. Earlier 178 API and four consumers remain evidence for an earlier scanner.
+
+SQL08 has exact canonical input and six generator helper sources. Only two WARNING regexes differ among 16 rules. Newly frozen eight controls conform under both 07 and 08. Driver ERROR and declared SQL uncertainties remain. Exact original source reobservation no longer reports registered F116 line 2934. Four other warning ranges remain UNVERIFIED.
+
+Coverage is ten of thirteen selected files. Three exclusions retain thirteen parser limits. Four Portal signals remain UNVERIFIED. The 71.682754 second original SQL08 scan used Windows storage through WSL. No broad performance, SOTA or overall M3/M5 claim follows.
+
+The published package retains failed historical receipts, complete earlier candidate evidence and path normalization bindings. Original temporary hashes are distinct from published snapshot hashes. Historical identity receipts are not fabricated fresh observations. Maintained regression commands use repository relative sources and explicit local runtimes.
+
+Current verification is fresh same family source and result review requested by the owner. A future different family request is prepared at reviews/claude/requests/RQ-003-expanded-scanner-077.md. Claude is unavailable. No new different family approval blocker is invented. Owner promotion and any fresh forbidden full release gate exception remain pending.
+
+Evidence: Research/candidate-packages/2026-10-07-scanner-coverage-boundaries/report.md, artifact-index.json and evidence/publication/README.md. The read only preview is retained in evidence/promotion-compatibility.
+
+Both the current stable scanner and parser05 blocked 26 digest metadata assignments in a separate publication screening of the same 225 prior public inputs. Every selected value was independently bound to retained public artifact bytes as a SHA256 digest. These are measured digest false alarms; this evidence does not establish that real credentials are impossible. No raw scanner values were printed or saved, and no allowlist or scanner rule changed. The secret gate remains red. Machine-path and company meter checks conformed on that packet. Later document and evidence additions do not constitute a fresh whole-publication scan. A generic precision change is under separate investigation and is outside frozen 0.7.7.

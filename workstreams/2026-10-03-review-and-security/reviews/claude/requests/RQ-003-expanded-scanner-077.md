@@ -1,0 +1,17 @@
+# RQ003 expanded scanner candidate review
+
+This request prepares a future different family review with the original folder protocol roles swapped. Claude is currently unavailable. The owner requested fresh GPT6.1 Sol medium verifiers for the current work. Their source and result checks are same family evidence with explicit limits. This request does not invent a new approval condition. Owner promotion and any fresh full release gate exception remain pending.
+
+Review Research/candidate-packages/2026-10-07-scanner-coverage-boundaries. No runtime installation occurred. Seven payload targets are listed in promotion/manifest.json. Source and generator changes are candidate only. The temporary original evidence was independently checked and a read only promoter preview returned its expected exit 3 without approval or release gate execution.
+
+Check the literal dictionary and static string augmentation logic. Unknown operations, closures, aliases, mutation, dynamic keys, unpacking and comprehensions must retain coverage limits. The two public modules cover 47 methods/74 cases in separate observations. Four mutations produced their exact frozen red sets. Two new actual gate consumers exercise parser05 propagation. Earlier API and consumer passes concern an earlier subject.
+
+Check that canonical input and six helpers reproduce generated SQL08. Exactly two WARNING rule regexes changed; fourteen other blocks and driver ERROR rules are unchanged. Check the frozen eight precision and sensitivity inputs, exact line/rule expectations, and matched 07/08 receipts. Registered F116 line 2934 is absent on the exact unchanged original under 08. Four other bucket_builder warnings and four Portal cases remain UNVERIFIED. Do not infer product safety or broad SQL recall from this result.
+
+Check that failed original FSELECT15, FSTRUCT10 and SQL05/07 receipts remain failed historical evidence. Prospective source proofs and new controls must be separate. Three selected coverage exclusions retain thirteen parser limits. Timings name the actual storage and subject. No overall M3/M5 or SOTA claim is supported.
+
+Check publication normalization separately from execution identity. evidence/publication/normalization-bindings.json retains original temporary hashes and published hashes. Path normalized historical runners are provenance snapshots, not currently executable admitted launchers. Identities and resource observations describe the recorded historical moment. Use the maintained comparator for public reproduction. No raw product source, literals, secrets, authentication or private logs belong in this package.
+
+The full release gate loads forbidden inputs and remains unrun. Do not run it or read those sets. Do not read .env, user .claude data, transcripts or sealed/graded inputs. Do not print or copy secret values. No provider calls, production writes or promotion are authorized by this request. Any new tests require a concrete bounded source review and owner compatible scope first.
+
+Use ../gpt/PROTOCOL.md with build lead and outside reviewer roles swapped for any future Claude findings. Name the exact inspected subject and retained evidence. A passing scoped review does not certify excluded files, deployed CI, all rules, all environments or the AI outcome study. No findings file or different family verdict has been received for this new request.

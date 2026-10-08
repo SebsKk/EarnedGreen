@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "id": "independent-m3-parser-supplement-20261008-01",
+  "status": "frozen_source_only_before_execution",
+  "parent_spec_sha256": "9b3e79a3f850575073debf2b2a5e60db1bd6c01a6328a59b39fe929a97156bac",
+  "candidate04_reviewed_sha256": "140f29a62892ac9c7f8a9992154b624d0c63a7901b07b45e32d633ab427c403f",
+  "candidate05_declared_sha256": "badfd22f6884d89a4461b0fd6c149366e205a7f8a48f40db3f1c9c12a4d74a62",
+  "cases": [
+    {
+      "id": "SP01-class-nested-if",
+      "source": "class Fictional(metaclass=external_meta):\n    if condition:\n        token_text = \"{DEMO_\"\n        token_text += \"REFERENCE}\"\n",
+      "required_contexts": [
+        {
+          "name": "token_text",
+          "value": "{DEMO_",
+          "start_line": 3,
+          "end_line": 3,
+          "kind": "assign"
+        }
+      ],
+      "required_unknown": [
+        {
+          "line": 4,
+          "family": "augmented_unknown_binding_or_operator"
+        }
+      ],
+      "forbidden_contexts": [
+        {
+          "name": "token_text",
+          "value": "{DEMO_REFERENCE}",
+          "start_line": 3,
+          "end_line": 4
+        }
+      ],
+      "rationale": "Class namespace lookup can be metaclass-defined even inside a nested statement block. No class body adjacent proof."
+    },
+    {
+      "id": "SP02-mixed-bytes-string",
+      "source": "token_text = b\"{DEMO_\"\ntoken_text += \"REFERENCE}\"\n",
+      "required_unknown": [
+        {
+          "line": 2,
+          "family": "augmented_unknown_binding_or_operator"
+        }
+      ],
+      "forbidden_contexts": [
+        {
+          "name": "token_text",
+          "value": "{DEMO_REFERENCE}",
+          "start_line": 1,
+          "end_line": 2
+        }
+      ],
+      "rationale": "Decoded bytes string is not a proven str left operand. Preserve uncertainty; do not execute incompatible operands."
+    },
+    {
+      "id": "SP03-bytes-bytes",
+      "source": "token_text = b\"{DEMO_\"\ntoken_text += b\"REFERENCE}\"\n",
+      "required_unknown": [
+        {
+          "line": 2,
+          "family": "augmented_unknown_binding_or_operator"
+        }
+      ],
+      "forbidden_contexts": [
+        {
+          "name": "token_text",
+          "value": "{DEMO_REFERENCE}",
+          "start_line": 1,
+          "end_line": 2
+        }
+      ],
+      "rationale": "First candidate restricts new concatenation proof to actual str trees. Byte reconstruction is outside declared scope."
+    },
+    {
+      "id": "SP04-map-scalar-kind",
+      "source": "password_settings = {\"password\": \"{DEMO_REFERENCE}\"}\n",
+      "required_contexts": [
+        {
+          "name": "password_settings",
+          "value": "{DEMO_REFERENCE}",
+          "start_line": 1,
+          "end_line": 1,
+          "kind": "item"
+        },
+        {
+          "name": "password",
+          "value": "{DEMO_REFERENCE}",
+          "start_line": 1,
+          "end_line": 1,
+          "kind": "assign"
+        }
+      ],
+      "forbidden_contexts": [
+        {
+          "name": "password_settings",
+          "value": "{DEMO_REFERENCE}",
+          "start_line": 1,
+          "end_line": 1,
+          "kind": "assign"
+        }
+      ],
+      "required_unknown": [],
+      "rationale": "A parent mapping is a collection; direct scalar credential key still has its own assignment context. Readable explicit placeholder only; no credential detection value."
+    },
+    {
+      "id": "SP05-map-nested-kind",
+      "source": "password_settings = {\n    \"section\": {\n        \"password\": \"{DEMO_REFERENCE}\"\n    }\n}\n",
+      "required_contexts": [
+        {
+          "name": "password_settings",
+          "value": "{DEMO_REFERENCE}",
+          "start_line": 3,
+          "end_line": 3,
+          "kind": "item"
+        },
+        {
+          "name": "section",
+          "value": "{DEMO_REFERENCE}",
+          "start_line": 3,
+          "end_line": 3,
+          "kind": "item"
+        },
+        {
+          "name": "password",
+          "value": "{DEMO_REFERENCE}",
+          "start_line": 3,
+          "end_line": 3,
+          "kind": "assign"
+        }
+      ],
+      "forbidden_contexts": [
+        {
+          "name": "password_settings",
+          "value": "{DEMO_REFERENCE}",
+          "start_line": 3,
+          "end_line": 3,
+          "kind": "assign"
+        },
+        {
+          "name": "section",
+          "value": "{DEMO_REFERENCE}",
+          "start_line": 3,
+          "end_line": 3,
+          "kind": "assign"
+        }
+      ],
+      "required_unknown": [],
+      "rationale": "Every mapping parent becomes collection item; only leaf scalar's actual key is assignment."
+    },
+    {
+      "id": "SP06-map-list-kind",
+      "source": "display_settings = {\"password\": [\"{DEMO_REFERENCE}\"]}\n",
+      "required_contexts": [
+        {
+          "name": "display_settings",
+          "value": "{DEMO_REFERENCE}",
+          "start_line": 1,
+          "end_line": 1,
+          "kind": "item"
+        },
+        {
+          "name": "password",
+          "value": "{DEMO_REFERENCE}",
+          "start_line": 1,
+          "end_line": 1,
+          "kind": "item"
+        }
+      ],
+      "forbidden_contexts": [
+        {
+          "name": "password",
+          "value": "{DEMO_REFERENCE}",
+          "start_line": 1,
+          "end_line": 1,
+          "kind": "assign"
+        }
+      ],
+      "required_unknown": [],
+      "rationale": "Scalar inside sequence is item even under actual key. Preserve existing list treatment; eliminate conflicting assign duplicate."
+    }
+  ],
+  "reason_mapping_exact": {
+    "a Python mapping key whose value is unknown": "mapping_dynamic_key",
+    "a Python mapping value whose value is unknown": "mapping_unknown_value",
+    "a Python mapping unpack whose value is unknown": "mapping_unpack",
+    "a Python mapping comprehension whose value is unknown": "mapping_comprehension",
+    "a Python mapping mutation whose effect is unknown": "mapping_mutation",
+    "a Python augmented assignment with unknown binding or operator whose value needs data flow across statements": "augmented_unknown_binding_or_operator",
+    "a Python augmented assignment with unknown operand whose value needs data flow across statements": "augmented_unknown_operand",
+    "a Python augmented assignment with control flow whose value needs data flow across statements": "augmented_control_flow",
+    "a Python augmented assignment with attribute or alias whose value needs data flow across statements": "augmented_attribute_or_alias",
+    "a Python augmented assignment with closure binding whose value needs data flow across statements": "augmented_closure_binding"
+  },
+  "reason_mapping_rules": "Unknown reason text is not automatically accepted. Exact strings map to semantic families; unregistered messages are separately unverified. Multiple context-name limits for the same construct are permissible. Require line and family; retain raw tuples. Public filtering can drop nonsignaled limits, so semantic obligations use raw parser limits.",
+  "kind_rules": {
+    "known_scalar_dictionary_leaf": "actual direct scalar key assign; inherited mapping parents item",
+    "known_sequence_dictionary_leaf": "every ancestor binding traversing sequence item, including direct key; no conflicting assign context",
+    "parser_context_comparison": "Require exact semantic tuples including kind and forbid conflicting tuples. Additional valid original literal contexts permitted; no API finding values used as oracle.",
+    "inherited_existing_P_oracles": "Original P tuple requirements omitted kind intentionally; supplemental exact kind assertions strengthen them without changing values or spans."
+  },
+  "portable46_translation": {
+    "coverage_removed": [],
+    "unknown_value_cases": [
+      "B-map-nested",
+      "B-map-keyword",
+      "B-map-annotated"
+    ],
+    "unknown_unpack_cases": [
+      "B-map-unpack-only"
+    ],
+    "unknown_comprehension_cases": [
+      "B-map-comprehension-only"
+    ],
+    "neutral_case": "B-map-neutral-runtime requires raw unknown value; public filtered coverage remains empty",
+    "size_warning_expectations": "All unchanged; no cap/fallback/placeholder/finding amendments",
+    "original_files": "Immutable historical original0.7.7 source and tests; any translated test is a fresh separate temporary file with independent proof before execution"
+  },
+  "limits": [
+    "No controls executed",
+    "No product source read or copied",
+    "New values are explicit nonsecret placeholders",
+    "Source review conditional on exact candidate05 hash confirmation",
+    "No runtime admission or completion claim"
+  ]
+}

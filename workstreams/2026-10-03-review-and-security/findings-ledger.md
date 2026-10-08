@@ -232,3 +232,6 @@ F114 and F115 have temporary verified repairs and a reviewable release candidate
 | ID | Date | Repository | Finding | Evidence | Severity | Owner | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | F-116 | 2026-10-07 | EarnedGreen | Conservative SQL parameter warning emits on a non SQL LLM prompt | Exact source hash and range, independent signal adjudication; artifacts/scanner-signal-adjudication-20261007.md | low | AI | measured; general precision controls pending; no rule relaxed |
+
+
+F114, F115 and F116 update on 2026-10-08: expanded uninstalled 0.7.7 candidate carries parser05 and generated SQL08. Separate public observations cover 47 methods/74 cases and two current actual gate consumers. F116 line 2934 precision is observed on the exact unchanged original. Four other warnings remain UNVERIFIED. Coverage is ten of thirteen selected files with three exclusions/thirteen parser limits and four Portal uncertainties. Earlier failures remain recorded. No runtime installation or promotion occurred. Current independent review shares the model family under the owner's explicit request. Owner promotion and a fresh full release gate exception remain pending. Evidence: artifacts/scanner-expanded-candidate-20261008.md and the expanded candidate report.

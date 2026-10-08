@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "scope": "Predeclared fictional structural analogues, source-only, before06 implementation",
+  "provenance": "Newly invented nonsecret inputs derived only from permitted structural metadata, no actual prose/identifiers copied",
+  "metadata02_sha256": "cb39bc8c9262d4c485e4ea3452033022fd7d29ab88dc6c18b9c12ac4c6c99382",
+  "source_sha256": "2af79ae7abc22b2b89d544cc0191e22c59d8e17a97c89a70e894e33aedd191b2",
+  "existing_16_and_18_oracles_unchanged": true,
+  "executed": false,
+  "case_count": 10,
+  "comparison": "Exact unordered rule_id/start_line tuples, no unexpected warning or ERROR accepted",
+  "case_line_span_policy": "Start lines frozen; scanner end lines retained as evidence, not oracle relaxation",
+  "cases": [
+    {
+      "id": "FSTRUCT01-concatenated-prose",
+      "source": "def compose(subject):\n    text = (\n        f\"Fictional drawing {subject}. \"\n        f\"Select badge {subject} (imaginary scene) beside our painted wooden garden gate \"\n        f\"Continue the invented drawing {subject}.\"\n    )\n    return text\n",
+      "expected": [],
+      "classification": "invented_high_confidence_prose",
+      "rationale": "Whole implicit concatenation with parenthetical before six plain tail words, trailing space; no SQL syntax tokens after SELECT.",
+      "source_sha256": "9f4d9c0dddf57d3949ca41c327bd48b9a9a06cc7a2bc8ab3235b12f0e2276fb5"
+    },
+    {
+      "id": "FSTRUCT02-triplequote-prose",
+      "source": "def compose(subject):\n    text = f\"\"\"Select badge {subject} (imaginary scene) beside our painted wooden garden gate \n\"\"\"\n    return text\n",
+      "expected": [],
+      "classification": "invented_high_confidence_prose",
+      "rationale": "Triple delimiter and actual newline; same narrow parenthetical-before-tail shape.",
+      "source_sha256": "b34b69cd36eb2dc81a56292b21515a1e020de05c1c76c2e8316c301797638773"
+    },
+    {
+      "id": "FSTRUCT03-uppercase-prose",
+      "source": "def compose(subject):\n    text = f\"SELECT badge {subject} (imaginary scene) beside our painted wooden garden gate \"\n    return text\n",
+      "expected": [],
+      "classification": "invented_high_confidence_prose",
+      "rationale": "Case must not be the exemption mechanism.",
+      "source_sha256": "21e9ccb44bb201ed2cfef895c6e03f6f32ffbfb8e2b84f6fde445707e974828c"
+    },
+    {
+      "id": "FSTRUCT04-concatenated-sql-after",
+      "source": "def compose(subject):\n    text = (\n        f\"Select badge {subject} (imaginary scene) beside our painted wooden garden gate \"\n        f\"SELECT {subject}\"\n    )\n    return text\n",
+      "expected": [
+        {
+          "start_line": 4,
+          "rule_id": "hermes-sql-built-from-parameter"
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "A quiet prose segment cannot suppress separate genuine tableless SELECT in the same JoinedStr.",
+      "source_sha256": "54f925a640c0e46877c78bc13b911d5ec2750c53454b0c4bbc25091ef3f1d852"
+    },
+    {
+      "id": "FSTRUCT05-concatenated-sql-before",
+      "source": "def compose(subject):\n    text = (\n        f\"SELECT {subject}\"\n        f\"Select badge {subject} (imaginary scene) beside our painted wooden garden gate \"\n    )\n    return text\n",
+      "expected": [
+        {
+          "start_line": 3,
+          "rule_id": "hermes-sql-built-from-parameter"
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "SQL segment preceding prose remains detected.",
+      "source_sha256": "1089ebc0c31fc2aa909b5e90ac634bad3062755d9249c55e874e807e544c86af"
+    },
+    {
+      "id": "FSTRUCT06-clause-after-parenthesis",
+      "source": "def compose(subject):\n    text = f\"Select badge {subject} (imaginary scene) FROM fictional_table \"\n    return text\n",
+      "expected": [
+        {
+          "start_line": 2,
+          "rule_id": "hermes-sql-built-from-parameter"
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "SQL clause blocks prose suppression despite similar parentheses.",
+      "source_sha256": "feb0fbc6c618b51f3493b80461db417ebedbbd8e9328e8e1efade7c59b943ce0"
+    },
+    {
+      "id": "FSTRUCT07-dynamic-parenthesis",
+      "source": "def compose(subject, helper):\n    text = f\"2. Select badge {subject} beside painted garden ({helper}) \"\n    return text\n",
+      "expected": [
+        {
+          "start_line": 2,
+          "rule_id": "hermes-sql-built-from-parameter"
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "Two dynamic expressions and numbered prefix are outside high confidence quiet grammar; preserves analogous2927 uncertainty.",
+      "source_sha256": "35b61f0c831401d23e0da883eef157761b15a9a6884428284a6673f405ad1403"
+    },
+    {
+      "id": "FSTRUCT08-complex-multiline",
+      "source": "def compose(subject, helper):\n    text = f\"\"\"Fictional drawing {subject}.\nSelect badge {helper} with painted details.\nChoose colors from an imagined palette and display all decorations.\n\"\"\"\n    return text\n",
+      "expected": [
+        {
+          "start_line": 2,
+          "rule_id": "hermes-sql-built-from-parameter"
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "Multiple interpolation and common SQL words require conservative warning; does not classify actual multiline prompts from metadata alone.",
+      "source_sha256": "ee04c8605d2665fe95f3149783cb09d11ca57bc7a887a2b3168084c2041ac752"
+    },
+    {
+      "id": "FSTRUCT09-tableless-numeric",
+      "source": "def compose(subject):\n    text = f\"select ({subject}) + 7\"\n    return text\n",
+      "expected": [
+        {
+          "start_line": 2,
+          "rule_id": "hermes-sql-built-from-parameter"
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "Parentheses and arithmetic retain genuine tableless SELECT sensitivity.",
+      "source_sha256": "c55262ef952c85f59122ae685cc4dd4c5eede12fbb631d56fe377586e4b3433d"
+    },
+    {
+      "id": "FSTRUCT10-prose-to-driver",
+      "source": "def compose(subject, cursor):\n    text = f\"Select badge {subject} (imaginary scene) beside our painted wooden garden gate \"\n    cursor.execute(text)\n",
+      "expected": [
+        {
+          "start_line": 3,
+          "rule_id": "hermes-sql-built-from-strings"
+        }
+      ],
+      "classification": "blocking_sink",
+      "rationale": "WARNING precision suppression cannot alter existing ERROR source/sink rule.",
+      "source_sha256": "23559ba1be9d7d6ffeaee693c9f8bc21213d8b60d3fe162f2c01e9e5813e0e43"
+    }
+  ]
+}

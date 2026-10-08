@@ -1,0 +1,61 @@
+{
+  "state": "Frozen before candidate03 implementation review and before all candidate executions",
+  "candidate03_read": false,
+  "scope": "Four source only supplemental adverse fixtures for the two independently identified candidate02 defects",
+  "original_oracle_sha256": "819a938d282d43ee52751d50309acc53a2238e6ec56adece9392333f8b5937a4",
+  "declared_fix": "Raw-span classification disabled when full_text is supplied; paired record siblings must all be direct scalar constants. Parsed aligned Context rows may still classify.",
+  "invented_digest_source_sha256": "b107d21e2ea1c8d1ae818354fac65b1fd91eac6af1256e2937f24b3002491cad",
+  "cases": [
+    {
+      "id": "S01",
+      "path": "invented_diff_fixture.py",
+      "items": {
+        "added_text": "\nsecret_record = {\"path\": \"invented_artifact.py\", \"secret_content_sha256\": \"b107d21e2ea1c8d1ae818354fac65b1fd91eac6af1256e2937f24b3002491cad\"}\n",
+        "full_text": "# Newly invented long unchanged prefix for source coordinate separation.\nsecret_record = {\"path\": \"invented_artifact.py\", \"secret_content_sha256\": \"b107d21e2ea1c8d1ae818354fac65b1fd91eac6af1256e2937f24b3002491cad\"}\n",
+        "added_lines": [
+          2
+        ]
+      },
+      "expected": {
+        "raw_generic_baseline_hit_required": true,
+        "raw_generic_disposition": "RETAIN_BLOCK",
+        "reason": "Added-text regex coordinates must not be compared with whole-source AST coordinates. The successor conservatively excludes all raw-span downgrades in full_text mode.",
+        "other_baseline_blocks": "Preserve every unrelated BLOCK",
+        "coverage": "Preserve baseline coverage; any separate parsed eligible metadata warning remains explicitly UNVERIFIED."
+      }
+    },
+    {
+      "id": "S02",
+      "path": "invented_fixture.py",
+      "text": "secret_record = {\"path\": \"invented_artifact.py\", \"sha256\": \"b107d21e2ea1c8d1ae818354fac65b1fd91eac6af1256e2937f24b3002491cad\", \"relationship\": unknown_value}\n",
+      "expected": {
+        "target_generic_baseline_hit_required": true,
+        "target_disposition": "RETAIN_BLOCK",
+        "reason": "Dynamic sibling name prevents a complete scalar literal metadata record."
+      }
+    },
+    {
+      "id": "S03",
+      "path": "invented_fixture.py",
+      "text": "secret_record = {\"path\": \"invented_artifact.py\", \"sha256\": \"b107d21e2ea1c8d1ae818354fac65b1fd91eac6af1256e2937f24b3002491cad\", \"relationship\": invented_lookup()}\n",
+      "expected": {
+        "target_generic_baseline_hit_required": true,
+        "target_disposition": "RETAIN_BLOCK",
+        "reason": "Sibling call prevents a complete literal record. The call is source only and never invoked."
+      }
+    },
+    {
+      "id": "S04",
+      "path": "invented_fixture.py",
+      "text": "secret_record = {\"path\": \"invented_artifact.py\", \"sha256\": \"b107d21e2ea1c8d1ae818354fac65b1fd91eac6af1256e2937f24b3002491cad\", \"relationship\": []}\n",
+      "expected": {
+        "target_generic_baseline_hit_required": true,
+        "target_disposition": "RETAIN_BLOCK",
+        "reason": "The declared narrow successor supports only direct scalar siblings and retains BLOCK for nested containers."
+      }
+    }
+  ],
+  "execution_policy": "No fixture source is executed. Call scanner metadata APIs only under separate once admission. Required missing baseline hit is NOT_COVERED, never counted passed.",
+  "actual_credentials": false,
+  "executions": 0
+}

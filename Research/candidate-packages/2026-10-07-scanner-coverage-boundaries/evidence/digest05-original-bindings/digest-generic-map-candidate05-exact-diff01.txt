@@ -1,0 +1,15 @@
+Exact source-only04 to05 delta; no execution.
+- _DIGEST_MAP_NAMES = frozenset({'pins', 'source_hashes', 'sha256_by_path'})
+
+Removed branch:
+        if names and names[0].lower() in _DIGEST_MAP_NAMES:
+            if pairs and all(artifact_path(key) and isinstance(constant(value), str)
+                             and _DIGEST_HEX64.fullmatch(constant(value)) for key, value in pairs):
+                selected = [(key, value, tuple(names) + (key,)) for key, value in pairs]
+
+Replacement branch:
+        if pairs and all(artifact_path(key) and isinstance(constant(value), str)
+                         and _DIGEST_HEX64.fullmatch(constant(value)) for key, value in pairs):
+            selected = [(key, value, tuple(names) + (key,)) for key, value in pairs]
+
+Reversing exactly these two anchors reconstructs original04 text byte-for-byte under preserved UTF8/newlines. No other source changes.

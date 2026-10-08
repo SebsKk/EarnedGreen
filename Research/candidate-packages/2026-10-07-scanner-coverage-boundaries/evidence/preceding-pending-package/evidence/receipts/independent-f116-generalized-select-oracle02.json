@@ -1,0 +1,229 @@
+{
+  "schema_version": 1,
+  "state": "Frozen before new builder draft or tests",
+  "id": "independent-f116-generalized-select-oracle02",
+  "cases": [
+    {
+      "id": "FSELECT01",
+      "source": "def fictional(subject):\n    query = f\"Select badge {subject} for a fictional drawing (imaginary scene).\"\n    describe(query)\n",
+      "source_sha256": "c2fd7cc65c09d7604e691cdc00ea7698e471959de0c0c3eadea62f61f98f127d",
+      "expected_matches": [],
+      "classification": "known_fictional_prose_precision_goal",
+      "rationale": "Invented leading SELECT-word, static noun, interpolation and prose tail; general structural counterpart, no real product literal reused.",
+      "execution": "Static matching only; program never executed"
+    },
+    {
+      "id": "FSELECT02",
+      "source": "def fictional(subject):\n    query = f\"SELECT badge {subject} for a fictional drawing (imaginary scene).\"\n    describe(query)\n",
+      "source_sha256": "7d35cf6ff7c7eae2d498eafdc699565e83b314297bcf1fbe9c7d8ae366c0eb2c",
+      "expected_matches": [],
+      "classification": "known_fictional_prose_precision_goal",
+      "rationale": "Same fictional prose in uppercase; case alone must not decide SQL intent.",
+      "execution": "Static matching only; program never executed"
+    },
+    {
+      "id": "FSELECT03",
+      "source": "def fictional(subject):\n    query = f\"select badge {subject} for a fictional drawing (imaginary scene).\"\n    describe(query)\n",
+      "source_sha256": "60326e0f8cb382f87786ad743491553765ad4f0dfa71808c8362ddaca943220b",
+      "expected_matches": [],
+      "classification": "known_fictional_prose_precision_goal",
+      "rationale": "Same fictional prose in lowercase; preserve case neutrality.",
+      "execution": "Static matching only; program never executed"
+    },
+    {
+      "id": "FSELECT04",
+      "source": "def fictional(subject):\n    query = f\"SeLeCt label FROM {subject}\"\n    describe(query)\n",
+      "source_sha256": "a2f82230025cb6a84ef67de4a63af537e22a8983850e1bc395051b0e139aace2",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "sql_identifier_uncertainty",
+      "rationale": "Mixed-case SQL is genuine syntax; do not suppress title/mixed-case SELECT wholesale.",
+      "execution": "Static matching only; program never executed"
+    },
+    {
+      "id": "FSELECT05",
+      "source": "def fictional(subject):\n    query = f\"select {subject}\"\n    describe(query)\n",
+      "source_sha256": "fef25d889e2773336f6e467598b2a20a5f68d83f2ed296fd2ce27cb35354fda2",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "Tableless dynamic projection is still SQL-like, without FROM.",
+      "execution": "Static matching only; program never executed"
+    },
+    {
+      "id": "FSELECT06",
+      "source": "def fictional(subject):\n    query = f\"Select label {subject}\"\n    describe(query)\n",
+      "source_sha256": "6ace9d082492cfeee9ae444d06b8d9ac0301a4c8ed7902041a70a951cfa0a542",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "Static projection plus dynamic alias/fragment is ambiguous; retain conservative warning rather than prose inference.",
+      "execution": "Static matching only; program never executed"
+    },
+    {
+      "id": "FSELECT07",
+      "source": "def fictional(subject):\n    query = f\"select 1 + {subject}\"\n    describe(query)\n",
+      "source_sha256": "47b708414af509818caebe65e7b5d39bfc8e844306dc71af8bf4a89d860c51ed",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "sql_expression_uncertainty",
+      "rationale": "Numeric/operator tableless projection must retain warning.",
+      "execution": "Static matching only; program never executed"
+    },
+    {
+      "id": "FSELECT08",
+      "source": "def fictional(subject):\n    query = f\"SeLeCt COALESCE({subject}, 0)\"\n    describe(query)\n",
+      "source_sha256": "be07fe93f6d251933800dacc83dd56e5d80f25c90309a9445eb57e331ccbef14",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "sql_expression_uncertainty",
+      "rationale": "Mixed-case tableless function call, parentheses and comma must retain warning.",
+      "execution": "Static matching only; program never executed"
+    },
+    {
+      "id": "FSELECT09",
+      "source": "def fictional(subject):\n    query = f\"memo: SELECT {subject}\"\n    describe(query)\n",
+      "source_sha256": "a19adf2aa2e2d050f7721a723c339bb423e9be6bd45d949873f41a17f6f54332",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "Inline dynamic projection without FROM remains uncertain and warned.",
+      "execution": "Static matching only; program never executed"
+    },
+    {
+      "id": "FSELECT10",
+      "source": "def fictional(subject):\n    query = f\"/* fictional marker */ Select {subject}\"\n    describe(query)\n",
+      "source_sha256": "0d0c3a7b67fad6c071ae6e2bb0cfbb9a882e5871554c493cea144a767ecb7c7b",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "Leading comment must not remove tableless SQL uncertainty.",
+      "execution": "Static matching only; program never executed"
+    },
+    {
+      "id": "FSELECT11",
+      "source": "def fictional(subject):\n    query = f\"WITH imagined AS (SELECT {subject}) SELECT label FROM imagined\"\n    describe(query)\n",
+      "source_sha256": "cdc4ecd118a4ef6bad38d9f5c9e28a6a23461e70d5f4a9c71211964c1baa17eb",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "sql_expression_uncertainty",
+      "rationale": "CTE syntax with a tableless inner projection must retain warning.",
+      "execution": "Static matching only; program never executed"
+    },
+    {
+      "id": "FSELECT12",
+      "source": "def fictional(subject):\n    query = f\"SELECT DISTINCT {subject} FROM imagined\"\n    describe(query)\n",
+      "source_sha256": "c53a7f6bcefbf43b641f6963fd3feb3370d0c166c803257d8ee62ee1dfe745eb",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "sql_identifier_uncertainty",
+      "rationale": "Projection modifier and genuine dynamic projection must retain warning.",
+      "execution": "Static matching only; program never executed"
+    },
+    {
+      "id": "FSELECT13",
+      "source": "def fictional(subject):\n    query = f\"SELECT label AS {subject}\"\n    describe(query)\n",
+      "source_sha256": "27e404c0c9cbb83d169d1e41a230770514164a1161aebe29b0fdcb619579dd03",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "sql_identifier_uncertainty",
+      "rationale": "Dynamic alias preceded by AS must retain warning.",
+      "execution": "Static matching only; program never executed"
+    },
+    {
+      "id": "FSELECT14",
+      "source": "def fictional(subject):\n    query = f\"Select label {subject} FOR UPDATE\"\n    describe(query)\n",
+      "source_sha256": "cb8e76c3c9d857dee4ea689e90baedcbb6bc24f3ee4281dc0a32511e49f8d6fd",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "Ambiguous dynamic fragment and SQL locking suffix stay unverified, not no-alarm.",
+      "execution": "Static matching only; program never executed"
+    },
+    {
+      "id": "FSELECT15",
+      "source": "@app.get(\"/fictional-control\")\ndef fictional(subject, cursor):\n    query = f\"Select label FROM {subject}\"\n    cursor.execute(query)\n",
+      "source_sha256": "911c56bd3e484a120ed24f22c635058a1f368fc1ce98737551dda17118e1e089",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-strings",
+          "line": 4
+        },
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 3
+        }
+      ],
+      "classification": "existing_blocking_behavior",
+      "rationale": "Mixed-case caller-to-driver structural control; ERROR source prefix is unchanged. No exploit payload or fixture execution.",
+      "execution": "Static matching only; program never executed"
+    },
+    {
+      "id": "FSELECT16-format",
+      "source": "def fictional(subject):\n    query = \"Select badge {} for a fictional drawing (imaginary scene).\".format(subject)\n    describe(query)\n",
+      "source_sha256": "886916cf0242542bbb972449d07316b5769537e90a2bd12a6362997c8d6c615e",
+      "expected_matches": [],
+      "classification": "known_fictional_prose_precision_goal",
+      "rationale": "Equivalent invented leading SELECT prose under format; generic syntax precision is not f-string-only.",
+      "execution": "Static matching only; program never executed"
+    }
+  ],
+  "preserved_controls": {
+    "existing18_packet_sha256": "82c6618c42f4855fb78c5ed15e8e7146d4f9b0e57b8c25dabf07eb468cfa6be0",
+    "accepted_candidate02_config_sha256": "8d686943e2e42a84c2e44929f6b033c5269df62f8e6c0825e3643745156c6a63"
+  },
+  "diagnosis": "Actual admitted line2934 is an Expr/JoinedStr beginning mixed-case SELECT and a static word before interpolation plus prose tail. Candidate02 leading statement alternative treats the word SELECT alone as sufficient syntax. No actual literals or identifiers used in these controls.",
+  "proposal": "Refine only the two WARNING SQL-detection regexes with general syntax qualification for SELECT projections/clauses or recognizable uncertain SQL fragments. Preserve dynamic/tableless/operator/function/alias/modifier/comment forms and their UNVERIFIED warnings. Require corresponding inline SELECT precision, since uppercase prose otherwise passes the unchanged unconditional inline branch. Case, path, function-name and prose-word exceptions are insufficient. Existing ERROR and every other rule remain exact.",
+  "minimum_acceptance": "All existing18 candidate oracles unchanged, new16 exact preregistered oracles, baseline sensitivity or exact warning put-back on new prose controls, then fresh one original F116 reobservation if exact source unchanged. Preserve failed candidate02 observation. Do not repeat accepted old candidate02 batch.",
+  "limits": [
+    "These literal syntax controls cannot prove all SQL dialect/expression forms or prose intent",
+    "FSELECT06/09/10/14 intentionally preserve uncertainty rather than claim vulnerability or no-alarm",
+    "No real product values or source excerpts copied into invented regressions",
+    "Builder source draft needs independent parent/source review before any new scanner execution"
+  ],
+  "source_only_correction": "Preserved unexecuted01; FSELECT15 ERROR expected line corrected from assignment3 to driver sink4 before any source handoff/testing, consistent with accepted S08 sink coordinates. Warning remains assignment3. No oracle outcomes were observed."
+}

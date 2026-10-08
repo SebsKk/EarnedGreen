@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "state": "Frozen before candidate04 generation/tests",
+  "primary16_oracle_sha256": "dae52364a32c9c910f18ccb0de9c1539f58d2517abe0a080218e437f399b1614",
+  "cases": [
+    {
+      "id": "FSELECT17-case",
+      "source": "def fictional(subject):\n    query = f\"SELECT CASE WHEN {subject} THEN 1 ELSE 0 END\"\n    describe(query)\n",
+      "source_sha256": "ceaa8e7223a162a67e4c27b52feb86cef2f0acd9d0928a6e9eff995603d60648",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "CASE expression must retain conservative SQL warning; no fixture execution or exploit payload."
+    },
+    {
+      "id": "FSELECT18-array",
+      "source": "def fictional(subject):\n    query = f\"SELECT ARRAY[{subject}]\"\n    describe(query)\n",
+      "source_sha256": "58a46d1e5b4d53a5b5a9c3ecb256e4c45ccd40b907cbb18d9bede876d03654bc",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "Array/subscript form must retain conservative SQL warning; no fixture execution or exploit payload."
+    },
+    {
+      "id": "FSELECT19-json-cast",
+      "source": "def fictional(subject):\n    query = f\"SELECT ({subject}::jsonb)->>'badge'\"\n    describe(query)\n",
+      "source_sha256": "13cdf089e3f8f4257f5b03e6ebcf363adfae6198e35a08212280e6f7def6e3e5",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "Vendor JSON/cast operators must retain conservative SQL warning; no fixture execution or exploit payload."
+    },
+    {
+      "id": "FSELECT20-unicode",
+      "source": "def fictional(subject):\n    query = f\"SELECT \u03c3\u03ae\u03bc\u03b1 {subject}\"\n    describe(query)\n",
+      "source_sha256": "429bdccc2b6b1f51990ccf0344987ca0628bc0c3ce879bae0b4fa6db8da3241c",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "Unicode projection identifier must retain conservative SQL warning; no fixture execution or exploit payload."
+    },
+    {
+      "id": "FSELECT21-comparison",
+      "source": "def fictional(subject):\n    query = f\"SELECT label = {subject}\"\n    describe(query)\n",
+      "source_sha256": "2c26a9932c4f9bc14d074111e73e19547a9d9e1444a50554c16354e73d3a4fef",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "Tableless comparison must retain conservative SQL warning; no fixture execution or exploit payload."
+    },
+    {
+      "id": "FSELECT22-quoted",
+      "source": "def fictional(subject):\n    query = f\"SELECT '{subject}'\"\n    describe(query)\n",
+      "source_sha256": "e2df09716c6c124acc8eef4c98cc5154bf17fc2cea1d048adf2628c9e3ceba73",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "SQL quoted projection must retain conservative SQL warning; no fixture execution or exploit payload."
+    },
+    {
+      "id": "FSELECT23-clause-tail",
+      "source": "def fictional(subject):\n    query = f\"Select badge {subject} FROM imagined AS alias\"\n    describe(query)\n",
+      "source_sha256": "942b135394a8d620afe143d3b9de08f68c06c13d830967f55a7d279b394206c8",
+      "expected_matches": [
+        {
+          "rule_id": "hermes-sql-built-from-parameter",
+          "line": 2
+        }
+      ],
+      "classification": "UNVERIFIED",
+      "rationale": "SQL clause in otherwise prose-shaped word tail must retain conservative SQL warning; no fixture execution or exploit payload."
+    }
+  ],
+  "scope": "Minimum conservative fallback coverage for the source-reviewed candidate03 omissions; seven invented inert controls only"
+}

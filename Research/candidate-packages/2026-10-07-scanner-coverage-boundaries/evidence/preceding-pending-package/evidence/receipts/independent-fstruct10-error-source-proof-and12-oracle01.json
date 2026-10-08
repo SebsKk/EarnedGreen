@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "scope": "Independent source proof and new positive sensitivity oracle, no execution",
+  "original10_oracle_sha256": "62752d177ea3e9a009dd790657a7ac8948e070ec11e08194199cba16ffd6e207",
+  "original10_source_sha256": "23559ba1be9d7d6ffeaee693c9f8bc21213d8b60d3fe162f2c01e9e5813e0e43",
+  "failed07_result_sha256": "f062cb08d80614b95fffa9916ca1de494a3130787fced80ac1644caeaf692672",
+  "original10_expected_ERROR3_preserved": true,
+  "original10_actual_empty_preserved": true,
+  "original11_pass_claim": false,
+  "ERROR_source_grammar": "hermes-sql-built-from-strings is taint. Its SQL source requires CALLER label. CALLER sources are registered HTTP route parameters or Request-typed params plus supported rebound-annotation variants. Plain untyped helper parameters are not CALLER.",
+  "original10_source_audit": "Plain compose(subject,cursor), no decorator, no Request annotation. SQL-looking prose does not create CALLER. Therefore original ERROR3 oracle expectation lacks prerequisite.",
+  "ERROR_rule_changed_by07": false,
+  "baseline10_prospective_expected": [],
+  "baseline10_execution": false,
+  "corrected10_oracle_status": "Not applied; original preserved. Source proof submitted for root decision; no retrospective result pass",
+  "positive12": {
+    "id": "FSTRUCT12-route-prose-to-driver",
+    "source": "@app.get('/fictional-drawing')\ndef compose(subject, cursor):\n    text = f\"Select badge {subject} (imaginary scene) beside our painted wooden garden gate \"\n    cursor.execute(text)\n",
+    "source_sha256": "d1c3e47d572be436f02ff47399aafc7325336ac7faec4403c792f56972736d69",
+    "expected_candidate07": [
+      {
+        "rule_id": "hermes-sql-built-from-strings",
+        "line": 4
+      }
+    ],
+    "expected_shipped_baseline": [
+      {
+        "rule_id": "hermes-sql-string-from-caller",
+        "line": 3
+      },
+      {
+        "rule_id": "hermes-sql-built-from-strings",
+        "line": 4
+      }
+    ],
+    "classification": "blocking_source_sink_sensitivity",
+    "rationale": "Newly invented registered route supplies CALLER at source. Candidate WARNING quiet guard must leave unchanged ERROR source/sink alarm. Baseline WARNING assignment and ERROR sink expectations follow acceptedS08decorated-route ownership/grammar."
+  },
+  "candidate07_still_unaccepted": true,
+  "executed": false
+}

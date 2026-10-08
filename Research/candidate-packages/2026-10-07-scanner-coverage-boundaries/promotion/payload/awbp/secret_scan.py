@@ -819,6 +819,154 @@ def blank_ignored_urls(text: str, patterns: Patterns) -> str:
     return text
 
 
+# Digest metadata is an ambiguous classification, never proof of safe content.
+_DIGEST_PROTECTED_WORDS = frozenset({'password', 'passphrase', 'passwd', 'pwd', 'token', 'apikey', 'api', 'key', 'auth', 'bearer', 'signature', 'credential'})
+_DIGEST_HEX64 = re.compile(r'[0-9A-Fa-f]{64}\Z')
+_DIGEST_LITERAL = re.compile(r'''(?:[uUrR])?(["'])[0-9A-Fa-f]{64}\1\Z''')
+
+def _digest_metadata_descriptors(source: str, fmt: str | None) -> list[tuple]:
+    """Local complete literal metadata shapes only. No files, imports or evaluation.
+
+    Entries contain internal value/span/name provenance. Values never enter public
+    classification or coverage metadata. Unknown scopes/shapes get no downgrade.
+    """
+    if fmt not in ('python', 'json'):
+        return []
+    try:
+        if fmt == 'json':
+            json.loads(source)
+        tree = ast.parse(source, mode='eval' if fmt == 'json' else 'exec')
+    except (SyntaxError, ValueError, RecursionError):
+        return []
+    nodes = list(ast.walk(tree))
+    if len(nodes) > 50000:
+        return []
+    parents = {child: node for node in nodes for child in ast.iter_child_nodes(node)}
+    lines = source.splitlines(keepends=True)
+    offsets = [0]
+    for line in lines:
+        offsets.append(offsets[-1] + len(line))
+
+    def span(node):
+        def point(line, byte_col):
+            prefix = lines[line - 1].encode('utf-8')[:byte_col].decode('utf-8')
+            return offsets[line - 1] + len(prefix)
+        return point(node.lineno, node.col_offset), point(node.end_lineno, node.end_col_offset)
+
+    def constant(node):
+        return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
+
+    def protected(name):
+        return name_has_signal(name, _DIGEST_PROTECTED_WORDS)
+
+    def artifact_path(value):
+        if not isinstance(value, str) or not value or '\\' in value or ':' in value:
+            return False
+        path = PurePosixPath(value)
+        return (not path.is_absolute() and '..' not in path.parts and '.' not in path.parts
+                and not value.startswith(('~', '$', '%', '<')) and bool(path.suffix)
+                and not any(char.isspace() for char in value) and not protected(value))
+
+    def ancestry(node):
+        names = []
+        current = node
+        while current in parents:
+            parent = parents[current]
+            if isinstance(parent, (ast.ClassDef, ast.Call, ast.If, ast.IfExp, ast.For, ast.AsyncFor,
+                                   ast.While, ast.Try, ast.With, ast.AsyncWith, ast.Lambda, ast.DictComp)):
+                return None
+            if isinstance(parent, ast.Assign):
+                if not all(isinstance(target, ast.Name) for target in parent.targets):
+                    return None
+                names.extend(target.id for target in parent.targets)
+            elif isinstance(parent, ast.AnnAssign):
+                if not isinstance(parent.target, ast.Name):
+                    return None
+                names.append(parent.target.id)
+            elif isinstance(parent, ast.Dict):
+                labels = [constant(key) for key in parent.keys]
+                if any(label is None for label in labels) or len(set(labels)) != len(labels):
+                    return None
+                for key, value in zip(parent.keys, parent.values):
+                    if value is current:
+                        label = constant(key)
+                        if label is None:
+                            return None
+                        names.append(label)
+            current = parent
+        if any(protected(name) for name in names):
+            return None
+        return names
+
+    descriptors = []
+    for node in nodes:
+        if not isinstance(node, ast.Dict):
+            continue
+        names = ancestry(node)
+        if names is None or any(key is None or constant(key) is None for key in node.keys):
+            continue
+        keys = [constant(key) for key in node.keys]
+        if len(set(keys)) != len(keys):
+            continue
+        pairs = list(zip(keys, node.values))
+        selected = []
+        if pairs and all(artifact_path(key) and isinstance(constant(value), str)
+                         and _DIGEST_HEX64.fullmatch(constant(value)) for key, value in pairs):
+            selected = [(key, value, tuple(names) + (key,)) for key, value in pairs]
+        else:
+            paths = [(key, constant(value)) for key, value in pairs if key in ('path', 'source')]
+            if (len(paths) == 1 and artifact_path(paths[0][1]) and all(isinstance(value, ast.Constant) and type(value.value) in (str, bytes, int, float, complex, bool, type(None)) for _, value in pairs)):
+                for key, value in pairs:
+                    if (key == 'sha256' or re.fullmatch(r'.*_(?:source|artifact|content)_sha256', key)):
+                        if not protected(key):
+                            selected.append((key, value, tuple(names) + (key,)))
+        for key, value_node, allowed_names in selected:
+            value = constant(value_node)
+            literal = ast.get_source_segment(source, value_node)
+            if value is None or not _DIGEST_HEX64.fullmatch(value) or not literal or not _DIGEST_LITERAL.fullmatch(literal):
+                continue
+            start, end = span(value_node)
+            descriptors.append((value, value_node.lineno, value_node.end_lineno, start, end, allowed_names))
+
+    # A same-line repeated value outside the selected metadata is ambiguous: no
+    # fingerprint-only or line-only downgrade may affect a distinct credential.
+    occurrences = {}
+    for node in nodes:
+        value = constant(node)
+        if value is not None and _DIGEST_HEX64.fullmatch(value):
+            occurrences.setdefault((node.lineno, value), set()).add(span(node))
+    return [entry for entry in descriptors if len(occurrences.get((entry[1], entry[0]), ())) == 1]
+
+def _classify_digest_metadata_rows(rows: list[dict], source: str, fmt: str | None,
+                                   path: str, coverage: list | None, classify_raw: bool = True) -> None:
+    descriptors = _digest_metadata_descriptors(source, fmt)
+    # Preserve descriptor order and every eligibility check; hash each descriptor once.
+    by_fingerprint = {}
+    for descriptor in descriptors:
+        by_fingerprint.setdefault(secret_fingerprint(descriptor[0]), []).append(descriptor)
+    for row in rows:
+        if row['pattern'] != 'secret-name-assignment':
+            continue
+        for value, first, last, start, end, names in by_fingerprint.get(row['fingerprint'], ()):
+            if '_start' in row:
+                # Added-text offsets are not full_text offsets. Preserve BLOCK in
+                # diff mode unless a parsed Context supplies aligned provenance.
+                eligible = classify_raw and start <= row['_start'] < row['_end'] <= end
+            else:
+                eligible = (row.get('_context_name') in names and row.get('_first') == first
+                            and row.get('_last') == last)
+            if not eligible:
+                continue
+            row['classification'] = 'digest-metadata'
+            row['status'] = 'UNVERIFIED'
+            if coverage is not None:
+                note = {'path': path, 'line': row['line'],
+                        'reason': 'UNVERIFIED digest metadata: literal SHA256 shape in explicit artifact metadata; credential ambiguity remains'}
+                if note not in coverage:
+                    coverage.append(note)
+            break
+
+
 def find_secrets(text: str, path: str = "", *, entropy: bool = True, patterns: Patterns | None = None,
                  full_text: str | None = None, added: "set[int] | None" = None, structured: bool = True,
                  coverage: "list[dict[str, str]] | None" = None) -> list[dict[str, Any]]:
@@ -879,6 +1027,8 @@ def find_secrets(text: str, path: str = "", *, entropy: bool = True, patterns: P
                    for other in rows):
                 continue
             rows.append(extra)
+    if structured:
+        _classify_digest_metadata_rows(rows, source, fmt, path, coverage, classify_raw=full_text is None)
     return sorted(({k: v for k, v in row.items() if not k.startswith("_")} for row in rows),
                   key=lambda r: (r["line"], r["pattern"]))
 
@@ -2086,7 +2236,7 @@ def _context_rows(found: list[Context], patterns: Patterns, *, entropy: bool, pa
                         and not patterns.placeholder.search(value.strip()) and not _published(pattern, value, patterns)):
                     rows.append({"line": context.first_line, "pattern": pattern,
                                  "fingerprint": secret_fingerprint(value),
-                                 "_first": context.first_line, "_last": context.last_line})
+                                 "_first": context.first_line, "_last": context.last_line, "_context_name": context.name})
             continue
         hit: tuple[str, str] | None = None
         if context.kind == "item" and password_position(context.name, patterns):
@@ -2120,7 +2270,7 @@ def _context_rows(found: list[Context], patterns: Patterns, *, entropy: bool, pa
             hit = judge(context, value.strip())
         if hit:
             rows.append({"line": context.first_line, "pattern": hit[0], "fingerprint": hit[1],
-                         "_first": context.first_line, "_last": context.last_line})
+                         "_first": context.first_line, "_last": context.last_line, "_context_name": context.name})
     return rows
 
 
@@ -2271,7 +2421,7 @@ def scan_texts(items: Iterable[tuple], *, root: Path, allowlist: Allowlist, conf
         result.files_scanned += 1
         rows: list[dict[str, Any]] = []
         if secrets:
-            rows += [dict(r, kind="secret", severity="block") for r in find_secrets(
+            rows += [dict(r, kind="secret", severity="warn" if r.get("classification") == "digest-metadata" else "block") for r in find_secrets(
                 text, path, patterns=patterns, full_text=full, added=added, coverage=result.coverage)]
             if patterns.credential_file_names.search(path):
                 rows.insert(0, {"line": 0, "pattern": "credential-file-name", "kind": "secret", "severity": "block",

@@ -244,3 +244,11 @@ Evidence: Research/candidate-packages/2026-10-07-scanner-coverage-boundaries/rep
 The fresh expanded 592 public input check remained red: three BLOCK, 91 WARN and 416 coverage notes, with security false. Machine-path and company meter checks passed. All three protected provider-format BLOCKs bind the independently invented D18 adverse fixture and remain BLOCK; no rule or allowlist changed. Six new wording violations were corrected while historical text and warnings were preserved. The prior 225 zero-BLOCK screening does not cover this expanded publication or grant security clearance.
 
 The first actual 120-second study stage launched one fresh agent context and produced zero accepted outputs, writes or checkers. Root interrupted the running context; backend cancellation and request count remain unverified. The authoritative root halt overrides the stale collector halt flag. The original native study protocol remains unexecuted. No retry occurred, and a prospective 600-second stage allowance decision remains pending. Stable remains 0.7.6 and owner keeps 0.7.7 pending.
+
+## Owner handover to Claude on 2026-10-08
+
+Claude returns as builder and GPT as outside verifier. Current evidence and next actions are in artifacts/claude-return-handoff-20261008.md. The verified scanner candidate update was pushed as eb99b5425af67f49081e0e3d9608ead5e36b84b6. Stable remains 0.7.6; promotion remains pending.
+
+Equal 600 second study stage preparation passed independent source review and three source and arithmetic controls. The initialized new campaign was halted for owner handover after one fresh context was requested and one task_spec message arrived without dispatch. Accepted outputs, generated writes and checkers remain zero. Preserve both this owner interruption and the original 120 second failure. A fresh prospectively admitted campaign is needed.
+
+M3 general closure, the actual study, broad reliability, alternatives and product rollout remain open. Further decisions follow measured evidence. No SOTA, perfect or whole stream completion claim follows from the current record.

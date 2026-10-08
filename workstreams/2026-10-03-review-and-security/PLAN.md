@@ -252,3 +252,11 @@ Claude returns as builder and GPT as outside verifier. Current evidence and next
 Equal 600 second study stage preparation passed independent source review and three source and arithmetic controls. The initialized new campaign was halted for owner handover after one fresh context was requested and one task_spec message arrived without dispatch. Accepted outputs, generated writes and checkers remain zero. Preserve both this owner interruption and the original 120 second failure. A fresh prospectively admitted campaign is needed.
 
 M3 general closure, the actual study, broad reliability, alternatives and product rollout remain open. Further decisions follow measured evidence. No SOTA, perfect or whole stream completion claim follows from the current record.
+
+## Study parked and stream cleaned up on 2026-10-08
+
+The owner parked the AI comparison study. Two runs started and both halted with zero outputs: the 120 second run hit its own time limit, and the 600 second run was stopped by the owner for the handover. Both are recorded in artifacts/ARCHIVE.md. No third run will start. M5 is now measured with real rollout results (catches, misses, false alarms) and the existing history replay.
+
+The owner agreed the repository must be cleaned. 118 files and 59,730 lines left the tree, almost all raw machine evidence from 2026-10-06 to 2026-10-08. Git keeps them. artifacts/ARCHIVE.md lists each one with its last commit and the restore command. Kept: one readable report per topic, every file a card, test or package reads, the sql rule generator, the review folders, the promoted 0.7.6 package and the pending 0.7.7 package in full. HANDOFF.md was rewritten short and current; the old texts are in the archive.
+
+Order of work: AI platform and HermesPortal pull requests and their first CI runs; owner promotes 0.7.7, then the card refresh and pin move; rollout one repository at a time (VextrumBackend, HermesAirflow, HermesPortal, VextrumFrontend, VextrumDataFlow, KairosProposalAgent, then the rest), with the token from Karol where it is missing; measure from rollout results and the history replay; close the open scanner limits; finish the blueprint.

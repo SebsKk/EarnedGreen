@@ -179,6 +179,37 @@ def test_installer(tmp: Path) -> None:
 
 # ------------------------------------------------------------------ T1 workflow
 
+def test_crlf_checkout(tmp: Path) -> None:
+    """R-078-06: a Windows checkout with core.autocrlf (text=auto) has eg-ci.yml with CRLF line ends. The installer
+    fills it in and keeps its line ends, and a written file that differs only in line ends is the same file."""
+    sys.path.insert(0, str(AWBP))
+    import ci_templates
+    item = next(i for i in ci_templates.catalogue() if i.source.name == "eg-ci.yml")
+    crlf_source = tmp / "eg-ci.yml"
+    crlf_source.write_bytes(item.source.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    crlf_item = ci_templates.Item(item.template, crlf_source, item.dest, item.what)
+    try:
+        out, error = ci_templates.render(crlf_item, "backend", "20"), ""
+    except ValueError as exc:
+        out, error = b"", repr(exc)
+    lf = out.replace(b"\r\n", b"\n")
+    check("a CRLF eg-ci.yml is filled in (working-directory and node-version), no error", not error
+          and b'      working-directory: "backend"\n' in lf and b'      node-version: "20"\n' in lf, error)
+    check("and keeps its CRLF line ends", out.count(b"\n") == out.count(b"\r\n") > 0, out[:200])
+    check("a CRLF eg-ci.yml renders like the LF one, line ends aside",
+          lf == ci_templates.render(item, "backend", "20").replace(b"\r\n", b"\n"))
+    target = tmp / "crlf-target"
+    target.mkdir()
+    run([PY, "-B", str(CLI), "--target", str(target)])
+    for path in target.rglob("*"):
+        if path.is_file():
+            path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    out2 = run([PY, "-B", str(CLI), "--target", str(target)])
+    check("files that differ only in line ends (a CRLF checkout) are the same, not kept as edited",
+          out2.returncode == 0 and "kept" not in out2.stdout and out2.stdout.count("same ") == 10,
+          (out2.returncode, out2.stdout[-600:], out2.stderr[-300:]))
+
+
 def _bash() -> str | None:
     for candidate in (shutil.which("bash"), r"C:\Program Files\Git\bin\bash.exe"):
         if candidate and Path(candidate).exists() and "System32" not in candidate:
@@ -1293,7 +1324,7 @@ def main() -> int:
         pass
     with tempfile.TemporaryDirectory(prefix="eg-ci-templates-", ignore_cleanup_errors=True) as raw:
         tmp = Path(raw)
-        for name, fn in (("installer", test_installer), ("workflow", test_workflow), ("fastapi", test_fastapi_templates),
+        for name, fn in (("installer", test_installer), ("crlf", test_crlf_checkout), ("workflow", test_workflow), ("fastapi", test_fastapi_templates),
                          ("markers", test_public_route_markers),
                          ("migrations", test_migrations), ("sast", test_sast)):
             area = tmp / name

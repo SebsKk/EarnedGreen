@@ -269,13 +269,67 @@ def fingerprint(root: Path) -> dict:
     return {p.relative_to(root).as_posix(): sha(p.read_bytes()) for p in sorted(root.rglob("*")) if p.is_file()}
 
 
+def test_crlf_checkout():
+    """F-168: on a clone with core.autocrlf=true every file Earned Green wrote is checked out with CRLF. Its committed
+    content still matches the setup manifest, so it is the same file, not an edited one (hashes read CRLF as LF)."""
+    def crlf(data: bytes) -> bytes:
+        return data.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+
+    with tempfile.TemporaryDirectory() as raw:
+        root = Path(raw) / "app"
+        (root / ".git" / "hooks").mkdir(parents=True)
+        (root / ".git" / "config").write_text("[core]\n", encoding="utf-8")
+        (root / "pyproject.toml").write_text("[project]\nname='x'\ndependencies=['fastapi']\n", encoding="utf-8")
+        R.apply(R.plan(R.describe(root, EG)), root)
+        manifest = root / R.MANIFEST_PATH
+        records = json.loads(manifest.read_text(encoding="utf-8"))["files"]
+        check(len(records) > 5, "F-168: the first setup recorded the files it wrote", len(records))
+        for rel in records:
+            path = root / rel
+            if path.is_file():
+                path.write_bytes(crlf(path.read_bytes()))
+        described = {f["path"]: f for f in R.describe(root, EG)["files"]}
+        missing = [p for p in records if p in described and "content" not in described[p]
+                   and (root / p).stat().st_size <= R.CONTENT_LIMIT]
+        check(not missing, "F-168: describe sends a CRLF file with its content up to the content limit (both hashes "
+                           "are then known)", missing)
+        r = rows(R.plan(R.describe(root, EG)))
+        bad = {p: r.get(p, {}).get("action") for p in records if r.get(p, {}).get("action") != "same"}
+        check(not bad, "F-168: files Earned Green wrote, checked out with CRLF, plan as same (not edited, no "
+                       "conflict)", bad)
+        wf = ".github/workflows/eg-required.yml"
+        old = b"name: eg-required (an older Earned Green release)\n"
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        data["files"][wf] = sha(old)
+        manifest.write_bytes(crlf(json.dumps(data, indent=1).encode("utf-8") + b"\n"))
+        (root / wf).write_bytes(crlf(old))
+        res = R.plan(R.describe(root, EG))
+        row = rows(res)[wf]
+        check(row["action"] == "update", "F-168: an older Earned Green file, recorded LF and checked out CRLF, is "
+                                         "refreshed (update), not a conflict", row.get("reason"))
+        written, skipped = R.apply(res, root)
+        check(wf in written and not any(s.startswith(wf) for s in skipped)
+              and (root / wf).read_bytes() == (AWBP / "templates" / "ci" / "eg-required.yml").read_bytes(),
+              "F-168: and apply writes it (its CRLF bytes still match the planned existing_sha256)", skipped)
+    # A record written before F-168 hashed the exact bytes (a CRLF file): it still matches, so no false conflict.
+    git = {"state": "clone", "hooks_dir": ".git/hooks"}
+    old_crlf = "name: eg-required (an older Earned Green release)\r\n"
+    r = rows(R.plan(desc([{"path": wf, "content": old_crlf}, manifest_file({wf: sha(old_crlf.encode())})], git=git)))
+    check(r[wf]["action"] == "update", "F-168: a record of the exact CRLF bytes (written before F-168) still matches: "
+                                       "update, not a conflict", r[wf].get("reason"))
+    r = rows(R.plan(desc([{"path": wf, "content": old_crlf + "# ours\r\n"},
+                          manifest_file({wf: sha(old_crlf.encode())})], git=git)))
+    check(r[wf]["action"] == "conflict", "F-168: an edited file is still a conflict", r[wf]["action"])
+
+
 def test_apply_and_describe():
     with tempfile.TemporaryDirectory() as raw:
         root = Path(raw) / "app"
         (root / ".git" / "hooks").mkdir(parents=True)
         (root / ".git" / "config").write_text("[core]\n", encoding="utf-8")
         (root / ".claude").mkdir()
-        (root / ".claude" / "settings.json").write_text('{"mine": true}\n', encoding="utf-8")
+        # LF (a CRLF file goes with its content, F-168; test_crlf_checkout covers that)
+        (root / ".claude" / "settings.json").write_text('{"mine": true}\n', encoding="utf-8", newline="\n")
         (root / "CLAUDE.md").write_bytes(b"# c\r\n@AGENTS.md\r\n")
         (root / "pyproject.toml").write_text("[project]\nname='x'\ndependencies=['fastapi']\n", encoding="utf-8")
         before = fingerprint(root)
@@ -348,7 +402,10 @@ def test_setup_manifest():
           "a first setup plans the manifest, last")
     check(data.get("earned_green_release") == release and data.get("schema_version") == 1,
           "the manifest records the Earned Green release", str(data)[:200])
-    want = {p: f["sha256"] for p, f in r.items() if f["group"] not in ("pointer", "manifest")}
+    # A record reads CRLF as LF (F-168): for an LF file it is the file's sha256, for a CRLF one (the .cmd hooks) not.
+    want = {p: R.lf_sha256(f["_content"]) for p, f in r.items() if f["group"] not in ("pointer", "manifest")}
+    check(all(recs.get(p) == f["sha256"] for p, f in r.items() if p in recs and b"\r\n" not in f["_content"]),
+          "an LF file's record is its sha256")
     check(recs == want and "AGENTS.md" not in recs and "Claude/hooks/protect-files.ps1" in recs
           and ".earned-green/ci/sast_gate.py" in recs, "it records the sha256 of every file written, the pointer files excepted",
           str(sorted(set(recs) ^ set(want)))[:300])
@@ -803,7 +860,7 @@ def test_node_project():
         root = Path(raw) / "web"
         (root / "brand_mcp").mkdir(parents=True)
         (root / "package.json").write_text('{"name": "web"}\n', encoding="utf-8")
-        (root / "package-lock.json").write_text("{}\n", encoding="utf-8")
+        (root / "package-lock.json").write_text("{}\n", encoding="utf-8", newline="\n")   # LF: by sha256 only
         (root / ".nvmrc").write_text("20\n", encoding="utf-8")
         (root / "brand_mcp" / "requirements.txt").write_text("mcp\n", encoding="utf-8")
         d = R.describe(root, EG)
@@ -1019,6 +1076,7 @@ def main():
     test_ci()
     test_description_problems()
     test_apply_and_describe()
+    test_crlf_checkout()
     test_setup_manifest()
     test_settings_and_ci_refresh()
     test_cli_and_tool_agree()

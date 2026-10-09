@@ -91,7 +91,8 @@ NODE_VERSION_OK = re.compile(r"^[0-9A-Za-z.*^~<>=|/-](?:[0-9A-Za-z.*^~<>=| /-]{0
 def render(item: Item, project_dir: str = "", node_version: str | None = None) -> bytes:
     """The bytes written for `item`: the template itself, except that eg-ci.yml gets the project folder as its
     working-directory input when the project is not at the root, and the Node version as its node-version input
-    when one is given (awbp/repo_setup.py plans with it too)."""
+    when one is given (awbp/repo_setup.py plans with it too). Line ends do not matter: a Windows checkout with
+    core.autocrlf has the template with CRLF, which is filled in the same way and keeps its CRLF (R-078-06)."""
     data = item.source.read_bytes()
     project = (project_dir or "").replace("\\", "/").strip("/")
     project = "" if project == "." else project
@@ -99,6 +100,8 @@ def render(item: Item, project_dir: str = "", node_version: str | None = None) -
     if item.source.name != "eg-ci.yml" or (not project and not node):
         return data
     text = data.decode("utf-8")
+    crlf = "\r\n" in text
+    text = text.replace("\r\n", "\n")
     if project:
         if not PROJECT_DIR_OK.match(project):
             raise ValueError(f"project folder {project!r} must be plain path segments (letters, digits, . _ -)")
@@ -111,7 +114,13 @@ def render(item: Item, project_dir: str = "", node_version: str | None = None) -
         if NODE_VERSION_LINE not in text:
             raise ValueError("eg-ci.yml template has no node-version line to fill in")
         text = text.replace(NODE_VERSION_LINE, f'      node-version: "{node}"\n', 1)
-    return text.encode("utf-8")
+    return (text.replace("\n", "\r\n") if crlf else text).encode("utf-8")
+
+
+def same_text(a: bytes, b: bytes) -> bool:
+    """The same bytes with CRLF read as LF: a file that differs only in line ends (a core.autocrlf checkout) is the
+    same file."""
+    return a.replace(b"\r\n", b"\n") == b.replace(b"\r\n", b"\n")
 
 
 def tests_dir_problem(tests_dir: str) -> str | None:
@@ -129,7 +138,7 @@ def plan(target: Path, tests_dir: str, only: set[str] | None, project_dir: str =
             continue
         dest = target / dest_path(item, tests_dir)
         if dest.exists():
-            same = dest.is_file() and dest.read_bytes() == render(item, project_dir)
+            same = dest.is_file() and same_text(dest.read_bytes(), render(item, project_dir))
             rows.append((item, dest, "same" if same else "kept (exists; not overwritten)"))
         else:
             rows.append((item, dest, "write"))

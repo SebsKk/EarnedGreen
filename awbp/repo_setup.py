@@ -79,7 +79,10 @@ The plan is a pure function of a description of the target (its relevant files w
 hooks folder, optionally its stack) and the Earned Green sources, so tools/init.ps1 (through this CLI) and the
 hosted read-only MCP tool eg_repo_setup (which receives the description from the agent) give the same plan.
 Planning writes nothing. --apply writes create and update actions only, and only when the file still is as the
-plan saw it (absent for create, the same sha256 for update); a conflict is never written.
+plan saw it (absent for create, the same sha256 for update); a conflict is never written. The sha256 of a file that
+exists, and each setup manifest record, reads CRLF as LF: a clone with core.autocrlf=true checks out Earned Green's
+files with CRLF, and they are still the files Earned Green wrote (F-168). A planned file's own sha256 is of the exact
+bytes to write.
 
 Exit 0 when the plan was made (conflicts included), 1 when it was refused (--install-hooks and a different
 settings file), 2 on a bad target or option. Standard library only.
@@ -171,7 +174,7 @@ INSTALLED_NOTE = ('"_status": "Installed by Earned Green tools/init.ps1 from Cla
 INSTRUCTIONS = ("This is a plan; nothing was written. Show the person the files and actions first. Then write each "
                 "create and update file locally exactly as given (its bytes must hash to sha256; join a file's "
                 "content parts in order), and only while the file still is as planned: absent for create, the "
-                "planned existing_sha256 for update. Give a file with mode 755 that mode on macOS and Linux. Write "
+                "planned existing_sha256 for update (the sha256 of its bytes with CRLF read as LF). Give a file with mode 755 that mode on macOS and Linux. Write "
                 f"{MANIFEST_PATH} last, and only when every other create and update file was written; otherwise "
                 "plan again. Never write a conflict: show the person its hand_merge note. Afterwards tell the "
                 "person which files changed.")
@@ -184,6 +187,12 @@ class SetupError(Exception):
 # ── small helpers ───────────────────────────────────────────────────────────────
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def lf_sha256(data: bytes) -> str:
+    """The sha256 an existing file is compared by: its bytes with CRLF read as LF, so a core.autocrlf=true checkout and
+    an LF checkout of the same commit hash alike (F-168), as awbp/secret_scan.py content_sha256 does for pinned files."""
+    return sha256(data.replace(b"\r\n", b"\n"))
 
 
 def _net_strip_end(text: str) -> str:
@@ -317,7 +326,10 @@ def imports_agents(claude_text: str) -> bool:
 
 # ── the description of a target ─────────────────────────────────────────────────
 def _file_entry(path: str, data: bytes, want_content: bool) -> dict:
-    entry = {"path": path, "sha256": sha256(data)}
+    entry = {"path": path, "sha256": lf_sha256(data)}
+    # A file with CRLF goes with its content, so the plan also has the hash of its exact bytes: a setup manifest
+    # record written before F-168 hashed those (a CRLF .cmd hook, a core.autocrlf checkout).
+    want_content = want_content or b"\r\n" in data
     if want_content and len(data) <= CONTENT_LIMIT:
         try:
             entry["content"] = data.decode("utf-8")
@@ -683,12 +695,20 @@ def _index_files(description: dict) -> dict[str, dict]:
         if content is None and not digest:
             raise SetupError(f"{path}: give its content or its sha256")
         if content is not None:
-            computed = sha256(content.encode("utf-8"))
-            if digest and digest.lower() != computed:
+            computed = lf_sha256(content.encode("utf-8"))
+            if digest and digest.lower() not in (computed, sha256(content.encode("utf-8"))):
                 raise SetupError(f"{path}: the sha256 given does not match the content given")
             digest = computed
-        out[path] = {"content": content, "sha256": digest.lower()}
+        # The sha256 of the exact bytes as well: a record written before F-168 hashed them (a CRLF .cmd hook).
+        raw = sha256(content.encode("utf-8")) if content is not None else digest
+        out[path] = {"content": content, "sha256": digest.lower(), "raw": raw.lower()}
     return out
+
+
+def _matches_record(existing: dict, recorded: str | None) -> bool:
+    """The existing file still hashes to its setup manifest record: read CRLF as LF (F-168), or byte for byte as
+    records written before F-168 were."""
+    return recorded is not None and recorded in (existing["sha256"], existing.get("raw"))
 
 
 def detect_stack(files: dict[str, dict], override: dict | None, project: str = "") -> tuple[dict, list[str]]:
@@ -724,10 +744,11 @@ def _entry(path: str, group: str, what: str, content: bytes | None, existing: di
     row = {"path": path, "group": group, "what": what}
     if content is not None:
         row["sha256"] = sha256(content)
+        row["_lf"] = lf_sha256(content)
         row["bytes"] = len(content)
     if existing is None:
         row["action"] = "create"
-    elif content is not None and existing["sha256"] == row["sha256"]:
+    elif content is not None and existing["sha256"] == row["_lf"]:
         row["action"] = "same"
     elif managed and content is not None:
         row["action"] = "update"
@@ -752,7 +773,7 @@ def _owned(path: str, group: str, what: str, content: bytes, existing: dict | No
     setup manifest record, else a conflict. `also` is appended to the conflict reason; `hand_merge` replaces the
     default note."""
     recorded = records.get(path)
-    if existing is not None and recorded is not None and existing["sha256"] == recorded:
+    if existing is not None and _matches_record(existing, recorded):
         return _entry(path, group, what, content, existing, mode=mode, managed=True)
     if recorded is not None:
         reason = (f"{path} was edited in this repository since Earned Green wrote it (it no longer hashes to the "
@@ -817,7 +838,7 @@ def _manifest_row(rows: list[dict], files: dict[str, dict], records: dict[str, s
     new = dict(records)
     for row in rows:
         if row["group"] != "pointer" and row["action"] in ("create", "update", "same") and row.get("sha256"):
-            new[row["path"]] = row["sha256"]
+            new[row["path"]] = row.get("_lf") or row["sha256"]
     if not new and existing is None:
         return None
     row = _entry(MANIFEST_PATH, "manifest", what, manifest_content(release, new), existing, managed=True)
@@ -960,7 +981,7 @@ def _client_registry(files: dict[str, dict], sources: list[Path]) -> tuple[dict 
         return None, f"{CLIENT_REGISTRY_TEMPLATE} is not in these Earned Green sources, so no client registry is planned."
     content = template.read_bytes()
     existing = files.get(CLIENT_REGISTRY_PATH)
-    if existing is not None and existing["sha256"] != sha256(content):
+    if existing is not None and existing["sha256"] != lf_sha256(content):
         return None, (f"{CLIENT_REGISTRY_PATH} exists and is this repository's own client registry; it is kept as it "
                       "is (the client identifier check reads it).")
     return _entry(CLIENT_REGISTRY_PATH, "config", "settings for the client identifier check (G3): enforcement, allow "
@@ -977,7 +998,7 @@ def _repository_owned(path: str, template_rel: str, what: str, files: dict[str, 
         return None, f"{template_rel} is not in these Earned Green sources, so {path} is not planned."
     content = template.read_bytes()
     existing = files.get(path)
-    if existing is not None and existing["sha256"] != sha256(content):
+    if existing is not None and existing["sha256"] != lf_sha256(content):
         return None, f"{path} exists and is this repository's own file; it is kept as it is (setup never refreshes it)."
     return _entry(path, "config", what, content, existing), None
 
@@ -1033,7 +1054,7 @@ def _public_route_helper(files: dict[str, dict], sources: list[Path], project: s
     template_config = _first(sources, f"awbp/templates/security/{SECURITY_CONFIG_NAME}")
     existing_config = files.get(config)
     if existing_config is not None and (template_config is None
-                                        or existing_config["sha256"] != sha256(template_config.read_bytes())):
+                                        or existing_config["sha256"] != lf_sha256(template_config.read_bytes())):
         notes.append(f"{config} is this repository's own file: a PUBLIC_ROUTES list in it still passes, with a "
                      "deprecation warning from test_route_auth_inventory.py, until DEPRECATED_PUBLIC_LIST_FAILS = True "
                      "is set there; move each reason to a public_route(\"<reason>\") marker on its route.")
@@ -1049,7 +1070,7 @@ def _public_route_helper(files: dict[str, dict], sources: list[Path], project: s
         existing = files.get(candidate)
         if existing is None:
             continue
-        if existing["sha256"] == sha256(content):
+        if existing["sha256"] == lf_sha256(content):
             return _entry(candidate, "config", what, content, existing), notes
         return None, notes + [f"{candidate} exists and is this repository's own public_route helper; it is kept (the "
                               "route auth inventory reads the __public_route__ attribute its markers carry)."]
@@ -1106,7 +1127,8 @@ def _pre_push(git: dict | None, files: dict[str, dict], sources: list[Path], eg_
     content = pre_push_content(template.read_bytes(), eg_root)
     existing = files.get(rel)
     records = records or {}
-    if existing is not None and existing["sha256"] != sha256(content) and records.get(rel) != existing["sha256"]:
+    if existing is not None and existing["sha256"] != lf_sha256(content) and not _matches_record(existing,
+                                                                                                 records.get(rel)):
         if existing["content"] is None:
             return [_entry(rel, "pre-push", "git pre-push hook", content, existing,
                            conflict_reason=f"{rel} exists and was described by its sha256 only, so whether Earned "
@@ -1162,7 +1184,7 @@ def plan_global(home: str, eg_root: str, existing: dict[str, str | None]) -> dic
     for rel in (".claude/CLAUDE.md", ".codex/AGENTS.md"):
         file_dir = norm_path(home) + "/" + rel.split("/")[0]
         text = existing.get(rel)
-        files = {} if text is None else {rel: {"content": text, "sha256": sha256(text.encode("utf-8"))}}
+        files = {} if text is None else {rel: {"content": text, "sha256": lf_sha256(text.encode("utf-8"))}}
         row = _pointer_row(rel, files, pointer_refs(file_dir, eg_root))
         rows.append(row)
     return _finish(rows, [], None, {"target_path": norm_path(home), "earned_green_path": norm_path(eg_root)}, None)
@@ -1263,7 +1285,7 @@ def apply(result: dict, target: Path) -> tuple[list[str], list[str]]:
             skipped.append(f"{row['path']}: appeared after planning; kept, plan again")
             skipped_paths.add(row["path"])
             continue
-        if row["action"] == "update" and (not path.is_file() or sha256(path.read_bytes()) != row["existing_sha256"]):
+        if row["action"] == "update" and (not path.is_file() or lf_sha256(path.read_bytes()) != row["existing_sha256"]):
             skipped.append(f"{row['path']}: changed after planning; kept, plan again")
             skipped_paths.add(row["path"])
             continue

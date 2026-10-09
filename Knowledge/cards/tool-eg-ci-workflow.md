@@ -13,6 +13,7 @@
 - python -B <earned-green>/awbp/ci_templates.py --target <repo> --what-if lists what it would write; without --what-if it writes each missing template and never overwrites one (--only T1 for the two workflows). tools/init.ps1 and awbp/repo_setup.py write the same templates by default, fitted to the stack.
 - Edit .github/workflows/eg-ci.yml, the repository's own file: working-directory (the project folder in a monorepo, for example backend; the setup fills it in when it finds the Python project there), install-command, test-command, migrations-paths, and for Earned Green's own secret scan, test integrity and red on base earned-green-repository, earned-green-ref (a commit SHA) and the secret ORG_GITHUB_READ_TOKEN; without them those five steps (with the client identifier and dependency name checks) are skipped with a notice, and with earned-green-repository set but no checkout they fail. Leave eg-required.yml as shipped.
 - Where branch protection or a ruleset is available, require the status eg / eg-required.
+- Tests that already fail on master: list them in .earned-green/known-failing-tests.txt (test id | ledger id | owner | reason, recorded with --eg-record-known-failures) and set test-command to "PYTHONPATH=.earned-green/ci python -m pytest -q -p eg_known_failures": a listed test is an expected failure in strict mode, one that passes fails with "fixed: remove it", a listed id that no longer exists fails, and the count is printed as a notice. A Node command loop consults the same file by command name (cmd:<name>) through eg_known_failures.py run <name> -- <command>; the comments in eg-ci.yml show the loop.
 
 ## Check
 - [mechanical] The pull request's run shows the eg-required job, and its Verdict step lists every check as success.
@@ -98,6 +99,12 @@ mechanism: Template T1 of release 0.7.4's CI templates; O2 (free scanners) and O
   - `awbp/templates/ci/sast_gate.py` > NOTE_LIMIT: "NOTE_LIMIT = 50  # NOTE lines printed per run; the rest are counted (F-139b: no finding goes unlisted)"
 - Release 0.7.7: the SAST step lists every finding, below blocking as NOTE lines, at most 50, then a count.
   - `Runtime/stable/release-notes/0.7.7.md` > What changes for developers and agents: "The SAST step now lists every finding: findings below blocking are NOTE lines, at most 50, then a count of the rest (F-139b)."
+- A listed test that passes fails with fixed: remove it.
+  - `awbp/templates/ci/eg_known_failures.py` > pytest_runtest_makereport: "rep.longrepr = (f"fixed: remove it. {item.nodeid} is listed in {LIST_REL} (line ""
+- Each listed test is marked as a known failure that, if it passes, is fixed and must be removed.
+  - `awbp/templates/ci/eg_known_failures.py` > pytest_collection_modifyitems: "reason=(f"known failing ({entry.label()}). If this passes it is fixed: remove it from ""
+- A listed id that does not exist fails.
+  - `awbp/templates/ci/eg_known_failures.py` > pytest_collection_modifyitems: "state["missing"].append(f"line {entry.line}: {test_id} does not exist ""
 
 ## Related
 `tool-repo-setup`, `rule-merge-gate-is-server-side`, `tool-test-integrity`, `tool-red-on-base`, `tool-secret-scan`, `rule-enforce-hard-boundaries-mechanically`, `tool-bootstrap-init`

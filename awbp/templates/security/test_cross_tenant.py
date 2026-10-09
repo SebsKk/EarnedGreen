@@ -14,6 +14,12 @@ Three checks:
             tenant id in its body), or the test fails. There is no skip: an untested case
             either fails or carries a stated reason a reviewer reads in the config.
 
+Only new problems fail (the ratchet): an id route without a case recorded in the repository's
+.earned-green/security-baseline.json (kind uncovered_id_route) is a known problem and passes; a recorded one that
+gets a case or goes away fails until its entry is removed; each run prints how many are still open. Write the
+file with EG_SECURITY_BASELINE_WRITE=1 python -m pytest -q tests/security (see eg_route_inventory.py). Leaks
+found by the isolation and forging checks are never baselined: they fail.
+
 Cannot catch: leaks through list or search endpoints without an id in the path (add them as
 cases whose request checks the body yourself), leaks inside a 200 response that only hides
 some fields, routes whose case you wrote wrongly, and a tenant boundary the token does not
@@ -22,6 +28,7 @@ carry (for example a shared admin token).
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -30,6 +37,7 @@ import eg_route_inventory as inv
 import eg_security_config as cfg
 
 DENIED = {403, 404}
+HERE = Path(__file__).resolve().parent   # the baseline is found from the git root above this folder
 
 
 @pytest.fixture
@@ -55,7 +63,7 @@ def test_tenants_are_distinct(ctx):
     assert ctx.headers_a != ctx.headers_b, "both tenants send the same headers"
 
 
-def test_every_id_route_has_a_cross_tenant_case():
+def test_every_id_route_has_a_cross_tenant_case(capsys):
     app = inv.load_app(cfg.APP_IMPORT)
     pattern = re.compile(cfg.ID_PARAM_PATTERN)
     covered = {_template_key(m, p) for res in cfg.RESOURCES for (m, p, _b) in res["requests"]}
@@ -69,7 +77,7 @@ def test_every_id_route_has_a_cross_tenant_case():
         if not any(pattern.search(p) for p in r.path_params):
             continue
         if r.key not in covered and r.key not in cfg.NOT_TENANT_SCOPED:
-            uncovered.append(f"{r.method} {r.path}")
+            uncovered.append((f"{r.method} {r.path}", f"{r.method} {r.path}"))
     for key, reason in cfg.NOT_TENANT_SCOPED.items():
         if key not in keys:
             stale.append(f"NOT_TENANT_SCOPED{key}: no such route any more")
@@ -79,8 +87,8 @@ def test_every_id_route_has_a_cross_tenant_case():
         stale.append(f"case request {key}: no such route")
     assert not stale, "stale entries:\n  " + "\n  ".join(stale)
     if cfg.UNCOVERED_ID_ROUTES_FAIL:
-        assert not uncovered, ("id routes with no cross tenant case (add one to RESOURCES or list it in "
-                               "NOT_TENANT_SCOPED with a reason):\n  " + "\n  ".join(uncovered))
+        inv.enforce_baseline("uncovered_id_route", uncovered, "id routes with no cross tenant case (add one to "
+                             "RESOURCES or list it in NOT_TENANT_SCOPED with a reason):", capsys, HERE)
 
 
 @pytest.mark.parametrize("res", cfg.RESOURCES, ids=lambda r: r["name"])

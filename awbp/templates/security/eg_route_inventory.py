@@ -20,16 +20,25 @@ app (route, router and nested dependencies), so there is no separate list to kee
 classify() is the one rule: a route passes with an auth dependency, or with a marker whose reason
 is not empty; a marker on a route that has an auth dependency is redundant. The old PUBLIC_ROUTES
 list in eg_security_config.py is still accepted as a deprecated fallback, and reported.
+
+Security baseline (the ratchet, at the end of this file): known problems recorded in the repository's
+.earned-green/security-baseline.json do not fail; new ones do, and a recorded one that is fixed fails until its
+entry is removed. enforce_baseline() is the one rule the three checks share; the tests write the file when run
+with EG_SECURITY_BASELINE_WRITE=1.
 """
 from __future__ import annotations
 
 import collections.abc
+import datetime
 import importlib
 import inspect
+import json
+import os
 import re
 import types
 import typing
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Iterable
 
 IGNORED_METHODS = {"HEAD", "OPTIONS"}
@@ -234,18 +243,225 @@ def _is_untyped(ann: Any) -> bool:
     return False
 
 
-def body_problems(info: RouteInfo, write_methods: Iterable[str] = ("POST", "PUT", "PATCH", "DELETE"),
-                  raw_request_fails: bool = True) -> list[str]:
+def body_problem_items(info: RouteInfo, write_methods: Iterable[str] = ("POST", "PUT", "PATCH", "DELETE"),
+                       raw_request_fails: bool = True) -> list[tuple[str, str]]:
+    """(baseline key, message) per body problem of the route. The key names the route and the parameter only, so a
+    changed type name does not make a known problem look new."""
     problems = []
     for name, ann in info.body_params:
         if _is_untyped(ann):
-            problems.append(f"body parameter '{name}' is untyped ({_type_name(ann)}); declare a Pydantic model")
+            problems.append((f"{info.method} {info.path} body {name}",
+                             f"body parameter '{name}' is untyped ({_type_name(ann)}); declare a Pydantic model"))
     if raw_request_fails and info.takes_request and info.method in set(write_methods):
-        problems.append("endpoint takes the raw Request on a write method, so its body is unchecked")
+        problems.append((f"{info.method} {info.path} raw Request",
+                         "endpoint takes the raw Request on a write method, so its body is unchecked"))
     return problems
+
+
+def body_problems(info: RouteInfo, write_methods: Iterable[str] = ("POST", "PUT", "PATCH", "DELETE"),
+                  raw_request_fails: bool = True) -> list[str]:
+    return [message for _key, message in body_problem_items(info, write_methods, raw_request_fails)]
 
 
 def _type_name(ann: Any) -> str:
     if ann is None:
         return "no annotation"
     return getattr(ann, "__name__", None) or re.sub(r"typing\.", "", repr(ann))
+
+
+# ---------------------------------------------------------------- the security baseline (only new problems fail)
+#
+# Known problems found on the day a repository was set up live in .earned-green/security-baseline.json at the
+# repository root, one entry per problem: kind, key, ledger_id, owner, reason. A tool writes the entries from the
+# actual findings (never typed by hand), and a person fills ledger_id, owner and reason in the pull request.
+# Each of the three checks below subtracts the baseline: a problem not in it fails; an entry that no longer occurs
+# fails with "fixed: remove this entry", so the list only shrinks; every run prints how many known problems are
+# still open. A malformed baseline fails, it never passes silently. A missing file is an empty baseline.
+#
+# Writer: run the security tests with EG_SECURITY_BASELINE_WRITE=1 (or =strict) on a developer machine, from the
+# folder CI runs the tests in:
+#     EG_SECURITY_BASELINE_WRITE=1 python -m pytest -q tests/security
+# Each check then writes its own kind from the current findings and passes. Filled ledger_id, owner and reason
+# are carried over for problems already listed; new entries get them empty for a person to fill (the checks fail
+# until they are filled). With =strict the writer refuses, writing nothing, when an entry would be left unfilled.
+# Writing is refused under CI: the baseline is the repository's file, reviewed in a pull request.
+
+BASELINE_REL = ".earned-green/security-baseline.json"
+BASELINE_SCHEMA = 1
+BASELINE_PATH_ENV = "EG_SECURITY_BASELINE"          # another path for the baseline file (tests, unusual layouts)
+BASELINE_WRITE_ENV = "EG_SECURITY_BASELINE_WRITE"   # "1" writes, "strict" writes only fully filled entries
+# Our own schema values (a closed set): the check each kind belongs to.
+BASELINE_KINDS = {
+    "unauthenticated_route": "test_route_auth_inventory.py::test_every_route_is_authenticated_or_public",
+    "untyped_body": "test_route_auth_inventory.py::test_no_untyped_request_bodies",
+    "uncovered_id_route": "test_cross_tenant.py::test_every_id_route_has_a_cross_tenant_case",
+}
+BASELINE_ENTRY_FIELDS = ("kind", "key", "ledger_id", "owner", "reason")
+BASELINE_FILLED_FIELDS = ("ledger_id", "owner", "reason")
+BASELINE_TOP_FIELDS = {"schema_version", "created", "note", "entries"}
+BASELINE_NOTE = ("Known security problems of this repository, written by Earned Green's security tests "
+                 "(EG_SECURITY_BASELINE_WRITE=1 python -m pytest tests/security) from the actual findings. Fill "
+                 "ledger_id, owner and reason for each entry. Only new problems fail; an entry that no longer occurs "
+                 "fails until it is removed, so this list only shrinks.")
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+class BaselineError(ValueError):
+    """The baseline file cannot be used: not JSON, wrong schema, or an entry without its fields."""
+
+
+def baseline_path(start: Any = None) -> Path:
+    """EG_SECURITY_BASELINE when set; else .earned-green/security-baseline.json at the git root found walking up
+    from `start` (default: the current folder); else in the current folder."""
+    override = os.environ.get(BASELINE_PATH_ENV, "").strip()
+    if override:
+        return Path(override)
+    here = Path(start or Path.cwd()).resolve()
+    for folder in (here, *here.parents):
+        if (folder / ".git").exists():
+            return folder / BASELINE_REL
+    return Path.cwd() / BASELINE_REL
+
+
+def _unfilled(value: Any) -> bool:
+    return not isinstance(value, str) or not value.strip() or value.strip().upper() == "TODO"
+
+
+def load_baseline(path: Path, require_filled: bool = True) -> dict[tuple[str, str], dict] | None:
+    """The entries by (kind, key), or None when the file does not exist. Raises BaselineError on anything that is
+    not exactly the schema; with require_filled, also on an entry whose ledger_id, owner or reason is empty or
+    TODO."""
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except FileNotFoundError:
+        return None
+    except OSError as exc:
+        raise BaselineError(f"cannot read it ({exc})") from exc
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        raise BaselineError(f"not valid JSON ({exc})") from exc
+    if not isinstance(data, dict):
+        raise BaselineError("the top level must be an object")
+    extra = set(data) - BASELINE_TOP_FIELDS
+    if extra:
+        raise BaselineError(f"unknown top level fields {sorted(extra)}; allowed {sorted(BASELINE_TOP_FIELDS)}")
+    if data.get("schema_version") != BASELINE_SCHEMA:
+        raise BaselineError(f"schema_version must be {BASELINE_SCHEMA}, got {data.get('schema_version')!r}")
+    created = data.get("created")
+    if created is not None and not (isinstance(created, str) and _DATE.match(created)):
+        raise BaselineError(f"created must be a date YYYY-MM-DD or null, got {created!r}")
+    note = data.get("note")
+    if note is not None and not isinstance(note, str):
+        raise BaselineError("note must be a string")
+    entries = data.get("entries")
+    if not isinstance(entries, list):
+        raise BaselineError("entries must be a list")
+    out: dict[tuple[str, str], dict] = {}
+    unfilled = []
+    for i, entry in enumerate(entries):
+        where = f"entries[{i}]"
+        if not isinstance(entry, dict):
+            raise BaselineError(f"{where} must be an object")
+        if set(entry) != set(BASELINE_ENTRY_FIELDS):
+            raise BaselineError(f"{where} must have exactly the fields {list(BASELINE_ENTRY_FIELDS)}, got {sorted(entry)}")
+        if not all(isinstance(entry[f], str) for f in BASELINE_ENTRY_FIELDS):
+            raise BaselineError(f"{where}: every field must be a string")
+        if entry["kind"] not in BASELINE_KINDS:
+            raise BaselineError(f"{where}: unknown kind {entry['kind']!r}; known {sorted(BASELINE_KINDS)}")
+        if not entry["key"].strip():
+            raise BaselineError(f"{where}: key is empty")
+        ident = (entry["kind"], entry["key"])
+        if ident in out:
+            raise BaselineError(f"{where}: {entry['kind']} {entry['key']!r} is listed twice")
+        missing = [f for f in BASELINE_FILLED_FIELDS if _unfilled(entry[f])]
+        if missing:
+            unfilled.append(f"{entry['kind']} {entry['key']}: fill {', '.join(missing)}")
+        out[ident] = entry
+    if require_filled and unfilled:
+        raise BaselineError("entries a person must complete (ledger row, owner, reason):\n  " + "\n  ".join(unfilled))
+    return out
+
+
+def write_baseline_kind(path: Path, kind: str, keys: Iterable[str], strict: bool = False) -> dict:
+    """Replace the entries of `kind` with one per key, carrying ledger_id, owner and reason over from entries
+    already listed; other kinds are kept. With strict, refuse (BaselineError, nothing written) when an entry of
+    `kind` would be left unfilled. Returns {"added": [...], "removed": [...], "unfilled": [...]}."""
+    if kind not in BASELINE_KINDS:
+        raise BaselineError(f"unknown kind {kind!r}")
+    old = load_baseline(path, require_filled=False)
+    raw = json.loads(path.read_text(encoding="utf-8-sig")) if old is not None else {}
+    wanted = sorted(set(keys))
+    kept = [e for e in (old or {}).values() if e["kind"] != kind]
+    mine = []
+    for key in wanted:
+        prior = (old or {}).get((kind, key)) or {}
+        mine.append({"kind": kind, "key": key, "ledger_id": prior.get("ledger_id", ""),
+                     "owner": prior.get("owner", ""), "reason": prior.get("reason", "")})
+    unfilled = [f"{kind} {e['key']}" for e in mine if any(_unfilled(e[f]) for f in BASELINE_FILLED_FIELDS)]
+    if strict and unfilled:
+        raise BaselineError("strict: these entries have no ledger_id, owner or reason, so nothing was written:\n  "
+                            + "\n  ".join(unfilled))
+    before = {k for (kd, k) in (old or {}) if kd == kind}
+    data = {"schema_version": BASELINE_SCHEMA,
+            "created": raw.get("created") or datetime.date.today().isoformat(),
+            "note": raw.get("note") or BASELINE_NOTE,
+            "entries": sorted(kept + mine, key=lambda e: (e["kind"], e["key"]))}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes((json.dumps(data, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
+    return {"added": sorted(set(wanted) - before), "removed": sorted(before - set(wanted)), "unfilled": unfilled}
+
+
+def _say(line: str, capsys: Any = None) -> None:
+    """Print past pytest's capture: a GitHub notice under Actions, a plain line elsewhere."""
+    text = (f"::notice title=Earned Green baseline::{line}" if os.environ.get("GITHUB_ACTIONS") == "true"
+            else f"Earned Green baseline: {line}")
+    if capsys is not None:
+        with capsys.disabled():
+            print("\n" + text)
+    else:
+        print(text)
+
+
+def enforce_baseline(kind: str, findings: list[tuple[str, str]], header: str, capsys: Any = None,
+                     start: Any = None) -> None:
+    """The ratchet for one check. `findings` is (baseline key, message) per problem found now. Fails (pytest.fail)
+    on a problem whose key is not in the baseline, on a baseline entry of this kind that no longer occurs, and on
+    a malformed baseline; prints the count of known problems still open. In write mode it writes instead."""
+    import pytest
+    path = baseline_path(start)
+    mode = os.environ.get(BASELINE_WRITE_ENV, "").strip().lower()
+    if mode:
+        if mode not in ("1", "true", "strict"):
+            pytest.fail(f"{BASELINE_WRITE_ENV} must be 1 or strict, got {mode!r}", pytrace=False)
+        if os.environ.get("CI", "").lower() == "true" or os.environ.get("GITHUB_ACTIONS") == "true":
+            pytest.fail(f"{BASELINE_WRITE_ENV} is set under CI: the baseline is written on a developer machine and "
+                        "reviewed in a pull request, never in CI", pytrace=False)
+        try:
+            result = write_baseline_kind(path, kind, [key for key, _m in findings], strict=(mode == "strict"))
+        except BaselineError as exc:
+            pytest.fail(f"{path}: {exc}", pytrace=False)
+        _say(f"wrote {kind} to {path}: {len({k for k, _m in findings})} entries, added {len(result['added'])}, "
+             f"removed {len(result['removed'])}, left for a person to fill {len(result['unfilled'])}", capsys)
+        return
+    try:
+        baseline = load_baseline(path)
+    except BaselineError as exc:
+        pytest.fail(f"the security baseline {path} is malformed, so no check can rely on it: {exc}", pytrace=False)
+    known = {k for (kd, k) in (baseline or {}) if kd == kind}
+    found_keys = {key for key, _m in findings}
+    new = [message for key, message in findings if key not in known]
+    fixed = sorted(known - found_keys)
+    if baseline is not None:
+        open_now = sorted(known & found_keys)
+        ledger = sorted({baseline[(kind, k)]["ledger_id"] for k in open_now})
+        _say(f"{kind}: {len(open_now)} known problem(s) still open in {BASELINE_REL}"
+             + (f" (ledger {', '.join(ledger)})" if ledger else ""), capsys)
+    problems = []
+    if new:
+        problems.append(header + "\n  " + "\n  ".join(new))
+    if fixed:
+        problems.append(f"fixed: remove this entry from {path}, so the list only shrinks:\n  "
+                        + "\n  ".join(f"{kind} {k}" for k in fixed))
+    if problems:
+        pytest.fail("\n".join(problems), pytrace=False)

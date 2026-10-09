@@ -59,5 +59,15 @@ jobs:
       # ai-space-api-url: "https://<the AI Space backend host>"
       # install-command: "pip install -r requirements.txt -r requirements-dev.txt"
       # test-command: "python -m pytest -q tests"
+      # Tests that already fail on master go in .earned-green/known-failing-tests.txt (test id | ledger id |
+      # owner | reason); only new failures then turn the run red, and a listed test that passes fails with
+      # "fixed: remove it". Load the plugin Earned Green's setup wrote (record the list once on a developer
+      # machine with --eg-record-known-failures, then fill the fields):
+      # test-command: "PYTHONPATH=.earned-green/ci python -m pytest -q -p eg_known_failures"
+      # A loop of Node test commands consults the same file by command name (lines cmd:<name> | ...):
+      # test-command: |
+      #   k() { python .earned-green/ci/eg_known_failures.py run "$1" -- "${@:2}"; }
+      #   rc=0; k unit npm run test:unit || rc=1; k e2e npm run test:e2e || rc=1
+      #   python .earned-green/ci/eg_known_failures.py check-commands unit e2e || rc=1; exit $rc
       # migrations-paths: "migrations/versions"
       timeout-minutes: 20

@@ -47,6 +47,14 @@ What a repository gets (owner decisions D5, O4 and D6 of the 2026-10-03 review a
             Setup no longer writes a PUBLIC_ROUTES list; a repository set up before keeps its list in its own
             eg_security_config.py, which T2 accepts with a warning until DEPRECATED_PUBLIC_LIST_FAILS is True.
             Created only when absent, like the registry: an existing helper is the repository's file and is kept.
+  ratchet   (with the CI templates; only new problems fail) .earned-green/security-baseline.json with the FastAPI
+            tests (empty: the security tests write it from their findings when run with
+            EG_SECURITY_BASELINE_WRITE=1, a person fills ledger_id, owner and reason) and, for a Python or Node
+            project, .earned-green/known-failing-tests.txt (test id | ledger id | owner | reason per line). Both are
+            the repository's own files: created only when absent, never refreshed or a conflict, like the registry.
+            The reader of the second, .earned-green/ci/eg_known_failures.py (pytest plugin loaded with -p, and the
+            command loop helper), is Earned Green's code and follows the CI template rule below. The notes give the
+            writer and recorder commands.
   manifest  .earned-green/setup-manifest.json: the Earned Green release and the sha256 of every file the setup
             wrote or found already as planned (the pointer files excepted: their block is merged into the person's
             text). Written last; earlier records are kept for files this run did not plan.
@@ -106,6 +114,16 @@ SETTINGS_PATH = ".claude/settings.json"
 MANIFEST_PATH = ".earned-green/setup-manifest.json"   # what the setup wrote: release and sha256 per file
 CLIENT_REGISTRY_PATH = ".earned-green/client-registry.json"   # the repository's own client registry (G3)
 CLIENT_REGISTRY_TEMPLATE = "awbp/templates/config/client-registry.json"
+# The ratchet (only new problems fail): the repository's own lists of known problems, written once (create only),
+# never refreshed, and the pytest plugin and command helper that read the known failing tests list.
+SECURITY_BASELINE_PATH = ".earned-green/security-baseline.json"
+SECURITY_BASELINE_TEMPLATE = "awbp/templates/config/security-baseline.json"
+KNOWN_FAILING_PATH = ".earned-green/known-failing-tests.txt"
+KNOWN_FAILING_TEMPLATE = "awbp/templates/config/known-failing-tests.txt"
+KNOWN_FAILURES_PLUGIN_PATH = ".earned-green/ci/eg_known_failures.py"
+KNOWN_FAILURES_PLUGIN_TEMPLATE = "awbp/templates/ci/eg_known_failures.py"
+SECURITY_BASELINE_WRITER = "EG_SECURITY_BASELINE_WRITE=1 python -m pytest -q {tests}"
+KNOWN_FAILURES_RECORDER = "PYTHONPATH=.earned-green/ci python -m pytest -q -p eg_known_failures --eg-record-known-failures"
 PUBLIC_ROUTE_TEMPLATE = "awbp/templates/security/public_route.py"   # the public route marker helper (T2)
 SECURITY_CONFIG_NAME = "eg_security_config.py"
 MANIFEST_SCHEMA = 1
@@ -474,7 +492,9 @@ def describe(target: Path, eg_root: str | None, tests_dir: str | None = None,
         add(prefix + "alembic.ini", False)
     add(MANIFEST_PATH, True)
     add(CLIENT_REGISTRY_PATH, False)
-    index = {f["path"]: {"content": f.get("content"), "sha256": f["sha256"]} for f in files}
+    for rel in (SECURITY_BASELINE_PATH, KNOWN_FAILING_PATH, KNOWN_FAILURES_PLUGIN_PATH):
+        add(rel, False)
+    index ={f["path"]: {"content": f.get("content"), "sha256": f["sha256"]} for f in files}
     chosen, _notes = choose_project(index, explicit)
     effective = tests_dir or default_tests_dir(chosen)
     for item in ci_templates.catalogue():
@@ -922,6 +942,9 @@ def plan(description: dict, sources: list[Path] | None = None, *, no_hooks: bool
             rows.append(registry_row)
         if registry_note:
             notes.append(registry_note)
+        ratchet_rows, ratchet_notes = _ratchet(files, sources, stack, tests_dir, records)
+        rows += ratchet_rows
+        notes += ratchet_notes
     if not in_source:
         manifest = _manifest_row(rows, files, records, manifest_problem, release_of(sources))
         if manifest is not None:
@@ -943,6 +966,61 @@ def _client_registry(files: dict[str, dict], sources: list[Path]) -> tuple[dict 
     return _entry(CLIENT_REGISTRY_PATH, "config", "settings for the client identifier check (G3): enforcement, allow "
                   "entries and exclude_paths; no client names (the inventory is read from the AI Space)", content,
                   existing), None
+
+
+def _repository_owned(path: str, template_rel: str, what: str, files: dict[str, dict], sources: list[Path]
+                       ) -> tuple[dict | None, str | None]:
+    """A file the repository owns from the day setup writes it: create while absent, same while it is still the
+    template; a different copy gets no row (never refreshed, never a conflict) and a note."""
+    template = _first(sources, template_rel)
+    if template is None:
+        return None, f"{template_rel} is not in these Earned Green sources, so {path} is not planned."
+    content = template.read_bytes()
+    existing = files.get(path)
+    if existing is not None and existing["sha256"] != sha256(content):
+        return None, f"{path} exists and is this repository's own file; it is kept as it is (setup never refreshes it)."
+    return _entry(path, "config", what, content, existing), None
+
+
+def _ratchet(files: dict[str, dict], sources: list[Path], stack: dict, tests_dir: str, records: dict[str, str]
+             ) -> tuple[list[dict], list[str]]:
+    """The ratchet files (only new problems fail): the security baseline with the FastAPI tests, the known failing
+    tests list and its plugin for a Python or Node project. The two lists are the repository's (created once, never
+    refreshed); the plugin is Earned Green's code, refreshed only while nobody edited it, like a CI template."""
+    rows: list[dict] = []
+    notes: list[str] = []
+    if stack.get("fastapi"):
+        row, note = _repository_owned(
+            SECURITY_BASELINE_PATH, SECURITY_BASELINE_TEMPLATE,
+            "security baseline: known problems of the route, body and cross tenant checks (T2, T4), each with its "
+            "ledger id, owner and reason; only new problems fail", files, sources)
+        rows += [row] if row is not None else []
+        notes += [note] if note else []
+        notes.append(f"Security baseline: write {SECURITY_BASELINE_PATH} from the current findings on a developer "
+                     f"machine with {SECURITY_BASELINE_WRITER.format(tests=tests_dir)} (PowerShell: "
+                     f"$env:EG_SECURITY_BASELINE_WRITE='1'; python -m pytest -q {tests_dir}), fill ledger_id, owner "
+                     "and reason for each entry, and review it in the pull request. With EG_SECURITY_BASELINE_WRITE="
+                     "strict the writer refuses to leave an entry unfilled.")
+    if stack.get("python") or stack.get("node"):
+        row, note = _repository_owned(
+            KNOWN_FAILING_PATH, KNOWN_FAILING_TEMPLATE,
+            "known failing tests: tests (and cmd: commands) that already fail on master, each with its ledger id, "
+            "owner and reason; only new failures fail", files, sources)
+        rows += [row] if row is not None else []
+        notes += [note] if note else []
+        plugin = _first(sources, KNOWN_FAILURES_PLUGIN_TEMPLATE)
+        if plugin is None:
+            notes.append(f"{KNOWN_FAILURES_PLUGIN_TEMPLATE} is not in these Earned Green sources, so the known "
+                         "failures plugin is not planned.")
+        else:
+            rows.append(_owned(KNOWN_FAILURES_PLUGIN_PATH, "ci",
+                               "known failures: pytest plugin (-p eg_known_failures) and command loop helper",
+                               plugin.read_bytes(), files.get(KNOWN_FAILURES_PLUGIN_PATH), records))
+        notes.append(f"Known failing tests: record them once on a developer machine with {KNOWN_FAILURES_RECORDER}, "
+                     f"fill the TODO fields in {KNOWN_FAILING_PATH}, and set eg-ci.yml's test-command to "
+                     "\"PYTHONPATH=.earned-green/ci python -m pytest -q -p eg_known_failures\" (a Node command loop: "
+                     "eg_known_failures.py run <name> -- <command>, see the comments in eg-ci.yml).")
+    return rows, notes
 
 
 def _public_route_helper(files: dict[str, dict], sources: list[Path], project: str, tests_dir: str

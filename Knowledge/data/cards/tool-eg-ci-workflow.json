@@ -30,7 +30,8 @@
   "do": [
     "python -B <earned-green>/awbp/ci_templates.py --target <repo> --what-if lists what it would write; without --what-if it writes each missing template and never overwrites one (--only T1 for the two workflows). tools/init.ps1 and awbp/repo_setup.py write the same templates by default, fitted to the stack.",
     "Edit .github/workflows/eg-ci.yml, the repository's own file: working-directory (the project folder in a monorepo, for example backend; the setup fills it in when it finds the Python project there), install-command, test-command, migrations-paths, and for Earned Green's own secret scan, test integrity and red on base earned-green-repository, earned-green-ref (a commit SHA) and the secret ORG_GITHUB_READ_TOKEN; without them those five steps (with the client identifier and dependency name checks) are skipped with a notice, and with earned-green-repository set but no checkout they fail. Leave eg-required.yml as shipped.",
-    "Where branch protection or a ruleset is available, require the status eg / eg-required."
+    "Where branch protection or a ruleset is available, require the status eg / eg-required.",
+    "Tests that already fail on master: list them in .earned-green/known-failing-tests.txt (test id | ledger id | owner | reason, recorded with --eg-record-known-failures) and set test-command to \"PYTHONPATH=.earned-green/ci python -m pytest -q -p eg_known_failures\": a listed test is an expected failure in strict mode, one that passes fails with \"fixed: remove it\", a listed id that no longer exists fails, and the count is printed as a notice. A Node command loop consults the same file by command name (cmd:<name>) through eg_known_failures.py run <name> -- <command>; the comments in eg-ci.yml show the loop."
   ],
   "check": [
     {
@@ -340,6 +341,33 @@
         "quote": "The SAST step now lists every finding: findings below blocking are NOTE lines, at most 50, then a count of the rest (F-139b)."
       },
       "section_hash": "a64a2a347cb1ed79"
+    },
+    {
+      "text": "A listed test that passes fails with fixed: remove it.",
+      "source": {
+        "path": "awbp/templates/ci/eg_known_failures.py",
+        "locator": "pytest_runtest_makereport",
+        "quote": "rep.longrepr = (f\"fixed: remove it. {item.nodeid} is listed in {LIST_REL} (line \""
+      },
+      "section_hash": "ffe5a17ee9686185"
+    },
+    {
+      "text": "Each listed test is marked as a known failure that, if it passes, is fixed and must be removed.",
+      "source": {
+        "path": "awbp/templates/ci/eg_known_failures.py",
+        "locator": "pytest_collection_modifyitems",
+        "quote": "reason=(f\"known failing ({entry.label()}). If this passes it is fixed: remove it from \""
+      },
+      "section_hash": "d5b04128340b8313"
+    },
+    {
+      "text": "A listed id that does not exist fails.",
+      "source": {
+        "path": "awbp/templates/ci/eg_known_failures.py",
+        "locator": "pytest_collection_modifyitems",
+        "quote": "state[\"missing\"].append(f\"line {entry.line}: {test_id} does not exist \""
+      },
+      "section_hash": "d5b04128340b8313"
     }
   ],
   "related": [

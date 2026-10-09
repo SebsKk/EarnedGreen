@@ -20,7 +20,7 @@
 - [mechanical] The cross tenant test passes: for each resource read or written by id, tenant B gets 403 or 404 and the owner does not, and an object created with tenant B's id in the body stays unreadable to B.
 
 ## Limits
-- The inventory reads the dependency tree only: authentication in middleware or inline in the endpoint body shows as missing and gets a public route marker with that reason; a dependency named like the auth dependency that checks nothing, and wrong roles, pass it. A repository set up before markers keeps its PUBLIC_ROUTES list, which passes with a deprecation warning until DEPRECATED_PUBLIC_LIST_FAILS is set.
+- The inventory reads the dependency tree only: authentication in middleware or inline in the endpoint body shows as missing and gets a public route marker with that reason; a dependency named like the auth dependency that checks nothing, and wrong roles, pass it. A repository set up before markers keeps its PUBLIC_ROUTES list, which passes with a deprecation warning until DEPRECATED_PUBLIC_LIST_FAILS is set. Only new problems fail (the ratchet, shipped in the templates on 2026-10-09 after Stable 0.7.7): a route without auth, an untyped body or an id route without a cross tenant case recorded in the repository's .earned-green/security-baseline.json (kind, key, ledger_id, owner, reason) passes; a new one fails; a recorded one that no longer occurs fails with "fixed: remove this entry" until it is removed; every run prints how many are still open. The tests write the file from their findings when run with EG_SECURITY_BASELINE_WRITE=1 on a developer machine (refused under CI; =strict refuses unfilled entries), and fail while an entry has no ledger_id, owner or reason. A malformed file fails every check. Cross tenant leaks and forged tenant ids are never baselined.
 - The cross tenant test covers routes with an id in the path; list and search endpoints need cases written by hand.
 - That static scanners rarely find a missing authorization check is our judgement (a missing check has no sink for a scanner to match); no source on the sources page measures scanners on access control.
 
@@ -39,7 +39,7 @@ stable-rule: The practice is the OWASP Authorization Cheat Sheet as admitted on 
 - CWE-639 rose from 30th in 2024.
   - `Setup/review-and-security-sources.md` > 3. Application security: standards: "CWE-639 rose from 30th in 2024; CWE-284 was unranked in 2024."
 - The route inventory test fails on a route with none of the configured auth dependencies and no public route marker.
-  - `awbp/templates/security/test_route_auth_inventory.py` > test_every_route_is_authenticated_or_public: "f"and no public route marker" for r in classified["missing"]]"
+  - `awbp/templates/security/test_route_auth_inventory.py` > test_every_route_is_authenticated_or_public: "{sorted(cfg.AUTH_DEPENDENCIES)} and no public route marker") for r in classified["missing"]]"
 - Each entry of an exception list (and of the deprecated public list) needs a real reason.
   - `awbp/templates/security/test_route_auth_inventory.py` > test_public_list_has_reasons_and_no_stale_entries: "give a real reason, got {reason!r}"
 - The cross tenant test expects 403 or 404 for tenant B on each request of each resource.
@@ -52,6 +52,16 @@ stable-rule: The practice is the OWASP Authorization Cheat Sheet as admitted on 
   - `awbp/templates/security/eg_route_inventory.py` > classify: "redundant      a public route marker on a route that has an auth dependency"
 - The deprecated public list fails once DEPRECATED_PUBLIC_LIST_FAILS is true, and only warns before.
   - `awbp/templates/security/test_route_auth_inventory.py` > test_deprecated_public_list: "if getattr(cfg, "DEPRECATED_PUBLIC_LIST_FAILS", False):"
+- The route, body and cross tenant checks subtract the repository's security baseline.
+  - `awbp/templates/security/eg_route_inventory.py` > BASELINE_REL: "BASELINE_REL = ".earned-green/security-baseline.json""
+- A baseline entry that no longer occurs fails until it is removed.
+  - `awbp/templates/security/eg_route_inventory.py` > enforce_baseline: "problems.append(f"fixed: remove this entry from {path}, so the list only shrinks:"
+- A malformed baseline fails the check.
+  - `awbp/templates/security/eg_route_inventory.py` > enforce_baseline: "the security baseline {path} is malformed, so no check can rely on it"
+- The writer is refused under CI.
+  - `awbp/templates/security/eg_route_inventory.py` > enforce_baseline: "reviewed in a pull request, never in CI"
+- An entry without ledger id, owner or reason fails.
+  - `awbp/templates/security/eg_route_inventory.py` > load_baseline: "entries a person must complete (ledger row, owner, reason)"
 
 ## Related
 `finding-scanners-catch-a-minority`, `finding-correct-is-not-secure`, `rule-cache-and-shared-state-cases`

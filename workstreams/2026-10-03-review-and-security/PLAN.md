@@ -260,3 +260,20 @@ The owner parked the AI comparison study. Two runs started and both halted with 
 The owner agreed the repository must be cleaned. 118 files and 59,730 lines left the tree, almost all raw machine evidence from 2026-10-06 to 2026-10-08. Git keeps them. artifacts/ARCHIVE.md lists each one with its last commit and the restore command. Kept: one readable report per topic, every file a card, test or package reads, the sql rule generator, the review folders, the promoted 0.7.6 package and the pending 0.7.7 package in full. HANDOFF.md was rewritten short and current; the old texts are in the archive.
 
 Order of work: AI platform and HermesPortal pull requests and their first CI runs; owner promotes 0.7.7, then the card refresh and pin move; rollout one repository at a time (VextrumBackend, HermesAirflow, HermesPortal, VextrumFrontend, VextrumDataFlow, KairosProposalAgent, then the rest), with the token from Karol where it is missing; measure from rollout results and the history replay; close the open scanner limits; finish the blueprint.
+
+## 2026-10-09: rollout night
+
+The owner asked for two to three hours of steady work while asleep, with standing commit and push permission, no merges that deploy and no Stable promotion.
+
+Done:
+- Pull requests in all seven product repositories plus the AI platform (eight in total). Product tests now run in CI in each; HermesAirflow went from none to about 2,200.
+- Two independent fresh reviews (reviews/claude-fresh). The first found 11 issues, including a nested id leak the cross tenant template missed, fail closed hooks in the Portal pull request and a client list readable by any agent connection. All were fixed; the recheck agrees on 7 of 8 pull requests. KairosProposalAgent waits for an owner decision on its protected test.
+- Earned Green: the CI template passes only two named secrets; setup handles Node projects; repository cleanup; plain words handoff; study parked.
+- Stable 0.7.7: readiness checked; rework under way to fold in the Stable file fixes found tonight.
+
+Blocked:
+- GitHub Actions stopped starting jobs for the organisation (billing or spending limit).
+- Six repositories lack ORG_GITHUB_READ_TOKEN (Karol).
+- The blueprint update is written but its commit was blocked by the permission system; left uncommitted for the owner.
+
+Next: see HANDOFF.md, "Waiting on the owner" and "Order of work".

@@ -279,3 +279,17 @@ Blocked:
 Next: see HANDOFF.md, "Waiting on the owner" and "Order of work".
 
 2026-10-09: the owner wants the blueprint as a Word document, not a file in this repository. It now lives outside every repository in GithubRepos/workstreams/ai-security-review/ (ai-security-review-blueprint.docx to share, the .md source beside it, notes-to-lead.md for internal notes). blueprint/blueprint-draft.md was removed from this repository; git history keeps it. Actions usage checked for the owner: October 2,003 of 2,000 free minutes used, net charge 0.00; the largest user is KairosProposalAgent's own CI (1,291 minutes); no AI review or paid call was added by the rollout.
+
+## 2026-10-09: Stable 0.7.7 promoted
+
+I approved Stable 0.7.7 today with a recorded release gate skip. The gate dry run was 15 of 18: one red was F-150, which this release fixes, and the other two fail the same with and without it. The promoted files, the promotion record and the rollback copies are in 8f5d257. The rollback copies of three test files hold invented test secrets, so five allowlist entries name them.
+
+After promotion:
+- Cards. The 18 card problems are gone. Each of the 12 drifted claims was read against the new code before its ack. The tool-secret-scan quote of find_secrets was quoted again. The five sections of the 0.7.7 notes are covered by claims, no exclusions. The cards now say what changed: a file hash in a plain hash record warns as UNVERIFIED (never proof it is safe), the gate prints scan coverage as a NOTE line, SAST lists every finding, and hooks without PowerShell let calls through except protect-files.
+- Wording. The client identifier rule text still said pre-push findings block when the registry asks. It now says the installed hook always warns. tool-secret-scan and rule-enforce-hard-boundaries-mechanically now cite release 0.7.5 for the four checks the pre-push hook runs.
+- This package had no non Stable edits to apply.
+- Knowledge check: 251 cards, 0 problems. run_all on a clean copy of the commit: 130 rows, 125 pass, 4 skip with a reason, and test_review timed out at 900 s while another run shared the machine; alone it passed 235 of 235. 7,462 checks, 0 failed. Commit 1518464.
+- tool-secret-scan now sits at the card size limit (23,996 of 24,000 characters). The next change to it needs a split.
+- Ledger: F-166 closes F-112, F-114, F-115, F-116, F-139b, F-140, F-145 and F-150.
+
+Next: run tools/init.ps1 again in each product repository and move the Earned Green pin.

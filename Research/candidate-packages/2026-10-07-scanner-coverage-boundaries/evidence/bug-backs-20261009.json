@@ -1,0 +1,83 @@
+[
+  {
+    "exit": 1,
+    "summary": "57 passed, 4 failed",
+    "fails": [
+      "FAIL: coverage: limits are not a gate warning - ['task-sha256', 'necessity', 'secret-scan-coverage', 'client-identifier-not-read']",
+      "FAIL: coverage: a NOTE line directs the reviewer to the complete limits",
+      "FAIL: coverage: no WARNING line about secret scan coverage",
+      "FAIL: coverage: the section notes carry the same line - []"
+    ],
+    "seconds": 8,
+    "mutation": "F-150 coverage back to a WARNING",
+    "test": "awbp/tests/test_gate_secret_scan.py"
+  },
+  {
+    "exit": 1,
+    "summary": "383 passed, 4 failed",
+    "fails": [
+      "FAIL F-139b: existing findings below high are each listed as a NOTE line - sast gate: 2 finding(s), 0 blocking (new high or bare suppression), 0 reported only, 0 file(s) unverified",
+      "FAIL F-139b: the summary counts every finding it listed - sast gate: 2 finding(s), 0 blocking (new high or bare suppression), 0 reported only, 0 file(s) unverified",
+      "FAIL F-139b: a long list is capped at 50 NOTE lines with a count of the rest - sast gate: 57 finding(s), 0 blocking (new high or bare suppression), 0 reported only, 0 file(s) unverified",
+      "FAIL F-139b: existing high comes before existing below high - NOTE existing high app/svc.py:5 [semgrep hermes-yaml-unsafe-load CWE-502: x] m"
+    ],
+    "seconds": 55,
+    "mutation": "F-139b old judge (findings below high on untouched lines dropped, no cap)",
+    "test": "awbp/tests/test_ci_templates.py"
+  },
+  {
+    "exit": 1,
+    "summary": "385 passed, 2 failed",
+    "fails": [
+      "FAIL F-139b: the SAST notices name Python and Node projects, not Python repositories only - 0",
+      "FAIL F-145: no line of eg-required.yml reads as an environment dump - [34]"
+    ],
+    "seconds": 56,
+    "mutation": "F-139b and F-145 old eg-required.yml (Python only notice, comment ending in env)",
+    "test": "awbp/tests/test_ci_templates.py"
+  },
+  {
+    "exit": 1,
+    "summary": "53 passed, 5 failed",
+    "fails": [
+      "FAIL  sh: protect-files (guards secrets) with no PowerShell installed blocks (exit 2), says why and names what to install -- exit 2: Earned Green safety hook protect-files.ps1 blocked this tool call: no PowerShell found ",
+      "FAIL  sh: block-dangerous-command with no PowerShell installed lets the call through (exit 0) with a notice naming what to install -- exit 2: Earned Green safety hook block-dangerous-command.ps1 blocked this tool call: n",
+      "FAIL  sh: block-dangerous-command with no PowerShell shows the notice once (second call exit 0, silent) -- exit 2: Earned Green safety hook block-dangerous-command.ps1 blocked this tool call: no PowerShell found (looked ",
+      "FAIL  sh: block-dangerous-command with no PowerShell counts each skip in the hook log -- []",
+      "FAIL  Codex POSIX: no PowerShell installed lets the patch through (exit 0, F-140) with a notice naming what to install -- exit 2: files.ps1 blocked this tool call: no PowerShell found (looked for powershell and pwsh on P"
+    ],
+    "seconds": 19,
+    "mutation": "F-140 old launcher (exit 2 with no PowerShell for every hook)",
+    "test": "awbp/tests/test_org_platform_hooks.py"
+  },
+  {
+    "exit": 1,
+    "summary": "56 passed, 2 failed",
+    "fails": [
+      "FAIL  F-140: only protect-files.ps1 is marked as guarding secrets (it alone blocks with no PowerShell) -- []",
+      "FAIL  sh: protect-files (guards secrets) with no PowerShell installed blocks (exit 2), says why and names what to install -- exit 0: nning on this machine: no PowerShell was found (looked for powershell and pwsh on PATH)"
+    ],
+    "seconds": 20,
+    "mutation": "F-140 secret guard marker removed from protect-files.ps1",
+    "test": "awbp/tests/test_org_platform_hooks.py"
+  },
+  {
+    "summary": "226 passed, 2 failed",
+    "fails": [
+      "FAIL claude-block-dangerous-command-sh-no-powershell-fails-open (exit 2, expected 0)",
+      "FAIL codex-posix-no-powershell-fails-open (exit 2, expected 0)"
+    ],
+    "mutation": "F-140 old launcher, security hooks eval",
+    "test": "Evals/test-security-hooks.ps1"
+  },
+  {
+    "exit": 1,
+    "summary": "565 passed, 1 failed",
+    "fails": [
+      "FAIL: G-002-02 followup: a static augmented assignment rebuilds and finds the joined value - (0, [{'path': 'fixture.py', 'line': 2, 'reason': 'a Python augmented assignment whose value needs data flow across statements: "
+    ],
+    "seconds": 22,
+    "mutation": "G-002-02 followup: 0.7.6 scanner under the updated test",
+    "test": "awbp/tests/test_secret_scan.py"
+  }
+]

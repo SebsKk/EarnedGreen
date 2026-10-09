@@ -153,3 +153,32 @@ Neither run may resume. No third run will start. The study files lived in a temp
 | `scanner-tiny-rule-performance.json` | `c997951` | 10 | Speed measurement, scanner speed and coverage measurement. |
 | `suffix-registry-audit-20261006.json` | `ec5d51c` | 36 | Raw data of the email suffix check. Summarised in email-suffix-audit-20261006.md. |
 | `workflow-outcome-study-proposal-20261007.md` | `c997951` | 39 | Proposal for the AI comparison study. Parked by the owner on 2026-10-08. |
+
+## Stable 0.7.7 candidate package: history moved out
+
+On 2026-10-09 the 0.7.7 candidate package was cut from 611 files to the files promotion and its evals need. The paths below are under `Research/candidate-packages/2026-10-07-scanner-coverage-boundaries/`. Promotion, the release evals and the tests read none of them. The hash is the last commit that changed the path, so it still holds it.
+
+To restore one path, run this from the repository root. Some files sit deep in folders, so turn on long paths first.
+
+```
+git -c core.longpaths=true checkout <hash> -- Research/candidate-packages/2026-10-07-scanner-coverage-boundaries/<path>
+```
+
+| Path | Files | Last commit | What it was |
+| --- | --- | --- | --- |
+| `evidence/preceding-pending-package/` | 257 | `eb99b54` | Full copy of the earlier pending package, kept inside the new one. Nested copies of older evidence. |
+| `evidence/preceding-pending-package-provenance.json` | 1 | `eb99b54` | Hash list for that copy. |
+| `report-draft.md` | 1 | `eb99b54` | Byte for byte the same as the old report.md. |
+| `INTEGRATION-DRAFT.md` | 1 | `eb99b54` | Draft note from before the package was finished. |
+| `release-notes-draft.md` | 1 | `eb99b54` | Draft release notes. Replaced by the release notes in the payload. |
+| `artifact-index.json` | 1 | `eb99b54` | Hash index of the old 611 file layout. |
+| `evidence/receipts/` | 84 | `54561e0` | Run receipts of earlier steps. |
+| `evidence/historical-runners/` | 10 | `54561e0` | Earlier run scripts tied to one machine. Replaced by evidence/maintained/run_digest_controls.py. |
+| `evidence/public-history/` | 21 | `54561e0` | Earlier parser runs and mutation runs. |
+| `evidence/original-candidate-before-expansion/` | 37 | `54561e0` | The candidate as it stood before it was expanded. |
+| `evidence/preceding-digest05-publication02/` and `03/` | 4 | `eb99b54` | Earlier publication screens. Replaced by evidence/current-publication/. |
+| `evidence/publication/` and `evidence/publication-checks/` | 14 | `eb99b54`, `54561e0` | Earlier publication screens and their checks. |
+| `evidence/pdf-review/` and the six `evidence/pdf-*.json` files | 21 | `54561e0`, `eb99b54`, `9420ada` | Reviews of the old report PDF. The report and its PDF were rewritten on 2026-10-09. |
+| `evidence/candidate-metadata-before/` | 7 | `54561e0` | Package metadata before the expansion. |
+| `evidence/portable-evals.json`, `evidence/portable-evals-before-final-package.json` and four `*-historical-before-final-package.json` files | 6 | `9420ada` | Earlier eval reports and reviews. Replaced by the two eval reports promotion reads. |
+| `evidence/promotion-preview.json` | 1 | `9420ada` | Old promotion preview. Replaced by the dry run of 2026-10-09. |

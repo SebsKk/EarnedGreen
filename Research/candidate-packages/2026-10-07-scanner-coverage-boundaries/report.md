@@ -1,25 +1,59 @@
-# Scanner candidate integration review
+# Stable 0.7.7 candidate
 
-This uninstalled draft proposes eight payloads for pending 0.7.7. Stable remains 0.7.6. Owner promotion approval and a fresh full release gate exception remain absent. The preceding package and its historical evidence remain unchanged; no study operator bridge or subscription transport enters this package or the frozen AI arm proposal.
+Ready for the owner to approve. Reworked on 2026-10-09. Nothing is promoted.
 
-Digest candidate 05 preserves the literal dictionary and static augmentation changes from parser 05. It classifies a generic secret-name match as digest metadata only when a complete literal artifact record or a complete unique relative filename-to-hash map, protected-context guards and exact source provenance support that classification. Arbitrary scalar hash shape does not qualify. Password, provider, credential ancestry, malformed, dynamic and collision cases retain their conservative handling. A metadata warning explicitly remains UNVERIFIED: syntax cannot prove that a value is harmless or that it is a genuine artifact digest. No allowlist or product-specific exception was added.
+## What changes
 
-Fifteen newly invented controls ran once against exact predecessor 04 and candidate 05: all passed. The two new metadata cases were BLOCK under predecessor 04 and WARN with explicit UNVERIFIED coverage under 05; thirteen protected cases remained BLOCK. Candidate 05 also exactly preserved all 27 retained candidate 03 observations. Their three original absent baseline targets remain NOT_COVERED and their original aggregate remains false. Compatibility does not retrospectively pass those controls.
+**Secret scan.** A file hash under a secret looking name stops blocking when it sits in a plain record of a file and its hash, or a map of file names to hashes. It shows as a warning marked UNVERIFIED (F-112). Passwords, tokens, keys and values built at run time still block. Literal dictionaries and a += of two literal strings are now read. Long passwords are found (F-115). What the scan cannot parse is named (F-114).
 
-The unchanged public parser modules ran once under candidate 05: 47 unittest methods passed, including 28 ordered structural subtests, covering 74 cases. Earlier parser mutation and scanner subjects remain historical evidence. Two actual gate and check consumer arms ran once under 05 with an unchanged fictional mixed fixture. Both retained the credential neighbour's BLOCK result; the scratch gate dispatch additionally preserved the metadata warning and its UNVERIFIED coverage. Eleven frozen dispatch predicates passed. These are scoped actual consumer observations, not a full gate pass or credential clearance.
+**Gate.** The hash warning passes through as secret-digest-metadata. Scan coverage is now a NOTE line, not a WARNING (F-150). It showed on every run because the run's own records have no parser.
 
-Two frozen metadata scale fixtures at 64 and 256 entries passed under 05, preserving retained 03 identities and coverage and meeting the predeclared classifier fingerprint-call bound of four times entry count. Historical 03 measured 2080 and 32896 classifier calls; the indexed 04/05 change reduces repeated hashing. These fixtures do not establish total pipeline linearity, hostile-input bounds or broad performance.
+**SAST in CI.** Two SQL warning rules stop firing on prose (F-116). Every finding is now listed: below blocking as NOTE lines, at most 50, then a count (F-139b). The SAST notice says Python and Node projects. A comment no longer ends in the word env, which a Kairos test read as an environment dump (F-145). The draft comment on line 1 of the rules file is gone.
 
-One candidate 05 screening of the exact previously copied 225 public inputs completed with zero BLOCK and 26 WARN findings. Every metadata warning remains UNVERIFIED and security remained false. Original 26 annotations compare locations only; repeated same-line matches do not establish per-value attribution. The shipped baseline was not rerun. This is screening of a frozen public input set, not clearance of this expanded draft or all repository files.
+**Hooks.** With no PowerShell, hooks now let the call through and show a notice once (F-140, owner rule D6). The exception is protect-files, which guards secret files. It still blocks Edit and Write and says why. Before, every Edit, Write, Bash and Stop was blocked.
 
-SQL08 remains byte-identical: only two WARNING regexes differ from the shipped 16-rule configuration, while 14 other blocks, including driver ERROR rules, remain unchanged. Exact fictional precision and sensitivity evidence and the registered unchanged original F116 observation at line 2934 remain retained. Four other bucket-builder warnings remain UNVERIFIED. Earlier SQL05/07 precision failures and failed oracle receipts are preserved.
+**Release files.** The Stable manifest names 0.7.7 in plain words. New release notes.
 
-Native selected-file coverage remains 10 of 13. Three excluded files retain 13 parser limits. All 13 sites received abstract inventories; the original uniqueness experiment failed and four ambiguous lines retain every candidate without selecting a binding. No missed closed literal-only reduction was demonstrated. Four Portal SQL warnings and four bucket-builder warnings now have unique joined-string and enclosing-function metadata. Unknown wrappers, caller provenance, identifier handling and flow remain unverified; zero of these eight warnings was cleared by the metadata review.
+Promotion writes 22 files. promotion/manifest.json lists them with hashes. proposed-changes.md says what each one does.
 
-A maintained comparator with explicit scanner, predecessor, gate, pattern and packet paths ran once on Windows Python 3.11 after independent prereview. Fifteen generic controls and eleven dispatch controls passed; 27 historical observations matched while their three NOT_COVERED cases and false aggregate remained separate. The source, packet, exact result, independent result review and normalized 26-control evaluation are retained. Other environments remain unverified. Portable original-evidence normalization and final artifact index review are prerequisites to publication. The preceding report and PDF remain retained as historical evidence.
+## Evidence
 
-Full release regression loads forbidden evaluation sets and has not run. No exception is inherited from 0.7.6. M3 general coverage, eight SQL semantic questions, deployed CI, all rules, other environments and comparative AI outcomes remain open. This draft establishes neither product security nor SOTA and grants no promotion.
+- Release evals. 74 of 74 public cases pass on the final payload (rerun today, same result and hashes as before). 26 of 26 controls pass on invented data with the final gate. The only difference from the earlier run is the gate hash.
+- Bug backs on a copy. Each fix was taken out again and its test turned red: F-150 (4 checks), F-139b (4 checks), the notice and F-145 (2 checks), F-140 launcher (5 checks, and 2 cases of the hook eval), F-140 marker (2 checks), the old scanner under the updated test (1 check). See evidence/bug-backs-20261009.json.
+- With the payload installed: test_secret_scan 566 of 566, test_gate_secret_scan 61 of 61, test_ci_templates 387 of 387, test_org_platform_hooks 58 of 58, test_owner_external_anchor 156 of 156 (154 and 2 failed before), security hooks eval 228 of 228.
+- Full run_all with the payload installed: 129 suites pass or skip with a reason, 7417 checks, 0 failed. One red row: the card check shows 18 problems, because cards quote files this release changes. That is the card refresh every release needs after promotion. While the card check is red, three suites skip their bundle part. See evidence/run-all-with-payload-20261009.json.
+- Promotion dry run on a scratch copy: exit 3, ready for approval, all 22 hashes match. See evidence/promotion-dry-run-20261009.json.
+- Release gate in a dry run on a scratch copy: 15 of 18 checks pass. See evidence/release-gate-dry-run-20261009.json. The three reds:
+  - test_owner_external_anchor: the F-150 failure this release fixes. The gate runs before the payload is installed, so it stays red until promotion.
+  - secret-hygiene: 141 of 6995 cases, the same before and after the payload. Hash values in evidence and workstream files, mostly a knowledge layer workstream.
+  - fixture-discrimination: one fixture, foreign-platformdirs-539, fails on this machine. Not touched by this release.
+  - A fourth red, a machine path in the 0.7.6 package evidence, was fixed today.
 
-A fresh publication check of the expanded 592 public inputs completed with three BLOCK findings, 91 WARN findings and 416 coverage notes; security remained false. Machine-path and company meter checks passed. Each BLOCK is the same independently frozen D18 invented provider-format adverse target retained in its oracle, exact binding and maintained packet. It was declared nonworking and expected to remain BLOCK before implementation. This provenance does not clear or relabel the protected provider findings, and no rule or allowlist changed. The original aggregate failure is preserved. The document check also recorded six current wording violations and five warnings; this successor corrects only the six newly authored lines. Historical warnings and bytes remain preserved.
+## Risks
 
-The first actual 120-second study stage used one fresh agent context and produced zero accepted outputs, zero writes and zero checkers. Root interrupted the running context when the stage window expired. Backend cancellation and backend request count remain unverified. The original native study protocol remains unexecuted. The root's authoritative halt receipt overrides the stale saved halt flag. No retry occurred. A new prospective 600-second stage allowance decision remains pending, and no actual eight-output comparison or final study result is claimed.
+- The hashes are of the files as they sit in the owner's working tree. If git rewrites line endings in a target first, promotion refuses with "Target changed". awbp/tests/test_secret_scan.py shows as modified in git with no content change. Do not restore it before promoting.
+- A hash warning never proves a value is safe. Three product files stay outside the parser (13 limits). Eight SQL warnings are unverified.
+- Without PowerShell, protect-files still blocks every Edit and Write. Bash and Stop go through.
+- The notice uses the hook systemMessage field. Claude Code shows it. Codex was not tested with it.
+- run-hook.cmd, the Windows launcher, is unchanged. It runs only when PowerShell itself is the hook shell.
+- The rerun of the 26 controls and the bug backs were checked by the builder only, with no outside review.
+
+## Package size
+
+Before: 611 files, 14 MB. Now: 166 files, 5 MB. History moved out with git rm. The list, and how to restore each path, is in workstreams/2026-10-03-review-and-security/artifacts/ARCHIVE.md.
+
+## What the owner runs
+
+The release gate cannot pass before promotion, because one of its reds is the bug this release fixes. So promote with a recorded skip, as for 0.7.5 and 0.7.6. From the repository root:
+
+```
+powershell -ExecutionPolicy Bypass -File tools/promote-candidate.ps1 -Candidate 2026-10-07-scanner-coverage-boundaries -Approve -ApprovedBy Sebastian -SkipReleaseGate -SkipReleaseGateReason "Owner approved the release gate skip for 0.7.7. Gate dry run 15 of 18: test_owner_external_anchor is F-150, fixed by this release; secret-hygiene 141 cases and fixture-discrimination foreign-platformdirs-539 fail the same with and without the payload. run_all with the payload: 7417 checks, 0 failed; card refresh pending."
+```
+
+The PDF cuts this line; copy it from report.md. Without the skip the command is the same minus the last two options. It will refuse on the three reds above.
+
+## After promotion
+
+1. Refresh the 18 card problems: ack the 12 drifted claims after re-reading them, fix the tool-secret-scan quote of find_secrets, cover the five sections of the 0.7.7 release notes. Then run_all must show the card check at 0 problems.
+2. Run tools/init.ps1 again in each product repository and move the Earned Green pin.
+3. Close F-112, F-114, F-115, F-116, F-139b, F-140, F-145 and F-150 in the ledger.

@@ -1,5 +1,0 @@
-# Portable evidence views
-
-This publication copy preserves the measured scanner, gate, maintained comparator, public oracle and PDF bytes. Six machine-bound registration views replace local filesystem prefixes with explicit placeholders. They are historical provenance views, not executable registrations or exact original receipt identities. The complete temporary original package remains unchanged outside this publication tree; normalization-bindings-digest05.json binds every transformed file to its exact original SHA. No pass, failure, missing target, severity or coverage outcome is changed. Embedded pins in historical receipts refer to original registered artifacts unless their field explicitly states published view.
-
-The maintained comparator README gives a parameterized relative-path invocation with a fresh output. Current generic15, dispatch11 and parser74 evaluation reports bind exact measured originals and separate independent result reviews. Historical27 observations preserve three NOT_COVERED cases and aggregate false. Security remains UNVERIFIED; publication screening of the earlier225 public inputs is not clearance of this expanded tree.

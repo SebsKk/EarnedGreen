@@ -1,9 +1,0 @@
-# Proposed scanner correction
-
-After a fresh owner approval and full release gate exception, promote exactly seven payload files listed in promotion/manifest.json: awbp/secret_scan.py; two public test modules; their adjacent invented fixture JSON; awbp/templates/sast/hermes-semgrep.yml; Runtime/stable/manifest.json; Runtime/stable/release-notes/0.7.7.md.
-
-Parser05 preserves the existing password/coverage boundary correction and adds known literal dictionary extraction plus provably static adjacent string augmentation. Unknown structures retain named limitations. Generated SQL08 changes only caller/parameter WARNING regexes; ERROR and fourteen other rule blocks remain unchanged. The registered F1162934 warning is absent in one exact unchanged-source reobservation; four other warnings remain UNVERIFIED.
-
-Retain canonical generator input/six helper sources, all frozen public sources/oracles, accepted and failed receipts, independent source proofs and the maintained SQL comparator as candidate evidence. These artifacts are not additional installed runtime targets. The original candidate documentation is reconciled here, with historical inputs/results preserved.
-
-Evidence covers47methods/74cases in separate parser runs, exact mutation failure sets, two new actual gate/harness consumers and source-bound SQL08 observations. General M3/M5 coverage, three selected exclusions/thirteen limits, four Portal uncertainties, deployed CI and full release regression remain open. No hook, product code, provider, model choice, production policy or owner permission is changed by this temporary preparation.

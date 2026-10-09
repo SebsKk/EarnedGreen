@@ -1687,10 +1687,16 @@ def _secret_scan(workspace: Path, unmeasured: str | None
         warnings.append(_warn("secret-scan-unmeasured", (
             f"the changed files were not scanned for secrets: {why}. Only the run's records in .agentic were "
             "scanned, so a secret in the change itself would not be caught here")))
+    # Coverage limits are a standing state, not a warning (F-150): the run's own records in .agentic (.md and
+    # .txt, no parser) give one on every gate run, so a WARNING here would teach people to skip warnings. They
+    # are told as a NOTE line and in the section's notes, as the secret scan command line does, and every path
+    # and reason stays in secret_scan.coverage_limits.
     if coverage:
-        warnings.append(_warn("secret-scan-coverage", (
-            "Parsed secret coverage remains unverified for the limits below. "
-            + _SCAN.coverage_note(coverage) + ". See secret_scan.coverage_limits for every path and reason.")))
+        note = redact_secrets("secret scan coverage: parsed secret coverage is unverified for "
+                              + _SCAN.coverage_note(coverage)
+                              + ". See secret_scan.coverage_limits for every path and reason.")
+        print(f"NOTE: {note}", file=sys.stderr, flush=True)
+        section["notes"] = [note]
     if truncated:
         warnings.append(_warn("secret-scan-truncated", (
             f"scanned only the first {SECRET_SCAN_MAX_BYTES} bytes of: {_named(truncated)}")))

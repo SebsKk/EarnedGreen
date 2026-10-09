@@ -587,6 +587,10 @@ TOOLS: list[dict] = [
                                          "\".\" is the root). Default: the root when it has a Python manifest "
                                          "or a package.json, else the one first level folder with a Python "
                                          "manifest, else the one with a package.json")},
+         "shared_workflow_sha": {"type": "string", "pattern": "^([0-9a-f]{40})?$",
+                                 "description": ("the Earned Green commit a new eg-ci.yml calls the published "
+                                                 "eg-required.yml at (default: the recorded one); \"\" plans a copy "
+                                                 "of eg-required.yml in the repository instead")},
          "shared_hooks": {"type": "boolean",
                           "description": ("plan the pre-push hook even when its folder is shared with other "
                                           "worktrees (default false: a note instead)")},
@@ -937,7 +941,7 @@ def k_repo_setup(_kb, a: dict) -> dict:
     Claude/ and template files. Pure: nothing is read from, or written to, the caller's repository."""
     import repo_setup
     description = {key: a[key] for key in ("target_path", "earned_green_path", "files", "git", "stack", "tests_dir",
-                                           "project_dir") if key in a}
+                                           "project_dir", "shared_workflow_sha") if key in a}
     try:
         result = repo_setup.plan(description, [REPO], no_hooks=a.get("no_hooks", False),
                                  no_ci=a.get("no_ci", False), strict_hooks=a.get("install_hooks", False),

@@ -43,6 +43,10 @@ Exit codes:
        or a green file under --fail-on-green
     2  could not check: not a git repository, an unknown ref, or usage; CI and hooks must treat 2
        as a failure
+    3  NOT CHECKED: the change has test files to run, but none of them could run on the base copy
+       (a missing fixture, a missing package, a timeout), so nothing was proved either way (F-142).
+       Never PASS. eg-required shows it as NOT CHECKED, a warning; a bug fix in that state is still
+       FAIL (exit 1), since a file that could not run never counts as red.
 
 This command RUNS the repository's tests (repository code) on a copy of the base commit. Untracked
 .env style files are copied into that copy for the run and removed after it; node_modules is
@@ -72,6 +76,8 @@ import pre_submit_gate  # noqa: E402  (the gate's new-tests-red pieces, reused, 
 import project_detect  # noqa: E402
 import test_integrity  # noqa: E402  (hardened git, change listing)
 from test_integrity import CheckError, EXIT_ERROR, EXIT_FAIL, EXIT_PASS  # noqa: E402
+
+EXIT_NOT_CHECKED = 3
 
 RED, GREEN, NOT_RUN = pre_submit_gate.RED, pre_submit_gate.GREEN, pre_submit_gate.NOT_RUN
 DEFAULT_TIMEOUT = pre_submit_gate.NEW_TEST_TIMEOUT
@@ -309,8 +315,14 @@ def _verdict(report: dict[str, Any]) -> dict[str, Any]:
     if not rows and not report["bug_fix"]["required"]:
         report["note"] = "the change adds or modifies no runnable test file, so nothing ran"
     failed = any(row["severity"] == "fail" for row in findings)
-    report["verdict"] = "FAIL" if failed else "PASS"
-    report["exit_code"] = EXIT_FAIL if failed else EXIT_PASS
+    # F-142: test files to run and not one of them ran on the base (all could not run) proves nothing either way,
+    # so the verdict is NOT CHECKED, never PASS. A FAIL above still wins.
+    not_checked = not failed and bool(rows) and not red and not green
+    if not_checked:
+        report["note"] = (f"none of the {len(rows)} test file(s) could run on the base copy, so the change is NOT "
+                          "CHECKED: fix what stops them there (for example a fixture or a package the base lacks)")
+    report["verdict"] = "FAIL" if failed else ("NOT CHECKED" if not_checked else "PASS")
+    report["exit_code"] = EXIT_FAIL if failed else (EXIT_NOT_CHECKED if not_checked else EXIT_PASS)
     report["counts"] = {"red": len(red), "green": len(green), "could_not_run": len(rows) - len(red) - len(green)}
     return report
 

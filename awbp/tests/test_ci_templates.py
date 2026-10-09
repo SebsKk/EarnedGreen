@@ -416,23 +416,17 @@ def _monorepo_steps(tmp: Path, bash: str, steps: list, reusable: dict, caller: d
     check("Set up Node follows node_any", next(s for s in steps if s.get("name") == "Set up Node").get("if")
           == "steps.ctx.outputs.node_any == 'true'")
 
-    shim = tmp / "shim_mono"
-    shim.mkdir()
-    (shim / "python").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8", newline="\n")
-    (shim / "pip-audit").write_text('#!/bin/sh\necho "pip-audit-ran in $(basename "$PWD") with $*"\n', encoding="utf-8",
-                                    newline="\n")
-    for name in ("python", "pip-audit"):
-        os.chmod(shim / name, 0o755)
-    path = str(shim) + os.pathsep + os.environ.get("PATH", "")
-    if os.name == "nt":
-        path = run([bash, "-c", 'printf %s "$(cygpath -u "$1"):$PATH"', "_", str(shim)]).stdout
-    out = run([bash, "-c", by_id["deps"]["run"]], cwd=mono, env={**ENV, "PY": "true", "NODE": "false", "WD": "backend",
-                                                                  "PATH": path})
+    # The 0.7.8 audit step runs pip-audit from its inline Python and reads the JSON report: the stand ins of
+    # test_diff_scoped answer, and the calls log says where pip-audit ran and with what.
+    shim, path = _shims(tmp / "mono-shims", bash)
+    out = run([bash, _script(tmp, "deps", by_id["deps"]["run"])], cwd=mono, env={**ENV, "PY": "true", "NODE": "false", "WD": "backend",
+                                                                  "PATH": path, "EG_SHIM_DIR": str(shim), "BASE": ""})
+    audits = _calls(shim, "pip-audit")
     check("the dependency audit runs pip-audit in backend/ on its requirements", out.returncode == 0
-          and "pip-audit-ran in backend with --progress-spinner off -r requirements.txt" in out.stdout,
-          (out.returncode, out.stdout[-300:], out.stderr[-300:]))
-    out = run([bash, "-c", by_id["deps"]["run"]], cwd=mono, env={**ENV, "PY": "false", "NODE": "true", "WD": ".",
-                                                                  "PATH": path})
+          and len(audits) == 1 and audits[0]["cwd"] == "backend" and audits[0]["args"][-2:] == ["-r", "requirements.txt"],
+          (out.returncode, audits, out.stdout[-300:], out.stderr[-300:]))
+    out = run([bash, _script(tmp, "deps", by_id["deps"]["run"])], cwd=mono, env={**ENV, "PY": "false", "NODE": "true", "WD": ".",
+                                                                  "PATH": path, "EG_SHIM_DIR": str(shim), "BASE": ""})
     check("working-directory .: the audit looks at the root as before (no lock file: a notice)",
           out.returncode == 0 and "Dependency audit skipped" in out.stdout, out.stdout[-300:])
 
@@ -514,7 +508,9 @@ def _optional_steps(tmp: Path, bash: str, steps: list, verdict: str, base_env: d
         path2 = run([bash, "-c", 'printf %s "$(cygpath -u "$1"):$PATH"', "_", str(shim2)]).stdout
     (plain / ".earned-green" / "semgrep-sql-helpers.yml").write_text("rules: []\n", encoding="utf-8")
     (plain / ".earned-green" / "notes.yml").write_text("rules: []\n", encoding="utf-8")
-    out = step("sast", plain, BASE=base, PACKS="p/python", PY="false", PATH=path2)
+    # No base here: since 0.7.8 Semgrep scans only the files a change touches, and this repository has no change
+    # after its base. Without a base it scans the whole tree, so Semgrep runs (its targets: test_diff_scoped).
+    out = step("sast", plain, BASE="", PACKS="p/python", PY="false", PATH=path2)
     args = (plain / "semgrep-args.txt").read_text(encoding="utf-8") if (plain / "semgrep-args.txt").is_file() else ""
     check("SAST loads the repository's .earned-green/semgrep-*.yml with the Hermes rules and the packs",
           out.returncode == 0 and "--config .earned-green/ci/hermes-semgrep.yml" in args and "--config p/python" in args
@@ -522,7 +518,7 @@ def _optional_steps(tmp: Path, bash: str, steps: list, verdict: str, base_env: d
     check("SAST loads only semgrep-*.yml from .earned-green, not every yml there", "notes.yml" not in args, args)
     (plain / ".earned-green" / "semgrep-sql-helpers.yml").unlink()
     (plain / "semgrep-args.txt").unlink()
-    out = step("sast", plain, BASE=base, PACKS="p/python", PY="false", PATH=path2)
+    out = step("sast", plain, BASE="", PACKS="p/python", PY="false", PATH=path2)
     args = (plain / "semgrep-args.txt").read_text(encoding="utf-8") if (plain / "semgrep-args.txt").is_file() else ""
     check("SAST without a repository rule file runs with the Hermes rules and the packs only (no stray glob)",
           out.returncode == 0 and "semgrep-*" not in args and args.count("--config") == 2, (out.returncode, args))
@@ -536,7 +532,7 @@ def _optional_steps(tmp: Path, bash: str, steps: list, verdict: str, base_env: d
         (shim2 / "semgrep").write_text(
             "#!/bin/sh\nprintf '%s\\n' '{\"results\": [], \"errors\": []}' > semgrep.json\n"
             f'exit {scanner_exit}\n', encoding="utf-8", newline="\n")
-        out = step("sast", plain, BASE=base, PACKS="p/python", PY="false", PATH=path2)
+        out = step("sast", plain, BASE="", PACKS="p/python", PY="false", PATH=path2)
         check(f"G-002-08: actual workflow scanner exit {scanner_exit} gives gate exit {expected}",
               out.returncode == expected and (scanner_exit == 0 or "scanner exit" in out.stdout),
               (out.returncode, out.stdout[-400:], out.stderr[-300:]))
@@ -1317,6 +1313,511 @@ def test_sast(tmp: Path) -> None:
           out.stdout)
 
 
+# Release 0.7.8: only the change is judged. The dependency audit, Semgrep's targets and red on base's NOT CHECKED are
+# run here as the workflow runs them (the step scripts themselves), with stand ins for pip-audit, uv, npm and Semgrep
+# that answer from a fixture of advisories per package and version, so no registry or advisory database is asked.
+SHIM = r'''
+import json, os, sys
+from pathlib import Path
+tool, args = sys.argv[1], sys.argv[2:]
+here = Path(os.environ["EG_SHIM_DIR"])
+with open(here / "calls.log", "a", encoding="utf-8") as log:
+    log.write(json.dumps({"tool": tool, "cwd": Path.cwd().name, "args": args}) + "\n")
+fixture = json.loads((here / "advisories.json").read_text(encoding="utf-8"))
+
+
+def value(flag):
+    return args[args.index(flag) + 1] if flag in args else None
+
+
+def requirements(path, seen):
+    """Pins of a requirements file and of every file it includes with -r, as pip-audit 2.10.1 reads them when it
+    resolves (checked with the real tool: nested -r and -r ../shared/x.txt are followed)."""
+    path = Path(path).resolve()
+    if path in seen:
+        return []
+    seen.add(path)
+    text = path.read_text(encoding="utf-8")
+    if "eg-shim: fail" in text:
+        print("ERROR: could not resolve the requirements", file=sys.stderr)
+        sys.exit(1)
+    pins = []
+    for line in text.splitlines():
+        line = line.split("#")[0].strip()
+        if line.startswith(("-r ", "--requirement ")) and "--no-deps" not in args:
+            pins += requirements(path.parent / line.split(None, 1)[1], seen)
+        elif "==" in line and not line.startswith("-"):
+            pins.append(line.split(";")[0].strip())
+    return pins
+
+
+if tool == "pip-audit":
+    files = [args[i + 1] for i, a in enumerate(args) if a == "-r"]
+    pins, seen = [], set()
+    for name in files:
+        pins += requirements(name, seen)
+    if not files:
+        pins = (here / "environment.txt").read_text(encoding="utf-8").split()
+    deps, found = [], False
+    for pin in pins:
+        name, version = pin.split("==")
+        vulns = fixture.get("pypi", {}).get(f"{name.strip()}=={version.strip()}", [])
+        found = found or bool(vulns)
+        deps.append({"name": name.strip(), "version": version.strip(), "vulns": vulns})
+    Path(value("--output")).write_text(json.dumps({"dependencies": deps, "fixes": []}), encoding="utf-8")
+    sys.exit(1 if found else 0)
+if tool == "uv":
+    lock = Path("uv.lock").read_text(encoding="utf-8")
+    if "--locked" in args:
+        # As uv 0.12.22 does (checked with the real tool): a pyproject.toml dependency missing from uv.lock is a
+        # stale lock, refused with exit 1 and no export written. --frozen exports the stale lock silently.
+        import re
+        project = Path("pyproject.toml").read_text(encoding="utf-8") if Path("pyproject.toml").exists() else ""
+        listed = re.search(r"dependencies\s*=\s*\[(.*?)\]", project, re.S)
+        wanted = re.findall(r"[\"']([A-Za-z0-9._-]+)", listed.group(1)) if listed else []
+        locked = {line.split("==")[0].strip() for line in lock.splitlines() if "==" in line}
+        if any(name not in locked for name in wanted):
+            print("error: The lockfile at `uv.lock` needs to be updated, but `--locked` was provided.\n\n"
+                  "hint: To update the lockfile, run `uv lock`.", file=sys.stderr)
+            sys.exit(1)
+    Path(value("-o")).write_text("# exported by the uv stand in\n" + lock, encoding="utf-8")
+    sys.exit(0)
+if tool == "npm":
+    lock = Path("package-lock.json").read_text(encoding="utf-8")
+    if "eg-shim-fail" in lock:
+        print(json.dumps({"error": {"code": "EAUDITNOLOCK", "summary": "the stand in was told to fail"}}))
+        sys.exit(1)
+    vulns = {}
+    for key, entry in json.loads(lock).get("packages", {}).items():
+        name = key.rsplit("node_modules/", 1)[-1]
+        for adv in fixture.get("npm", {}).get(f"{name}@{entry.get('version')}", []):
+            row = vulns.setdefault(name, {"name": name, "severity": adv["severity"], "via": []})
+            row["via"].append(dict(adv, name=name, range=f"<={entry.get('version')}"))
+            parent = vulns.setdefault("parent-of-" + name, {"name": "parent-of-" + name, "severity": adv["severity"],
+                                                            "via": []})
+            parent["via"].append(name)          # a transitive entry: a package name, not an advisory
+    print(json.dumps({"auditReportVersion": 2, "vulnerabilities": vulns, "metadata": {}}))
+    sys.exit(1 if vulns else 0)
+sys.exit(f"unknown stand in {tool}")
+'''
+
+GHSA_B, GHSA_A, GHSA_Y, GHSA_Z, GHSA_X = ("GHSA-2345-6789-cfgh", "GHSA-jmpq-rvwx-2345", "GHSA-6789-cfgh-jmpq",
+                                          "GHSA-rvwx-2345-6789", "GHSA-cfgh-jmpq-rvwx")
+ADVISORIES = {
+    "pypi": {
+        "a==1.0": [{"id": "PYSEC-2026-1", "aliases": [GHSA_A], "fix_versions": ["1.2"]}],
+        "a==1.1": [{"id": GHSA_A, "aliases": ["PYSEC-2026-1"], "fix_versions": ["1.2"]}],
+        "b==2.0": [{"id": GHSA_B, "aliases": [], "fix_versions": ["2.1"]}],
+        "c==2.0": [{"id": "PYSEC-2026-3", "aliases": [], "fix_versions": ["2.1"]}],
+        "e==1.0": [{"id": "PYSEC-2026-5", "aliases": [], "fix_versions": []}],
+    },
+    "npm": {
+        "x@1.0.0": [{"source": 1001, "url": f"https://github.com/advisories/{GHSA_X}", "severity": "high", "title": "x"}],
+        "y@1.0.0": [{"source": 1002, "url": f"https://github.com/advisories/{GHSA_Y}", "severity": "critical",
+                     "title": "y"}],
+        "z@1.0.0": [{"source": 1003, "url": f"https://github.com/advisories/{GHSA_Z}", "severity": "moderate",
+                     "title": "z"}],
+    },
+}
+
+
+def _lock(*pins: str) -> str:
+    packages = {"": {"name": "app"}}
+    for pin in pins:
+        name, version = pin.split("@")
+        packages[f"node_modules/{name}"] = {"version": version}
+    return json.dumps({"name": "app", "lockfileVersion": 3, "packages": packages})
+
+
+def _script(tmp: Path, name: str, text: str) -> str:
+    """The step's script as a file, as the runner runs it (the audit step is longer than a Windows command line)."""
+    path = tmp / f"step-{name}.sh"
+    path.write_text(text, encoding="utf-8", newline="\n")
+    return str(path)
+
+
+def _shims(tmp: Path, bash: str) -> tuple[Path, str]:
+    shim = tmp / "shims"
+    shim.mkdir(parents=True)
+    (shim / "shim.py").write_text(SHIM, encoding="utf-8")
+    (shim / "advisories.json").write_text(json.dumps(ADVISORIES), encoding="utf-8")
+    (shim / "environment.txt").write_text("e==1.0\n", encoding="utf-8")
+    py_posix = run([bash, "-c", 'cygpath -u "$1" 2>/dev/null || printf %s "$1"', "_", PY]).stdout.strip() \
+        if os.name == "nt" else PY
+    shim_posix = run([bash, "-c", 'cygpath -u "$1" 2>/dev/null || printf %s "$1"', "_", str(shim / "shim.py")]).stdout \
+        .strip() if os.name == "nt" else str(shim / "shim.py")
+    for tool in ("pip-audit", "uv", "npm"):
+        (shim / tool).write_text(f'#!/bin/sh\nexec "{py_posix}" "{shim_posix}" {tool} "$@"\n', encoding="utf-8",
+                                 newline="\n")
+        os.chmod(shim / tool, 0o755)
+        (shim / f"{tool}.cmd").write_text(f'@"{PY}" "{shim / "shim.py"}" {tool} %*\r\n', encoding="utf-8", newline="")
+    # python -m pip install ... is skipped; everything else is the real interpreter (the step's inline script).
+    (shim / "python").write_text(f'#!/bin/sh\nif [ "$1" = "-m" ]; then exit 0; fi\nexec "{py_posix}" "$@"\n',
+                                 encoding="utf-8", newline="\n")
+    os.chmod(shim / "python", 0o755)
+    path = str(shim) + os.pathsep + os.environ.get("PATH", "")
+    if os.name == "nt":
+        path = run([bash, "-c", 'printf %s "$(cygpath -u "$1"):$PATH"', "_", str(shim)]).stdout
+    return shim, path
+
+
+def _calls(shim: Path, tool: str) -> list[dict]:
+    log = shim / "calls.log"
+    rows = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] if log.exists() else []
+    return [row for row in rows if row["tool"] == tool]
+
+
+def _dep_repo(tmp: Path, name: str, base: dict[str, str], head: dict[str, str | None]) -> tuple[Path, str]:
+    repo = new_repo(tmp, name)
+    for rel, text in base.items():
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_text(text, encoding="utf-8", newline="\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "base")
+    base_sha = git(repo, "rev-parse", "HEAD")
+    for rel, text in head.items():
+        if text is None:
+            (repo / rel).unlink()
+        else:
+            (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            (repo / rel).write_text(text, encoding="utf-8", newline="\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "--allow-empty", "-m", "change")
+    return repo, base_sha
+
+
+def _outputs(path: Path) -> dict[str, str]:
+    if not path.exists():
+        return {}
+    return dict(line.split("=", 1) for line in path.read_text(encoding="utf-8").splitlines() if "=" in line)
+
+
+def test_diff_scoped(tmp: Path) -> None:
+    try:
+        import yaml
+    except ImportError:
+        SKIPS.append("PyYAML missing: the 0.7.8 diff scoped steps not run")
+        return
+    bash = _bash()
+    if not bash:
+        SKIPS.append("bash not found: the 0.7.8 diff scoped steps not run")
+        return
+    reusable = yaml.safe_load((TEMPLATES / "ci/eg-required.yml").read_text(encoding="utf-8"))
+    steps = reusable["jobs"]["eg-required"]["steps"]
+    by_id = {s.get("id"): s for s in steps}
+    verdict = next(s for s in steps if s.get("name") == "Verdict")
+    shim, path = _shims(tmp, bash)
+
+    def deps(repo: Path, base: str, py: bool = True, node: bool = False, wd: str = ".", tag: str = "",
+             cmd: str = "", caller: str = "Hermes-Intelligence/app/.github/workflows/eg-ci.yml@refs/pull/1/merge"
+             ) -> tuple:
+        (shim / "calls.log").unlink(missing_ok=True)
+        out_file = tmp / f"gh-output-{tag or repo.name}.txt"
+        out_file.unlink(missing_ok=True)
+        done = run([bash, _script(tmp, "deps", by_id["deps"]["run"])], cwd=repo, env={
+            **ENV, "BASE": base, "PY": "true" if py else "false", "NODE": "true" if node else "false", "WD": wd,
+            "CMD": cmd, "CALLER": caller, "PATH": path, "EG_SHIM_DIR": str(shim), "GITHUB_OUTPUT": str(out_file)},
+            timeout=300)
+        return done, _outputs(out_file)
+
+    check("D0: the dependency audit step reads the base commit", by_id["deps"].get("env", {}).get("BASE")
+          == "${{ steps.ctx.outputs.base }}", by_id["deps"].get("env"))
+    check("D0: and the install command and the caller workflow, whose files are the installed environment's inputs",
+          by_id["deps"].get("env", {}).get("CMD") == "${{ inputs.install-command }}"
+          and by_id["deps"].get("env", {}).get("CALLER") == "${{ github.workflow_ref }}", by_id["deps"].get("env"))
+    # D1. The change adds a package with an advisory: it fails on that one; the base's advisory is a notice.
+    repo, base = _dep_repo(tmp, "d1", {"requirements.txt": "a==1.0\n"}, {"requirements.txt": "a==1.0\nb==2.0\n"})
+    done, outs = deps(repo, base)
+    check("D1: a package the change adds with a known advisory fails the audit, naming it", done.returncode == 1
+          and f"::error::Dependency audit (Python): new in this change: b 2.0: {GHSA_B}" in done.stdout,
+          (done.returncode, done.stdout[-900:], done.stderr[-400:]))
+    check("D1: the advisory already in the base is a notice with its count, not a failure",
+          "::notice::Dependency audit (Python): 1 advisory(ies) already in the base" in done.stdout
+          and "already in the base: a 1.0: PYSEC-2026-1" in done.stdout and "new in this change: a " not in done.stdout,
+          done.stdout[-900:])
+    check("D1: the summary line goes to the Verdict as the note", outs.get("note", "").startswith(
+        "dependency audit (diff): FAIL: Python 1 new, 1 already in the base") and "status" not in outs, outs)
+    check("D1: the base and the head are both audited (a dependency file changed)",
+          len(_calls(shim, "pip-audit")) == 2, _calls(shim, "pip-audit"))
+    # D2. An upgrade into a known vulnerability fails.
+    repo, base = _dep_repo(tmp, "d2", {"requirements.txt": "c==1.0\n"}, {"requirements.txt": "c==2.0\n"})
+    done, _ = deps(repo, base)
+    check("D2: a package the change upgrades into a known advisory fails", done.returncode == 1
+          and "new in this change: c 2.0: PYSEC-2026-3" in done.stdout, (done.returncode, done.stdout[-600:]))
+    # D3. A dependency change with no new advisory passes; the old one stays visible.
+    repo, base = _dep_repo(tmp, "d3", {"requirements.txt": "a==1.0\n"}, {"requirements.txt": "a==1.0\nd==1.0\n"})
+    done, outs = deps(repo, base)
+    check("D3: a dependency change that adds no advisory passes; the base's advisory is counted",
+          done.returncode == 0 and "1 advisory(ies) already in the base" in done.stdout and "::error::" not in done.stdout
+          and outs.get("note", "").startswith("dependency audit (diff): PASS"), (done.returncode, done.stdout[-600:]))
+    # D4. Only a code file changed: the base is still audited (which files feed the requirements is open, so the
+    # head's result never stands in for the base's) and every advisory is already in the base.
+    repo, base = _dep_repo(tmp, "d4", {"requirements.txt": "a==1.0\nb==2.0\n", "app.py": "x = 1\n"},
+                           {"app.py": "x = 2\n"})
+    done, _ = deps(repo, base)
+    check("D4: only a code file changed: the old advisories pass with a notice", done.returncode == 0
+          and "2 advisory(ies) already in the base" in done.stdout and "the base was audited too" in done.stdout,
+          (done.returncode, done.stdout[-600:]))
+    check("D4: and the base is audited too (pip-audit twice, never the head's result reused)",
+          len(_calls(shim, "pip-audit")) == 2 and "no dependency file changed" not in done.stdout,
+          _calls(shim, "pip-audit"))
+    d4_repo = repo
+    # A1, A1b, A1c, A4 (review R-078-01): a package added through a file the requirements include. No list of file
+    # names decides whether the base is audited, so each one fails as the added package it is.
+    for case, base_files, head_files, wd in (
+            ("A1 -r common.txt", {"requirements.txt": "-r common.txt\n", "common.txt": "a==1.0\n"},
+             {"common.txt": "a==1.0\nb==2.0\n"}, "."),
+            ("A1b -r dev-requirements.txt", {"requirements.txt": "a==1.0\n-r dev-requirements.txt\n",
+                                             "dev-requirements.txt": "d==1.0\n"},
+             {"dev-requirements.txt": "d==1.0\nb==2.0\n"}, "."),
+            ("A1c -r requirements/common.txt", {"requirements.txt": "-r requirements/common.txt\n",
+                                                "requirements/common.txt": "a==1.0\n"},
+             {"requirements/common.txt": "a==1.0\nb==2.0\n"}, "."),
+            ("A4 -r ../shared/reqs.txt outside working-directory", {
+                "package.json": "{}\n", "backend/requirements.txt": "-r ../shared/reqs.txt\n",
+                "shared/reqs.txt": "a==1.0\n"}, {"shared/reqs.txt": "a==1.0\nb==2.0\n"}, "backend")):
+        repo, base = _dep_repo(tmp, case.split()[0].lower(), base_files, head_files)
+        done, outs = deps(repo, base, wd=wd)
+        check(f"{case}: a package added in an included file fails as new, never 'already in the base'",
+              done.returncode == 1 and f"::error::Dependency audit (Python): new in this change: b 2.0: {GHSA_B}"
+              in done.stdout and "already in the base: b " not in done.stdout and len(_calls(shim, "pip-audit")) == 2
+              and outs.get("note", "").startswith("dependency audit (diff): FAIL"),
+              (done.returncode, done.stdout[-700:], _calls(shim, "pip-audit")))
+    # D5. No base commit (first push): report only.
+    done, outs = deps(d4_repo, "", tag="d5")
+    check("D5: no base commit: report only, every advisory listed, passes", done.returncode == 0
+          and "report only" in done.stdout and f"advisory: b 2.0: {GHSA_B}" in done.stdout
+          and outs.get("note", "").startswith("dependency audit (diff): PASS") and "status" not in outs,
+          (done.returncode, done.stdout[-600:], outs))
+    # D6. The base cannot be audited: NOT CHECKED, a warning, never a pass.
+    repo, base = _dep_repo(tmp, "d6", {"requirements.txt": "a==1.0\n# eg-shim: fail\n"},
+                           {"requirements.txt": "a==1.0\nb==2.0\n"})
+    done, outs = deps(repo, base)
+    check("D6: a base that cannot be audited is NOT CHECKED: the step passes with a warning and status not-checked",
+          done.returncode == 0 and "::warning::Dependency audit (Python): NOT CHECKED" in done.stdout
+          and outs.get("status") == "not-checked" and "NOT CHECKED" in outs.get("note", ""),
+          (done.returncode, done.stdout[-600:], outs))
+    # D7. The head cannot be audited: the step fails, as before.
+    repo, base = _dep_repo(tmp, "d7", {"requirements.txt": "a==1.0\n"}, {"requirements.txt": "a==1.0\n# eg-shim: fail\n"})
+    done, _ = deps(repo, base)
+    check("D7: a head that cannot be audited fails the step", done.returncode == 1
+          and "::error::Dependency audit (Python) could not run" in done.stdout, (done.returncode, done.stdout[-600:]))
+    # D8. The same advisory under another id (an alias) after a version bump is not new.
+    repo, base = _dep_repo(tmp, "d8", {"requirements.txt": "a==1.0\n"}, {"requirements.txt": "a==1.1\n"})
+    done, _ = deps(repo, base)
+    check("D8: the same advisory under its alias after a version bump is already in the base, not new",
+          done.returncode == 0 and "new in this change" not in done.stdout, (done.returncode, done.stdout[-600:]))
+    # D9. uv.lock: exported, unpinned lines named, audited without installing (--no-deps --disable-pip).
+    repo, base = _dep_repo(tmp, "d9", {"pyproject.toml": "[project]\nname = 'k'\n", "uv.lock": "a==1.0\n"},
+                           {"uv.lock": "a==1.0\nb==2.0\nprivate-meter @ git+https://example.invalid/meter\n"})
+    done, _ = deps(repo, base)
+    audits = _calls(shim, "pip-audit")
+    check("D9: a uv.lock project is exported and the package the change adds fails", done.returncode == 1
+          and f"new in this change: b 2.0: {GHSA_B}" in done.stdout and "uv.lock" in done.stdout,
+          (done.returncode, done.stdout[-600:]))
+    check("D9: the export is audited without installing, on both sides",
+          len(audits) == 2 and all("--no-deps" in c["args"] and "--disable-pip" in c["args"] for c in audits)
+          and len(_calls(shim, "uv")) == 2, audits)
+    check("D9: a locked requirement without a version pin is named as not audited",
+          "1 locked requirement(s) without a version pin" in done.stdout and "private-meter" in done.stdout,
+          done.stdout[-600:])
+    uv_calls = _calls(shim, "uv")
+    check("D9: the head's lock is exported with --locked (a stale lock is refused), the base's as recorded (--frozen)",
+          len(uv_calls) == 2 and "--locked" in uv_calls[0]["args"] and "--frozen" not in uv_calls[0]["args"]
+          and "--frozen" in uv_calls[1]["args"], uv_calls)
+    # U1 (review R-078-02): a dependency added to pyproject.toml without running uv lock. The stale lock is refused
+    # and the step fails with uv's reason; --frozen would have exported the old lock and passed.
+    repo, base = _dep_repo(tmp, "u1", {"pyproject.toml": "[project]\nname = 'k'\ndependencies = ['a']\n",
+                                       "uv.lock": "a==1.0\n"},
+                           {"pyproject.toml": "[project]\nname = 'k'\ndependencies = ['a', 'b']\n"})
+    done, outs = deps(repo, base)
+    check("U1: a dependency added to pyproject.toml without relocking fails: uv export failed, uv's reason shown",
+          done.returncode == 1 and "::error::Dependency audit (Python) could not run: uv export failed" in done.stdout
+          and "needs to be updated" in done.stdout and "uv lock" in done.stdout
+          and outs.get("note", "").startswith("dependency audit (diff): FAIL"),
+          (done.returncode, done.stdout[-700:], done.stderr[-400:]))
+    # D10. A project audited in its installed environment (the stand in's environment holds e 1.0, PYSEC-2026-5).
+    setup0 = "from setuptools import setup\nsetup()\n"
+    repo, base = _dep_repo(tmp, "d10", {"setup.py": setup0, "app.py": "x = 1\n"}, {"app.py": "x = 2\n"})
+    done, outs = deps(repo, base)
+    check("D10: installed environment, none of the install's inputs changed: one audit, the inputs it followed are "
+          "named, the advisory is in the base, pass", done.returncode == 0 and "environment" in done.stdout
+          and "already in the base: e 1.0" in done.stdout and "no install input changed" in done.stdout
+          and "setup.py" in done.stdout and len(_calls(shim, "pip-audit")) == 1 and "status" not in outs,
+          (done.returncode, done.stdout[-600:]))
+    # A2 (review R-078-03): the change names a vulnerable package in an input of the install: it fails.
+    repo, base = _dep_repo(tmp, "a2", {"setup.py": setup0},
+                           {"setup.py": "from setuptools import setup\nsetup(install_requires=['e==1.0'])\n"})
+    done, outs = deps(repo, base)
+    check("A2: installed environment: a package named on an added line of an install input fails as new",
+          done.returncode == 1 and "::error::Dependency audit (Python): new in this change: e 1.0: PYSEC-2026-5"
+          in done.stdout and "setup.py" in done.stdout and "status" not in outs, (done.returncode, done.stdout[-700:]))
+    # A2b: the inputs are followed from the install command through -r, to any depth.
+    cmd = "python -m pip install -r requirements/dev.txt pytest==9.1.1"
+    repo, base = _dep_repo(tmp, "a2b", {"pyproject.toml": "[project]\nname = 'k'\n",
+                                        "requirements/dev.txt": "-r common.txt\n", "requirements/common.txt": "f==1\n"},
+                           {"requirements/common.txt": "f==1\ne==1.0\n"})
+    done, _ = deps(repo, base, cmd=cmd)
+    check("A2b: installed environment: a package added in a file the install command includes through -r fails",
+          done.returncode == 1 and "new in this change: e 1.0: PYSEC-2026-5" in done.stdout
+          and "requirements/common.txt" in done.stdout, (done.returncode, done.stdout[-700:]))
+    # A2c: the install command lives in the caller workflow (eg-ci.yml): a package added there is an input too.
+    repo, base = _dep_repo(tmp, "a2c", {"setup.py": setup0, ".github/workflows/eg-ci.yml": "with:\n  x: 1\n"},
+                           {".github/workflows/eg-ci.yml": "with:\n  x: 1\n  install-command: pip install e==1.0\n"})
+    done, _ = deps(repo, base, cmd="pip install e==1.0")
+    check("A2c: installed environment: a package added to the install command in eg-ci.yml fails",
+          done.returncode == 1 and "new in this change: e 1.0: PYSEC-2026-5" in done.stdout
+          and ".github/workflows/eg-ci.yml" in done.stdout, (done.returncode, done.stdout[-700:]))
+    # A2d: an input changed but names no advisory's package (it may come in transitively): NOT CHECKED, never a pass.
+    repo, base = _dep_repo(tmp, "a2d", {"setup.py": setup0},
+                           {"setup.py": "from setuptools import setup\nsetup(install_requires=['f'])\n"})
+    done, outs = deps(repo, base)
+    check("A2d: installed environment, an input changed, the advisory's package not named: NOT CHECKED with the "
+          "reason, never a pass", done.returncode == 0 and outs.get("status") == "not-checked"
+          and "::warning::Dependency audit (Python): NOT CHECKED" in done.stdout and "e 1.0" in done.stdout
+          and "cannot be rebuilt" in done.stdout and "setup.py" in done.stdout, (done.returncode, done.stdout[-700:]))
+    # A2e: an install command that names no file in the repository: its inputs are unknown, so NOT CHECKED.
+    repo, base = _dep_repo(tmp, "a2e", {"setup.py": setup0, "app.py": "x = 1\n"}, {"app.py": "x = 2\n"})
+    done, outs = deps(repo, base, cmd="make install")
+    check("A2e: installed environment, an install command that names no tracked file: NOT CHECKED, never a pass",
+          done.returncode == 0 and outs.get("status") == "not-checked" and "names no file" in done.stdout,
+          (done.returncode, done.stdout[-700:]))
+    # D11. Node: a new high or critical advisory fails, a new lower one warns, an old one is a notice.
+    repo, base = _dep_repo(tmp, "d11", {"package.json": "{}\n", "package-lock.json": _lock("x@1.0.0")},
+                           {"package-lock.json": _lock("x@1.0.0", "y@1.0.0", "z@1.0.0")})
+    done, outs = deps(repo, base, py=False, node=True)
+    check("D11: Node: the critical advisory the change adds fails", done.returncode == 1
+          and f"::error::Dependency audit (Node): new in this change: y <=1.0.0: {GHSA_Y}" in done.stdout,
+          (done.returncode, done.stdout[-900:]))
+    check("D11: Node: the moderate one the change adds warns", f"below high: z <=1.0.0: {GHSA_Z}" in done.stdout
+          and "::error::Dependency audit (Node): new in this change: z" not in done.stdout, done.stdout[-900:])
+    check("D11: Node: the base's high advisory is a notice, and a transitive entry is not an advisory",
+          "1 advisory(ies) already in the base" in done.stdout and "parent-of" not in done.stdout, done.stdout[-900:])
+    repo, base = _dep_repo(tmp, "d12", {"package.json": "{}\n", "package-lock.json": _lock("x@1.0.0")},
+                           {"package-lock.json": _lock("x@1.0.0", "z@1.0.0")})
+    done, _ = deps(repo, base, py=False, node=True)
+    check("D12: Node: only a new moderate advisory passes with its warning", done.returncode == 0
+          and "below high: z" in done.stdout, (done.returncode, done.stdout[-600:]))
+    repo, base = _dep_repo(tmp, "d13", {"package.json": "{}\n", "package-lock.json": _lock("x@1.0.0")},
+                           {"package-lock.json": _lock("x@1.0.0").replace('"app"', '"eg-shim-fail"', 1)})
+    done, _ = deps(repo, base, py=False, node=True)
+    check("D13: Node: a head npm audit that fails fails the step", done.returncode == 1
+          and "could not run" in done.stdout, (done.returncode, done.stdout[-600:]))
+    # D14. Monorepo: both sides are audited in the project folder.
+    repo, base = _dep_repo(tmp, "d14", {"package.json": "{}\n", "backend/requirements.txt": "a==1.0\n"},
+                           {"backend/requirements.txt": "a==1.0\nb==2.0\n"})
+    done, _ = deps(repo, base, wd="backend")
+    audits = _calls(shim, "pip-audit")
+    check("D14: working-directory backend: both audits run in backend/ on its requirements", done.returncode == 1
+          and len(audits) == 2 and all(c["cwd"] == "backend" and c["args"][-2:] == ["-r", "requirements.txt"]
+                                       for c in audits), (done.returncode, audits, done.stdout[-400:]))
+    # D15. pip-audit lists a package once per requirement file that names it: one advisory is one line.
+    repo, base = _dep_repo(tmp, "d15", {"requirements.txt": "a==1.0\n", "requirements-dev.txt": "d==1.0\n"},
+                           {"requirements.txt": "a==1.0\nb==2.0\n", "requirements-dev.txt": "d==1.0\nb==2.0\n"})
+    done, outs = deps(repo, base)
+    check("D15: the same advisory of the same package and version is reported once", done.returncode == 1
+          and done.stdout.count("new in this change: b 2.0") == 1
+          and outs.get("note", "").startswith("dependency audit (diff): FAIL: Python 1 new, 1 already"),
+          (done.returncode, done.stdout[-600:], outs))
+
+    # SAST: Semgrep gets only the files the change touches; the whole tree without a base.
+    sg = tmp / "sg-shims"
+    sg.mkdir()
+    py_posix = run([bash, "-c", 'cygpath -u "$1" 2>/dev/null || printf %s "$1"', "_", PY]).stdout.strip() \
+        if os.name == "nt" else PY
+    (sg / "python").write_text(f'#!/bin/sh\nif [ "$1" = "-m" ]; then exit 0; fi\nexec "{py_posix}" "$@"\n',
+                               encoding="utf-8", newline="\n")
+    (sg / "semgrep").write_text('#!/bin/sh\nfor a in "$@"; do printf "%s\\n" "$a"; done > semgrep-args.txt\n'
+                                "printf '%s\\n' '{\"results\": [], \"errors\": []}' > semgrep.json\n",
+                                encoding="utf-8", newline="\n")
+    for name in ("python", "semgrep"):
+        os.chmod(sg / name, 0o755)
+    sg_path = str(sg) + os.pathsep + os.environ.get("PATH", "")
+    if os.name == "nt":
+        sg_path = run([bash, "-c", 'printf %s "$(cygpath -u "$1"):$PATH"', "_", str(sg)]).stdout
+    t3 = {".earned-green/ci/hermes-semgrep.yml": "rules: []\n", ".earned-green/ci/bandit.yml": "{}\n",
+          ".earned-green/ci/sast_gate.py": GATE.read_text(encoding="utf-8")}
+    repo, base = _dep_repo(tmp, "s1", {**t3, "a.py": "x = 1\n", "b.py": "y = 1\n", "c.py": "z = 1\n"},
+                           {"a.py": "x = 2\n", "b.py": None, "new dir/d e.py": "w = 1\n",
+                            ".earned-green/semgrep-local.yml": "rules: []\n"})
+
+    def sast(repo: Path, base: str) -> tuple[subprocess.CompletedProcess, list[str]]:
+        args_file = repo / "semgrep-args.txt"
+        args_file.unlink(missing_ok=True)
+        done = run([bash, "-c", by_id["sast"]["run"]], cwd=repo,
+                   env={**ENV, "BASE": base, "PACKS": "p/python", "PY": "false", "WD": ".", "PATH": sg_path})
+        return done, (args_file.read_text(encoding="utf-8").splitlines() if args_file.exists() else [])
+
+    done, args = sast(repo, base)
+    targets = args[args.index("--") + 1:] if "--" in args else None
+    check("S1: with a base, Semgrep scans only the files the change touches (added, modified; a deleted file and "
+          ".earned-green left out; a name with a space intact)", done.returncode == 0
+          and sorted(targets or []) == ["a.py", "new dir/d e.py"], (done.returncode, args, done.stdout[-400:]))
+    check("S1: the configs are passed as before", "--config" in args and ".earned-green/ci/hermes-semgrep.yml" in args
+          and ".earned-green/semgrep-local.yml" in args and "Semgrep scans 2 file(s) the change touches" in done.stdout,
+          (args, done.stdout[-300:]))
+    done, args = sast(repo, "")
+    check("S2: without a base, Semgrep scans the whole tree (no target list)", done.returncode == 0 and args
+          and "--" not in args and "Semgrep scans the whole tree" in done.stdout, (done.returncode, args))
+    repo, base = _dep_repo(tmp, "s3", {**t3, "a.py": "x = 1\n", "b.py": "y = 1\n"}, {"b.py": None})
+    done, args = sast(repo, base)
+    report = json.loads((repo / "semgrep.json").read_text(encoding="utf-8")) if (repo / "semgrep.json").exists() else {}
+    check("S3: a change that touches no file to scan runs no Semgrep, writes an empty report and the gate passes",
+          done.returncode == 0 and args == [] and report.get("results") == [] and report.get("errors") == []
+          and "0 file(s) the change touches" in done.stdout and "sast gate:" in done.stdout,
+          (done.returncode, args, done.stdout[-400:], done.stderr[-300:]))
+
+    # Red on base: exit 3 is NOT CHECKED, a warning; the other exit codes keep their meaning.
+    red = tmp / "rob"
+    red.mkdir()
+    (red / ".eg" / "awbp").mkdir(parents=True)
+    (red / ".eg" / "awbp" / "red_on_base.py").write_text("raise SystemExit(0)\n", encoding="utf-8")
+    for code, line, want_exit, want_status in (
+            (3, "red on base: NOT CHECKED  head HEAD against merge base abc", 0, "not-checked"),
+            (1, "red on base: FAIL  head HEAD against merge base abc", 1, None),
+            (2, "red on base: could not check", 2, None),
+            (0, "red on base: PASS  head HEAD against merge base abc", 0, None)):
+        out_file = tmp / f"rob-output-{code}.txt"
+        done = run([bash, "-c", by_id["redbase"]["run"]], cwd=red, env={
+            **ENV, "CMD": f"echo '{line}'; exit {code}", "EG_REPO": "org/EarnedGreen", "EG_BASE": "abc",
+            "EG_LABELS": "", "EG_TITLE": "t", "WD": ".", "GITHUB_OUTPUT": str(out_file)})
+        outs = _outputs(out_file)
+        check(f"RB: red on base exit {code} gives step exit {want_exit}"
+              f"{', status not-checked and a warning' if want_status else ', no status'}",
+              done.returncode == want_exit and outs.get("status") == want_status and outs.get("note") == line
+              and (("::warning::Red on base NOT CHECKED" in done.stdout) is bool(want_status)),
+              (done.returncode, outs, done.stdout[-300:]))
+
+    # Verdict: NOT CHECKED is a warning, not success and not failure.
+    names = ("INSTALL", "TESTS", "TYPES", "LINT", "SECRETS", "DEPS", "SAST", "MIGRATIONS", "EGSECRETS", "INTEGRITY",
+             "REDBASE", "CLIENTIDS", "DEPNAMES")
+    env = {**ENV, **{f"R_{n}": "success" for n in names}}
+    venv = verdict.get("env", {})
+    check("V0: the Verdict reads the status and note of red on base and the dependency audit",
+          venv.get("S_REDBASE") == "${{ steps.redbase.outputs.status }}"
+          and venv.get("S_DEPS") == "${{ steps.deps.outputs.status }}"
+          and venv.get("N_REDBASE") == "${{ steps.redbase.outputs.note }}"
+          and venv.get("N_DEPS") == "${{ steps.deps.outputs.note }}", venv)
+    note = "red on base: NOT CHECKED  head HEAD against merge base abc"
+    done = run([bash, "-c", verdict["run"]], env={**env, "S_REDBASE": "not-checked", "N_REDBASE": note})
+    check("V1: red on base NOT CHECKED: the Verdict passes, shows NOT CHECKED with a warning, never success",
+          done.returncode == 0 and f"REDBASE: NOT CHECKED ({note})" in done.stdout
+          and "::warning::eg-required: REDBASE is NOT CHECKED" in done.stdout and "REDBASE: success" not in done.stdout
+          and "1 check(s) NOT CHECKED" in done.stdout, (done.returncode, done.stdout[-600:]))
+    done = run([bash, "-c", verdict["run"]], env={**env, "S_DEPS": "not-checked", "N_DEPS": "dependency audit (diff): "
+                                                  "NOT CHECKED: Python NOT CHECKED, 1 in the head"})
+    check("V2: dependency audit NOT CHECKED: a warning, the Verdict passes", done.returncode == 0
+          and "DEPS: NOT CHECKED (dependency audit (diff): NOT CHECKED" in done.stdout
+          and "::warning::eg-required: DEPS is NOT CHECKED" in done.stdout, (done.returncode, done.stdout[-600:]))
+    done = run([bash, "-c", verdict["run"]], env={**env, "R_REDBASE": "failure", "S_REDBASE": "not-checked"})
+    check("V3: a failed step stays a failure whatever its status says", done.returncode == 1
+          and "REDBASE: failure" in done.stdout, (done.returncode, done.stdout[-400:]))
+    done = run([bash, "-c", verdict["run"]], env={**env, "N_REDBASE": "red on base: PASS  head HEAD"})
+    check("V4: without a status, a passing check shows success as before", done.returncode == 0
+          and "REDBASE: success (red on base: PASS" in done.stdout and "NOT CHECKED" not in done.stdout,
+          (done.returncode, done.stdout[-400:]))
+
+
 def main() -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -1326,7 +1827,8 @@ def main() -> int:
         tmp = Path(raw)
         for name, fn in (("installer", test_installer), ("crlf", test_crlf_checkout), ("workflow", test_workflow), ("fastapi", test_fastapi_templates),
                          ("markers", test_public_route_markers),
-                         ("migrations", test_migrations), ("sast", test_sast)):
+                         ("migrations", test_migrations), ("sast", test_sast),
+                         ("diff-scoped", test_diff_scoped)):
             area = tmp / name
             area.mkdir()
             try:

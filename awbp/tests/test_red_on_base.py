@@ -120,6 +120,12 @@ RED_TEST = {"tests/test_add.py": UT.format(name="add", body="self.assertEqual(ad
 GREEN_TEST = {"tests/test_mul_more.py": UT.format(name="mul", body="self.assertEqual(mul(3, 3), 9)")}
 
 
+def rob_pkg_test() -> str:
+    """A test file that cannot run anywhere: it imports a package that does not exist."""
+    return ("import unittest\nimport no_such_package_xyz\n\n\nclass T(unittest.TestCase):\n    def test_it(self):\n"
+            "        self.assertTrue(no_such_package_xyz)\n")
+
+
 def main() -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -221,6 +227,31 @@ def run_cases(root: Path, private_temp: Path, rob) -> None:
           report["tests"])
     check("R6: could not run never counts as red, so the bug fix fails",
           report["verdict"] == "FAIL" and "could-not-run" in [r["rule"] for r in report["findings"]], report["findings"])
+
+    # R17 (F-142, release 0.7.8). Test files to run and none could run on the base: NOT CHECKED, exit 3, never PASS.
+    # One file that ran (red or green) decides as before; a bug fix in that state still fails (R6).
+    report = rob.run(repo, "main")
+    check("R17: no test file could run on the base: verdict NOT CHECKED, exit 3, never PASS",
+          report["verdict"] == "NOT CHECKED" and report["exit_code"] == 3 and rob.EXIT_NOT_CHECKED == 3
+          and "NOT CHECKED" in report.get("note", ""), (report["verdict"], report["exit_code"], report.get("note")))
+    code, out, _err = cli(repo, "--base", "main")
+    first = out.splitlines()[0] if out else ""
+    check("R17: the CLI exits 3 and its summary line says NOT CHECKED, not PASS",
+          code == 3 and first.startswith("red on base: NOT CHECKED") and "PASS" not in first, (code, out))
+    code, out, _err = cli(repo, "--base", "main", "--json")
+    data = json.loads(out) if out.strip().startswith("{") else {}
+    check("R17: the JSON report says NOT CHECKED with exit_code 3",
+          code == 3 and data.get("verdict") == "NOT CHECKED" and data.get("exit_code") == 3, (code, out[-300:]))
+    pkg_test = {"tests/test_pkg.py": rob_pkg_test()}
+    report = rob.run(make_repo(root, "r17red", PY_BASE, dict(FIXED, **RED_TEST, **pkg_test)), "main")
+    check("R17: one red file and one that could not run: PASS, exit 0",
+          report["verdict"] == "PASS" and report["exit_code"] == 0 and report["counts"]["red"] == 1, report["counts"])
+    report = rob.run(make_repo(root, "r17green", PY_BASE, dict(FIXED, **GREEN_TEST, **pkg_test)), "main")
+    check("R17: one green file and one that could not run: PASS with the green warning, exit 0",
+          report["verdict"] == "PASS" and report["exit_code"] == 0 and report["counts"]["green"] == 1, report["counts"])
+    report = rob.run(make_repo(root, "r17none", PY_BASE, FIXED), "main")
+    check("R17: no test file at all stays PASS with the nothing ran note (nothing to check is not NOT CHECKED)",
+          report["verdict"] == "PASS" and report["exit_code"] == 0, report)
 
     # R7. pytest: a plain pytest function test, through the repository's pytest.ini.
     # Probe: pytest must actually run a test in a child process under this sandbox (run_all's private

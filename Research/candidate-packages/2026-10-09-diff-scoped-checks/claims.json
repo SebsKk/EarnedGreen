@@ -2,14 +2,20 @@
   {
     "id": "dependency-audit-judges-change-078",
     "bucket": "ratchet",
-    "statement": "The eg-required dependency audit fails only on an advisory (package plus advisory id or alias) the head has and the base has not; advisories already in the base are counted in a notice and listed.",
-    "applicability": "Repositories after installing the promoted eg-required.yml (rerun setup); Python requirements*.txt, a tracked uv.lock, or npm package-lock.json. A project audited in its installed environment is NOT CHECKED when its dependency files change.",
+    "statement": "The eg-required dependency audit fails only on an advisory (package plus advisory id or alias) the head has and the base has not; advisories already in the base are counted in a notice and listed. With requirements files, a uv.lock or a package-lock.json the base is audited on every run with a base, so a package added through an included file fails; uv.lock is exported with --locked, so a lock behind pyproject.toml fails the step. In the installed environment a head advisory fails when the change names its package on an added line of an install input (eg-ci.yml and the files the install command names, followed through -r, -c, -e, file: and quoted paths).",
+    "applicability": "Repositories after installing the promoted eg-required.yml (rerun setup). Requirements mode audits the requirements*.txt files and what they include, not what the install command adds beyond them; uv mode audits the lock, not the environment, and not a locked line without a version pin. Installed environment: any other head advisory is NOT CHECKED when an install input changed or when the install command names no file in the repository; a package that only comes in as a dependency is NOT CHECKED, not failed; a file the install reads without naming it (a Makefile behind make) is not followed, so a change there counts as no input changed.",
     "version_sensitive": true,
-    "candidate_guidance": "A pass says the change added no known advisory. It does not say the repository has none.",
+    "candidate_guidance": "A pass says the change added no known advisory in what was audited. It does not say the repository has none. A package named on an added line of an installed environment's input fails even when the base had the same advisory.",
     "sources": [
       {
         "title": "Release evals (diff-scoped area D0 to D15) and real runs on VextrumBackend, KairosProposalAgent and VextrumFrontend history",
         "url": "evidence/release-evals.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-09"
+      },
+      {
+        "title": "Independent review RQ-078 cases A1, A1b, A1c, A4, A2 to A2e and U1 as tests, and real pip-audit 2.10.1 and uv 0.12.22 checks of include following and --locked",
+        "url": "evidence/real-tool-checks.json",
         "tier": "first-hand",
         "accessed_at": "2026-10-09"
       }

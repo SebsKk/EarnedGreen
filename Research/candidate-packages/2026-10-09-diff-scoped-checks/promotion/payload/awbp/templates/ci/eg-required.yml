@@ -280,16 +280,22 @@ jobs:
             /tmp/gitleaks dir -c /tmp/eg-gitleaks.toml --redact --verbose --no-banner --exit-code 1 .
           fi
 
-      # The dependency audit judges only the change (release 0.7.8): it audits the head and the base and fails only
-      # on an advisory (package plus advisory id, or one of its aliases) the head has and the base has not, so a
-      # package the change adds or upgrades into a known vulnerability fails and an old advisory never does. The
-      # advisories already in the base are counted in a notice and listed in the log. The base is audited only
-      # when the change touches a dependency file (requirements, lock, pyproject, setup, package files); otherwise
-      # its result is the head's, so most runs audit once. Python: requirements*.txt tracked in the project folder
-      # (pip-audit -r), else a tracked uv.lock (exported with uv, audited without installing), else the installed
-      # environment, which cannot be rebuilt for the base: a change to its dependency files is NOT CHECKED (a
-      # warning). Node: npm audit --json on package-lock.json, a new high or critical advisory fails and a new lower
-      # one warns. No base commit (first push): report only. A base that could not be audited: NOT CHECKED.
+      # The dependency audit judges only the change (release 0.7.8): it fails only on an advisory (package plus
+      # advisory id, or one of its aliases) the head has and the base has not, and counts the advisories already in
+      # the base in a notice that lists them. Python: requirements*.txt tracked in the project folder (pip-audit -r,
+      # which follows -r and -c into any file, inside the folder or not), else a tracked uv.lock (exported with
+      # uv export --locked, so a lock that does not match pyproject.toml fails; the lock is what is audited, without
+      # installing), else the installed environment. Node: npm audit --json on package-lock.json, a new high or
+      # critical advisory fails and a new lower one warns. Requirements, uv.lock and Node audit the base on every
+      # run with a base: which files feed them is open, so no list of file names decides it and the head's result
+      # never stands in for the base's. The installed environment cannot be rebuilt for the base, so it is judged
+      # from the change itself: its inputs are the caller workflow (the install command lives there) and the files
+      # the install command names (the default command: pyproject.toml, setup.py, setup.cfg), followed through
+      # -r, -c, -e, file: and quoted paths inside them. A head advisory whose package is named on an added line of
+      # a changed input fails; any other head advisory is NOT CHECKED when an input changed or when the command
+      # names no file in the repository; with no input changed it is counted as already in the base, and the log
+      # names the inputs followed. No base commit (first push): report only. A base that could not be audited:
+      # NOT CHECKED (a warning).
       - name: Dependency audit (fails only on advisories the change adds)
         id: deps
         continue-on-error: true
@@ -299,24 +305,34 @@ jobs:
           PY: ${{ steps.ctx.outputs.python }}
           NODE: ${{ steps.ctx.outputs.node }}
           WD: ${{ steps.ctx.outputs.wd }}
+          CMD: ${{ inputs.install-command }}
+          # In a reusable workflow the github context is the caller's: owner/repo/.github/workflows/eg-ci.yml@ref.
+          CALLER: ${{ github.workflow_ref }}
         run: |
           set -euo pipefail
           if [ "$PY" = true ]; then python -m pip install "pip-audit==2.10.1" >/dev/null; fi
           python -B - <<'EOF'
-          import json, os, re, shutil, subprocess, sys, tempfile
+          import json, os, posixpath, re, shutil, subprocess, sys, tempfile
           from pathlib import Path
 
           ROOT = Path.cwd()
           WD = (os.environ.get("WD") or ".").strip().strip("/") or "."
           BASE = (os.environ.get("BASE") or "").strip()
           PY, NODE = os.environ.get("PY") == "true", os.environ.get("NODE") == "true"
+          CMD = os.environ.get("CMD") or ""
+          CALLER = (os.environ.get("CALLER") or "").split("@", 1)[0].split("/", 2)
+          CALLER = CALLER[2] if len(CALLER) == 3 and CALLER[2] else ".github/workflows/eg-ci.yml"
           UV = "uv==0.12.22"
           LIMIT = 50
-          # Dependency file names: tool formats, a closed set. A change to none of them leaves the base's result equal
-          # to the head's, so the base is not audited again.
-          DEP_FILE = re.compile(r"(^|/)(requirements[^/]*\.(txt|in)|constraints[^/]*\.txt|requirements[^/]*/[^/]+\.(txt|in)"
-                                r"|pyproject\.toml|setup\.py|setup\.cfg|uv\.lock|poetry\.lock|Pipfile(\.lock)?"
-                                r"|package\.json|package-lock\.json|npm-shrinkwrap\.json)$")
+          # The files pip reads to build a project folder (pip install DIR, -e DIR): how pip works, not a judgement.
+          PROJECT_FILES = ("pyproject.toml", "setup.py", "setup.cfg")
+          # Inside an input: what pip and setuptools read as another file (-r, -c, -e, file:) and quoted paths.
+          REFERENCE = re.compile(r"(?:^|\s)(?:-r|-c|-e|--requirement|--constraint|--editable)(?:\s+|=)[\"']?([^\s\"';#]+)"
+                                 r"|\bfile\s*[:=]\s*\[?\s*[\"']?([^\s\"',\]]+)|[\"']([^\"'\s]+)[\"']")
+          # A package named the way requirement syntax names one: followed by a version operator, @, ;, a comma, a
+          # quote, a closing bracket or the end of the line.
+          NAMED = re.compile(r"(?<![\w.\-/])([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?"
+                             r"(?=\s*(?:===?|[<>~!]=|[<>]|@|;|,|[\"')\]]|$))")
           PIN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*(\[[^\]]*\])?\s*==\s*[^\s;#]+\s*(;[^#]*)?$")
           CACHE = Path(tempfile.gettempdir()) / "eg-pip-audit-cache"
 
@@ -391,7 +407,7 @@ jobs:
               return rows, None
 
 
-          def audit_python(tree, mode, reqs):
+          def audit_python(tree, mode, reqs, head=True):
               where = tree if WD == "." else tree / WD
               if mode == "requirements":
                   return pip_audit([part for f in reqs for part in ("-r", f)], where)
@@ -401,8 +417,10 @@ jobs:
                       if done.returncode != 0 or not shutil.which("uv"):
                           return None, f"could not install {UV}: {tail(done)}"
                   export = Path(tempfile.mkdtemp(prefix="eg-uv-")) / "requirements-export.txt"
-                  done = run(["uv", "export", "--frozen", "--all-groups", "--no-emit-project", "--no-hashes",
-                              "--format", "requirements-txt", "-o", str(export)], where)
+                  # The head must match its pyproject.toml (--locked: a dependency added without uv lock fails here);
+                  # the base is audited as its lock recorded it (--frozen).
+                  done = run(["uv", "export", "--locked" if head else "--frozen", "--all-groups", "--no-emit-project",
+                              "--no-hashes", "--format", "requirements-txt", "-o", str(export)], where)
                   if done.returncode != 0 or not export.is_file():
                       return None, f"uv export failed: {tail(done)}"
                   pinned, other = [], []
@@ -470,7 +488,71 @@ jobs:
               return dest
 
 
-          parts = []          # (ecosystem, head rows or None, head error, base rows or None, base note)
+          def tracked_all(commit):
+              return set(git("ls-tree", "-r", "--name-only", commit).splitlines())
+
+
+          def blob(commit, path):
+              done = run(["git", "cat-file", "-p", f"{commit}:{path}"], ROOT)
+              return done.stdout if done.returncode == 0 and len(done.stdout) <= 2_000_000 else ""
+
+
+          def env_inputs(files):
+              """(the installed environment's input files, whether the install command names no file): the caller
+              workflow, the files the install command names (the default command's project files) and every file a
+              followed file names (-r, -c, -e, file:, quoted paths), at the head or the base."""
+              def resolve(ref, folders):
+                  ref = ref.split("[", 1)[0].strip()
+                  ref = ref[5:] if ref.startswith("file:") else ref
+                  found = []
+                  for folder in folders:
+                      cand = posixpath.normpath(posixpath.join(folder, ref)) if ref else ""
+                      if not cand or cand.startswith("../") or cand == ".." or cand.startswith("/"):
+                          continue
+                      if cand in files:
+                          found.append(cand)
+                      found += [f for f in (posixpath.normpath(posixpath.join(cand, p)) for p in PROJECT_FILES)
+                                if f in files]
+                  return found
+              wd = "" if WD == "." else WD
+              if CMD.strip():
+                  seeds = [f for word in re.split(r"[\s\"'=;&|()<>`,]+", CMD) if word
+                           for f in resolve(word, [".", wd or "."])]
+                  opaque = not seeds
+              else:
+                  seeds = [f for f in (posixpath.join(wd, p) if wd else p for p in PROJECT_FILES) if f in files]
+                  opaque = False
+              inputs, queue = set(), list(seeds) + ([CALLER] if CALLER in files else [])
+              while queue and len(inputs) < 200:
+                  path = queue.pop()
+                  if path in inputs:
+                      continue
+                  inputs.add(path)
+                  if path == CALLER:
+                      continue          # the workflow's own paths (tests, folders) are not install inputs
+                  folder = posixpath.dirname(path) or "."
+                  for text in {blob("HEAD", path), blob(BASE, path)}:
+                      for line in text.splitlines():
+                          for match in REFERENCE.finditer(line):
+                              ref = next(g for g in match.groups() if g)
+                              queue += [f for f in resolve(ref, [folder, wd or ".", "."]) if f not in inputs]
+              return sorted(inputs), opaque
+
+
+          def added_names(paths):
+              """{canonical package name: "file: line"} for the packages named on the change's added lines of paths."""
+              names, current = {}, ""
+              for line in git("diff", "-U0", "--no-renames", "--no-color", BASE, "HEAD", "--", *paths).splitlines():
+                  if line.startswith("+++ "):
+                      current = line[6:] if line.startswith("+++ b/") else line[4:]
+                  elif line.startswith("+"):
+                      text = re.sub(r"(^|\s)#.*", "", line[1:])
+                      for match in NAMED.finditer(text):
+                          names.setdefault(canon(match.group(1)), f"{current}: {line[1:].strip()[:120]}")
+              return names
+
+
+          parts = []          # (ecosystem, head rows or None, head error, base rows or None, base note, unchecked rows)
           head_files = tracked("HEAD")
           node_lock = (ROOT / WD / "package-lock.json").is_file() or (ROOT / WD / "npm-shrinkwrap.json").is_file()
           if not PY and not (NODE and node_lock):
@@ -479,33 +561,23 @@ jobs:
           changed, base_files, base_dir, base_error = None, set(), None, ""
           if BASE:
               try:
-                  prefix = "" if WD == "." else WD + "/"
-                  names = git("diff", "--name-only", "--no-renames", BASE, "HEAD", "--", prefix or ".").splitlines()
-                  changed = [n for n in names if DEP_FILE.search(n)]
-                  if PY and python_mode(head_files)[0] == "environment":
-                      # The environment is what install-command installs, and that command lives in eg-ci.yml.
-                      changed += git("diff", "--name-only", BASE, "HEAD", "--", ".github/workflows/eg-ci.yml").splitlines()
-                  changed = sorted(set(changed))
+                  changed = set(git("diff", "--name-only", "--no-renames", BASE, "HEAD").splitlines())
                   base_files = tracked(BASE)
               except RuntimeError as error:
                   changed, base_error = None, str(error)
 
           def judge(ecosystem, head_rows, head_error, audit_base):
               if head_error:
-                  parts.append((ecosystem, None, head_error, None, ""))
+                  parts.append((ecosystem, None, head_error, None, "", []))
                   return
               if not BASE:
-                  parts.append((ecosystem, head_rows, "", None, "no base commit (first push): report only"))
+                  parts.append((ecosystem, head_rows, "", None, "no base commit (first push): report only", []))
                   return
               if changed is None:
-                  parts.append((ecosystem, head_rows, "", None, f"the base could not be read: {base_error}"))
+                  parts.append((ecosystem, head_rows, "", None, f"the base could not be read: {base_error}", []))
                   return
-              if not changed:
-                  parts.append((ecosystem, head_rows, "", head_rows, "no dependency file changed, so the base has the "
-                                                                     "head's advisories"))
-                  return
-              base_rows, note = audit_base()
-              parts.append((ecosystem, head_rows, "", base_rows, note))
+              base_rows, note, unchecked = audit_base(head_rows)
+              parts.append((ecosystem, head_rows, "", base_rows, note, unchecked))
 
           def need_base():
               global base_dir
@@ -513,40 +585,65 @@ jobs:
                   base_dir = base_tree()
               return base_dir
 
+          def environment_base(head_rows):
+              """The installed environment's base, judged from the change: (rows taken as already in the base, note,
+              rows NOT CHECKED). The rows not returned in either list are new."""
+              try:
+                  files = tracked_all("HEAD") | tracked_all(BASE)
+                  inputs, opaque = env_inputs(files)
+                  touched = sorted(set(inputs) & changed)
+                  named = added_names(touched) if touched else {}
+              except RuntimeError as error:
+                  return None, f"the install's inputs could not be read: {error}", []
+              shown = ", ".join(inputs[:8]) + (f" and {len(inputs) - 8} more" if len(inputs) > 8 else "") or "none"
+              new = [row for row in head_rows if row["package"] in named]
+              for row in new:
+                  row["where"] = named[row["package"]]
+              rest = [row for row in head_rows if row not in new]
+              if touched:
+                  return [], ("the base environment cannot be rebuilt; the change touches install inputs ("
+                              + ", ".join(touched[:5]) + ") and does not name these packages on an added line, so "
+                              "whether they are new is unknown"), rest
+              if opaque:
+                  return [], ("the install command names no file in the repository, so the files it reads are "
+                              "unknown and the base environment cannot be rebuilt"), rest
+              return rest, f"no install input changed (inputs followed: {shown})", []
+
           if PY:
               mode, reqs = python_mode(head_files)
               print(f"dependency audit: Python, {mode}{' ' + ' '.join(reqs) if reqs else ''} in {WD}")
               head_rows, head_error = audit_python(ROOT, mode, reqs)
 
-              def python_base():
+              def python_base(head_rows):
+                  if mode == "environment":
+                      return environment_base(head_rows)
                   b_mode, b_reqs = python_mode(base_files)
                   if b_mode == "environment":
-                      return None, ("the change touches dependency files and the base installs into the environment, "
-                                    "which cannot be rebuilt for the base: " + ", ".join(changed[:5]))
+                      return None, ("the base installs into the environment, which cannot be rebuilt for the base"), []
                   try:
-                      rows, error = audit_python(need_base(), b_mode, b_reqs)
+                      rows, error = audit_python(need_base(), b_mode, b_reqs, head=False)
                   except RuntimeError as error:
-                      return None, str(error)
-                  return (rows, "") if error is None else (None, f"the base could not be audited: {error}")
+                      return None, str(error), []
+                  return (rows, "", []) if error is None else (None, f"the base could not be audited: {error}", [])
               judge("Python", head_rows, head_error, python_base)
           if NODE and node_lock:
               print(f"dependency audit: Node, npm audit --omit=dev in {WD}")
               head_rows, head_error = npm_audit(ROOT)
 
-              def node_base():
+              def node_base(head_rows):
                   try:
                       tree = need_base()
                   except RuntimeError as error:
-                      return None, str(error)
+                      return None, str(error), []
                   where = tree if WD == "." else tree / WD
                   if not ((where / "package-lock.json").is_file() or (where / "npm-shrinkwrap.json").is_file()):
-                      return [], ""   # no lock on the base: every advisory the head has is new with the lock
+                      return [], "", []   # no lock on the base: every advisory the head has is new with the lock
                   rows, error = npm_audit(tree)
-                  return (rows, "") if error is None else (None, f"the base could not be audited: {error}")
+                  return (rows, "", []) if error is None else (None, f"the base could not be audited: {error}", [])
               judge("Node", head_rows, head_error, node_base)
 
           failed, not_checked, summary = False, False, []
-          for ecosystem, head_rows, head_error, base_rows, note in parts:
+          for ecosystem, head_rows, head_error, base_rows, note, unchecked in parts:
               if head_error:
                   failed = True
                   print(f"::error::Dependency audit ({ecosystem}) could not run: {head_error}")
@@ -564,12 +661,14 @@ jobs:
                       print(f"  and {len(head_rows) - LIMIT} more")
                   summary.append(f"{ecosystem} {'report only' if report_only else 'NOT CHECKED'}, {len(head_rows)} in the head")
                   continue
-              new = [row for row in head_rows if not any(same(row, old) for old in base_rows)]
-              old = [row for row in head_rows if row not in new]
+              new = [row for row in head_rows if row not in unchecked
+                     and not any(same(row, old) for old in base_rows)]
+              old = [row for row in head_rows if row not in new and row not in unchecked]
               blocking = [row for row in new if row["blocking"]]
               for row in blocking:
                   failed = True
-                  print(f"::error::Dependency audit ({ecosystem}): new in this change: {label(row)}")
+                  where = f" (named on an added line: {row['where']})" if row.get("where") else ""
+                  print(f"::error::Dependency audit ({ecosystem}): new in this change: {label(row)}{where}")
               for row in new:
                   if not row["blocking"]:
                       print(f"::warning::Dependency audit ({ecosystem}): new in this change, below high: {label(row)}")
@@ -580,9 +679,18 @@ jobs:
                       print(f"  already in the base: {label(row)}")
                   if len(old) > LIMIT:
                       print(f"  and {len(old) - LIMIT} more")
+              if unchecked:
+                  not_checked = True
+                  print(f"::warning::Dependency audit ({ecosystem}): NOT CHECKED, {note}; {len(unchecked)} "
+                        f"advisory(ies) in the head, listed below")
+                  for row in unchecked[:LIMIT]:
+                      print(f"  not checked: {label(row)}")
+                  if len(unchecked) > LIMIT:
+                      print(f"  and {len(unchecked) - LIMIT} more")
               lower = len(new) - len(blocking)
               summary.append(f"{ecosystem} {len(blocking)} new, {len(old)} already in the base"
-                             + (f", {lower} new below high (warned)" if lower else ""))
+                             + (f", {lower} new below high (warned)" if lower else "")
+                             + (f", {len(unchecked)} NOT CHECKED" if unchecked else ""))
           verdict = "FAIL" if failed else ("NOT CHECKED" if not_checked else "PASS")
           line = f"dependency audit (diff): {verdict}: " + "; ".join(summary)
           print(line)

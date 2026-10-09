@@ -179,6 +179,37 @@ def test_installer(tmp: Path) -> None:
 
 # ------------------------------------------------------------------ T1 workflow
 
+def test_crlf_checkout(tmp: Path) -> None:
+    """R-078-06: a Windows checkout with core.autocrlf (text=auto) has eg-ci.yml with CRLF line ends. The installer
+    fills it in and keeps its line ends, and a written file that differs only in line ends is the same file."""
+    sys.path.insert(0, str(AWBP))
+    import ci_templates
+    item = next(i for i in ci_templates.catalogue() if i.source.name == "eg-ci.yml")
+    crlf_source = tmp / "eg-ci.yml"
+    crlf_source.write_bytes(item.source.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    crlf_item = ci_templates.Item(item.template, crlf_source, item.dest, item.what)
+    try:
+        out, error = ci_templates.render(crlf_item, "backend", "20"), ""
+    except ValueError as exc:
+        out, error = b"", repr(exc)
+    lf = out.replace(b"\r\n", b"\n")
+    check("a CRLF eg-ci.yml is filled in (working-directory and node-version), no error", not error
+          and b'      working-directory: "backend"\n' in lf and b'      node-version: "20"\n' in lf, error)
+    check("and keeps its CRLF line ends", out.count(b"\n") == out.count(b"\r\n") > 0, out[:200])
+    check("a CRLF eg-ci.yml renders like the LF one, line ends aside",
+          lf == ci_templates.render(item, "backend", "20").replace(b"\r\n", b"\n"))
+    target = tmp / "crlf-target"
+    target.mkdir()
+    run([PY, "-B", str(CLI), "--target", str(target)])
+    for path in target.rglob("*"):
+        if path.is_file():
+            path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    out2 = run([PY, "-B", str(CLI), "--target", str(target)])
+    check("files that differ only in line ends (a CRLF checkout) are the same, not kept as edited",
+          out2.returncode == 0 and "kept" not in out2.stdout and out2.stdout.count("same ") == 10,
+          (out2.returncode, out2.stdout[-600:], out2.stderr[-300:]))
+
+
 def _bash() -> str | None:
     for candidate in (shutil.which("bash"), r"C:\Program Files\Git\bin\bash.exe"):
         if candidate and Path(candidate).exists() and "System32" not in candidate:
@@ -1299,15 +1330,32 @@ def value(flag):
     return args[args.index(flag) + 1] if flag in args else None
 
 
+def requirements(path, seen):
+    """Pins of a requirements file and of every file it includes with -r, as pip-audit 2.10.1 reads them when it
+    resolves (checked with the real tool: nested -r and -r ../shared/x.txt are followed)."""
+    path = Path(path).resolve()
+    if path in seen:
+        return []
+    seen.add(path)
+    text = path.read_text(encoding="utf-8")
+    if "eg-shim: fail" in text:
+        print("ERROR: could not resolve the requirements", file=sys.stderr)
+        sys.exit(1)
+    pins = []
+    for line in text.splitlines():
+        line = line.split("#")[0].strip()
+        if line.startswith(("-r ", "--requirement ")) and "--no-deps" not in args:
+            pins += requirements(path.parent / line.split(None, 1)[1], seen)
+        elif "==" in line and not line.startswith("-"):
+            pins.append(line.split(";")[0].strip())
+    return pins
+
+
 if tool == "pip-audit":
     files = [args[i + 1] for i, a in enumerate(args) if a == "-r"]
-    pins = []
+    pins, seen = [], set()
     for name in files:
-        text = Path(name).read_text(encoding="utf-8")
-        if "eg-shim: fail" in text:
-            print("ERROR: could not resolve the requirements", file=sys.stderr)
-            sys.exit(1)
-        pins += [line.split(";")[0].strip() for line in text.splitlines() if "==" in line and not line.startswith("#")]
+        pins += requirements(name, seen)
     if not files:
         pins = (here / "environment.txt").read_text(encoding="utf-8").split()
     deps, found = [], False
@@ -1320,6 +1368,18 @@ if tool == "pip-audit":
     sys.exit(1 if found else 0)
 if tool == "uv":
     lock = Path("uv.lock").read_text(encoding="utf-8")
+    if "--locked" in args:
+        # As uv 0.12.22 does (checked with the real tool): a pyproject.toml dependency missing from uv.lock is a
+        # stale lock, refused with exit 1 and no export written. --frozen exports the stale lock silently.
+        import re
+        project = Path("pyproject.toml").read_text(encoding="utf-8") if Path("pyproject.toml").exists() else ""
+        listed = re.search(r"dependencies\s*=\s*\[(.*?)\]", project, re.S)
+        wanted = re.findall(r"[\"']([A-Za-z0-9._-]+)", listed.group(1)) if listed else []
+        locked = {line.split("==")[0].strip() for line in lock.splitlines() if "==" in line}
+        if any(name not in locked for name in wanted):
+            print("error: The lockfile at `uv.lock` needs to be updated, but `--locked` was provided.\n\n"
+                  "hint: To update the lockfile, run `uv lock`.", file=sys.stderr)
+            sys.exit(1)
     Path(value("-o")).write_text("# exported by the uv stand in\n" + lock, encoding="utf-8")
     sys.exit(0)
 if tool == "npm":
@@ -1448,17 +1508,23 @@ def test_diff_scoped(tmp: Path) -> None:
     verdict = next(s for s in steps if s.get("name") == "Verdict")
     shim, path = _shims(tmp, bash)
 
-    def deps(repo: Path, base: str, py: bool = True, node: bool = False, wd: str = ".", tag: str = "") -> tuple:
+    def deps(repo: Path, base: str, py: bool = True, node: bool = False, wd: str = ".", tag: str = "",
+             cmd: str = "", caller: str = "Hermes-Intelligence/app/.github/workflows/eg-ci.yml@refs/pull/1/merge"
+             ) -> tuple:
         (shim / "calls.log").unlink(missing_ok=True)
         out_file = tmp / f"gh-output-{tag or repo.name}.txt"
         out_file.unlink(missing_ok=True)
         done = run([bash, _script(tmp, "deps", by_id["deps"]["run"])], cwd=repo, env={
             **ENV, "BASE": base, "PY": "true" if py else "false", "NODE": "true" if node else "false", "WD": wd,
-            "PATH": path, "EG_SHIM_DIR": str(shim), "GITHUB_OUTPUT": str(out_file)}, timeout=300)
+            "CMD": cmd, "CALLER": caller, "PATH": path, "EG_SHIM_DIR": str(shim), "GITHUB_OUTPUT": str(out_file)},
+            timeout=300)
         return done, _outputs(out_file)
 
     check("D0: the dependency audit step reads the base commit", by_id["deps"].get("env", {}).get("BASE")
           == "${{ steps.ctx.outputs.base }}", by_id["deps"].get("env"))
+    check("D0: and the install command and the caller workflow, whose files are the installed environment's inputs",
+          by_id["deps"].get("env", {}).get("CMD") == "${{ inputs.install-command }}"
+          and by_id["deps"].get("env", {}).get("CALLER") == "${{ github.workflow_ref }}", by_id["deps"].get("env"))
     # D1. The change adds a package with an advisory: it fails on that one; the base's advisory is a notice.
     repo, base = _dep_repo(tmp, "d1", {"requirements.txt": "a==1.0\n"}, {"requirements.txt": "a==1.0\nb==2.0\n"})
     done, outs = deps(repo, base)
@@ -1484,17 +1550,41 @@ def test_diff_scoped(tmp: Path) -> None:
     check("D3: a dependency change that adds no advisory passes; the base's advisory is counted",
           done.returncode == 0 and "1 advisory(ies) already in the base" in done.stdout and "::error::" not in done.stdout
           and outs.get("note", "").startswith("dependency audit (diff): PASS"), (done.returncode, done.stdout[-600:]))
-    # D4. No dependency file changed: one audit, every advisory is already in the base.
+    # D4. Only a code file changed: the base is still audited (which files feed the requirements is open, so the
+    # head's result never stands in for the base's) and every advisory is already in the base.
     repo, base = _dep_repo(tmp, "d4", {"requirements.txt": "a==1.0\nb==2.0\n", "app.py": "x = 1\n"},
                            {"app.py": "x = 2\n"})
     done, _ = deps(repo, base)
-    check("D4: no dependency file changed: the old advisories pass with a notice", done.returncode == 0
-          and "2 advisory(ies) already in the base" in done.stdout and "no dependency file changed" in done.stdout,
+    check("D4: only a code file changed: the old advisories pass with a notice", done.returncode == 0
+          and "2 advisory(ies) already in the base" in done.stdout and "the base was audited too" in done.stdout,
           (done.returncode, done.stdout[-600:]))
-    check("D4: and pip-audit runs once (no second audit of the base)", len(_calls(shim, "pip-audit")) == 1,
+    check("D4: and the base is audited too (pip-audit twice, never the head's result reused)",
+          len(_calls(shim, "pip-audit")) == 2 and "no dependency file changed" not in done.stdout,
           _calls(shim, "pip-audit"))
+    d4_repo = repo
+    # A1, A1b, A1c, A4 (review R-078-01): a package added through a file the requirements include. No list of file
+    # names decides whether the base is audited, so each one fails as the added package it is.
+    for case, base_files, head_files, wd in (
+            ("A1 -r common.txt", {"requirements.txt": "-r common.txt\n", "common.txt": "a==1.0\n"},
+             {"common.txt": "a==1.0\nb==2.0\n"}, "."),
+            ("A1b -r dev-requirements.txt", {"requirements.txt": "a==1.0\n-r dev-requirements.txt\n",
+                                             "dev-requirements.txt": "d==1.0\n"},
+             {"dev-requirements.txt": "d==1.0\nb==2.0\n"}, "."),
+            ("A1c -r requirements/common.txt", {"requirements.txt": "-r requirements/common.txt\n",
+                                                "requirements/common.txt": "a==1.0\n"},
+             {"requirements/common.txt": "a==1.0\nb==2.0\n"}, "."),
+            ("A4 -r ../shared/reqs.txt outside working-directory", {
+                "package.json": "{}\n", "backend/requirements.txt": "-r ../shared/reqs.txt\n",
+                "shared/reqs.txt": "a==1.0\n"}, {"shared/reqs.txt": "a==1.0\nb==2.0\n"}, "backend")):
+        repo, base = _dep_repo(tmp, case.split()[0].lower(), base_files, head_files)
+        done, outs = deps(repo, base, wd=wd)
+        check(f"{case}: a package added in an included file fails as new, never 'already in the base'",
+              done.returncode == 1 and f"::error::Dependency audit (Python): new in this change: b 2.0: {GHSA_B}"
+              in done.stdout and "already in the base: b " not in done.stdout and len(_calls(shim, "pip-audit")) == 2
+              and outs.get("note", "").startswith("dependency audit (diff): FAIL"),
+              (done.returncode, done.stdout[-700:], _calls(shim, "pip-audit")))
     # D5. No base commit (first push): report only.
-    done, outs = deps(repo, "", tag="d5")
+    done, outs = deps(d4_repo, "", tag="d5")
     check("D5: no base commit: report only, every advisory listed, passes", done.returncode == 0
           and "report only" in done.stdout and f"advisory: b 2.0: {GHSA_B}" in done.stdout
           and outs.get("note", "").startswith("dependency audit (diff): PASS") and "status" not in outs,
@@ -1531,19 +1621,67 @@ def test_diff_scoped(tmp: Path) -> None:
     check("D9: a locked requirement without a version pin is named as not audited",
           "1 locked requirement(s) without a version pin" in done.stdout and "private-meter" in done.stdout,
           done.stdout[-600:])
-    # D10. A project audited in its installed environment: unchanged files pass; a change to them is NOT CHECKED.
-    repo, base = _dep_repo(tmp, "d10", {"setup.py": "from setuptools import setup\nsetup()\n", "app.py": "x = 1\n"},
-                           {"app.py": "x = 2\n"})
-    done, _ = deps(repo, base)
-    check("D10: installed environment, no dependency file changed: one audit, the advisory is in the base, pass",
-          done.returncode == 0 and "environment" in done.stdout and "already in the base: e 1.0" in done.stdout
-          and len(_calls(shim, "pip-audit")) == 1, (done.returncode, done.stdout[-600:]))
-    repo, base = _dep_repo(tmp, "d10b", {"setup.py": "from setuptools import setup\nsetup()\n"},
-                           {"setup.py": "from setuptools import setup\nsetup(install_requires=['e'])\n"})
+    uv_calls = _calls(shim, "uv")
+    check("D9: the head's lock is exported with --locked (a stale lock is refused), the base's as recorded (--frozen)",
+          len(uv_calls) == 2 and "--locked" in uv_calls[0]["args"] and "--frozen" not in uv_calls[0]["args"]
+          and "--frozen" in uv_calls[1]["args"], uv_calls)
+    # U1 (review R-078-02): a dependency added to pyproject.toml without running uv lock. The stale lock is refused
+    # and the step fails with uv's reason; --frozen would have exported the old lock and passed.
+    repo, base = _dep_repo(tmp, "u1", {"pyproject.toml": "[project]\nname = 'k'\ndependencies = ['a']\n",
+                                       "uv.lock": "a==1.0\n"},
+                           {"pyproject.toml": "[project]\nname = 'k'\ndependencies = ['a', 'b']\n"})
     done, outs = deps(repo, base)
-    check("D10: installed environment and a changed dependency file: NOT CHECKED (the base environment cannot be "
-          "rebuilt), never a pass", done.returncode == 0 and outs.get("status") == "not-checked"
-          and "cannot be rebuilt" in done.stdout and "setup.py" in done.stdout, (done.returncode, done.stdout[-600:]))
+    check("U1: a dependency added to pyproject.toml without relocking fails: uv export failed, uv's reason shown",
+          done.returncode == 1 and "::error::Dependency audit (Python) could not run: uv export failed" in done.stdout
+          and "needs to be updated" in done.stdout and "uv lock" in done.stdout
+          and outs.get("note", "").startswith("dependency audit (diff): FAIL"),
+          (done.returncode, done.stdout[-700:], done.stderr[-400:]))
+    # D10. A project audited in its installed environment (the stand in's environment holds e 1.0, PYSEC-2026-5).
+    setup0 = "from setuptools import setup\nsetup()\n"
+    repo, base = _dep_repo(tmp, "d10", {"setup.py": setup0, "app.py": "x = 1\n"}, {"app.py": "x = 2\n"})
+    done, outs = deps(repo, base)
+    check("D10: installed environment, none of the install's inputs changed: one audit, the inputs it followed are "
+          "named, the advisory is in the base, pass", done.returncode == 0 and "environment" in done.stdout
+          and "already in the base: e 1.0" in done.stdout and "no install input changed" in done.stdout
+          and "setup.py" in done.stdout and len(_calls(shim, "pip-audit")) == 1 and "status" not in outs,
+          (done.returncode, done.stdout[-600:]))
+    # A2 (review R-078-03): the change names a vulnerable package in an input of the install: it fails.
+    repo, base = _dep_repo(tmp, "a2", {"setup.py": setup0},
+                           {"setup.py": "from setuptools import setup\nsetup(install_requires=['e==1.0'])\n"})
+    done, outs = deps(repo, base)
+    check("A2: installed environment: a package named on an added line of an install input fails as new",
+          done.returncode == 1 and "::error::Dependency audit (Python): new in this change: e 1.0: PYSEC-2026-5"
+          in done.stdout and "setup.py" in done.stdout and "status" not in outs, (done.returncode, done.stdout[-700:]))
+    # A2b: the inputs are followed from the install command through -r, to any depth.
+    cmd = "python -m pip install -r requirements/dev.txt pytest==9.1.1"
+    repo, base = _dep_repo(tmp, "a2b", {"pyproject.toml": "[project]\nname = 'k'\n",
+                                        "requirements/dev.txt": "-r common.txt\n", "requirements/common.txt": "f==1\n"},
+                           {"requirements/common.txt": "f==1\ne==1.0\n"})
+    done, _ = deps(repo, base, cmd=cmd)
+    check("A2b: installed environment: a package added in a file the install command includes through -r fails",
+          done.returncode == 1 and "new in this change: e 1.0: PYSEC-2026-5" in done.stdout
+          and "requirements/common.txt" in done.stdout, (done.returncode, done.stdout[-700:]))
+    # A2c: the install command lives in the caller workflow (eg-ci.yml): a package added there is an input too.
+    repo, base = _dep_repo(tmp, "a2c", {"setup.py": setup0, ".github/workflows/eg-ci.yml": "with:\n  x: 1\n"},
+                           {".github/workflows/eg-ci.yml": "with:\n  x: 1\n  install-command: pip install e==1.0\n"})
+    done, _ = deps(repo, base, cmd="pip install e==1.0")
+    check("A2c: installed environment: a package added to the install command in eg-ci.yml fails",
+          done.returncode == 1 and "new in this change: e 1.0: PYSEC-2026-5" in done.stdout
+          and ".github/workflows/eg-ci.yml" in done.stdout, (done.returncode, done.stdout[-700:]))
+    # A2d: an input changed but names no advisory's package (it may come in transitively): NOT CHECKED, never a pass.
+    repo, base = _dep_repo(tmp, "a2d", {"setup.py": setup0},
+                           {"setup.py": "from setuptools import setup\nsetup(install_requires=['f'])\n"})
+    done, outs = deps(repo, base)
+    check("A2d: installed environment, an input changed, the advisory's package not named: NOT CHECKED with the "
+          "reason, never a pass", done.returncode == 0 and outs.get("status") == "not-checked"
+          and "::warning::Dependency audit (Python): NOT CHECKED" in done.stdout and "e 1.0" in done.stdout
+          and "cannot be rebuilt" in done.stdout and "setup.py" in done.stdout, (done.returncode, done.stdout[-700:]))
+    # A2e: an install command that names no file in the repository: its inputs are unknown, so NOT CHECKED.
+    repo, base = _dep_repo(tmp, "a2e", {"setup.py": setup0, "app.py": "x = 1\n"}, {"app.py": "x = 2\n"})
+    done, outs = deps(repo, base, cmd="make install")
+    check("A2e: installed environment, an install command that names no tracked file: NOT CHECKED, never a pass",
+          done.returncode == 0 and outs.get("status") == "not-checked" and "names no file" in done.stdout,
+          (done.returncode, done.stdout[-700:]))
     # D11. Node: a new high or critical advisory fails, a new lower one warns, an old one is a notice.
     repo, base = _dep_repo(tmp, "d11", {"package.json": "{}\n", "package-lock.json": _lock("x@1.0.0")},
                            {"package-lock.json": _lock("x@1.0.0", "y@1.0.0", "z@1.0.0")})
@@ -1687,7 +1825,7 @@ def main() -> int:
         pass
     with tempfile.TemporaryDirectory(prefix="eg-ci-templates-", ignore_cleanup_errors=True) as raw:
         tmp = Path(raw)
-        for name, fn in (("installer", test_installer), ("workflow", test_workflow), ("fastapi", test_fastapi_templates),
+        for name, fn in (("installer", test_installer), ("crlf", test_crlf_checkout), ("workflow", test_workflow), ("fastapi", test_fastapi_templates),
                          ("markers", test_public_route_markers),
                          ("migrations", test_migrations), ("sast", test_sast),
                          ("diff-scoped", test_diff_scoped)):

@@ -1,164 +1,228 @@
-{
-  "schema_version": 1,
-  "what": "Each 0.7.8 fix taken out again on a scratch copy with the payload installed (LF checkout of main 8855028); the named checks that turned red. Suites: the diff-scoped area of test_ci_templates.py, or test_red_on_base.py. Script: bug_backs.py.",
-  "baseline": {
+[
+  {
     "mutation": "none (payload as built)",
     "ci": {
       "failed_checks": [],
-      "summary": "38 passed 0 failed"
+      "summary": "49 passed 0 failed"
     },
     "red_on_base": {
       "failed_checks": [],
       "summary": "61 passed, 0 failed"
     }
   },
-  "mutations": [
-    {
-      "mutation": "B1 red_on_base without NOT CHECKED (0.7.7 red_on_base.py)",
-      "suite": "test_red_on_base",
-      "failed_checks": [
-        " R17: no test file could run on the base: verdict NOT CHECKED, exit 3, never PASS",
-        " R17: the CLI exits 3 and its summary line says NOT CHECKED, not PASS",
-        " R17: the JSON report says NOT CHECKED with exit_code 3"
-      ],
-      "summary": "58 passed, 3 failed",
-      "turned_red": true
-    },
-    {
-      "mutation": "B2 dependency audit fails on every advisory in the head (no comparison with the base)",
-      "suite": "test_ci_templates diff-scoped area",
-      "failed_checks": [
-        "D1: the advisory already in the base is a notice with its count, not a failure",
-        "D1: the summary line goes to the Verdict as the note",
-        "D3: a dependency change that adds no advisory passes; the base's advisory is counted",
-        "D4: no dependency file changed: the old advisories pass with a notice",
-        "D8: the same advisory under its alias after a version bump is already in the base, not new",
-        "D10: installed environment, no dependency file changed: one audit, the advisory is in the base, pass",
-        "D11: Node: the base's high advisory is a notice, and a transitive entry is not an advisory",
-        "D12: Node: only a new moderate advisory passes with its warning",
-        "D15: the same advisory of the same package and version is reported once"
-      ],
-      "summary": "29 passed 9 failed",
-      "turned_red": true
-    },
-    {
-      "mutation": "B3 dependency audit never audits the base (the head's result reused)",
-      "suite": "test_ci_templates diff-scoped area",
-      "failed_checks": [
-        "D1: a package the change adds with a known advisory fails the audit, naming it",
-        "D1: the advisory already in the base is a notice with its count, not a failure",
-        "D1: the summary line goes to the Verdict as the note",
-        "D1: the base and the head are both audited (a dependency file changed)",
-        "D2: a package the change upgrades into a known advisory fails",
-        "D6: a base that cannot be audited is NOT CHECKED: the step passes with a warning and status not-checked",
-        "D9: a uv.lock project is exported and the package the change adds fails",
-        "D9: the export is audited without installing, on both sides",
-        "D10: installed environment and a changed dependency file: NOT CHECKED (the base environment cannot be rebuilt), never a pass",
-        "D11: Node: the critical advisory the change adds fails",
-        "D11: Node: the moderate one the change adds warns",
-        "D11: Node: the base's high advisory is a notice, and a transitive entry is not an advisory",
-        "D12: Node: only a new moderate advisory passes with its warning",
-        "D14: working-directory backend: both audits run in backend/ on its requirements",
-        "D15: the same advisory of the same package and version is reported once"
-      ],
-      "summary": "23 passed 15 failed",
-      "turned_red": true
-    },
-    {
-      "mutation": "B4 a base that could not be audited passes silently (no NOT CHECKED status)",
-      "suite": "test_ci_templates diff-scoped area",
-      "failed_checks": [
-        "D6: a base that cannot be audited is NOT CHECKED: the step passes with a warning and status not-checked",
-        "D10: installed environment and a changed dependency file: NOT CHECKED (the base environment cannot be rebuilt), never a pass"
-      ],
-      "summary": "36 passed 2 failed",
-      "turned_red": true
-    },
-    {
-      "mutation": "B5 aliases ignored: only the advisory id compared",
-      "suite": "test_ci_templates diff-scoped area",
-      "failed_checks": [
-        "D8: the same advisory under its alias after a version bump is already in the base, not new"
-      ],
-      "summary": "37 passed 1 failed",
-      "turned_red": true
-    },
-    {
-      "mutation": "B6 Node: a new advisory below high blocks too",
-      "suite": "test_ci_templates diff-scoped area",
-      "failed_checks": [
-        "D11: Node: the moderate one the change adds warns",
-        "D12: Node: only a new moderate advisory passes with its warning"
-      ],
-      "summary": "36 passed 2 failed",
-      "turned_red": true
-    },
-    {
-      "mutation": "B7 Semgrep scans the whole tree again (the 0.7.7 SAST step)",
-      "suite": "test_ci_templates diff-scoped area",
-      "failed_checks": [
-        "S1: with a base, Semgrep scans only the files the change touches (added, modified; a deleted file and .earned-green left out; a name with a space intact)",
-        "S1: the configs are passed as before",
-        "S2: without a base, Semgrep scans the whole tree (no target list)",
-        "S3: a change that touches no file to scan runs no Semgrep, writes an empty report and the gate passes"
-      ],
-      "summary": "34 passed 4 failed",
-      "turned_red": true
-    },
-    {
-      "mutation": "B8 red on base step without the exit 3 handling (the 0.7.7 step)",
-      "suite": "test_ci_templates diff-scoped area",
-      "failed_checks": [
-        "RB: red on base exit 3 gives step exit 0, status not-checked and a warning",
-        "RB: red on base exit 1 gives step exit 1, no status",
-        "RB: red on base exit 2 gives step exit 2, no status",
-        "RB: red on base exit 0 gives step exit 0, no status"
-      ],
-      "summary": "34 passed 4 failed",
-      "turned_red": true
-    },
-    {
-      "mutation": "B9 Verdict ignores the status (NOT CHECKED shown as success)",
-      "suite": "test_ci_templates diff-scoped area",
-      "failed_checks": [
-        "V1: red on base NOT CHECKED: the Verdict passes, shows NOT CHECKED with a warning, never success",
-        "V2: dependency audit NOT CHECKED: a warning, the Verdict passes"
-      ],
-      "summary": "36 passed 2 failed",
-      "turned_red": true
-    },
-    {
-      "mutation": "B10 pip-audit rows not deduplicated (one advisory listed per requirement file)",
-      "suite": "test_ci_templates diff-scoped area",
-      "failed_checks": [
-        "D15: the same advisory of the same package and version is reported once"
-      ],
-      "summary": "37 passed 1 failed",
-      "turned_red": true
-    },
-    {
-      "mutation": "B11 a dependency file change is not noticed (the change filter matches nothing)",
-      "suite": "test_ci_templates diff-scoped area",
-      "failed_checks": [
-        "D1: a package the change adds with a known advisory fails the audit, naming it",
-        "D1: the advisory already in the base is a notice with its count, not a failure",
-        "D1: the summary line goes to the Verdict as the note",
-        "D1: the base and the head are both audited (a dependency file changed)",
-        "D2: a package the change upgrades into a known advisory fails",
-        "D6: a base that cannot be audited is NOT CHECKED: the step passes with a warning and status not-checked",
-        "D9: a uv.lock project is exported and the package the change adds fails",
-        "D9: the export is audited without installing, on both sides",
-        "D10: installed environment and a changed dependency file: NOT CHECKED (the base environment cannot be rebuilt), never a pass",
-        "D11: Node: the critical advisory the change adds fails",
-        "D11: Node: the moderate one the change adds warns",
-        "D11: Node: the base's high advisory is a notice, and a transitive entry is not an advisory",
-        "D12: Node: only a new moderate advisory passes with its warning",
-        "D14: working-directory backend: both audits run in backend/ on its requirements",
-        "D15: the same advisory of the same package and version is reported once"
-      ],
-      "summary": "23 passed 15 failed",
-      "turned_red": true
-    }
-  ],
-  "all_turned_red": true
-}
+  {
+    "mutation": "B1 red_on_base without NOT CHECKED (0.7.7 red_on_base.py)",
+    "suite": "test_red_on_base",
+    "failed_checks": [
+      " R17: no test file could run on the base: verdict NOT CHECKED, exit 3, never PASS",
+      " R17: the CLI exits 3 and its summary line says NOT CHECKED, not PASS",
+      " R17: the JSON report says NOT CHECKED with exit_code 3"
+    ],
+    "summary": "58 passed, 3 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B2 dependency audit fails on every advisory in the head (no comparison with the base)",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "D1: the advisory already in the base is a notice with its count, not a failure",
+      "D1: the summary line goes to the Verdict as the note",
+      "D3: a dependency change that adds no advisory passes; the base's advisory is counted",
+      "D4: only a code file changed: the old advisories pass with a notice",
+      "D8: the same advisory under its alias after a version bump is already in the base, not new",
+      "D10: installed environment, none of the install's inputs changed: one audit, the inputs it followed are named, the advisory is in the base, pass",
+      "D11: Node: the base's high advisory is a notice, and a transitive entry is not an advisory",
+      "D12: Node: only a new moderate advisory passes with its warning",
+      "D15: the same advisory of the same package and version is reported once"
+    ],
+    "summary": "40 passed 9 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B3 requirements: the base is not audited, the head's result reused as the base's (R-078-01)",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "D1: a package the change adds with a known advisory fails the audit, naming it",
+      "D1: the advisory already in the base is a notice with its count, not a failure",
+      "D1: the summary line goes to the Verdict as the note",
+      "D1: the base and the head are both audited (a dependency file changed)",
+      "D2: a package the change upgrades into a known advisory fails",
+      "D4: and the base is audited too (pip-audit twice, never the head's result reused)",
+      "A1 -r common.txt: a package added in an included file fails as new, never 'already in the base'",
+      "A1b -r dev-requirements.txt: a package added in an included file fails as new, never 'already in the base'",
+      "A1c -r requirements/common.txt: a package added in an included file fails as new, never 'already in the base'",
+      "A4 -r ../shared/reqs.txt outside working-directory: a package added in an included file fails as new, never 'already in the base'",
+      "D6: a base that cannot be audited is NOT CHECKED: the step passes with a warning and status not-checked",
+      "D9: a uv.lock project is exported and the package the change adds fails",
+      "D9: the export is audited without installing, on both sides",
+      "D9: the head's lock is exported with --locked (a stale lock is refused), the base's as recorded (--frozen)",
+      "D14: working-directory backend: both audits run in backend/ on its requirements",
+      "D15: the same advisory of the same package and version is reported once"
+    ],
+    "summary": "33 passed 16 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B4 a base that could not be audited passes silently (no NOT CHECKED status)",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "D6: a base that cannot be audited is NOT CHECKED: the step passes with a warning and status not-checked",
+      "A2d: installed environment, an input changed, the advisory's package not named: NOT CHECKED with the reason, never a pass",
+      "A2e: installed environment, an install command that names no tracked file: NOT CHECKED, never a pass"
+    ],
+    "summary": "46 passed 3 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B5 aliases ignored: only the advisory id compared",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "D8: the same advisory under its alias after a version bump is already in the base, not new"
+    ],
+    "summary": "48 passed 1 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B6 Node: a new advisory below high blocks too",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "D11: Node: the moderate one the change adds warns",
+      "D12: Node: only a new moderate advisory passes with its warning"
+    ],
+    "summary": "47 passed 2 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B7 Semgrep scans the whole tree again (the 0.7.7 SAST step)",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "S1: with a base, Semgrep scans only the files the change touches (added, modified; a deleted file and .earned-green left out; a name with a space intact)",
+      "S1: the configs are passed as before",
+      "S2: without a base, Semgrep scans the whole tree (no target list)",
+      "S3: a change that touches no file to scan runs no Semgrep, writes an empty report and the gate passes"
+    ],
+    "summary": "45 passed 4 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B8 red on base step without the exit 3 handling (the 0.7.7 step)",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "RB: red on base exit 3 gives step exit 0, status not-checked and a warning",
+      "RB: red on base exit 1 gives step exit 1, no status",
+      "RB: red on base exit 2 gives step exit 2, no status",
+      "RB: red on base exit 0 gives step exit 0, no status"
+    ],
+    "summary": "45 passed 4 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B9 Verdict ignores the status (NOT CHECKED shown as success)",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "V1: red on base NOT CHECKED: the Verdict passes, shows NOT CHECKED with a warning, never success",
+      "V2: dependency audit NOT CHECKED: a warning, the Verdict passes"
+    ],
+    "summary": "47 passed 2 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B10 pip-audit rows not deduplicated (one advisory listed per requirement file)",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "D15: the same advisory of the same package and version is reported once"
+    ],
+    "summary": "48 passed 1 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B11 environment: a package named on an added line of an install input is not judged new (R-078-03)",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "A2: installed environment: a package named on an added line of an install input fails as new",
+      "A2b: installed environment: a package added in a file the install command includes through -r fails",
+      "A2c: installed environment: a package added to the install command in eg-ci.yml fails"
+    ],
+    "summary": "46 passed 3 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B12 environment: the caller workflow (eg-ci.yml, where the install command lives) is not an input (R-078-05)",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "A2c: installed environment: a package added to the install command in eg-ci.yml fails"
+    ],
+    "summary": "48 passed 1 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B13 environment: inputs not followed through -r, -c, -e, file: (only the files the command names)",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "A2b: installed environment: a package added in a file the install command includes through -r fails"
+    ],
+    "summary": "48 passed 1 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B14 uv: the head's lock exported with --frozen again, a stale lock exported silently (R-078-02)",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "D9: the head's lock is exported with --locked (a stale lock is refused), the base's as recorded (--frozen)",
+      "U1: a dependency added to pyproject.toml without relocking fails: uv export failed, uv's reason shown"
+    ],
+    "summary": "47 passed 2 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B15 uv: a failed export not checked (R-078-05)",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "U1: a dependency added to pyproject.toml without relocking fails: uv export failed, uv's reason shown"
+    ],
+    "summary": "48 passed 1 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B16 environment: an install command that names no file passes as unchanged",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "A2e: installed environment, an install command that names no tracked file: NOT CHECKED, never a pass"
+    ],
+    "summary": "48 passed 1 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B17 environment: a changed input whose advisories are not named passes as already in the base",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "A2d: installed environment, an input changed, the advisory's package not named: NOT CHECKED with the reason, never a pass"
+    ],
+    "summary": "48 passed 1 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "B18 the requirements alternative removed: requirements*.txt never chosen (R-078-05)",
+    "suite": "test_ci_templates diff-scoped area",
+    "failed_checks": [
+      "D1: a package the change adds with a known advisory fails the audit, naming it",
+      "D1: the advisory already in the base is a notice with its count, not a failure",
+      "D1: the summary line goes to the Verdict as the note",
+      "D1: the base and the head are both audited (a dependency file changed)",
+      "D2: a package the change upgrades into a known advisory fails",
+      "D4: only a code file changed: the old advisories pass with a notice",
+      "D4: and the base is audited too (pip-audit twice, never the head's result reused)",
+      "A1 -r common.txt: a package added in an included file fails as new, never 'already in the base'",
+      "A1b -r dev-requirements.txt: a package added in an included file fails as new, never 'already in the base'",
+      "A1c -r requirements/common.txt: a package added in an included file fails as new, never 'already in the base'",
+      "A4 -r ../shared/reqs.txt outside working-directory: a package added in an included file fails as new, never 'already in the base'",
+      "D5: no base commit: report only, every advisory listed, passes",
+      "D6: a base that cannot be audited is NOT CHECKED: the step passes with a warning and status not-checked",
+      "D7: a head that cannot be audited fails the step",
+      "D14: working-directory backend: both audits run in backend/ on its requirements",
+      "D15: the same advisory of the same package and version is reported once"
+    ],
+    "summary": "33 passed 16 failed",
+    "turned_red": true
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "what": "The real tools behind the stand ins of the review fixes (RQ-078), run on 2026-10-09 in a throwaway folder on Windows. Free public sources (PyPI, OSV), no paid call. The stand ins in test_ci_templates.py answer as these runs did.",
+  "checks": [
+    {
+      "finding": "R-078-02",
+      "tool": "uv 0.12.22",
+      "setup": "pyproject.toml with dependencies [six==1.16.0], uv lock, then idna==3.6 added to pyproject.toml without relocking",
+      "command_frozen": "uv export --frozen --all-groups --no-emit-project --no-hashes --format requirements-txt -o f.txt",
+      "result_frozen": "exit 0; the export lists six==1.16.0 only: the added idna is silently missing",
+      "command_locked": "uv export --locked --all-groups --no-emit-project --no-hashes --format requirements-txt -o l.txt",
+      "result_locked": "exit 1, no file written: error: The lockfile at `uv.lock` needs to be updated, but `--locked` was provided. hint: To update the lockfile, run `uv lock`."
+    },
+    {
+      "finding": "R-078-01",
+      "tool": "pip-audit 2.10.1",
+      "setup": "proj/requirements.txt = '-r common.txt' and '-r ../shared/reqs.txt'; common.txt = six==1.16.0; ../shared/reqs.txt = pyyaml==5.3",
+      "command": "pip-audit --progress-spinner off --format json -r requirements.txt -o out.json (as the requirements mode runs it, resolving)",
+      "result": "both included files are read: six 1.16.0 (no advisory) and pyyaml 5.3 with PYSEC-2020-96 and PYSEC-2021-142 (each listed twice, which the step deduplicates)",
+      "also": "with --no-deps --disable-pip (the uv mode's flags) the nested includes are not read; the uv mode audits a flat export, which has none"
+    }
+  ]
+}

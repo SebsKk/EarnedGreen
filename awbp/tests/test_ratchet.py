@@ -92,16 +92,18 @@ KNOWN = [("unauthenticated_route", "GET /admin/export"), ("untyped_body", "POST 
          ("uncovered_id_route", "DELETE /notes/{note_id}")]
 
 
-def _copy(tmp: Path, name: str, inventory: Path, faults: bool) -> Path:
-    """The fixed fixture app with the templates installed, `inventory` as its eg_route_inventory.py, a git repo;
-    with `faults`, the three known problems put in (an open admin route, an untyped body, an id route without a
-    cross tenant case)."""
+def _copy(tmp: Path, name: str, inventory: Path, faults: bool, cross_tenant: Path | None = None) -> Path:
+    """The fixed fixture app with the templates installed, `inventory` as its eg_route_inventory.py (and
+    `cross_tenant`, when given, as its test_cross_tenant.py), a git repo; with `faults`, the three known problems
+    put in (an open admin route, an untyped body, an id route without a cross tenant case)."""
     dest = tmp / name
     shutil.copytree(FIX / "fastapi_fixed", dest)
     out = run([PY, "-B", str(CLI), "--target", str(dest), "--only", "T2,T4"], cwd=dest)
     if out.returncode != 0:
         raise RuntimeError(out.stderr)
     shutil.copy2(inventory, dest / "tests/security/eg_route_inventory.py")
+    if cross_tenant is not None:
+        shutil.copy2(cross_tenant, dest / "tests/security/test_cross_tenant.py")
     git_init(dest)
     if faults:
         mutate(dest / APP, *NO_ADMIN_AUTH)
@@ -134,14 +136,15 @@ def _red(out: subprocess.CompletedProcess) -> bool:
     return out.returncode == 1 and re.search(r"\b\d+ failed\b", out.stdout) is not None
 
 
-def security_scenarios(tmp: Path, inventory: Path, groups: set[str] = frozenset({"chain", "fixed", "malformed"})
-                       ) -> dict[str, tuple[bool, str]]:
+def security_scenarios(tmp: Path, inventory: Path,
+                       groups: set[str] = frozenset({"chain", "fixed", "malformed", "warn"}),
+                       cross_tenant: Path | None = None) -> dict[str, tuple[bool, str]]:
     """Named scenario -> (held, detail). Every scenario holds on the shipped template. `groups` picks the
     independent chains to run (a bug-back runs only the chain holding its scenario)."""
     res: dict[str, tuple[bool, str]] = {}
 
     def faulty(name: str) -> Path:
-        return _copy(tmp, name, inventory, faults=True)
+        return _copy(tmp, name, inventory, faults=True, cross_tenant=cross_tenant)
 
     def tail(out: subprocess.CompletedProcess) -> str:
         return out.stdout[-1800:] + out.stderr[-500:]
@@ -152,7 +155,40 @@ def security_scenarios(tmp: Path, inventory: Path, groups: set[str] = frozenset(
         _fixed(res, faulty, tail)
     if "malformed" in groups:
         _malformed(res, tmp, inventory, tail)
+    if "warn" in groups:
+        _warn(res, faulty, tail)
     return res
+
+
+WARN_FLAG = ("UNCOVERED_ID_ROUTES_FAIL = True", "UNCOVERED_ID_ROUTES_FAIL = False")
+GONE_ID_ROUTE = ("uncovered_id_route", "GET /gone/{gone_id}")
+
+
+def _warn(res, faulty, tail) -> None:
+    """Owner ruling 2026-10-09: with UNCOVERED_ID_ROUTES_FAIL False an uncovered id route warns and passes; the
+    same ratchet still runs (counts printed), a malformed baseline still fails, a route with no login still fails."""
+    repo = faulty("warn_mode")
+    mutate(repo / "tests/security/eg_security_config.py", *WARN_FLAG)
+    # the open admin route and the untyped body are known; the uncovered DELETE id route is new, and a
+    # baseline entry for an id route that no longer exists is fixed
+    _write(repo, BASELINE, _baseline(KNOWN[:2] + [GONE_ID_ROUTE]))
+    out = _pytest(repo, GITHUB_ACTIONS="true")
+    res["warn: new uncovered id route warns and passes"] = (
+        out.returncode == 0 and "::warning title=Earned Green baseline::uncovered_id_route: 1 new, 1 fixed"
+        in out.stdout and "DELETE /notes/{note_id}" in out.stdout and "GET /gone/{gone_id}" in out.stdout
+        and "UserWarning" in out.stdout, tail(out))
+    _write(repo, BASELINE, _baseline(KNOWN[:2], schema_version=2))
+    out = _pytest(repo)
+    res["warn: malformed baseline still fails"] = (
+        _red(out) and "is malformed" in out.stdout
+        and "FAILED tests/security/test_cross_tenant.py::test_every_id_route_has_a_cross_tenant_case" in out.stdout,
+        tail(out))
+    _write(repo, BASELINE, _baseline(KNOWN[:2]))
+    mutate(repo / APP, *NEW_OPEN_ROUTE)
+    out = _pytest(repo)
+    res["warn: route without login still fails"] = (
+        _red(out) and "GET /debug/dump" in out.stdout and "routes without auth:" in out.stdout
+        and re.search(r"\b1 failed\b", out.stdout) is not None, tail(out))
 
 
 def _chain(res, faulty, tail) -> None:
@@ -256,7 +292,19 @@ SECURITY_BUGBACKS = [   # (label, scenario that must turn red, its chain, anchor
     ("strict writer writes unfilled entries", "strict writer refuses unfilled entries", "chain", "    if strict and unfilled:",
      "    if False:"),
     ("unfilled entries accepted", "unfilled entries fail", "chain", "    if require_filled and unfilled:", "    if False:"),
+    ("warn mode fails like fail mode", "warn: new uncovered id route warns and passes", "warn",
+     "    if problems and warn_only:", "    if False:"),
+    ("warn mode on for every check", "warn: route without login still fails", "warn",
+     "start: Any = None, warn_only: bool = False)", "start: Any = None, warn_only: bool = True)"),
+    ("malformed baseline read as empty in warn mode", "warn: malformed baseline still fails", "warn",
+     '        pytest.fail(f"the security baseline {path} is malformed, so no check can rely on it: {exc}", '
+     'pytrace=False)', "        baseline = None"),
+    ("uncovered id routes skipped when the flag is off (the old behaviour)",
+     "warn: new uncovered id route warns and passes", "warn",
+     '    inv.enforce_baseline("uncovered_id_route",', '    if cfg.UNCOVERED_ID_ROUTES_FAIL: inv.enforce_baseline("uncovered_id_route",',
+     "cross_tenant"),
 ]
+CROSS_TENANT = TEMPLATES / "security" / "test_cross_tenant.py"
 
 
 def test_security(tmp: Path) -> None:
@@ -270,16 +318,21 @@ def test_security(tmp: Path) -> None:
         return security_scenarios(area, INVENTORY, {group})
 
     def one(case):
-        label, scenario, group, old, new = case
+        label, scenario, group, old, new, *target = case
         area = tmp / ("bb_" + re.sub(r"\W+", "_", label))
         area.mkdir()
+        if target == ["cross_tenant"]:
+            copy = area / "test_cross_tenant.py"
+            shutil.copy2(CROSS_TENANT, copy)
+            mutate(copy, old, new)
+            return label, scenario, security_scenarios(area, INVENTORY, {group}, cross_tenant=copy)
         copy = area / "eg_route_inventory.py"
         shutil.copy2(INVENTORY, copy)
         mutate(copy, old, new)
         return label, scenario, security_scenarios(area, copy, {group})
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
-        chains = [pool.submit(shipped, g) for g in ("chain", "fixed", "malformed")]
+        chains = [pool.submit(shipped, g) for g in ("chain", "fixed", "malformed", "warn")]
         bugbacks = [pool.submit(one, case) for case in SECURITY_BUGBACKS]
     for future in chains:
         for name, (held, detail) in future.result().items():

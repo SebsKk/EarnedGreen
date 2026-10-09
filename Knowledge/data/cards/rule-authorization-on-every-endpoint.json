@@ -44,12 +44,12 @@
       "kind": "mechanical"
     },
     {
-      "text": "The cross tenant test passes: for each resource read or written by id, tenant B gets 403 or 404 and the owner does not, and an object created with tenant B's id in the body stays unreadable to B.",
+      "text": "The cross tenant test passes (and its run shows no uncovered id route warning, or each is accepted in review): for each resource read or written by id, tenant B gets 403 or 404 and the owner does not, and an object created with tenant B's id in the body stays unreadable to B.",
       "kind": "mechanical"
     }
   ],
   "limits": [
-    "The inventory reads the dependency tree only: authentication in middleware or inline in the endpoint body shows as missing and gets a public route marker with that reason; a dependency named like the auth dependency that checks nothing, and wrong roles, pass it. A repository set up before markers keeps its PUBLIC_ROUTES list, which passes with a deprecation warning until DEPRECATED_PUBLIC_LIST_FAILS is set. Only new problems fail (the ratchet, shipped in the templates on 2026-10-09 after Stable 0.7.7): a route without auth, an untyped body or an id route without a cross tenant case recorded in the repository's .earned-green/security-baseline.json (kind, key, ledger_id, owner, reason) passes; a new one fails; a recorded one that no longer occurs fails with \"fixed: remove this entry\" until it is removed; every run prints how many are still open. The tests write the file from their findings when run with EG_SECURITY_BASELINE_WRITE=1 on a developer machine (refused under CI; =strict refuses unfilled entries), and fail while an entry has no ledger_id, owner or reason. A malformed file fails every check. Cross tenant leaks and forged tenant ids are never baselined.",
+    "The inventory reads the dependency tree only: authentication in middleware or inline in the endpoint body shows as missing and gets a public route marker with that reason; a dependency named like the auth dependency that checks nothing, and wrong roles, pass it. A repository set up before markers keeps its PUBLIC_ROUTES list, which passes with a deprecation warning until DEPRECATED_PUBLIC_LIST_FAILS is set. Only new problems fail (the ratchet, shipped in the templates on 2026-10-09 after Stable 0.7.7): a route without auth, an untyped body or an id route without a cross tenant case recorded in the repository's .earned-green/security-baseline.json (kind, key, ledger_id, owner, reason) passes; a new one fails; a recorded one that no longer occurs fails with \"fixed: remove this entry\" until it is removed; every run prints how many are still open. Owner ruling 2026-10-09: an id route without a cross tenant case only warns by default (UNCOVERED_ID_ROUTES_FAIL = False in eg_security_config.py): the same comparison runs, new and fixed entries are a GitHub ::warning:: line and a pytest warning with counts, and the test passes; a malformed baseline still fails, and a route without auth still fails. Set the flag True to make uncovered id routes fail. The tests write the file from their findings when run with EG_SECURITY_BASELINE_WRITE=1 on a developer machine (refused under CI; =strict refuses unfilled entries), and fail while an entry has no ledger_id, owner or reason. A malformed file fails every check. Cross tenant leaks and forged tenant ids are never baselined.",
     "The cross tenant test covers routes with an id in the path; list and search endpoints need cases written by hand.",
     "That static scanners rarely find a missing authorization check is our judgement (a missing check has no sink for a scanner to match); no source on the sources page measures scanners on access control."
   ],
@@ -172,13 +172,13 @@
       "section_hash": "af862f3af883677d"
     },
     {
-      "text": "A baseline entry that no longer occurs fails until it is removed.",
+      "text": "A baseline entry that no longer occurs fails until it is removed (in warn only mode it warns).",
       "source": {
         "path": "awbp/templates/security/eg_route_inventory.py",
         "locator": "enforce_baseline",
         "quote": "problems.append(f\"fixed: remove this entry from {path}, so the list only shrinks:"
       },
-      "section_hash": "49c531679249d617"
+      "section_hash": "429deb5e500b2036"
     },
     {
       "text": "A malformed baseline fails the check.",
@@ -187,7 +187,7 @@
         "locator": "enforce_baseline",
         "quote": "the security baseline {path} is malformed, so no check can rely on it"
       },
-      "section_hash": "49c531679249d617"
+      "section_hash": "429deb5e500b2036"
     },
     {
       "text": "The writer is refused under CI.",
@@ -196,7 +196,7 @@
         "locator": "enforce_baseline",
         "quote": "reviewed in a pull request, never in CI"
       },
-      "section_hash": "49c531679249d617"
+      "section_hash": "429deb5e500b2036"
     },
     {
       "text": "An entry without ledger id, owner or reason fails.",
@@ -206,6 +206,33 @@
         "quote": "entries a person must complete (ledger row, owner, reason)"
       },
       "section_hash": "3960ed5347c22e11"
+    },
+    {
+      "text": "With UNCOVERED_ID_ROUTES_FAIL False the uncovered id route check runs the ratchet in warn only mode.",
+      "source": {
+        "path": "awbp/templates/security/test_cross_tenant.py",
+        "locator": "test_every_id_route_has_a_cross_tenant_case",
+        "quote": "warn_only=not cfg.UNCOVERED_ID_ROUTES_FAIL"
+      },
+      "section_hash": "dc361249ce0295b1"
+    },
+    {
+      "text": "In warn only mode new and fixed entries are reported as a warning with counts and the test passes.",
+      "source": {
+        "path": "awbp/templates/security/eg_route_inventory.py",
+        "locator": "enforce_baseline",
+        "quote": "warning only by owner"
+      },
+      "section_hash": "429deb5e500b2036"
+    },
+    {
+      "text": "The shipped config defaults UNCOVERED_ID_ROUTES_FAIL to False by owner ruling 2026-10-09.",
+      "source": {
+        "path": "awbp/templates/security/eg_security_config.py",
+        "locator": "UNCOVERED_ID_ROUTES_FAIL",
+        "quote": "UNCOVERED_ID_ROUTES_FAIL = False"
+      },
+      "section_hash": "3e27725ca0179230"
     }
   ],
   "related": [
@@ -218,6 +245,6 @@
     "rule-authorization-on-every-endpoint"
   ],
   "tool": null,
-  "last_review": "2026-10-04",
+  "last_review": "2026-10-09",
   "retire_when": "the framework or gateway denies every route by default and tenant isolation is enforced below the application (for example Postgres row level security tested once at the database layer), so a per route inventory and per endpoint tenant tests find nothing a keep review can count"
 }

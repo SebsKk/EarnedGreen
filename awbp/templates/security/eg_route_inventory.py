@@ -412,10 +412,10 @@ def write_baseline_kind(path: Path, kind: str, keys: Iterable[str], strict: bool
     return {"added": sorted(set(wanted) - before), "removed": sorted(before - set(wanted)), "unfilled": unfilled}
 
 
-def _say(line: str, capsys: Any = None) -> None:
-    """Print past pytest's capture: a GitHub notice under Actions, a plain line elsewhere."""
-    text = (f"::notice title=Earned Green baseline::{line}" if os.environ.get("GITHUB_ACTIONS") == "true"
-            else f"Earned Green baseline: {line}")
+def _say(line: str, capsys: Any = None, level: str = "notice") -> None:
+    """Print past pytest's capture: a GitHub notice (or warning) under Actions, a plain line elsewhere."""
+    text = (f"::{level} title=Earned Green baseline::{line}" if os.environ.get("GITHUB_ACTIONS") == "true"
+            else f"Earned Green baseline{' warning' if level == 'warning' else ''}: {line}")
     if capsys is not None:
         with capsys.disabled():
             print("\n" + text)
@@ -424,10 +424,13 @@ def _say(line: str, capsys: Any = None) -> None:
 
 
 def enforce_baseline(kind: str, findings: list[tuple[str, str]], header: str, capsys: Any = None,
-                     start: Any = None) -> None:
+                     start: Any = None, warn_only: bool = False) -> None:
     """The ratchet for one check. `findings` is (baseline key, message) per problem found now. Fails (pytest.fail)
     on a problem whose key is not in the baseline, on a baseline entry of this kind that no longer occurs, and on
-    a malformed baseline; prints the count of known problems still open. In write mode it writes instead."""
+    a malformed baseline; prints the count of known problems still open. In write mode it writes instead.
+    With warn_only (set by an owner ruling, for example UNCOVERED_ID_ROUTES_FAIL = False) the comparison is the
+    same, but new and fixed entries are reported as warnings with their counts (a GitHub ::warning:: line under
+    Actions and a pytest warning) and the test passes; a malformed baseline still fails."""
     import pytest
     path = baseline_path(start)
     mode = os.environ.get(BASELINE_WRITE_ENV, "").strip().lower()
@@ -463,5 +466,12 @@ def enforce_baseline(kind: str, findings: list[tuple[str, str]], header: str, ca
     if fixed:
         problems.append(f"fixed: remove this entry from {path}, so the list only shrinks:\n  "
                         + "\n  ".join(f"{kind} {k}" for k in fixed))
+    if problems and warn_only:
+        import warnings
+        summary = (f"{kind}: {len(new)} new, {len(fixed)} fixed against {BASELINE_REL}; warning only by owner "
+                   "ruling, so the test passes")
+        _say(summary, capsys, level="warning")
+        warnings.warn(UserWarning(summary + "\n" + "\n".join(problems)), stacklevel=2)
+        return
     if problems:
         pytest.fail("\n".join(problems), pytrace=False)

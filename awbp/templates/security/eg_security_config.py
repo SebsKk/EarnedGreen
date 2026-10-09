@@ -69,8 +69,10 @@ NOT_TENANT_SCOPED: dict[tuple[str, str], str] = {
     # ("GET", "/v0/users/{user_id}"): "returns only the caller; user_id must equal the token's",
 }
 
-# Set False only by owner ruling: uncovered id routes then do not fail the test.
-UNCOVERED_ID_ROUTES_FAIL = True
+# Owner ruling 2026-10-09: a new id route without a cross tenant case warns (a GitHub warning and a pytest
+# warning, with counts) and does not fail; a route with no login check still fails. Set True to make uncovered
+# id routes fail once the team is ready.
+UNCOVERED_ID_ROUTES_FAIL = False
 
 # Leave empty while RESOURCES has forge cases. With none, say here why no create accepts a tenant
 # id in its body (for example "every create takes the tenant from the token; no body field names

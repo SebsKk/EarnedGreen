@@ -7,7 +7,8 @@ see them.
 
 Three checks:
   coverage  every authenticated route with an id path parameter has a case or is listed in
-            NOT_TENANT_SCOPED with a reason (a new id route without a case fails)
+            NOT_TENANT_SCOPED with a reason (a new id route without a case warns, or fails when
+            UNCOVERED_ID_ROUTES_FAIL is True in the config)
   isolation tenant B gets 403 or 404 on each request of each case, then tenant A does not
   forging   an object A creates while sending tenant B's id in the body stays A's; with no
             forge case, FORGE_NOT_APPLICABLE in the config must say why (no create takes a
@@ -16,7 +17,10 @@ Three checks:
 
 Only new problems fail (the ratchet): an id route without a case recorded in the repository's
 .earned-green/security-baseline.json (kind uncovered_id_route) is a known problem and passes; a recorded one that
-gets a case or goes away fails until its entry is removed; each run prints how many are still open. Write the
+gets a case or goes away fails until its entry is removed; each run prints how many are still open. With
+UNCOVERED_ID_ROUTES_FAIL False (the default, owner ruling 2026-10-09) the same comparison runs, but new and fixed
+entries are warnings with counts (a GitHub ::warning:: line and a pytest warning) and the test passes; a malformed
+baseline still fails, and a route with no login check still fails in test_route_auth_inventory.py. Write the
 file with EG_SECURITY_BASELINE_WRITE=1 python -m pytest -q tests/security (see eg_route_inventory.py). Leaks
 found by the isolation and forging checks are never baselined: they fail.
 
@@ -86,9 +90,10 @@ def test_every_id_route_has_a_cross_tenant_case(capsys):
     for key in covered - keys:
         stale.append(f"case request {key}: no such route")
     assert not stale, "stale entries:\n  " + "\n  ".join(stale)
-    if cfg.UNCOVERED_ID_ROUTES_FAIL:
-        inv.enforce_baseline("uncovered_id_route", uncovered, "id routes with no cross tenant case (add one to "
-                             "RESOURCES or list it in NOT_TENANT_SCOPED with a reason):", capsys, HERE)
+    # UNCOVERED_ID_ROUTES_FAIL False (owner ruling) runs the same ratchet as warnings, so the routes stay visible.
+    inv.enforce_baseline("uncovered_id_route", uncovered, "id routes with no cross tenant case (add one to "
+                         "RESOURCES or list it in NOT_TENANT_SCOPED with a reason):", capsys, HERE,
+                         warn_only=not cfg.UNCOVERED_ID_ROUTES_FAIL)
 
 
 @pytest.mark.parametrize("res", cfg.RESOURCES, ids=lambda r: r["name"])

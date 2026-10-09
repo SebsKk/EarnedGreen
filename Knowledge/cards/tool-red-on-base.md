@@ -67,6 +67,24 @@ mechanism: It reuses the pre-submit gate's per file command and outcome rules. W
   - `awbp/red_on_base.py` > EXIT_NOT_CHECKED: "EXIT_NOT_CHECKED = 3"
 - Release 0.7.8: when the new tests could not run on the base copy red on base says NOT CHECKED and exits 3; a bug fix in that state still fails.
   - `Runtime/stable/release-notes/0.7.8.md` > What changes for developers and agents: "A bug fix in that state still fails."
+- Release 0.7.9: red on base exit 3 shows as NOT CHECKED with a warning and the run passes; exit 1 and 2 still fail.
+  - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "Exit 3 shows as NOT CHECKED with a warning and the run passes. Exit 1 and 2 still fail."
+- The step turns -e off around the command, reads its exit code and turns -e back on.
+  - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "The step now turns -e off around the command, reads its exit code, and turns -e back on."
+- The workflow test checks that set +e comes right before the pipeline and its exit code is read right after it.
+  - `awbp/tests/test_ci_templates.py` > _bash_e_steps: "check(f"E0 {sid}: set +e comes right before the pipeline and PIPESTATUS is read right after it","
+- Release 0.7.9 fixes the CI faults seen on the first product pull requests and adds a check that stops a machine's home folder being written into a repository.
+  - `Runtime/stable/release-notes/0.7.9.md` > Release 0.7.9: "one new check stops a machine's home folder being written into a repository"
+- Release 0.7.9: when the checked out commit is not the merge of the pull request's head, the old base is kept.
+  - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "If the checked out commit is not the merge of the pull request's head, the old base is kept."
+- A pull request whose base.sha is stale gets the merge commit's first parent as its base.
+  - `awbp/tests/test_ci_templates.py` > _stale_base: "check("B1: a pull request whose base.sha is stale gets the merge commit's first parent as its base","
+- A checkout that is not the merge of the pull request's head keeps pull_request.base.sha.
+  - `awbp/tests/test_ci_templates.py` > _stale_base: "check("B2: a checkout that is not the merge of the pull request's head keeps pull_request.base.sha","
+- Release 0.7.9: the workflow tests run every step the way GitHub does, with bash -eo pipefail.
+  - `Runtime/stable/release-notes/0.7.9.md` > Evidence: "The workflow tests now run every step the way GitHub does, with bash -eo pipefail."
+- Release 0.7.9: the new base needs the merge commit GitHub checks out for pull_request events.
+  - `Runtime/stable/release-notes/0.7.9.md` > Not claimed: "The new base needs the merge commit GitHub checks out for pull_request events"
 
 ## Related
 `lesson-check-must-be-seen-red`, `tool-test-integrity`, `tool-eg-ci-workflow`, `tool-pre-submit-gate`

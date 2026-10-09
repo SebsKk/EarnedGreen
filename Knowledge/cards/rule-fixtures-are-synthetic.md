@@ -35,7 +35,7 @@ mechanism: The pre-submit gate (awbp/pre_submit_gate.py _secret_scan) and awbp/s
   - `awbp/secret-patterns.json` > personal_data/about: "Checksums (PESEL, IBAN mod 97, codice fiscale) cut false positives."
 - An email in test data blocks only at a domain the repository lists itself, unless the repository sets email_block any.
   - `awbp/secret_scan.py` > email_blocks: ""listed" only for a domain the repository lists itself (email_block_domains in its personal data settings,"
-- In the pre-submit gate a personal data value of a block kind in test data fails as personal-data-in-change; any other is a warning.
+- The pre-submit gate's own description: a personal data value of a block kind in test data fails as personal-data-in-change and any other is a personal-data-shape warning (a user home path is a separate rule since 0.7.9).
   - `awbp/pre_submit_gate.py` > _secret_scan: "data fails as personal-data-in-change; any other is a personal-data-shape warning."
 - The standalone scan, which the pre-push hook runs, blocks a personal data value in test data and warns elsewhere.
   - `awbp/secret_scan.py` > main: ""rule": "a secret blocks; a personal data value in test data blocks, elsewhere it warns; only a ""
@@ -47,6 +47,8 @@ mechanism: The pre-submit gate (awbp/pre_submit_gate.py _secret_scan) and awbp/s
   - `awbp/secret-patterns.json` > personal_data/allowed_email_domains_rule: "Universal exemptions are only the names standards reserve"
 - A fictional value is cleared only by an allowlist entry with path, fingerprint and reason.
   - `awbp/secret-patterns.json` > placeholder_rule: "until an allowlist entry with path, fingerprint and reason says why it is fictional (secret_scan.py --allow)."
+- Since 0.7.9 the gate also fails a user home path in a code or config file, as home-path-in-change.
+  - `awbp/pre_submit_gate.py` > _secret_scan: "failures.append({"id": "home-path-in-change", "reason": ("
 
 ## Related
 `rule-never-expose-secrets`

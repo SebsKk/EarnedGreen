@@ -129,6 +129,8 @@ mechanism: Template T1 of release 0.7.4's CI templates; O2 (free scanners) and O
   - `awbp/tests/test_ci_templates.py` > test_diff_scoped: "check("V1: red on base NOT CHECKED: the Verdict passes, shows NOT CHECKED with a warning, never success","
 - Earned Green publishes eg-required.yml for a caller to use at a recorded commit.
   - `awbp/ci_templates.py` > SHARED_WORKFLOW: "SHARED_WORKFLOW = "Hermes-Intelligence/EarnedGreen/.github/workflows/eg-required.yml""
+- Release 0.7.9: for a pull request the base is the merge commit's first parent, the target branch as merged.
+  - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "The base is now the merge commit's first parent, which is the target branch as merged."
 
 ## Related
 `tool-repo-setup`, `rule-merge-gate-is-server-side`, `tool-test-integrity`, `tool-red-on-base`, `tool-secret-scan`, `rule-enforce-hard-boundaries-mechanically`, `tool-bootstrap-init`

@@ -85,7 +85,7 @@ def catalogue() -> list[Item]:
 # byte, awbp/tests/test_shared_workflow.py) and the commit that published it. Move SHARED_WORKFLOW_SHA to a later
 # commit when a release changes the template and that commit has the new copy.
 SHARED_WORKFLOW = "Hermes-Intelligence/EarnedGreen/.github/workflows/eg-required.yml"
-SHARED_WORKFLOW_SHA = "369b6db323cc6d257ba38c05381aab5f460278f1"
+SHARED_WORKFLOW_SHA = "cac87e6a8f55f98150cd551c7cfb47fb4ddcbfce"
 LOCAL_USES_LINE = "    uses: ./.github/workflows/eg-required.yml\n"
 SHA_OK = re.compile(r"^[0-9a-f]{40}$")
 CALLER_DEST = ".github/workflows/eg-ci.yml"

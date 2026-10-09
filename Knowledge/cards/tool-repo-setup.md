@@ -116,6 +116,14 @@ mechanism: Owner decision D5 (release 0.7.4): one Python setup planner is the si
   - `awbp/repo_setup.py` > _shared_workflow: "that calls ./.github/workflows/eg-required.yml, or one whose content was not sent."
 - --copy-workflow copies eg-required.yml into the repository as before.
   - `awbp/repo_setup.py` > main: "help="copy eg-required.yml into the repository and call it there, as before")"
+- Release 0.7.9: in a file with exactly the setup manifest's shape at its path, the hashes under files are reported as digest metadata, a warning.
+  - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "the hashes under files are listed as digest metadata, a warning."
+- Release 0.7.9: anything else in the setup manifest is judged as before; a real key in the note still blocks.
+  - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "Anything else in that file is judged as before: a real key in the note still blocks."
+- CLI --diff on an edited setup manifest exits 0 with the hashes as warnings.
+  - `awbp/tests/test_secret_scan.py` > test_setup_manifest: "check("M2: CLI --diff on an edited manifest: exit 0, nothing blocks, the hashes are warnings","
+- Release 0.7.9: a 64 hex value under files in a real setup manifest is not proved to be a hash.
+  - `Runtime/stable/release-notes/0.7.9.md` > Not claimed: "A 64 hex value under files in a real setup manifest is not proved to be a hash."
 
 ## Related
 `tool-bootstrap-init`, `tool-eg-ci-workflow`, `tool-secret-scan`, `tool-test-integrity`, `tool-mcp-server`

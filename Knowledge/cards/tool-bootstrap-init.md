@@ -83,6 +83,10 @@ mechanism: Setup/quickstart.md, Guidance pointers for fresh sessions (optional);
   - `Runtime/stable/release-notes/0.7.7.md` > What to do after promotion: "A file that still matches its setup record is refreshed. An edited one is kept and named."
 - Release 0.7.8: after promotion run tools/init.ps1 again in each product repository to get the new eg-required.yml, and move the Earned Green pin.
   - `Runtime/stable/release-notes/0.7.8.md` > What to do after promotion: "Then run tools/init.ps1 again in each product repository to get the new eg-required.yml, and move the Earned Green pin in its workflow."
+- Release 0.7.9: after promotion, product repositories that call the shared workflow move the pin in eg-ci.yml to the promotion commit.
+  - `Runtime/stable/release-notes/0.7.9.md` > What to do after promotion: "move the pin in eg-ci.yml to that commit"
+- Release 0.7.9: a repository with its own copy of the workflow runs tools/init.ps1 again.
+  - `Runtime/stable/release-notes/0.7.9.md` > What to do after promotion: "A repository with its own copy runs tools/init.ps1 again."
 
 ## Related
 `tool-agentic-dispatcher`, `rule-instruction-precedence`, `tool-repo-setup`, `tool-eg-ci-workflow`

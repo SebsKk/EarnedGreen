@@ -164,6 +164,8 @@ mechanism: The coverage manifest joined the gate in release 0.6.0 (informational
   - `awbp/pre_submit_gate.py` > _secret_scan: "print(f"NOTE: {note}", file=sys.stderr, flush=True)"
 - Release 0.7.7: what the secret scan could not parse is a NOTE line, not a WARNING (F-150).
   - `Runtime/stable/release-notes/0.7.7.md` > What changes for developers and agents: "What the secret scan could not parse is now a NOTE line, not a WARNING (F-150)."
+- A user home path in a code or config file in the change fails as home-path-in-change.
+  - `awbp/pre_submit_gate.py` > _secret_scan: "failures.append({"id": "home-path-in-change", "reason": ("
 
 ## Related
 `tool-coverage-manifest`, `tool-calibration-gate`, `rule-prove-every-ledger-requirement`, `rule-protect-existing-test-files`, `tool-awbp-task`, `tool-awbp-evidence`, `tool-awbp-evidence-done`, `lesson-error-in-check-fails-it`, `procedure-awbp-harness-workflow`, `tool-secret-scan`, `tool-red-on-base`

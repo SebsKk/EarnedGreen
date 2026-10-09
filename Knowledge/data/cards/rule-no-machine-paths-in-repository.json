@@ -1,0 +1,180 @@
+{
+  "id": "rule-no-machine-paths-in-repository",
+  "type": "rule",
+  "title": "Never write an absolute path from your machine into a repository",
+  "summary": "Writing a path into code, configuration, a script, a doc or a log the repository tracks: never an absolute path from your machine such as a home folder; derive it from the repository root, an environment variable or an argument, and write a placeholder in docs.",
+  "status": "candidate",
+  "evidence": {
+    "strength": "candidate",
+    "detail": "Proposed strength: mechanism. Release 0.7.9 records about 200 tracked files in 8 product repositories holding a home folder path from one machine (code defaults, require() paths, scripts, docs, logs and agent review files), and ships the home path check in awbp/secret_scan.py: found by shape on added lines, a block in code and config files in CI and the pre-submit gate, a warning in the pre-push hook. How often agents write such paths after the check shipped is not measured."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing a file path into anything a repository tracks (code defaults, import or require paths, scripts, configuration, CI files, docs, logs, review notes), especially a path copied from your own terminal or a tool's output",
+  "situations": [
+    "set a default data folder in a script to the folder on your own laptop",
+    "require a module by the absolute path a tool printed",
+    "paste a command with C:\\Users\\<name>\\ into a README",
+    "an agent's review notes or logs quote the home folder it ran in",
+    "a config file points at a synced folder under your home directory",
+    "a test fixture reads a sample file from your own Downloads folder"
+  ],
+  "concerns": [
+    "privacy",
+    "environment-setup"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "Never write an absolute path from your machine into a file the repository tracks: no home folder (/home/<name>/, /Users/<name>/, C:\\Users\\<name>\\), drive letter path or synced folder, in code, configuration, scripts, docs, logs or notes.",
+    "Derive the path when the code runs: from the repository root (git rev-parse --show-toplevel, or the script's own folder), from an environment variable that fails with a clear message when unset, or from a command line argument.",
+    "In docs and examples write a placeholder such as <user>, $HOME, %USERPROFILE% or ~.",
+    "Before the commit, run `python -B <earned-green>/awbp/secret_scan.py --diff <ref> --home-paths block` and replace every user-home-path finding."
+  ],
+  "check": [
+    {
+      "text": "secret_scan.py --diff <ref> --home-paths block reports no user-home-path finding on the change, and the pre-submit gate shows no home-path-in-change failure.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "No path in the change names a folder that exists only on the author's machine, including shapes the scan does not know (a drive letter path outside a home folder, a network share, a relative path climbing out of the repository).",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "The scan knows five shapes of home folder (/home/<name>/, /Users/<name>/, /mnt/<drive>/Users/<name>/, C:\\Users\\<name>\\ and C:/Users/<name>/); a path written another way, and a real user whose name is on the placeholder list (alice, runner), are not caught.",
+    "Only added lines are judged: paths already in a repository stay until someone removes them. In the pre-push hook a home path only warns, and in docs, logs and notes it is a warning in every mode."
+  ],
+  "claims": [
+    {
+      "text": "Release 0.7.9 found about 200 tracked files in 8 product repositories holding a home folder path from one machine.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "What changes for developers and agents",
+        "quote": "About 200 tracked files in 8 product repositories held a home folder path from one machine"
+      },
+      "section_hash": "a1c617bfff1bbaed"
+    },
+    {
+      "text": "The scan finds a home folder path on an added line by its shape, never by a user name.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "What changes for developers and agents",
+        "quote": "Earned Green's secret scan now finds a home folder path on an added line by its shape, never by a user name"
+      },
+      "section_hash": "a1c617bfff1bbaed"
+    },
+    {
+      "text": "In CI and in the pre-submit gate it blocks in code and config files and warns in docs, logs and notes.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "What changes for developers and agents",
+        "quote": "In CI and in the pre-submit gate it blocks in code and config files and warns in docs, logs and notes."
+      },
+      "section_hash": "a1c617bfff1bbaed"
+    },
+    {
+      "text": "In the pre-push hook it only warns.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "What changes for developers and agents",
+        "quote": "In the pre-push hook it only warns."
+      },
+      "section_hash": "a1c617bfff1bbaed"
+    },
+    {
+      "text": "Placeholders such as <user>, $HOME, %USERPROFILE% and ~ are not a finding.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "What changes for developers and agents",
+        "quote": "Placeholders are not a finding: <user>, $HOME, %USERPROFILE%, ~, {user}"
+      },
+      "section_hash": "a1c617bfff1bbaed"
+    },
+    {
+      "text": "Only added lines are judged.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "What changes for developers and agents",
+        "quote": "Lines already in a repository are not judged, only added ones."
+      },
+      "section_hash": "a1c617bfff1bbaed"
+    },
+    {
+      "text": "With --home-paths block a home path blocks in a code or config file and warns elsewhere.",
+      "source": {
+        "path": "awbp/secret_scan.py",
+        "locator": "find_home_paths",
+        "quote": "severity block in a code or config file and warn elsewhere; mode \"warn\" gives warn everywhere."
+      },
+      "section_hash": "550f1e5d559e6f05"
+    },
+    {
+      "text": "The gate's failure says to use a path relative to the repository, an environment variable or a placeholder.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_secret_scan",
+        "quote": "every other machine and names a person: use a path relative to the repository, an environment "
+      },
+      "section_hash": "09c2774c7d6eb792"
+    },
+    {
+      "text": "The gate fails it as home-path-in-change.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_secret_scan",
+        "quote": "failures.append({\"id\": \"home-path-in-change\", \"reason\": ("
+      },
+      "section_hash": "09c2774c7d6eb792"
+    },
+    {
+      "text": "The check knows five shapes; a home folder written another way is not caught.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "Not claimed",
+        "quote": "The home path check knows the five shapes above; a home folder written another way"
+      },
+      "section_hash": "e3084f5173368328"
+    },
+    {
+      "text": "The mode is the --home-paths value, else EG_HOME_PATHS, else warn.",
+      "source": {
+        "path": "awbp/secret_scan.py",
+        "locator": "home_path_mode",
+        "quote": "\"\"\"block or warn: the given value, else EG_HOME_PATHS, else warn (the pre-push hook passes nothing: D6).\"\"\""
+      },
+      "section_hash": "a8af573613d01c97"
+    },
+    {
+      "text": "The CI secret scan step sets EG_HOME_PATHS: block.",
+      "source": {
+        "path": "awbp/tests/test_secret_scan.py",
+        "locator": "test_home_paths",
+        "quote": "check(\"H5: the CI secret scan step sets EG_HOME_PATHS: block\","
+      },
+      "section_hash": "94c6636195b81d8c"
+    },
+    {
+      "text": "The pre-push hook passes no --home-paths and sets no EG_HOME_PATHS, so it only warns.",
+      "source": {
+        "path": "awbp/tests/test_secret_scan.py",
+        "locator": "test_home_paths",
+        "quote": "check(\"H5: the pre-push hook passes no --home-paths and sets no EG_HOME_PATHS, so it only warns (D6)\","
+      },
+      "section_hash": "94c6636195b81d8c"
+    }
+  ],
+  "related": [
+    "tool-secret-scan",
+    "tool-pre-submit-gate",
+    "rule-hardcoded-constants-traceable",
+    "rule-fixtures-are-synthetic"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": null,
+  "last_review": "2026-10-10",
+  "retire_when": "A keep review finds no machine path added to a repository in the changes it samples, or the home path check blocks every shape agents write in CI, the gate and the pre-push hook and a keep review finds this card adds nothing to it."
+}

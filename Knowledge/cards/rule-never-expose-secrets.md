@@ -22,9 +22,10 @@
 ## Limits
 - Earned Green's awbp task baseline snapshot (.agentic/baseline-workspace) leaves out .env files (templates such as .env.example kept) and, under git, git-ignored files; outside a git work tree it takes every other workspace file, so other secret files such as keys or credential JSON are copied; scan .agentic before sharing or syncing it.
 - The pre-push hook holds only where init installed it (hooks are on by default, -NoHooks opts out), and git push --no-verify skips it.
+- A secret scan warning marked UNVERIFIED digest metadata (release 0.7.7) never proves the value is safe: confirm it is the hash of the file it names before accepting it.
 
 ## Evidence
-stable-rule: Security-boundaries module of the stable Core; Setup/README.md; the shared secret scan, its one pattern list and the pre-push hook of release 0.7.4; GitGuardian 2025 and 2026 (vendor) through the promoted sources page.
+stable-rule: Security-boundaries module of the stable Core; Setup/README.md; the shared secret scan, its one pattern list and the pre-push hook of release 0.7.4; GitGuardian 2025 and 2026 (vendor) through the promoted sources page. Release 0.7.7's scanner change passed 74 of 74 public cases and 26 of 26 controls on invented data.
 
 ## Sources
 - Never expose secrets.
@@ -59,6 +60,10 @@ stable-rule: Security-boundaries module of the stable Core; Setup/README.md; the
   - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "Hooks are installed by default when a repository is set up: .claude/settings.json, Claude/hooks/ and the pre-push hook; -NoHooks opts out."
 - On a blocking finding the scan says to rotate a secret that was real.
   - `awbp/secret_scan.py` > main: "Remove each blocking value (rotate a secret if it was real)"
+- Release 0.7.7 does not claim a hash warning proves a value safe.
+  - `Runtime/stable/release-notes/0.7.7.md` > Not claimed: "A hash warning never proves a value is safe."
+- Release 0.7.7: the scanner change passed 74 of 74 public cases and 26 of 26 controls on invented data.
+  - `Runtime/stable/release-notes/0.7.7.md` > Evidence: "The scanner change passed 74 of 74 public cases and 26 of 26 controls on invented data."
 
 ## Related
 `rule-contain-mistakes`, `lesson-run-artifacts-can-leak-credentials`, `rule-no-client-data-in-logs`, `rule-fixtures-are-synthetic`, `tool-secret-scan`

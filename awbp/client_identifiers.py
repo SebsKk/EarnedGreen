@@ -138,8 +138,9 @@ WHY_UUID = ("a hard coded UUID in production code is often a tenant, client or r
             "configuration or the database; if it is a fixed schema or namespace id, allow it with a reason")
 RULE = ("only what a change adds, only production code, parsed by language; a value from the repository's client "
         "inventory is a finding (a client-branch when it is the operand of a comparison, membership test, mapping "
-        "key or case), a UUID literal warns; files with no parser are reported as not read; in pre-push and CI "
-        "findings warn unless the registry sets enforcement block; inside an awbp task the gate blocks on listed "
+        "key or case), a UUID literal warns; files with no parser are reported as not read; on the command line "
+        "and in CI findings warn unless the registry sets enforcement block, and the installed pre-push hook always "
+        "warns (it runs the check with --mode warn); inside an awbp task the gate blocks on listed "
         "values and branches; the client inventory is read from the AI Space (GET /v0/space/clients), and when it "
         "cannot be read the listed detectors are NOT CHECKED, never PASS")
 

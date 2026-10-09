@@ -35,7 +35,7 @@
   ],
   "do": [
     "From the repository root run the pre-submit gate awbp.py task wrote into .agentic: powershell -ExecutionPolicy Bypass -File .agentic/run-pre-submit.ps1 on Windows, bash .agentic/run-pre-submit.sh on macOS, Linux and WSL. An advisory (read-only) task has no gate; python -B <earned-green>/awbp/awbp.py task --finish and python -B <earned-green>/awbp/awbp.py status report it as not applicable.",
-    "Read pre-submit-result.json: completion_allowed false blocks completion, and each failure names what failed (a requirement id is an unproven requirement, re-execution failed a recorded command that no longer passes, evidence-json a malformed evidence.json, where nothing else is judged until it is fixed; secret-in-change a secret shaped value in the change or the run's records, shown only by a fingerprint; personal-data-in-change a checksum valid PESEL, IBAN or codice fiscale, or an email at a domain the repository lists, in test data; client-identifier-in-change a listed client identifier from the client inventory (read from the AI Space) in production code the change adds; dependency-not-in-registry a package the change adds that its registry does not have; secret-scan-unavailable a pack without the scanner or its pattern file; new-test-green-on-old-code a new or changed test that passes on the pre-change code while a requirement's proof cites it). An unproven requirement with no covering check and no evidence row prints the command that records its proof, but protected file changed names only the path (rule-protect-existing-test-files says what to do). Read the warnings too: change-empty (the run does not finish the task), change-not-substantive, a missing, stale or NOT EARNED necessity probe, requirement-proof-weak, personal-data-shape, secret-allowlisted and secret-scan-unmeasured, client-identifier-shape (a UUID literal, or a listed client value in a comment), client-identifier-not-read (a changed file with no parser) and client-identifier-inventory (an empty, unsourced or stale client inventory; no inventory at all is a NOTE line, not a warning), dependency-name-warning (a brand new or lookalike name) and dependency-not-checked (the registry could not be asked, the lookup cap, or a manifest that could not be read), and the review record warnings review-record-missing, review-record-stale, review-covers-older-diff, review-record-unreadable and review-high-unaddressed (read by awbp/review.py beside the gate; never a failure, owner ruling O5).",
+    "Read pre-submit-result.json: completion_allowed false blocks completion, and each failure names what failed (a requirement id is an unproven requirement, re-execution failed a recorded command that no longer passes, evidence-json a malformed evidence.json, where nothing else is judged until it is fixed; secret-in-change a secret shaped value in the change or the run's records, shown only by a fingerprint; personal-data-in-change a checksum valid PESEL, IBAN or codice fiscale, or an email at a domain the repository lists, in test data; client-identifier-in-change a listed client identifier from the client inventory (read from the AI Space) in production code the change adds; dependency-not-in-registry a package the change adds that its registry does not have; secret-scan-unavailable a pack without the scanner or its pattern file; new-test-green-on-old-code a new or changed test that passes on the pre-change code while a requirement's proof cites it). An unproven requirement with no covering check and no evidence row prints the command that records its proof, but protected file changed names only the path (rule-protect-existing-test-files says what to do). Read the warnings too: change-empty (the run does not finish the task), change-not-substantive, a missing, stale or NOT EARNED necessity probe, requirement-proof-weak, personal-data-shape, secret-digest-metadata (a file hash in a plain hash record, UNVERIFIED, never a clearance), secret-allowlisted and secret-scan-unmeasured (what the secret scan could not parse is a NOTE line, not a warning), client-identifier-shape (a UUID literal, or a listed client value in a comment), client-identifier-not-read (a changed file with no parser) and client-identifier-inventory (an empty, unsourced or stale client inventory; no inventory at all is a NOTE line, not a warning), dependency-name-warning (a brand new or lookalike name) and dependency-not-checked (the registry could not be asked, the lookup cap, or a manifest that could not be read), and the review record warnings review-record-missing, review-record-stale, review-covers-older-diff, review-record-unreadable and review-high-unaddressed (read by awbp/review.py beside the gate; never a failure, owner ruling O5).",
     "Run the gate again after the final edit, so the PASS postdates every change, and never use --no-reexecute to obtain a pass: it is labelled diagnostics only. A lite task needs no completion claim and no verification run: the gate re-runs the command of each requirement row instead. A lite PASS never finishes the task: run python -B <earned-green>/awbp/awbp.py task --finish after it."
   ],
   "check": [
@@ -516,7 +516,7 @@
         "locator": "_secret_scan",
         "quote": "failures.append({\"id\": \"secret-in-change\", \"reason\": ("
       },
-      "section_hash": "0389f4635012300a"
+      "section_hash": "bd4f0db7207fcb5a"
     },
     {
       "text": "A personal data value of a block kind in test data fails as personal-data-in-change.",
@@ -525,7 +525,7 @@
         "locator": "_secret_scan",
         "quote": "failures.append({\"id\": \"personal-data-in-change\", \"reason\": ("
       },
-      "section_hash": "0389f4635012300a"
+      "section_hash": "bd4f0db7207fcb5a"
     },
     {
       "text": "Without the scanner or its pattern file the gate fails as secret-scan-unavailable.",
@@ -534,7 +534,7 @@
         "locator": "_secret_scan",
         "quote": "return ([{\"id\": \"secret-scan-unavailable\", \"reason\": reason}], [],"
       },
-      "section_hash": "0389f4635012300a"
+      "section_hash": "bd4f0db7207fcb5a"
     },
     {
       "text": "Other personal data shapes are a personal-data-shape warning.",
@@ -543,7 +543,7 @@
         "locator": "_secret_scan",
         "quote": "warnings.append(_warn(\"personal-data-shape\", ("
       },
-      "section_hash": "0389f4635012300a"
+      "section_hash": "bd4f0db7207fcb5a"
     },
     {
       "text": "Unscanned changed files are a secret-scan-unmeasured warning.",
@@ -552,7 +552,7 @@
         "locator": "_secret_scan",
         "quote": "warnings.append(_warn(\"secret-scan-unmeasured\", ("
       },
-      "section_hash": "0389f4635012300a"
+      "section_hash": "bd4f0db7207fcb5a"
     },
     {
       "text": "A cited new test green on the old code fails as new-test-green-on-old-code.",
@@ -607,6 +607,42 @@
         "quote": "_warn(\"dependency-not-checked\""
       },
       "section_hash": "e634a1c9fa6f2ecb"
+    },
+    {
+      "text": "Digest metadata the secret scan classified is a secret-digest-metadata warning.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_secret_scan",
+        "quote": "warnings.append(_warn(\"secret-digest-metadata\", ("
+      },
+      "section_hash": "bd4f0db7207fcb5a"
+    },
+    {
+      "text": "It warns only with its paired UNVERIFIED coverage limit; otherwise the row still fails as a secret.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_digest_metadata_warning",
+        "quote": "Exact scanner metadata classification warns only with paired UNVERIFIED coverage."
+      },
+      "section_hash": "24b3761b5df1d4fd"
+    },
+    {
+      "text": "Secret scan coverage limits are printed as a NOTE line on stderr, not as a warning.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_secret_scan",
+        "quote": "print(f\"NOTE: {note}\", file=sys.stderr, flush=True)"
+      },
+      "section_hash": "bd4f0db7207fcb5a"
+    },
+    {
+      "text": "Release 0.7.7: what the secret scan could not parse is a NOTE line, not a WARNING (F-150).",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.7.md",
+        "locator": "What changes for developers and agents",
+        "quote": "What the secret scan could not parse is now a NOTE line, not a WARNING (F-150)."
+      },
+      "section_hash": "a64a2a347cb1ed79"
     }
   ],
   "related": [
@@ -635,5 +671,5 @@
     "platform": "any"
   },
   "placement": "harness",
-  "last_review": "2026-10-05"
+  "last_review": "2026-10-09"
 }

@@ -37,12 +37,14 @@ stable-rule: Core states repeated if value == branches without a domain invarian
   - `awbp/secret_scan.py` > find_personal_data: ""fingerprint": personal_fingerprint(patterns.registry_kind, name), "severity": "warn"})"
 - The registry rule says client facts belong in configuration and leaves the blocking check for code to G3.
   - `awbp/secret-patterns.json` > personal_data/client_registry/rule: "client facts belong in configuration, and G3 owns the blocking check for code."
-- The client checker supports registry enforcement block; inside an awbp task the gate blocks on listed values.
-  - `awbp/client_identifiers.py` > RULE: "findings warn unless the registry sets enforcement block; inside an awbp task the gate blocks on listed"
+- On the command line and in CI the client checker honours registry enforcement block, and the installed pre-push hook always warns.
+  - `awbp/client_identifiers.py` > RULE: ""and in CI findings warn unless the registry sets enforcement block, and the installed pre-push hook always ""
 - The pre-submit gate fails a change with a listed client identifier as client-identifier-in-change.
   - `awbp/pre_submit_gate.py` > _client_identifiers: "failures.append({"id": "client-identifier-in-change", "reason": ("
 - The installed pre-push hook forces warn mode even when a client registry requests blocking.
   - `Runtime/stable/release-notes/0.7.5.md` > Release 0.7.5: "The hook runs the client check with --mode warn, so a client registry set to enforcement block does not stop a push here; CI and the pre-submit gate still honour it."
+- Inside an awbp task the gate blocks on listed values.
+  - `awbp/client_identifiers.py` > RULE: ""warns (it runs the check with --mode warn); inside an awbp task the gate blocks on listed ""
 
 ## Related
 `rule-hardcoded-constants-traceable`, `deadend-agents-edit-tests-and-special-case`, `rule-classify-open-or-closed-world`

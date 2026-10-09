@@ -79,6 +79,8 @@ mechanism: Setup/quickstart.md, Guidance pointers for fresh sessions (optional);
   - `awbp/repo_setup.py` > MANIFEST_PATH: "MANIFEST_PATH = ".earned-green/setup-manifest.json""
 - The setup manifest is written last.
   - `awbp/repo_setup.py` > apply: "+ [r for r in result["files"] if r["group"] == "manifest"])          # the manifest last"
+- Release 0.7.7: running init again refreshes a file that still matches its setup record and keeps an edited one.
+  - `Runtime/stable/release-notes/0.7.7.md` > What to do after promotion: "A file that still matches its setup record is refreshed. An edited one is kept and named."
 
 ## Related
 `tool-agentic-dispatcher`, `rule-instruction-precedence`, `tool-repo-setup`, `tool-eg-ci-workflow`

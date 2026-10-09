@@ -22,7 +22,7 @@
 ## Limits
 - A generic command deny regex is not a sufficient boundary on its own.
 - The Claude Code permission semantics were checked against its permissions documentation on 2026-09-26 and can change between releases.
-- Owner rule D6 (release 0.7.4) narrows fail closed for Earned Green's own hooks: they never permanently block a person, ask about borderline commands, and fail open on their own errors, except the secret scan; the protect-files hook still fails closed because it guards secrets.
+- Owner rule D6 (release 0.7.4) narrows fail closed for Earned Green's own hooks: they never permanently block a person, ask about borderline commands, and fail open on their own errors, except the secret scan; the protect-files hook still fails closed because it guards secrets. Since release 0.7.7 a machine with no PowerShell (neither powershell nor pwsh) gets a one time notice and its hook calls go through, except protect-files, which still blocks Edit and Write and says what to install.
 
 ## Evidence
 stable-rule: Security-boundaries module of the stable Core.
@@ -64,6 +64,14 @@ stable-rule: Security-boundaries module of the stable Core.
   - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "The hook still refuses secrets, hidden eval material and the Stable governance surface, and still fails closed, because it guards secrets."
 - The CI template's job is one eg-required job running every check.
   - `awbp/ci_templates.py` > catalogue: ""reusable workflow: one eg-required job running every check"),"
+- Release 0.7.5: the pre-push hook also runs the client identifier and dependency name checks, which warn and let the push go on.
+  - `Runtime/stable/release-notes/0.7.5.md` > Release 0.7.5: "A listed client value, a client branch or a UUID literal, and a missing, brand new or lookalike package, are printed with the check's own lines, logged as a warning in the local event log, and the push goes on"
+- Release 0.7.7: hooks no longer stop people who have no PowerShell.
+  - `Runtime/stable/release-notes/0.7.7.md` > Release 0.7.7: "and hooks that no longer stop people who have no PowerShell."
+- With no PowerShell the hooks let the call through and show a notice once.
+  - `Runtime/stable/release-notes/0.7.7.md` > What changes for developers and agents: "Now the hooks let the call through and show a notice once, as owner rule D6 asks."
+- Without PowerShell protect-files still blocks Edit and Write and says why.
+  - `Runtime/stable/release-notes/0.7.7.md` > What changes for developers and agents: "The one exception is protect-files, which keeps agents out of secret files: it still blocks Edit and Write and says why and what to install."
 
 ## Related
 `rule-contain-mistakes`, `deadend-prose-instruction-inert`, `rule-merge-gate-is-server-side`, `tool-secret-scan`, `tool-eg-ci-workflow`

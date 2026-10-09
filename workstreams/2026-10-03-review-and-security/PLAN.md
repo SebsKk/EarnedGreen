@@ -303,3 +303,12 @@ Only new problems fail now for the security tests and for tests that already fai
 - Tests: new awbp/tests/test_ratchet.py, 56 checks, with bug backs on copies: every finding known, fixed entries ignored, malformed read as empty, strict writer writing unfilled, unfilled accepted, xfail not strict, missing ids never failing, malformed lines skipped, a passing listed command accepted. Each turns its named scenario red. test_ci_templates (Stable payload, unchanged) 387 passed; test_repo_setup 288 passed.
 - Cards: rule-authorization-on-every-endpoint, tool-repo-setup, tool-eg-ci-workflow; every new claim read against the code before ack. Knowledge check 251 cards, 0 problems.
 - run_all: 131 rows, 126 pass, 4 skip with a reason, test_review timed out at 900 s under load and passed alone (235 of 235, 660 s); 7,288 checks, 0 failed.
+
+## 2026-10-09: ratchet applied to ArtificialIntelligence PR 8 and 9 and VextrumBackend PR 6
+
+Setup from Earned Green 8855028 (repo_setup --apply; --project-dir backend for the AI platform; --no-hooks for VextrumBackend, which never had Claude hooks). AGENTS.md pointer block left out of the AI platform (it never had one). Earned Green pins in eg-ci.yml not moved (eg-required.yml changed only in comments).
+- VextrumBackend PR 6, 4557fd7: security baseline 318 entries written by the tests (4 F-121, 28 F-122, 212 F-125 of which 8 have Kairos cases the template check does not read, 74 F-154), owner CTO; known failing tests 3 (F-123 two Kairos AI attribution tests, F-124 stale signals test), all failing on master 44076e1. Local CI selection on PostgreSQL 16 in a throwaway container (pgserver lacks pgcrypto, so Kairos fixtures need contrib): 182 passed, 12 skipped, 3 xfailed, open counts printed. Planted route in a copy: fails naming only it.
+- ArtificialIntelligence PR 8, 84c58b1: ratchet merged by hand into the branch's edited security tests (pre marker PUBLIC_ROUTES version); baseline and known failing list both empty. Local CI selection 202 passed. Planted route: fails.
+- ArtificialIntelligence PR 9 rebased on PR 8, 6e995a2 (force pushed with lease): security tests now byte for byte the 8855028 templates; baseline empty. 241 passed on rerun; an earlier run had two flaky failures (F-131, F-170).
+- New ledger rows: F-168 (setup reads CRLF checkouts as edits), F-169 (secret scan blocks the new manifest hash of test_route_auth_inventory.py in PR 9 and PR 6; allowlist edit denied to the agent, left to the owner), F-170 (flaky agent client renewal test).
+- Not verified in GitHub Actions (billing).

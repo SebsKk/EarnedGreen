@@ -29,6 +29,11 @@ What a repository gets (owner decisions D5, O4 and D6 of the 2026-10-03 review a
             its sources), fitted to the stack: the workflows always, the Python scanners when the repository is
             Python, the FastAPI route and tenant tests when it uses FastAPI, the migration check when it uses
             Alembic. An existing file that differs is a conflict unless it is Earned Green's unedited copy.
+            A new eg-ci.yml calls Earned Green's published reusable workflow
+            Hermes-Intelligence/EarnedGreen/.github/workflows/eg-required.yml@<sha> (--shared-workflow, default
+            the recorded ci_templates.SHARED_WORKFLOW_SHA; description key shared_workflow_sha, "" to copy) and
+            no copy of eg-required.yml is planned; an eg-ci.yml that calls ./.github/workflows/eg-required.yml
+            keeps its copy, planned as before. --copy-workflow copies it as before.
   project   the stack is read from the project folder: the root when it has a Python manifest or a package.json,
             else the one first level subfolder with a Python manifest (a monorepo's backend/), else the one with a
             package.json, or --project-dir. A Node project (package.json) gets T3 (Semgrep) and its Node version
@@ -510,7 +515,7 @@ def describe(target: Path, eg_root: str | None, tests_dir: str | None = None,
     chosen, _notes = choose_project(index, explicit)
     effective = tests_dir or default_tests_dir(chosen)
     for item in ci_templates.catalogue():
-        add(ci_dest(item, effective), False)
+        add(ci_dest(item, effective), item.dest == ci_templates.CALLER_DEST)
     for rel in public_route_paths(chosen):
         add(rel, False)
     git = _read_git(target)
@@ -934,16 +939,27 @@ def plan(description: dict, sources: list[Path] | None = None, *, no_hooks: bool
                 notes.append("T3 is planned for the Node project: the workflow runs Semgrep (the Hermes rules and the "
                              "default JavaScript and TypeScript packs); bandit.yml is written so the T3 set is "
                              "complete, and Bandit runs only when the workflow finds Python in the project folder.")
+        shared = _shared_workflow(files, description.get("shared_workflow_sha", ci_templates.SHARED_WORKFLOW_SHA))
+        if shared:
+            notes.append(f"eg-ci.yml calls Earned Green's published reusable workflow {ci_templates.SHARED_WORKFLOW}"
+                         f"@{shared}, so no copy of eg-required.yml is planned; move the sha forward to take a newer "
+                         "release. A repository whose eg-ci.yml calls ./.github/workflows/eg-required.yml keeps its "
+                         "copy.")
         left_out: dict[str, tuple[str, ...]] = {}
         for item in ci_templates.catalogue():
+            if shared and item.dest == ci_templates.REUSABLE_DEST:
+                continue
             needs = [TEMPLATE_NEEDS.get(t, ()) for t in item.template.split(",")]
             if not all(any(stack.get(n, False) for n in need) for need in needs if need):
                 for t, need in zip(item.template.split(","), needs):
                     left_out.setdefault(t, need)
                 continue
             rel = ci_dest(item, tests_dir)
+            content = ci_templates.render(item, project, node_version)
+            if shared and item.dest == ci_templates.CALLER_DEST:
+                content = ci_templates.call_shared(content, shared)
             rows.append(_owned(rel, "ci", f"{item.template}: {item.what}",
-                               ci_templates.render(item, project, node_version),
+                               content,
                                files.get(rel),
                                records,
                                hand_merge=f"Keep {rel}; compare it with Earned Green's awbp/templates source for "
@@ -971,6 +987,20 @@ def plan(description: dict, sources: list[Path] | None = None, *, no_hooks: bool
         if manifest is not None:
             rows.append(manifest)
     return _finish(rows, notes, None, description, stack=stack, project=project, tests_dir=tests_dir)
+
+
+def _shared_workflow(files: dict[str, dict], sha: str | None) -> str | None:
+    """The commit a new eg-ci.yml calls Earned Green's published eg-required.yml at (description key
+    shared_workflow_sha), or None to plan the repository's own copy as before: no sha given, an existing eg-ci.yml
+    that calls ./.github/workflows/eg-required.yml, or one whose content was not sent."""
+    if not sha:
+        return None
+    if not ci_templates.SHA_OK.match(sha):
+        raise SetupError(f"shared_workflow_sha must be a full 40 character commit sha, not {sha!r}")
+    caller = files.get(ci_templates.CALLER_DEST)
+    if caller is not None and caller["content"] is None:
+        return None
+    return ci_templates.uses_shared(None if caller is None else caller["content"], sha)
 
 
 def _client_registry(files: dict[str, dict], sources: list[Path]) -> tuple[dict | None, str | None]:
@@ -1347,6 +1377,12 @@ def main(argv: list[str] | None = None) -> int:
                          "backend/, else the one with a package.json)")
     ap.add_argument("--tests-dir", default=None,
                     help=f"where the pytest security templates go (default: <project>/{DEFAULT_TESTS_DIR})")
+    ap.add_argument("--shared-workflow", default=None, metavar="recorded|SHA",
+                    help="a new eg-ci.yml calls Earned Green's published eg-required.yml at this commit (default "
+                         "recorded: ci_templates.SHARED_WORKFLOW_SHA) instead of a copy in the repository; an "
+                         "eg-ci.yml that calls its own copy keeps it")
+    ap.add_argument("--copy-workflow", action="store_true",
+                    help="copy eg-required.yml into the repository and call it there, as before")
     ap.add_argument("--source", action="append", default=None,
                     help="a folder holding Claude/hooks and Claude/templates, first wins per file (repeatable; "
                          "default: this checkout). Point it at a folder of drafts, then this checkout.")
@@ -1371,6 +1407,15 @@ def main(argv: list[str] | None = None) -> int:
                 raise SetupError(f"target {target} is not a folder")
             target_path = a.target if a.target and os.path.isabs(a.target) else str(target.resolve())
             description = describe(target, eg_root, a.tests_dir, target_path=target_path, project_dir=a.project_dir)
+            if a.copy_workflow and a.shared_workflow:
+                raise SetupError("--copy-workflow and --shared-workflow contradict each other; name one")
+            if a.copy_workflow:
+                description["shared_workflow_sha"] = ""
+            elif a.shared_workflow:
+                try:
+                    description["shared_workflow_sha"] = ci_templates.shared_sha(a.shared_workflow)
+                except ValueError as exc:
+                    raise SetupError(f"--shared-workflow: {exc}") from None
             if a.describe_json:
                 print(json.dumps(description, ensure_ascii=False, indent=1))
                 return 0

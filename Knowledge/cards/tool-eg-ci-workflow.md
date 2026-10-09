@@ -3,7 +3,7 @@
 
 `tool-eg-ci-workflow` | tool | status: current | tier: reference | scope: portable
 
-**Summary:** Adding CI checks to a product repository: awbp/ci_templates.py, init and the setup planner write eg-ci.yml and the reusable eg-required.yml, one job whose last step fails unless every check step succeeded, so one status can be required; on GitHub Free it shows red but cannot block a merge.
+**Summary:** Adding CI checks to a product repository: ci_templates.py, init and the setup planner write eg-ci.yml calling the reusable eg-required.yml (for a new setup Earned Green's published one), one job that fails unless every check step succeeded; on GitHub Free it shows red but cannot block a merge.
 
 **Applies when:** a product repository needs CI that runs tests, type check, lint, secret scan, dependency audit, SAST, migration check, test integrity and red on base on every pull request, with one status to require
 
@@ -11,7 +11,7 @@
 
 ## Do
 - python -B <earned-green>/awbp/ci_templates.py --target <repo> --what-if lists what it would write; without --what-if it writes each missing template and never overwrites one (--only T1 for the two workflows). tools/init.ps1 and awbp/repo_setup.py write the same templates by default, fitted to the stack.
-- Edit .github/workflows/eg-ci.yml, the repository's own file: working-directory (the project folder in a monorepo, for example backend; the setup fills it in when it finds the Python project there), install-command, test-command, migrations-paths, and for Earned Green's own secret scan, test integrity and red on base earned-green-repository, earned-green-ref (a commit SHA) and the secret ORG_GITHUB_READ_TOKEN; without them those five steps (with the client identifier and dependency name checks) are skipped with a notice, and with earned-green-repository set but no checkout they fail. Leave eg-required.yml as shipped.
+- Edit .github/workflows/eg-ci.yml, the repository's own file: working-directory (the project folder in a monorepo, for example backend; the setup fills it in when it finds the Python project there), install-command, test-command, migrations-paths, and for Earned Green's own secret scan, test integrity and red on base earned-green-repository, earned-green-ref (a commit SHA) and the secret ORG_GITHUB_READ_TOKEN; without them those five steps (with the client identifier and dependency name checks) are skipped with a notice, and with earned-green-repository set but no checkout they fail. A new setup's eg-ci.yml calls Earned Green's published workflow, uses: Hermes-Intelligence/EarnedGreen/.github/workflows/eg-required.yml@<sha> (the recorded ci_templates.SHARED_WORKFLOW_SHA; ci_templates.py writes it only with --shared-workflow), and the repository keeps no copy; one that calls ./.github/workflows/eg-required.yml keeps its copy, left as shipped.
 - Where branch protection or a ruleset is available, require the status eg / eg-required.
 - Tests that already fail on master: list them in .earned-green/known-failing-tests.txt (test id | ledger id | owner | reason, recorded with --eg-record-known-failures) and set test-command to "PYTHONPATH=.earned-green/ci python -m pytest -q -p eg_known_failures": a listed test is an expected failure in strict mode, one that passes fails with "fixed: remove it", a listed id that no longer exists fails, and the count is printed as a notice. A Node command loop consults the same file by command name (cmd:<name>) through eg_known_failures.py run <name> -- <command>; the comments in eg-ci.yml show the loop.
 
@@ -69,7 +69,7 @@ mechanism: Template T1 of release 0.7.4's CI templates; O2 (free scanners) and O
   - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("gitleaks is kept as a second scanner", "gitleaks" in by_id.get("secrets", {}).get("run", ""))"
 - Earned Green configured but not checked out fails the secret scan step.
   - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("Earned Green configured but not checked out: the secret scan fails", out.returncode == 1 and "not checked out" in out.stdout)"
-- ci_templates.py and the setup write eg-ci.yml with the project folder as its working-directory input and a found Node version as its node-version input, and leave it byte for byte otherwise.
+- ci_templates.py and the setup write eg-ci.yml with the project folder as its working-directory input, a found Node version as its node-version input and, for a shared workflow, its uses line at Earned Green's published eg-required.yml, and leave it byte for byte otherwise.
   - `awbp/ci_templates.py` > render: "working-directory input when the project is not at the root, and the Node version as its node-version input"
 - In a monorepo with working-directory backend, Python is detected from backend/ and Node is still set up for the root package.json.
   - `awbp/tests/test_ci_templates.py` > _monorepo_steps: "check("monorepo, working-directory backend: python from backend/, Node still set up for the root package.json","
@@ -127,6 +127,8 @@ mechanism: Template T1 of release 0.7.4's CI templates; O2 (free scanners) and O
   - `awbp/tests/test_ci_templates.py` > test_diff_scoped: "check("S1: with a base, Semgrep scans only the files the change touches"
 - Red on base NOT CHECKED: the Verdict passes and shows NOT CHECKED with a warning, never success.
   - `awbp/tests/test_ci_templates.py` > test_diff_scoped: "check("V1: red on base NOT CHECKED: the Verdict passes, shows NOT CHECKED with a warning, never success","
+- Earned Green publishes eg-required.yml for a caller to use at a recorded commit.
+  - `awbp/ci_templates.py` > SHARED_WORKFLOW: "SHARED_WORKFLOW = "Hermes-Intelligence/EarnedGreen/.github/workflows/eg-required.yml""
 
 ## Related
 `tool-repo-setup`, `rule-merge-gate-is-server-side`, `tool-test-integrity`, `tool-red-on-base`, `tool-secret-scan`, `rule-enforce-hard-boundaries-mechanically`, `tool-bootstrap-init`

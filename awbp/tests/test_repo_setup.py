@@ -46,9 +46,17 @@ def rows(result) -> dict:
 
 
 def desc(files=None, git=None, target="C:/work/app", eg=EG, **extra):
-    d = {"target_path": target, "earned_green_path": eg, "files": files or [], "git": git or {"state": "none"}}
+    # "" plans the copy of eg-required.yml these tests were written for; test_shared_workflow.py covers the
+    # default (a new eg-ci.yml calls Earned Green's published workflow at the recorded commit).
+    d = {"target_path": target, "earned_green_path": eg, "files": files or [], "git": git or {"state": "none"},
+         "shared_workflow_sha": ""}
     d.update(extra)
     return d
+
+
+def copying(description: dict) -> dict:
+    """A described target set up the way these tests expect: with its own copy of eg-required.yml."""
+    return {**description, "shared_workflow_sha": ""}
 
 
 def content_of(row) -> str:
@@ -280,7 +288,7 @@ def test_crlf_checkout():
         (root / ".git" / "hooks").mkdir(parents=True)
         (root / ".git" / "config").write_text("[core]\n", encoding="utf-8")
         (root / "pyproject.toml").write_text("[project]\nname='x'\ndependencies=['fastapi']\n", encoding="utf-8")
-        R.apply(R.plan(R.describe(root, EG)), root)
+        R.apply(R.plan(copying(R.describe(root, EG))), root)
         manifest = root / R.MANIFEST_PATH
         records = json.loads(manifest.read_text(encoding="utf-8"))["files"]
         check(len(records) > 5, "F-168: the first setup recorded the files it wrote", len(records))
@@ -527,7 +535,7 @@ def test_settings_and_ci_refresh():
         root = Path(raw) / "app"
         (root / ".git" / "hooks").mkdir(parents=True)
         (root / ".git" / "config").write_text("[core]\n", encoding="utf-8")
-        R.apply(R.plan(R.describe(root, EG)), root)
+        R.apply(R.plan(copying(R.describe(root, EG))), root)
         _record_old(root, settings, old_settings.encode())
         _record_old(root, wf, old_wf.encode())
         res = R.plan(R.describe(root, EG))
@@ -611,7 +619,7 @@ def test_cli_and_tool_agree():
         cases["after-setup-older-settings-and-ci"] = older
         ciedit = Path(raw) / "ciedit"
         (ciedit / ".git" / "hooks").mkdir(parents=True)
-        R.apply(R.plan(R.describe(ciedit, EG)), ciedit)
+        R.apply(R.plan(copying(R.describe(ciedit, EG))), ciedit)
         wf_path = ciedit / ".github" / "workflows" / "eg-required.yml"
         wf_path.write_bytes(wf_path.read_bytes() + b"# edited\n")
         cases["after-setup-ci-edited"] = ciedit

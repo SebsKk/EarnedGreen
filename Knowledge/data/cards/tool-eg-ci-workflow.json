@@ -2,7 +2,7 @@
   "id": "tool-eg-ci-workflow",
   "type": "tool",
   "title": "Add Earned Green's CI checks to a repository as one eg-required job",
-  "summary": "Adding CI checks to a product repository: awbp/ci_templates.py, init and the setup planner write eg-ci.yml and the reusable eg-required.yml, one job whose last step fails unless every check step succeeded, so one status can be required; on GitHub Free it shows red but cannot block a merge.",
+  "summary": "Adding CI checks to a product repository: ci_templates.py, init and the setup planner write eg-ci.yml calling the reusable eg-required.yml (for a new setup Earned Green's published one), one job that fails unless every check step succeeded; on GitHub Free it shows red but cannot block a merge.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -29,7 +29,7 @@
   ],
   "do": [
     "python -B <earned-green>/awbp/ci_templates.py --target <repo> --what-if lists what it would write; without --what-if it writes each missing template and never overwrites one (--only T1 for the two workflows). tools/init.ps1 and awbp/repo_setup.py write the same templates by default, fitted to the stack.",
-    "Edit .github/workflows/eg-ci.yml, the repository's own file: working-directory (the project folder in a monorepo, for example backend; the setup fills it in when it finds the Python project there), install-command, test-command, migrations-paths, and for Earned Green's own secret scan, test integrity and red on base earned-green-repository, earned-green-ref (a commit SHA) and the secret ORG_GITHUB_READ_TOKEN; without them those five steps (with the client identifier and dependency name checks) are skipped with a notice, and with earned-green-repository set but no checkout they fail. Leave eg-required.yml as shipped.",
+    "Edit .github/workflows/eg-ci.yml, the repository's own file: working-directory (the project folder in a monorepo, for example backend; the setup fills it in when it finds the Python project there), install-command, test-command, migrations-paths, and for Earned Green's own secret scan, test integrity and red on base earned-green-repository, earned-green-ref (a commit SHA) and the secret ORG_GITHUB_READ_TOKEN; without them those five steps (with the client identifier and dependency name checks) are skipped with a notice, and with earned-green-repository set but no checkout they fail. A new setup's eg-ci.yml calls Earned Green's published workflow, uses: Hermes-Intelligence/EarnedGreen/.github/workflows/eg-required.yml@<sha> (the recorded ci_templates.SHARED_WORKFLOW_SHA; ci_templates.py writes it only with --shared-workflow), and the repository keeps no copy; one that calls ./.github/workflows/eg-required.yml keeps its copy, left as shipped.",
     "Where branch protection or a ruleset is available, require the status eg / eg-required.",
     "Tests that already fail on master: list them in .earned-green/known-failing-tests.txt (test id | ledger id | owner | reason, recorded with --eg-record-known-failures) and set test-command to \"PYTHONPATH=.earned-green/ci python -m pytest -q -p eg_known_failures\": a listed test is an expected failure in strict mode, one that passes fails with \"fixed: remove it\", a listed id that no longer exists fails, and the count is printed as a notice. A Node command loop consults the same file by command name (cmd:<name>) through eg_known_failures.py run <name> -- <command>; the comments in eg-ci.yml show the loop."
   ],
@@ -70,7 +70,7 @@
         "locator": "plan",
         "quote": "\"kept (exists; not overwritten)\""
       },
-      "section_hash": "00391736e19ad88c"
+      "section_hash": "4a03eab9e1baa496"
     },
     {
       "text": "--what-if shows what would be written and writes nothing.",
@@ -79,7 +79,7 @@
         "locator": "main",
         "quote": "help=\"show what would be written; write nothing\")"
       },
-      "section_hash": "de1b68bcfbbb12f1"
+      "section_hash": "336b3e0c83861235"
     },
     {
       "text": "The target may not be Earned Green itself.",
@@ -88,7 +88,7 @@
         "locator": "main",
         "quote": "\"ci_templates: the target is Earned Green itself; give a product repository\""
       },
-      "section_hash": "de1b68bcfbbb12f1"
+      "section_hash": "336b3e0c83861235"
     },
     {
       "text": "A job skipped by a condition reports success, so a required job must not be skippable.",
@@ -208,13 +208,13 @@
       "section_hash": "d56dd67d844a1893"
     },
     {
-      "text": "ci_templates.py and the setup write eg-ci.yml with the project folder as its working-directory input and a found Node version as its node-version input, and leave it byte for byte otherwise.",
+      "text": "ci_templates.py and the setup write eg-ci.yml with the project folder as its working-directory input, a found Node version as its node-version input and, for a shared workflow, its uses line at Earned Green's published eg-required.yml, and leave it byte for byte otherwise.",
       "source": {
         "path": "awbp/ci_templates.py",
         "locator": "render",
         "quote": "working-directory input when the project is not at the root, and the Node version as its node-version input"
       },
-      "section_hash": "25c858769c544467"
+      "section_hash": "cda656e3e7426477"
     },
     {
       "text": "In a monorepo with working-directory backend, Python is detected from backend/ and Node is still set up for the root package.json.",
@@ -467,6 +467,15 @@
         "quote": "check(\"V1: red on base NOT CHECKED: the Verdict passes, shows NOT CHECKED with a warning, never success\","
       },
       "section_hash": "4f78d4d60df09246"
+    },
+    {
+      "text": "Earned Green publishes eg-required.yml for a caller to use at a recorded commit.",
+      "source": {
+        "path": "awbp/ci_templates.py",
+        "locator": "SHARED_WORKFLOW",
+        "quote": "SHARED_WORKFLOW = \"Hermes-Intelligence/EarnedGreen/.github/workflows/eg-required.yml\""
+      },
+      "section_hash": "f47a0327ddac6f8f"
     }
   ],
   "related": [

@@ -133,6 +133,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
           MG_BASE: ${{ github.event.merge_group.base_sha }}
           WD_IN: ${{ inputs.working-directory }}
@@ -146,7 +147,18 @@ jobs:
           echo "wd=$wd" >> "$GITHUB_OUTPUT"
           base=""
           case "$EVENT" in
-            pull_request|pull_request_target) base="$PR_BASE" ;;
+            pull_request|pull_request_target)
+              base="$PR_BASE"
+              # GitHub keeps pull_request.base.sha at the commit the pull request was opened against, while the
+              # checked out merge commit holds everything the target branch gained since, so diffing against it
+              # judges the target branch's own changes as the pull request's (0.7.9). When HEAD is the merge of the
+              # pull request's head, its first parent is the target branch as merged: that is the base.
+              if [ -n "${PR_HEAD:-}" ] && first=$(git rev-parse -q --verify "HEAD^1" 2>/dev/null) \
+                 && second=$(git rev-parse -q --verify "HEAD^2" 2>/dev/null) && [ "$second" = "$PR_HEAD" ]; then
+                if [ "$first" != "$base" ]; then echo "base: the merge commit's first parent $first (pull_request.base.sha $base is older)"; fi
+                base="$first"
+              fi
+              ;;
             merge_group) base="$MG_BASE" ;;
             push) base="$PUSH_BEFORE" ;;
           esac
@@ -589,7 +601,14 @@ jobs:
               """The installed environment's base, judged from the change: (rows taken as already in the base, note,
               rows NOT CHECKED). The rows not returned in either list are new."""
               try:
-                  files = tracked_all("HEAD") | tracked_all(BASE)
+                  head_all, base_all = tracked_all("HEAD"), tracked_all(BASE)
+                  # The caller workflow holds the install command. When this change adds it (the pull request that
+                  # sets Earned Green up), every package on its install line would read as new: there is no
+                  # comparable base, so report only, as on a first push (0.7.9).
+                  if CALLER in head_all and CALLER not in base_all:
+                      return None, (f"no comparable base: the caller workflow {CALLER} is new in this change, so "
+                                    "the base had no install to compare with: report only"), []
+                  files = head_all | base_all
                   inputs, opaque = env_inputs(files)
                   touched = sorted(set(inputs) & changed)
                   named = added_names(touched) if touched else {}
@@ -650,7 +669,7 @@ jobs:
                   summary.append(f"{ecosystem} could not run")
                   continue
               if base_rows is None:
-                  report_only = note.startswith("no base commit")
+                  report_only = note.startswith(("no base commit", "no comparable base"))
                   not_checked = not_checked or not report_only
                   level = "notice" if report_only else "warning"
                   print(f"::{level}::Dependency audit ({ecosystem}): {'report only' if report_only else 'NOT CHECKED'}, "
@@ -803,6 +822,9 @@ jobs:
         env:
           EG_REPO: ${{ inputs.earned-green-repository }}
           EG_BASE: ${{ steps.ctx.outputs.base }}
+          # A user home path (/home/<name>/, C:\Users\<name>\) on an added line blocks in code and config files
+          # and warns in docs (0.7.9); the pre-push hook only warns (D6). A release without the rule ignores this.
+          EG_HOME_PATHS: block
         run: |
           set -euo pipefail
           if [ ! -f .eg/awbp/secret_scan.py ]; then
@@ -853,8 +875,12 @@ jobs:
           if [ -z "$EG_BASE" ]; then echo "::notice::Red on base skipped: no base commit."; exit 0; fi
           if [ -n "${WD:-}" ] && [ "$WD" != "." ]; then export EG_PROJECT_DIR="$WD"; else export EG_PROJECT_DIR=""; fi
           out=$(mktemp)
+          # GitHub starts a bash step with -e (bash -eo pipefail): a non zero exit of the command would end the step
+          # here, before its exit code is read. set +e around the pipeline keeps the code for the lines below (0.7.9).
+          set +e
           bash -c "$CMD" | tee "$out"
           code=${PIPESTATUS[0]}
+          set -e
           note=$(grep -E '^red on base: ' "$out" | tail -n 1 || true)
           if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "note=$note" >> "$GITHUB_OUTPUT"; fi
           # Exit 3 is NOT CHECKED (F-142): the new tests could not run on the base copy, so nothing was proved either
@@ -894,8 +920,12 @@ jobs:
           fi
           if [ -z "$EG_BASE" ]; then echo "::notice::Client identifier check skipped: no base commit."; exit 0; fi
           out=$(mktemp)
+          # GitHub starts a bash step with -e (bash -eo pipefail): a non zero exit of the command would end the step
+          # here, before its exit code is read. set +e around the pipeline keeps the code for the lines below (0.7.9).
+          set +e
           bash -c "$CMD" | tee "$out"
           code=${PIPESTATUS[0]}
+          set -e
           note=$(grep -E '^client identifiers \(' "$out" | tail -n 1 || true)
           if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "note=$note" >> "$GITHUB_OUTPUT"; fi
           exit "$code"
@@ -924,8 +954,12 @@ jobs:
           fi
           if [ -z "$EG_BASE" ]; then echo "::notice::Dependency name check skipped: no base commit."; exit 0; fi
           out=$(mktemp)
+          # GitHub starts a bash step with -e (bash -eo pipefail): a non zero exit of the command would end the step
+          # here, before its exit code is read. set +e around the pipeline keeps the code for the lines below (0.7.9).
+          set +e
           bash -c "$CMD" | tee "$out"
           code=${PIPESTATUS[0]}
+          set -e
           note=$(grep -E '^dependency names \(' "$out" | tail -n 1 || true)
           if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "note=$note" >> "$GITHUB_OUTPUT"; fi
           exit "$code"

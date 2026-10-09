@@ -1599,6 +1599,219 @@ def test_public_ui_policy(scan, root: Path) -> None:
 
 
 
+def test_home_paths(scan, root: Path) -> None:
+    """0.7.9: a user home path in a tracked file (about 200 files in 8 product repositories held the owner's): found by
+    shape, never by a user name. Block in code and config files with --home-paths block (CI, the gate); warn in docs
+    and logs, and everywhere with the default warn (the pre-push hook, D6). Fictional names only."""
+    b = "\\"
+    names = ("mkowalska", "tjenkins", "rnakamura")
+    shapes = {
+        "posix home": f"DATA = '/home/{names[0]}/projects/app/data.csv'",
+        "mac home": f"ROOT = \"/Users/{names[2]}/dev/app\"",
+        "windows backslash": f"p = r'C:{b}Users{b}{names[1]}{b}Desktop{b}repo'",
+        "windows doubled backslash (JSON or an escaped string)": f'"C:{b * 2}Users{b * 2}{names[1]}{b * 2}x"',
+        "windows forward slash": f"require('C:/Users/{names[1]}/repo/lib.js')",
+        "wsl mount": f"cd /mnt/c/Users/{names[1]}/repo && make",
+        "lower case drive": f"open('d:/Users/{names[2]}/notes.txt')",
+    }
+    for label, line in shapes.items():
+        rows = scan.find_home_paths(line + "\n", "app/settings.py", mode="block")
+        check(f"H1: {label} in a code file blocks under block", [r["severity"] for r in rows] == ["block"]
+              and rows[0]["pattern"] == "user-home-path", rows)
+        out = json.dumps(rows)
+        check(f"H1: {label}: the name is not in the finding", not any(name in out for name in names), out)
+    line = shapes["posix home"] + "\n"
+    check("H2: the same path in a doc or log warns under block",
+          all([r["severity"] for r in scan.find_home_paths(line, p, mode="block")] == ["warn"]
+              for p in ("docs/setup.md", "notes.txt", "run.log", "review/RQ-1.md")))
+    check("H2: and in config files it blocks (yml, json, toml, .env, Dockerfile, ps1, Makefile)",
+          all([r["severity"] for r in scan.find_home_paths(line, p, mode="block")] == ["block"]
+              for p in ("ci.yml", "a.json", "pyproject.toml", ".env", "Dockerfile", "run.ps1", "Makefile", "x.sh")))
+    check("H2: under warn (the default, the pre-push hook) it only warns, in code too",
+          [r["severity"] for r in scan.find_home_paths(line, "app.py")] == ["warn"])
+    # Built at run time, so this file holds no home folder literal (test_org_machine_agnostic reads every file).
+    home, users = "/" + "home", "/" + "Users"
+    placeholders = [f"{home}/<user>/x", f"{home}/$USER/x", f"{home}/{{user}}/x", "$HOME/projects/x", "~/projects/x",
+                    f"%USERPROFILE%{b}repo", f"C:{b}Users{b}<you>{b}repo", f"{home}/user/x", f"{home}/alice/x",
+                    f"{users}/bob/x", f"C:{b}Users{b}Public{b}x", f"{home}/runner/work/app", f"{users}/Shared/x",
+                    f"https://example.com/home/{names[0]}/x", f"/srv/home/{names[0]}/x", f"/opt/app/Users/{names[0]}/x",
+                    f"cd /home/{names[0]}", f"C:{b}Users{b}%USERNAME%{b}x"]
+    found = {p: scan.find_home_paths(p + "\n", "app.py", mode="block") for p in placeholders}
+    check("H3: placeholders, example names, shared homes, URLs and longer paths are not a finding",
+          not any(found.values()), {k: v for k, v in found.items() if v})
+    check("H3: and the home path rule is a personal data kind, not a secret pattern",
+          "user-home-path" not in scan.load_patterns().secret_names)
+
+    # The CLI on a git diff, as CI, the hook and a developer run it: only added lines count.
+    repo = root / "home-path-repo"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "main")
+    (repo / "config.py").write_text(f"OLD = '/home/{names[2]}/legacy'\n", encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "base")
+    base = git(repo, "rev-parse", "HEAD")
+    (repo / "config.py").write_text(f"OLD = '/home/{names[2]}/legacy'\nNEW = 'C:/Users/{names[1]}/data'\n",
+                                    encoding="utf-8")
+    (repo / "README.md").write_text(f"Run it from /home/{names[0]}/app.\n", encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "home paths")
+
+    def run_cli(*args: str, env_mode: str | None = None) -> tuple[int, dict, str]:
+        env = {key: value for key, value in os.environ.items() if key != "EG_HOME_PATHS"}
+        if env_mode:
+            env["EG_HOME_PATHS"] = env_mode
+        done = subprocess.run([sys.executable, "-B", str(CLI), "--diff", base, "--json", *args], cwd=repo,
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, env=env)
+        try:
+            report = json.loads(done.stdout)
+        except ValueError:
+            report = {}
+        return done.returncode, report, done.stdout + done.stderr
+
+    def where(rows: list) -> list:
+        return sorted((r["path"], r["line"]) for r in rows if r.get("pattern") == "user-home-path")
+
+    code, report, out = run_cli()
+    check("H4: CLI --diff with no setting (the pre-push hook): the added home paths warn, exit 0",
+          code == 0 and where(report.get("warnings", [])) == [("README.md", 1), ("config.py", 2)]
+          and not where(report.get("blocking", [])), (code, out[-600:]))
+    code, report, out = run_cli("--home-paths", "block")
+    check("H4: CLI --diff --home-paths block: the code file blocks (exit 1), the doc warns, the old line is not judged",
+          code == 1 and where(report.get("blocking", [])) == [("config.py", 2)]
+          and where(report.get("warnings", [])) == [("README.md", 1)], (code, out[-600:]))
+    code, report, out = run_cli(env_mode="block")
+    check("H4: EG_HOME_PATHS=block (what CI sets) blocks the same way", code == 1
+          and where(report.get("blocking", [])) == [("config.py", 2)], (code, out[-600:]))
+    no_fragment("H4: CLI output", out, list(names), width=6)
+    hook = (ROOT / "Claude" / "templates" / "pre-push").read_text(encoding="utf-8")
+    check("H5: the pre-push hook passes no --home-paths and sets no EG_HOME_PATHS, so it only warns (D6)",
+          "--home-paths" not in hook and "EG_HOME_PATHS" not in hook)
+    template = (ROOT / "awbp" / "templates" / "ci" / "eg-required.yml").read_text(encoding="utf-8")
+    check("H5: the CI secret scan step sets EG_HOME_PATHS: block",
+          "          EG_HOME_PATHS: block\n" in template.split("id: egsecrets", 1)[-1].split("- name:", 1)[0])
+
+    ws = workspace(root, "home-path-gate")
+    (ws / "settings.py").write_text(f"DATA = '/home/{names[0]}/data'\n", encoding="utf-8")
+    (ws / "NOTES.md").write_text(f"Copied from C:{b}Users{b}{names[1]}{b}repo.\n", encoding="utf-8")
+    result, output = gate(ws, root)
+    pdata = result.get("personal_data") or {}
+    check("H6: the gate fails a home path in a code file as home-path-in-change and warns on the doc",
+          "home-path-in-change" in ids(result.get("failures")) and result.get("verdict") == "FAIL"
+          and [r.get("path") for r in pdata.get("findings") or [] if r.get("pattern") == "user-home-path"] == ["settings.py"]
+          and [r.get("path") for r in pdata.get("warnings") or [] if r.get("pattern") == "user-home-path"] == ["NOTES.md"],
+          (result.get("failures"), pdata))
+    no_fragment("H6: gate output", output, list(names), width=6)
+
+
+def test_setup_manifest(scan, root: Path) -> None:
+    """0.7.9: Earned Green's own setup manifest (.earned-green/setup-manifest.json, written by repo_setup) maps file
+    paths to sha256 hashes. A path holding a protected word (auth) is still a path: under that exact schema a 64 hex
+    value under files is digest metadata, a warning, never a block, in a whole file scan and in a diff (HermesPortal
+    PR 18 had to allowlist it). Anything else in the file is judged as before, and any other shape, path or schema
+    version gets nothing new. The manifest text comes from the writer itself (repo_setup.manifest_content)."""
+    import repo_setup
+    auth_path = "tests/security/test_route_auth_inventory.py"
+
+    def digest(seed: str) -> str:
+        return hashlib.sha256(seed.encode("utf-8")).hexdigest()
+
+    def manifest(records: dict[str, str], release: str = "0.7.8") -> str:
+        return repo_setup.manifest_content(release, records).decode("utf-8")
+
+    base_records = {".github/workflows/eg-ci.yml": digest("ci"), "app/main.py": digest("main")}
+    head_records = {**base_records, auth_path: digest("auth"), ".githooks/pre-push": digest("hook"),
+                    "Claude/hooks/token_guard.py": digest("guard")}
+    text = manifest(head_records)
+    data = json.loads(text)
+    check("M0: the writer's manifest has exactly the schema the exemption reads",
+          set(data) == {"schema_version", "earned_green_release", "note", "files"} and data["schema_version"] == 1
+          and repo_setup.MANIFEST_PATH == ".earned-green/setup-manifest.json", sorted(data))
+    path = repo_setup.MANIFEST_PATH
+    old = [r for r in scan.find_secrets(text, "elsewhere/setup-manifest.json")
+           if r["pattern"] == "secret-name-assignment" and not r.get("classification")]
+    check("M0: the hashes under the auth and token paths are flagged by the name rule (the false block reproduced)",
+          len(old) >= 2, old)
+    coverage: list = []
+    rows = scan.find_secrets(text, path, coverage=coverage)
+    named = [r for r in rows if r["pattern"] == "secret-name-assignment"]
+    check("M1: whole file: every hash under files is digest metadata, UNVERIFIED, none unclassified",
+          named and all(r.get("classification") == "digest-metadata" and r.get("status") == "UNVERIFIED" for r in named),
+          rows)
+    check("M1: each one has its UNVERIFIED digest metadata coverage note",
+          {r["line"] for r in named} <= {c.get("line") for c in coverage
+                                         if str(c.get("reason", "")).startswith("UNVERIFIED digest metadata:")}, coverage)
+    result = scan.scan_texts([(path, text)], root=root, allowlist=scan.Allowlist([], {}, []), config=scan.RepoConfig())
+    check("M1: scan_texts: no block, the hashes are warnings", not result.blocking and len(result.warnings) >= 2,
+          (result.blocking, result.warnings))
+
+    # The CLI in a diff, as CI runs it: a manifest edited (partial diff) and a manifest added whole.
+    repo = root / "setup-manifest-repo"
+    (repo / ".earned-green").mkdir(parents=True)
+    git(repo, "init", "-q", "-b", "main")
+    (repo / path).write_text(manifest(base_records), encoding="utf-8", newline="\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "base")
+    base = git(repo, "rev-parse", "HEAD")
+    (repo / path).write_text(text, encoding="utf-8", newline="\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "setup adds the auth test")
+    code, out = cli(repo, "--diff", base, "--json")
+    report = json.loads(out) if out.strip().startswith("{") else {}
+    check("M2: CLI --diff on an edited manifest: exit 0, nothing blocks, the hashes are warnings",
+          code == 0 and report.get("verdict") == "PASS" and not report.get("blocking")
+          and any(r.get("classification") == "digest-metadata" for r in report.get("warnings", [])),
+          (code, out[-600:]))
+    empty = git(repo, "hash-object", "-t", "tree", "--stdin", stdin="")
+    code, out = cli(repo, "--diff", empty, "--json")
+    report = json.loads(out) if out.strip().startswith("{") else {}
+    check("M2: CLI --diff on a newly added manifest: exit 0, nothing blocks",
+          code == 0 and not report.get("blocking"), (code, out[-600:]))
+
+    # A real secret anywhere else in the file still blocks; any other shape, path or version gets no exemption.
+    key_line, key_value = secret_fakes()["anthropic-api-key"]
+    planted = json.loads(text)
+    planted["note"] = planted["note"] + " " + key_value
+    planted_text = json.dumps(planted, indent=1) + "\n"
+    rows = scan.find_secrets(planted_text, path)
+    check("M3: a provider key in the note still blocks while the hashes stay digest metadata",
+          any(r["pattern"] == "anthropic-api-key" and not r.get("classification") for r in rows)
+          and all(r.get("classification") == "digest-metadata" for r in rows if r["pattern"] == "secret-name-assignment"),
+          rows)
+    (repo / path).write_text(planted_text, encoding="utf-8", newline="\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "planted")
+    code, out = cli(repo, "--diff", base)
+    check("M3: CLI --diff: the planted key blocks (exit 1, BLOCK anthropic-api-key)",
+          code == 1 and "anthropic-api-key" in out and "BLOCK" in out, out[-500:])
+    no_fragment("M3: CLI --diff", out, [key_value])
+
+    auth_print = scan.secret_fingerprint(digest("auth"))
+
+    def unclassified(doc_text: str, doc_path: str = path) -> list:
+        # The hash under the auth path read as a credential again (a block): what no exemption looks like.
+        return [r for r in scan.find_secrets(doc_text, doc_path)
+                if r["pattern"] == "secret-name-assignment" and not r.get("classification")
+                and r["fingerprint"] == auth_print]
+
+    extra = dict(json.loads(text), deploy_token=digest("t"))
+    check("M4: an extra top level key (deploy_token) leaves the exact schema: the auth path hash blocks again",
+          unclassified(json.dumps(extra, indent=1) + "\n"))
+    v2 = dict(json.loads(text), schema_version=2)
+    check("M4: schema_version 2: no exemption", unclassified(json.dumps(v2, indent=1) + "\n"))
+    bad = json.loads(text)
+    bad["files"]["config/secret_key.txt"] = "not-a-digest-" + base62("sk", 30)
+    check("M4: a files value that is not a 64 hex digest: no exemption for any entry",
+          unclassified(json.dumps(bad, indent=1) + "\n"))
+    nested = json.loads(text)
+    nested["files"] = {"nested": nested["files"]}
+    check("M4: files holding anything but path to digest entries: no exemption",
+          unclassified(json.dumps(nested, indent=1) + "\n"))
+    check("M5: the same document at another path: no exemption", unclassified(text, "config/setup-manifest.json")
+          and unclassified(text, "setup-manifest.json"))
+    check("M5: the same document as YAML-free plain text (no parser): no exemption",
+          unclassified(text, ".earned-green/setup-manifest.txt"))
+
+
 def main() -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -1622,6 +1835,8 @@ def main() -> int:
         test_rq002_cli(secret_scan, root)
         test_third_party_file(secret_scan, root)
         test_webhooks_ignored(secret_scan, root)
+        test_setup_manifest(secret_scan, root)
+        test_home_paths(secret_scan, root)
         test_gate(secret_scan, root)
         test_powershell(secret_scan, root)
     finally:

@@ -37,6 +37,14 @@ client domain wins over every email exemption.
              --allowlist FILE (default: <root>/.agentic/secret-allowlist.json)
              --config FILE (default: <root>/.agentic/personal-data.json, optional)
              --only secrets|personal-data   --strict (warnings fail too)   --json
+             --home-paths warn|block (default: EG_HOME_PATHS, else warn): a user home path on a line (0.7.9)
+
+A user home path (/home/<name>/, /Users/<name>/, /mnt/<drive>/Users/<name>/, C:\\Users\\<name>\\ or
+C:/Users/<name>/) is the user-home-path finding, part of the personal data scan. With --home-paths block (CI sets
+EG_HOME_PATHS=block, and the pre-submit gate does the same) it blocks in code and config files and warns in any other
+file (docs, logs, notes); with warn (the pre-push hook, owner rule D6) it only warns. Placeholders are not a finding:
+<user>, $HOME, %USERPROFILE%, ~, {user} and example names (user, username, alice, bob, jdoe, ...), and the shared
+or service homes (Public, Shared, Default, runner, ubuntu, ...).
 
 Exit 0: nothing blocks (warnings are printed). Exit 1: a secret, a personal data value in test
 data, or a broken allowlist. Exit 2: the scan could not run (git failed, a bad pattern file), or --allow
@@ -55,6 +63,7 @@ import functools
 import hashlib
 import json
 import math
+import os
 import re
 import subprocess
 import sys
@@ -823,12 +832,21 @@ def blank_ignored_urls(text: str, patterns: Patterns) -> str:
 _DIGEST_PROTECTED_WORDS = frozenset({'password', 'passphrase', 'passwd', 'pwd', 'token', 'apikey', 'api', 'key', 'auth', 'bearer', 'signature', 'credential'})
 _DIGEST_HEX64 = re.compile(r'[0-9A-Fa-f]{64}\Z')
 _DIGEST_LITERAL = re.compile(r'''(?:[uUrR])?(["'])[0-9A-Fa-f]{64}\1\Z''')
+# Earned Green's own setup manifest (awbp/repo_setup.py MANIFEST_PATH and manifest_content, 0.7.9): exactly
+# {"schema_version": 1, "earned_green_release": str, "note": str, "files": {path: sha256}}. Its files keys are file
+# paths, not credential names: a path holding a protected word (tests/security/test_route_auth_inventory.py) is still
+# a path, so under that exact schema only, a 64 hex value under files is digest metadata whatever its path says.
+_SETUP_MANIFEST_PARTS = ('.earned-green', 'setup-manifest.json')
+_SETUP_MANIFEST_KEYS = frozenset({'schema_version', 'earned_green_release', 'note', 'files'})
+_SETUP_MANIFEST_REQUIRED = frozenset({'schema_version', 'files'})
 
-def _digest_metadata_descriptors(source: str, fmt: str | None) -> list[tuple]:
+def _digest_metadata_descriptors(source: str, fmt: str | None, path: str = "") -> list[tuple]:
     """Local complete literal metadata shapes only. No files, imports or evaluation.
 
     Entries contain internal value/span/name provenance. Values never enter public
     classification or coverage metadata. Unknown scopes/shapes get no downgrade.
+    An entry's last element is True for a files value of the setup manifest (0.7.9): only those
+    may be matched in a diff by an added line identical to the new file's line.
     """
     if fmt not in ('python', 'json'):
         return []
@@ -898,9 +916,56 @@ def _digest_metadata_descriptors(source: str, fmt: str | None) -> list[tuple]:
             return None
         return names
 
+    def path_key(value):
+        # A setup manifest files key: a relative POSIX file path. No suffix is required (a hook file has none) and,
+        # unlike artifact_path, a protected word in it does not disqualify it: it names a file, not a credential.
+        if not isinstance(value, str) or not value or '\\' in value or ':' in value:
+            return False
+        parts = PurePosixPath(value).parts
+        return (not PurePosixPath(value).is_absolute() and '..' not in parts and '.' not in parts
+                and not value.startswith(('~', '$', '%', '<')) and not any(char.isspace() for char in value))
+
+    def setup_manifest_files():
+        # The files node of a document of exactly the setup manifest schema at its path, else None. Any other key,
+        # value type or files entry and the whole file gets no setup manifest treatment.
+        if fmt != 'json' or tuple(PurePosixPath(path.replace('\\', '/')).parts[-2:]) != _SETUP_MANIFEST_PARTS:
+            return None
+        root = tree.body if isinstance(tree, ast.Expression) else None
+        if not isinstance(root, ast.Dict) or any(constant(key) is None for key in root.keys):
+            return None
+        top = dict(zip((constant(key) for key in root.keys), root.values))
+        if (len(top) != len(root.keys) or not set(top) <= _SETUP_MANIFEST_KEYS
+                or not _SETUP_MANIFEST_REQUIRED <= set(top)):
+            return None
+        version = top['schema_version']
+        if not (isinstance(version, ast.Constant) and type(version.value) is int and version.value == 1):
+            return None
+        if any(name in top and constant(top[name]) is None for name in ('earned_green_release', 'note')):
+            return None
+        files = top['files']
+        if not isinstance(files, ast.Dict) or not files.keys:
+            return None
+        keys = [constant(key) for key in files.keys]
+        if any(key is None for key in keys) or len(set(keys)) != len(keys):
+            return None
+        if not all(path_key(key) and isinstance(constant(value), str) and _DIGEST_HEX64.fullmatch(constant(value))
+                   for key, value in zip(keys, files.values)):
+            return None
+        return files
+
+    manifest_files = setup_manifest_files()
     descriptors = []
     for node in nodes:
         if not isinstance(node, ast.Dict):
+            continue
+        if node is manifest_files:
+            for key, value_node in zip((constant(key) for key in node.keys), node.values):
+                literal = ast.get_source_segment(source, value_node)
+                if not literal or not _DIGEST_LITERAL.fullmatch(literal):
+                    continue
+                start, end = span(value_node)
+                descriptors.append((constant(value_node), value_node.lineno, value_node.end_lineno, start, end,
+                                    ('files', key), True))
             continue
         names = ancestry(node)
         if names is None or any(key is None or constant(key) is None for key in node.keys):
@@ -926,7 +991,7 @@ def _digest_metadata_descriptors(source: str, fmt: str | None) -> list[tuple]:
             if value is None or not _DIGEST_HEX64.fullmatch(value) or not literal or not _DIGEST_LITERAL.fullmatch(literal):
                 continue
             start, end = span(value_node)
-            descriptors.append((value, value_node.lineno, value_node.end_lineno, start, end, allowed_names))
+            descriptors.append((value, value_node.lineno, value_node.end_lineno, start, end, allowed_names, False))
 
     # A same-line repeated value outside the selected metadata is ambiguous: no
     # fingerprint-only or line-only downgrade may affect a distinct credential.
@@ -937,9 +1002,24 @@ def _digest_metadata_descriptors(source: str, fmt: str | None) -> list[tuple]:
             occurrences.setdefault((node.lineno, value), set()).add(span(node))
     return [entry for entry in descriptors if len(occurrences.get((entry[1], entry[0]), ())) == 1]
 
+def _aligned_span(row: dict, text: str | None, source: str) -> tuple[int, int] | None:
+    """A diff row's span in the whole new file: added lines sit at their own line numbers in `text`, so a row on a
+    line identical to the same line of `source` has the same column there. None when the lines differ."""
+    if text is None or '_start' not in row:
+        return None
+    line = row['line']
+    text_lines, source_lines = text.split('\n'), source.split('\n')
+    if not (1 <= line <= len(text_lines) and line <= len(source_lines)) or text_lines[line - 1] != source_lines[line - 1]:
+        return None
+    column = row['_start'] - (text.rfind('\n', 0, row['_start']) + 1)
+    origin = sum(len(item) + 1 for item in source_lines[:line - 1])
+    return origin + column, origin + column + (row['_end'] - row['_start'])
+
+
 def _classify_digest_metadata_rows(rows: list[dict], source: str, fmt: str | None,
-                                   path: str, coverage: list | None, classify_raw: bool = True) -> None:
-    descriptors = _digest_metadata_descriptors(source, fmt)
+                                   path: str, coverage: list | None, classify_raw: bool = True,
+                                   text: str | None = None) -> None:
+    descriptors = _digest_metadata_descriptors(source, fmt, path)
     # Preserve descriptor order and every eligibility check; hash each descriptor once.
     by_fingerprint = {}
     for descriptor in descriptors:
@@ -947,11 +1027,15 @@ def _classify_digest_metadata_rows(rows: list[dict], source: str, fmt: str | Non
     for row in rows:
         if row['pattern'] != 'secret-name-assignment':
             continue
-        for value, first, last, start, end, names in by_fingerprint.get(row['fingerprint'], ()):
+        for value, first, last, start, end, names, manifest in by_fingerprint.get(row['fingerprint'], ()):
             if '_start' in row:
                 # Added-text offsets are not full_text offsets. Preserve BLOCK in
                 # diff mode unless a parsed Context supplies aligned provenance.
-                eligible = classify_raw and start <= row['_start'] < row['_end'] <= end
+                # The setup manifest's files values only (0.7.9): an added line identical to the new file's line
+                # aligns by line and column, so the row must sit inside that value's span there.
+                aligned = _aligned_span(row, text, source) if manifest and not classify_raw else None
+                eligible = ((classify_raw and start <= row['_start'] < row['_end'] <= end)
+                            or (aligned is not None and start <= aligned[0] < aligned[1] <= end))
             else:
                 eligible = (row.get('_context_name') in names and row.get('_first') == first
                             and row.get('_last') == last)
@@ -1028,7 +1112,7 @@ def find_secrets(text: str, path: str = "", *, entropy: bool = True, patterns: P
                 continue
             rows.append(extra)
     if structured:
-        _classify_digest_metadata_rows(rows, source, fmt, path, coverage, classify_raw=full_text is None)
+        _classify_digest_metadata_rows(rows, source, fmt, path, coverage, classify_raw=full_text is None, text=text)
     return sorted(({k: v for k, v in row.items() if not k.startswith("_")} for row in rows),
                   key=lambda r: (r["line"], r["pattern"]))
 
@@ -2368,6 +2452,65 @@ def find_personal_data(text: str, path: str = "", *, patterns: Patterns | None =
     return sorted(rows, key=lambda r: (r["line"], r["pattern"]))
 
 
+# ── user home paths (0.7.9) ─────────────────────────────────────────────────────────
+# A machine's own home folder written into a tracked file: /home/<name>/, /Users/<name>/ (and /mnt/<drive>/Users/
+# <name>/ under WSL), C:\Users\<name>\ and C:/Users/<name>/ (a JSON or escaped string doubles the backslash). Judged
+# by shape, never by a list of real user names. A name holding a placeholder character (<user>, $USER, %USERNAME%,
+# {user}) does not match; neither does ~ or $HOME. A path inside a URL or a longer path (example.com/home/x/,
+# /srv/home/x/) is not a home folder.
+HOME_PATH_KIND = "user-home-path"
+_HOME_NAME = r"([^\s/\\<>\"'`$%{}()\[\]:*?|,;=]{1,64})"
+HOME_PATH = re.compile(
+    r"(?<![\w.~$%/\\-])(?:/mnt/[A-Za-z])?/(?:home|Users)/" + _HOME_NAME + r"/"
+    r"|(?<![\w.])[A-Za-z]:(?:\\{1,2}|/)Users(?:\\{1,2}|/)" + _HOME_NAME + r"(?:\\|/)")
+# Example names (the RFC habit of alice and bob, user, you, jdoe) and shared or service homes, never a person's own.
+HOME_PATH_PLACEHOLDERS = frozenset({
+    "user", "username", "user-name", "user_name", "yourname", "your-name", "your_name", "yourusername", "you", "me",
+    "name", "someone", "somebody", "example", "example-user", "foo", "bar", "baz", "alice", "bob", "carol", "dave",
+    "eve", "mallory", "jdoe", "john", "jane", "johndoe", "janedoe", "john.doe", "jane.doe", "test", "tester",
+    "testuser", "demo", "x", "xxx", "public", "shared", "default", "default user", "defaultuser0", "all users",
+    "runner", "ubuntu", "ec2-user", "vscode", "codespace", "node", "root", "admin", "administrator", "app", "docker",
+    "jovyan", "circleci", "travis", "builder", "build", "ci", "gitpod", "vagrant", "pi", "nobody", "guest"})
+# Code and config files, where a home path is a hard coded default that breaks on every other machine: a block
+# with --home-paths block. Every other file (docs, logs, notes, review files) warns.
+_HOME_BLOCK_SUFFIXES = frozenset({
+    ".ps1", ".psm1", ".psd1", ".bat", ".cmd", ".go", ".rs", ".java", ".kt", ".kts", ".scala", ".rb", ".php", ".cs",
+    ".swift", ".c", ".h", ".cc", ".cpp", ".hpp", ".m", ".sql", ".tf", ".tfvars", ".hcl", ".html", ".htm", ".vue",
+    ".svelte", ".r", ".lua", ".pl", ".pm", ".gradle", ".properties", ".xml", ".conf", ".csproj", ".plist", ".ipynb",
+    ".service", ".desktop", ".fish", ".mk", ".cmake", ".jsonc", ".json5", ".lock"})
+_HOME_BLOCK_NAMES = frozenset({"makefile", "gnumakefile", "justfile", "procfile", "gemfile", "rakefile", "vagrantfile",
+                               "jenkinsfile", "crontab", ".npmrc", ".pypirc", ".bashrc", ".zshrc", ".profile"})
+
+
+def home_path_blocks_in(path: str) -> bool:
+    """Whether `path` is a code or config file, where a user home path blocks under --home-paths block."""
+    name = PurePosixPath(path.replace("\\", "/")).name.lower()
+    return (parsed_format(path) is not None or PurePosixPath(name).suffix in _HOME_BLOCK_SUFFIXES
+            or name in _HOME_BLOCK_NAMES)
+
+
+def find_home_paths(text: str, path: str = "", *, mode: str = "warn") -> list[dict[str, Any]]:
+    """Every user home path in `text`: [{line, pattern, fingerprint, severity}], by line. mode "block" gives
+    severity block in a code or config file and warn elsewhere; mode "warn" gives warn everywhere. The fingerprint
+    is of the folder prefix (the name is personal data, so none of it is shown)."""
+    block = mode == "block" and home_path_blocks_in(path)
+    rows = []
+    for match in HOME_PATH.finditer(text):
+        name = next(group for group in match.groups() if group is not None)
+        if name.strip().lower() in HOME_PATH_PLACEHOLDERS or not name.strip(" ."):
+            continue
+        rows.append({"line": _line_of(text, match.start()), "pattern": HOME_PATH_KIND,
+                     "fingerprint": personal_fingerprint(HOME_PATH_KIND, match.group(0)),
+                     "severity": "block" if block else "warn"})
+    return rows
+
+
+def home_path_mode(value: str | None = None) -> str:
+    """block or warn: the given value, else EG_HOME_PATHS, else warn (the pre-push hook passes nothing: D6)."""
+    chosen = (value or os.environ.get("EG_HOME_PATHS") or "warn").strip().lower()
+    return "block" if chosen == "block" else "warn"
+
+
 def redact(text: str, patterns: Patterns | None = None) -> str:
     """`text` with every secret pattern match replaced by its fingerprint (placeholders too: redacting a
     harmless value costs nothing)."""
@@ -2407,7 +2550,7 @@ class ScanResult:
 
 def scan_texts(items: Iterable[tuple], *, root: Path, allowlist: Allowlist, config: RepoConfig,
                secrets: bool = True, personal: bool = True, patterns: Patterns | None = None,
-               digest: Any = None) -> ScanResult:
+               digest: Any = None, home_paths: str = "warn") -> ScanResult:
     """Scan (path, text) pairs, or (path, added text, whole new file, added line numbers) from a diff: secrets block,
     personal data blocks or warns by its severity, allowlisted rows are listed with their reason, and files the
     secret scan could not parse are listed under coverage. digest (path -> sha256 or None) hashes the scanned version
@@ -2429,6 +2572,7 @@ def scan_texts(items: Iterable[tuple], *, root: Path, allowlist: Allowlist, conf
         if personal:
             rows += [dict(r, kind="personal-data") for r in find_personal_data(text, path, patterns=patterns,
                                                                                config=config)]
+            rows += [dict(r, kind="personal-data") for r in find_home_paths(text, path, mode=home_paths)]
         for row in rows:
             row = {"path": path, **row}
             why = allowlist.reason(path, row["pattern"], row["fingerprint"], digest)
@@ -2806,6 +2950,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--patterns", help="the pattern file (default: secret-patterns.json beside this script)")
     parser.add_argument("--only", choices=("secrets", "personal-data"), help="run one of the two scans")
     parser.add_argument("--strict", action="store_true", help="warnings fail too")
+    parser.add_argument("--home-paths", choices=("warn", "block"),
+                        help="a user home path blocks in code and config files (block) or only warns (warn, the "
+                             "default; EG_HOME_PATHS sets it too)")
     parser.add_argument("--json", action="store_true", help="print one JSON report instead of lines")
     parser.add_argument("--reason", help="with --allow: why the value is fictional; with --allow-file: what the file "
                                          "is and where it comes from (it goes into the entry)")
@@ -2861,7 +3008,7 @@ def main(argv: list[str] | None = None) -> int:
         config = load_repo_config(root, args.config, patterns)
         result = scan_texts(items, root=root, allowlist=allowlist, config=config,
                             secrets=args.only != "personal-data", personal=args.only != "secrets",
-                            patterns=patterns, digest=digest)
+                            patterns=patterns, digest=digest, home_paths=home_path_mode(args.home_paths))
         result.truncated = truncated
     except (PatternsError, GitError) as error:
         message = f"secret scan could not run: {error}"

@@ -42,6 +42,9 @@ PY = sys.executable
 PASS: list[str] = []
 FAIL: list[str] = []
 SKIPS: list[str] = []
+# GitHub runs a shell: bash step as bash --noprofile --norc -eo pipefail {0}: -e is on before the step's first line,
+# and a set -uo pipefail inside the step does not turn it off. Every step script here runs the same way (0.7.9).
+GH = ["--noprofile", "--norc", "-eo", "pipefail"]
 # PYTHONPATH is kept: run_all.py puts the user site folder there when it moves APPDATA.
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"}
 
@@ -327,9 +330,9 @@ def test_workflow(tmp: Path) -> None:
             "integrity": "INTEGRITY", "redbase": "REDBASE", "clientids": "CLIENTIDS", "depnames": "DEPNAMES"}
     check("verdict covers exactly the check steps", sorted(keys[s["id"]] for s in checks) == sorted(keys.values()), ids)
     base_env = {**ENV, **{f"R_{v}": "success" for v in keys.values()}}
-    check("verdict passes when every check succeeded", run([bash, "-c", script], env=base_env).returncode == 0)
+    check("verdict passes when every check succeeded", run([bash, *GH, "-c", script], env=base_env).returncode == 0)
     for outcome in ("failure", "cancelled", "skipped", ""):
-        out = run([bash, "-c", script], env={**base_env, "R_SAST": outcome})
+        out = run([bash, *GH, "-c", script], env={**base_env, "R_SAST": outcome})
         check(f"verdict fails when one check is {outcome or 'missing'}", out.returncode == 1, out.stdout)
     _optional_steps(tmp, bash, steps, script, base_env)
     _client_and_dependency_steps(tmp, bash, steps, script, base_env)
@@ -347,7 +350,7 @@ def test_workflow(tmp: Path) -> None:
         outfile.write_text("", encoding="utf-8")
         env = {**ENV, "EVENT": event, "PR_BASE": "", "PUSH_BEFORE": "", "MG_BASE": "", var: value,
                "GITHUB_OUTPUT": str(outfile)}
-        out = run([bash, "-c", ctx], cwd=repo, env=env)
+        out = run([bash, *GH, "-c", ctx], cwd=repo, env=env)
         got = dict(line.split("=", 1) for line in outfile.read_text(encoding="utf-8").splitlines() if "=" in line)
         check(f"context step on {event} with base {value[:6]} gives base {want_base[:6] or 'none'}",
               out.returncode == 0 and got.get("base") == want_base, (out.stderr, got))
@@ -396,7 +399,7 @@ def _monorepo_steps(tmp: Path, bash: str, steps: list, reusable: dict, caller: d
                "GITHUB_OUTPUT": str(outfile)}
         if wd is not None:
             env["WD_IN"] = wd
-        out = run([bash, "-c", by_id["ctx"]["run"]], cwd=mono, env=env)
+        out = run([bash, *GH, "-c", by_id["ctx"]["run"]], cwd=mono, env=env)
         got = dict(line.split("=", 1) for line in outfile.read_text(encoding="utf-8").splitlines() if "=" in line)
         return out.returncode, got, out.stdout + out.stderr
 
@@ -419,13 +422,13 @@ def _monorepo_steps(tmp: Path, bash: str, steps: list, reusable: dict, caller: d
     # The 0.7.8 audit step runs pip-audit from its inline Python and reads the JSON report: the stand ins of
     # test_diff_scoped answer, and the calls log says where pip-audit ran and with what.
     shim, path = _shims(tmp / "mono-shims", bash)
-    out = run([bash, _script(tmp, "deps", by_id["deps"]["run"])], cwd=mono, env={**ENV, "PY": "true", "NODE": "false", "WD": "backend",
+    out = run([bash, *GH, _script(tmp, "deps", by_id["deps"]["run"])], cwd=mono, env={**ENV, "PY": "true", "NODE": "false", "WD": "backend",
                                                                   "PATH": path, "EG_SHIM_DIR": str(shim), "BASE": ""})
     audits = _calls(shim, "pip-audit")
     check("the dependency audit runs pip-audit in backend/ on its requirements", out.returncode == 0
           and len(audits) == 1 and audits[0]["cwd"] == "backend" and audits[0]["args"][-2:] == ["-r", "requirements.txt"],
           (out.returncode, audits, out.stdout[-300:], out.stderr[-300:]))
-    out = run([bash, _script(tmp, "deps", by_id["deps"]["run"])], cwd=mono, env={**ENV, "PY": "false", "NODE": "true", "WD": ".",
+    out = run([bash, *GH, _script(tmp, "deps", by_id["deps"]["run"])], cwd=mono, env={**ENV, "PY": "false", "NODE": "true", "WD": ".",
                                                                   "PATH": path, "EG_SHIM_DIR": str(shim), "BASE": ""})
     check("working-directory .: the audit looks at the root as before (no lock file: a notice)",
           out.returncode == 0 and "Dependency audit skipped" in out.stdout, out.stdout[-300:])
@@ -436,7 +439,7 @@ def _monorepo_steps(tmp: Path, bash: str, steps: list, reusable: dict, caller: d
     default = inputs["red-on-base-command"]["default"]
     base = git(mono, "rev-parse", "HEAD")
     for wd, wanted in (("backend", "'--project-dir', 'backend'"), (".", None)):
-        out = run([bash, "-c", red["run"]], cwd=mono, env={**ENV, "CMD": default, "EG_REPO": "org/EarnedGreen",
+        out = run([bash, *GH, "-c", red["run"]], cwd=mono, env={**ENV, "CMD": default, "EG_REPO": "org/EarnedGreen",
                                                             "EG_BASE": base, "EG_LABELS": "", "EG_TITLE": "t", "WD": wd})
         ok = out.returncode == 0 and "ROB-ARGS" in out.stdout and (
             wanted in out.stdout if wanted else "--project-dir" not in out.stdout)
@@ -459,7 +462,7 @@ def _optional_steps(tmp: Path, bash: str, steps: list, verdict: str, base_env: d
     check("gitleaks is kept as a second scanner", "gitleaks" in by_id.get("secrets", {}).get("run", ""))
 
     def step(sid: str, cwd: Path, **env) -> subprocess.CompletedProcess:
-        return run([bash, "-c", by_id[sid]["run"]], cwd=cwd, env={**ENV, **env})
+        return run([bash, *GH, "-c", by_id[sid]["run"]], cwd=cwd, env={**ENV, **env})
 
     # A repository Earned Green set up without Python and without Alembic: no .earned-green/ci at all.
     plain = new_repo(tmp, "plain")
@@ -475,7 +478,7 @@ def _optional_steps(tmp: Path, bash: str, steps: list, verdict: str, base_env: d
           out.returncode == 0 and "::notice::Migration check skipped" in out.stdout and "T18" in out.stdout, (out.stdout, out.stderr))
     out = step("migrations", plain, BASE=base, PATHS="migrations/versions")
     check("the migration check without T18 but with migrations-paths set fails", out.returncode == 1, out.stdout)
-    out = run([bash, "-c", verdict], env=base_env)
+    out = run([bash, *GH, "-c", verdict], env=base_env)
     check("a check that skipped with a notice (outcome success) does not fail the verdict", out.returncode == 0, out.stdout)
 
     ci = plain / ".earned-green" / "ci"
@@ -596,7 +599,7 @@ def _client_and_dependency_steps(tmp: Path, bash: str, steps: list, verdict: str
           "steps.clientids.outputs.note" in verdict_env and "steps.depnames.outputs.note" in verdict_env)
 
     def step(sid: str, cwd: Path, **env) -> subprocess.CompletedProcess:
-        return run([bash, "-c", by_id[sid]["run"]], cwd=cwd, env={**ENV, **env})
+        return run([bash, *GH, "-c", by_id[sid]["run"]], cwd=cwd, env={**ENV, **env})
 
     repo = new_repo(tmp, "g3g11")
     (repo / "app.py").write_text("x = 1\n", encoding="utf-8")
@@ -706,10 +709,10 @@ def _client_and_dependency_steps(tmp: Path, bash: str, steps: list, verdict: str
     check("G11 in CI: the summary line goes to the step output for the Verdict",
           note.startswith("note=dependency names (diff):") and "NOT CHECKED" in note, note)
     env = {**base_env, "N_DEPNAMES": note.strip()[len("note="):]}
-    out = run([bash, "-c", verdict], env=env)
+    out = run([bash, *GH, "-c", verdict], env=env)
     check("the Verdict prints a passing check's warnings summary", out.returncode == 0
           and "DEPNAMES: success (dependency names (diff):" in out.stdout, out.stdout[-400:])
-    out = run([bash, "-c", verdict], env={**base_env, "R_CLIENTIDS": "failure"})
+    out = run([bash, *GH, "-c", verdict], env={**base_env, "R_CLIENTIDS": "failure"})
     check("the Verdict fails when the G3 step failed (block mode)", out.returncode == 1)
 
 
@@ -1514,7 +1517,7 @@ def test_diff_scoped(tmp: Path) -> None:
         (shim / "calls.log").unlink(missing_ok=True)
         out_file = tmp / f"gh-output-{tag or repo.name}.txt"
         out_file.unlink(missing_ok=True)
-        done = run([bash, _script(tmp, "deps", by_id["deps"]["run"])], cwd=repo, env={
+        done = run([bash, *GH, _script(tmp, "deps", by_id["deps"]["run"])], cwd=repo, env={
             **ENV, "BASE": base, "PY": "true" if py else "false", "NODE": "true" if node else "false", "WD": wd,
             "CMD": cmd, "CALLER": caller, "PATH": path, "EG_SHIM_DIR": str(shim), "GITHUB_OUTPUT": str(out_file)},
             timeout=300)
@@ -1668,6 +1671,19 @@ def test_diff_scoped(tmp: Path) -> None:
     check("A2c: installed environment: a package added to the install command in eg-ci.yml fails",
           done.returncode == 1 and "new in this change: e 1.0: PYSEC-2026-5" in done.stdout
           and ".github/workflows/eg-ci.yml" in done.stdout, (done.returncode, done.stdout[-700:]))
+    # N1 (0.7.9, HermesAirflow #316): the pull request that adds eg-ci.yml. The caller workflow is new, so every
+    # package on its install line would read as new; there is no comparable base: report only, never a failure.
+    repo, base = _dep_repo(tmp, "n1", {"setup.py": setup0},
+                           {".github/workflows/eg-ci.yml": "with:\n  install-command: pip install e==1.0\n"})
+    done, outs = deps(repo, base, cmd="pip install e==1.0")
+    check("N1: installed environment, the caller workflow new in the change: report only, a notice listing the "
+          "advisories, the step passes and is not NOT CHECKED",
+          done.returncode == 0 and "::notice::Dependency audit (Python): report only, no comparable base: the caller "
+          "workflow .github/workflows/eg-ci.yml is new in this change" in done.stdout
+          and "  advisory: e 1.0: PYSEC-2026-5" in done.stdout and "::error::" not in done.stdout
+          and outs.get("status") is None and "dependency audit (diff): PASS: Python report only, 1 in the head"
+          in outs.get("note", ""), (done.returncode, outs, done.stdout[-900:]))
+    # N1b: the same caller already on the base (a later pull request) is judged as before: A2c above fails it.
     # A2d: an input changed but names no advisory's package (it may come in transitively): NOT CHECKED, never a pass.
     repo, base = _dep_repo(tmp, "a2d", {"setup.py": setup0},
                            {"setup.py": "from setuptools import setup\nsetup(install_requires=['f'])\n"})
@@ -1744,7 +1760,7 @@ def test_diff_scoped(tmp: Path) -> None:
     def sast(repo: Path, base: str) -> tuple[subprocess.CompletedProcess, list[str]]:
         args_file = repo / "semgrep-args.txt"
         args_file.unlink(missing_ok=True)
-        done = run([bash, "-c", by_id["sast"]["run"]], cwd=repo,
+        done = run([bash, *GH, "-c", by_id["sast"]["run"]], cwd=repo,
                    env={**ENV, "BASE": base, "PACKS": "p/python", "PY": "false", "WD": ".", "PATH": sg_path})
         return done, (args_file.read_text(encoding="utf-8").splitlines() if args_file.exists() else [])
 
@@ -1778,7 +1794,7 @@ def test_diff_scoped(tmp: Path) -> None:
             (2, "red on base: could not check", 2, None),
             (0, "red on base: PASS  head HEAD against merge base abc", 0, None)):
         out_file = tmp / f"rob-output-{code}.txt"
-        done = run([bash, "-c", by_id["redbase"]["run"]], cwd=red, env={
+        done = run([bash, *GH, "-c", by_id["redbase"]["run"]], cwd=red, env={
             **ENV, "CMD": f"echo '{line}'; exit {code}", "EG_REPO": "org/EarnedGreen", "EG_BASE": "abc",
             "EG_LABELS": "", "EG_TITLE": "t", "WD": ".", "GITHUB_OUTPUT": str(out_file)})
         outs = _outputs(out_file)
@@ -1799,23 +1815,155 @@ def test_diff_scoped(tmp: Path) -> None:
           and venv.get("N_REDBASE") == "${{ steps.redbase.outputs.note }}"
           and venv.get("N_DEPS") == "${{ steps.deps.outputs.note }}", venv)
     note = "red on base: NOT CHECKED  head HEAD against merge base abc"
-    done = run([bash, "-c", verdict["run"]], env={**env, "S_REDBASE": "not-checked", "N_REDBASE": note})
+    done = run([bash, *GH, "-c", verdict["run"]], env={**env, "S_REDBASE": "not-checked", "N_REDBASE": note})
     check("V1: red on base NOT CHECKED: the Verdict passes, shows NOT CHECKED with a warning, never success",
           done.returncode == 0 and f"REDBASE: NOT CHECKED ({note})" in done.stdout
           and "::warning::eg-required: REDBASE is NOT CHECKED" in done.stdout and "REDBASE: success" not in done.stdout
           and "1 check(s) NOT CHECKED" in done.stdout, (done.returncode, done.stdout[-600:]))
-    done = run([bash, "-c", verdict["run"]], env={**env, "S_DEPS": "not-checked", "N_DEPS": "dependency audit (diff): "
+    done = run([bash, *GH, "-c", verdict["run"]], env={**env, "S_DEPS": "not-checked", "N_DEPS": "dependency audit (diff): "
                                                   "NOT CHECKED: Python NOT CHECKED, 1 in the head"})
     check("V2: dependency audit NOT CHECKED: a warning, the Verdict passes", done.returncode == 0
           and "DEPS: NOT CHECKED (dependency audit (diff): NOT CHECKED" in done.stdout
           and "::warning::eg-required: DEPS is NOT CHECKED" in done.stdout, (done.returncode, done.stdout[-600:]))
-    done = run([bash, "-c", verdict["run"]], env={**env, "R_REDBASE": "failure", "S_REDBASE": "not-checked"})
+    done = run([bash, *GH, "-c", verdict["run"]], env={**env, "R_REDBASE": "failure", "S_REDBASE": "not-checked"})
     check("V3: a failed step stays a failure whatever its status says", done.returncode == 1
           and "REDBASE: failure" in done.stdout, (done.returncode, done.stdout[-400:]))
-    done = run([bash, "-c", verdict["run"]], env={**env, "N_REDBASE": "red on base: PASS  head HEAD"})
+    done = run([bash, *GH, "-c", verdict["run"]], env={**env, "N_REDBASE": "red on base: PASS  head HEAD"})
     check("V4: without a status, a passing check shows success as before", done.returncode == 0
           and "REDBASE: success (red on base: PASS" in done.stdout and "NOT CHECKED" not in done.stdout,
           (done.returncode, done.stdout[-400:]))
+    _bash_e_steps(tmp, bash, steps, verdict["run"], env)
+    _stale_base(tmp, bash, steps)
+
+
+def _stale_base(tmp: Path, bash: str, steps: list) -> None:
+    """0.7.9 (KairosProposalAgent #1, HermesAirflow #316): GitHub keeps pull_request.base.sha at the commit the pull
+    request was opened against, while the checked out merge commit holds everything the target branch gained since.
+    Diffing against base.sha judged the target branch's own changes as the pull request's. The context step now
+    gives the merge commit's first parent, and every diff based step reads that base (steps.ctx.outputs.base)."""
+    by_id = {s.get("id"): s for s in steps}
+    readers = {sid: var for sid, var in (("secrets", "BASE"), ("deps", "BASE"), ("sast", "BASE"),
+                                         ("migrations", "BASE"), ("egsecrets", "EG_BASE"), ("integrity", "EG_BASE"),
+                                         ("redbase", "EG_BASE"), ("clientids", "EG_BASE"), ("depnames", "EG_BASE"))}
+    check("B0: every diff based step reads its base from the context step",
+          all(by_id[sid].get("env", {}).get(var) == "${{ steps.ctx.outputs.base }}" for sid, var in readers.items()),
+          {sid: by_id[sid].get("env", {}).get(var) for sid, var in readers.items()})
+    check("B0: the context step is given the pull request's head sha",
+          by_id["ctx"].get("env", {}).get("PR_HEAD") == "${{ github.event.pull_request.head.sha }}", by_id["ctx"].get("env"))
+    key = "sk-" + "ant-" + "api03-" + "".join(chr(97 + (i * 7) % 26) if i % 3 else str(i % 10) for i in range(40))
+    repo = new_repo(tmp, "stale-base")
+    (repo / "app.py").write_text("x = 1\n", encoding="utf-8")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "opened against")
+    opened = git(repo, "rev-parse", "HEAD")
+    git(repo, "checkout", "-q", "-b", "feature")
+    (repo / "feature.py").write_text("y = 2\n", encoding="utf-8")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "the pull request's change")
+    pr_head = git(repo, "rev-parse", "HEAD")
+    git(repo, "checkout", "-q", "main")
+    # The target branch moves on after the pull request is opened, with a change of its own that would block.
+    (repo / "master_change.py").write_text(f"API_KEY = '{key}'\n", encoding="utf-8")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "the target branch moves on")
+    moved = git(repo, "rev-parse", "HEAD")
+    # The merge ref GitHub checks out: first parent the target branch, second the pull request's head.
+    git(repo, "merge", "-q", "--no-ff", "-m", "Merge pull request", "feature")
+    out_file = tmp / "stale-base-output.txt"
+
+    def ctx(event: str, pr_base: str, head: str) -> tuple[int, str]:
+        out_file.write_text("", encoding="utf-8")
+        done = run([bash, *GH, "-c", by_id["ctx"]["run"]], cwd=repo, env={
+            **ENV, "EVENT": event, "PR_BASE": pr_base, "PR_HEAD": head, "PUSH_BEFORE": "", "MG_BASE": "",
+            "WD_IN": "", "GITHUB_OUTPUT": str(out_file)})
+        return done.returncode, _outputs(out_file).get("base", "")
+
+    code, base = ctx("pull_request", opened, pr_head)
+    check("B1: a pull request whose base.sha is stale gets the merge commit's first parent as its base",
+          code == 0 and base == moved, (code, base[:8], moved[:8], opened[:8]))
+    changed = run(["git", "diff", "--name-only", base, "HEAD"], cwd=repo).stdout.split() if base else []
+    check("B1: against that base only the pull request's own change is in the diff", changed == ["feature.py"], changed)
+    code, other = ctx("pull_request", opened, "0" * 40)
+    check("B2: a checkout that is not the merge of the pull request's head keeps pull_request.base.sha",
+          code == 0 and other == opened, other[:8])
+    code, push = ctx("push", "", "")
+    check("B2: a push is unchanged (no pull request base)", code == 0 and push == "", push)
+    # The Earned Green secret scan step, as CI runs it, with the base the context step gives and with the stale one.
+    eg = repo / ".eg" / "awbp"
+    eg.mkdir(parents=True)
+    for name in ("secret_scan.py", "secret-patterns.json"):
+        shutil.copy2(AWBP / name, eg / name)
+
+    def scan(eg_base: str) -> subprocess.CompletedProcess:
+        return run([bash, *GH, "-c", by_id["egsecrets"]["run"]], cwd=repo,
+                   env={**ENV, "EG_REPO": "org/EarnedGreen", "EG_BASE": eg_base})
+
+    done = scan(opened)
+    check("B3: the stale base judged the target branch's key as the pull request's (the defect, reproduced)",
+          done.returncode == 1 and "master_change.py" in done.stdout, (done.returncode, done.stdout[-400:]))
+    done = scan(base)
+    check("B3: with the context step's base the target branch's own change is not judged",
+          done.returncode == 0 and "master_change.py" not in done.stdout, (done.returncode, done.stdout[-400:]))
+    (repo / "feature.py").write_text(f"y = 2\nTOKEN = '{key}'\n", encoding="utf-8")
+    git(repo, "add", "feature.py")
+    git(repo, "commit", "-q", "--amend", "--no-edit")
+    done = scan(base)
+    check("B4: the pull request's own key still blocks against that base",
+          done.returncode == 1 and "feature.py" in done.stdout, (done.returncode, done.stdout[-400:]))
+
+
+def _bash_e_steps(tmp: Path, bash: str, steps: list, verdict: str, env: dict) -> None:
+    """0.7.9: GitHub starts every bash step with -eo pipefail, so a step that reads a command's exit code from a
+    pipeline must turn -e off around it, or the step ends at the pipeline with the raw code (HermesPortal PR 18,
+    run 37949884890: red on base exit 3 became a step failure and the Verdict said REDBASE failure). Each step runs
+    here as GitHub runs it, with a stand in command, and its outcome and outputs go into the Verdict the way the
+    runner passes them (continue-on-error: outcome failure when the step exits non zero)."""
+    by_id = {s.get("id"): s for s in steps}
+    # Static: every step that pipes a command into tee and reads PIPESTATUS turns -e off before the pipeline.
+    piped = [s.get("id") for s in steps if "PIPESTATUS" in (s.get("run") or "")]
+    check("E0: the steps that read PIPESTATUS are red on base, client identifiers and dependency names",
+          sorted(piped) == ["clientids", "depnames", "redbase"], piped)
+    for sid in piped:
+        lines = by_id[sid]["run"].splitlines()
+        at = next((i for i, line in enumerate(lines) if "| tee" in line), -1)
+        check(f"E0 {sid}: set +e comes right before the pipeline and PIPESTATUS is read right after it",
+              at > 0 and lines[at - 1].strip() == "set +e" and lines[at + 1].strip().startswith("code=${PIPESTATUS[0]}"),
+              lines[max(at - 1, 0):at + 2])
+    work = tmp / "bash-e"
+    (work / ".eg" / "awbp").mkdir(parents=True)
+    for module in ("red_on_base.py", "client_identifiers.py", "dependency_names.py"):
+        (work / ".eg" / "awbp" / module).write_text("raise SystemExit(0)\n", encoding="utf-8")
+    cases = {
+        "redbase": ("REDBASE", "red on base: {word}  head HEAD against merge base abc"),
+        "clientids": ("CLIENTIDS", "client identifiers (diff): {word} (enforcement block)"),
+        "depnames": ("DEPNAMES", "dependency names (diff): {word}"),
+    }
+    words = {0: "PASS", 1: "FAIL", 2: "could not check", 3: "NOT CHECKED"}
+    for sid, (name, template) in cases.items():
+        for code in (0, 1, 3, 2):
+            line = template.format(word=words[code])
+            out_file = tmp / f"bash-e-{sid}-{code}.txt"
+            done = run([bash, *GH, "-c", by_id[sid]["run"]], cwd=work, env={
+                **ENV, "CMD": f"echo '{line}'; exit {code}", "EG_REPO": "org/EarnedGreen", "EG_BASE": "abc",
+                "EG_LABELS": "", "EG_TITLE": "t", "WD": ".", "EG_CLIENT_MODE": "block", "GITHUB_OUTPUT": str(out_file)})
+            outs = _outputs(out_file)
+            outcome = "success" if done.returncode == 0 else "failure"
+            shown = run([bash, *GH, "-c", verdict], env={**env, f"R_{name}": outcome,
+                                                         f"S_{name}": outs.get("status", ""),
+                                                         f"N_{name}": outs.get("note", "")})
+            if sid == "redbase" and code == 3:
+                want = (0, f"{name}: NOT CHECKED ({line})", 0)
+            elif code == 0 or (sid != "redbase" and code == 3):
+                # Client identifiers and dependency names have no exit 3: theirs is any non zero exit, a failure.
+                want = (0, f"{name}: success ({line})", 0) if code == 0 else (3, f"{name}: failure ({line})", 1)
+            else:
+                want = (code, f"{name}: failure ({line})", 1)
+            check(f"E1 {sid}: stand in exit {code} under bash -eo pipefail gives step exit {want[0]}, its note "
+                  f"recorded, and the Verdict shows {want[1].split(' (')[0]!r} and exits {want[2]}",
+                  done.returncode == want[0] and outs.get("note") == line and want[1] in shown.stdout
+                  and shown.returncode == want[2]
+                  and (f"{name}: failure" not in shown.stdout if want[2] == 0 else True),
+                  (done.returncode, outs, done.stdout[-300:], done.stderr[-300:], shown.stdout[-500:]))
 
 
 def main() -> int:

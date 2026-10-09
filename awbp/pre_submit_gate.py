@@ -1609,6 +1609,10 @@ def _secret_scan(workspace: Path, unmeasured: str | None
         if not record and not binary:
             personal += [{"path": rel, **row}
                          for row in _SCAN.find_personal_data(text, rel, patterns=_PATTERNS, config=config)]
+            # 0.7.9: a user home path (/home/<name>/, C:\Users\<name>\) blocks in code and config files and
+            # warns elsewhere, as in CI (a secret_scan.py without the rule adds nothing).
+            if hasattr(_SCAN, "find_home_paths"):
+                personal += [{"path": rel, **row} for row in _SCAN.find_home_paths(text, rel, mode="block")]
     blocking, allowlisted, metadata_warnings = [], [], []
     for row in found:
         reason = allowlist.reason(row["path"], row["pattern"], row["fingerprint"])
@@ -1644,6 +1648,13 @@ def _secret_scan(workspace: Path, unmeasured: str | None
         else:
             (personal_block if row["severity"] == "block" else personal_warn).append(row)
     for row in personal_block[:NAMED_AT_MOST]:
+        if row["pattern"] == getattr(_SCAN, "HOME_PATH_KIND", None):
+            failures.append({"id": "home-path-in-change", "reason": (
+                f"{row['path']}: line {row['line']} holds a user home path, /home/<name>/ or C:\\Users\\<name>\\ "
+                f"(fingerprint {row['fingerprint']}; the name is not shown), in a code or config file. It breaks on "
+                "every other machine and names a person: use a path relative to the repository, an environment "
+                "variable, or a placeholder such as $HOME or <user>")})
+            continue
         failures.append({"id": "personal-data-in-change", "reason": (
             f"{row['path']}: line {row['line']} holds a real looking {row['pattern']} in test data (fingerprint "
             f"{row['fingerprint']}; the value is not shown). Fixtures and seeds are synthetic, never copied from "

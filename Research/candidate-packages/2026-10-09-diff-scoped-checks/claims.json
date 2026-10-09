@@ -1,0 +1,50 @@
+[
+  {
+    "id": "dependency-audit-judges-change-078",
+    "bucket": "ratchet",
+    "statement": "The eg-required dependency audit fails only on an advisory (package plus advisory id or alias) the head has and the base has not; advisories already in the base are counted in a notice and listed.",
+    "applicability": "Repositories after installing the promoted eg-required.yml (rerun setup); Python requirements*.txt, a tracked uv.lock, or npm package-lock.json. A project audited in its installed environment is NOT CHECKED when its dependency files change.",
+    "version_sensitive": true,
+    "candidate_guidance": "A pass says the change added no known advisory. It does not say the repository has none.",
+    "sources": [
+      {
+        "title": "Release evals (diff-scoped area D0 to D15) and real runs on VextrumBackend, KairosProposalAgent and VextrumFrontend history",
+        "url": "evidence/release-evals.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-09"
+      }
+    ]
+  },
+  {
+    "id": "semgrep-changed-files-078",
+    "bucket": "cost",
+    "statement": "Semgrep in eg-required scans only the files the change touches when a base commit is known, and the whole tree without one; on HermesAirflow it returned the same findings for those files as the whole tree scan.",
+    "applicability": "Repositories after installing the promoted eg-required.yml.",
+    "version_sensitive": true,
+    "candidate_guidance": "A new finding on an unchanged file caused by a change elsewhere was already outside the gate (added lines only) and stays outside it.",
+    "sources": [
+      {
+        "title": "Semgrep 1.179.0 on a HermesAirflow clone, before and after",
+        "url": "evidence/semgrep-airflow-measurement.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-09"
+      }
+    ]
+  },
+  {
+    "id": "red-on-base-not-checked-078",
+    "bucket": "honest-verdicts",
+    "statement": "red_on_base.py exits 3 with the verdict NOT CHECKED when the change has test files to run and none of them could run on the base copy; eg-required shows it as a NOT CHECKED warning, not a pass and not a failure (F-142).",
+    "applicability": "Repositories whose Earned Green pin includes this release and whose eg-required.yml is the promoted one.",
+    "version_sensitive": true,
+    "candidate_guidance": "A bug fix whose tests could not run on the base still fails, as before.",
+    "sources": [
+      {
+        "title": "test_red_on_base R17 and test_ci_templates RB and V cases",
+        "url": "evidence/release-evals.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-09"
+      }
+    ]
+  }
+]

@@ -4,6 +4,8 @@
 # terminating error and the process would exit 1, silently allowing the edit.
 # This hook guards secrets, so it keeps failing closed (owner rule D6.4 excepts secret protection): an
 # unreadable payload is refused, and a crash becomes a block in the launcher.
+# The next line tells run-hook.sh to block this hook when no PowerShell is installed (F-140); other hooks fail open.
+# eg-hook: guards-secrets
 $ErrorActionPreference = "Stop"
 $libLoaded = $false
 try { . (Join-Path $PSScriptRoot 'eg-hook-lib.ps1'); $libLoaded = $true } catch {}

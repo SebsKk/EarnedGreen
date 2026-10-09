@@ -1173,6 +1173,21 @@ def test_sast(tmp: Path) -> None:
     out = gate([sem(5)], [ban(5)])
     check("gate passes the fixed change: high findings only on untouched lines", out.returncode == 0, out.stdout)
     check("gate reports untouched high findings as existing", out.stdout.count("existing high") == 2, out.stdout)
+    # F-139b: a finding below high on an untouched line is listed too (VextrumFrontend printed "17 finding(s),
+    # 0 blocking, 0 reported only" and named none of the 17).
+    out = gate([sem(5, "WARNING")], [ban(5, "LOW", "HIGH")])
+    check("F-139b: existing findings below high are each listed as a NOTE line",
+          out.returncode == 0 and out.stdout.count("NOTE existing below high app/svc.py:5") == 2, out.stdout)
+    check("F-139b: the summary counts every finding it listed",
+          "2 finding(s), 0 blocking (new high or bare suppression), 2 reported only" in out.stdout, out.stdout)
+    out = gate([sem(5, "WARNING", rule=f"r{i}") for i in range(57)], [])
+    check("F-139b: a long list is capped at 50 NOTE lines with a count of the rest",
+          out.returncode == 0 and out.stdout.count("NOTE existing below high") == 50
+          and "NOTE and 7 more finding(s) below blocking" in out.stdout
+          and "57 finding(s), 0 blocking (new high or bare suppression), 57 reported only" in out.stdout, out.stdout)
+    out = gate([sem(5, "WARNING"), sem(5)], [])
+    check("F-139b: existing high comes before existing below high",
+          out.stdout.find("NOTE existing high") < out.stdout.find("NOTE existing below high"), out.stdout)
 
     app.write_text(app.read_text(encoding="utf-8") + "\n\ndef planted(stream):\n    return yaml.load(stream)\n",
                    encoding="utf-8", newline="\n")
@@ -1212,6 +1227,14 @@ def test_sast(tmp: Path) -> None:
           and "1 file(s) unverified" in out.stdout, out.stdout)
     wf = (TEMPLATES / "ci" / "eg-required.yml").read_text(encoding="utf-8")
     check("CI gives Semgrep a per file timeout of 30 seconds", "--timeout 30" in wf)
+    # F-139b: setup writes T3 for Node projects too (112964c), so the SAST notice must not say Python only.
+    check("F-139b: the SAST notices name Python and Node projects, not Python repositories only",
+          "Python repositories" not in wf and wf.count("Python and Node projects") == 3, wf.count("Python and Node projects"))
+    # F-145: a line whose last word is env, printenv or set -x reads as an environment dump to the KairosProposalAgent
+    # protected test (KPA-0688); a comment in this workflow tripped it. Same shape as that rule.
+    dump = re.compile(r"(?:^|[\s;|&])(?:printenv|env|set -x)\s*(?:$|[;|&])", re.M)
+    hits = [wf[:m.start()].count("\n") + 1 for m in dump.finditer(wf)]
+    check("F-145: no line of eg-required.yml reads as an environment dump", not hits, hits)
     # G-002-08: configuration failures have spans, not a top level path.
     reports = [
         ("invalid rule", {"results": [], "errors": [

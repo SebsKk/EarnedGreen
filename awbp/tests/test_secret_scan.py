@@ -844,8 +844,14 @@ def test_rq002_expression_followup(scan) -> None:
         check(f"G-002-02 followup: Python {name} finds the rebuilt value",
               any(r["fingerprint"] == scan.secret_fingerprint(value) for r in rows),
               (len(rows), len(limits)))
+    # Release 0.7.7: a static += of two literals on adjacent lines is rebuilt and the joined value is found.
+    # The expected fingerprint is the test's own invented value, not the scanner's output.
     rows, limits = scan_with_limits(scan, f"api_token = {left}\napi_token += {right}\n", "fixture.py")
-    check("G-002-02 followup: augmented assignment declares its data flow boundary",
+    check("G-002-02 followup: a static augmented assignment rebuilds and finds the joined value",
+          any(r["fingerprint"] == scan.secret_fingerprint(value) for r in rows), (len(rows), limits))
+    # A += whose operand is only known at run time still declares its data flow boundary.
+    rows, limits = scan_with_limits(scan, f"api_token = {left}\napi_token += runtime_suffix\n", "fixture.py")
+    check("G-002-02 followup: augmented assignment with a runtime operand declares its data flow boundary",
           any(c.get("line") == 2 and "augmented" in c["reason"] for c in limits), (len(rows), limits))
     for name, text in (
             ("conditional", f"const api_token = ready ? {left} + {right} : runtime;\n"),

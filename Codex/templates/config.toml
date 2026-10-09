@@ -15,7 +15,9 @@ exclude = ["*_TOKEN", "*_KEY", "*_SECRET"]
 # the hooks from the git root (the Codex hooks docs recommend this). `command` runs in the POSIX session shell
 # (bash, zsh or sh -c); `command_windows` replaces it on Windows, where the session shell is PowerShell. Both fail
 # closed: any outcome but a clean exit 0 from the launcher exits 2 with a reason on stderr (Codex blocks on exit 2
-# only when stderr is non-empty), including a missing git root, launcher, hook or PowerShell and a crash.
+# only when stderr is non-empty), including a missing git root, launcher or hook and a crash. With no PowerShell
+# under the POSIX shell, run-hook.sh lets the patch through with a one time notice (F-140, owner rule D6): this
+# hook guards eval files, not secrets.
 # command_windows starts with a PowerShell string assignment that cmd.exe (Codex's fallback session shell when
 # no PowerShell is found) reads as commands split at '&': there it prints the reason and exits 2.
 [[hooks.PreToolUse]]

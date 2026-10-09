@@ -6,7 +6,9 @@ Claude/templates/settings.json, and the Codex hook in Codex/templates/config.tom
 `powershell`, which does not exist on macOS, Linux or WSL: the hook exited 127, which both harnesses treat
 as a non-blocking error, so secret, Stable-surface and destructive-command protection switched off
 silently. They now run a launcher that uses powershell or pwsh and exits 2 (the only blocking code) with
-the reason on stderr when neither exists or the hook crashes.
+the reason on stderr when the hook crashes. With no PowerShell at all (F-140, release 0.7.7, owner rule D6)
+only a hook marked "# eg-hook: guards-secrets" (protect-files) blocks and says why; every other hook lets
+the call through and the first one prints a one time notice.
 
 How each harness runs a command hook (the docs are cited in owner-decisions/O5-platform.json):
   Claude Code  sh -c on macOS/Linux, Git Bash on Windows, PowerShell when Git Bash is missing;
@@ -138,6 +140,10 @@ def test_configuration() -> tuple[list[str], dict]:
     def data(path: Path) -> bytes:
         return path.read_bytes() if path.is_file() else b""
 
+    marked = sorted(p.name for p in [*HOOKS.glob("*.ps1"), *CODEX.glob("*.ps1")]
+                    if any(line.strip() == "# eg-hook: guards-secrets" for line in p.read_text(encoding="utf-8-sig").splitlines()))
+    check("F-140: only protect-files.ps1 is marked as guarding secrets (it alone blocks with no PowerShell)",
+          marked == ["protect-files.ps1"], str(marked))
     for name in ("run-hook.sh", "run-hook.cmd"):
         check(f"Codex/templates/{name} is byte-identical to Claude/hooks/{name}",
               (CODEX / name).is_file() and data(CODEX / name) == data(HOOKS / name))
@@ -167,6 +173,8 @@ def test_configuration() -> tuple[list[str], dict]:
 # Owner rule D6 (2026-10-04): block-dangerous-command now ASKS about git reset --hard and the other destructive
 # commands, and denies (exit 2) only a force push to, or deletion of, the default branch; naming both main and
 # master keeps this a deny whichever one the checkout's origin HEAD names.
+# The hooks that keep blocking with no PowerShell: their file carries "# eg-hook: guards-secrets" (F-140).
+GUARDS_SECRETS = {"protect-files"}
 PAYLOADS = {
     "protect-files": ('{"tool_input":{"file_path":"C:/repo/src/app.py"}}', '{"tool_input":{"file_path":"C:/repo/.env"}}', "Protected path"),
     "block-dangerous-command": ('{"tool_input":{"command":"python -m unittest"}}', '{"tool_input":{"command":"git push --force origin main master"}}', "default branch"),
@@ -183,9 +191,27 @@ def test_claude_commands(commands: list[str], work: Path) -> None:
             continue
         command = matching[0].replace("${CLAUDE_PROJECT_DIR}", str(ROOT))
         if SH:
-            done = run([SH, "-c", command], allow, work, env, no_ps)
-            check(f"sh: {name} with no PowerShell installed blocks (exit 2) and names what to install",
-                  done.returncode == 2 and INSTALL_MESSAGE in err(done), f"exit {done.returncode}: {err(done)[-300:]}")
+            # F-140: no PowerShell. Each hook gets its own fresh hook log folder, so the one time notice shows.
+            log = work / f"no-ps-log-{name}" / "hook-events.jsonl"
+            no_ps_env = dict(env, EG_HOOK_LOG=str(log))
+            done = run([SH, "-c", command], allow, work, no_ps_env, no_ps)
+            if name in GUARDS_SECRETS:
+                check(f"sh: {name} (guards secrets) with no PowerShell installed blocks (exit 2), says why and names what to install",
+                      done.returncode == 2 and INSTALL_MESSAGE in err(done) and "secret files" in err(done),
+                      f"exit {done.returncode}: {err(done)[-300:]}")
+            else:
+                notice = done.stdout.decode("utf-8", "replace")
+                check(f"sh: {name} with no PowerShell installed lets the call through (exit 0) with a notice naming what to install",
+                      done.returncode == 0 and INSTALL_MESSAGE in err(done) and '"systemMessage"' in notice,
+                      f"exit {done.returncode}: {err(done)[-300:]}")
+                again = run([SH, "-c", command], allow, work, no_ps_env, no_ps)
+                check(f"sh: {name} with no PowerShell shows the notice once (second call exit 0, silent)",
+                      again.returncode == 0 and not err(again) and not again.stdout.strip(),
+                      f"exit {again.returncode}: {err(again)[-300:]}")
+                rows = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()] if log.is_file() else []
+                check(f"sh: {name} with no PowerShell counts each skip in the hook log",
+                      len(rows) == 2 and all(r.get("decision") == "skip" and r.get("rule") == "no-powershell"
+                                             and r.get("hook") == name for r in rows), str(rows))
             if PS:
                 done = run([SH, "-c", command], allow, work, env)
                 check(f"sh: {name} allows a harmless call (exit 0)", done.returncode == 0, f"exit {done.returncode}: {err(done)[-300:]}")
@@ -263,9 +289,10 @@ def test_codex(hook: dict, work: Path) -> None:
     if SH:
         posix = hook["command"]
         no_ps = no_powershell_path(work)
-        done = run([SH, "-c", posix], normal, sub, {"EG_FAKE_TOPLEVEL": top}, str(fake) + os.pathsep + no_ps)
-        check("Codex POSIX: no PowerShell installed blocks (exit 2, message on stderr)",
-              done.returncode == 2 and INSTALL_MESSAGE in err(done), f"exit {done.returncode}: {err(done)[-300:]}")
+        log = work / "no-ps-log-codex" / "hook-events.jsonl"
+        done = run([SH, "-c", posix], normal, sub, {"EG_FAKE_TOPLEVEL": top, "EG_HOOK_LOG": str(log)}, str(fake) + os.pathsep + no_ps)
+        check("Codex POSIX: no PowerShell installed lets the patch through (exit 0, F-140) with a notice naming what to install",
+              done.returncode == 0 and INSTALL_MESSAGE in err(done), f"exit {done.returncode}: {err(done)[-300:]}")
         done = run([SH, "-c", posix], normal, sub, {"EG_FAKE_TOPLEVEL": ""}, str(fake) + os.pathsep + no_ps)
         check("Codex POSIX: no git root blocks (exit 2, message on stderr)",
               done.returncode == 2 and "not found under the git root" in err(done), f"exit {done.returncode}: {err(done)[-300:]}")

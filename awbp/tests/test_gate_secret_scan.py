@@ -178,8 +178,16 @@ def test_coverage_limits(root):
     check('coverage: unsupported conditional includes its line',any(r.get('path')=='branches.ts' and r.get('line')==1 for r in rows))
     check('coverage: unsupported file type is named','plain.txt' in paths)
     check('coverage: run record limits are named','.agentic/note.txt' in paths)
-    warning=reasons(result.get('warnings'),'secret-scan-coverage')
-    check('coverage: warning directs reviewer to complete limits','coverage_limits' in warning and 'unverified' in warning.lower())
+    # F-150 (release 0.7.7): coverage limits are a standing state, told as a NOTE line, never a warning.
+    check('coverage: limits are not a gate warning',not reasons(result.get('warnings'),'secret-scan-coverage'),
+          [w.get('id') for w in result.get('warnings') or []])
+    lines=output.splitlines()
+    check('coverage: a NOTE line directs the reviewer to the complete limits',
+          any(l.startswith('NOTE: secret scan coverage') and 'coverage_limits' in l and 'unverified' in l for l in lines))
+    check('coverage: no WARNING line about secret scan coverage',
+          not any(l.startswith('WARNING:') and 'secret coverage' in l for l in lines))
+    notes=(result.get('secret_scan') or {}).get('notes') or []
+    check('coverage: the section notes carry the same line',any('coverage_limits' in n for n in notes),notes)
     check('coverage: clean parsed Python has no limit','pricing.py' not in paths)
     check('coverage: reports retain ordinary finding fields', isinstance((result.get('secret_scan') or {}).get('findings'),list))
 

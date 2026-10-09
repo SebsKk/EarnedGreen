@@ -7,8 +7,9 @@ repository and run by the eg-required workflow after Semgrep and Bandit. Standar
     python -B sast_gate.py --base <ref> [--semgrep semgrep.json] [--bandit bandit.json]
 
 High means: Semgrep severity ERROR (or HIGH, CRITICAL in newer output); Bandit severity HIGH
-with confidence MEDIUM or HIGH. Medium findings on added lines and high findings on untouched
-lines are printed, never blocking. Why: at least 76 percent of warnings in vulnerable
+with confidence MEDIUM or HIGH. Every other finding is printed as a NOTE line, never blocking:
+new findings below high first, then existing high, then existing below high, at most NOTE_LIMIT
+lines with a count of the rest (the scanner JSON lists every one). Why: at least 76 percent of warnings in vulnerable
 functions were irrelevant (ISSTA 2024), so the gate looks at what the change wrote.
 
 Suppressions: an added line with `nosec` or `nosemgrep` blocks unless the same line also
@@ -38,6 +39,7 @@ CODE_SUFFIXES = (".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")
 REASON = re.compile(r"eg-reason:\s*\S.{5,}", re.I)
 SEMGREP_HIGH = {"ERROR", "HIGH", "CRITICAL"}
 BANDIT_CONFIDENT = {"MEDIUM", "HIGH"}
+NOTE_LIMIT = 50  # NOTE lines printed per run; the rest are counted (F-139b: no finding goes unlisted)
 
 
 def norm(path: str) -> str:
@@ -201,12 +203,16 @@ def judge(findings: list[dict], added: dict[str, set[int]], text: dict[tuple[str
         label = f"{f['path']}:{f['start']} [{f['tool']} {f['rule']}{' ' + f['cwe'] if f['cwe'] else ''}] {f['message']}"
         if f["high"] and new and have_base:
             blocks.append(label)
-        elif new or f["high"]:
-            notes.append(("new medium " if new else "existing high ") + label)
+        elif new:
+            notes.append((0, "new medium " + label))
+        elif f["high"]:
+            notes.append((1, "existing high " + label))
+        else:
+            notes.append((2, "existing below high " + label))
     for (path, line), content in sorted(text.items()):
         if path.endswith(CODE_SUFFIXES) and SUPPRESS.search(content) and not REASON.search(content):
             blocks.append(f"{path}:{line} [suppression] nosec or nosemgrep added without 'eg-reason: <why>'")
-    return blocks, notes
+    return blocks, [note for _, note in sorted(notes, key=lambda row: row[0])]
 
 
 def annotate(level: str, label: str) -> None:
@@ -260,8 +266,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"::warning::sast gate: Bandit did not finish {path}; that file is unverified")
     incomplete_paths = {norm(e["path"]) for e in (semgrep or {}).get("errors", []) if e.get("path")}
     incomplete_paths.update(bandit_incomplete)
-    for n in notes:
+    for n in notes[:NOTE_LIMIT]:
         print("NOTE " + n)
+    if len(notes) > NOTE_LIMIT:
+        print(f"NOTE and {len(notes) - NOTE_LIMIT} more finding(s) below blocking; the scanner JSON lists every one")
     for b in blocks:
         print("BLOCK " + b)
         annotate("error", b)

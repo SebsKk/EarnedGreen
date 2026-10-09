@@ -181,7 +181,8 @@ def has_powershell() -> bool:
 def test_claude_intact(work: Path) -> None:
     """The fail-closed wrapping must not break the working path: with the real Claude/hooks the commands allow
     a harmless call (exit 0) and block a guarded one with the hook's own reason, in every shell here. Without
-    any PowerShell they block both and say what to install (the launchers' documented fail-closed case)."""
+    any PowerShell (F-140, release 0.7.7) protect-files, which guards secrets, still blocks and says what to
+    install; the other hooks let the call through with a one time notice."""
     commands = claude_commands()
     shells = [(label, argv, "posix") for label, argv in posix_shells()] + [(label, argv, "powershell") for label, argv in powershells()]
     env = {"CLAUDE_PROJECT_DIR": str(ROOT)}
@@ -196,9 +197,14 @@ def test_claude_intact(work: Path) -> None:
                 check(f"{shell_label}: {hook} blocks a guarded call with its own reason (exit 2)",
                       done.returncode == 2 and reason in err(done), f"exit {done.returncode}: {err(done)[-300:]}")
             else:
-                done = run(argv + [text], SAFE_PAYLOAD[hook], work, env)
-                check(f"{shell_label}: {hook} with no PowerShell installed blocks (exit 2) and names what to install",
-                      done.returncode == 2 and INSTALL_MESSAGE in err(done), f"exit {done.returncode}: {err(done)[-300:]}")
+                no_ps_env = dict(env, EG_HOOK_LOG=str(work / f"no-ps-{hook}-{shell_kind}" / "hook-events.jsonl"))
+                done = run(argv + [text], SAFE_PAYLOAD[hook], work, no_ps_env)
+                if hook == "protect-files":
+                    check(f"{shell_label}: {hook} (guards secrets) with no PowerShell installed blocks (exit 2) and names what to install",
+                          done.returncode == 2 and INSTALL_MESSAGE in err(done), f"exit {done.returncode}: {err(done)[-300:]}")
+                else:
+                    check(f"{shell_label}: {hook} with no PowerShell installed lets the call through (exit 0) with a notice",
+                          done.returncode == 0 and INSTALL_MESSAGE in err(done), f"exit {done.returncode}: {err(done)[-300:]}")
 
 
 def test_claude(work: Path) -> None:

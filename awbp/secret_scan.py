@@ -819,6 +819,154 @@ def blank_ignored_urls(text: str, patterns: Patterns) -> str:
     return text
 
 
+# Digest metadata is an ambiguous classification, never proof of safe content.
+_DIGEST_PROTECTED_WORDS = frozenset({'password', 'passphrase', 'passwd', 'pwd', 'token', 'apikey', 'api', 'key', 'auth', 'bearer', 'signature', 'credential'})
+_DIGEST_HEX64 = re.compile(r'[0-9A-Fa-f]{64}\Z')
+_DIGEST_LITERAL = re.compile(r'''(?:[uUrR])?(["'])[0-9A-Fa-f]{64}\1\Z''')
+
+def _digest_metadata_descriptors(source: str, fmt: str | None) -> list[tuple]:
+    """Local complete literal metadata shapes only. No files, imports or evaluation.
+
+    Entries contain internal value/span/name provenance. Values never enter public
+    classification or coverage metadata. Unknown scopes/shapes get no downgrade.
+    """
+    if fmt not in ('python', 'json'):
+        return []
+    try:
+        if fmt == 'json':
+            json.loads(source)
+        tree = ast.parse(source, mode='eval' if fmt == 'json' else 'exec')
+    except (SyntaxError, ValueError, RecursionError):
+        return []
+    nodes = list(ast.walk(tree))
+    if len(nodes) > 50000:
+        return []
+    parents = {child: node for node in nodes for child in ast.iter_child_nodes(node)}
+    lines = source.splitlines(keepends=True)
+    offsets = [0]
+    for line in lines:
+        offsets.append(offsets[-1] + len(line))
+
+    def span(node):
+        def point(line, byte_col):
+            prefix = lines[line - 1].encode('utf-8')[:byte_col].decode('utf-8')
+            return offsets[line - 1] + len(prefix)
+        return point(node.lineno, node.col_offset), point(node.end_lineno, node.end_col_offset)
+
+    def constant(node):
+        return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
+
+    def protected(name):
+        return name_has_signal(name, _DIGEST_PROTECTED_WORDS)
+
+    def artifact_path(value):
+        if not isinstance(value, str) or not value or '\\' in value or ':' in value:
+            return False
+        path = PurePosixPath(value)
+        return (not path.is_absolute() and '..' not in path.parts and '.' not in path.parts
+                and not value.startswith(('~', '$', '%', '<')) and bool(path.suffix)
+                and not any(char.isspace() for char in value) and not protected(value))
+
+    def ancestry(node):
+        names = []
+        current = node
+        while current in parents:
+            parent = parents[current]
+            if isinstance(parent, (ast.ClassDef, ast.Call, ast.If, ast.IfExp, ast.For, ast.AsyncFor,
+                                   ast.While, ast.Try, ast.With, ast.AsyncWith, ast.Lambda, ast.DictComp)):
+                return None
+            if isinstance(parent, ast.Assign):
+                if not all(isinstance(target, ast.Name) for target in parent.targets):
+                    return None
+                names.extend(target.id for target in parent.targets)
+            elif isinstance(parent, ast.AnnAssign):
+                if not isinstance(parent.target, ast.Name):
+                    return None
+                names.append(parent.target.id)
+            elif isinstance(parent, ast.Dict):
+                labels = [constant(key) for key in parent.keys]
+                if any(label is None for label in labels) or len(set(labels)) != len(labels):
+                    return None
+                for key, value in zip(parent.keys, parent.values):
+                    if value is current:
+                        label = constant(key)
+                        if label is None:
+                            return None
+                        names.append(label)
+            current = parent
+        if any(protected(name) for name in names):
+            return None
+        return names
+
+    descriptors = []
+    for node in nodes:
+        if not isinstance(node, ast.Dict):
+            continue
+        names = ancestry(node)
+        if names is None or any(key is None or constant(key) is None for key in node.keys):
+            continue
+        keys = [constant(key) for key in node.keys]
+        if len(set(keys)) != len(keys):
+            continue
+        pairs = list(zip(keys, node.values))
+        selected = []
+        if pairs and all(artifact_path(key) and isinstance(constant(value), str)
+                         and _DIGEST_HEX64.fullmatch(constant(value)) for key, value in pairs):
+            selected = [(key, value, tuple(names) + (key,)) for key, value in pairs]
+        else:
+            paths = [(key, constant(value)) for key, value in pairs if key in ('path', 'source')]
+            if (len(paths) == 1 and artifact_path(paths[0][1]) and all(isinstance(value, ast.Constant) and type(value.value) in (str, bytes, int, float, complex, bool, type(None)) for _, value in pairs)):
+                for key, value in pairs:
+                    if (key == 'sha256' or re.fullmatch(r'.*_(?:source|artifact|content)_sha256', key)):
+                        if not protected(key):
+                            selected.append((key, value, tuple(names) + (key,)))
+        for key, value_node, allowed_names in selected:
+            value = constant(value_node)
+            literal = ast.get_source_segment(source, value_node)
+            if value is None or not _DIGEST_HEX64.fullmatch(value) or not literal or not _DIGEST_LITERAL.fullmatch(literal):
+                continue
+            start, end = span(value_node)
+            descriptors.append((value, value_node.lineno, value_node.end_lineno, start, end, allowed_names))
+
+    # A same-line repeated value outside the selected metadata is ambiguous: no
+    # fingerprint-only or line-only downgrade may affect a distinct credential.
+    occurrences = {}
+    for node in nodes:
+        value = constant(node)
+        if value is not None and _DIGEST_HEX64.fullmatch(value):
+            occurrences.setdefault((node.lineno, value), set()).add(span(node))
+    return [entry for entry in descriptors if len(occurrences.get((entry[1], entry[0]), ())) == 1]
+
+def _classify_digest_metadata_rows(rows: list[dict], source: str, fmt: str | None,
+                                   path: str, coverage: list | None, classify_raw: bool = True) -> None:
+    descriptors = _digest_metadata_descriptors(source, fmt)
+    # Preserve descriptor order and every eligibility check; hash each descriptor once.
+    by_fingerprint = {}
+    for descriptor in descriptors:
+        by_fingerprint.setdefault(secret_fingerprint(descriptor[0]), []).append(descriptor)
+    for row in rows:
+        if row['pattern'] != 'secret-name-assignment':
+            continue
+        for value, first, last, start, end, names in by_fingerprint.get(row['fingerprint'], ()):
+            if '_start' in row:
+                # Added-text offsets are not full_text offsets. Preserve BLOCK in
+                # diff mode unless a parsed Context supplies aligned provenance.
+                eligible = classify_raw and start <= row['_start'] < row['_end'] <= end
+            else:
+                eligible = (row.get('_context_name') in names and row.get('_first') == first
+                            and row.get('_last') == last)
+            if not eligible:
+                continue
+            row['classification'] = 'digest-metadata'
+            row['status'] = 'UNVERIFIED'
+            if coverage is not None:
+                note = {'path': path, 'line': row['line'],
+                        'reason': 'UNVERIFIED digest metadata: literal SHA256 shape in explicit artifact metadata; credential ambiguity remains'}
+                if note not in coverage:
+                    coverage.append(note)
+            break
+
+
 def find_secrets(text: str, path: str = "", *, entropy: bool = True, patterns: Patterns | None = None,
                  full_text: str | None = None, added: "set[int] | None" = None, structured: bool = True,
                  coverage: "list[dict[str, str]] | None" = None) -> list[dict[str, Any]]:
@@ -871,12 +1019,16 @@ def find_secrets(text: str, path: str = "", *, entropy: bool = True, patterns: P
                 if name is None or name_has_signal(name, patterns.credential_name_words) or password_position(
                         name, patterns):
                     coverage.append({"path": path, "line": line,
-                                     "reason": f"{why}: only the one line rules read it"})
+                                     "reason": (f"{why}: the general parsed value judgement is skipped"
+                                                if why == CONTEXT_VALUE_LIMIT_REASON else
+                                                f"{why}: only the one line rules read it")})
         for extra in extras:
             if any(other["fingerprint"] == extra["fingerprint"] and extra["_first"] <= other["line"] <= extra["_last"]
                    for other in rows):
                 continue
             rows.append(extra)
+    if structured:
+        _classify_digest_metadata_rows(rows, source, fmt, path, coverage, classify_raw=full_text is None)
     return sorted(({k: v for k, v in row.items() if not k.startswith("_")} for row in rows),
                   key=lambda r: (r["line"], r["pattern"]))
 
@@ -918,6 +1070,9 @@ SHELL_SUFFIXES = frozenset({".sh", ".bash", ".zsh", ".ksh"})
 # The shortest literal in a password position that counts: the {8,} of password-assignment and getenv-password-default
 # (the tests check the two agree). Length is not spelling: shorter test values (user:p@host) stay out, any spelling in.
 PASSWORD_MIN_LENGTH = 8
+# The existing parsed-value judgement cap; values beyond it report incomplete coverage.
+MAX_CONTEXT_VALUE_CHARS = 4096
+CONTEXT_VALUE_LIMIT_REASON = f"a parsed string exceeds the {MAX_CONTEXT_VALUE_CHARS} character judgement limit"
 PASSWORD_PATTERNS = frozenset({"password-assignment", "getenv-password-default"})
 
 
@@ -1073,15 +1228,125 @@ def _py_getenv(call: ast.Call) -> tuple[str, Any] | None:
     return (name, default) if name is not None and default is not None else None
 
 
+def _py_adjacent_augmented(tree: Any) -> dict[int, tuple[str | None, int]]:
+    """Resolve only an immediately preceding literal binding in the same statement block.
+
+    No branch, loop, closure, alias, attribute, invocation or overloaded value inference.
+    Numeric operations establish absence of string literals, not runtime success.
+    """
+    resolved: dict[int, tuple[str | None, int]] = {}
+    parents = {id(child): parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+    def block(statements: list[Any]) -> None:
+        for index, statement in enumerate(statements):
+            if not isinstance(statement, ast.AugAssign) or not isinstance(statement.target, ast.Name) or index == 0:
+                continue
+            previous = statements[index - 1]
+            prior_value = None
+            if (isinstance(previous, ast.Assign) and len(previous.targets) == 1
+                    and isinstance(previous.targets[0], ast.Name)
+                    and previous.targets[0].id == statement.target.id):
+                prior_value = previous.value
+            elif (isinstance(previous, ast.AnnAssign) and isinstance(previous.target, ast.Name)
+                    and previous.target.id == statement.target.id and isinstance(previous.annotation, ast.Name)):
+                prior_value = previous.value
+            if prior_value is None:
+                continue
+            left, right = _py_static(prior_value), _py_static(statement.value)
+            string_types_known = not any(isinstance(part, ast.Constant) and isinstance(part.value, bytes)
+                    for operand in (prior_value, statement.value) for part in ast.walk(operand))
+            if isinstance(statement.op, ast.Add) and string_types_known and left is not None and right is not None:
+                resolved[id(statement)] = (left + right, previous.lineno)
+            elif (isinstance(prior_value, ast.Constant) and type(prior_value.value) in (int, float, complex, bool)
+                    and isinstance(statement.value, ast.Constant) and type(statement.value.value) in (int, float, complex, bool)
+                    and isinstance(statement.op, (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.Pow))):
+                resolved[id(statement)] = (None, previous.lineno)
+    for parent in ast.walk(tree):
+        scope = parent
+        while not isinstance(scope, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef, ast.Module)) and id(scope) in parents:
+            scope = parents[id(scope)]
+        if isinstance(scope, ast.ClassDef):
+            continue
+        for _, value in ast.iter_fields(parent):
+            if isinstance(value, list) and value and all(isinstance(item, ast.stmt) for item in value):
+                block(value)
+    return resolved
+
+
 def _py_contexts(text: str, limits: "list[Limit]") -> list[Context]:
     try:
         tree = ast.parse(text)
     except (SyntaxError, ValueError) as error:
         raise ParseLimit(f"Python syntax this interpreter cannot parse (line {getattr(error, 'lineno', '?')})") from None
     out: list[Context] = []
+    augmented = _py_adjacent_augmented(tree)
+    parents = {id(child): parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
+    previous = {}
+    for parent in ast.walk(tree):
+        for _, sequence in ast.iter_fields(parent):
+            if isinstance(sequence, list) and sequence and all(isinstance(item, ast.stmt) for item in sequence):
+                previous.update({id(item): sequence[index - 1] if index else None for index, item in enumerate(sequence)})
+
+    def augmented_reason(node: Any) -> str:
+        family = "unknown binding or operator"
+        if isinstance(node.target, (ast.Attribute, ast.Subscript)):
+            family = "attribute or alias"
+        else:
+            ancestor = parents.get(id(node))
+            while ancestor is not None:
+                if isinstance(ancestor, (ast.For, ast.AsyncFor, ast.While)):
+                    family = "control flow"
+                    break
+                if isinstance(ancestor, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    if any(isinstance(item, (ast.Nonlocal, ast.Global)) and node.target.id in item.names
+                            for item in ast.walk(ancestor)):
+                        family = "closure binding"
+                    break
+                ancestor = parents.get(id(ancestor))
+            if family == "unknown binding or operator":
+                prior = previous.get(id(node))
+                if isinstance(prior, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.Try, ast.With, ast.AsyncWith, ast.Match)):
+                    family = "control flow"
+                elif _py_static(node.value) is None and not isinstance(node.value, ast.Constant):
+                    family = "unknown operand"
+        return "a Python augmented assignment with " + family + " whose value needs data flow across statements"
+
+    def mapping(names: tuple[tuple[str, str], ...], node: Any, kind: str) -> None:
+        def unknown(where: Any, family: str) -> None:
+            line = getattr(where, "lineno", getattr(node, "lineno", 1))
+            for context_name in dict.fromkeys(name for name, _ in names):
+                limits.append((line, context_name, "a Python mapping " + family + " whose value is unknown"))
+        if isinstance(node, ast.DictComp):
+            unknown(node, "comprehension")
+            return
+        if isinstance(node, ast.Dict):
+            inherited = tuple((name, "item" if prior_kind == "assign" else prior_kind) for name, prior_kind in names)
+            for key, item in zip(node.keys, node.values):
+                if key is None:
+                    unknown(item, "unpack")
+                    continue
+                key_name = _py_static(key)
+                known_key = isinstance(key, ast.Constant) and type(key.value) in (str, bytes, int, float, complex, bool, type(None))
+                if key_name is None and not known_key:
+                    unknown(key, "key")
+                mapping(inherited + (((key_name, kind),) if key_name else ()), item, kind)
+            return
+        if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+            inherited = tuple((name, "item" if prior_kind == "assign" else prior_kind) for name, prior_kind in names)
+            for item in node.elts:
+                mapping(inherited, item, kind)
+            return
+        value = _py_static(node)
+        if value is not None:
+            for context_name, context_kind in dict.fromkeys(names):
+                out.append(Context(context_name, value, node.lineno, getattr(node, "end_lineno", node.lineno), context_kind))
+        elif not (isinstance(node, ast.Constant) and type(node.value) in (int, float, complex, bool, type(None))):
+            unknown(node, "value")
 
     def add(name: str | None, where: Any, value_node: Any, kind: str = "assign") -> None:
         if not name or value_node is None:
+            return
+        if isinstance(value_node, (ast.Dict, ast.DictComp)):
+            mapping(((name, kind),), value_node, kind)
             return
         if isinstance(value_node, ast.IfExp):           # both branches are literals the code ships
             add(name, where, value_node.body, kind)
@@ -1098,6 +1363,8 @@ def _py_contexts(text: str, limits: "list[Limit]") -> list[Context]:
             out.append(Context(name, value, min(lines), max(ends + lines), kind))
         elif lines and _py_literal_only(value_node):
             limits.append((min(lines), name, "a Python string expression of literals this parser does not reduce"))
+        elif lines and isinstance(value_node, (ast.Dict, ast.DictComp)):
+            limits.append((min(lines), name, "a Python mapping whose complete value this parser does not reduce"))
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign):
@@ -1114,14 +1381,22 @@ def _py_contexts(text: str, limits: "list[Limit]") -> list[Context]:
             add(_py_target(node.target), node.target, node.value)
         elif isinstance(node, ast.AugAssign):
             name = _py_target(node.target)
-            if name:
-                limits.append((node.lineno, name, "a Python augmented assignment whose value needs data flow across statements"))
+            if name and id(node) in augmented:
+                value, start_line = augmented[id(node)]
+                if value is not None:
+                    out.append(Context(name, value, start_line, node.end_lineno, "assign"))
+            elif name:
+                limits.append((node.lineno, name, augmented_reason(node)))
         elif isinstance(node, ast.Call):
             for keyword in node.keywords:
                 if keyword.arg:
                     add(keyword.arg, keyword, keyword.value)
             func = node.func
             callee = func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else ""
+            if isinstance(func, ast.Attribute) and callee in ("update", "__setitem__", "setdefault", "pop", "clear"):
+                mutation_name = _py_target(func.value)
+                if mutation_name:
+                    limits.append((node.lineno, mutation_name, "a Python mapping mutation whose effect is unknown"))
             if callee == "setattr" and len(node.args) == 3:          # setattr(obj, "name", value)
                 add(_py_static(node.args[1]), node, node.args[2])
             elif callee in ("putenv", "setdefault", "__setitem__") and len(node.args) == 2:
@@ -1946,7 +2221,22 @@ def _context_rows(found: list[Context], patterns: Patterns, *, entropy: bool, pa
 
     for context in found:
         value = blank_ignored_urls(context.value, patterns)     # a webhook built by concatenation, too
-        if not value.strip() or len(value) > 4096:
+        if not value.strip():
+            continue
+        if len(value) > MAX_CONTEXT_VALUE_CHARS:
+            if limits is not None:
+                label = context.name if (name_has_signal(context.name, patterns.credential_name_words)
+                                         or password_position(context.name, patterns)) else None
+                limits.append((context.first_line, label, CONTEXT_VALUE_LIMIT_REASON))
+            # A complete password position has the same direct fallback regardless of size.
+            # General regex and entropy judgement retains the existing size bound.
+            if context.kind != "item" and password_position(context.name, patterns):
+                pattern = "getenv-password-default" if context.kind == "getenv" else "password-assignment"
+                if (len(value.strip()) >= PASSWORD_MIN_LENGTH and not patterns.placeholder.search(value)
+                        and not patterns.placeholder.search(value.strip()) and not _published(pattern, value, patterns)):
+                    rows.append({"line": context.first_line, "pattern": pattern,
+                                 "fingerprint": secret_fingerprint(value),
+                                 "_first": context.first_line, "_last": context.last_line, "_context_name": context.name})
             continue
         hit: tuple[str, str] | None = None
         if context.kind == "item" and password_position(context.name, patterns):
@@ -1980,7 +2270,7 @@ def _context_rows(found: list[Context], patterns: Patterns, *, entropy: bool, pa
             hit = judge(context, value.strip())
         if hit:
             rows.append({"line": context.first_line, "pattern": hit[0], "fingerprint": hit[1],
-                         "_first": context.first_line, "_last": context.last_line})
+                         "_first": context.first_line, "_last": context.last_line, "_context_name": context.name})
     return rows
 
 
@@ -2131,7 +2421,7 @@ def scan_texts(items: Iterable[tuple], *, root: Path, allowlist: Allowlist, conf
         result.files_scanned += 1
         rows: list[dict[str, Any]] = []
         if secrets:
-            rows += [dict(r, kind="secret", severity="block") for r in find_secrets(
+            rows += [dict(r, kind="secret", severity="warn" if r.get("classification") == "digest-metadata" else "block") for r in find_secrets(
                 text, path, patterns=patterns, full_text=full, added=added, coverage=result.coverage)]
             if patterns.credential_file_names.search(path):
                 rows.insert(0, {"line": 0, "pattern": "credential-file-name", "kind": "secret", "severity": "block",

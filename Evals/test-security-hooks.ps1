@@ -120,8 +120,9 @@ foreach ($c in $cases) {
 # Launcher cases: the hook COMMANDS exactly as configured, run the way each harness runs them.
 # Claude Code runs a command hook with sh -c (macOS, Linux), Git Bash (Windows) or PowerShell
 # (Windows without Git Bash); Codex with the POSIX session shell, or command_windows under
-# PowerShell on Windows. Each must block with exit 2 (reason on stderr) and must also fail closed
-# when no PowerShell is installed or the hook crashes. A shell this host lacks is recorded as
+# PowerShell on Windows. Each must block with exit 2 (reason on stderr) and must fail closed when the
+# hook crashes. With no PowerShell installed (F-140) only the hook that guards secrets still blocks under
+# sh; the others let the call through with a one time notice. A shell this host lacks is recorded as
 # skipped, never as a pass that tested nothing.
 # ---------------------------------------------------------------------------------------------
 function ConvertTo-NativeArgument([string]$Value) {
@@ -229,8 +230,8 @@ try {
     # 2. Every configured Claude command, run by each shell Claude Code uses, from a cwd outside the repo.
     $claudeEnv = @{ CLAUDE_PROJECT_DIR = $root }
     $hookCases = @(
-        @{ name = 'protect-files'; allow = '{"tool_input":{"file_path":"C:/repo/src/app.py"}}'; reject = '{"tool_input":{"file_path":"C:/repo/.env"}}'; reason = 'Protected path' },
-        @{ name = 'block-dangerous-command'; allow = '{"tool_input":{"command":"python -m unittest"}}'; reject = '{"tool_input":{"command":"git push --force origin main master"}}'; reason = 'default branch' }
+        @{ name = 'protect-files'; allow = '{"tool_input":{"file_path":"C:/repo/src/app.py"}}'; reject = '{"tool_input":{"file_path":"C:/repo/.env"}}'; reason = 'Protected path'; guardsSecrets = $true },
+        @{ name = 'block-dangerous-command'; allow = '{"tool_input":{"command":"python -m unittest"}}'; reject = '{"tool_input":{"command":"git push --force origin main master"}}'; reason = 'default branch'; guardsSecrets = $false }
     )
     foreach ($hook in $hookCases) {
         $configured = @($liveCommands | Where-Object { $_ -like "*$($hook.name).cmd*" })
@@ -240,9 +241,17 @@ try {
             Add-LauncherResult "claude-$($hook.name)-sh-allow" 0 (Invoke-Native $shExe @('-c', $command) $hook.allow $work $claudeEnv)
             Add-LauncherResult "claude-$($hook.name)-sh-block" 2 (Invoke-Native $shExe @('-c', $command) $hook.reject $work $claudeEnv) $hook.reason
             $noPs = $claudeEnv.Clone(); $noPs['PATH'] = $noPsPath
-            Add-LauncherResult "claude-$($hook.name)-sh-no-powershell-fails-closed" 2 (Invoke-Native $shExe @('-c', $command) $hook.allow $work $noPs) $installMessage
+            # F-140 (release 0.7.7, owner rule D6): with no PowerShell only the hook that guards secrets blocks;
+            # the others let the call through with a one time notice (a fresh hook log folder per hook shows it).
+            $noPs['EG_HOOK_LOG'] = Join-Path $work "no-ps-$($hook.name)/hook-events.jsonl"
+            if ($hook.guardsSecrets) {
+                Add-LauncherResult "claude-$($hook.name)-sh-no-powershell-fails-closed" 2 (Invoke-Native $shExe @('-c', $command) $hook.allow $work $noPs) $installMessage
+            } else {
+                Add-LauncherResult "claude-$($hook.name)-sh-no-powershell-fails-open" 0 (Invoke-Native $shExe @('-c', $command) $hook.allow $work $noPs) $installMessage
+            }
         } else {
-            foreach ($suffix in 'sh-allow', 'sh-block', 'sh-no-powershell-fails-closed') { Add-Skipped "claude-$($hook.name)-$suffix" 'no POSIX sh on this host' }
+            $noPsSuffix = if ($hook.guardsSecrets) { 'sh-no-powershell-fails-closed' } else { 'sh-no-powershell-fails-open' }
+            foreach ($suffix in 'sh-allow', 'sh-block', $noPsSuffix) { Add-Skipped "claude-$($hook.name)-$suffix" 'no POSIX sh on this host' }
         }
         if ($onWindows) {
             Add-LauncherResult "claude-$($hook.name)-powershell-shell-allow" 0 (Invoke-Native $psExe @('-NoProfile', '-Command', $command) $hook.allow $work $claudeEnv)
@@ -642,10 +651,11 @@ try {
         Add-LauncherResult 'codex-posix-block-from-subdirectory' 2 (Invoke-Native $shExe @('-c', $posix) $hiddenPatch $subdir $withGit) 'immutable evaluation material'
         Add-LauncherResult 'codex-posix-allow-from-subdirectory' 0 (Invoke-Native $shExe @('-c', $posix) $normalPatch $subdir $withGit)
         Add-LauncherResult 'codex-posix-no-git-root-fails-closed' 2 (Invoke-Native $shExe @('-c', $posix) $normalPatch $subdir $noRoot) 'not found under the git root'
-        $noPs = @{ PATH = $fakeGit + $pathSep + $noPsPath; EG_FAKE_TOPLEVEL = $repoForGit }
-        Add-LauncherResult 'codex-posix-no-powershell-fails-closed' 2 (Invoke-Native $shExe @('-c', $posix) $normalPatch $subdir $noPs) $installMessage
+        # F-140: the Codex eval guard does not guard secrets, so with no PowerShell it lets the patch through.
+        $noPs = @{ PATH = $fakeGit + $pathSep + $noPsPath; EG_FAKE_TOPLEVEL = $repoForGit; EG_HOOK_LOG = (Join-Path $work 'no-ps-codex/hook-events.jsonl') }
+        Add-LauncherResult 'codex-posix-no-powershell-fails-open' 0 (Invoke-Native $shExe @('-c', $posix) $normalPatch $subdir $noPs) $installMessage
     } else {
-        foreach ($id in 'codex-posix-block-from-subdirectory', 'codex-posix-allow-from-subdirectory', 'codex-posix-no-git-root-fails-closed', 'codex-posix-no-powershell-fails-closed') { Add-Skipped $id 'no POSIX sh on this host' }
+        foreach ($id in 'codex-posix-block-from-subdirectory', 'codex-posix-allow-from-subdirectory', 'codex-posix-no-git-root-fails-closed', 'codex-posix-no-powershell-fails-open') { Add-Skipped $id 'no POSIX sh on this host' }
     }
     if ($windowsMatch.Success -and $onWindows) {
         $windows = $windowsMatch.Groups[1].Value

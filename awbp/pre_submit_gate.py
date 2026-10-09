@@ -1533,6 +1533,29 @@ def _named_rows(rows: list[dict[str, Any]]) -> str:
         f" and {len(rows) - NAMED_AT_MOST} more" if len(rows) > NAMED_AT_MOST else "")
 
 
+def _digest_metadata_warning(row: dict[str, Any], coverage: list[dict[str, Any]]) -> bool:
+    """Exact scanner metadata classification warns only with paired UNVERIFIED coverage.
+
+    This dispatch does not establish security clearance. Protected rules and missing
+    or malformed metadata retain the original blocking behaviour.
+    """
+    if not isinstance(row, dict) or not isinstance(coverage, (list, tuple)):
+        return False
+    if (row.get("pattern") != "secret-name-assignment"
+            or row.get("classification") != "digest-metadata"
+            or row.get("status") != "UNVERIFIED"
+            or not isinstance(row.get("path"), str) or not row.get("path")
+            or type(row.get("line")) is not int or row["line"] < 1
+            or not isinstance(row.get("fingerprint"), str) or not row.get("fingerprint")):
+        return False
+    return any(isinstance(limit, dict)
+               and limit.get("path") == row["path"]
+               and type(limit.get("line")) is int and limit["line"] == row["line"]
+               and isinstance(limit.get("reason"), str)
+               and limit["reason"].startswith("UNVERIFIED digest metadata:")
+               for limit in coverage)
+
+
 def _secret_scan(workspace: Path, unmeasured: str | None
                  ) -> tuple[list[Finding], list[Finding], dict[str, Any]]:
     """(failures, warnings, the `secret_scan` section, which carries the `personal_data` section).
@@ -1586,10 +1609,15 @@ def _secret_scan(workspace: Path, unmeasured: str | None
         if not record and not binary:
             personal += [{"path": rel, **row}
                          for row in _SCAN.find_personal_data(text, rel, patterns=_PATTERNS, config=config)]
-    blocking, allowlisted = [], []
+    blocking, allowlisted, metadata_warnings = [], [], []
     for row in found:
         reason = allowlist.reason(row["path"], row["pattern"], row["fingerprint"])
-        (blocking if reason is None else allowlisted).append(row if reason is None else dict(row, reason=reason))
+        if reason is not None:
+            allowlisted.append(dict(row, reason=reason))
+        elif _digest_metadata_warning(row, coverage):
+            metadata_warnings.append(dict(row, kind="secret", severity="warn"))
+        else:
+            blocking.append(row)
     for row in blocking[:NAMED_AT_MOST]:
         where = "the file is a credential store by its name" if row["pattern"] == "credential-file-name" \
             else f"line {row['line']} matches {row['pattern']}"
@@ -1600,6 +1628,11 @@ def _secret_scan(workspace: Path, unmeasured: str | None
     if len(blocking) > NAMED_AT_MOST:
         failures.append({"id": "secret-in-change", "reason": (
             f"and {len(blocking) - NAMED_AT_MOST} more secret shaped values (secret_scan.findings lists every one)")})
+    if metadata_warnings:
+        warnings.append(_warn("secret-digest-metadata", (
+            "UNVERIFIED digest metadata in explicit artifact fields; credential ambiguity remains. "
+            "Confirm the artifact relationship; this warning does not establish security clearance: "
+            + _named_rows(metadata_warnings))))
     if allowlisted:
         warnings.append(_warn("secret-allowlisted", "allowlisted as fakes by " + SECRET_ALLOWLIST + ", so a reviewer "
                               "should confirm each: " + _named_rows(allowlisted)))
@@ -1633,12 +1666,13 @@ def _secret_scan(workspace: Path, unmeasured: str | None
     section: dict[str, Any] = {
         "status": "scanned" if changed is not None else "records only",
         "files_scanned": len(changed or []), "records_scanned": len(artifacts),
-        "findings": blocking, "allowlisted": allowlisted, "truncated": truncated,
+        "findings": blocking, "warnings": metadata_warnings, "allowlisted": allowlisted, "truncated": truncated,
         "coverage_limits": coverage,
         "allowlist": SECRET_ALLOWLIST, "patterns": _PATTERNS.secret_names,
         "pattern_file": "awbp/secret-patterns.json",
-        "rule": "a secret shaped value in the change or in the run's records fails the gate; only a fingerprint "
-                "is ever shown, and an allowlist entry needs a reason",
+        "rule": "credential findings block; explicitly classified digest metadata warns with UNVERIFIED "
+                "coverage and cannot establish security clearance. Only a fingerprint is shown, and an allowlist "
+                "entry needs a reason",
         "personal_data": {
             "status": "scanned" if changed is not None else "not scanned",
             "files_scanned": len(changed or []), "findings": personal_block, "warnings": personal_warn,
@@ -1653,10 +1687,16 @@ def _secret_scan(workspace: Path, unmeasured: str | None
         warnings.append(_warn("secret-scan-unmeasured", (
             f"the changed files were not scanned for secrets: {why}. Only the run's records in .agentic were "
             "scanned, so a secret in the change itself would not be caught here")))
+    # Coverage limits are a standing state, not a warning (F-150): the run's own records in .agentic (.md and
+    # .txt, no parser) give one on every gate run, so a WARNING here would teach people to skip warnings. They
+    # are told as a NOTE line and in the section's notes, as the secret scan command line does, and every path
+    # and reason stays in secret_scan.coverage_limits.
     if coverage:
-        warnings.append(_warn("secret-scan-coverage", (
-            "Parsed secret coverage remains unverified for the limits below. "
-            + _SCAN.coverage_note(coverage) + ". See secret_scan.coverage_limits for every path and reason.")))
+        note = redact_secrets("secret scan coverage: parsed secret coverage is unverified for "
+                              + _SCAN.coverage_note(coverage)
+                              + ". See secret_scan.coverage_limits for every path and reason.")
+        print(f"NOTE: {note}", file=sys.stderr, flush=True)
+        section["notes"] = [note]
     if truncated:
         warnings.append(_warn("secret-scan-truncated", (
             f"scanned only the first {SECRET_SCAN_MAX_BYTES} bytes of: {_named(truncated)}")))

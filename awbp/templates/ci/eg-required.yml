@@ -12,7 +12,7 @@
 # detection, the detected install, test, type check and lint commands, the dependency audit, Bandit and red on base
 # run there; commands you set (install-command, test-command, ...) run from the repository root as before.
 #
-# Optional files: SAST needs T3 (.earned-green/ci/, written for Python repositories) and the migration check
+# Optional files: SAST needs T3 (.earned-green/ci/, written for Python and Node projects) and the migration check
 # needs T18 (written with Alembic); without them each step skips with a notice and passes. SAST also loads every
 # .earned-green/semgrep-*.yml the repository adds (its own rules, never written by setup; awbp/sql_helper_rule.py
 # writes .earned-green/semgrep-sql-helpers.yml to make its SQL query helpers ERROR sinks). Secrets are scanned
@@ -31,8 +31,8 @@
 # show in the eg-required result and the step summary.
 #
 # Hardening: read only token, every action pinned to a full commit SHA (tag in the comment),
-# gitleaks pinned by version and sha256, scanners pinned by version, inputs passed through env
-# (never pasted into scripts), a job timeout. The concurrency group per ref lives in the caller
+# gitleaks pinned by version and sha256, scanners pinned by version, inputs passed as environment
+# variables (never pasted into scripts), a job timeout. The concurrency group per ref lives in the caller
 # (eg-ci.yml), because a caller and callee sharing one group can cancel each other.
 
 name: eg-required
@@ -312,14 +312,14 @@ jobs:
           WD: ${{ steps.ctx.outputs.wd }}
         run: |
           set -euo pipefail
-          # T3 is written by Earned Green's setup for Python repositories only: no T3 files is a skip with a
+          # T3 is written by Earned Green's setup for Python and Node projects: no T3 files is a skip with a
           # note, some but not all of them is a broken install and fails.
           have=0; missing=""
           for f in .earned-green/ci/hermes-semgrep.yml .earned-green/ci/bandit.yml .earned-green/ci/sast_gate.py; do
             if [ -f "$f" ]; then have=$((have + 1)); else missing="$missing $f"; fi
           done
           if [ "$have" -eq 0 ]; then
-            echo "::notice::SAST skipped: the T3 files (.earned-green/ci/hermes-semgrep.yml, bandit.yml, sast_gate.py) are not in this repository; Earned Green's setup writes them for Python repositories."
+            echo "::notice::SAST skipped: the T3 files (.earned-green/ci/hermes-semgrep.yml, bandit.yml, sast_gate.py) are not in this repository; Earned Green's setup writes them for Python and Node projects."
             exit 0
           fi
           if [ -n "$missing" ]; then echo "::error::SAST: the T3 files are incomplete, missing:$missing"; exit 1; fi

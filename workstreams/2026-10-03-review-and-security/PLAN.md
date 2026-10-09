@@ -277,3 +277,5 @@ Blocked:
 - The blueprint update is written but its commit was blocked by the permission system; left uncommitted for the owner.
 
 Next: see HANDOFF.md, "Waiting on the owner" and "Order of work".
+
+2026-10-09: the owner wants the blueprint as a Word document, not a file in this repository. It now lives outside every repository in GithubRepos/workstreams/ai-security-review/ (ai-security-review-blueprint.docx to share, the .md source beside it, notes-to-lead.md for internal notes). blueprint/blueprint-draft.md was removed from this repository; git history keeps it. Actions usage checked for the owner: October 2,003 of 2,000 free minutes used, net charge 0.00; the largest user is KairosProposalAgent's own CI (1,291 minutes); no AI review or paid call was added by the rollout.

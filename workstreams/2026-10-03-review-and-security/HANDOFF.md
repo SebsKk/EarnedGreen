@@ -50,16 +50,15 @@ The stream ends when the checks are hardened and reviewed, rolled out to the pro
 - GitHub Actions stopped starting jobs on 2026-10-09 for the organisation: "recent account payments have failed or your spending limit needs to be increased". The latest commits on VextrumBackend #6, HermesAirflow #316 and KairosProposalAgent #1 have no CI result yet. Do not trigger more runs until billing is fixed.
 - Earned Green fixes pushed tonight: the CI template passes only two named secrets (F-119); setup recognises Node projects and gives them scanner rules (F-138, F-139a). Open Earned Green items are in the ledger from F-140 onward; those touching Stable files go into 0.7.7 or the next candidate.
 - The repository was cleaned (118 files, about 60,000 lines out of the tree; artifacts/ARCHIVE.md). The AI comparison study is parked.
-- The blueprint draft is updated with the rollout results but not committed: the permission system blocked the writer's commit. The owner commits it or tells the lead to.
+- The blueprint is a Word document outside every repository: GithubRepos/workstreams/ai-security-review/ai-security-review-blueprint.docx, with its .md source beside it.
 
 ## Waiting on the owner
 
-1. Fix GitHub Actions billing or raise the spending limit (or ask Karol).
+1. Fix GitHub Actions billing: October used 2,003 of the 2,000 free minutes (net charge 0.00; KairosProposalAgent's own CI used 1,291). Add a payment method with a small spending limit, or wait for the reset on 1 November.
 2. Approve the reworked Stable 0.7.7 and run its promotion command (in the package report.md).
 3. Decide KairosProposalAgent #1: allow a short list of secret names in its protected test, or keep Earned Green CI out of that repository.
 4. Decide how agents read the client list: a machine token, or an explicit inventory scope on connections.
 5. Go ahead for merges that deploy (all but Kairos), with the CTO for VextrumBackend and the product owners for Portal, Frontend, DataFlow and Airflow. Merge AI platform #8 before #9.
-6. Commit the updated blueprint draft (or tell the lead to).
 7. Whether "next quarter" means Q4 2026 or Q1 2027; small ledger decisions F-014, F-015, F-009.
 
 ## Waiting on Karol (tell the owner, do not pursue)

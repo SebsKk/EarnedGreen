@@ -81,6 +81,8 @@ mechanism: Setup/quickstart.md, Guidance pointers for fresh sessions (optional);
   - `awbp/repo_setup.py` > apply: "+ [r for r in result["files"] if r["group"] == "manifest"])          # the manifest last"
 - Release 0.7.7: running init again refreshes a file that still matches its setup record and keeps an edited one.
   - `Runtime/stable/release-notes/0.7.7.md` > What to do after promotion: "A file that still matches its setup record is refreshed. An edited one is kept and named."
+- Release 0.7.8: after promotion run tools/init.ps1 again in each product repository to get the new eg-required.yml, and move the Earned Green pin.
+  - `Runtime/stable/release-notes/0.7.8.md` > What to do after promotion: "Then run tools/init.ps1 again in each product repository to get the new eg-required.yml, and move the Earned Green pin in its workflow."
 
 ## Related
 `tool-agentic-dispatcher`, `rule-instruction-precedence`, `tool-repo-setup`, `tool-eg-ci-workflow`

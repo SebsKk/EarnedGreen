@@ -13,7 +13,7 @@
 - From the repository: python -B <earned-green>/awbp/red_on_base.py --base <base-ref> runs each test file the change adds or modifies on the merge base and reports each as red on old code, green on old code or could not run; --working-tree takes the tests from uncommitted files, --json prints the report.
 - In a monorepo pass --project-dir <folder> (for example backend): a test file inside that folder takes its runner from the folder and runs from it with its path relative to it, as the project's own tests run; files outside it run from the root. The CI template passes it from its working-directory input.
 - Bug fix mode comes from --require-red, a bug label (--labels bug), a fix title (--title "fix: ...") or, with --commits, a fix commit subject; it then exits 1 unless at least one test file is red on the base. --fail-on-green makes any green file fail.
-- Exit 2 means it could not check, never a pass. A file that could not run (a syntax error, a missing package, no test found, a timeout, no known runner) is a warning and never counts as red.
+- Exit 2 means it could not check, never a pass. Exit 3 (release 0.7.8, F-142) means NOT CHECKED: there were test files to run and none could run on the base copy (a fixture or package the base lacks), which proves nothing either way; a bug fix in that state still fails (exit 1). The CI template shows exit 3 as NOT CHECKED with a warning. A file that could not run (a syntax error, a missing package, no test found, a timeout, no known runner) is a warning and never counts as red.
 
 ## Check
 - [mechanical] For a bug fix, red_on_base.py exited 0 and listed at least one test file as red on old code.
@@ -61,6 +61,12 @@ mechanism: It reuses the pre-submit gate's per file command and outcome rules. W
   - `awbp/red_on_base.py` > _where: "--project-dir everything is relative to that folder, elsewhere to the repository root."
 - A --project-dir outside the repository cannot be checked (exit 2).
   - `awbp/red_on_base.py` > project_dir_of: "raise CheckError(f"--project-dir must be a relative folder inside the repository, not {value!r}")"
+- When test files were to run and none could run on the base, the verdict is NOT CHECKED, never PASS.
+  - `awbp/red_on_base.py` > _verdict: "report["verdict"] = "FAIL" if failed else ("NOT CHECKED" if not_checked else "PASS")"
+- NOT CHECKED exits 3.
+  - `awbp/red_on_base.py` > EXIT_NOT_CHECKED: "EXIT_NOT_CHECKED = 3"
+- Release 0.7.8: when the new tests could not run on the base copy red on base says NOT CHECKED and exits 3; a bug fix in that state still fails.
+  - `Runtime/stable/release-notes/0.7.8.md` > What changes for developers and agents: "A bug fix in that state still fails."
 
 ## Related
 `lesson-check-must-be-seen-red`, `tool-test-integrity`, `tool-eg-ci-workflow`, `tool-pre-submit-gate`

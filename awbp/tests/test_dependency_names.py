@@ -55,6 +55,16 @@ FAKE = {"pypi": {"requests": {"created": "2011-02-14T00:00:00Z"}, "fastapi": {"c
                 "@acme/ui": None}}
 
 
+def fake_for_subprocess() -> dict:
+    """FAKE for the CLI and gate runs. They take no clock and judge age against the real time, so a fixed
+    "created" date ages out of the 7 day cooldown (brand-new-lib stopped being new on 2026-10-10). Here the new
+    package is dated 2 days before the wall clock of this run, so it is new on any day the test runs."""
+    data = json.loads(json.dumps(FAKE))
+    created = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2)
+    data["pypi"]["brand-new-lib"] = {"created": created.strftime("%Y-%m-%dT%H:%M:%SZ")}
+    return data
+
+
 def check(name: str, condition: bool, detail: object = "") -> None:
     (PASS if condition else FAIL).append(f"{name}{' - ' + str(detail)[:700] if detail != '' and not condition else ''}")
 
@@ -421,7 +431,7 @@ def cli(repo: Path, *args: str, stdin: str | None = None) -> tuple[int, str]:
 
 def test_cli(root: Path) -> None:
     fixture = root / "registry.json"
-    fixture.write_text(json.dumps(FAKE), encoding="utf-8")
+    fixture.write_text(json.dumps(fake_for_subprocess()), encoding="utf-8")
     repo = root / "cli-repo"
     repo.mkdir()
     git(repo, "init", "-q", "-b", "main")
@@ -536,7 +546,7 @@ def gate(ws: Path, root: Path, env: dict | None = None) -> dict:
 
 def test_gate(root: Path) -> None:
     fixture = root / "gate-registry.json"
-    fixture.write_text(json.dumps(FAKE), encoding="utf-8")
+    fixture.write_text(json.dumps(fake_for_subprocess()), encoding="utf-8")
     ws = workspace(root, "gate-missing")
     (ws / "requirements.txt").write_text("requests==2.32.3\nreqeusts==1.0\nbrand-new-lib\n", encoding="utf-8")
     result = gate(ws, root, {"EG_DEPENDENCY_REGISTRY_FIXTURE": str(fixture)})

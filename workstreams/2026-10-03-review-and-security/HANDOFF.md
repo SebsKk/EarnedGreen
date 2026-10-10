@@ -56,7 +56,7 @@ The stream ends when the checks are hardened and reviewed, rolled out to the pro
 
 1. Red on base reads HermesPortal as a node test repository, so its new Python tests are NOT CHECKED on the base (warning only).
 2. The gate's overflow line calls home paths "personal data values in test data".
-3. Done 2026-10-10 (ffcaade): tool-secret-scan and tool-eg-ci-workflow split into six cards (256 cards, 0 problems) and the re-audit fixes applied. Open: a hash row that blocks only under --diff or --staged has no --allow route (--allow rescans the whole file and sees only a warning).
+3. Done 2026-10-10 (ffcaade): tool-secret-scan and tool-eg-ci-workflow split into six cards and the re-audit fixes applied; three fresh re-audits later rule-no-machine-paths-in-repository is current (617557a; 256 cards, 0 problems, one accepted warning: a shell template can only be hashed whole). test_dependency_names made clock independent (c6964ec). Open: a hash row that blocks only under --diff or --staged has no --allow route (--allow rescans the whole file and sees only a warning).
 4. Earlier items: F-172 gate secret hygiene false alarms, F-173 whole file known failures, F-174 black formatted templates, F-175 test commands derived automatically.
 5. The 0.7.9 release notes say only added lines are judged for home paths; the pre submit gate reads each changed file whole. Change the gate to added lines in the next small release (cards already describe the real behaviour).
 6. Test integrity counts asserts, so a template upgrade that swaps an assert for the ratchet call fails once on the master push (ArtificialIntelligence run 37958350579 after #8). Teach it to accept the ratchet call.

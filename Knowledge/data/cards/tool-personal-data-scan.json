@@ -1,0 +1,125 @@
+{
+  "id": "tool-personal-data-scan",
+  "type": "tool",
+  "title": "Scan test data for a real person's email, PESEL, IBAN or codice fiscale",
+  "summary": "The secret scan's personal data rules: a checksum valid PESEL, IBAN or codice fiscale blocks in test data (fixture, seed, mock and test files) and warns elsewhere; an email blocks in test data at a domain the repository lists, or any email when it opts in; --only personal-data runs these rules.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Split from tool-secret-scan (one idea per card). The personal data rules are code in awbp/secret_scan.py (find_personal_data, email_blocks, _personal_ok) with tests in awbp/tests/test_secret_scan.py, including the RQ-002 re-check of noreply and git addresses at a client domain. Precision on other code is not measured."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a fixture, seed, mock or test file could hold a real person's email address, PESEL, IBAN or codice fiscale, or a repository is deciding which email domains count as real in its test data",
+  "situations": [
+    "a test fixture holds what looks like a real customer email and IBAN",
+    "a seed file for local development copies real customer rows with emails and tax codes",
+    "a mock API response in a test folder holds what looks like a real PESEL",
+    "the scan warns about an email address in a docs page, should it block",
+    "configure which email domains count as real client addresses in test data",
+    "make every email address in fixtures block the personal data scan"
+  ],
+  "concerns": [
+    "privacy"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "From inside the repository (or with --root <repo>): python -B <earned-green>/awbp/secret_scan.py --staged before a commit, --diff <base-ref> before a push or pull request, or --files for a whole tree; add --only personal-data to run only the personal data rules.",
+    "Personal data: a checksum valid PESEL, IBAN or codice fiscale blocks in test data (fixture, seed, mock and test files and folders) and warns elsewhere. An email blocks in test data only at a domain the repository lists itself (the domains of a client in its client registry, or email_block_domains in .agentic/personal-data.json), whatever its local part, and its subdomains too; every other address warns unless it is at a standards reserved name, and \"email_block\": \"any\" in that file makes every email in test data block. --strict makes warnings fail; the same file can add allowed test email domains and test data folders."
+  ],
+  "check": [
+    {
+      "text": "The scan of the final change exited 0, and the test data it touches holds no checksum valid PESEL, IBAN or codice fiscale and no email at a domain the repository lists.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "A user home path is a personal data kind too, but it follows --home-paths instead of the test data rule (rule-no-machine-paths-in-repository): with block it blocks in a code or config file wherever it sits, with warn it warns everywhere, fixtures included."
+  ],
+  "claims": [
+    {
+      "text": "--strict makes warnings fail too.",
+      "source": {
+        "path": "awbp/secret_scan.py",
+        "locator": "main",
+        "quote": "parser.add_argument(\"--strict\", action=\"store_true\", help=\"warnings fail too\")"
+      },
+      "section_hash": "42fd2890f377f72b"
+    },
+    {
+      "text": "The scan states its rule in its output: a secret blocks; a personal data value in test data blocks, elsewhere it warns; only a fingerprint is shown.",
+      "source": {
+        "path": "awbp/secret_scan.py",
+        "locator": "main",
+        "quote": "\"rule\": \"a secret blocks; a personal data value in test data blocks, elsewhere it warns; only a \""
+      },
+      "section_hash": "42fd2890f377f72b"
+    },
+    {
+      "text": "The repository's personal data settings are .agentic/personal-data.json.",
+      "source": {
+        "path": "awbp/secret_scan.py",
+        "locator": "REPO_CONFIG",
+        "quote": "REPO_CONFIG = \".agentic/personal-data.json\""
+      },
+      "section_hash": "180bba53a988f2af"
+    },
+    {
+      "text": "A personal data value blocks only for a block kind in a test data file, and an email only when email_blocks says so.",
+      "source": {
+        "path": "awbp/secret_scan.py",
+        "locator": "find_personal_data",
+        "quote": "\"block\" for a block_kinds value in a test data file (an email only when email_blocks says so), else"
+      },
+      "section_hash": "15bb191ae1d53d1a"
+    },
+    {
+      "text": "In test data an email blocks by default only at a domain the repository lists itself.",
+      "source": {
+        "path": "awbp/secret_scan.py",
+        "locator": "email_blocks",
+        "quote": "\"listed\" only for a domain the repository lists itself (email_block_domains in its personal data settings,"
+      },
+      "section_hash": "8ec15c84044c2255"
+    },
+    {
+      "text": "An email at a configured client domain is judged before every exemption.",
+      "source": {
+        "path": "awbp/secret_scan.py",
+        "locator": "_personal_ok",
+        "quote": "configured client domain is always real: it is judged before every exemption (RQ-002 G-002-07)."
+      },
+      "section_hash": "1c6a276766d8a090"
+    },
+    {
+      "text": "A user home path follows its own mode instead of the test data rule: with block it blocks in a code or config file and warns elsewhere, with warn it warns everywhere.",
+      "source": {
+        "path": "awbp/secret_scan.py",
+        "locator": "find_home_paths",
+        "quote": "severity block in a code or config file and warn elsewhere; mode \"warn\" gives warn everywhere."
+      },
+      "section_hash": "550f1e5d559e6f05"
+    }
+  ],
+  "related": [
+    "rule-fixtures-are-synthetic",
+    "tool-pre-submit-gate",
+    "tool-secret-scan",
+    "tool-secret-scan-allowlist"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "mechanism-personal-data-scan"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/secret_scan.py --staged | --diff BASE [--head REV] | --files [PATH ...] | --pre-push | --allow PATH:LINE --reason TEXT [--pattern NAME] [--fingerprint VALUE] | --allow-file PATH --reason TEXT [--root DIR] [--allowlist FILE] [--config FILE] [--only secrets|personal-data] [--strict] [--json]",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "any"
+  },
+  "last_review": "2026-10-10",
+  "retire_when": "A server side check or another required scan enforces the same personal data shapes and email domain rules on every repository; as a privacy control it stays until something else enforces the same thing."
+}

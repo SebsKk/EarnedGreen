@@ -168,4 +168,4 @@ mechanism: The coverage manifest joined the gate in release 0.6.0 (informational
   - `awbp/pre_submit_gate.py` > _secret_scan: "failures.append({"id": "home-path-in-change", "reason": ("
 
 ## Related
-`tool-coverage-manifest`, `tool-calibration-gate`, `rule-prove-every-ledger-requirement`, `rule-protect-existing-test-files`, `tool-awbp-task`, `tool-awbp-evidence`, `tool-awbp-evidence-done`, `lesson-error-in-check-fails-it`, `procedure-awbp-harness-workflow`, `tool-secret-scan`, `tool-red-on-base`
+`tool-coverage-manifest`, `tool-calibration-gate`, `rule-prove-every-ledger-requirement`, `rule-protect-existing-test-files`, `tool-awbp-task`, `tool-awbp-evidence`, `tool-awbp-evidence-done`, `lesson-error-in-check-fails-it`, `procedure-awbp-harness-workflow`, `tool-secret-scan`, `tool-red-on-base`, `tool-secret-scan-allowlist`, `tool-personal-data-scan`

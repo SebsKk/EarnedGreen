@@ -66,4 +66,4 @@ stable-rule: Security-boundaries module of the stable Core; Setup/README.md; the
   - `Runtime/stable/release-notes/0.7.7.md` > Evidence: "The scanner change passed 74 of 74 public cases and 26 of 26 controls on invented data."
 
 ## Related
-`rule-contain-mistakes`, `lesson-run-artifacts-can-leak-credentials`, `rule-no-client-data-in-logs`, `rule-fixtures-are-synthetic`, `tool-secret-scan`
+`rule-contain-mistakes`, `lesson-run-artifacts-can-leak-credentials`, `rule-no-client-data-in-logs`, `rule-fixtures-are-synthetic`, `tool-secret-scan`, `tool-secret-scan-allowlist`, `tool-personal-data-scan`

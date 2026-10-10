@@ -13,45 +13,57 @@
 - Never write an absolute path from your machine into a file the repository tracks: no home folder (/home/<name>/, /Users/<name>/, C:\Users\<name>\), drive letter path or synced folder, in code, configuration, scripts, docs, logs or notes.
 - Derive the path when the code runs: from the repository root (git rev-parse --show-toplevel, or the script's own folder), from an environment variable that fails with a clear message when unset, or from a command line argument.
 - In docs and examples write a placeholder such as <user>, $HOME, %USERPROFILE% or ~.
-- Before the commit, run `python -B <earned-green>/awbp/secret_scan.py --diff <ref> --home-paths block` and replace every user-home-path finding.
+- Before the commit, run `python -B <earned-green>/awbp/secret_scan.py --staged --home-paths block` and replace every user-home-path finding.
 
 ## Check
-- [mechanical] secret_scan.py --diff <ref> --home-paths block reports no user-home-path finding on the change, and the pre-submit gate shows no home-path-in-change failure.
+- [mechanical] secret_scan.py --staged --home-paths block before the commit (or --diff <base-ref> --home-paths block on committed work) reports no user-home-path finding on the change, and the pre-submit gate shows no home-path-in-change failure.
 - [judgement] No path in the change names a folder that exists only on the author's machine, including shapes the scan does not know (a drive letter path outside a home folder, a network share, a relative path climbing out of the repository).
 
 ## Limits
-- The scan knows five shapes of home folder (/home/<name>/, /Users/<name>/, /mnt/<drive>/Users/<name>/, C:\Users\<name>\ and C:/Users/<name>/); a path written another way, and a real user whose name is on the placeholder list (alice, runner), are not caught.
-- Only added lines are judged: paths already in a repository stay until someone removes them. In the pre-push hook a home path only warns, and in docs, logs and notes it is a warning in every mode.
+- The scan knows home folders by shape: /home/<name>/ and /Users/<name>/, each also under /mnt/<letter>/, and <letter>:\Users\<name>\ or <letter>:/Users/<name>/ on any drive letter. A network share, a path outside a user home folder, a home folder written another way, and a name on the placeholder list (alice, runner) are not caught.
+- --diff, --staged and the pre-push hook judge only added lines, so a path already in a repository stays until someone removes it, or until --files or the pre-submit gate, which read each changed file whole, finds it. In the pre-push hook a home path only warns unless the developer's shell sets EG_HOME_PATHS=block, and in docs, logs and notes it is a warning in every mode.
 
 ## Evidence
-candidate: Proposed strength: mechanism. Release 0.7.9 records about 200 tracked files in 8 product repositories holding a home folder path from one machine (code defaults, require() paths, scripts, docs, logs and agent review files), and ships the home path check in awbp/secret_scan.py: found by shape on added lines, a block in code and config files in CI and the pre-submit gate, a warning in the pre-push hook. How often agents write such paths after the check shipped is not measured.
+candidate: Proposed strength: mechanism. Release 0.7.9 records about 200 tracked files in 8 product repositories holding a home folder path from one machine (code defaults, require() paths, scripts, docs, logs and agent review files), and ships the home path check in awbp/secret_scan.py: found by shape (on added lines in --diff, --staged and the pre-push hook, in whole files in --files and the pre-submit gate), a block in code and config files in CI and the pre-submit gate, a warning in the pre-push hook unless the developer's shell sets EG_HOME_PATHS=block. How often agents write such paths after the check shipped is not measured.
 
 ## Sources
 - Release 0.7.9 found about 200 tracked files in 8 product repositories holding a home folder path from one machine.
   - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "About 200 tracked files in 8 product repositories held a home folder path from one machine"
-- The scan finds a home folder path on an added line by its shape, never by a user name.
+- The scan finds a home folder path by its shape, never by a user name.
   - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "Earned Green's secret scan now finds a home folder path on an added line by its shape, never by a user name"
 - In CI and in the pre-submit gate it blocks in code and config files and warns in docs, logs and notes.
   - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "In CI and in the pre-submit gate it blocks in code and config files and warns in docs, logs and notes."
-- In the pre-push hook it only warns.
+- Release 0.7.9: the pre-push hook only warns, since it sets no mode itself.
   - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "In the pre-push hook it only warns."
 - Placeholders such as <user>, $HOME, %USERPROFILE% and ~ are not a finding.
   - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "Placeholders are not a finding: <user>, $HOME, %USERPROFILE%, ~, {user}"
-- Only added lines are judged.
-  - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "Lines already in a repository are not judged, only added ones."
+- The pre-submit gate reads each changed file whole for the home path check.
+  - `awbp/pre_submit_gate.py` > _secret_scan: "text, cut = _read_capped(target)"
+- --files scans whole files.
+  - `awbp/secret_scan.py` > main: "help="scan whole files (none: every file git lists)")"
+- --diff judges only the lines the commits after BASE add.
+  - `awbp/secret_scan.py` > main: "help="scan the lines the commits after BASE add (to --head)")"
+- --staged judges only the lines staged for the next commit.
+  - `awbp/secret_scan.py` > main: "help="scan the lines staged for the next commit")"
+- The pre-push hook judges only the lines the push adds.
+  - `awbp/secret_scan.py` > pre_push_items: "The lines a push adds, as diff_items, from the refs git hands a pre-push hook on stdin"
 - With --home-paths block a home path blocks in a code or config file and warns elsewhere.
   - `awbp/secret_scan.py` > find_home_paths: "severity block in a code or config file and warn elsewhere; mode "warn" gives warn everywhere."
 - The gate's failure says to use a path relative to the repository, an environment variable or a placeholder.
   - `awbp/pre_submit_gate.py` > _secret_scan: "every other machine and names a person: use a path relative to the repository, an environment "
 - The gate fails it as home-path-in-change.
   - `awbp/pre_submit_gate.py` > _secret_scan: "failures.append({"id": "home-path-in-change", "reason": ("
-- The check knows five shapes; a home folder written another way is not caught.
+- Release 0.7.9 names five shapes and does not claim that a home folder written another way is caught.
   - `Runtime/stable/release-notes/0.7.9.md` > Not claimed: "The home path check knows the five shapes above; a home folder written another way"
-- The mode is the --home-paths value, else EG_HOME_PATHS, else warn.
+- The pattern takes /home/<name>/ and /Users/<name>/, each also under /mnt/<letter>/.
+  - `awbp/secret_scan.py` > HOME_PATH: "(?:/mnt/[A-Za-z])?/(?:home|Users)/"
+- The pattern takes <letter>:\Users\<name>\ on any drive letter, with one or two backslashes or forward slashes.
+  - `awbp/secret_scan.py` > HOME_PATH: "[A-Za-z]:(?:\\{1,2}|/)Users(?:\\{1,2}|/)"
+- The mode is the --home-paths value, else EG_HOME_PATHS from the environment, else warn, so an EG_HOME_PATHS set in the developer's shell reaches the pre-push hook too.
   - `awbp/secret_scan.py` > home_path_mode: """"block or warn: the given value, else EG_HOME_PATHS, else warn (the pre-push hook passes nothing: D6).""""
 - The CI secret scan step sets EG_HOME_PATHS: block.
   - `awbp/tests/test_secret_scan.py` > test_home_paths: "check("H5: the CI secret scan step sets EG_HOME_PATHS: block","
-- The pre-push hook passes no --home-paths and sets no EG_HOME_PATHS, so it only warns.
+- The pre-push hook passes no --home-paths and sets no EG_HOME_PATHS itself, so it warns unless the developer's shell already sets EG_HOME_PATHS.
   - `awbp/tests/test_secret_scan.py` > test_home_paths: "check("H5: the pre-push hook passes no --home-paths and sets no EG_HOME_PATHS, so it only warns (D6)","
 
 ## Related

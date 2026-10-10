@@ -73,7 +73,7 @@ mechanism: It reuses the pre-submit gate's per file command and outcome rules. W
   - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "The step now turns -e off around the command, reads its exit code, and turns -e back on."
 - The workflow test checks that set +e comes right before the pipeline and its exit code is read right after it.
   - `awbp/tests/test_ci_templates.py` > _bash_e_steps: "check(f"E0 {sid}: set +e comes right before the pipeline and PIPESTATUS is read right after it","
-- Release 0.7.9 fixes the CI faults seen on the first product pull requests and adds a check that stops a machine's home folder being written into a repository.
+- Release 0.7.9 adds a check that stops a machine's home folder being written into a repository.
   - `Runtime/stable/release-notes/0.7.9.md` > Release 0.7.9: "one new check stops a machine's home folder being written into a repository"
 - Release 0.7.9: when the checked out commit is not the merge of the pull request's head, the old base is kept.
   - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "If the checked out commit is not the merge of the pull request's head, the old base is kept."
@@ -87,4 +87,4 @@ mechanism: It reuses the pre-submit gate's per file command and outcome rules. W
   - `Runtime/stable/release-notes/0.7.9.md` > Not claimed: "The new base needs the merge commit GitHub checks out for pull_request events"
 
 ## Related
-`lesson-check-must-be-seen-red`, `tool-test-integrity`, `tool-eg-ci-workflow`, `tool-pre-submit-gate`
+`lesson-check-must-be-seen-red`, `tool-test-integrity`, `tool-eg-ci-workflow`, `tool-pre-submit-gate`, `tool-eg-ci-change-scoped-checks`

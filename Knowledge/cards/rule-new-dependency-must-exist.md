@@ -40,4 +40,4 @@ mechanism: Rests on the promoted sources page: Spracklen et al., USENIX Security
   - `awbp/pre_submit_gate.py` > _dependency_names: "failures = [{"id": "dependency-not-in-registry", "reason": ("
 
 ## Related
-`rule-install-from-lock-with-hashes`, `rule-dependency-cooldown`, `rule-known-vulnerable-dependency-fails`
+`rule-install-from-lock-with-hashes`, `rule-dependency-cooldown`, `rule-known-vulnerable-dependency-fails`, `tool-eg-ci-steps`

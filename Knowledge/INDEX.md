@@ -338,7 +338,8 @@ Access, credentials or untrusted content (files, web pages, tool output) could l
 - [Build SQL only from bound parameters and identifiers from code](cards/rule-sql-from-bound-parameters.md)
 - [Passing functional tests says nothing about security](cards/finding-correct-is-not-secure.md)
 - [Security scanners catch a minority of vulnerabilities, mostly with noise](cards/finding-scanners-catch-a-minority.md)
-- [Scan a change for secrets and personal data before it leaves the machine](cards/tool-secret-scan.md)
+- [Scan a change for secrets before it leaves the machine](cards/tool-secret-scan.md)
+- [Allowlist a fictional secret or a vendored file the secret scan blocks](cards/tool-secret-scan-allowlist.md)
 
 ## Personal data and compliance (`privacy`)
 Personal or regulated data is collected, logged, copied or shown where it should not be.
@@ -350,7 +351,7 @@ Personal or regulated data is collected, logged, copied or shown where it should
 - [Keep secrets out of prompts, logs, workstreams, reports and the repository](cards/rule-never-expose-secrets.md)
 - [Log ids, not client data, prompts or tokens; traces count as logs](cards/rule-no-client-data-in-logs.md)
 - [Filter retrieval by tenant and matter in the query, and prove it with a canary](cards/rule-retrieval-filtered-by-tenant.md)
-- [Scan a change for secrets and personal data before it leaves the machine](cards/tool-secret-scan.md)
+- [Scan test data for a real person's email, PESEL, IBAN or codice fiscale](cards/tool-personal-data-scan.md)
 
 ## Actions that are hard to undo (`irreversible-action`)
 A step deletes, overwrites, publishes or changes a live system and cannot easily be rolled back.
@@ -478,6 +479,8 @@ Deciding what research or findings become official guidance, how they are versio
 - [Read which endpoints a FastAPI service actually mounts](cards/tool-api-catalog.md)
 - [Set up a repository with Earned Green from a clone (tools/init.ps1)](cards/tool-bootstrap-init.md)
 - [Check which Earned Green rules have research backing](cards/tool-claims-ledger.md)
+- [Read a CI audit, Semgrep or red on base result that judges only the change](cards/tool-eg-ci-change-scoped-checks.md)
+- [Read what each eg-required CI step checks and why it skipped, warned or failed](cards/tool-eg-ci-steps.md)
 - [Add Earned Green's CI checks to a repository as one eg-required job](cards/tool-eg-ci-workflow.md)
 - [Earned Green doctor: diagnose a broken install](cards/tool-eg-doctor.md)
 - [Earned Green preflight: check the session can start](cards/tool-eg-preflight.md)

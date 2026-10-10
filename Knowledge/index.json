@@ -4785,6 +4785,41 @@
    "strength": "candidate"
   },
   {
+   "id": "tool-eg-ci-change-scoped-checks",
+   "type": "tool",
+   "title": "Read a CI audit, Semgrep or red on base result that judges only the change",
+   "summary": "Since release 0.7.8 the eg-required dependency audit, Semgrep and red on base judge the change against its base: an advisory already in the base is a notice, a new one fails (in Node only at high or critical), and a check that could not decide is NOT CHECKED, a warning that is never a pass.",
+   "status": "current",
+   "tier": "reference",
+   "scope": "portable",
+   "concerns": [
+    "regression-risk",
+    "security-boundary"
+   ],
+   "phases": [
+    "verify"
+   ],
+   "strength": "mechanism"
+  },
+  {
+   "id": "tool-eg-ci-steps",
+   "type": "tool",
+   "title": "Read what each eg-required CI step checks and why it skipped, warned or failed",
+   "summary": "In the eg-required job: SAST (the T3 files), the migration check (T18), secrets twice (gitleaks and secret_scan.py --diff), client identifiers and dependency names from the Earned Green checkout; a step without its files skips with a notice, a broken install fails.",
+   "status": "current",
+   "tier": "reference",
+   "scope": "portable",
+   "concerns": [
+    "security-boundary",
+    "regression-risk"
+   ],
+   "phases": [
+    "configure",
+    "verify"
+   ],
+   "strength": "mechanism"
+  },
+  {
    "id": "tool-eg-ci-workflow",
    "type": "tool",
    "title": "Add Earned Green's CI checks to a repository as one eg-required job",
@@ -5102,6 +5137,23 @@
    "strength": "mechanism"
   },
   {
+   "id": "tool-personal-data-scan",
+   "type": "tool",
+   "title": "Scan test data for a real person's email, PESEL, IBAN or codice fiscale",
+   "summary": "The secret scan's personal data rules: a checksum valid PESEL, IBAN or codice fiscale blocks in test data (fixture, seed, mock and test files) and warns elsewhere; an email blocks in test data at a domain the repository lists, or any email when it opts in; --only personal-data runs these rules.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "privacy"
+   ],
+   "phases": [
+    "implement",
+    "verify"
+   ],
+   "strength": "mechanism"
+  },
+  {
    "id": "tool-pre-submit-gate",
    "type": "tool",
    "title": "Let the completion gate re-run the evidence before claiming done",
@@ -5259,14 +5311,30 @@
   {
    "id": "tool-secret-scan",
    "type": "tool",
-   "title": "Scan a change for secrets and personal data before it leaves the machine",
-   "summary": "Before a commit, push or share: awbp/secret_scan.py scans staged lines, a diff, a push or files with one pattern list and parses nine formats; a secret blocks, personal data in test data blocks, only a fingerprint shows; --allow and --allow-file record fakes and vendored files; webhooks are ignored.",
+   "title": "Scan a change for secrets before it leaves the machine",
+   "summary": "Before a commit, push or share: awbp/secret_scan.py scans staged lines, a diff, a push or files with one pattern list and parses nine formats; a secret blocks, only a fingerprint shows, webhooks are ignored. Fakes go in the allowlist (tool-secret-scan-allowlist).",
    "status": "current",
    "tier": "supporting",
    "scope": "portable",
    "concerns": [
-    "security-boundary",
-    "privacy"
+    "security-boundary"
+   ],
+   "phases": [
+    "implement",
+    "verify"
+   ],
+   "strength": "mechanism"
+  },
+  {
+   "id": "tool-secret-scan-allowlist",
+   "type": "tool",
+   "title": "Allowlist a fictional secret or a vendored file the secret scan blocks",
+   "summary": "When the secret scan blocks a value that is not a real secret: --allow PATH:LINE --reason writes one fingerprinted entry to .agentic/secret-allowlist.json, --allow-file pins a vendored file by its sha256; an entry without a reason allowlists nothing.",
+   "status": "current",
+   "tier": "supporting",
+   "scope": "portable",
+   "concerns": [
+    "security-boundary"
    ],
    "phases": [
     "implement",

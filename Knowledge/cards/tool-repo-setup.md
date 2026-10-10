@@ -126,4 +126,4 @@ mechanism: Owner decision D5 (release 0.7.4): one Python setup planner is the si
   - `Runtime/stable/release-notes/0.7.9.md` > Not claimed: "A 64 hex value under files in a real setup manifest is not proved to be a hash."
 
 ## Related
-`tool-bootstrap-init`, `tool-eg-ci-workflow`, `tool-secret-scan`, `tool-test-integrity`, `tool-mcp-server`
+`tool-bootstrap-init`, `tool-eg-ci-workflow`, `tool-secret-scan`, `tool-test-integrity`, `tool-mcp-server`, `tool-eg-ci-steps`

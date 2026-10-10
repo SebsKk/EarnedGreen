@@ -19,9 +19,9 @@
 - [mechanical] The pull request's run shows the eg-required job, and its Verdict step lists every check as success.
 
 ## Limits
-- One job with steps, not one job per check: each check step continues on error and a Verdict step that always runs fails the job unless every outcome is success (failure, cancelled, skipped or empty all fail). The caller has no path filters. The SAST step needs the T3 files and the migration check needs T18 (.earned-green/ci files init and repo_setup write T3 only for a Python or Node project and T18 only with Alembic); without them each step skips with a notice and passes, while an incomplete T3 set, or migrations-paths set without T18, fails. The SAST step also loads every .earned-green/semgrep-*.yml the repository adds (its own Semgrep rules, such as the SQL query helper sinks awbp/sql_helper_rule.py writes); setup never writes them. Every SAST finding below blocking is listed as a NOTE line (new below high first, then existing high, then existing below high), at most 50 lines and then a count of the rest (release 0.7.7, F-139b). ci_templates.py writes every template whatever the stack. Not run on GitHub in this round. working-directory (default ".", the root, so existing callers are unchanged) decides where the stack is detected and where the detected install, test, type check and lint commands, the dependency audit (that folder's requirements, uv.lock or installed environment, and npm audit on its package-lock.json), Bandit and red on base (red_on_base.py --project-dir) run; Node is also set up for a package.json at the root. Commands set in the caller still run from the repository root. Red on base with a working-directory other than the root needs an earned-green-ref whose red_on_base.py has --project-dir. Since release 0.7.8 the dependency audit, Semgrep and red on base judge only the change. The audit fails only on an advisory the head has and the base has not (package plus advisory id or alias); ones already in the base are a notice with count and list. Requirements files (pip-audit -r, following -r and -c), a tracked uv.lock (uv export --locked, audited without installing; a lock behind pyproject.toml fails) and Node's package-lock.json (a new high or critical fails, a lower one warns) audit the base on every run. The installed environment cannot be rebuilt for the base: a package the change names on an added line of an install input fails, any other advisory is NOT CHECKED when an input changed or the command names no repository file. No base (first push): report only; a base that cannot be audited is NOT CHECKED, a head that cannot be audited fails. With a base Semgrep scans only the files the change touches. A check that could not decide (the audit, red on base exit 3) is NOT CHECKED in the Verdict, a warning that neither passes nor fails. A green audit is not a claim the repository has no advisory.
+- One job with steps, not one job per check: each check step continues on error and a Verdict step that always runs fails the job unless every outcome is success (failure, cancelled, skipped or empty all fail). The caller has no path filters. ci_templates.py writes every template whatever the stack. Not run on GitHub in this round. working-directory (default ".", the root, so existing callers are unchanged) decides where the stack is detected and where the detected install, test, type check and lint commands, the dependency audit (that folder's requirements, uv.lock or installed environment, and npm audit on its package-lock.json), Bandit and red on base (red_on_base.py --project-dir) run; Node is also set up for a package.json at the root. Commands set in the caller still run from the repository root. Red on base with a working-directory other than the root needs an earned-green-ref whose red_on_base.py has --project-dir.
 - On the GitHub Free plan Hermes's private repositories have no branch protection or rulesets (release 0.7.4), so the status shows red but cannot stop a merge (rule-merge-gate-is-server-side).
-- Secrets are scanned twice: gitleaks always, pinned by version and sha256, and Earned Green's awbp/secret_scan.py --diff on the change when the Earned Green checkout step ran (earned-green-repository and ORG_GITHUB_READ_TOKEN set). Scanners are free ones (Semgrep, Bandit, a dependency audit) and there is no AI review step. Actions minutes on private repositories are billed beyond the account's free quota. Two more steps run from the Earned Green checkout on what the change adds: client identifiers (G3) warns and passes by default, and fails only when the repository's .earned-green/client-registry.json sets enforcement block or the client-identifiers-mode input is block; dependency names (G11) fails on a new package missing from PyPI or npm, and warns on a brand new or lookalike name or a registry it could not ask (NOT CHECKED, never a pass). An Earned Green checkout of an older release that lacks either module reports that step NOT CHECKED, a warning (a failure only when client-identifiers-mode is block). The Verdict prints each one's summary line. Release 0.7.6 was promoted with an owner approved full release gate exception. Deployed CI and whole current regression remain unverified. Public controls establish only their named coverage.
+- Scanners are free ones (Semgrep, Bandit, a dependency audit) and there is no AI review step. Actions minutes on private repositories are billed beyond the account's free quota.
 
 ## Evidence
 mechanism: Template T1 of release 0.7.4's CI templates; O2 (free scanners) and O3 (no AI review in CI) shape its steps. Why one non skippable job: GitHub leaves a path filtered required workflow pending and reports a job skipped by a condition as success (sources page, checked). Its what-if listing ran in this round; the workflow itself was not run on GitHub here. Not measured.
@@ -53,22 +53,8 @@ mechanism: Template T1 of release 0.7.4's CI templates; O2 (free scanners) and O
   - `Setup/review-and-security-sources.md` > 6. Enforcement on GitHub and in Claude Code: "Each account gets a free quota (2,000 minutes a month on Free, 3,000 on Team)"
 - The setup planner writes the CI templates by default, fitted to the repository.
   - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "The CI and security templates are written by default too, fitted to the repository, and -NoCI opts out."
-- Without the T3 files the SAST step skips with a notice and exits 0.
-  - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("SAST without the T3 files skips with a notice (exit 0)", out.returncode == 0 and "::notice::SAST skipped" in out.stdout,"
-- Without T18 the migration check skips with a notice and exits 0.
-  - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("the migration check without T18 skips with a notice (exit 0)","
 - A step that skipped with a notice does not fail the verdict.
   - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("a check that skipped with a notice (outcome success) does not fail the verdict", out.returncode == 0, out.stdout)"
-- Only some T3 files fails the SAST step.
-  - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("SAST with only some T3 files fails (a broken install)", out.returncode == 1 and "incomplete" in out.stdout, out.stdout)"
-- migrations-paths set without T18 fails the migration check.
-  - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("the migration check without T18 but with migrations-paths set fails", out.returncode == 1, out.stdout)"
-- Earned Green's secret scan runs secret_scan.py --diff from the .eg checkout.
-  - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("the Earned Green secret scan runs secret_scan.py --diff from .eg","
-- gitleaks is kept as a second scanner.
-  - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("gitleaks is kept as a second scanner", "gitleaks" in by_id.get("secrets", {}).get("run", ""))"
-- Earned Green configured but not checked out fails the secret scan step.
-  - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("Earned Green configured but not checked out: the secret scan fails", out.returncode == 1 and "not checked out" in out.stdout)"
 - ci_templates.py and the setup write eg-ci.yml with the project folder as its working-directory input, a found Node version as its node-version input and, for a shared workflow, its uses line at Earned Green's published eg-required.yml, and leave it byte for byte otherwise.
   - `awbp/ci_templates.py` > render: "working-directory input when the project is not at the root, and the Node version as its node-version input"
 - In a monorepo with working-directory backend, Python is detected from backend/ and Node is still set up for the root package.json.
@@ -77,60 +63,14 @@ mechanism: Template T1 of release 0.7.4's CI templates; O2 (free scanners) and O
   - `awbp/tests/test_ci_templates.py` > _monorepo_steps: "check("the dependency audit runs pip-audit in backend/ on its requirements", out.returncode == 0"
 - eg-required declares working-directory with the root as its default.
   - `awbp/tests/test_ci_templates.py` > _monorepo_steps: "check("eg-required declares working-directory, default the root", inputs.get("working-directory", {}).get("default") == ".","
-- In CI the client identifier step warns and passes by default.
-  - `awbp/tests/test_ci_templates.py` > _client_and_dependency_steps: "check("G3 in CI: a listed client in the change warns and passes by default (D6)","
-- client-identifiers-mode block fails the step on the same change.
-  - `awbp/tests/test_ci_templates.py` > _client_and_dependency_steps: "check("G3 in CI: client-identifiers-mode block fails the step on the same change","
-- A new package missing from PyPI fails the dependency name step.
-  - `awbp/tests/test_ci_templates.py` > _client_and_dependency_steps: "check("G11 in CI: a new package missing from PyPI fails the step and is named","
-- Offline, the dependency name step reports NOT CHECKED, a warning that passes the step.
-  - `awbp/tests/test_ci_templates.py` > _client_and_dependency_steps: "check("G11 in CI: offline is NOT CHECKED, a warning that passes the step (never a block, never a pass)","
-- In CI an older pinned release without either module reports NOT CHECKED, a warning, and the step passes.
-  - `awbp/tests/test_ci_templates.py` > _client_and_dependency_steps: "check(f"G-001-11 {sid}: an older pinned release without {module} is NOT CHECKED, a warning, and passes","
-- The SAST step passes the repository's .earned-green/semgrep-*.yml to Semgrep with the Hermes rules and the packs.
-  - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("SAST loads the repository's .earned-green/semgrep-*.yml with the Hermes rules and the packs","
-- Release 0.7.6 names Bandit file parse failures as unverified coverage and blocks malformed output and global failures.
-  - `Runtime/stable/release-notes/0.7.6.md` > Release 0.7.6: "Bandit parse failures now name unverified files. Malformed output and global failures block."
-- The SAST notice says setup writes the T3 files for Python and Node projects.
-  - `awbp/tests/test_ci_templates.py` > test_sast: "check("F-139b: the SAST notices name Python and Node projects, not Python repositories only","
-- Existing findings below high are each listed as a NOTE line.
-  - `awbp/tests/test_ci_templates.py` > test_sast: "check("F-139b: existing findings below high are each listed as a NOTE line","
-- A long list is capped at 50 NOTE lines with a count of the rest.
-  - `awbp/templates/ci/sast_gate.py` > NOTE_LIMIT: "NOTE_LIMIT = 50  # NOTE lines printed per run; the rest are counted (F-139b: no finding goes unlisted)"
-- Release 0.7.7: the SAST step lists every finding, below blocking as NOTE lines, at most 50, then a count.
-  - `Runtime/stable/release-notes/0.7.7.md` > What changes for developers and agents: "The SAST step now lists every finding: findings below blocking are NOTE lines, at most 50, then a count of the rest (F-139b)."
 - A listed test that passes fails with fixed: remove it.
   - `awbp/templates/ci/eg_known_failures.py` > pytest_runtest_makereport: "rep.longrepr = (f"fixed: remove it. {item.nodeid} is listed in {LIST_REL} (line ""
 - Each listed test is marked as a known failure that, if it passes, is fixed and must be removed.
   - `awbp/templates/ci/eg_known_failures.py` > pytest_collection_modifyitems: "reason=(f"known failing ({entry.label()}). If this passes it is fixed: remove it from ""
 - A listed id that does not exist fails.
   - `awbp/templates/ci/eg_known_failures.py` > pytest_collection_modifyitems: "state["missing"].append(f"line {entry.line}: {test_id} does not exist ""
-- Release 0.7.8: CI judges the change, not the whole repository, in three more places.
-  - `Runtime/stable/release-notes/0.7.8.md` > Release 0.7.8: "CI now judges the change, not the whole repository, in three more places."
-- Release 0.7.8: the dependency audit fails only on an advisory the change brings in.
-  - `Runtime/stable/release-notes/0.7.8.md` > What changes for developers and agents: "It fails only on an advisory the change brings in."
-- Release 0.7.8: every new rule has a test that runs the workflow step itself, with stand ins for the scanners.
-  - `Runtime/stable/release-notes/0.7.8.md` > Evidence: "Every new rule has a test that runs the workflow step itself, with stand ins for the scanners."
-- Release 0.7.8 does not claim a green audit means the repository has no advisory.
-  - `Runtime/stable/release-notes/0.7.8.md` > Not claimed: "A green audit means the change added no known advisory in what was audited."
-- A package the change adds with a known advisory fails the audit.
-  - `awbp/tests/test_ci_templates.py` > test_diff_scoped: "check("D1: a package the change adds with a known advisory fails the audit, naming it""
-- An advisory already in the base is a notice with its count, not a failure.
-  - `awbp/tests/test_ci_templates.py` > test_diff_scoped: "check("D1: the advisory already in the base is a notice with its count, not a failure","
-- With no base commit the audit only reports and passes.
-  - `awbp/tests/test_ci_templates.py` > test_diff_scoped: "check("D5: no base commit: report only, every advisory listed, passes""
-- A base that cannot be audited is NOT CHECKED: the step passes with a warning.
-  - `awbp/tests/test_ci_templates.py` > test_diff_scoped: "check("D6: a base that cannot be audited is NOT CHECKED: the step passes with a warning and status not-checked","
-- Installed environment: an input changed and the package is not named: NOT CHECKED, never a pass.
-  - `awbp/tests/test_ci_templates.py` > test_diff_scoped: "check("A2d: installed environment, an input changed, the advisory's package not named: NOT CHECKED with the ""
-- With a base, Semgrep scans only the files the change touches.
-  - `awbp/tests/test_ci_templates.py` > test_diff_scoped: "check("S1: with a base, Semgrep scans only the files the change touches"
-- Red on base NOT CHECKED: the Verdict passes and shows NOT CHECKED with a warning, never success.
-  - `awbp/tests/test_ci_templates.py` > test_diff_scoped: "check("V1: red on base NOT CHECKED: the Verdict passes, shows NOT CHECKED with a warning, never success","
 - Earned Green publishes eg-required.yml for a caller to use at a recorded commit.
   - `awbp/ci_templates.py` > SHARED_WORKFLOW: "SHARED_WORKFLOW = "Hermes-Intelligence/EarnedGreen/.github/workflows/eg-required.yml""
-- Release 0.7.9: for a pull request the base is the merge commit's first parent, the target branch as merged.
-  - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "The base is now the merge commit's first parent, which is the target branch as merged."
 
 ## Related
-`tool-repo-setup`, `rule-merge-gate-is-server-side`, `tool-test-integrity`, `tool-red-on-base`, `tool-secret-scan`, `rule-enforce-hard-boundaries-mechanically`, `tool-bootstrap-init`
+`tool-repo-setup`, `rule-merge-gate-is-server-side`, `tool-test-integrity`, `tool-red-on-base`, `tool-secret-scan`, `rule-enforce-hard-boundaries-mechanically`, `tool-bootstrap-init`, `tool-eg-ci-steps`, `tool-eg-ci-change-scoped-checks`

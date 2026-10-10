@@ -35,10 +35,12 @@ mechanism: The pre-submit gate (awbp/pre_submit_gate.py _secret_scan) and awbp/s
   - `awbp/secret-patterns.json` > personal_data/about: "Checksums (PESEL, IBAN mod 97, codice fiscale) cut false positives."
 - An email in test data blocks only at a domain the repository lists itself, unless the repository sets email_block any.
   - `awbp/secret_scan.py` > email_blocks: ""listed" only for a domain the repository lists itself (email_block_domains in its personal data settings,"
-- The pre-submit gate's own description: a personal data value of a block kind in test data fails as personal-data-in-change and any other is a personal-data-shape warning (a user home path is a separate rule since 0.7.9).
+- The pre-submit gate's own description: a personal data value of a block kind in test data fails as personal-data-in-change and any other is a personal-data-shape warning.
   - `awbp/pre_submit_gate.py` > _secret_scan: "data fails as personal-data-in-change; any other is a personal-data-shape warning."
-- The standalone scan, which the pre-push hook runs, blocks a personal data value in test data and warns elsewhere.
+- The standalone scan, which the pre-push hook runs, states its rule in its output: a personal data value in test data blocks, elsewhere it warns.
   - `awbp/secret_scan.py` > main: ""rule": "a secret blocks; a personal data value in test data blocks, elsewhere it warns; only a ""
+- A user home path follows its own mode instead of the test data rule: with block it blocks in a code or config file and warns elsewhere, with warn it warns everywhere.
+  - `awbp/secret_scan.py` > find_home_paths: "severity block in a code or config file and warn elsewhere; mode "warn" gives warn everywhere."
 - The pre-push hook runs awbp/secret_scan.py on each pushed ref, and a secret finding stops the push.
   - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "For each pushed ref it runs awbp/secret_scan.py and awbp/test_integrity.py on the change."
 - CWE-200 is rank 20 in the CWE Top 25 2025.
@@ -51,4 +53,4 @@ mechanism: The pre-submit gate (awbp/pre_submit_gate.py _secret_scan) and awbp/s
   - `awbp/pre_submit_gate.py` > _secret_scan: "failures.append({"id": "home-path-in-change", "reason": ("
 
 ## Related
-`rule-never-expose-secrets`
+`rule-never-expose-secrets`, `tool-personal-data-scan`

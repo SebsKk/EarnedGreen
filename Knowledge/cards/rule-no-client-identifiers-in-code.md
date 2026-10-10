@@ -47,4 +47,4 @@ stable-rule: Core states repeated if value == branches without a domain invarian
   - `awbp/client_identifiers.py` > RULE: ""warns (it runs the check with --mode warn); inside an awbp task the gate blocks on listed ""
 
 ## Related
-`rule-hardcoded-constants-traceable`, `deadend-agents-edit-tests-and-special-case`, `rule-classify-open-or-closed-world`
+`rule-hardcoded-constants-traceable`, `deadend-agents-edit-tests-and-special-case`, `rule-classify-open-or-closed-world`, `tool-eg-ci-steps`

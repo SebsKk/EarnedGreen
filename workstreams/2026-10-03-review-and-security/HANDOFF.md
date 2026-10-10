@@ -47,15 +47,20 @@ The stream ends when the checks are hardened and reviewed, rolled out to the pro
 
 - Home folder paths removed from 8 product repositories (F-180, F-182). New ones are caught by the 0.7.9 secret scan: they block code and config in CI and the gate, and warn in pre-push and docs. KairosProposalAgent and BattleVerseDemo protected files are with their own agents.
 - After promotion: SHARED_WORKFLOW_SHA moved to cac87e6, cards refreshed (252 cards, 0 problems), run_all 7,674 checks, 0 failed (97e9ec0).
-- The blueprint is a Word document outside every repository: GithubRepos/workstreams/ai-security-review/ai-security-review-blueprint.docx.
+- 2026-10-10: the last four repositories moved from 0.7.8 to 0.7.9 (VextrumDataFlow #6, VextrumFrontend #108, VextrumBackend #9, ArtificialIntelligence #12); all merged, deploys succeeded, eg on master passed. Every product repository now calls cac87e6.
+- GPT RQ-003 closed: G-003-01 and G-003-02 applied (reviews/gpt/responses/RQ-003.md) and closed by GPT's re-check.
+- GitHub plan: Karol moved the organisation to Team. Owner ruling 2026-10-10: do not turn on branch rules.
+- The blueprint (final, 10 October) is a Word document outside every repository: GithubRepos/workstreams/ai-security-review/ai-security-review-blueprint.docx.
 
 ## Follow ups (not blocking, ledger F-183)
 
 1. Red on base reads HermesPortal as a node test repository, so its new Python tests are NOT CHECKED on the base (warning only).
 2. The gate's overflow line calls home paths "personal data values in test data".
-3. tool-secret-scan and tool-eg-ci-workflow are at the card size limit; split them. The new card rule-no-machine-paths-in-repository and the changed cards need the independent re-audit before it leaves candidate.
+3. Done 2026-10-10 (ffcaade): tool-secret-scan and tool-eg-ci-workflow split into six cards (256 cards, 0 problems) and the re-audit fixes applied. Open: a hash row that blocks only under --diff or --staged has no --allow route (--allow rescans the whole file and sees only a warning).
 4. Earlier items: F-172 gate secret hygiene false alarms, F-173 whole file known failures, F-174 black formatted templates, F-175 test commands derived automatically.
-5. Not ours, tell the owners: KairosProposalAgent master CI is red (18 tests), so its deploy_release.py refuses tags (Kairos build lead). HermesAirflow's own import check judges whole changed files, which failed the #322 merge until #316 deployed. Stray branch eg/rollout in VextrumBackend can be deleted.
+5. The 0.7.9 release notes say only added lines are judged for home paths; the pre submit gate reads each changed file whole. Change the gate to added lines in the next small release (cards already describe the real behaviour).
+6. Test integrity counts asserts, so a template upgrade that swaps an assert for the ratchet call fails once on the master push (ArtificialIntelligence run 37958350579 after #8). Teach it to accept the ratchet call.
+7. Not ours, tell the owners: KairosProposalAgent master CI is red (18 tests), so its deploy_release.py refuses tags (Kairos build lead). HermesAirflow's own import check judges whole changed files, which failed the #322 merge until #316 deployed. Stray branch eg/rollout in VextrumBackend can be deleted.
 
 ## Waiting on Karol (tell the owner, do not pursue)
 

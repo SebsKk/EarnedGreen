@@ -1,6 +1,6 @@
 # Handoff: AI security and review stream
 
-Current on 2026-10-08. Read this file, then the newest entries of PLAN.md, then findings-ledger.md. Paths are from the Earned Green repository root. Older handoff texts are in artifacts/ARCHIVE.md.
+Current on 2026-10-10. The stream is closed. Read this file, then the newest entries of PLAN.md, then findings-ledger.md. Paths are from the Earned Green repository root. Older handoff texts are in artifacts/ARCHIVE.md.
 
 ## What the stream is
 
@@ -30,49 +30,36 @@ The stream ends when the checks are hardened and reviewed, rolled out to the pro
 - After any change to Earned Green or the AI platform, run python -B awbp/tests/run_all.py (about 15 minutes, Git Bash first on PATH, stdin from /dev/null).
 - Log as you go. Findings are new rows in findings-ledger.md; never rewrite or reorder it. Steps go into the PLAN.md change log. Artifacts: one readable report per topic, no raw machine output.
 
-## Current state (2026-10-09 morning)
+## Current state (2026-10-10): stream closed
 
-- Stable 0.7.6 is live. Stable 0.7.7 is ready for the owner's approval (commit 4154726): the scanner coverage work, the gate printing coverage as a note (F-150), every SAST finding listed (F-139b), hooks that let calls through without PowerShell except the secret guard (F-140), and the Kairos comment wording (F-145). Dry run: ready for approval, 22 of 22 hashes match; run_all with the payload 7,417 checks, 0 failed (card refresh pending). The release gate cannot pass before promotion (one red is F-150 itself, two fail the same with and without the payload), so the command in the package report.md records an owner approved gate skip. The owner promotes; nobody else passes -Approve. Package trimmed from 611 to 166 files (archive index in artifacts/ARCHIVE.md).
-- Every product repository now has an Earned Green pull request. None is merged. Two fresh independent reviews checked them (reviews/claude-fresh/RQ-003.md and RQ-003-recheck.md): 7 of 8 agree. GPT's review of the same set is requested as reviews/gpt/requests/RQ-003-rollout-pull-requests.md.
+- Stable 0.7.9 is live (cac87e6). It is the shared CI workflow every product repository calls: Hermes-Intelligence/EarnedGreen/.github/workflows/eg-required.yml@cac87e6. Only new problems fail (the ratchet). New id routes without a tenant case warn (owner ruling 2026-10-09).
+- Every rollout pull request is merged and deployed:
 
-| Repository | Pull request | Merge deploys | Review verdict |
-|---|---|---|---|
-| ArtificialIntelligence | #8 gateway and cross person tests | yes | agree |
-| ArtificialIntelligence | #9 client list endpoint and route markers (stacked on #8) | yes | agree; how agents read the client list is an owner decision |
-| VextrumBackend | #6 | yes | agree; CTO go ahead needed |
-| HermesPortal | #18 | yes (Lambda) | agree |
-| VextrumFrontend | #105 | yes (FTP) | agree |
-| VextrumDataFlow | #4 | yes (container) | agree |
-| HermesAirflow | #316 | yes, plus one paid AI review call from its existing workflow | agree |
-| KairosProposalAgent | #1 | no | disagree until the owner decides the protected test conflict |
+| Repository | Pull request | Deploy |
+|---|---|---|
+| VextrumDataFlow | #4 | container, success |
+| VextrumFrontend | #105 | FTP, success |
+| VextrumBackend | #6 | success |
+| ArtificialIntelligence | #9 into #8, then #8 | success; /health 200 |
+| HermesPortal | #18 (1057dcc4) | Lambda, success |
+| HermesAirflow | #316 (56bf6c05) | host push via SSH, success |
+| KairosProposalAgent | #1 (d2d464f2) | no deploy; eg passes; own CI shows the same 18 failures as master, none new |
 
-- What CI shows: the product tests now run in CI everywhere (HermesAirflow about 2,200 tests, none before). Reds are true findings (unauthenticated routes, untyped bodies, SQL built from strings, dependency vulnerabilities) or the missing ORG_GITHUB_READ_TOKEN secret in six repositories.
-- GitHub Actions stopped starting jobs on 2026-10-09 for the organisation: "recent account payments have failed or your spending limit needs to be increased". The latest commits on VextrumBackend #6, HermesAirflow #316 and KairosProposalAgent #1 have no CI result yet. Do not trigger more runs until billing is fixed.
-- Earned Green fixes pushed tonight: the CI template passes only two named secrets (F-119); setup recognises Node projects and gives them scanner rules (F-138, F-139a). Open Earned Green items are in the ledger from F-140 onward; those touching Stable files go into 0.7.7 or the next candidate.
-- The repository was cleaned (118 files, about 60,000 lines out of the tree; artifacts/ARCHIVE.md). The AI comparison study is parked.
-- The blueprint is a Word document outside every repository: GithubRepos/workstreams/ai-security-review/ai-security-review-blueprint.docx, with its .md source beside it.
+- Home folder paths removed from 8 product repositories (F-180, F-182). New ones are caught by the 0.7.9 secret scan: they block code and config in CI and the gate, and warn in pre-push and docs. KairosProposalAgent and BattleVerseDemo protected files are with their own agents.
+- After promotion: SHARED_WORKFLOW_SHA moved to cac87e6, cards refreshed (252 cards, 0 problems), run_all 7,674 checks, 0 failed (97e9ec0).
+- The blueprint is a Word document outside every repository: GithubRepos/workstreams/ai-security-review/ai-security-review-blueprint.docx.
 
-## Waiting on the owner
+## Follow ups (not blocking, ledger F-183)
 
-1. Fix GitHub Actions billing: October used 2,003 of the 2,000 free minutes (net charge 0.00; KairosProposalAgent's own CI used 1,291). Add a payment method with a small spending limit, or wait for the reset on 1 November.
-2. Approve the reworked Stable 0.7.7 and run its promotion command (in the package report.md).
-3. Decide KairosProposalAgent #1: allow a short list of secret names in its protected test, or keep Earned Green CI out of that repository.
-4. Decide how agents read the client list: a machine token, or an explicit inventory scope on connections.
-5. Go ahead for merges that deploy (all but Kairos), with the CTO for VextrumBackend and the product owners for Portal, Frontend, DataFlow and Airflow. Merge AI platform #8 before #9.
-7. Whether "next quarter" means Q4 2026 or Q1 2027; small ledger decisions F-014, F-015, F-009.
+1. Red on base reads HermesPortal as a node test repository, so its new Python tests are NOT CHECKED on the base (warning only).
+2. The gate's overflow line calls home paths "personal data values in test data".
+3. tool-secret-scan and tool-eg-ci-workflow are at the card size limit; split them. The new card rule-no-machine-paths-in-repository and the changed cards need the independent re-audit before it leaves candidate.
+4. Earlier items: F-172 gate secret hygiene false alarms, F-173 whole file known failures, F-174 black formatted templates, F-175 test commands derived automatically.
+5. Not ours, tell the owners: KairosProposalAgent master CI is red (18 tests), so its deploy_release.py refuses tags (Kairos build lead). HermesAirflow's own import check judges whole changed files, which failed the #322 merge until #316 deployed. Stray branch eg/rollout in VextrumBackend can be deleted.
 
 ## Waiting on Karol (tell the owner, do not pursue)
 
-- ORG_GITHUB_READ_TOKEN in VextrumBackend, HermesPortal, VextrumFrontend, VextrumDataFlow, HermesAirflow and KairosProposalAgent; later a machine token for the client list.
 - Credentials and high findings in the ledger (F-017 to F-025, F-077, F-092, F-026, F-078), organisation two factor sign in (F-008).
-
-## Order of work
-
-1. When billing works: re-run CI on the three pull requests with no result; triage every result into the ledger.
-2. Answer GPT's RQ-003 findings when they arrive; keep pull requests updated until the owner merges.
-3. After 0.7.7 is promoted: refresh the 18 cards it names, close F-112, F-114, F-115, F-116, F-139b, F-140, F-145 and F-150, rerun setup in each product repository and move the Earned Green pin. Before promotion, do not let git rewrite awbp/tests/test_secret_scan.py (it shows as modified only through line endings and is a payload target).
-4. Open Earned Green items: the cross tenant template's nested id shape and several tenant contexts (F-141), red on base reporting NOT CHECKED (F-142), template wording on tokens (F-143, F-155), the client id check's sign in fallback (F-155).
-5. Finish the blueprint with live numbers after merges and send it for review.
 
 ## Where things are
 

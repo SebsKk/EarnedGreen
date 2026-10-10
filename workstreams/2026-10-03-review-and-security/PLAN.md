@@ -312,3 +312,10 @@ Setup from Earned Green 8855028 (repo_setup --apply; --project-dir backend for t
 - ArtificialIntelligence PR 9 rebased on PR 8, 6e995a2 (force pushed with lease): security tests now byte for byte the 8855028 templates; baseline empty. 241 passed on rerun; an earlier run had two flaky failures (F-131, F-170).
 - New ledger rows: F-168 (setup reads CRLF checkouts as edits), F-169 (secret scan blocks the new manifest hash of test_route_auth_inventory.py in PR 9 and PR 6; allowlist edit denied to the agent, left to the owner), F-170 (flaky agent client renewal test).
 - Not verified in GitHub Actions (billing).
+
+## 2026-10-10: stream closed
+
+- Stable 0.7.9 promoted (cac87e6, owner approved gate skip). After promotion: shared workflow pin, card refresh, new candidate card rule-no-machine-paths-in-repository, ledger F-181 and F-182 (97e9ec0). Knowledge check 252 cards, 0 problems; run_all 7,674 checks, 0 failed.
+- HermesPortal #18, HermesAirflow #316 and KairosProposalAgent #1 moved to 0.7.9; eg runs green (38004319252, 38004356165, 38004379558); merged 2026-10-10. Portal Lambda deploy and Airflow SSH push succeeded. Kairos own CI: the same 18 failures as master.
+- All rollout pull requests are merged. Follow ups in HANDOFF.md and ledger F-183.
+

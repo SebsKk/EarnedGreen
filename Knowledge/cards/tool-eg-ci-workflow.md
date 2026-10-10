@@ -19,7 +19,7 @@
 - [mechanical] The pull request's run shows the eg-required job, and its Verdict step lists every check as success.
 
 ## Limits
-- One job with steps, not one job per check: each check step continues on error and a Verdict step that always runs fails the job unless every outcome is success (failure, cancelled, skipped or empty all fail). The caller has no path filters. ci_templates.py writes every template whatever the stack. Not run on GitHub in this round. working-directory (default ".", the root, so existing callers are unchanged) decides where the stack is detected and where the detected install, test, type check and lint commands, the dependency audit (that folder's requirements, uv.lock or installed environment, and npm audit on its package-lock.json), Bandit and red on base (red_on_base.py --project-dir) run; Node is also set up for a package.json at the root. Commands set in the caller still run from the repository root. Red on base with a working-directory other than the root needs an earned-green-ref whose red_on_base.py has --project-dir.
+- One job with steps, not one job per check: each check step continues on error and a Verdict step that always runs fails the job unless every outcome is success (failure, cancelled, skipped or empty all fail). The caller has no path filters. ci_templates.py writes every template whatever the stack. Only the setup writes a Node version it finds as eg-ci.yml's node-version input; ci_templates.py passes none. Not run on GitHub in this round. working-directory (default ".", the root, so existing callers are unchanged) decides where the stack is detected and where the detected install, test, type check and lint commands, the dependency audit (that folder's requirements, uv.lock or installed environment, and npm audit on its package-lock.json), Bandit and red on base (red_on_base.py --project-dir) run; Node is also set up for a package.json at the root. Commands set in the caller still run from the repository root. Red on base with a working-directory other than the root needs an earned-green-ref whose red_on_base.py has --project-dir.
 - On the GitHub Free plan Hermes's private repositories have no branch protection or rulesets (release 0.7.4), so the status shows red but cannot stop a merge (rule-merge-gate-is-server-side).
 - Scanners are free ones (Semgrep, Bandit, a dependency audit) and there is no AI review step. Actions minutes on private repositories are billed beyond the account's free quota.
 
@@ -55,8 +55,16 @@ mechanism: Template T1 of release 0.7.4's CI templates; O2 (free scanners) and O
   - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "The CI and security templates are written by default too, fitted to the repository, and -NoCI opts out."
 - A step that skipped with a notice does not fail the verdict.
   - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("a check that skipped with a notice (outcome success) does not fail the verdict", out.returncode == 0, out.stdout)"
-- ci_templates.py and the setup write eg-ci.yml with the project folder as its working-directory input, a found Node version as its node-version input and, for a shared workflow, its uses line at Earned Green's published eg-required.yml, and leave it byte for byte otherwise.
+- render fills in the working-directory input when the project is not at the root, and the Node version as its node-version input.
   - `awbp/ci_templates.py` > render: "working-directory input when the project is not at the root, and the Node version as its node-version input"
+- Every template other than eg-ci.yml is written as itself.
+  - `awbp/ci_templates.py` > render: "The bytes written for `item`: the template itself, except that eg-ci.yml gets the project folder as its"
+- For a shared workflow eg-ci.yml calls Earned Green's published eg-required.yml at that commit.
+  - `awbp/ci_templates.py` > render: "shared (a commit sha) makes eg-ci.yml call Earned Green's published eg-required.yml at that commit."
+- ci_templates.py writes eg-ci.yml from the project folder and the shared commit and passes no Node version.
+  - `awbp/ci_templates.py` > main: "dest.write_bytes(render(item, project_dir, shared=shared))"
+- The setup passes the Node version it found when it renders the templates.
+  - `awbp/repo_setup.py` > plan: "content = ci_templates.render(item, project, node_version)"
 - In a monorepo with working-directory backend, Python is detected from backend/ and Node is still set up for the root package.json.
   - `awbp/tests/test_ci_templates.py` > _monorepo_steps: "check("monorepo, working-directory backend: python from backend/, Node still set up for the root package.json","
 - With working-directory backend the dependency audit runs pip-audit in backend/ on its requirements.

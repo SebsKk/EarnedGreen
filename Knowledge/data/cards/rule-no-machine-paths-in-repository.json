@@ -3,10 +3,10 @@
   "type": "rule",
   "title": "Never write an absolute path from your machine into a repository",
   "summary": "Writing a path into code, configuration, a script, a doc or a log the repository tracks: never an absolute path from your machine such as a home folder; derive it from the repository root, an environment variable or an argument, and write a placeholder in docs.",
-  "status": "candidate",
+  "status": "current",
   "evidence": {
-    "strength": "candidate",
-    "detail": "Proposed strength: mechanism. Release 0.7.9 records about 200 tracked files in 8 product repositories holding a home folder path from one machine (code defaults, require() paths, scripts, docs, logs and agent review files), and ships the home path check in awbp/secret_scan.py: found by shape (on added lines in --diff, --staged and the pre-push hook, in whole files in --files and the pre-submit gate), a block in code and config files in CI and the pre-submit gate, a warning in the pre-push hook unless the developer's shell sets EG_HOME_PATHS=block. How often agents write such paths after the check shipped is not measured."
+    "strength": "mechanism",
+    "detail": "Release 0.7.9 records about 200 tracked files in 8 product repositories holding a home folder path from one machine (code defaults, require() paths, scripts, docs, logs and agent review files), and ships the home path check in awbp/secret_scan.py: found by shape (on added lines in --diff, --staged and the pre-push hook, in whole files in --files and the pre-submit gate), a block in code and config files in CI and the pre-submit gate, a warning in the pre-push hook unless the developer's shell sets EG_HOME_PATHS=block. How often agents write such paths after the check shipped is not measured. The pre-push claim hashes the whole of Claude/templates/pre-push, accepted at the 2026-10-10 re-audit: knowledge.py locates sections only in .json, .md, .py and .ps1 files, so a shell template has no narrower locator."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -44,8 +44,8 @@
     }
   ],
   "limits": [
-    "The scan knows home folders by shape: /home/<name>/ and /Users/<name>/, each also under /mnt/<letter>/, and <letter>:\\Users\\<name>\\ or <letter>:/Users/<name>/ on any drive letter. A network share, a path outside a user home folder, a home folder written another way, and a name on the placeholder list (alice, runner) are not caught.",
-    "--diff, --staged and the pre-push hook judge only added lines, so a path already in a repository stays until someone removes it, or until --files or the pre-submit gate, which read each changed file whole, finds it. In the pre-push hook a home path only warns unless the developer's shell sets EG_HOME_PATHS=block, and in docs, logs and notes it is a warning in every mode."
+    "The scan knows home folders by shape: /home/<name>/ and /Users/<name>/, each also under /mnt/<letter>/, and <letter>:\\Users\\<name>\\ or <letter>:/Users/<name>/ on any drive letter. A network share, a path outside a user home folder, a home folder written another way (lower case c:\\users\\ included), and a name on the placeholder list (alice, runner) are not caught.",
+    "--diff, --staged and the pre-push hook judge only added lines, so a path already in a repository stays until someone removes it, or until --files (the files it is given, read whole) or the pre-submit gate (each changed file, read whole) finds it. In the pre-push hook a home path only warns unless the developer's shell sets EG_HOME_PATHS=block, and in docs, logs and notes it is a warning in every mode."
   ],
   "claims": [
     {
@@ -76,7 +76,7 @@
       "section_hash": "a1c617bfff1bbaed"
     },
     {
-      "text": "Release 0.7.9: the pre-push hook only warns, since it sets no mode itself.",
+      "text": "Release 0.7.9: in the pre-push hook a home path only warns.",
       "source": {
         "path": "Runtime/stable/release-notes/0.7.9.md",
         "locator": "What changes for developers and agents",
@@ -130,13 +130,13 @@
       "section_hash": "42fd2890f377f72b"
     },
     {
-      "text": "The pre-push hook judges only the lines the push adds.",
+      "text": "The pre-push hook runs the scan with --diff from the push's base to the pushed commit and passes no --home-paths.",
       "source": {
-        "path": "awbp/secret_scan.py",
-        "locator": "pre_push_items",
-        "quote": "The lines a push adds, as diff_items, from the refs git hands a pre-push hook on stdin"
+        "path": "Claude/templates/pre-push",
+        "locator": "",
+        "quote": "$limit \"$py\" -B \"$script\" --root \"$repo_root\" --diff \"$base\" --head \"$local_sha\" </dev/null"
       },
-      "section_hash": "a15a032a39f0f7de"
+      "section_hash": "64cf05aff925d9b9"
     },
     {
       "text": "With --home-paths block a home path blocks in a code or config file and warns elsewhere.",
@@ -184,7 +184,7 @@
       "section_hash": "b92d63174e94bf43"
     },
     {
-      "text": "The pattern takes <letter>:\\Users\\<name>\\ on any drive letter, with one or two backslashes or forward slashes.",
+      "text": "The pattern takes <letter>:\\Users\\<name>\\ on any drive letter, separated by one or two backslashes or one forward slash.",
       "source": {
         "path": "awbp/secret_scan.py",
         "locator": "HOME_PATH",
@@ -193,11 +193,11 @@
       "section_hash": "b92d63174e94bf43"
     },
     {
-      "text": "The mode is the --home-paths value, else EG_HOME_PATHS from the environment, else warn, so an EG_HOME_PATHS set in the developer's shell reaches the pre-push hook too.",
+      "text": "The mode is the --home-paths value, else EG_HOME_PATHS from the environment, else warn.",
       "source": {
         "path": "awbp/secret_scan.py",
         "locator": "home_path_mode",
-        "quote": "\"\"\"block or warn: the given value, else EG_HOME_PATHS, else warn (the pre-push hook passes nothing: D6).\"\"\""
+        "quote": "chosen = (value or os.environ.get(\"EG_HOME_PATHS\") or \"warn\").strip().lower()"
       },
       "section_hash": "a8af573613d01c97"
     },
@@ -211,7 +211,7 @@
       "section_hash": "94c6636195b81d8c"
     },
     {
-      "text": "The pre-push hook passes no --home-paths and sets no EG_HOME_PATHS itself, so it warns unless the developer's shell already sets EG_HOME_PATHS.",
+      "text": "The pre-push hook passes no --home-paths and sets no EG_HOME_PATHS itself.",
       "source": {
         "path": "awbp/tests/test_secret_scan.py",
         "locator": "test_home_paths",

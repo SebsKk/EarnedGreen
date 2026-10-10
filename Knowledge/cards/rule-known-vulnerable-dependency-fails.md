@@ -33,8 +33,8 @@ mechanism: Rests on the promoted sources page (NIST SSDF RV.1, standard, applied
   - `Setup/review-and-security-sources.md` > 3. Application security: standards: "none of these names lock files, hashes or CI audit gates"
 - On the GitHub Free plan the Hermes organization is on, a CI check can show red but cannot block a merge (read only probe of 2026-10-03).
   - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "a CI check can show red but cannot block"
-- Release 0.7.9: in installed environment mode, when eg-ci.yml is new in the change, the dependency audit only reports and never fails.
-  - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "When eg-ci.yml is new in the change there is no base to compare with, so the audit only reports"
+- Release 0.7.9: in installed environment mode, when eg-ci.yml is new in the change, there is no base to compare with, so the Python audit only reports the advisories it finds, as a notice.
+  - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "When eg-ci.yml is new in the change there is no base to compare with, so the audit only reports, like a first push: a notice that lists the advisories, never a failure."
 - In installed environment mode, with the caller workflow new in the change, the audit reports only: a notice lists the advisories and the step passes.
   - `awbp/tests/test_ci_templates.py` > test_diff_scoped: "check("N1: installed environment, the caller workflow new in the change: report only, a notice listing the ""
 - Release 0.7.9: on the pull request that adds eg-ci.yml the dependency audit judges nothing in installed environment mode.

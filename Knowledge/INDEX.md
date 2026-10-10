@@ -350,6 +350,7 @@ Personal or regulated data is collected, logged, copied or shown where it should
 - [Give each gateway tool a declared scope, permission check and capability list](cards/rule-gateway-tools-least-agency.md)
 - [Keep secrets out of prompts, logs, workstreams, reports and the repository](cards/rule-never-expose-secrets.md)
 - [Log ids, not client data, prompts or tokens; traces count as logs](cards/rule-no-client-data-in-logs.md)
+- [Never write an absolute path from your machine into a repository](cards/rule-no-machine-paths-in-repository.md)
 - [Filter retrieval by tenant and matter in the query, and prove it with a canary](cards/rule-retrieval-filtered-by-tenant.md)
 - [Scan test data for a real person's email, PESEL, IBAN or codice fiscale](cards/tool-personal-data-scan.md)
 
@@ -377,6 +378,7 @@ The environment, tools, platform or configuration are missing, drifting or behav
 - [Enforce hard boundaries with sandbox, permissions, CI or tested hooks](cards/rule-enforce-hard-boundaries-mechanically.md)
 - [Test a cold start from nothing as an acceptance check](cards/rule-fresh-deploy-from-zero.md)
 - [Install dependencies in CI from the lockfile, with hashes for Python](cards/rule-install-from-lock-with-hashes.md)
+- [Never write an absolute path from your machine into a repository](cards/rule-no-machine-paths-in-repository.md)
 - [Use a platform-specific feature only after the installed version confirms it](cards/rule-platform-features-only-when-confirmed.md)
 - [Preflight the run environment immediately before provider-backed or paid runs](cards/rule-preflight-environment-before-paid-runs.md)
 - [Report a tool as ready only when it works, not when its parts were found](cards/lesson-readiness-means-usable-not-found.md)

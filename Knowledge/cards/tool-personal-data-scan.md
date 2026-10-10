@@ -17,13 +17,13 @@
 - [mechanical] The scan of the final change exited 0, and the test data it touches holds no checksum valid PESEL, IBAN or codice fiscale and no email at a domain the repository lists.
 
 ## Limits
-- A user home path is a personal data kind too, but it follows --home-paths instead of the test data rule (rule-no-machine-paths-in-repository): with block it blocks in a code or config file wherever it sits, with warn it warns everywhere, fixtures included.
+- A user home path is a personal data kind too, but it follows its own mode (--home-paths, else EG_HOME_PATHS, else warn) instead of the test data rule (rule-no-machine-paths-in-repository): with block it blocks in a code or config file wherever it sits, with warn it warns everywhere, fixtures included.
 
 ## Evidence
 mechanism: Split from tool-secret-scan (one idea per card). The personal data rules are code in awbp/secret_scan.py (find_personal_data, email_blocks, _personal_ok) with tests in awbp/tests/test_secret_scan.py, including the RQ-002 re-check of noreply and git addresses at a client domain. Precision on other code is not measured.
 
 ## Tool
-- cli: python -B <earned-green>/awbp/secret_scan.py --staged | --diff BASE [--head REV] | --files [PATH ...] | --pre-push | --allow PATH:LINE --reason TEXT [--pattern NAME] [--fingerprint VALUE] | --allow-file PATH --reason TEXT [--root DIR] [--allowlist FILE] [--config FILE] [--only secrets|personal-data] [--strict] [--json]
+- cli: python -B <earned-green>/awbp/secret_scan.py --staged | --diff BASE [--head REV] | --files [PATH ...] | --pre-push | --allow PATH:LINE --reason TEXT [--pattern NAME] [--fingerprint VALUE] | --allow-file PATH --reason TEXT [--root DIR] [--allowlist FILE] [--config FILE] [--only secrets|personal-data] [--strict] [--json] [--patterns FILE] [--home-paths warn|block]
 - mcp_tool: None
 - platform: any
 - read_only: False

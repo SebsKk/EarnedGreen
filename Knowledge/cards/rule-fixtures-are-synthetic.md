@@ -12,7 +12,7 @@
 ## Do
 - Generate fixtures and seeds (a faker library, a builder, or values written by hand), or use published test values; never copy a production row or a client's document.
 - Use emails on a reserved test domain (example.com, example.org, example.net, or a name under .example, .test, .invalid or .localhost) and identifiers that fail their checksum or are published test values, so the scan can tell them from real ones; a private suffix such as .internal or .local, or a local part such as noreply, is not a test domain.
-- Run `python -B <earned-green>/awbp/secret_scan.py --diff <ref>` on the change; a BLOCK line is a real looking value in test data to replace.
+- Run `python -B <earned-green>/awbp/secret_scan.py --diff <ref>` on the change; every BLOCK line is a finding to fix before the change goes in: a secret, a real looking personal data value in test data to replace, when the home path mode is block, a home path in a code or config file, or a broken allowlist.
 - A fictional credential (a test password, a token a mock server accepts) is a finding whatever it spells: record why with `python -B <earned-green>/awbp/secret_scan.py --allow PATH:LINE --reason "<why it is fictional>"`, which writes one entry with the fingerprint and the reason to .agentic/secret-allowlist.json. Allowlist personal data only when it is a known fake, with its fingerprint and a reason.
 
 ## Check
@@ -53,4 +53,4 @@ mechanism: The pre-submit gate (awbp/pre_submit_gate.py _secret_scan) and awbp/s
   - `awbp/pre_submit_gate.py` > _secret_scan: "failures.append({"id": "home-path-in-change", "reason": ("
 
 ## Related
-`rule-never-expose-secrets`, `tool-personal-data-scan`
+`rule-never-expose-secrets`, `tool-personal-data-scan`, `rule-no-machine-paths-in-repository`

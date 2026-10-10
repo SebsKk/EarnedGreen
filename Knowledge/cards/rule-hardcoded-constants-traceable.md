@@ -37,4 +37,4 @@ stable-rule: Closing rule of Suspicious patterns in the generalization-assurance
   - `Setup/review-and-security-sources.md` > 5. Opinion sources: "Opinion: unnamed numeric constants in comparisons are flagged as hard to read and maintain."
 
 ## Related
-`rule-classify-open-or-closed-world`, `rule-no-client-identifiers-in-code`
+`rule-classify-open-or-closed-world`, `rule-no-client-identifiers-in-code`, `rule-no-machine-paths-in-repository`

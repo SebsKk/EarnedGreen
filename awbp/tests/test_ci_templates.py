@@ -2181,11 +2181,14 @@ def test_speed(tmp: Path) -> None:
     for label, kwargs, why in (("a push", {"event": "push"}, "push runs every test"),
                                ("the merge queue", {"event": "merge_group"}, "merge_group runs every test"),
                                ("test-selection false", {"enabled": "false"}, "test-selection is false"),
-                               ("no base", {"base_sha": ""}, "no base commit"),
-                               ("docs only", {"docs_only": "true"}, "docs only")):
+                               ("no base", {"base_sha": ""}, "no base commit")):
         got, temp, log = select(writes("tests/test_a.py\n"), **kwargs)
         check(f"S5 {label}: every test, the script is not asked", got.get("mode") == "all"
               and why in got.get("reason", "") and "ARGS" not in log, (got, log[-300:]))
+
+    got, temp, log = select(writes("tests/test_a.py\n"), docs_only="true")
+    check("S5 docs only: mode none (the tests step is skipped anyway), the script is not asked",
+          got.get("mode") == "none" and "docs only" in got.get("reason", "") and "ARGS" not in log, (got, log[-300:]))
 
     # S6 the tests step applies it: pytest runs only the selected files, NONE skips, other modes run as before.
     tests_step = by_id["tests"]

@@ -297,7 +297,7 @@ jobs:
           tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
           if [ -d .eg ]; then rm -rf "$tmp/eg"; mv .eg "$tmp/eg"; fi
           mode=all; reason=""; picked="$tmp/eg-selected-tests.txt"; : > "$picked"
-          if [ "$DOCS_ONLY" = true ]; then reason="docs only change: tests skipped"
+          if [ "$DOCS_ONLY" = true ]; then mode=none; reason="docs only change: tests skipped"
           elif [ "${ENABLED:-true}" != true ]; then reason="test-selection is false: every test"
           elif [ "$EVENT" != pull_request ] && [ "$EVENT" != pull_request_target ]; then reason="$EVENT runs every test"
           elif [ -z "$BASE" ]; then reason="no base commit: every test"

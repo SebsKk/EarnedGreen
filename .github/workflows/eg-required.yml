@@ -35,6 +35,23 @@
 # without a base); red on base exits 3, NOT CHECKED, when the new tests could not run on the base copy. The Verdict
 # shows a check that could not decide as NOT CHECKED with a warning: not a pass and not a failure.
 #
+# Faster runs (release 0.7.10), each on by default with an input to turn it off:
+# - dependency-cache: pip, npm, yarn, pnpm and uv downloads are restored before the install and saved after it
+#   (actions/cache, keyed on the lock and requirement files and the caller workflow). A miss installs as before.
+# - docs-only-fast-path: a pull request or merge queue change that touches only docs (*.md, *.rst, docs/**,
+#   images) skips the install, tests, type check, lint, dependency audit, SAST and migration check, shown as
+#   SKIPPED (docs only) in the Verdict, which passes. Gitleaks, both secret scans, client identifiers and the
+#   other Earned Green checks still run. A push always runs everything.
+# - test-selection: on a pull request, awbp/test_select.py (in the Earned Green checkout) picks the test files the
+#   change can affect; pytest runs only those (the plugin awbp/eg_test_selection.py deselects the rest, with
+#   EG_TEST_SELECTION=1 set), NONE skips the tests, and a missing or failing script means every test. Pushes and
+#   the merge queue run every test.
+# - inline-results: findings with a file and a line become annotations on the pull request, and every scanner's
+#   findings are written as SARIF and uploaded as the eg-sarif workflow artifact (not to code scanning, which
+#   needs GitHub Advanced Security on private repositories).
+# One job on purpose: on the 0.7.10 trial a split into parallel jobs saved less wall time than it added in billed
+# minutes (each job is billed rounded up to a whole minute and starts its own runner); see the release notes.
+#
 # Hardening: read only token, every action pinned to a full commit SHA (tag in the comment),
 # gitleaks pinned by version and sha256, scanners pinned by version, inputs passed as environment
 # variables (never pasted into scripts), a job timeout. The concurrency group per ref lives in the caller
@@ -96,6 +113,22 @@ on:
         type: boolean
         default: false
         description: Read the review record (G6) and print a warning when it is missing, names another diff, or holds a high finding not addressed. Warning only, never fails the job (O5). Off by default because the record is written on the developer's machine in .agentic/review/ and is usually not committed; turn it on only when the team commits its records.
+      dependency-cache:
+        type: boolean
+        default: true
+        description: Restore and save pip, npm, yarn, pnpm and uv download caches keyed on the lock and requirement files. A miss installs as before.
+      docs-only-fast-path:
+        type: boolean
+        default: true
+        description: A pull request or merge queue change touching only docs (*.md, *.rst, docs/**, images) skips the install, tests, type check, lint, dependency audit, SAST and migration check (SKIPPED, passes). Pushes always run everything.
+      test-selection:
+        type: boolean
+        default: true
+        description: On a pull request run only the test files awbp/test_select.py picks for the change (pytest); every test when it is missing or fails. Pushes and the merge queue run every test.
+      inline-results:
+        type: boolean
+        default: true
+        description: Annotate findings with a file and a line on the pull request and upload one SARIF file per scanner as the eg-sarif artifact.
       timeout-minutes: {type: number, default: 20}
     secrets:
       ORG_GITHUB_READ_TOKEN:
@@ -137,6 +170,7 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           MG_BASE: ${{ github.event.merge_group.base_sha }}
           WD_IN: ${{ inputs.working-directory }}
+          FAST_PATH: ${{ inputs.docs-only-fast-path }}
         run: |
           set -euo pipefail
           wd="${WD_IN:-.}"; wd="${wd#./}"; wd="${wd%/}"; [ -n "$wd" ] || wd="."
@@ -176,6 +210,31 @@ jobs:
           echo "node=$node" >> "$GITHUB_OUTPUT"
           echo "node_any=$node_any" >> "$GITHUB_OUTPUT"
           echo "stack: python=$py node=$node working-directory=$wd base=${base:-none}"
+          # Docs only fast path (0.7.10): a pull request or merge queue change whose every changed file is docs. A
+          # push, no base, an empty change or the input set to false runs everything.
+          docs=false; why=""
+          if [ "${FAST_PATH:-true}" != true ]; then why="docs-only-fast-path is false"
+          elif [ "$EVENT" = push ] || [ -z "$base" ]; then why="a push or no base runs everything"
+          else
+            list=$(mktemp)
+            git diff --name-only -z "$base" HEAD > "$list"
+            mapfile -d '' changed < "$list"
+            other=""
+            shopt -s nocasematch
+            for f in "${changed[@]}"; do
+              case "$f" in
+                *.md|*.markdown|*.rst|docs/*|"$wd"/docs/*|*.png|*.jpg|*.jpeg|*.gif|*.svg|*.webp|*.ico|*.bmp) ;;
+                *) other="$f"; break ;;
+              esac
+            done
+            shopt -u nocasematch
+            if [ "${#changed[@]}" -eq 0 ]; then why="the change touches no file"
+            elif [ -n "$other" ]; then why="not docs only ($other)"
+            else docs=true; why="docs only: ${#changed[@]} file(s), every one *.md, *.rst, docs/** or an image"; fi
+          fi
+          echo "docs_only=$docs" >> "$GITHUB_OUTPUT"
+          echo "docs_reason=$why" >> "$GITHUB_OUTPUT"
+          echo "docs only fast path: $docs ($why)"
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -188,8 +247,92 @@ jobs:
         with:
           node-version: ${{ inputs.node-version }}
 
+      # Dependency caches (0.7.10): the download caches of pip (also the dependency audit's, under ~/.cache), npm,
+      # yarn, pnpm and uv, keyed on every lock and requirement file and the workflows (the caller's install command
+      # lives there). restore-keys take the newest cache of the same Python and Node when a file changed. Restore
+      # and save are separate steps so a red run still saves; a miss installs exactly as before.
+      - name: Restore dependency caches
+        id: depcache
+        if: inputs.dependency-cache && steps.ctx.outputs.docs_only != 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/eg-pip-audit
+            ~/.cache/uv
+            ~/.cache/yarn
+            ~/.npm
+            ~/.local/share/pnpm/store
+          key: eg-deps-${{ runner.os }}-py${{ inputs.python-version }}-node${{ inputs.node-version }}-${{ hashFiles('**/requirements*.txt', '**/constraints*.txt', '**/pyproject.toml', '**/setup.py', '**/setup.cfg', '**/uv.lock', '**/poetry.lock', '**/Pipfile.lock', '**/package-lock.json', '**/yarn.lock', '**/pnpm-lock.yaml', '.github/workflows/*.yml') }}
+          restore-keys: |
+            eg-deps-${{ runner.os }}-py${{ inputs.python-version }}-node${{ inputs.node-version }}-
+
+      - name: Check out Earned Green (moved out of the tree until the scans are done)
+        id: egcheckout
+        if: inputs.earned-green-repository != '' && env.HAS_EG_TOKEN == 'true'
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.earned-green-repository }}
+          ref: ${{ inputs.earned-green-ref }}
+          token: ${{ secrets.ORG_GITHUB_READ_TOKEN }}
+          path: .eg
+          persist-credentials: false
+
+      # Test selection (0.7.10) needs the Earned Green checkout before the tests, and tests and scanners must never
+      # see it, so it waits in the runner's temp folder and comes back after the scans (Earned Green back in .eg).
+      - name: Test selection
+        id: select
+        continue-on-error: true
+        shell: bash
+        env:
+          ENABLED: ${{ inputs.test-selection }}
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ steps.ctx.outputs.base }}
+          WD: ${{ steps.ctx.outputs.wd }}
+          DOCS_ONLY: ${{ steps.ctx.outputs.docs_only }}
+        run: |
+          set -uo pipefail
+          tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+          if [ -d .eg ]; then rm -rf "$tmp/eg"; mv .eg "$tmp/eg"; fi
+          mode=all; reason=""; picked="$tmp/eg-selected-tests.txt"; : > "$picked"
+          if [ "$DOCS_ONLY" = true ]; then reason="docs only change: tests skipped"
+          elif [ "${ENABLED:-true}" != true ]; then reason="test-selection is false: every test"
+          elif [ "$EVENT" != pull_request ] && [ "$EVENT" != pull_request_target ]; then reason="$EVENT runs every test"
+          elif [ -z "$BASE" ]; then reason="no base commit: every test"
+          elif [ ! -f "$tmp/eg/awbp/test_select.py" ]; then reason="the Earned Green checkout has no awbp/test_select.py: every test"
+          else
+            out="$tmp/eg-test-select.out"
+            set +e
+            python -B "$tmp/eg/awbp/test_select.py" --base "$BASE" --root "${WD:-.}" --out "$out" --event "$EVENT"
+            code=$?
+            set -e
+            first=$(head -n 1 "$out" 2>/dev/null | tr -d '\r' || true)
+            if [ "$code" -eq 3 ] || { [ "$code" -eq 0 ] && [ "$first" = ALL ]; }; then reason="test_select.py chose every test"
+            elif [ "$code" -ne 0 ] || [ ! -s "$out" ]; then reason="test_select.py failed (exit $code): every test"
+            elif [ "$first" = NONE ]; then mode=none; reason="test_select.py: no test relates to the change"
+            else
+              total=0; kept=0
+              while IFS= read -r line; do
+                line="${line%$'\r'}"; [ -n "$line" ] || continue
+                total=$((total + 1))
+                for where in "${WD:-.}/$line" "$line"; do
+                  if [ -f "$where" ]; then printf '%s\n' "$(cd "$(dirname "$where")" && pwd)/$(basename "$where")" >> "$picked"; kept=$((kept + 1)); break; fi
+                done
+              done < "$out"
+              if [ "$kept" -eq 0 ]; then reason="test_select.py named $total file(s), none found: every test"
+              else mode=files; reason="test_select.py: $kept test file(s) for the change"; fi
+            fi
+          fi
+          echo "test selection: $mode ($reason)"
+          [ "$mode" != files ] || sed 's/^/  selected: /' "$picked"
+          if [ -n "${GITHUB_OUTPUT:-}" ]; then { echo "mode=$mode"; echo "reason=$reason"; echo "file=$picked"; } >> "$GITHUB_OUTPUT"; fi
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then echo "Test selection: $mode ($reason)" >> "$GITHUB_STEP_SUMMARY"; fi
+
       - name: Install dependencies
         id: install
+        if: steps.ctx.outputs.docs_only != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -208,8 +351,12 @@ jobs:
           fi
           if [ "$NODE" = true ]; then npm ci; fi
 
+      # Test selection (0.7.10): mode none skips the tests with a notice; mode files loads the pytest plugin
+      # awbp/eg_test_selection.py (copied next to pytest, loaded through PYTEST_ADDOPTS so the repository's own test
+      # command needs no edit), which deselects every test outside the selected files. Other test runners run in full.
       - name: Tests
         id: tests
+        if: steps.ctx.outputs.docs_only != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -217,8 +364,26 @@ jobs:
           PY: ${{ steps.ctx.outputs.python }}
           NODE: ${{ steps.ctx.outputs.node }}
           WD: ${{ steps.ctx.outputs.wd }}
+          SELECT_MODE: ${{ steps.select.outputs.mode }}
+          SELECT_REASON: ${{ steps.select.outputs.reason }}
+          SELECT_FILE: ${{ steps.select.outputs.file }}
         run: |
           set -euo pipefail
+          note() { if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "note=$1" >> "$GITHUB_OUTPUT"; fi; echo "$1"; }
+          plugin="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/eg/awbp/eg_test_selection.py"
+          if [ "${SELECT_MODE:-}" = none ]; then
+            echo "::notice::Tests not run: $SELECT_REASON"; note "not run: $SELECT_REASON"; exit 0
+          elif [ "${SELECT_MODE:-}" = files ]; then
+            if [ -f "$plugin" ] && site=$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')                && cp "$plugin" "$site/eg_test_selection.py"; then
+              export EG_TEST_SELECTION=1 EG_TEST_SELECTION_FILE="$SELECT_FILE"
+              export PYTEST_ADDOPTS="${PYTEST_ADDOPTS:+$PYTEST_ADDOPTS }-p eg_test_selection"
+              note "selected: $SELECT_REASON (pytest only; other test commands run in full)"
+            else
+              note "every test: the selection plugin could not be installed"
+            fi
+          elif [ -n "${SELECT_REASON:-}" ]; then
+            note "every test: $SELECT_REASON"
+          fi
           if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi
           cd "${WD:-.}"
           ran=false
@@ -228,6 +393,7 @@ jobs:
 
       - name: Type check
         id: types
+        if: steps.ctx.outputs.docs_only != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -247,6 +413,7 @@ jobs:
 
       - name: Lint
         id: lint
+        if: steps.ctx.outputs.docs_only != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -285,11 +452,14 @@ jobs:
           printf '%s\n' '[extend]' "$extend" '' '[[allowlists]]' \
             'description = "Earned Green setup manifest: sha256 hashes written by setup"' \
             "paths = ['''^\\.earned-green/setup-manifest\\.json$''']" > /tmp/eg-gitleaks.toml
-          # --verbose prints each finding's file, line and rule; --redact keeps the secret itself out of the log.
+          # --verbose prints each finding's file, line and rule; --redact keeps the secret itself out of the log. The
+          # JSON report (redacted too) feeds the inline results.
+          report="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/eg-findings/gitleaks.json"
+          mkdir -p "$(dirname "$report")"
           if [ -n "$BASE" ]; then
-            /tmp/gitleaks git -c /tmp/eg-gitleaks.toml --redact --verbose --no-banner --exit-code 1 --log-opts="${BASE}..HEAD" .
+            /tmp/gitleaks git -c /tmp/eg-gitleaks.toml --redact --verbose --no-banner --exit-code 1 --report-format json --report-path "$report" --log-opts="${BASE}..HEAD" .
           else
-            /tmp/gitleaks dir -c /tmp/eg-gitleaks.toml --redact --verbose --no-banner --exit-code 1 .
+            /tmp/gitleaks dir -c /tmp/eg-gitleaks.toml --redact --verbose --no-banner --exit-code 1 --report-format json --report-path "$report" .
           fi
 
       # The dependency audit judges only the change (release 0.7.8): it fails only on an advisory (package plus
@@ -310,6 +480,7 @@ jobs:
       # NOT CHECKED (a warning).
       - name: Dependency audit (fails only on advisories the change adds)
         id: deps
+        if: steps.ctx.outputs.docs_only != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -346,7 +517,9 @@ jobs:
           NAMED = re.compile(r"(?<![\w.\-/])([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?"
                              r"(?=\s*(?:===?|[<>~!]=|[<>]|@|;|,|[\"')\]]|$))")
           PIN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*(\[[^\]]*\])?\s*==\s*[^\s;#]+\s*(;[^#]*)?$")
-          CACHE = Path(tempfile.gettempdir()) / "eg-pip-audit-cache"
+          # Under GitHub Actions the cache sits under ~/.cache, so the dependency cache step saves it (0.7.10).
+          CACHE = (Path.home() / ".cache" / "eg-pip-audit" if os.environ.get("GITHUB_ACTIONS") == "true"
+                   else Path(tempfile.gettempdir()) / "eg-pip-audit-cache")
 
 
           def run(cmd, cwd):
@@ -723,6 +896,7 @@ jobs:
 
       - name: SAST (Semgrep and Bandit, blocking only on new high findings)
         id: sast
+        if: steps.ctx.outputs.docs_only != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -779,10 +953,18 @@ jobs:
             bandit -c .earned-green/ci/bandit.yml -r "${WD:-.}" -f json -o bandit.json -q || bandit_code=$?
             args="$args --bandit bandit.json --bandit-exit $bandit_code"
           fi
-          python -B .earned-green/ci/sast_gate.py --base "$BASE" $args
+          log="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/eg-findings/sast.log"
+          mkdir -p "$(dirname "$log")"
+          # GitHub starts a bash step with -e: set +e around the pipeline keeps the gate's exit code (as in 0.7.9).
+          set +e
+          python -B .earned-green/ci/sast_gate.py --base "$BASE" $args | tee "$log"
+          code=${PIPESTATUS[0]}
+          set -e
+          exit "$code"
 
       - name: Migration check (Alembic)
         id: migrations
+        if: steps.ctx.outputs.docs_only != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -803,17 +985,27 @@ jobs:
             python -B .earned-green/ci/migration_check.py --base "$BASE"
           fi
 
-      - name: Check out Earned Green into .eg (after the scans, so tests and scanners never see it)
-        id: egcheckout
-        if: inputs.earned-green-repository != '' && env.HAS_EG_TOKEN == 'true'
+      - name: Save dependency caches
+        if: always() && steps.depcache.outcome == 'success' && steps.depcache.outputs.cache-hit != 'true'
         continue-on-error: true
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          repository: ${{ inputs.earned-green-repository }}
-          ref: ${{ inputs.earned-green-ref }}
-          token: ${{ secrets.ORG_GITHUB_READ_TOKEN }}
-          path: .eg
-          persist-credentials: false
+          path: |
+            ~/.cache/pip
+            ~/.cache/eg-pip-audit
+            ~/.cache/uv
+            ~/.cache/yarn
+            ~/.npm
+            ~/.local/share/pnpm/store
+          key: ${{ steps.depcache.outputs.cache-primary-key }}
+
+      - name: Earned Green back in .eg (after the scans, so tests and scanners never see it)
+        if: always()
+        shell: bash
+        run: |
+          set -uo pipefail
+          tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+          if [ -d "$tmp/eg" ] && [ ! -e .eg ]; then mv "$tmp/eg" .eg; fi
 
       - name: Secret scan with Earned Green's shared list (awbp/secret-patterns.json)
         id: egsecrets
@@ -833,7 +1025,13 @@ jobs:
             exit 0
           fi
           if [ -z "$EG_BASE" ]; then echo "::notice::Earned Green secret scan skipped: no base commit (gitleaks scanned the whole tree)."; exit 0; fi
-          python -B .eg/awbp/secret_scan.py --diff "$EG_BASE"
+          log="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/eg-findings/egsecrets.log"
+          mkdir -p "$(dirname "$log")"
+          set +e
+          python -B .eg/awbp/secret_scan.py --diff "$EG_BASE" | tee "$log"
+          code=${PIPESTATUS[0]}
+          set -e
+          exit "$code"
 
       - name: Test integrity (G2)
         id: integrity
@@ -852,7 +1050,13 @@ jobs:
             exit 0
           fi
           if [ -z "$EG_BASE" ]; then echo "::notice::Test integrity skipped: no base commit."; exit 0; fi
-          bash -c "$CMD"
+          log="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/eg-findings/integrity.log"
+          mkdir -p "$(dirname "$log")"
+          set +e
+          bash -c "$CMD" | tee "$log"
+          code=${PIPESTATUS[0]}
+          set -e
+          exit "$code"
 
       - name: Red on base (G5)
         id: redbase
@@ -919,7 +1123,8 @@ jobs:
             exit 0
           fi
           if [ -z "$EG_BASE" ]; then echo "::notice::Client identifier check skipped: no base commit."; exit 0; fi
-          out=$(mktemp)
+          out="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/eg-findings/clientids.log"
+          mkdir -p "$(dirname "$out")"
           # GitHub starts a bash step with -e (bash -eo pipefail): a non zero exit of the command would end the step
           # here, before its exit code is read. set +e around the pipeline keeps the code for the lines below (0.7.9).
           set +e
@@ -953,7 +1158,8 @@ jobs:
             exit 0
           fi
           if [ -z "$EG_BASE" ]; then echo "::notice::Dependency name check skipped: no base commit."; exit 0; fi
-          out=$(mktemp)
+          out="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/eg-findings/depnames.log"
+          mkdir -p "$(dirname "$out")"
           # GitHub starts a bash step with -e (bash -eo pipefail): a non zero exit of the command would end the step
           # here, before its exit code is read. set +e around the pipeline keeps the code for the lines below (0.7.9).
           set +e
@@ -982,10 +1188,42 @@ jobs:
           python -B .eg/awbp/review.py check --base "$EG_BASE" --head HEAD --format github || echo "::warning::Review record could not be read (see the log above)."
           exit 0
 
+      # Inline results (0.7.10): annotations for findings with a file and a line that no step annotated itself,
+      # capped at GitHub's 10 error and 10 warning annotations per step (the rest in the log), and one SARIF file
+      # per scanner, uploaded as the eg-sarif artifact. Code scanning upload is not called: on private repositories
+      # it needs GitHub Advanced Security. Never changes the Verdict.
+      - name: Inline results (annotations and SARIF)
+        if: always() && inputs.inline-results
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE: ${{ steps.ctx.outputs.base }}
+        run: |
+          set -uo pipefail
+          tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+          if [ ! -f .eg/awbp/ci_findings.py ]; then
+            echo "::notice::Inline results not written: the Earned Green checkout in .eg has no awbp/ci_findings.py."
+            exit 0
+          fi
+          python -B .eg/awbp/ci_findings.py --dir "$tmp/eg-findings" --sarif-dir "$tmp/eg-sarif" --base "$BASE"             --semgrep semgrep.json --bandit bandit.json --annotate
+
+      - name: Upload SARIF (workflow artifact eg-sarif)
+        if: always() && inputs.inline-results
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eg-sarif
+          path: ${{ runner.temp }}/eg-sarif
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Verdict
         if: always()
         shell: bash
         env:
+          DOCS_ONLY: ${{ steps.ctx.outputs.docs_only }}
+          DOCS_REASON: ${{ steps.ctx.outputs.docs_reason }}
+          N_TESTS: ${{ steps.tests.outputs.note }}
           R_INSTALL: ${{ steps.install.outcome }}
           R_TESTS: ${{ steps.tests.outcome }}
           R_TYPES: ${{ steps.types.outcome }}
@@ -1020,6 +1258,13 @@ jobs:
             # CHECKED with a warning, never as success and never as a failure.
             svar="S_$name"; status="${!svar:-}"
             shown="${outcome:-not run}"
+            # The docs only fast path (0.7.10) skips these seven checks; skipped for that reason passes, shown as
+            # SKIPPED with the reason. Any other skipped check still fails.
+            if [ "$outcome" = "skipped" ] && [ "${DOCS_ONLY:-}" = "true" ]; then
+              case " INSTALL TESTS TYPES LINT DEPS SAST MIGRATIONS " in
+                *" $name "*) outcome="success"; shown="SKIPPED"; note="${DOCS_REASON:-docs only}" ;;
+              esac
+            fi
             if [ "$outcome" = "success" ] && [ "$status" = "not-checked" ]; then
               shown="NOT CHECKED"; unchecked=$((unchecked + 1))
               echo "::warning::eg-required: $name is NOT CHECKED${note:+: $note}"

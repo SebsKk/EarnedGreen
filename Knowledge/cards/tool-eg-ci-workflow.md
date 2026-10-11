@@ -75,7 +75,7 @@ mechanism: Template T1 of release 0.7.4's CI templates; O2 (free scanners) and O
   - `awbp/templates/ci/eg_known_failures.py` > pytest_runtest_makereport: "rep.longrepr = (f"fixed: remove it. {item.nodeid} is listed in {LIST_REL} (line ""
 - Each listed test is marked as a known failure that, if it passes, is fixed and must be removed.
   - `awbp/templates/ci/eg_known_failures.py` > pytest_collection_modifyitems: "reason=(f"known failing ({entry.label()}). If this passes it is fixed: remove it from ""
-- A listed id that does not exist fails; under test selection (EG_TEST_SELECTION=1) only the collected listed ids are judged.
+- A listed id that does not exist fails.
   - `awbp/templates/ci/eg_known_failures.py` > pytest_collection_modifyitems: "state["missing"].append(f"line {entry.line}: {test_id} does not exist ""
 - Earned Green publishes eg-required.yml for a caller to use at a recorded commit.
   - `awbp/ci_templates.py` > SHARED_WORKFLOW: "SHARED_WORKFLOW = "Hermes-Intelligence/EarnedGreen/.github/workflows/eg-required.yml""

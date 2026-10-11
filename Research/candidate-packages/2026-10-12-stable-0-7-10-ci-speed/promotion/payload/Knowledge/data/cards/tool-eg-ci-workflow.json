@@ -1,0 +1,282 @@
+{
+  "id": "tool-eg-ci-workflow",
+  "type": "tool",
+  "title": "Add Earned Green's CI checks to a repository as one eg-required job",
+  "summary": "Adding CI checks to a product repository: ci_templates.py, init and the setup planner write eg-ci.yml calling the reusable eg-required.yml (for a new setup Earned Green's published one), one job that fails unless every check step succeeded; on GitHub Free it shows red but cannot block a merge.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Template T1 of release 0.7.4's CI templates; O2 (free scanners) and O3 (no AI review in CI) shape its steps. Why one non skippable job: GitHub leaves a path filtered required workflow pending and reports a job skipped by a condition as success (sources page, checked). Its what-if listing ran in this round; the workflow itself was not run on GitHub here. Not measured."
+  },
+  "tier": "reference",
+  "scope": "portable",
+  "applies_when": "a product repository needs CI that runs tests, type check, lint, secret scan, dependency audit, SAST, migration check, test integrity and red on base on every pull request, with one status to require",
+  "situations": [
+    "add a GitHub Actions workflow that runs the Earned Green checks on pull requests",
+    "which status check should branch protection require for this repository",
+    "set up test integrity and red on base in CI for a private repository",
+    "a skipped CI job showed green and let a broken change through",
+    "install the CI templates without overwriting our edited workflow",
+    "pin the shared eg-required workflow to a recorded commit of Earned Green",
+    "a monorepo keeps its Python project in a backend folder and CI must run there",
+    "tests already fail on master and CI must still judge new changes strictly"
+  ],
+  "concerns": [
+    "regression-risk",
+    "security-boundary",
+    "cost-control"
+  ],
+  "phases": [
+    "configure"
+  ],
+  "do": [
+    "python -B <earned-green>/awbp/ci_templates.py --target <repo> --what-if lists what it would write; without --what-if it writes each missing template and never overwrites one (--only T1 for the two workflows). tools/init.ps1 and awbp/repo_setup.py write the same templates by default, fitted to the stack.",
+    "Edit .github/workflows/eg-ci.yml, the repository's own file: working-directory (the project folder in a monorepo, for example backend; the setup fills it in when it finds the Python project there), install-command, test-command, migrations-paths, and for Earned Green's own secret scan, test integrity and red on base earned-green-repository, earned-green-ref (a commit SHA) and the secret ORG_GITHUB_READ_TOKEN; without them those five steps (with the client identifier and dependency name checks) are skipped with a notice, and with earned-green-repository set but no checkout they fail. A new setup's eg-ci.yml calls Earned Green's published workflow, uses: Hermes-Intelligence/EarnedGreen/.github/workflows/eg-required.yml@<sha> (the recorded ci_templates.SHARED_WORKFLOW_SHA; ci_templates.py writes it only with --shared-workflow), and the repository keeps no copy; one that calls ./.github/workflows/eg-required.yml keeps its copy, left as shipped.",
+    "Where branch protection or a ruleset is available, require the status eg / eg-required.",
+    "Tests that already fail on master: list them in .earned-green/known-failing-tests.txt (test id | ledger id | owner | reason, recorded with --eg-record-known-failures) and set test-command to \"PYTHONPATH=.earned-green/ci python -m pytest -q -p eg_known_failures\": a listed test is an expected failure in strict mode, one that passes fails with \"fixed: remove it\", a listed id that no longer exists fails, and the count is printed as a notice. A Node command loop consults the same file by command name (cmd:<name>) through eg_known_failures.py run <name> -- <command>; the comments in eg-ci.yml show the loop."
+  ],
+  "check": [
+    {
+      "text": "The pull request's run shows the eg-required job, and its Verdict step lists every check as success.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One job with steps, not one job per check: each check step continues on error and a Verdict step that always runs fails the job unless every outcome is success (failure, cancelled, skipped or empty all fail). The caller has no path filters. ci_templates.py writes every template whatever the stack. Only the setup writes a Node version it finds as eg-ci.yml's node-version input; ci_templates.py passes none. Not run on GitHub in this round. working-directory (default \".\", the root, so existing callers are unchanged) decides where the stack is detected and where the detected install, test, type check and lint commands, the dependency audit (that folder's requirements, uv.lock or installed environment, and npm audit on its package-lock.json), Bandit and red on base (red_on_base.py --project-dir) run; Node is also set up for a package.json at the root. Commands set in the caller still run from the repository root. Red on base with a working-directory other than the root needs an earned-green-ref whose red_on_base.py has --project-dir.",
+    "On the GitHub Free plan Hermes's private repositories have no branch protection or rulesets (release 0.7.4), so the status shows red but cannot stop a merge (rule-merge-gate-is-server-side).",
+    "Scanners are free ones (Semgrep, Bandit, a dependency audit) and there is no AI review step. Actions minutes on private repositories are billed beyond the account's free quota."
+  ],
+  "claims": [
+    {
+      "text": "T1 is the reusable workflow with one eg-required job running every check.",
+      "source": {
+        "path": "awbp/ci_templates.py",
+        "locator": "catalogue",
+        "quote": "\"reusable workflow: one eg-required job running every check\"),"
+      },
+      "section_hash": "a26f61af96c20341"
+    },
+    {
+      "text": "T1's caller runs on pull requests, pushes and the merge queue, and its inputs are edited.",
+      "source": {
+        "path": "awbp/ci_templates.py",
+        "locator": "catalogue",
+        "quote": "\"caller workflow for pull requests, pushes and the merge queue (edit its inputs)\"),"
+      },
+      "section_hash": "a26f61af96c20341"
+    },
+    {
+      "text": "An existing template file is kept, never overwritten.",
+      "source": {
+        "path": "awbp/ci_templates.py",
+        "locator": "plan",
+        "quote": "\"kept (exists; not overwritten)\""
+      },
+      "section_hash": "4a03eab9e1baa496"
+    },
+    {
+      "text": "--what-if shows what would be written and writes nothing.",
+      "source": {
+        "path": "awbp/ci_templates.py",
+        "locator": "main",
+        "quote": "help=\"show what would be written; write nothing\")"
+      },
+      "section_hash": "336b3e0c83861235"
+    },
+    {
+      "text": "The target may not be Earned Green itself.",
+      "source": {
+        "path": "awbp/ci_templates.py",
+        "locator": "main",
+        "quote": "\"ci_templates: the target is Earned Green itself; give a product repository\""
+      },
+      "section_hash": "336b3e0c83861235"
+    },
+    {
+      "text": "A job skipped by a condition reports success, so a required job must not be skippable.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "6. Enforcement on GitHub and in Claude Code",
+        "quote": "a job skipped by a condition reports success, so a required job must not be skippable"
+      },
+      "section_hash": "f0e9d12b599047c9"
+    },
+    {
+      "text": "Release 0.7.4: on these private repositories a CI check can show red but cannot block.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "a CI check can show red but cannot block, and local hooks and the Earned Green gate are the only enforcement"
+      },
+      "section_hash": "9a04bbf624983f2c"
+    },
+    {
+      "text": "Owner decisions O2 and O3: free scanners, no AI review in CI.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "O2: free scanners for now. O3: no AI review in CI for now."
+      },
+      "section_hash": "9a04bbf624983f2c"
+    },
+    {
+      "text": "For private repositories each GitHub account gets a free quota of Actions minutes.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "6. Enforcement on GitHub and in Claude Code",
+        "quote": "Each account gets a free quota (2,000 minutes a month on Free, 3,000 on Team)"
+      },
+      "section_hash": "f0e9d12b599047c9"
+    },
+    {
+      "text": "The setup planner writes the CI templates by default, fitted to the repository.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "The CI and security templates are written by default too, fitted to the repository, and -NoCI opts out."
+      },
+      "section_hash": "9a04bbf624983f2c"
+    },
+    {
+      "text": "A step that skipped with a notice does not fail the verdict.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_optional_steps",
+        "quote": "check(\"a check that skipped with a notice (outcome success) does not fail the verdict\", out.returncode == 0, out.stdout)"
+      },
+      "section_hash": "8b5284e9dc47c9c9"
+    },
+    {
+      "text": "render fills in the working-directory input when the project is not at the root, and the Node version as its node-version input.",
+      "source": {
+        "path": "awbp/ci_templates.py",
+        "locator": "render",
+        "quote": "working-directory input when the project is not at the root, and the Node version as its node-version input"
+      },
+      "section_hash": "cda656e3e7426477"
+    },
+    {
+      "text": "Every template other than eg-ci.yml is written as itself.",
+      "source": {
+        "path": "awbp/ci_templates.py",
+        "locator": "render",
+        "quote": "The bytes written for `item`: the template itself, except that eg-ci.yml gets the project folder as its"
+      },
+      "section_hash": "cda656e3e7426477"
+    },
+    {
+      "text": "For a shared workflow eg-ci.yml calls Earned Green's published eg-required.yml at that commit.",
+      "source": {
+        "path": "awbp/ci_templates.py",
+        "locator": "render",
+        "quote": "shared (a commit sha) makes eg-ci.yml call Earned Green's published eg-required.yml at that commit."
+      },
+      "section_hash": "cda656e3e7426477"
+    },
+    {
+      "text": "ci_templates.py writes eg-ci.yml from the project folder and the shared commit and passes no Node version.",
+      "source": {
+        "path": "awbp/ci_templates.py",
+        "locator": "main",
+        "quote": "dest.write_bytes(render(item, project_dir, shared=shared))"
+      },
+      "section_hash": "336b3e0c83861235"
+    },
+    {
+      "text": "The setup passes the Node version it found when it renders the templates.",
+      "source": {
+        "path": "awbp/repo_setup.py",
+        "locator": "plan",
+        "quote": "content = ci_templates.render(item, project, node_version)"
+      },
+      "section_hash": "4efe23b7837e2c50"
+    },
+    {
+      "text": "In a monorepo with working-directory backend, Python is detected from backend/ and Node is still set up for the root package.json.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_monorepo_steps",
+        "quote": "check(\"monorepo, working-directory backend: python from backend/, Node still set up for the root package.json\","
+      },
+      "section_hash": "cee1878fd53b43fd"
+    },
+    {
+      "text": "With working-directory backend the dependency audit runs pip-audit in backend/ on its requirements.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_monorepo_steps",
+        "quote": "check(\"the dependency audit runs pip-audit in backend/ on its requirements\", out.returncode == 0"
+      },
+      "section_hash": "cee1878fd53b43fd"
+    },
+    {
+      "text": "eg-required declares working-directory with the root as its default.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_monorepo_steps",
+        "quote": "check(\"eg-required declares working-directory, default the root\", inputs.get(\"working-directory\", {}).get(\"default\") == \".\","
+      },
+      "section_hash": "cee1878fd53b43fd"
+    },
+    {
+      "text": "A listed test that passes fails with fixed: remove it.",
+      "source": {
+        "path": "awbp/templates/ci/eg_known_failures.py",
+        "locator": "pytest_runtest_makereport",
+        "quote": "rep.longrepr = (f\"fixed: remove it. {item.nodeid} is listed in {LIST_REL} (line \""
+      },
+      "section_hash": "ffe5a17ee9686185"
+    },
+    {
+      "text": "Each listed test is marked as a known failure that, if it passes, is fixed and must be removed.",
+      "source": {
+        "path": "awbp/templates/ci/eg_known_failures.py",
+        "locator": "pytest_collection_modifyitems",
+        "quote": "reason=(f\"known failing ({entry.label()}). If this passes it is fixed: remove it from \""
+      },
+      "section_hash": "cba79d9b41a46493"
+    },
+    {
+      "text": "A listed id that does not exist fails; under test selection (EG_TEST_SELECTION=1) only the collected listed ids are judged.",
+      "source": {
+        "path": "awbp/templates/ci/eg_known_failures.py",
+        "locator": "pytest_collection_modifyitems",
+        "quote": "state[\"missing\"].append(f\"line {entry.line}: {test_id} does not exist \""
+      },
+      "section_hash": "cba79d9b41a46493"
+    },
+    {
+      "text": "Earned Green publishes eg-required.yml for a caller to use at a recorded commit.",
+      "source": {
+        "path": "awbp/ci_templates.py",
+        "locator": "SHARED_WORKFLOW",
+        "quote": "SHARED_WORKFLOW = \"Hermes-Intelligence/EarnedGreen/.github/workflows/eg-required.yml\""
+      },
+      "section_hash": "f47a0327ddac6f8f"
+    }
+  ],
+  "related": [
+    "tool-repo-setup",
+    "rule-merge-gate-is-server-side",
+    "tool-test-integrity",
+    "tool-red-on-base",
+    "tool-secret-scan",
+    "rule-enforce-hard-boundaries-mechanically",
+    "tool-bootstrap-init",
+    "tool-eg-ci-steps",
+    "tool-eg-ci-change-scoped-checks"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-ci-templates",
+    "mechanism-single-aggregated-required-job"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/ci_templates.py --target DIR [--list] [--what-if] [--only T1,T3] [--tests-dir DIR] [--project-dir DIR]",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "any"
+  },
+  "last_review": "2026-10-10",
+  "retire_when": "A shared organization workflow or another CI definition runs the same checks on every product repository and supersedes the template; a step inside it goes when GitHub's own scanning or another required check does the same job."
+}

@@ -20,8 +20,6 @@ As a pytest plugin (load it with -p, the folder on PYTHONPATH):
   that are gone); the count of listed tests still failing is printed (a GitHub notice under Actions).
   --eg-record-known-failures appends every failing test that is not listed, with TODO fields for a person to fill in
   the pull request (the run then fails until they are filled). Never record under CI.
-  Under change based test selection (EG_TEST_SELECTION=1, set by the shared workflow when it runs only the selected
-  test files) a listed id that was not collected is not judged: only listed ids among the collected tests are.
 
 As a command for a command loop (no pytest needed):
 
@@ -32,7 +30,7 @@ As a command for a command loop (no pytest needed):
     python .earned-green/ci/eg_known_failures.py check-commands <name> [<name> ...]
         fails when a cmd: entry names a command not in the list (it no longer exists), prints the count.
 
-Environment: EG_KNOWN_FAILURES names another file; EG_TEST_SELECTION=1 judges collected ids only. Standard library only (pytest only when loaded as a plugin).
+Environment: EG_KNOWN_FAILURES names another file. Standard library only (pytest only when loaded as a plugin).
 """
 from __future__ import annotations
 
@@ -44,7 +42,6 @@ from pathlib import Path
 
 LIST_REL = ".earned-green/known-failing-tests.txt"
 LIST_ENV = "EG_KNOWN_FAILURES"
-SELECTION_ENV = "EG_TEST_SELECTION"
 COMMAND_PREFIX = "cmd:"
 SEPARATOR = " | "
 
@@ -206,8 +203,6 @@ def pytest_collection_modifyitems(session, config, items):
                 narrowed.add(where.resolve().relative_to(root.resolve()).as_posix())
             except ValueError:
                 pass
-    if os.environ.get(SELECTION_ENV, "").strip() == "1":
-        return                   # only the selected files ran: an id not collected may well still exist
     for test_id, entry in state["entries"].items():
         if test_id in state["collected"]:
             continue

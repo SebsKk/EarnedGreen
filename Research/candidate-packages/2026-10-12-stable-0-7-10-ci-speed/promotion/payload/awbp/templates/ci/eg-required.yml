@@ -38,14 +38,16 @@
 # Faster runs (release 0.7.10), each on by default with an input to turn it off:
 # - dependency-cache: pip, npm, yarn, pnpm and uv downloads are restored before the install and saved after it
 #   (actions/cache, keyed on the lock and requirement files and the caller workflow). A miss installs as before.
-# - docs-only-fast-path: a pull request or merge queue change that touches only docs (*.md, *.rst, docs/**,
-#   images) skips the install, tests, type check, lint, dependency audit, SAST and migration check, shown as
-#   SKIPPED (docs only) in the Verdict, which passes. Gitleaks, both secret scans, client identifiers and the
-#   other Earned Green checks still run. A push always runs everything.
+# - docs-only-fast-path: a pull request or merge queue change that awbp/test_select.py calls documentation only
+#   (doc and image files at the top level or under docs/, both paths of a rename) skips the install, tests, type
+#   check, lint, dependency audit, SAST and migration check, shown as SKIPPED (docs only) in the Verdict, which
+#   passes. Gitleaks, both secret scans, client identifiers and the other Earned Green checks still run. A push
+#   runs everything.
 # - test-selection: on a pull request, awbp/test_select.py (in the Earned Green checkout) picks the test files the
 #   change can affect; pytest runs only those (the plugin awbp/eg_test_selection.py deselects the rest, with
-#   EG_TEST_SELECTION=1 set), NONE skips the tests, and a missing or failing script means every test. Pushes and
-#   the merge queue run every test.
+#   EG_TEST_SELECTION=1 set), NONE skips the tests, and a missing or failing script means every test. A failing
+#   or empty selected run falls back to every test. Pushes and the merge queue run every test. The scans use a
+#   fresh Earned Green checkout made after the tests, as before.
 # - inline-results: findings with a file and a line become annotations on the pull request, and every scanner's
 #   findings are written as SARIF and uploaded as the eg-sarif workflow artifact (not to code scanning, which
 #   needs GitHub Advanced Security on private repositories).
@@ -170,7 +172,6 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           MG_BASE: ${{ github.event.merge_group.base_sha }}
           WD_IN: ${{ inputs.working-directory }}
-          FAST_PATH: ${{ inputs.docs-only-fast-path }}
         run: |
           set -euo pipefail
           wd="${WD_IN:-.}"; wd="${wd#./}"; wd="${wd%/}"; [ -n "$wd" ] || wd="."
@@ -210,31 +211,6 @@ jobs:
           echo "node=$node" >> "$GITHUB_OUTPUT"
           echo "node_any=$node_any" >> "$GITHUB_OUTPUT"
           echo "stack: python=$py node=$node working-directory=$wd base=${base:-none}"
-          # Docs only fast path (0.7.10): a pull request or merge queue change whose every changed file is docs. A
-          # push, no base, an empty change or the input set to false runs everything.
-          docs=false; why=""
-          if [ "${FAST_PATH:-true}" != true ]; then why="docs-only-fast-path is false"
-          elif [ "$EVENT" = push ] || [ -z "$base" ]; then why="a push or no base runs everything"
-          else
-            list=$(mktemp)
-            git diff --name-only -z "$base" HEAD > "$list"
-            mapfile -d '' changed < "$list"
-            other=""
-            shopt -s nocasematch
-            for f in "${changed[@]}"; do
-              case "$f" in
-                *.md|*.markdown|*.rst|docs/*|"$wd"/docs/*|*.png|*.jpg|*.jpeg|*.gif|*.svg|*.webp|*.ico|*.bmp) ;;
-                *) other="$f"; break ;;
-              esac
-            done
-            shopt -u nocasematch
-            if [ "${#changed[@]}" -eq 0 ]; then why="the change touches no file"
-            elif [ -n "$other" ]; then why="not docs only ($other)"
-            else docs=true; why="docs only: ${#changed[@]} file(s), every one *.md, *.rst, docs/** or an image"; fi
-          fi
-          echo "docs_only=$docs" >> "$GITHUB_OUTPUT"
-          echo "docs_reason=$why" >> "$GITHUB_OUTPUT"
-          echo "docs only fast path: $docs ($why)"
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -247,13 +223,111 @@ jobs:
         with:
           node-version: ${{ inputs.node-version }}
 
+      - name: Check out Earned Green for test selection (its selector and pytest plugin only)
+        id: egselect
+        if: inputs.earned-green-repository != '' && env.HAS_EG_TOKEN == 'true'
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.earned-green-repository }}
+          ref: ${{ inputs.earned-green-ref }}
+          token: ${{ secrets.ORG_GITHUB_READ_TOKEN }}
+          path: .eg-select
+          persist-credentials: false
+
+      # Test selection and the docs only check (0.7.10). One rule: awbp/test_select.py reads the change (both paths
+      # of a rename) and answers ALL, NONE (documentation only: top level doc and image files and docs/) or a list
+      # of test files. NONE on a pull request or the merge queue is the docs only fast path; a list on a pull request
+      # narrows pytest. The selector and the plugin are copied to the runner temp folder and the checkout is removed
+      # before anything of the change runs; the scans later use their own fresh checkout. GITHUB_OUTPUT gets only
+      # fixed words and numbers; reasons, which may name files, go to a file, the job summary and the log between
+      # stop-commands markers, so no file name can become a workflow command.
+      - name: Test selection and the docs only check
+        id: select
+        continue-on-error: true
+        shell: bash
+        env:
+          ENABLED: ${{ inputs.test-selection }}
+          FAST_PATH: ${{ inputs.docs-only-fast-path }}
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ steps.ctx.outputs.base }}
+          WD: ${{ steps.ctx.outputs.wd }}
+        run: |
+          set -uo pipefail
+          tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+          sel="$tmp/eg-select"
+          rm -rf "$sel"; mkdir -p "$sel"
+          if [ -d .eg-select ]; then
+            cp .eg-select/awbp/test_select.py .eg-select/awbp/eg_test_selection.py "$sel/" 2>/dev/null || true
+            rm -rf .eg-select
+          fi
+          reasons="$sel/reasons.txt"; : > "$reasons"
+          picked="$tmp/eg-selected-tests.txt"; : > "$picked"
+          say() { printf '%s\n' "$1" >> "$reasons"; }
+          wd="${WD:-.}"
+          pr=false; case "$EVENT" in pull_request|pull_request_target) pr=true ;; esac
+          want_docs=false; [ "${FAST_PATH:-true}" = true ] && want_docs=true
+          want_sel=false; [ "${ENABLED:-true}" = true ] && [ "$pr" = true ] && want_sel=true
+          decision=ALL
+          if [ -z "$BASE" ]; then say "no base commit: everything runs"
+          elif [ "$pr" != true ] && [ "$EVENT" != merge_group ]; then say "$EVENT: everything runs"
+          elif [ "$want_docs" != true ] && [ "$want_sel" != true ]; then say "docs-only-fast-path and test-selection are off for this event: everything runs"
+          elif [ ! -f "$sel/test_select.py" ]; then say "the Earned Green checkout has no awbp/test_select.py: everything runs"
+          else
+            set +e
+            python -B "$sel/test_select.py" --base "$BASE" --root "$wd" --out "$sel/out.txt" --event "$EVENT" >> "$reasons" 2>&1
+            code=$?
+            set -e
+            first=$(head -n 1 "$sel/out.txt" 2>/dev/null | tr -d '\r' || true)
+            if [ "$code" -ne 0 ] || [ ! -s "$sel/out.txt" ]; then say "test_select.py failed (exit $code): everything runs"
+            elif [ "$first" = NONE ]; then decision=NONE
+            elif [ "$first" != ALL ]; then decision=LIST; fi
+          fi
+          mode=all; docs=false; count=0
+          if [ "$decision" = NONE ] && [ "$want_docs" = true ]; then
+            docs=true; mode=none
+            say "docs only: the install, tests, type check, lint, dependency audit, SAST and migration check are skipped"
+          elif [ "$decision" = NONE ] && [ "$want_sel" = true ]; then
+            mode=none
+          elif [ "$decision" = LIST ] && [ "$want_sel" = true ]; then
+            # A test file outside the project folder is invisible to the selector: run every test (R-0710-04).
+            outside=0
+            if [ "$wd" != "." ]; then
+              outside=$(git ls-files -z -- ':(glob)**/test_*.py' ':(glob)**/*_test.py' | tr '\0' '\n' | grep -vc "^$wd/" || true)
+            fi
+            if [ "${outside:-0}" -gt 0 ]; then
+              say "$outside test file(s) lie outside the project folder $wd, where the selector cannot see them: every test runs"
+            else
+              while IFS= read -r line; do
+                line="${line%$'\r'}"; [ -n "$line" ] || continue
+                for where in "$wd/$line" "$line"; do
+                  if [ -f "$where" ]; then printf '%s\n' "$(cd "$(dirname "$where")" && pwd)/$(basename "$where")" >> "$picked"; count=$((count + 1)); break; fi
+                done
+              done < "$sel/out.txt"
+              if [ "$count" -gt 0 ]; then mode=files; else say "none of the selected files was found: every test runs"; fi
+            fi
+          fi
+          echo "test selection: mode $mode, docs only $docs, $count selected test file(s)"
+          stop="eg-$(date +%s%N)-$RANDOM"
+          echo "::stop-commands::$stop"
+          cat "$reasons"
+          [ "$mode" != files ] || sed 's/^/  selected: /' "$picked"
+          echo "::$stop::"
+          if [ -n "${GITHUB_OUTPUT:-}" ]; then
+            { echo "mode=$mode"; echo "docs_only=$docs"; echo "count=$count"; echo "file=$picked"; } >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            { echo "### Test selection: mode $mode, docs only $docs, $count file(s)"; echo; echo '```text'
+              tr -d '`' < "$reasons"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       # Dependency caches (0.7.10): the download caches of pip (also the dependency audit's, under ~/.cache), npm,
       # yarn, pnpm and uv, keyed on every lock and requirement file and the workflows (the caller's install command
       # lives there). restore-keys take the newest cache of the same Python and Node when a file changed. Restore
       # and save are separate steps so a red run still saves; a miss installs exactly as before.
       - name: Restore dependency caches
         id: depcache
-        if: inputs.dependency-cache && steps.ctx.outputs.docs_only != 'true'
+        if: inputs.dependency-cache && steps.select.outputs.docs_only != 'true'
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -268,71 +342,9 @@ jobs:
           restore-keys: |
             eg-deps-${{ runner.os }}-py${{ inputs.python-version }}-node${{ inputs.node-version }}-
 
-      - name: Check out Earned Green (moved out of the tree until the scans are done)
-        id: egcheckout
-        if: inputs.earned-green-repository != '' && env.HAS_EG_TOKEN == 'true'
-        continue-on-error: true
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ${{ inputs.earned-green-repository }}
-          ref: ${{ inputs.earned-green-ref }}
-          token: ${{ secrets.ORG_GITHUB_READ_TOKEN }}
-          path: .eg
-          persist-credentials: false
-
-      # Test selection (0.7.10) needs the Earned Green checkout before the tests, and tests and scanners must never
-      # see it, so it waits in the runner's temp folder and comes back after the scans (Earned Green back in .eg).
-      - name: Test selection
-        id: select
-        continue-on-error: true
-        shell: bash
-        env:
-          ENABLED: ${{ inputs.test-selection }}
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ steps.ctx.outputs.base }}
-          WD: ${{ steps.ctx.outputs.wd }}
-          DOCS_ONLY: ${{ steps.ctx.outputs.docs_only }}
-        run: |
-          set -uo pipefail
-          tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
-          if [ -d .eg ]; then rm -rf "$tmp/eg"; mv .eg "$tmp/eg"; fi
-          mode=all; reason=""; picked="$tmp/eg-selected-tests.txt"; : > "$picked"
-          if [ "$DOCS_ONLY" = true ]; then mode=none; reason="docs only change: tests skipped"
-          elif [ "${ENABLED:-true}" != true ]; then reason="test-selection is false: every test"
-          elif [ "$EVENT" != pull_request ] && [ "$EVENT" != pull_request_target ]; then reason="$EVENT runs every test"
-          elif [ -z "$BASE" ]; then reason="no base commit: every test"
-          elif [ ! -f "$tmp/eg/awbp/test_select.py" ]; then reason="the Earned Green checkout has no awbp/test_select.py: every test"
-          else
-            out="$tmp/eg-test-select.out"
-            set +e
-            python -B "$tmp/eg/awbp/test_select.py" --base "$BASE" --root "${WD:-.}" --out "$out" --event "$EVENT"
-            code=$?
-            set -e
-            first=$(head -n 1 "$out" 2>/dev/null | tr -d '\r' || true)
-            if [ "$code" -eq 3 ] || { [ "$code" -eq 0 ] && [ "$first" = ALL ]; }; then reason="test_select.py chose every test"
-            elif [ "$code" -ne 0 ] || [ ! -s "$out" ]; then reason="test_select.py failed (exit $code): every test"
-            elif [ "$first" = NONE ]; then mode=none; reason="test_select.py: no test relates to the change"
-            else
-              total=0; kept=0
-              while IFS= read -r line; do
-                line="${line%$'\r'}"; [ -n "$line" ] || continue
-                total=$((total + 1))
-                for where in "${WD:-.}/$line" "$line"; do
-                  if [ -f "$where" ]; then printf '%s\n' "$(cd "$(dirname "$where")" && pwd)/$(basename "$where")" >> "$picked"; kept=$((kept + 1)); break; fi
-                done
-              done < "$out"
-              if [ "$kept" -eq 0 ]; then reason="test_select.py named $total file(s), none found: every test"
-              else mode=files; reason="test_select.py: $kept test file(s) for the change"; fi
-            fi
-          fi
-          echo "test selection: $mode ($reason)"
-          [ "$mode" != files ] || sed 's/^/  selected: /' "$picked"
-          if [ -n "${GITHUB_OUTPUT:-}" ]; then { echo "mode=$mode"; echo "reason=$reason"; echo "file=$picked"; } >> "$GITHUB_OUTPUT"; fi
-          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then echo "Test selection: $mode ($reason)" >> "$GITHUB_STEP_SUMMARY"; fi
-
       - name: Install dependencies
         id: install
-        if: steps.ctx.outputs.docs_only != 'true'
+        if: steps.select.outputs.docs_only != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -351,12 +363,14 @@ jobs:
           fi
           if [ "$NODE" = true ]; then npm ci; fi
 
-      # Test selection (0.7.10): mode none skips the tests with a notice; mode files loads the pytest plugin
+      # Test selection (0.7.10): mode none skips the tests with a notice. Mode files loads the pytest plugin
       # awbp/eg_test_selection.py (copied next to pytest, loaded through PYTEST_ADDOPTS so the repository's own test
-      # command needs no edit), which deselects every test outside the selected files. Other test runners run in full.
+      # command needs no edit), which deselects every test outside the selected files after the whole collection.
+      # When that run fails or runs no test (pytest exit 5), every test runs and decides, so a selection can never
+      # turn a failing run green. Other test runners run in full.
       - name: Tests
         id: tests
-        if: steps.ctx.outputs.docs_only != 'true'
+        if: steps.select.outputs.docs_only != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -365,35 +379,43 @@ jobs:
           NODE: ${{ steps.ctx.outputs.node }}
           WD: ${{ steps.ctx.outputs.wd }}
           SELECT_MODE: ${{ steps.select.outputs.mode }}
-          SELECT_REASON: ${{ steps.select.outputs.reason }}
+          SELECT_COUNT: ${{ steps.select.outputs.count }}
           SELECT_FILE: ${{ steps.select.outputs.file }}
         run: |
           set -euo pipefail
           note() { if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "note=$1" >> "$GITHUB_OUTPUT"; fi; echo "$1"; }
-          plugin="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/eg/awbp/eg_test_selection.py"
+          all_tests() {
+            if [ -n "$CMD" ]; then bash -c "$CMD"; return; fi
+            ( cd "${WD:-.}"
+              rc=0; ran=false
+              if [ "$PY" = true ] && { [ -d tests ] || [ -d test ]; }; then python -m pip install pytest >/dev/null; python -m pytest -q || rc=1; ran=true; fi
+              if [ "$NODE" = true ] && node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then npm test || rc=1; ran=true; fi
+              if [ "$ran" = false ]; then echo "::warning::No tests found to run; set test-command."; fi
+              exit "$rc" )
+          }
+          plugin="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/eg-select/eg_test_selection.py"
           if [ "${SELECT_MODE:-}" = none ]; then
-            echo "::notice::Tests not run: $SELECT_REASON"; note "not run: $SELECT_REASON"; exit 0
-          elif [ "${SELECT_MODE:-}" = files ]; then
-            if [ -f "$plugin" ] && site=$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')                && cp "$plugin" "$site/eg_test_selection.py"; then
-              export EG_TEST_SELECTION=1 EG_TEST_SELECTION_FILE="$SELECT_FILE"
-              export PYTEST_ADDOPTS="${PYTEST_ADDOPTS:+$PYTEST_ADDOPTS }-p eg_test_selection"
-              note "selected: $SELECT_REASON (pytest only; other test commands run in full)"
-            else
-              note "every test: the selection plugin could not be installed"
-            fi
-          elif [ -n "${SELECT_REASON:-}" ]; then
-            note "every test: $SELECT_REASON"
+            echo "::notice::Tests not run: the selector found no test that relates to the change."
+            note "not run: no test relates to the change"; exit 0
           fi
-          if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi
-          cd "${WD:-.}"
-          ran=false
-          if [ "$PY" = true ] && { [ -d tests ] || [ -d test ]; }; then python -m pip install pytest >/dev/null; python -m pytest -q; ran=true; fi
-          if [ "$NODE" = true ] && node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then npm test; ran=true; fi
-          if [ "$ran" = false ]; then echo "::warning::No tests found to run; set test-command."; fi
+          if [ "${SELECT_MODE:-}" = files ] && [ -f "$plugin" ] \
+             && site=$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])') \
+             && cp "$plugin" "$site/eg_test_selection.py"; then
+            if ( export EG_TEST_SELECTION=1 EG_TEST_SELECTION_FILE="$SELECT_FILE"
+                 export PYTEST_ADDOPTS="${PYTEST_ADDOPTS:+$PYTEST_ADDOPTS }-p eg_test_selection"
+                 all_tests ); then
+              note "selected: ${SELECT_COUNT:-0} test file(s) (pytest only; other test commands ran in full)"; exit 0
+            fi
+            echo "::warning::The selected tests failed or ran no test; every test runs now and decides."
+            note "every test: the selected run failed or ran no test"
+          elif [ "${SELECT_MODE:-}" = files ]; then
+            note "every test: the selection plugin could not be installed"
+          fi
+          all_tests
 
       - name: Type check
         id: types
-        if: steps.ctx.outputs.docs_only != 'true'
+        if: steps.select.outputs.docs_only != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -413,7 +435,7 @@ jobs:
 
       - name: Lint
         id: lint
-        if: steps.ctx.outputs.docs_only != 'true'
+        if: steps.select.outputs.docs_only != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -480,7 +502,7 @@ jobs:
       # NOT CHECKED (a warning).
       - name: Dependency audit (fails only on advisories the change adds)
         id: deps
-        if: steps.ctx.outputs.docs_only != 'true'
+        if: steps.select.outputs.docs_only != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -896,7 +918,7 @@ jobs:
 
       - name: SAST (Semgrep and Bandit, blocking only on new high findings)
         id: sast
-        if: steps.ctx.outputs.docs_only != 'true'
+        if: steps.select.outputs.docs_only != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -964,7 +986,7 @@ jobs:
 
       - name: Migration check (Alembic)
         id: migrations
-        if: steps.ctx.outputs.docs_only != 'true'
+        if: steps.select.outputs.docs_only != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -999,13 +1021,17 @@ jobs:
             ~/.local/share/pnpm/store
           key: ${{ steps.depcache.outputs.cache-primary-key }}
 
-      - name: Earned Green back in .eg (after the scans, so tests and scanners never see it)
-        if: always()
-        shell: bash
-        run: |
-          set -uo pipefail
-          tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
-          if [ -d "$tmp/eg" ] && [ ! -e .eg ]; then mv "$tmp/eg" .eg; fi
+      - name: Check out Earned Green into .eg (after the scans, so tests and scanners never see it)
+        id: egcheckout
+        if: inputs.earned-green-repository != '' && env.HAS_EG_TOKEN == 'true'
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.earned-green-repository }}
+          ref: ${{ inputs.earned-green-ref }}
+          token: ${{ secrets.ORG_GITHUB_READ_TOKEN }}
+          path: .eg
+          persist-credentials: false
 
       - name: Secret scan with Earned Green's shared list (awbp/secret-patterns.json)
         id: egsecrets
@@ -1221,8 +1247,7 @@ jobs:
         if: always()
         shell: bash
         env:
-          DOCS_ONLY: ${{ steps.ctx.outputs.docs_only }}
-          DOCS_REASON: ${{ steps.ctx.outputs.docs_reason }}
+          DOCS_ONLY: ${{ steps.select.outputs.docs_only }}
           N_TESTS: ${{ steps.tests.outputs.note }}
           R_INSTALL: ${{ steps.install.outcome }}
           R_TESTS: ${{ steps.tests.outcome }}
@@ -1262,7 +1287,7 @@ jobs:
             # SKIPPED with the reason. Any other skipped check still fails.
             if [ "$outcome" = "skipped" ] && [ "${DOCS_ONLY:-}" = "true" ]; then
               case " INSTALL TESTS TYPES LINT DEPS SAST MIGRATIONS " in
-                *" $name "*) outcome="success"; shown="SKIPPED"; note="${DOCS_REASON:-docs only}" ;;
+                *" $name "*) outcome="success"; shown="SKIPPED"; note="docs only change (the Test selection step says why)" ;;
               esac
             fi
             if [ "$outcome" = "success" ] && [ "$status" = "not-checked" ]; then

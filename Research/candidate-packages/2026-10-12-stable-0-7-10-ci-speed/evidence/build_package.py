@@ -15,11 +15,11 @@ from pathlib import Path
 
 PKG = Path(__file__).resolve().parents[1]
 ROOT = PKG.parents[2]
+# After review RQ-0710 the known failing tests plugin and its card are main's again (R-0710-07), so neither is here.
 FROM_TRIAL = (".github/workflows/eg-required.yml", "awbp/templates/ci/eg-required.yml", "awbp/ci_findings.py",
-              "awbp/eg_test_selection.py", "awbp/test_select.py", "awbp/templates/ci/eg_known_failures.py",
-              "awbp/mcp_exclusions.json", "awbp/tests/test_ci_findings.py", "awbp/tests/test_test_select.py",
-              "awbp/tests/test_ci_templates.py", "awbp/tests/test_shared_workflow.py",
-              "Knowledge/cards/tool-eg-ci-workflow.md", "Knowledge/data/cards/tool-eg-ci-workflow.json")
+              "awbp/eg_test_selection.py", "awbp/test_select.py", "awbp/mcp_exclusions.json",
+              "awbp/tests/test_ci_findings.py", "awbp/tests/test_test_select.py", "awbp/tests/test_ci_templates.py",
+              "awbp/tests/test_shared_workflow.py")
 RELEASE = ("Runtime/stable/manifest.json", "Runtime/stable/release-notes/0.7.10.md")
 
 

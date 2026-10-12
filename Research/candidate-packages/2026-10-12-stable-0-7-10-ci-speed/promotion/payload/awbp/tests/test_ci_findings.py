@@ -71,9 +71,9 @@ SEMGREP = {"results": [
 BANDIT = {"results": [{"filename": "./old.py", "line_number": 1, "test_id": "B101", "issue_text": "assert",
                        "issue_severity": "LOW", "issue_confidence": "HIGH"}], "errors": []}
 SAST_LOG = "NOTE new medium app.py:3 [semgrep py-new] medium new\nBLOCK app.py:3 [semgrep hermes-eval] eval\n"
-EGSECRETS_LOG = ("BLOCK config/prod.py:12: aws-access-key [secret 1a2b3c]: a provider key\n"
-                 "WARN  docs/notes.md:3: user-home-path [personal 9f]: a home folder path\n"
-                 "ALLOWED tests/fake.py:1: aws-access-key [secret 77]: fictional\n"
+EGSECRETS_LOG = ("BLOCK config/prod.py: line 12: aws-access-key ([secret 1a2b3c])\n"
+                 "WARN  docs/notes.md: line 3: user-home-path ([personal 9f])\n"
+                 "ALLOWED tests/fake.py: line 1: aws-access-key ([secret 77]): fictional\n"
                  "WARN  NOT CHECKED something\nsecret scan (diff): FAIL\n")
 INTEGRITY_LOG = ("test integrity: FAIL  head HEAD against merge base abc of base\n"
                  "  FAIL assertion-removed: tests/test_a.py:7: an assertion was removed\n"
@@ -192,6 +192,52 @@ def test_findings(tmp: Path) -> None:
           line.getvalue())
 
 
+def test_real_secret_scan(tmp: Path) -> None:
+    """R-0710-06: the Earned Green secret scan's own output, on a planted fictional key, becomes an annotation."""
+    repo = tmp / "scan"
+    repo.mkdir()
+    git(repo, "init", "-q")
+    git(repo, "config", "core.autocrlf", "false")
+    (repo / "app.py").write_text("x = 1\n", encoding="utf-8", newline="\n")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "base")
+    base = git(repo, "rev-parse", "HEAD")
+    fake = "AK" + "IA" + "QWERTYUIOPASDFGH"            # an AWS key id shape, built here so no scanner flags this file
+    (repo / "settings.py").write_text(f"x = 1\nKEY = '{fake}'\n", encoding="utf-8", newline="\n")
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "planted")
+    scan = subprocess.run([sys.executable, "-B", str(AWBP / "secret_scan.py"), "--diff", base], cwd=repo,
+                          capture_output=True, text=True, encoding="utf-8", errors="replace", env=ENV, timeout=300)
+    folder = tmp / "scan-findings"
+    folder.mkdir()
+    (folder / "egsecrets.log").write_text(scan.stdout, encoding="utf-8")
+    out = run_main(repo, folder, tmp / "scan-sarif", base, scanners=False)
+    notes = [line for line in out.splitlines() if line.startswith("::")]
+    check("the real secret scan blocks the planted key (precondition)", scan.returncode == 1
+          and "settings.py" in scan.stdout, scan.stdout[-400:])
+    check("the real secret scan output becomes an error annotation on settings.py line 2",
+          any(line.startswith("::error file=settings.py,line=2,") for line in notes), (notes, scan.stdout[-300:]))
+    check("the planted value never reaches the annotation or the log", fake not in out, out[-300:])
+    sarif = json.loads((tmp / "scan-sarif" / "eg-secret-scan.sarif").read_text(encoding="utf-8"))
+    check("eg-secret-scan.sarif holds the finding", len(sarif["runs"][0]["results"]) == 1, sarif["runs"][0]["results"])
+
+
+def test_escaping_over_the_cap(tmp: Path) -> None:
+    """R-0710-08: a file name with a newline and a workflow command in it is escaped past the cap too."""
+    (tmp / "esc").mkdir()
+    repo, base = repo_with_change(tmp / "esc")
+    folder = tmp / "esc-findings"
+    folder.mkdir()
+    rows = [{"File": f"f{i:02d}.py", "StartLine": 1, "RuleID": "r"} for i in range(12)]
+    rows.append({"File": "zz\n::error file=x.py,line=1::fake%0A", "StartLine": 2, "RuleID": "r"})
+    (folder / "gitleaks.json").write_text(json.dumps(rows), encoding="utf-8")
+    out = run_main(repo, folder, tmp / "esc-sarif", base, scanners=False)
+    lines = out.splitlines()
+    check("past the cap a file name cannot start a workflow command line",
+          not any(line.startswith("::error file=x.py") for line in lines)
+          and any("zz%0A" in line for line in lines), lines[-4:])
+
+
 def test_selection_plugin(tmp: Path) -> None:
     try:
         import pytest  # noqa: F401
@@ -244,7 +290,8 @@ def test_selection_plugin(tmp: Path) -> None:
     check("selection of test_b.py: its new failure still fails the run, the listed one is an expected failure",
           out.returncode == 1 and "1 failed" in out.stdout and "xfailed" in out.stdout, out.stdout[-600:])
     out = pytest_run(["tests/test_missing.py"])
-    check("a selection that leaves no test in this run passes (exit 0, not 5)", out.returncode == 0
+    check("a selection that leaves no test in this run keeps pytest's exit 5 (the workflow then runs every test, "
+          "R-0710-04)", out.returncode == 5
           and "deselected" in out.stdout, (out.returncode, out.stdout[-400:]))
     picked.write_text("", encoding="utf-8")
     env = {**ENV, "PYTHONPATH": os.pathsep.join(p for p in (str(plugin_dir), ENV.get("PYTHONPATH")) if p),
@@ -260,6 +307,8 @@ def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="eg-ci-findings-"))
     try:
         test_findings(tmp)
+        test_real_secret_scan(tmp)
+        test_escaping_over_the_cap(tmp)
         test_selection_plugin(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

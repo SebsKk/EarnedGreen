@@ -16,7 +16,11 @@ The rules, in order; ALL wins whenever the selector is unsure:
         under tests, a non Python file tests may read (anything under tests or inside a package, other than
         Python), any file it cannot map, a change outside --root that is not documentation, more than
         MAX_CHANGED changed Python files.
-  NONE  only documentation changed (*.md, *.rst, *.txt under docs, images; outside tests and packages).
+  NONE  only documentation changed: a *.md, *.rst or image file at the top of the project dir or the repository,
+        or a *.md, *.rst, *.txt or image file under a top level docs/ folder. Nothing deeper counts, since code
+        and tests read prompts, templates, fixtures and images there. A rename counts both of its paths. This
+        holds for Node projects too: the shared workflow's docs only fast path reads this NONE.
+  ALL   an empty change.
   list  the changed test files, plus every test file that imports, directly or through the project's own
         modules, a changed Python module (deleted and renamed files included, by their old path too). A test
         depends on its imports, on the conftest.py files above it and on pytest -p plugins; an import is ast
@@ -50,6 +54,7 @@ CONFIG_NAMES = {"conftest.py", "pytest.ini", "pyproject.toml", "setup.cfg", "tox
                 "package-lock.json", "pnpm-lock.yaml", "npm-shrinkwrap.json", "uv.lock", "poetry.lock"}
 CONFIG_TOP = {".github", ".earned-green"}
 DOC_SUFFIXES = {".md", ".rst", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".ico", ".bmp"}
+DOCS_DIR_SUFFIXES = DOC_SUFFIXES | {".txt"}
 SKIP_DIRS = {"node_modules", "__pycache__", "venv", "env", "site-packages", "build", "dist", "CVS", "_darcs"}
 DEFAULT_TEST_FILES = ("test_*.py", "*_test.py")
 DYNAMIC_CALLS = {"spec_from_file_location", "module_from_spec", "load_source", "load_module", "run_path",
@@ -210,13 +215,18 @@ def is_test_file(rel: str, cfg: Config) -> bool:
     return name != "conftest.py" and any(fnmatch.fnmatch(name, p) for p in cfg.python_files)
 
 
-def _is_doc(rel: str, root: Path, cfg: Config) -> bool:
+def is_doc_path(rel: str) -> bool:
+    """Documentation no code reads: a doc or image file at the top of the folder, or a doc, .txt or image file under
+    its top level docs/ folder (R-0710-03)."""
     parts = _parts(rel)
-    if parts and parts[0] == "docs":
-        return True
-    if PurePosixPath(rel).suffix.lower() not in DOC_SUFFIXES:
-        return False
-    return not (_in_tests(rel, cfg) or _in_package(rel, root))
+    suffix = PurePosixPath(rel).suffix.lower()
+    if len(parts) > 1 and parts[0] == "docs":
+        return suffix in DOCS_DIR_SUFFIXES
+    return len(parts) == 1 and suffix in DOC_SUFFIXES
+
+
+def _is_doc(rel: str, root: Path, cfg: Config) -> bool:
+    return is_doc_path(rel)
 
 
 def classify(rel: str, root: Path, cfg: Config) -> str:
@@ -244,7 +254,7 @@ def _classify_top(rel_top: str, prefix: str, root: Path, cfg: Config) -> tuple[s
         return "config", rel_top
     if prefix:
         if not rel_top.startswith(prefix + "/"):
-            if parts and parts[0] == "docs" or PurePosixPath(rel_top).suffix.lower() in DOC_SUFFIXES:
+            if is_doc_path(rel_top):
                 return "doc", rel_top
             return "outside", rel_top
         rel_top = rel_top[len(prefix) + 1:]
@@ -430,14 +440,15 @@ def decide(base: str, root: Path, event: str, default_branch_push: bool) -> tupl
     top = Path(top_out.stdout.decode().strip()).resolve()
     if not _is_commit(top, base):
         raise Unsure(f"the base {base[:40]} is not a commit in this clone")
-    if (root / "package.json").is_file():
-        raise Unsure("this is a Node project (package.json); Node selection is out of scope")
+    node = (root / "package.json").is_file()
     cfg = read_config(root, top)
     if cfg.doctest:
         raise Unsure("pytest runs with --doctest-modules, so every module is a test")
     prefix = root.resolve().relative_to(top).as_posix()
     prefix = "" if prefix == "." else prefix
     changes = changed_paths(top, base)
+    if not changes:
+        raise Unsure("the change touches no file")
     python_changed: set[str] = set()
     phantoms: set[str] = set()
     relevant = False
@@ -457,6 +468,8 @@ def decide(base: str, root: Path, event: str, default_branch_push: bool) -> tupl
                 phantoms.add(rel)
     if not relevant:
         return "NONE", [], (f"only documentation changed ({len(changes)} file(s)), so no test needs to run")
+    if node:
+        raise Unsure("this is a Node project (package.json); Node selection is out of scope")
     if len(python_changed) > MAX_CHANGED:
         raise Unsure(f"{len(python_changed)} Python files changed, more than {MAX_CHANGED}")
     files = _walk_python(root)

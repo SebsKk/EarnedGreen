@@ -32,7 +32,9 @@ from pathlib import Path
 CAP = 10
 SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 # Lines the Earned Green tools print for one finding: LEVEL path:line: message (WARN is padded to five letters).
-EG_LINE = re.compile(r"^(BLOCK|WARN) +(?!NOT CHECKED)([^\s:][^:]*):(\d+): (.*)$")
+# The secret scan prints "path: line N: pattern (fingerprint)"; client identifiers and dependency names print
+# "path:N: message" (R-0710-06).
+EG_LINE = re.compile(r"^(BLOCK|WARN) +(?!NOT CHECKED)([^\s:][^:]*?)(?::(\d+)|: line (\d+)): (.*)$")
 # Test integrity: two spaces, FAIL or WARN, the rule, then path:line or path, then the message.
 INTEGRITY_LINE = re.compile(r"^\s+(FAIL|WARN) ([\w.-]+): ([^\s:][^:]*?)(?::(\d+))?: (.*)$")
 # The SAST gate's blocking lines (it annotates them itself).
@@ -101,8 +103,9 @@ def eg_lines(tool: str, text: str, annotated: bool = False) -> list[dict]:
     for line in text.splitlines():
         match = EG_LINE.match(line.rstrip())
         if match:
-            level, path, number, message = match.groups()
-            rows.append(finding(tool, "error" if level == "BLOCK" else "warning", path, number, tool, message,
+            level, path, number, scan_number, message = match.groups()
+            rows.append(finding(tool, "error" if level == "BLOCK" else "warning", path, number or scan_number, tool,
+                                message,
                                 annotated))
     return rows
 
@@ -180,7 +183,7 @@ def annotate(rows: list[dict], out=print) -> dict:
         out(f"{len(rest)} more finding(s) not annotated: GitHub shows at most {CAP} error and {CAP} warning "
             "annotations per step. Every one is in the SARIF artifact; listed here:")
         for row in rest:
-            out(f"  {row['level']} {row['path']}:{row['line']}: {row['message']}")
+            out(f"  {row['level']} {_escape(row['path'])}:{row['line']}: {_escape(row['message'])}")
     return {"annotated": shown["error"] + shown["warning"], "not_annotated": len(rest), "eligible": len(wanted)}
 
 

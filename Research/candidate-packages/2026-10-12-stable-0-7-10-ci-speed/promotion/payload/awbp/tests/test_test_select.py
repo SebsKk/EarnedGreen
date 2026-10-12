@@ -414,6 +414,48 @@ def s_internal_error(tmp, sel):
     return out.returncode == 3 and "internal error" in (out.stdout + out.stderr).lower(), out.stdout + out.stderr
 
 
+def s_docs_conf_py(tmp, sel):
+    r = _one_change(tmp, sel, "docs_conf", {"docs/conf.py": "project = 'x'\n"})
+    return r.verdict == "ALL", r
+
+
+def s_docs_code_outside(tmp, sel):
+    repo, base = project(tmp, "docs_out", {"docs/conf.py": "x = 1\n"}, sub="backend")
+    commit(repo, {"docs/conf.py": "x = 2\n"})
+    r = select(sel, repo, base, root=repo / "backend")
+    return r.verdict == "ALL", r
+
+
+def s_nested_markdown(tmp, sel):
+    # A prompt or template the code reads by name: nothing below the top of the folder counts as docs (R-0710-03).
+    r = _one_change(tmp, sel, "nested_md", {"prompts/system.md": "be brief\n"})
+    return r.verdict == "ALL", r
+
+
+def s_rename_code_to_docs(tmp, sel):
+    # A rename lists both sides: the module that is gone is not documentation (R-0710-01).
+    repo, base = project(tmp, "rename_docs")
+    commit(repo, moves=(("app/b.py", "docs/b.md"),))
+    first = select(sel, repo, base)
+    repo2, base2 = project(tmp, "rename_md")
+    commit(repo2, moves=(("app/orphan.py", "app/orphan.md"),))
+    second = select(sel, repo2, base2)
+    return first.verdict != "NONE" and second.verdict == "ALL", (first, second)
+
+
+def s_node_docs_only(tmp, sel):
+    # The docs only decision holds for a Node project too (the workflow's fast path reads it).
+    r = _one_change(tmp, sel, "node_docs", {"README.md": "# node\n"}, {"package.json": '{"name": "x"}\n'})
+    return r.verdict == "NONE", r
+
+
+def s_empty_change(tmp, sel):
+    repo, base = project(tmp, "empty")
+    git(repo, "commit", "-q", "--allow-empty", "-m", "nothing")
+    r = select(sel, repo, base)
+    return r.verdict == "ALL" and "no file" in r.stdout, r
+
+
 SCENARIOS = {
     "no base: ALL": s_no_base,
     "base not a commit: ALL": s_base_not_commit,
@@ -422,6 +464,12 @@ SCENARIOS = {
     "more than 200 changed source files: ALL": s_many_files,
     "a Node project: ALL": s_node_project,
     "docs only: NONE": s_docs_only,
+    "docs/conf.py: ALL": s_docs_conf_py,
+    "docs/conf.py outside the project dir: ALL": s_docs_code_outside,
+    "a markdown file below the top of the folder: ALL": s_nested_markdown,
+    "a module renamed into docs or to .md: never NONE": s_rename_code_to_docs,
+    "a Node project with docs only: NONE": s_node_docs_only,
+    "an empty change: ALL": s_empty_change,
     "a changed module selects the tests importing it": s_direct_import,
     "transitive and relative imports are followed": s_transitive,
     "a package __init__ re export is followed": s_reexport,
@@ -476,7 +524,7 @@ BUGBACKS = [
     ("any event accepted", "an event other than push or pull request: ALL", '    if event and event not in EVENTS:',
      '    if False:'),
     ("no file limit", "more than 200 changed source files: ALL", "MAX_CHANGED = 200", "MAX_CHANGED = 10**9"),
-    ("Node projects selected", "a Node project: ALL", '    if (root / "package.json").is_file():', '    if False:'),
+    ("Node projects selected", "a Node project: ALL", '    if node:\n        raise Unsure(', '    if False:\n        raise Unsure('),
     ("docs run everything", "docs only: NONE", '    if not relevant:', '    if False:'),
     ("conftest not config", "change to conftest: ALL", '"conftest.py", ', ''),
     ("lockfiles not config", "change to a lockfile: ALL", 'name.endswith(".lock")', 'False'),
@@ -484,10 +532,18 @@ BUGBACKS = [
     (".github ignored", "change to .github: ALL", '".github", ', ''),
     ("tests __init__ is code", "change to tests __init__.py: ALL", '        if name == "__init__.py" and _in_tests(',
      '        if False and _in_tests('),
-    ("package images are docs", "change to an image inside the package: ALL", ' or _in_package(rel, root))',
-     ' or False)'),
-    ("docs under tests are docs", "change to a markdown file under tests: ALL",
-     '    return not (_in_tests(rel, cfg) or _in_package(', '    return not (False or _in_package('),
+    ("nested docs are docs", "a markdown file below the top of the folder: ALL",
+     '    return len(parts) == 1 and suffix in DOC_SUFFIXES', '    return suffix in DOC_SUFFIXES'),
+    ("package images are docs", "change to an image inside the package: ALL",
+     '    return len(parts) == 1 and suffix in DOC_SUFFIXES', '    return suffix in DOC_SUFFIXES'),
+    ("any file under docs is docs", "docs/conf.py outside the project dir: ALL",
+     '        return suffix in DOCS_DIR_SUFFIXES', '        return True'),
+    ("renames keep only the new path", "a module renamed into docs or to .md: never NONE",
+     '        for i, rel_top in enumerate(paths):', '        for i, rel_top in list(enumerate(paths))[-1:]:'),
+    ("Node projects never docs only", "a Node project with docs only: NONE",
+     '    node = (root / "package.json").is_file()\n',
+     '    node = (root / "package.json").is_file()\n    if node:\n        raise Unsure("Node")\n'),
+    ("an empty change is docs only", "an empty change: ALL", '    if not changes:', '    if False:'),
     ("unmapped files are skipped", "change to an unmapped file: ALL", '    return "unmapped"', '    return "doc"'),
     ("no transitive closure", "transitive and relative imports are followed",
      '            stack.append(parent)', '            pass'),
@@ -572,6 +628,7 @@ def _suite(tmp: Path, name: str, plugin: Path) -> Path:
     write(repo, "pytest.ini", "[pytest]\n")
     (repo / ".earned-green" / "ci").mkdir(parents=True)
     shutil.copy2(plugin, repo / ".earned-green" / "ci" / "eg_known_failures.py")
+    shutil.copy2(AWBP / "eg_test_selection.py", repo / ".earned-green" / "ci" / "eg_test_selection.py")
     git(repo, "init", "-q")
     return repo
 
@@ -583,39 +640,49 @@ def _plug(repo: Path, *args: str, **env: str) -> subprocess.CompletedProcess:
 
 
 def plugin_scenarios(tmp: Path, plugin: Path) -> dict[str, tuple[bool, str]]:
+    """The known failing tests plugin under the workflow's selection: the selection plugin deselects after the whole
+    collection, so the listed ids are still judged against every collected test (R-0710-07)."""
     res = {}
 
     def tail(out):
         return out.stdout[-1500:] + out.stderr[-500:]
+
+    def selected(repo, files):
+        chosen = repo.parent / f"{repo.name}.chosen.txt"
+        chosen.write_text("".join(str((repo / f).resolve()) + "\n" for f in files), encoding="utf-8")
+        return {"EG_TEST_SELECTION": "1", "EG_TEST_SELECTION_FILE": str(chosen),
+                "PYTEST_ADDOPTS": "-p eg_test_selection"}
 
     repo = _suite(tmp, "sel", plugin)
     write(repo, LIST, _line(OLD) + _line("tests/test_suite.py::test_gone") + _line("tests/test_removed.py::test_x"))
     out = _plug(repo)
     res["without selection: listed ids that do not exist still fail"] = (
         out.returncode == 1 and "test_gone does not exist" in out.stdout and "no such file" in out.stdout, tail(out))
-    out = _plug(repo, "tests/test_other.py", EG_TEST_SELECTION="1")
-    res["under selection: listed ids not collected do not fail"] = (
-        out.returncode == 0 and "does not exist" not in out.stdout and "1 passed" in out.stdout, tail(out))
-    out = _plug(repo, "tests/test_suite.py", EG_TEST_SELECTION="1")
+    out = _plug(repo, **selected(repo, ["tests/test_other.py"]))
+    res["under selection: listed ids that do not exist still fail"] = (
+        out.returncode == 1 and "test_gone does not exist" in out.stdout and "no such file" in out.stdout, tail(out))
+    clean = _suite(tmp, "clean", plugin)
+    write(clean, LIST, _line(OLD))
+    out = _plug(clean, **selected(clean, ["tests/test_other.py"]))
+    res["under selection: a listed failure in a deselected file is neither run nor missing"] = (
+        out.returncode == 0 and "1 passed" in out.stdout and "does not exist" not in out.stdout, tail(out))
+    out = _plug(clean, **selected(clean, ["tests/test_suite.py"]))
     res["under selection: a collected listed failure is still expected"] = (
         out.returncode == 0 and "1 xfailed" in out.stdout, tail(out))
     fixed = _suite(tmp, "fixed", plugin)
     write(fixed, LIST, _line(OLD))
     mutate(fixed / "tests" / "test_suite.py", 'assert 1 == 2, "fails on master"', "assert True")
-    out = _plug(fixed, "tests/test_suite.py", EG_TEST_SELECTION="1")
+    out = _plug(fixed, **selected(fixed, ["tests/test_suite.py"]))
     res["under selection: a collected listed test that passes still fails"] = (
         out.returncode == 1 and "fixed: remove it" in out.stdout, tail(out))
-    out = _plug(repo, "tests/test_other.py", EG_TEST_SELECTION="0")
-    res["EG_TEST_SELECTION other than 1 keeps the full judgement"] = (
-        out.returncode == 1 and "no such file" in out.stdout, tail(out))
     return res
 
 
 PLUGIN_BUGBACKS = [
-    ("selection ignored", "under selection: listed ids not collected do not fail",
-     '    if os.environ.get(SELECTION_ENV, "").strip() == "1":', '    if False:'),
-    ("selection read as any value", "EG_TEST_SELECTION other than 1 keeps the full judgement",
-     '    if os.environ.get(SELECTION_ENV, "").strip() == "1":', '    if os.environ.get(SELECTION_ENV, ""):'),
+    ("missing ids skipped under selection", "under selection: listed ids that do not exist still fail",
+     '    for test_id, entry in state["entries"].items():\n        if test_id in state["collected"]:',
+     '    for test_id, entry in (state["entries"].items() if os.environ.get("EG_TEST_SELECTION") != "1" else ()):\n'
+     '        if test_id in state["collected"]:'),
 ]
 
 

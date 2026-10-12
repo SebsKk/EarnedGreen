@@ -3,8 +3,9 @@
 The workflow copies this file next to pytest (the Python's site-packages) and loads it with PYTEST_ADDOPTS="-p
 eg_test_selection", so a repository's own test command needs no edit. EG_TEST_SELECTION_FILE names a file with one
 absolute test file path per line (what awbp/test_select.py chose for the change). Collection is unchanged; after
-it, every test whose file is not listed is deselected (pytest reports them as deselected). When that leaves no test
-in one pytest run, the run passes (exit 0 instead of 5): the selection, not the run, decided nothing applies here.
+it, every test whose file is not listed is deselected (pytest reports them as deselected), so plugins that judge
+the whole collection (the known failing tests list) still see every test. When that leaves no test in a run, pytest
+keeps its exit 5 and the workflow runs every test instead (R-0710-04).
 Without EG_TEST_SELECTION_FILE the plugin does nothing. Standard library and pytest only.
 """
 from __future__ import annotations
@@ -43,12 +44,6 @@ def pytest_collection_modifyitems(session, config, items):
         config.hook.pytest_deselected(items=drop)
         items[:] = keep
     state["kept"], state["dropped"] = len(keep), len(drop)
-
-
-def pytest_sessionfinish(session, exitstatus):
-    state = getattr(session.config, _KEY, None)
-    if state and state["selected"] is not None and state["dropped"] and not state["kept"] and int(exitstatus) == 5:
-        session.exitstatus = 0
 
 
 def pytest_terminal_summary(terminalreporter, exitstatus, config):

@@ -1,10 +1,11 @@
 {
   "schema_version": 1,
-  "release": "0.7.9",
+  "release": "0.7.10",
   "status": "stable-minimal",
-  "promoted_at": "see Runtime/releases/0.7.9/promotion-record.json",
-  "promoted_by": "owner approval through tools/promote-candidate.ps1 -Approve; approver and time in Runtime/releases/0.7.9/promotion-record.json",
+  "promoted_at": "see Runtime/releases/0.7.10/promotion-record.json",
+  "promoted_by": "owner approval through tools/promote-candidate.ps1 -Approve; approver and time in Runtime/releases/0.7.10/promotion-record.json",
   "release_notes": {
+    "0.7.10": "Runtime/stable/release-notes/0.7.10.md",
     "0.7.9": "Runtime/stable/release-notes/0.7.9.md",
     "0.7.8": "Runtime/stable/release-notes/0.7.8.md",
     "0.7.7": "Runtime/stable/release-notes/0.7.7.md",
@@ -53,5 +54,10 @@
     "what_changes": "A pull request is diffed against the merge commit's first parent, not the stale pull_request.base.sha, in every diff based check. In installed environment mode the dependency audit only reports on the pull request that adds the caller workflow (no comparable base). Red on base NOT CHECKED (exit 3) passes the run with a warning again: the step no longer stops at the command under GitHub's bash -e, and the client identifiers and dependency names steps keep their summary line when they fail. Earned Green's secret scan reads the sha256 values under files in .earned-green/setup-manifest.json, in exactly its schema, as digest metadata (a warning), even when a path holds a word like auth. The secret scan flags a user home folder path (/home/<name>/, /Users/<name>/, C:\\Users\\<name>\\, C:/Users/<name>/, /mnt/<drive>/Users/<name>/) on an added line by shape: a block in code and config files in CI and the gate, a warning in docs and in the pre-push hook.",
     "not_claimed": "pull_request_target and checkouts other than the pull request's merge commit keep pull_request.base.sha. A value under files in a setup manifest is not proved to be a hash; it is reported, not cleared. The release gate's secret hygiene sweep still flags Earned Green's own evidence and run files (F-172). The home path check knows those shapes only; placeholder and service names (user, alice, runner) are never flagged.",
     "release_notes": "Runtime/stable/release-notes/0.7.9.md"
+  },
+  "release_0_7_10": {
+    "what_changes": "The shared CI workflow eg-required.yml gets four behaviours, each on by default with an input to turn it off except test-selection, which is opt in (the trial showed no gain), so callers change only the pin. A pull request or merge queue change that awbp/test_select.py calls documentation only (top level doc and image files and docs/, both paths of a rename) skips the install, tests, type check, lint, dependency audit, SAST and migration check, shown as SKIPPED in the Verdict, which passes; gitleaks, the Earned Green secret scan, client identifiers and the other Earned Green checks still run, and a push runs everything. With test-selection: true, on a pull request pytest runs only the test files awbp/test_select.py picks for the change, through the plugin awbp/eg_test_selection.py and EG_TEST_SELECTION=1; NONE skips the tests; a missing or failing selector, a push and the merge queue run every test, and a failing or empty selected run falls back to every test. The scans use a fresh Earned Green checkout made after the tests. Findings with a file and a line become annotations (at most 10 errors and 10 warnings per step, the rest in the log) and every scanner's findings are uploaded as SARIF in the eg-sarif artifact. Dependency downloads are cached. Still one job named eg-required with the same 13 Verdict rows.",
+    "not_claimed": "Test selection trusts the project's imports: a test that reaches the change another way is not selected, and an old failure outside the selection shows only on the push to the default branch. Collection still imports every test file. A repository running pytest from its own environment cannot load the plugin and must leave test-selection off (the default). The dependency cache saved little on the trial. SARIF is not uploaded to code scanning, which needs GitHub Advanced Security on private repositories.",
+    "release_notes": "Runtime/stable/release-notes/0.7.10.md"
   }
 }

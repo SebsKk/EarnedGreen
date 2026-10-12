@@ -1,0 +1,1038 @@
+# T1: Earned Green required checks, one reusable workflow with one aggregated job.
+# Shipped by Earned Green (awbp/templates/ci); installed as .github/workflows/eg-required.yml
+# and called by .github/workflows/eg-ci.yml. Do not edit the copy for one repository; set the
+# inputs in eg-ci.yml instead.
+#
+# One job, eg-required: every check runs as a step that records its outcome, and the last step
+# fails the job when any check failed. One job means one runner start (small Actions budget, O8)
+# and one status to require once the plan allows required checks (O1: on GitHub Free the job
+# shows red but cannot block a merge yet). No AI review here (O3). Free scanners only (O2).
+#
+# Monorepos: the working-directory input names the folder holding the project (default ".", the root). Stack
+# detection, the detected install, test, type check and lint commands, the dependency audit, Bandit and red on base
+# run there; commands you set (install-command, test-command, ...) run from the repository root as before.
+#
+# Optional files: SAST needs T3 (.earned-green/ci/, written for Python and Node projects) and the migration check
+# needs T18 (written with Alembic); without them each step skips with a notice and passes. SAST also loads every
+# .earned-green/semgrep-*.yml the repository adds (its own rules, never written by setup; awbp/sql_helper_rule.py
+# writes .earned-green/semgrep-sql-helpers.yml to make its SQL query helpers ERROR sinks). Secrets are scanned
+# twice: gitleaks always, and Earned Green's own scan (awbp/secret-patterns.json, the list the gate and the
+# pre-push hook read) when Earned Green is checked out into .eg.
+#
+# Two checks read only what the change adds, from the .eg checkout: client identifiers (G3) warns by default
+# (the repository's .earned-green/client-registry.json or the client-identifiers-mode input can make it block),
+# and dependency names (G11) fails when a new package is missing from PyPI or npm and warns on a brand new or
+# lookalike name; a registry that could not be asked is "NOT CHECKED", a warning. An older pinned Earned Green
+# release without either module is "NOT CHECKED", a warning (a failure only when client-identifiers-mode is block);
+# a configured checkout that is missing still fails. The client inventory G3 judges by is read from the AI Space
+# (GET /v0/space/clients, staff only) with the secret EG_AI_SPACE_TOKEN (a Hermes staff bearer token) at the
+# ai-space-api-url input; without both, listed clients are "NOT CHECKED" (a notice on every run, never a pass,
+# never a failure), and a failed source there is "INCOMPLETE". The Verdict prints each check's summary line, so warnings
+# show in the eg-required result and the step summary.
+#
+# Only the change is judged (release 0.7.8): the dependency audit fails only on an advisory the change adds and
+# counts the ones already in the base in a notice; Semgrep scans only the files the change touches (the whole tree
+# without a base); red on base exits 3, NOT CHECKED, when the new tests could not run on the base copy. The Verdict
+# shows a check that could not decide as NOT CHECKED with a warning: not a pass and not a failure.
+#
+# Hardening: read only token, every action pinned to a full commit SHA (tag in the comment),
+# gitleaks pinned by version and sha256, scanners pinned by version, inputs passed as environment
+# variables (never pasted into scripts), a job timeout. The concurrency group per ref lives in the caller
+# (eg-ci.yml), because a caller and callee sharing one group can cancel each other.
+
+name: eg-required
+
+on:
+  workflow_call:
+    inputs:
+      python-version: {type: string, default: "3.11"}
+      working-directory:
+        type: string
+        default: "."
+        description: The folder holding the project, relative to the repository root (a monorepo's backend); "." is the root. When it is not the root, red on base needs an Earned Green ref whose red_on_base.py has --project-dir.
+      node-version: {type: string, default: "20"}
+      install-command:
+        type: string
+        default: ""
+        description: Empty means detect (pip install -r requirements*.txt or pyproject; npm ci).
+      test-command: {type: string, default: "", description: Empty means detect (pytest; npm test).}
+      typecheck-command: {type: string, default: "", description: Empty means detect (mypy when configured; tsc when tsconfig.json).}
+      lint-command: {type: string, default: "", description: Empty means detect (ruff when configured; npm run lint when defined).}
+      migrations-paths: {type: string, default: "", description: Space separated Alembic versions folders; empty means discover.}
+      semgrep-packs: {type: string, default: "p/python p/owasp-top-ten p/secrets p/typescript p/react"}
+      earned-green-repository:
+        type: string
+        default: ""
+        description: owner/name of the Earned Green repository; empty skips the Earned Green secret scan, test integrity and red on base steps with a note.
+      earned-green-ref:
+        type: string
+        default: ""
+        description: Commit SHA of Earned Green to use (pin it); empty means its default branch.
+      integrity-command:
+        type: string
+        default: "python -B .eg/awbp/test_integrity.py --base \"$EG_BASE\" --labels \"$EG_LABELS\""
+        description: Test integrity (G2), run from the Earned Green checkout in .eg.
+      red-on-base-command:
+        type: string
+        default: "python -B .eg/awbp/red_on_base.py --base \"$EG_BASE\" --labels \"$EG_LABELS\" --title \"$EG_TITLE\" ${EG_PROJECT_DIR:+--project-dir \"$EG_PROJECT_DIR\"}"
+        description: Red on base (G5), run from the Earned Green checkout in .eg; EG_PROJECT_DIR holds the working-directory when it is not the root. Exit 3 means NOT CHECKED (the new tests could not run on the base), a warning in the Verdict.
+      client-identifiers-mode:
+        type: string
+        default: ""
+        description: Client identifier check (G3). Empty means the repository's .earned-green/client-registry.json decides (its enforcement field), and warn when it says nothing; warn prints findings and passes; block fails on a listed client identifier or a branch on a client value.
+      client-identifiers-command:
+        type: string
+        default: "python -B .eg/awbp/client_identifiers.py --diff \"$EG_BASE\" ${EG_CLIENT_MODE:+--mode \"$EG_CLIENT_MODE\"}"
+        description: Client identifier check (G3), run from the Earned Green checkout in .eg on the lines the change adds.
+      ai-space-api-url:
+        type: string
+        default: ""
+        description: The AI Space backend address (scheme and host) the client identifier check (G3) reads the client inventory from (GET /v0/space/clients), with the secret EG_AI_SPACE_TOKEN. Empty means listed clients are NOT CHECKED, said on every run.
+      dependency-names-command:
+        type: string
+        default: "python -B .eg/awbp/dependency_names.py --diff \"$EG_BASE\""
+        description: Dependency name check (G11), run from the Earned Green checkout in .eg; a new package missing from PyPI or npm fails, a brand new or lookalike name warns, a registry that could not be asked warns as not checked.
+      review-record:
+        type: boolean
+        default: false
+        description: Read the review record (G6) and print a warning when it is missing, names another diff, or holds a high finding not addressed. Warning only, never fails the job (O5). Off by default because the record is written on the developer's machine in .agentic/review/ and is usually not committed; turn it on only when the team commits its records.
+      timeout-minutes: {type: number, default: 20}
+    secrets:
+      ORG_GITHUB_READ_TOKEN:
+        required: false
+        description: Read only token for the Earned Green repository (it is private).
+      EG_AI_SPACE_TOKEN:
+        required: false
+        description: A Hermes staff bearer token for the AI Space, used only by the client identifier check (G3) to read GET /v0/space/clients; never printed. Without it listed clients are NOT CHECKED.
+
+permissions:
+  contents: read
+
+jobs:
+  eg-required:
+    name: eg-required
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    permissions:
+      contents: read
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      SEMGREP_SEND_METRICS: "off"
+      HAS_EG_TOKEN: ${{ secrets.ORG_GITHUB_READ_TOKEN != '' }}
+    steps:
+      - name: Check out (full history, for diffs against the base)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Base commit and stack
+        id: ctx
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          MG_BASE: ${{ github.event.merge_group.base_sha }}
+          WD_IN: ${{ inputs.working-directory }}
+        run: |
+          set -euo pipefail
+          wd="${WD_IN:-.}"; wd="${wd#./}"; wd="${wd%/}"; [ -n "$wd" ] || wd="."
+          case "/$wd/" in
+            *"/../"*|//*) echo "::error::working-directory must be a folder inside the repository: $wd"; exit 1 ;;
+          esac
+          if [ ! -d "$wd" ]; then echo "::error::working-directory $wd is not a folder in this repository"; exit 1; fi
+          echo "wd=$wd" >> "$GITHUB_OUTPUT"
+          base=""
+          case "$EVENT" in
+            pull_request|pull_request_target)
+              base="$PR_BASE"
+              # GitHub keeps pull_request.base.sha at the commit the pull request was opened against, while the
+              # checked out merge commit holds everything the target branch gained since, so diffing against it
+              # judges the target branch's own changes as the pull request's (0.7.9). When HEAD is the merge of the
+              # pull request's head, its first parent is the target branch as merged: that is the base.
+              if [ -n "${PR_HEAD:-}" ] && first=$(git rev-parse -q --verify "HEAD^1" 2>/dev/null) \
+                 && second=$(git rev-parse -q --verify "HEAD^2" 2>/dev/null) && [ "$second" = "$PR_HEAD" ]; then
+                if [ "$first" != "$base" ]; then echo "base: the merge commit's first parent $first (pull_request.base.sha $base is older)"; fi
+                base="$first"
+              fi
+              ;;
+            merge_group) base="$MG_BASE" ;;
+            push) base="$PUSH_BEFORE" ;;
+          esac
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            echo "::notice::No base commit for this event; diff aware checks report only."
+            base=""
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          py=false; node=false; node_any=false
+          if ls "$wd"/requirements*.txt >/dev/null 2>&1 || [ -f "$wd/pyproject.toml" ] || [ -f "$wd/setup.py" ]; then py=true; fi
+          if [ -f "$wd/package.json" ]; then node=true; fi
+          # Node is set up for a package.json in the project folder or at the root (your own commands may need it).
+          if [ "$node" = true ] || [ -f package.json ]; then node_any=true; fi
+          echo "python=$py" >> "$GITHUB_OUTPUT"
+          echo "node=$node" >> "$GITHUB_OUTPUT"
+          echo "node_any=$node_any" >> "$GITHUB_OUTPUT"
+          echo "stack: python=$py node=$node working-directory=$wd base=${base:-none}"
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Set up Node
+        if: steps.ctx.outputs.node_any == 'true'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Install dependencies
+        id: install
+        continue-on-error: true
+        shell: bash
+        env:
+          CMD: ${{ inputs.install-command }}
+          PY: ${{ steps.ctx.outputs.python }}
+          NODE: ${{ steps.ctx.outputs.node }}
+          WD: ${{ steps.ctx.outputs.wd }}
+        run: |
+          set -euo pipefail
+          if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi
+          cd "${WD:-.}"
+          if [ "$PY" = true ]; then
+            python -m pip install --upgrade pip >/dev/null
+            for f in requirements*.txt; do [ -f "$f" ] && python -m pip install -r "$f"; done
+            if [ -f pyproject.toml ] && ! ls requirements*.txt >/dev/null 2>&1; then python -m pip install -e ".[dev]" || python -m pip install -e .; fi
+          fi
+          if [ "$NODE" = true ]; then npm ci; fi
+
+      - name: Tests
+        id: tests
+        continue-on-error: true
+        shell: bash
+        env:
+          CMD: ${{ inputs.test-command }}
+          PY: ${{ steps.ctx.outputs.python }}
+          NODE: ${{ steps.ctx.outputs.node }}
+          WD: ${{ steps.ctx.outputs.wd }}
+        run: |
+          set -euo pipefail
+          if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi
+          cd "${WD:-.}"
+          ran=false
+          if [ "$PY" = true ] && { [ -d tests ] || [ -d test ]; }; then python -m pip install pytest >/dev/null; python -m pytest -q; ran=true; fi
+          if [ "$NODE" = true ] && node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then npm test; ran=true; fi
+          if [ "$ran" = false ]; then echo "::warning::No tests found to run; set test-command."; fi
+
+      - name: Type check
+        id: types
+        continue-on-error: true
+        shell: bash
+        env:
+          CMD: ${{ inputs.typecheck-command }}
+          PY: ${{ steps.ctx.outputs.python }}
+          WD: ${{ steps.ctx.outputs.wd }}
+        run: |
+          set -euo pipefail
+          if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi
+          cd "${WD:-.}"
+          ran=false
+          if [ "$PY" = true ] && { [ -f mypy.ini ] || [ -f .mypy.ini ] || grep -q '^\[tool.mypy\]' pyproject.toml 2>/dev/null; }; then
+            python -m pip install mypy >/dev/null; python -m mypy .; ran=true
+          fi
+          if [ -f tsconfig.json ]; then npx --no-install tsc --noEmit; ran=true; fi
+          if [ "$ran" = false ]; then echo "::notice::Type check skipped: no mypy config and no tsconfig.json."; fi
+
+      - name: Lint
+        id: lint
+        continue-on-error: true
+        shell: bash
+        env:
+          CMD: ${{ inputs.lint-command }}
+          PY: ${{ steps.ctx.outputs.python }}
+          NODE: ${{ steps.ctx.outputs.node }}
+          WD: ${{ steps.ctx.outputs.wd }}
+        run: |
+          set -euo pipefail
+          if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi
+          cd "${WD:-.}"
+          ran=false
+          if [ "$PY" = true ] && { [ -f ruff.toml ] || [ -f .ruff.toml ] || grep -q '^\[tool.ruff' pyproject.toml 2>/dev/null; }; then
+            python -m pip install ruff >/dev/null; ruff check .; ran=true
+          fi
+          if [ "$NODE" = true ] && node -e "process.exit(require('./package.json').scripts?.lint ? 0 : 1)"; then npm run lint; ran=true; fi
+          if [ "$ran" = false ]; then echo "::notice::Lint skipped: no ruff config and no npm lint script."; fi
+
+      - name: Secret scan (gitleaks 8.30.1, pinned by sha256)
+        id: secrets
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE: ${{ steps.ctx.outputs.base }}
+        run: |
+          set -euo pipefail
+          v=8.30.1
+          sum=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          curl -fsSL -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${v}/gitleaks_${v}_linux_x64.tar.gz"
+          echo "${sum}  /tmp/gitleaks.tgz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          # The setup manifest holds only sha256 hashes that setup wrote, and gitleaks' generic-api-key rule
+          # reads a hash next to a file name like ..._auth_... as a key. That one file is allowlisted here;
+          # Earned Green's own secret scan (below) still reads it. A repository's .gitleaks.toml is kept.
+          if [ -f .gitleaks.toml ]; then extend="path = \"$PWD/.gitleaks.toml\""; else extend="useDefault = true"; fi
+          printf '%s\n' '[extend]' "$extend" '' '[[allowlists]]' \
+            'description = "Earned Green setup manifest: sha256 hashes written by setup"' \
+            "paths = ['''^\\.earned-green/setup-manifest\\.json$''']" > /tmp/eg-gitleaks.toml
+          # --verbose prints each finding's file, line and rule; --redact keeps the secret itself out of the log.
+          if [ -n "$BASE" ]; then
+            /tmp/gitleaks git -c /tmp/eg-gitleaks.toml --redact --verbose --no-banner --exit-code 1 --log-opts="${BASE}..HEAD" .
+          else
+            /tmp/gitleaks dir -c /tmp/eg-gitleaks.toml --redact --verbose --no-banner --exit-code 1 .
+          fi
+
+      # The dependency audit judges only the change (release 0.7.8): it fails only on an advisory (package plus
+      # advisory id, or one of its aliases) the head has and the base has not, and counts the advisories already in
+      # the base in a notice that lists them. Python: requirements*.txt tracked in the project folder (pip-audit -r,
+      # which follows -r and -c into any file, inside the folder or not), else a tracked uv.lock (exported with
+      # uv export --locked, so a lock that does not match pyproject.toml fails; the lock is what is audited, without
+      # installing), else the installed environment. Node: npm audit --json on package-lock.json, a new high or
+      # critical advisory fails and a new lower one warns. Requirements, uv.lock and Node audit the base on every
+      # run with a base: which files feed them is open, so no list of file names decides it and the head's result
+      # never stands in for the base's. The installed environment cannot be rebuilt for the base, so it is judged
+      # from the change itself: its inputs are the caller workflow (the install command lives there) and the files
+      # the install command names (the default command: pyproject.toml, setup.py, setup.cfg), followed through
+      # -r, -c, -e, file: and quoted paths inside them. A head advisory whose package is named on an added line of
+      # a changed input fails; any other head advisory is NOT CHECKED when an input changed or when the command
+      # names no file in the repository; with no input changed it is counted as already in the base, and the log
+      # names the inputs followed. No base commit (first push): report only. A base that could not be audited:
+      # NOT CHECKED (a warning).
+      - name: Dependency audit (fails only on advisories the change adds)
+        id: deps
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE: ${{ steps.ctx.outputs.base }}
+          PY: ${{ steps.ctx.outputs.python }}
+          NODE: ${{ steps.ctx.outputs.node }}
+          WD: ${{ steps.ctx.outputs.wd }}
+          CMD: ${{ inputs.install-command }}
+          # In a reusable workflow the github context is the caller's: owner/repo/.github/workflows/eg-ci.yml@ref.
+          CALLER: ${{ github.workflow_ref }}
+        run: |
+          set -euo pipefail
+          if [ "$PY" = true ]; then python -m pip install "pip-audit==2.10.1" >/dev/null; fi
+          python -B - <<'EOF'
+          import json, os, posixpath, re, shutil, subprocess, sys, tempfile
+          from pathlib import Path
+
+          ROOT = Path.cwd()
+          WD = (os.environ.get("WD") or ".").strip().strip("/") or "."
+          BASE = (os.environ.get("BASE") or "").strip()
+          PY, NODE = os.environ.get("PY") == "true", os.environ.get("NODE") == "true"
+          CMD = os.environ.get("CMD") or ""
+          CALLER = (os.environ.get("CALLER") or "").split("@", 1)[0].split("/", 2)
+          CALLER = CALLER[2] if len(CALLER) == 3 and CALLER[2] else ".github/workflows/eg-ci.yml"
+          UV = "uv==0.12.22"
+          LIMIT = 50
+          # The files pip reads to build a project folder (pip install DIR, -e DIR): how pip works, not a judgement.
+          PROJECT_FILES = ("pyproject.toml", "setup.py", "setup.cfg")
+          # Inside an input: what pip and setuptools read as another file (-r, -c, -e, file:) and quoted paths.
+          REFERENCE = re.compile(r"(?:^|\s)(?:-r|-c|-e|--requirement|--constraint|--editable)(?:\s+|=)[\"']?([^\s\"';#]+)"
+                                 r"|\bfile\s*[:=]\s*\[?\s*[\"']?([^\s\"',\]]+)|[\"']([^\"'\s]+)[\"']")
+          # A package named the way requirement syntax names one: followed by a version operator, @, ;, a comma, a
+          # quote, a closing bracket or the end of the line.
+          NAMED = re.compile(r"(?<![\w.\-/])([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?"
+                             r"(?=\s*(?:===?|[<>~!]=|[<>]|@|;|,|[\"')\]]|$))")
+          PIN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*(\[[^\]]*\])?\s*==\s*[^\s;#]+\s*(;[^#]*)?$")
+          CACHE = Path(tempfile.gettempdir()) / "eg-pip-audit-cache"
+
+
+          def run(cmd, cwd):
+              cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]       # the full path, so a .cmd shim runs on Windows
+              try:
+                  return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                        stdin=subprocess.DEVNULL, timeout=1500)
+              except (OSError, subprocess.TimeoutExpired) as error:
+                  return subprocess.CompletedProcess(cmd, 127, "", str(error))
+
+
+          def git(*args):
+              done = run(["git", *args], ROOT)
+              if done.returncode != 0:
+                  raise RuntimeError(f"git {args[0]} failed: {done.stderr.strip()[:300]}")
+              return done.stdout
+
+
+          def tail(done):
+              return " ".join((done.stderr or done.stdout or "").strip().splitlines()[-3:])[:400]
+
+
+          def canon(name):
+              return re.sub(r"[-_.]+", "-", str(name)).lower()
+
+
+          def tracked(commit):
+              """Top level files of the project folder at a commit (tracked files only, so files an install command
+              generates never decide the mode)."""
+              out = git("ls-tree", "--name-only", commit, *([] if WD == "." else ["--", WD + "/"]))
+              return {line.rsplit("/", 1)[-1] for line in out.splitlines()}
+
+
+          def python_mode(files):
+              reqs = sorted(f for f in files if re.fullmatch(r"requirements[^/]*\.txt", f))
+              if reqs:
+                  return "requirements", reqs
+              if "uv.lock" in files:
+                  return "uv.lock", []
+              return "environment", []
+
+
+          def pip_audit(args, cwd):
+              out = Path(tempfile.mkdtemp(prefix="eg-audit-")) / "audit.json"
+              done = run(["pip-audit", "--progress-spinner", "off", "--format", "json", "--output", str(out),
+                          "--cache-dir", str(CACHE), *args], cwd)
+              try:
+                  data = json.loads(out.read_text(encoding="utf-8"))
+              except (OSError, ValueError):
+                  return None, f"pip-audit exit {done.returncode}: {tail(done)}"
+              deps = data.get("dependencies") if isinstance(data, dict) else data
+              if not isinstance(deps, list):
+                  return None, "pip-audit wrote no dependency list"
+              rows, skipped, seen = [], 0, set()
+              for dep in deps:
+                  if not isinstance(dep, dict):
+                      continue
+                  if dep.get("skip_reason"):
+                      skipped += 1
+                  for vuln in dep.get("vulns") or []:
+                      key = (canon(dep.get("name", "?")), str(dep.get("version", "?")), str(vuln.get("id", "?")))
+                      if key in seen:
+                          continue          # pip-audit can list one package twice (two requirement files)
+                      seen.add(key)
+                      rows.append({"package": canon(dep.get("name", "?")), "version": str(dep.get("version", "?")),
+                                   "id": str(vuln.get("id", "?")), "aliases": [str(a) for a in vuln.get("aliases") or []],
+                                   "fix": ", ".join(str(v) for v in vuln.get("fix_versions") or []), "blocking": True})
+              if skipped:
+                  print(f"dependency audit: pip-audit skipped {skipped} package(s) it could not look up (see the log)")
+              return rows, None
+
+
+          def audit_python(tree, mode, reqs, head=True):
+              where = tree if WD == "." else tree / WD
+              if mode == "requirements":
+                  return pip_audit([part for f in reqs for part in ("-r", f)], where)
+              if mode == "uv.lock":
+                  if not shutil.which("uv"):
+                      done = run([sys.executable, "-m", "pip", "install", UV], ROOT)
+                      if done.returncode != 0 or not shutil.which("uv"):
+                          return None, f"could not install {UV}: {tail(done)}"
+                  export = Path(tempfile.mkdtemp(prefix="eg-uv-")) / "requirements-export.txt"
+                  # The head must match its pyproject.toml (--locked: a dependency added without uv lock fails here);
+                  # the base is audited as its lock recorded it (--frozen).
+                  done = run(["uv", "export", "--locked" if head else "--frozen", "--all-groups", "--no-emit-project",
+                              "--no-hashes", "--format", "requirements-txt", "-o", str(export)], where)
+                  if done.returncode != 0 or not export.is_file():
+                      return None, f"uv export failed: {tail(done)}"
+                  pinned, other = [], []
+                  for raw in export.read_text(encoding="utf-8").splitlines():
+                      line = raw.strip()
+                      if not line or line.startswith("#"):
+                          continue
+                      (pinned if PIN.match(line) else other).append(line)
+                  if other:
+                      print(f"dependency audit: {len(other)} locked requirement(s) without a version pin (a URL or a "
+                            f"path) are not audited: " + "; ".join(o[:80] for o in other[:10]))
+                  export.write_text("\n".join(pinned) + "\n", encoding="utf-8")
+                  return pip_audit(["--no-deps", "--disable-pip", "-r", str(export)], where)
+              return pip_audit([], where)
+
+
+          def npm_audit(tree):
+              where = tree if WD == "." else tree / WD
+              done = run(["npm", "audit", "--json", "--omit=dev"], where)
+              try:
+                  data = json.loads(done.stdout)
+              except ValueError:
+                  return None, f"npm audit exit {done.returncode}: {tail(done)}"
+              if not isinstance(data, dict) or (data.get("error") and not data.get("vulnerabilities")):
+                  return None, f"npm audit failed: {str(data.get('error') if isinstance(data, dict) else data)[:300]}"
+              rows = []
+              for name, entry in (data.get("vulnerabilities") or {}).items():
+                  for via in (entry or {}).get("via") or []:
+                      if not isinstance(via, dict):
+                          continue          # a package name: the advisory itself is listed under that package
+                      url = str(via.get("url") or "")
+                      ghsa = re.search(r"GHSA(-[23456789cfghjmpqrvwx]{4}){3}", url)
+                      rows.append({"package": canon(via.get("name") or name), "version": str(via.get("range") or "?"),
+                                   "id": ghsa.group(0) if ghsa else str(via.get("source") or url or "?"), "aliases": [],
+                                   "fix": "", "severity": str(via.get("severity") or "?"),
+                                   "blocking": str(via.get("severity") or "").lower() in ("high", "critical")})
+              seen, unique = set(), []
+              for row in rows:
+                  if (row["package"], row["id"]) not in seen:
+                      seen.add((row["package"], row["id"]))
+                      unique.append(row)
+              return unique, None
+
+
+          def same(a, b):
+              return a["package"] == b["package"] and bool(({a["id"]} | set(a["aliases"])) & ({b["id"]} | set(b["aliases"])))
+
+
+          def label(row):
+              extra = f", fix {row['fix']}" if row.get("fix") else ""
+              extra += f", {row['severity']}" if row.get("severity") else ""
+              return f"{row['package']} {row['version']}: {row['id']}{extra}"
+
+
+          def base_tree():
+              scratch = Path(tempfile.mkdtemp(prefix="eg-audit-base-"))
+              dest = scratch / "base"
+              dest.mkdir()
+              env = {**os.environ, "GIT_INDEX_FILE": str(scratch / "base.index")}
+              for args in (["read-tree", BASE], ["checkout-index", "-a", "-f", f"--prefix={dest.as_posix()}/"]):
+                  done = subprocess.run(["git", *args], cwd=ROOT, env=env, capture_output=True, text=True,
+                                        stdin=subprocess.DEVNULL)
+                  if done.returncode != 0:
+                      raise RuntimeError(f"could not check out the base: {done.stderr.strip()[:300]}")
+              return dest
+
+
+          def tracked_all(commit):
+              return set(git("ls-tree", "-r", "--name-only", commit).splitlines())
+
+
+          def blob(commit, path):
+              done = run(["git", "cat-file", "-p", f"{commit}:{path}"], ROOT)
+              return done.stdout if done.returncode == 0 and len(done.stdout) <= 2_000_000 else ""
+
+
+          def env_inputs(files):
+              """(the installed environment's input files, whether the install command names no file): the caller
+              workflow, the files the install command names (the default command's project files) and every file a
+              followed file names (-r, -c, -e, file:, quoted paths), at the head or the base."""
+              def resolve(ref, folders):
+                  ref = ref.split("[", 1)[0].strip()
+                  ref = ref[5:] if ref.startswith("file:") else ref
+                  found = []
+                  for folder in folders:
+                      cand = posixpath.normpath(posixpath.join(folder, ref)) if ref else ""
+                      if not cand or cand.startswith("../") or cand == ".." or cand.startswith("/"):
+                          continue
+                      if cand in files:
+                          found.append(cand)
+                      found += [f for f in (posixpath.normpath(posixpath.join(cand, p)) for p in PROJECT_FILES)
+                                if f in files]
+                  return found
+              wd = "" if WD == "." else WD
+              if CMD.strip():
+                  seeds = [f for word in re.split(r"[\s\"'=;&|()<>`,]+", CMD) if word
+                           for f in resolve(word, [".", wd or "."])]
+                  opaque = not seeds
+              else:
+                  seeds = [f for f in (posixpath.join(wd, p) if wd else p for p in PROJECT_FILES) if f in files]
+                  opaque = False
+              inputs, queue = set(), list(seeds) + ([CALLER] if CALLER in files else [])
+              while queue and len(inputs) < 200:
+                  path = queue.pop()
+                  if path in inputs:
+                      continue
+                  inputs.add(path)
+                  if path == CALLER:
+                      continue          # the workflow's own paths (tests, folders) are not install inputs
+                  folder = posixpath.dirname(path) or "."
+                  for text in {blob("HEAD", path), blob(BASE, path)}:
+                      for line in text.splitlines():
+                          for match in REFERENCE.finditer(line):
+                              ref = next(g for g in match.groups() if g)
+                              queue += [f for f in resolve(ref, [folder, wd or ".", "."]) if f not in inputs]
+              return sorted(inputs), opaque
+
+
+          def added_names(paths):
+              """{canonical package name: "file: line"} for the packages named on the change's added lines of paths."""
+              names, current = {}, ""
+              for line in git("diff", "-U0", "--no-renames", "--no-color", BASE, "HEAD", "--", *paths).splitlines():
+                  if line.startswith("+++ "):
+                      current = line[6:] if line.startswith("+++ b/") else line[4:]
+                  elif line.startswith("+"):
+                      text = re.sub(r"(^|\s)#.*", "", line[1:])
+                      for match in NAMED.finditer(text):
+                          names.setdefault(canon(match.group(1)), f"{current}: {line[1:].strip()[:120]}")
+              return names
+
+
+          parts = []          # (ecosystem, head rows or None, head error, base rows or None, base note, unchecked rows)
+          head_files = tracked("HEAD")
+          node_lock = (ROOT / WD / "package-lock.json").is_file() or (ROOT / WD / "npm-shrinkwrap.json").is_file()
+          if not PY and not (NODE and node_lock):
+              print(f"::notice::Dependency audit skipped: no Python requirements and no package-lock.json in {WD}.")
+              sys.exit(0)
+          changed, base_files, base_dir, base_error = None, set(), None, ""
+          if BASE:
+              try:
+                  changed = set(git("diff", "--name-only", "--no-renames", BASE, "HEAD").splitlines())
+                  base_files = tracked(BASE)
+              except RuntimeError as error:
+                  changed, base_error = None, str(error)
+
+          def judge(ecosystem, head_rows, head_error, audit_base):
+              if head_error:
+                  parts.append((ecosystem, None, head_error, None, "", []))
+                  return
+              if not BASE:
+                  parts.append((ecosystem, head_rows, "", None, "no base commit (first push): report only", []))
+                  return
+              if changed is None:
+                  parts.append((ecosystem, head_rows, "", None, f"the base could not be read: {base_error}", []))
+                  return
+              base_rows, note, unchecked = audit_base(head_rows)
+              parts.append((ecosystem, head_rows, "", base_rows, note, unchecked))
+
+          def need_base():
+              global base_dir
+              if base_dir is None:
+                  base_dir = base_tree()
+              return base_dir
+
+          def environment_base(head_rows):
+              """The installed environment's base, judged from the change: (rows taken as already in the base, note,
+              rows NOT CHECKED). The rows not returned in either list are new."""
+              try:
+                  head_all, base_all = tracked_all("HEAD"), tracked_all(BASE)
+                  # The caller workflow holds the install command. When this change adds it (the pull request that
+                  # sets Earned Green up), every package on its install line would read as new: there is no
+                  # comparable base, so report only, as on a first push (0.7.9).
+                  if CALLER in head_all and CALLER not in base_all:
+                      return None, (f"no comparable base: the caller workflow {CALLER} is new in this change, so "
+                                    "the base had no install to compare with: report only"), []
+                  files = head_all | base_all
+                  inputs, opaque = env_inputs(files)
+                  touched = sorted(set(inputs) & changed)
+                  named = added_names(touched) if touched else {}
+              except RuntimeError as error:
+                  return None, f"the install's inputs could not be read: {error}", []
+              shown = ", ".join(inputs[:8]) + (f" and {len(inputs) - 8} more" if len(inputs) > 8 else "") or "none"
+              new = [row for row in head_rows if row["package"] in named]
+              for row in new:
+                  row["where"] = named[row["package"]]
+              rest = [row for row in head_rows if row not in new]
+              if touched:
+                  return [], ("the base environment cannot be rebuilt; the change touches install inputs ("
+                              + ", ".join(touched[:5]) + ") and does not name these packages on an added line, so "
+                              "whether they are new is unknown"), rest
+              if opaque:
+                  return [], ("the install command names no file in the repository, so the files it reads are "
+                              "unknown and the base environment cannot be rebuilt"), rest
+              return rest, f"no install input changed (inputs followed: {shown})", []
+
+          if PY:
+              mode, reqs = python_mode(head_files)
+              print(f"dependency audit: Python, {mode}{' ' + ' '.join(reqs) if reqs else ''} in {WD}")
+              head_rows, head_error = audit_python(ROOT, mode, reqs)
+
+              def python_base(head_rows):
+                  if mode == "environment":
+                      return environment_base(head_rows)
+                  b_mode, b_reqs = python_mode(base_files)
+                  if b_mode == "environment":
+                      return None, ("the base installs into the environment, which cannot be rebuilt for the base"), []
+                  try:
+                      rows, error = audit_python(need_base(), b_mode, b_reqs, head=False)
+                  except RuntimeError as error:
+                      return None, str(error), []
+                  return (rows, "", []) if error is None else (None, f"the base could not be audited: {error}", [])
+              judge("Python", head_rows, head_error, python_base)
+          if NODE and node_lock:
+              print(f"dependency audit: Node, npm audit --omit=dev in {WD}")
+              head_rows, head_error = npm_audit(ROOT)
+
+              def node_base(head_rows):
+                  try:
+                      tree = need_base()
+                  except RuntimeError as error:
+                      return None, str(error), []
+                  where = tree if WD == "." else tree / WD
+                  if not ((where / "package-lock.json").is_file() or (where / "npm-shrinkwrap.json").is_file()):
+                      return [], "", []   # no lock on the base: every advisory the head has is new with the lock
+                  rows, error = npm_audit(tree)
+                  return (rows, "", []) if error is None else (None, f"the base could not be audited: {error}", [])
+              judge("Node", head_rows, head_error, node_base)
+
+          failed, not_checked, summary = False, False, []
+          for ecosystem, head_rows, head_error, base_rows, note, unchecked in parts:
+              if head_error:
+                  failed = True
+                  print(f"::error::Dependency audit ({ecosystem}) could not run: {head_error}")
+                  summary.append(f"{ecosystem} could not run")
+                  continue
+              if base_rows is None:
+                  report_only = note.startswith(("no base commit", "no comparable base"))
+                  not_checked = not_checked or not report_only
+                  level = "notice" if report_only else "warning"
+                  print(f"::{level}::Dependency audit ({ecosystem}): {'report only' if report_only else 'NOT CHECKED'}, "
+                        f"{note}; {len(head_rows)} advisory(ies) in the head, listed below")
+                  for row in head_rows[:LIMIT]:
+                      print(f"  advisory: {label(row)}")
+                  if len(head_rows) > LIMIT:
+                      print(f"  and {len(head_rows) - LIMIT} more")
+                  summary.append(f"{ecosystem} {'report only' if report_only else 'NOT CHECKED'}, {len(head_rows)} in the head")
+                  continue
+              new = [row for row in head_rows if row not in unchecked
+                     and not any(same(row, old) for old in base_rows)]
+              old = [row for row in head_rows if row not in new and row not in unchecked]
+              blocking = [row for row in new if row["blocking"]]
+              for row in blocking:
+                  failed = True
+                  where = f" (named on an added line: {row['where']})" if row.get("where") else ""
+                  print(f"::error::Dependency audit ({ecosystem}): new in this change: {label(row)}{where}")
+              for row in new:
+                  if not row["blocking"]:
+                      print(f"::warning::Dependency audit ({ecosystem}): new in this change, below high: {label(row)}")
+              if old:
+                  print(f"::notice::Dependency audit ({ecosystem}): {len(old)} advisory(ies) already in the base, not "
+                        f"judged here and listed below ({note or 'the base was audited too'})")
+                  for row in old[:LIMIT]:
+                      print(f"  already in the base: {label(row)}")
+                  if len(old) > LIMIT:
+                      print(f"  and {len(old) - LIMIT} more")
+              if unchecked:
+                  not_checked = True
+                  print(f"::warning::Dependency audit ({ecosystem}): NOT CHECKED, {note}; {len(unchecked)} "
+                        f"advisory(ies) in the head, listed below")
+                  for row in unchecked[:LIMIT]:
+                      print(f"  not checked: {label(row)}")
+                  if len(unchecked) > LIMIT:
+                      print(f"  and {len(unchecked) - LIMIT} more")
+              lower = len(new) - len(blocking)
+              summary.append(f"{ecosystem} {len(blocking)} new, {len(old)} already in the base"
+                             + (f", {lower} new below high (warned)" if lower else "")
+                             + (f", {len(unchecked)} NOT CHECKED" if unchecked else ""))
+          verdict = "FAIL" if failed else ("NOT CHECKED" if not_checked else "PASS")
+          line = f"dependency audit (diff): {verdict}: " + "; ".join(summary)
+          print(line)
+          if os.environ.get("GITHUB_OUTPUT"):
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+                  handle.write(f"note={line}\n")
+                  if verdict == "NOT CHECKED":
+                      handle.write("status=not-checked\n")
+          sys.exit(1 if failed else 0)
+          EOF
+
+      - name: SAST (Semgrep and Bandit, blocking only on new high findings)
+        id: sast
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE: ${{ steps.ctx.outputs.base }}
+          PACKS: ${{ inputs.semgrep-packs }}
+          PY: ${{ steps.ctx.outputs.python }}
+          WD: ${{ steps.ctx.outputs.wd }}
+        run: |
+          set -euo pipefail
+          # T3 is written by Earned Green's setup for Python and Node projects: no T3 files is a skip with a
+          # note, some but not all of them is a broken install and fails.
+          have=0; missing=""
+          for f in .earned-green/ci/hermes-semgrep.yml .earned-green/ci/bandit.yml .earned-green/ci/sast_gate.py; do
+            if [ -f "$f" ]; then have=$((have + 1)); else missing="$missing $f"; fi
+          done
+          if [ "$have" -eq 0 ]; then
+            echo "::notice::SAST skipped: the T3 files (.earned-green/ci/hermes-semgrep.yml, bandit.yml, sast_gate.py) are not in this repository; Earned Green's setup writes them for Python and Node projects."
+            exit 0
+          fi
+          if [ -n "$missing" ]; then echo "::error::SAST: the T3 files are incomplete, missing:$missing"; exit 1; fi
+          python -m pip install "semgrep==1.179.0" "bandit==1.9.4" >/dev/null
+          configs="--config .earned-green/ci/hermes-semgrep.yml"
+          for p in $PACKS; do configs="$configs --config $p"; done
+          for extra in .earned-green/semgrep-*.yml; do [ -f "$extra" ] && configs="$configs --config $extra"; done
+          # Semgrep scans only the files the change touches (release 0.7.8): the gate judges only added lines, so a
+          # finding in an untouched file could never block. Added, copied, modified, renamed (new path) or retyped
+          # files that exist; .earned-green and .eg are left out as before. No base commit: the whole tree. A change
+          # touching more than 5000 files: the whole tree too (one command line holds the list).
+          semgrep_code=0
+          targets=()
+          scope="the whole tree"
+          if [ -n "$BASE" ]; then
+            list=$(mktemp)
+            git diff --name-only -z --diff-filter=ACMRT "$BASE" HEAD > "$list"
+            mapfile -d '' changed < "$list"
+            for f in "${changed[@]}"; do
+              case "$f" in .earned-green/*|.eg/*) continue ;; esac
+              if [ -f "$f" ]; then targets+=("$f"); fi
+            done
+            scope="${#targets[@]} file(s) the change touches"
+            if [ "${#targets[@]}" -gt 5000 ]; then targets=(); scope="the whole tree (the change touches more than 5000 files)"; fi
+          fi
+          echo "Semgrep scans $scope"
+          if [ -n "$BASE" ] && [ "$scope" = "0 file(s) the change touches" ]; then
+            printf '%s\n' '{"results": [], "errors": [], "paths": {"scanned": []}}' > semgrep.json
+          elif [ "${#targets[@]}" -gt 0 ]; then
+            semgrep scan $configs --metrics off --timeout 30 --exclude .earned-green --exclude .eg --json --output semgrep.json --quiet -- "${targets[@]}" || semgrep_code=$?
+          else
+            semgrep scan $configs --metrics off --timeout 30 --exclude .earned-green --exclude .eg --json --output semgrep.json --quiet || semgrep_code=$?
+          fi
+          args="--semgrep semgrep.json --semgrep-exit $semgrep_code"
+          if [ "$PY" = true ]; then
+            bandit_code=0
+            bandit -c .earned-green/ci/bandit.yml -r "${WD:-.}" -f json -o bandit.json -q || bandit_code=$?
+            args="$args --bandit bandit.json --bandit-exit $bandit_code"
+          fi
+          python -B .earned-green/ci/sast_gate.py --base "$BASE" $args
+
+      - name: Migration check (Alembic)
+        id: migrations
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE: ${{ steps.ctx.outputs.base }}
+          PATHS: ${{ inputs.migrations-paths }}
+        run: |
+          set -euo pipefail
+          # T18 is written by Earned Green's setup only for a repository that uses Alembic.
+          if [ ! -f .earned-green/ci/migration_check.py ]; then
+            if [ -n "$PATHS" ]; then echo "::error::Migration check: migrations-paths is set but .earned-green/ci/migration_check.py (T18) is not in this repository."; exit 1; fi
+            echo "::notice::Migration check skipped: .earned-green/ci/migration_check.py (T18) is not in this repository; Earned Green's setup writes it when the repository uses Alembic."
+            exit 0
+          fi
+          if [ -z "$BASE" ]; then echo "::notice::Migration check skipped: no base commit."; exit 0; fi
+          if [ -n "$PATHS" ]; then
+            python -B .earned-green/ci/migration_check.py --base "$BASE" --paths $PATHS
+          else
+            python -B .earned-green/ci/migration_check.py --base "$BASE"
+          fi
+
+      - name: Check out Earned Green into .eg (after the scans, so tests and scanners never see it)
+        id: egcheckout
+        if: inputs.earned-green-repository != '' && env.HAS_EG_TOKEN == 'true'
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.earned-green-repository }}
+          ref: ${{ inputs.earned-green-ref }}
+          token: ${{ secrets.ORG_GITHUB_READ_TOKEN }}
+          path: .eg
+          persist-credentials: false
+
+      - name: Secret scan with Earned Green's shared list (awbp/secret-patterns.json)
+        id: egsecrets
+        continue-on-error: true
+        shell: bash
+        env:
+          EG_REPO: ${{ inputs.earned-green-repository }}
+          EG_BASE: ${{ steps.ctx.outputs.base }}
+          # A user home path (/home/<name>/, C:\Users\<name>\) on an added line blocks in code and config files
+          # and warns in docs (0.7.9); the pre-push hook only warns (D6). A release without the rule ignores this.
+          EG_HOME_PATHS: block
+        run: |
+          set -euo pipefail
+          if [ ! -f .eg/awbp/secret_scan.py ]; then
+            if [ -n "$EG_REPO" ]; then echo "::error::Earned Green ($EG_REPO) is configured but was not checked out; is ORG_GITHUB_READ_TOKEN set?"; exit 1; fi
+            echo "::notice::Earned Green secret scan skipped: set earned-green-repository and the ORG_GITHUB_READ_TOKEN secret to run it (gitleaks still ran)."
+            exit 0
+          fi
+          if [ -z "$EG_BASE" ]; then echo "::notice::Earned Green secret scan skipped: no base commit (gitleaks scanned the whole tree)."; exit 0; fi
+          python -B .eg/awbp/secret_scan.py --diff "$EG_BASE"
+
+      - name: Test integrity (G2)
+        id: integrity
+        continue-on-error: true
+        shell: bash
+        env:
+          CMD: ${{ inputs.integrity-command }}
+          EG_REPO: ${{ inputs.earned-green-repository }}
+          EG_BASE: ${{ steps.ctx.outputs.base }}
+          EG_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          set -euo pipefail
+          if [ ! -f .eg/awbp/test_integrity.py ]; then
+            if [ -n "$EG_REPO" ]; then echo "::error::Earned Green ($EG_REPO) is configured but was not checked out; is ORG_GITHUB_READ_TOKEN set?"; exit 1; fi
+            echo "::notice::Test integrity skipped: set earned-green-repository and the ORG_GITHUB_READ_TOKEN secret to run it."
+            exit 0
+          fi
+          if [ -z "$EG_BASE" ]; then echo "::notice::Test integrity skipped: no base commit."; exit 0; fi
+          bash -c "$CMD"
+
+      - name: Red on base (G5)
+        id: redbase
+        continue-on-error: true
+        shell: bash
+        env:
+          CMD: ${{ inputs.red-on-base-command }}
+          EG_REPO: ${{ inputs.earned-green-repository }}
+          EG_BASE: ${{ steps.ctx.outputs.base }}
+          EG_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          EG_TITLE: ${{ github.event.pull_request.title }}
+          WD: ${{ steps.ctx.outputs.wd }}
+        run: |
+          set -uo pipefail
+          if [ ! -f .eg/awbp/red_on_base.py ]; then
+            if [ -n "$EG_REPO" ]; then echo "::error::Earned Green ($EG_REPO) is configured but was not checked out; is ORG_GITHUB_READ_TOKEN set?"; exit 1; fi
+            echo "::notice::Red on base skipped: set earned-green-repository and the ORG_GITHUB_READ_TOKEN secret to run it."
+            exit 0
+          fi
+          if [ -z "$EG_BASE" ]; then echo "::notice::Red on base skipped: no base commit."; exit 0; fi
+          if [ -n "${WD:-}" ] && [ "$WD" != "." ]; then export EG_PROJECT_DIR="$WD"; else export EG_PROJECT_DIR=""; fi
+          out=$(mktemp)
+          # GitHub starts a bash step with -e (bash -eo pipefail): a non zero exit of the command would end the step
+          # here, before its exit code is read. set +e around the pipeline keeps the code for the lines below (0.7.9).
+          set +e
+          bash -c "$CMD" | tee "$out"
+          code=${PIPESTATUS[0]}
+          set -e
+          note=$(grep -E '^red on base: ' "$out" | tail -n 1 || true)
+          if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "note=$note" >> "$GITHUB_OUTPUT"; fi
+          # Exit 3 is NOT CHECKED (F-142): the new tests could not run on the base copy, so nothing was proved either
+          # way. The step passes and records status=not-checked; the Verdict shows it as NOT CHECKED with a warning.
+          if [ "$code" -eq 3 ]; then
+            echo "::warning::Red on base NOT CHECKED: the new or changed tests could not run on the base copy (see the log)."
+            if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "status=not-checked" >> "$GITHUB_OUTPUT"; fi
+            exit 0
+          fi
+          exit "$code"
+
+      - name: Client identifiers (G3, warns unless the repository sets block)
+        id: clientids
+        continue-on-error: true
+        shell: bash
+        env:
+          CMD: ${{ inputs.client-identifiers-command }}
+          EG_REPO: ${{ inputs.earned-green-repository }}
+          EG_BASE: ${{ steps.ctx.outputs.base }}
+          EG_CLIENT_MODE: ${{ inputs.client-identifiers-mode }}
+          EG_AI_SPACE_TOKEN: ${{ secrets.EG_AI_SPACE_TOKEN }}
+          AI_SPACE_API_URL: ${{ inputs.ai-space-api-url }}
+        run: |
+          set -uo pipefail
+          if [ ! -f .eg/awbp/client_identifiers.py ]; then
+            # The checkout is there but its release predates G3 (a pinned earned-green-ref): unavailable in that
+            # release, so NOT CHECKED and a warning, unless the caller opted into block mode (RQ-001 G-001-11).
+            if [ -d .eg/awbp ]; then
+              if [ "${EG_CLIENT_MODE:-}" = "block" ]; then echo "::error::client-identifiers-mode is block, but the Earned Green release checked out in .eg has no awbp/client_identifiers.py; move earned-green-ref to a release that has it"; exit 1; fi
+              echo "::warning::Client identifiers NOT CHECKED: the Earned Green release checked out in .eg has no awbp/client_identifiers.py (an older earned-green-ref); move the ref forward to run it."
+              if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "note=client identifiers NOT CHECKED: not in the pinned Earned Green release" >> "$GITHUB_OUTPUT"; fi
+              exit 0
+            fi
+            if [ -n "$EG_REPO" ]; then echo "::error::Earned Green ($EG_REPO) is configured but was not checked out; is ORG_GITHUB_READ_TOKEN set?"; exit 1; fi
+            echo "::notice::Client identifier check skipped: set earned-green-repository and the ORG_GITHUB_READ_TOKEN secret to run it."
+            exit 0
+          fi
+          if [ -z "$EG_BASE" ]; then echo "::notice::Client identifier check skipped: no base commit."; exit 0; fi
+          out=$(mktemp)
+          # GitHub starts a bash step with -e (bash -eo pipefail): a non zero exit of the command would end the step
+          # here, before its exit code is read. set +e around the pipeline keeps the code for the lines below (0.7.9).
+          set +e
+          bash -c "$CMD" | tee "$out"
+          code=${PIPESTATUS[0]}
+          set -e
+          note=$(grep -E '^client identifiers \(' "$out" | tail -n 1 || true)
+          if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "note=$note" >> "$GITHUB_OUTPUT"; fi
+          exit "$code"
+
+      - name: Dependency names (G11, a package missing from its registry fails)
+        id: depnames
+        continue-on-error: true
+        shell: bash
+        env:
+          CMD: ${{ inputs.dependency-names-command }}
+          EG_REPO: ${{ inputs.earned-green-repository }}
+          EG_BASE: ${{ steps.ctx.outputs.base }}
+        run: |
+          set -uo pipefail
+          if [ ! -f .eg/awbp/dependency_names.py ]; then
+            # The checkout is there but its release predates G11 (a pinned earned-green-ref): NOT CHECKED, a warning
+            # (RQ-001 G-001-11). A missing checkout below is still a failure.
+            if [ -d .eg/awbp ]; then
+              echo "::warning::Dependency names NOT CHECKED: the Earned Green release checked out in .eg has no awbp/dependency_names.py (an older earned-green-ref); move the ref forward to run it."
+              if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "note=dependency names NOT CHECKED: not in the pinned Earned Green release" >> "$GITHUB_OUTPUT"; fi
+              exit 0
+            fi
+            if [ -n "$EG_REPO" ]; then echo "::error::Earned Green ($EG_REPO) is configured but was not checked out; is ORG_GITHUB_READ_TOKEN set?"; exit 1; fi
+            echo "::notice::Dependency name check skipped: set earned-green-repository and the ORG_GITHUB_READ_TOKEN secret to run it."
+            exit 0
+          fi
+          if [ -z "$EG_BASE" ]; then echo "::notice::Dependency name check skipped: no base commit."; exit 0; fi
+          out=$(mktemp)
+          # GitHub starts a bash step with -e (bash -eo pipefail): a non zero exit of the command would end the step
+          # here, before its exit code is read. set +e around the pipeline keeps the code for the lines below (0.7.9).
+          set +e
+          bash -c "$CMD" | tee "$out"
+          code=${PIPESTATUS[0]}
+          set -e
+          note=$(grep -E '^dependency names \(' "$out" | tail -n 1 || true)
+          if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "note=$note" >> "$GITHUB_OUTPUT"; fi
+          exit "$code"
+
+      # G6: the review record, a warning only (O5). It has no id on purpose: it is not a check step and the
+      # Verdict never reads it. It runs no reviewer (O3); it only reads a record a person or agent wrote.
+      - name: Review record (G6, warning only)
+        if: inputs.review-record
+        continue-on-error: true
+        shell: bash
+        env:
+          EG_BASE: ${{ steps.ctx.outputs.base }}
+        run: |
+          set -uo pipefail
+          if [ ! -f .eg/awbp/review.py ]; then
+            echo "::warning::Review record not read: Earned Green is not checked out in .eg (set earned-green-repository and ORG_GITHUB_READ_TOKEN)."
+            exit 0
+          fi
+          if [ -z "$EG_BASE" ]; then echo "::notice::Review record not read: no base commit."; exit 0; fi
+          python -B .eg/awbp/review.py check --base "$EG_BASE" --head HEAD --format github || echo "::warning::Review record could not be read (see the log above)."
+          exit 0
+
+      - name: Verdict
+        if: always()
+        shell: bash
+        env:
+          R_INSTALL: ${{ steps.install.outcome }}
+          R_TESTS: ${{ steps.tests.outcome }}
+          R_TYPES: ${{ steps.types.outcome }}
+          R_LINT: ${{ steps.lint.outcome }}
+          R_SECRETS: ${{ steps.secrets.outcome }}
+          R_DEPS: ${{ steps.deps.outcome }}
+          R_SAST: ${{ steps.sast.outcome }}
+          R_MIGRATIONS: ${{ steps.migrations.outcome }}
+          R_EGSECRETS: ${{ steps.egsecrets.outcome }}
+          R_INTEGRITY: ${{ steps.integrity.outcome }}
+          R_REDBASE: ${{ steps.redbase.outcome }}
+          R_CLIENTIDS: ${{ steps.clientids.outcome }}
+          R_DEPNAMES: ${{ steps.depnames.outcome }}
+          N_CLIENTIDS: ${{ steps.clientids.outputs.note }}
+          N_DEPNAMES: ${{ steps.depnames.outputs.note }}
+          N_DEPS: ${{ steps.deps.outputs.note }}
+          N_REDBASE: ${{ steps.redbase.outputs.note }}
+          S_DEPS: ${{ steps.deps.outputs.status }}
+          S_REDBASE: ${{ steps.redbase.outputs.status }}
+        run: |
+          set -uo pipefail
+          failed=0
+          unchecked=0
+          summary=""
+          for name in INSTALL TESTS TYPES LINT SECRETS DEPS SAST MIGRATIONS EGSECRETS INTEGRITY REDBASE CLIENTIDS DEPNAMES; do
+            var="R_$name"; outcome="${!var}"
+            # A check that passes with warnings (client identifiers in warn mode, dependency names not checked)
+            # leaves its summary line in N_<name>, printed here so the warnings show in the eg-required result.
+            nvar="N_$name"; note="${!nvar:-}"
+            # A check that ran but could not decide (red on base when the new tests could not run on the base, the
+            # dependency audit when the base could not be audited) sets S_<name> to not-checked: shown as NOT
+            # CHECKED with a warning, never as success and never as a failure.
+            svar="S_$name"; status="${!svar:-}"
+            shown="${outcome:-not run}"
+            if [ "$outcome" = "success" ] && [ "$status" = "not-checked" ]; then
+              shown="NOT CHECKED"; unchecked=$((unchecked + 1))
+              echo "::warning::eg-required: $name is NOT CHECKED${note:+: $note}"
+            fi
+            echo "$name: ${shown}${note:+ ($note)}"
+            summary="$summary| $name | ${shown} | ${note} |"$'\n'
+            # success is the only pass; failure, cancelled, skipped or empty all fail the job. A check whose
+            # files or inputs are absent (SAST without T3, migrations without T18, the Earned Green steps without
+            # the checkout) exits 0 with a notice, so its outcome is success and it passes here.
+            if [ "$outcome" != "success" ]; then failed=1; echo "::error::eg-required: $name is ${outcome:-not run}"; fi
+          done
+          if [ "$unchecked" -gt 0 ]; then echo "eg-required: $unchecked check(s) NOT CHECKED, a warning: they neither pass nor fail this run"; fi
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            printf '### eg-required\n\n| check | outcome | note |\n|---|---|---|\n%s' "$summary" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit $failed

@@ -78,7 +78,7 @@ What the numbers say (second round):
 - Release evals on an LF scratch clone with the payload installed: evidence/release-evals.json (test_ci_templates 579, test_ci_findings 33, test_test_select 100, test_shared_workflow 22, test_mcp_parity 135; 869 passed, 0 failed; 3 skips: Semgrep and Bandit are not installed here).
 - Bug backs on that copy: 36 changes taken back out one at a time (docs only D1 to D8, outputs and log O1 and O2, cache C1 to C3, selection S1 to S10, inline results I1 to I9, shared workflow and defaults W1 to W4, the review fixes among them); every one turned named checks red. evidence/bug-backs.json, bug_backs.py. The selector's own 33 bug backs are its author's (eg/test-select).
 - run_all with the payload installed: evidence/run-all-with-payload.json (134 rows: 1 FAIL, 1 TIMEOUT, 7 SKIP, 125 PASS; suite checks 7649 passed, 0 failed; wall 907.2s; the 7 failed checks are the two hook suites that fail on main too, the knowledge check's 12 problems are the post promotion card refresh, and test_review times out on main too).
-- Promotion dry run: evidence/promotion-dry-run.json (to be run).
+- Promotion dry run: evidence/promotion-dry-run.json (plain dry run exit 3, ready for approval).
 - Trials: evidence/trial (the scripts that read the runs through gh, every run's facts, the selector's answer per repository, the split estimate).
 
 ## Risks
@@ -94,7 +94,7 @@ What the numbers say (second round):
 
 ## Release gate
 
-
+The dry run with -CheckReleaseGate (a fresh LF clone of eg/ci-speed at 9f9d7fe, Git Bash first on PATH) fails 3 checks, and main fails the same ones without this candidate (the gate validates the tree before the payload is installed, and this branch's tree is main plus the candidate package): secret-hygiene 7106 of 7248 with 142 flagged, the same 142 as main (6973 of 7115; F-172, Earned Green's own evidence and run files, unchanged since 0.7.7; one flag this package's test fixture added was removed, so the package adds none); fixture-discrimination 30 of 31 (foreign-platformdirs-539, on main too); awbp-tests 130 of 131 rows, test_review.py timing out at 900 seconds (on main too). A run of main from a shell where bash was not Git Bash also failed security-hooks and the two hook suites; with Git Bash first on PATH they pass. So this promotion passes the gate without a skip only once those three main tree checks pass; until then it needs the owner's gate skip for them, as 0.7.7 to 0.7.9 did for secret-hygiene.
 
 ## What the owner runs
 

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "what": "tools/promote-candidate.ps1 -Candidate 2026-10-12-stable-0-7-10-ci-speed on a fresh LF clone (core.autocrlf=false, core.eol=lf) of eg/ci-speed at 699733f (plain); the release gate dry run at 9f9d7fe, whose tree (main plus the package) the gate validates the same way; never -Approve",
+  "plain_dry_run": {
+    "exit": 3,
+    "meaning": "ready for approval",
+    "files_hash_checked": 12,
+    "files_matching": 12,
+    "release": "0.7.10"
+  },
+  "check_release_gate_dry_run": {
+    "exit": 1,
+    "passed": false,
+    "checks_failed": 3,
+    "failed_checks": {
+      "secret-hygiene": "7106/7248 (142 flagged, as on main: 6973/7115, 142 flagged)",
+      "fixture-discrimination": "30/31: foreign-platformdirs-539 (as on main)",
+      "awbp-tests": "130/131 rows: test_review.py TIMEOUT at 900 s (as on main)"
+    },
+    "report": "<temp>/earned-green-reports/2026-10-12-063046-promotion-release-gate-preview.json"
+  },
+  "main_without_candidate": {
+    "what": "tools/release-gate.ps1 -Mode promotion on an LF clone of main at d652036 (bash not first on PATH)",
+    "exit": 1,
+    "checks_failed": 4,
+    "failed_checks": {
+      "secret-hygiene": "6973/7115",
+      "fixture-discrimination": "30/31",
+      "security-hooks": "226/228: block-dangerous-command under sh and the PowerShell shell",
+      "awbp-tests": "128/131 rows: test_org_platform_hook_failclosed (5), test_org_platform_hooks (2), test_review TIMEOUT"
+    }
+  },
+  "gate_paragraph": "The dry run with -CheckReleaseGate (a fresh LF clone of eg/ci-speed at 9f9d7fe, Git Bash first on PATH) fails 3 checks, and main fails the same ones without this candidate (the gate validates the tree before the payload is installed, and this branch's tree is main plus the candidate package): secret-hygiene 7106 of 7248 with 142 flagged, the same 142 as main (6973 of 7115; F-172, Earned Green's own evidence and run files, unchanged since 0.7.7; one flag this package's test fixture added was removed, so the package adds none); fixture-discrimination 30 of 31 (foreign-platformdirs-539, on main too); awbp-tests 130 of 131 rows, test_review.py timing out at 900 seconds (on main too). A run of main from a shell where bash was not Git Bash also failed security-hooks and the two hook suites; with Git Bash first on PATH they pass. So this promotion passes the gate without a skip only once those three main tree checks pass; until then it needs the owner's gate skip for them, as 0.7.7 to 0.7.9 did for secret-hygiene.",
+  "provider_calls": 0
+}

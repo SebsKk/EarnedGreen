@@ -7,12 +7,12 @@
   {
     "id": "selection-always-faster-rejected-0710",
     "statement": "Test selection makes every Python pull request faster.",
-    "reason": "pytest still collects every test file, so a suite whose time is collection (VextrumBackend: 81 of 196 tests run, the step stayed at 16 seconds) gains nothing, and the selector says ALL on most real changes that touch configuration, SQL or assets (its author measured ALL on 21 of 25 recent merge ranges)."
+    "reason": "On the trial on 9fbcad4 selection saved no time anywhere: pytest still collects every test file (VextrumBackend ran 81 of 196 tests in the same 16 seconds), HermesAirflow's extra pytest runs that select nothing make every test run after the selected run, ArtificialIntelligence has test files outside its project folder, and the selector says ALL on most real changes that touch configuration, SQL or assets (its author measured ALL on 21 of 25 recent merge ranges)."
   },
   {
     "id": "selection-cannot-hide-failures-rejected-0710",
     "statement": "Test selection can never make a failing check pass.",
-    "reason": "A test outside the selection that already fails is not run on that pull request; the push to the default branch runs every test and shows it. On the trial no row changed against 0.7.9."
+    "reason": "A failure inside the selection, or a run that selects nothing, falls back to every test, but an old failure in a test outside the selection does not fail the selected run; the push to the default branch runs every test and shows it. On the trial no row changed against 0.7.9."
   },
   {
     "id": "parallel-jobs-pay-off-rejected-0710",

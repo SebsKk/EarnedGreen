@@ -2,48 +2,83 @@
   {
     "id": "docs-only-fast-path-0710",
     "bucket": "ci-speed",
-    "statement": "A pull request or merge queue change touching only docs (*.md, *.markdown, *.rst, docs/**, images) skips the install, tests, type check, lint, dependency audit, SAST and migration check in eg-required, shown as SKIPPED with the reason, and the Verdict passes; gitleaks, the Earned Green secret scan, client identifiers, dependency names, test integrity and red on base still run; a push always runs everything.",
+    "statement": "A pull request or merge queue change that awbp/test_select.py calls documentation only (a *.md, *.rst or image file at the top of the project folder or the repository, or a *.md, *.rst, *.txt or image file under a top level docs/ folder, both paths of a rename counted) skips the install, tests, type check, lint, dependency audit, SAST and migration check in eg-required, shown as SKIPPED, and the Verdict passes; gitleaks, the Earned Green secret scan, client identifiers, dependency names, test integrity and red on base still run; a push always runs everything.",
     "applicability": "Callers of the promoted shared workflow with docs-only-fast-path left at its default.",
     "version_sensitive": true,
-    "candidate_guidance": "On the trial a docs only run took 18 to 34 seconds and 1 billed minute on all seven product repositories.",
+    "candidate_guidance": "On the trial on commit 9fbcad4 a docs only run took 20 to 32 seconds and 1 billed minute on all seven product repositories.",
     "sources": [
-      {"title": "Release evals S3 and S4, bug backs D1 to D6", "url": "evidence/release-evals.json", "tier": "first-hand", "accessed_at": "2026-10-12"},
-      {"title": "Trial table, docs only column", "url": "evidence/trial/trial-table.md", "tier": "first-hand", "accessed_at": "2026-10-12"}
+      {
+        "title": "Release evals S3 and S4, bug backs D1 to D6",
+        "url": "evidence/release-evals.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-12"
+      },
+      {
+        "title": "Trial table, docs only column",
+        "url": "evidence/trial/trial-table.md",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-12"
+      }
     ]
   },
   {
     "id": "pr-test-selection-0710",
     "bucket": "ci-speed",
-    "statement": "On a pull request eg-required runs pytest only on the test files awbp/test_select.py picks for the change, by deselecting the rest through a plugin loaded with PYTEST_ADDOPTS, so the caller's test command needs no edit; a missing or failing selector, a push and the merge queue run every test.",
+    "statement": "On a pull request eg-required runs pytest only on the test files awbp/test_select.py picks for the change, by deselecting the rest after the whole collection through a plugin loaded with PYTEST_ADDOPTS, so the caller's test command needs no edit; when that run fails or runs no test, every test runs and decides; a test file outside the project folder, a missing or failing selector, a push and the merge queue run every test.",
     "applicability": "Python projects whose tests run with the Python the workflow sets up; other test runners always run in full.",
     "version_sensitive": true,
-    "candidate_guidance": "The saving is the test run time; collection still imports every test file (HermesAirflow 88 to 43 seconds, VextrumBackend no change).",
+    "candidate_guidance": "The trial saved no time with it: collection still imports every test file, and HermesAirflow's extra pytest runs that select nothing fall back to every test.",
     "sources": [
-      {"title": "Release evals S5 and S6, test_ci_findings plugin cases, bug backs S1 to S7", "url": "evidence/release-evals.json", "tier": "first-hand", "accessed_at": "2026-10-12"},
-      {"title": "Trial table, selection column", "url": "evidence/trial/trial-table.md", "tier": "first-hand", "accessed_at": "2026-10-12"}
+      {
+        "title": "Release evals S5 and S6, test_ci_findings plugin cases, bug backs S1 to S7",
+        "url": "evidence/release-evals.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-12"
+      },
+      {
+        "title": "Trial table, selection column",
+        "url": "evidence/trial/trial-table.md",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-12"
+      }
     ]
   },
   {
     "id": "inline-results-0710",
     "bucket": "honest-verdicts",
-    "statement": "eg-required annotates findings with a file and a line from gitleaks, the Earned Green secret scan, test integrity, Semgrep and Bandit (Semgrep and Bandit on added lines only, nothing a step annotated already), at most 10 errors and 10 warnings per step with the rest in the log, and uploads every scanner's findings as SARIF in the eg-sarif artifact; it never changes the Verdict.",
+    "statement": "eg-required annotates findings (the Earned Green secret scan read in its own \"path: line N\" format, file names escaped also past the cap) with a file and a line from gitleaks, the Earned Green secret scan, test integrity, Semgrep and Bandit (Semgrep and Bandit on added lines only, nothing a step annotated already), at most 10 errors and 10 warnings per step with the rest in the log, and uploads every scanner's findings as SARIF in the eg-sarif artifact; it never changes the Verdict.",
     "applicability": "Callers of the promoted shared workflow with inline-results left at its default.",
     "version_sensitive": true,
     "candidate_guidance": "GitHub code scanning is not used: on the organisation's private repositories it needs GitHub Advanced Security.",
     "sources": [
-      {"title": "test_ci_findings and release evals S7, bug backs I1 to I7", "url": "evidence/release-evals.json", "tier": "first-hand", "accessed_at": "2026-10-12"},
-      {"title": "Trial annotations on six repositories (check run annotations API)", "url": "evidence/trial/facts/trial-table.json", "tier": "first-hand", "accessed_at": "2026-10-12"}
+      {
+        "title": "test_ci_findings and release evals S7, bug backs I1 to I7",
+        "url": "evidence/release-evals.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-12"
+      },
+      {
+        "title": "Trial annotations on six repositories (check run annotations API)",
+        "url": "evidence/trial/facts/trial-table.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-12"
+      }
     ]
   },
   {
     "id": "same-verdict-as-0709-0710",
     "bucket": "honest-verdicts",
-    "statement": "On the same change (a docs file and one module) in each of the seven product repositories, eg-required 0.7.10 with test selection gave the same result as 0.7.9 on every one of the 13 rows; no check went from failing to passing.",
+    "statement": "On the same change (a docs file and one module) in each of the seven product repositories, eg-required 0.7.10 at commit 9fbcad4 gave the same result as 0.7.9 on every one of the 13 rows; no check went from failing to passing.",
     "applicability": "The trial changes; test selection can in principle hide an old failure outside the selection on a pull request.",
     "version_sensitive": true,
     "candidate_guidance": "The control pull requests ran the same files on the 0.7.9 pin.",
     "sources": [
-      {"title": "Trial table, verdict column, control runs", "url": "evidence/trial/trial-table.md", "tier": "first-hand", "accessed_at": "2026-10-12"}
+      {
+        "title": "Trial table, verdict column, control runs",
+        "url": "evidence/trial/trial-table.md",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-12"
+      }
     ]
   },
   {
@@ -54,7 +89,28 @@
     "version_sensitive": true,
     "candidate_guidance": "Each job is billed rounded up to a whole minute and starts its own runner.",
     "sources": [
-      {"title": "Split estimate", "url": "evidence/trial/split-estimate.txt", "tier": "first-hand", "accessed_at": "2026-10-12"}
+      {
+        "title": "Split estimate",
+        "url": "evidence/trial/split-estimate.txt",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-12"
+      }
+    ]
+  },
+  {
+    "id": "review-rq-0710-fixed",
+    "bucket": "honest-verdicts",
+    "statement": "The ten findings of review RQ-0710 are fixed with a test and a bug back each: a rename lists both paths, GITHUB_OUTPUT holds only fixed words, one docs rule (the selector's), tests outside the project folder or an empty selected run give every test, the scans use a fresh Earned Green checkout, the secret scan format is read, the known failing tests list is judged against the whole collection, file names are escaped, and the trials ran again on the fixed commit.",
+    "applicability": "The 0.7.10 candidate at 9fbcad4 and later.",
+    "version_sensitive": true,
+    "candidate_guidance": "Each fix's bug back is in evidence/bug-backs.json.",
+    "sources": [
+      {
+        "title": "Bug backs and release evals",
+        "url": "evidence/bug-backs.json",
+        "tier": "first-hand",
+        "accessed_at": "2026-10-12"
+      }
     ]
   }
 ]

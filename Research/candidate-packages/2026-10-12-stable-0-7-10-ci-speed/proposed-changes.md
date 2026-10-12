@@ -1,6 +1,6 @@
 # Proposed changes for Stable 0.7.10
 
-Promotion installs the 15 files listed in promotion/manifest.json. Each one is checked against its hash before anything is written. The product repositories' trials ran the same bytes from branch commit 228ddd2 (the only later change is the mcp_exclusions.json entry for ci_findings, which CI never reads).
+Promotion installs the 12 files listed in promotion/manifest.json. Each one is checked against its hash before anything is written. After review RQ-0710 the product repositories' trials ran again on the same bytes from branch commit 9fbcad4.
 
 ## CI workflow (awbp/templates/ci/eg-required.yml and .github/workflows/eg-required.yml, byte identical)
 
@@ -26,8 +26,8 @@ A pytest plugin: with EG_TEST_SELECTION_FILE set, deselects every collected test
 ## From eg/test-select (82521d7), merged
 
 - awbp/test_select.py and awbp/tests/test_test_select.py: the selector and its tests.
-- awbp/templates/ci/eg_known_failures.py: under EG_TEST_SELECTION=1 a listed id that was not collected is not judged.
-- Knowledge/cards/tool-eg-ci-workflow.md and its data file: the card line and section hash for that rule.
+- Its change to awbp/templates/ci/eg_known_failures.py and the card line for it are dropped after review RQ-0710
+  (R-0710-07): the plugin stays main's.
 - awbp/mcp_exclusions.json: py:test_select as a CI capability; this branch adds py:ci_findings the same way.
 
 ## Tests
@@ -39,3 +39,20 @@ A pytest plugin: with EG_TEST_SELECTION_FILE set, deselects every collected test
 ## Release files
 
 - Runtime/stable/manifest.json names release 0.7.10 with what_changes and not_claimed. Runtime/stable/release-notes/0.7.10.md is new.
+
+## After review RQ-0710 (all ten findings)
+
+- Context step: no docs decision and no file list any more. The selection step makes the one decision: it asks
+  awbp/test_select.py on pull requests and the merge queue; NONE is docs only (R-0710-01, 03). The selector lists both
+  paths of a rename (it always did), counts as documentation only doc and image files at the top of the folder and
+  doc, .txt and image files under a top level docs/, answers ALL for an empty change, and gives NONE for a docs only
+  change in a Node project too.
+- GITHUB_OUTPUT of the selection step holds mode, docs_only, count and a fixed file path; reasons go to a file, the job
+  summary and the log between ::stop-commands:: markers (R-0710-02, 08). The Verdict's SKIPPED note is a fixed text.
+- A test file outside the working directory gives every test; the plugin no longer turns exit 5 into a pass, and the
+  tests step reruns every test when the selected run fails or runs no test (R-0710-04).
+- The early checkout (.eg-select) is copied (selector and plugin only) to the runner temp folder and removed before the
+  install; the scans get the 0.7.9 checkout into .eg after the scanners (R-0710-05).
+- ci_findings reads "path: line N: ..." as well as "path:N: ..." and escapes file names past the cap (R-0710-06, 08).
+- awbp/templates/ci/eg_known_failures.py and its card are main's again, so they are no longer in the payload; under
+  selection the listed ids are judged against the whole collection (R-0710-07).

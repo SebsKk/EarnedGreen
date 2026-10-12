@@ -2127,6 +2127,7 @@ def test_speed(tmp: Path) -> None:
     docs_case("a module renamed to .md (R-0710-01)", moves=(("app/core.py", "app/core.md"),))
     docs_case("a prompt .md inside a package (R-0710-03)", {"app/prompts/system.md": "be long\n"})
     docs_case("docs/conf.py (R-0710-03)", {"docs/conf.py": "x = 1\n"})
+    docs_case("a data file under docs/ the code may read (R-0710-03)", {"docs/limits.json": "{}\n"})
     docs_case("a requirements .txt file", {"requirements.txt": "a==1\n"})
     docs_case("a push", {"README.md": "# d\n"}, event="push")
     docs_case("docs-only-fast-path false", {"README.md": "# e\n"}, fast="false")

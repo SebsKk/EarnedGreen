@@ -3,11 +3,11 @@
     "mutation": "none (payload as built)",
     "speed": {
       "failed_checks": [],
-      "summary": "90 passed 0 failed"
+      "summary": "103 passed 0 failed"
     },
     "findings": {
       "failed_checks": [],
-      "summary": "28 passed, 0 failed"
+      "summary": "33 passed, 0 failed"
     },
     "shared": {
       "failed_checks": [],
@@ -20,7 +20,7 @@
     "failed_checks": [
       "S4 the same skips without docs only fail the Verdict"
     ],
-    "summary": "89 passed 1 failed",
+    "summary": "102 passed 1 failed",
     "turned_red": true
   },
   {
@@ -29,25 +29,26 @@
     "failed_checks": [
       "S4 docs only does not excuse a skipped gitleaks"
     ],
-    "summary": "89 passed 1 failed",
+    "summary": "102 passed 1 failed",
     "turned_red": true
   },
   {
-    "mutation": "D3 any .txt file counts as docs (requirements.txt)",
+    "mutation": "D3 a doc or image file below the top of the folder counts as docs (a prompt inside a package, R-0710-03)",
     "suite": "speed",
     "failed_checks": [
-      "S3 a requirements .txt file is not docs"
+      "S3 a prompt .md inside a package (R-0710-03): docs_only false"
     ],
-    "summary": "89 passed 1 failed",
+    "summary": "102 passed 1 failed",
     "turned_red": true
   },
   {
     "mutation": "D4 a push takes the docs only fast path",
     "suite": "speed",
     "failed_checks": [
-      "S3 a push always runs everything"
+      "S3 a push: docs_only false",
+      "S5 a push: every test, the selector is not asked"
     ],
-    "summary": "89 passed 1 failed",
+    "summary": "101 passed 2 failed",
     "turned_red": true
   },
   {
@@ -56,16 +57,52 @@
     "failed_checks": [
       "S3 secrets still runs on a docs only change"
     ],
-    "summary": "89 passed 1 failed",
+    "summary": "102 passed 1 failed",
     "turned_red": true
   },
   {
     "mutation": "D6 an empty change counts as docs only",
     "suite": "speed",
     "failed_checks": [
-      "S3 an empty change is not docs only"
+      "S3 an empty change: docs_only false"
     ],
-    "summary": "89 passed 1 failed",
+    "summary": "102 passed 1 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "D7 a rename lists only its new path (R-0710-01)",
+    "suite": "speed",
+    "failed_checks": [
+      "S3 a module renamed into docs/ (R-0710-01): docs_only false"
+    ],
+    "summary": "102 passed 1 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "D8 any file under docs/ counts as docs (docs/conf.py, R-0710-03)",
+    "suite": "speed",
+    "failed_checks": [
+      "S3 a data file under docs/ the code may read (R-0710-03): docs_only false"
+    ],
+    "summary": "102 passed 1 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "O1 the reasons, with file names, go into GITHUB_OUTPUT (R-0710-02)",
+    "suite": "speed",
+    "failed_checks": [
+      "S3 GITHUB_OUTPUT holds only the fixed keys and docs_only appears once"
+    ],
+    "summary": "102 passed 1 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "O2 file names echoed to the log without stop-commands (R-0710-08)",
+    "suite": "speed",
+    "failed_checks": [
+      "S3 the reasons and file names in the log sit between ::stop-commands:: and its resume marker"
+    ],
+    "summary": "102 passed 1 failed",
     "turned_red": true
   },
   {
@@ -74,7 +111,7 @@
     "failed_checks": [
       "S2 the save step runs even when a check failed, only after a restore that missed the exact key, with its key"
     ],
-    "summary": "89 passed 1 failed",
+    "summary": "102 passed 1 failed",
     "turned_red": true
   },
   {
@@ -83,7 +120,7 @@
     "failed_checks": [
       "S2 the cache key covers .github/workflows/*.yml"
     ],
-    "summary": "89 passed 1 failed",
+    "summary": "102 passed 1 failed",
     "turned_red": true
   },
   {
@@ -92,62 +129,64 @@
     "failed_checks": [
       "S2 restore runs only when dependency-cache is on and the change is not docs only, and never fails the job"
     ],
-    "summary": "89 passed 1 failed",
+    "summary": "102 passed 1 failed",
     "turned_red": true
   },
   {
-    "mutation": "S1 a push asks test_select.py (selection outside pull requests)",
+    "mutation": "S1 the merge queue narrows the tests too",
     "suite": "speed",
     "failed_checks": [
-      "S5 a push: every test, the script is not asked",
-      "S5 the merge queue: every test, the script is not asked"
+      "S5 the merge queue asks the selector for docs only but runs every test"
     ],
-    "summary": "88 passed 2 failed",
+    "summary": "102 passed 1 failed",
     "turned_red": true
   },
   {
     "mutation": "S2 a failing test_select.py is read as NONE",
     "suite": "speed",
     "failed_checks": [
-      "S5 test_select.py a crash: mode all (failed (exit 2))"
+      "S5 test_select.py exit 3: mode all",
+      "S5 test_select.py a crash: mode all"
     ],
-    "summary": "89 passed 1 failed",
+    "summary": "101 passed 2 failed",
     "turned_red": true
   },
   {
-    "mutation": "S3 Earned Green stays in the tree during tests and scans",
+    "mutation": "S3 the early Earned Green checkout stays in the tree during install and tests",
     "suite": "speed",
     "failed_checks": [
-      "S5 Earned Green is moved out of the tree into the runner temp folder"
+      "S5 the early checkout is gone from the tree, the selector and the plugin wait in the runner temp folder"
     ],
-    "summary": "89 passed 1 failed",
+    "summary": "102 passed 1 failed",
     "turned_red": true
   },
   {
     "mutation": "S4 the tests step does not load the selection plugin",
     "suite": "speed",
     "failed_checks": [
-      "S6 mode files: only the selected test_a.py runs (the failing test_b.py is deselected), the step passes"
+      "S6 mode files: only the selected test_a.py runs, the step passes with a fixed note",
+      "S6 mode files with an old failure outside the selection: the selected run passes and the step passes",
+      "S6 mode files, the selection leaves no test (pytest exit 5): every test runs and decides (R-0710-04)"
     ],
-    "summary": "89 passed 1 failed",
+    "summary": "100 passed 3 failed",
     "turned_red": true
   },
   {
     "mutation": "S5 mode none still runs the tests",
     "suite": "speed",
     "failed_checks": [
-      "S6 mode none: no test runs, a notice, the step passes with the reason as its note"
+      "S6 mode none: no test runs, a notice, the step passes with a fixed note"
     ],
-    "summary": "89 passed 1 failed",
+    "summary": "102 passed 1 failed",
     "turned_red": true
   },
   {
-    "mutation": "S6 the plugin keeps exit 5 when the selection leaves no test",
+    "mutation": "S6 the plugin turns exit 5 (no test left) into a pass (R-0710-04)",
     "suite": "findings",
     "failed_checks": [
-      "a selection that leaves no test in this run passes (exit 0, not 5)"
+      "a selection that leaves no test in this run keeps pytest's exit 5 (the workflow then runs every test, R-0710-04)"
     ],
-    "summary": "27 passed, 1 failed",
+    "summary": "32 passed, 1 failed",
     "turned_red": true
   },
   {
@@ -155,9 +194,38 @@
     "suite": "findings",
     "failed_checks": [
       "selection of test_a.py: test_b.py is deselected and the run passes",
-      "a selection that leaves no test in this run passes (exit 0, not 5)"
+      "a selection that leaves no test in this run keeps pytest's exit 5 (the workflow then runs every test, R-0710-04)"
     ],
-    "summary": "26 passed, 2 failed",
+    "summary": "31 passed, 2 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "S8 a failing or empty selected run is not rerun in full (R-0710-04)",
+    "suite": "speed",
+    "failed_checks": [
+      "S6 mode files, the selected test fails: every test runs and the step fails",
+      "S6 mode files, the selection leaves no test (pytest exit 5): every test runs and decides (R-0710-04)",
+      "S6 mode files, no test selected and an old failure: the fallback run fails the step"
+    ],
+    "summary": "100 passed 3 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "S9 test files outside the project folder do not stop the selection (R-0710-04)",
+    "suite": "speed",
+    "failed_checks": [
+      "S5 a test file outside the project folder: mode all (R-0710-04)"
+    ],
+    "summary": "102 passed 1 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "S10 the scans reuse the early checkout path (R-0710-05)",
+    "suite": "speed",
+    "failed_checks": [
+      "S5 the early checkout goes to .eg-select before the selection step; the scans get a fresh checkout into .eg after the migration check and the cache save, before the Earned Green secret scan (R-0710-05)"
+    ],
+    "summary": "102 passed 1 failed",
     "turned_red": true
   },
   {
@@ -166,7 +234,7 @@
     "failed_checks": [
       "cap: 10 error and 10 warning annotations, the other 18 listed in the log"
     ],
-    "summary": "27 passed, 1 failed",
+    "summary": "32 passed, 1 failed",
     "turned_red": true
   },
   {
@@ -176,7 +244,7 @@
       "Semgrep and Bandit findings on lines the change did not add are not annotated",
       "without a base no Semgrep finding is annotated"
     ],
-    "summary": "26 passed, 2 failed",
+    "summary": "31 passed, 2 failed",
     "turned_red": true
   },
   {
@@ -185,16 +253,17 @@
     "failed_checks": [
       "Semgrep: the blocking finding the gate already annotated is not annotated again"
     ],
-    "summary": "27 passed, 1 failed",
+    "summary": "32 passed, 1 failed",
     "turned_red": true
   },
   {
     "mutation": "I4 the annotation text not escaped",
     "suite": "findings",
     "failed_checks": [
-      "annotation properties and message are escaped"
+      "annotation properties and message are escaped",
+      "past the cap a file name cannot start a workflow command line"
     ],
-    "summary": "27 passed, 1 failed",
+    "summary": "31 passed, 2 failed",
     "turned_red": true
   },
   {
@@ -203,7 +272,7 @@
     "failed_checks": [
       "S7 the inline results step runs ci_findings.py from .eg with --annotate, always, when the input is on, and never changes the Verdict (no id, continue-on-error)"
     ],
-    "summary": "89 passed 1 failed",
+    "summary": "102 passed 1 failed",
     "turned_red": true
   },
   {
@@ -213,7 +282,7 @@
       "S7 egsecrets exit 0 under bash -e: the step exits 0 and its log is kept for the inline results",
       "S7 egsecrets exit 1 under bash -e: the step exits 1 and its log is kept for the inline results"
     ],
-    "summary": "88 passed 2 failed",
+    "summary": "101 passed 2 failed",
     "turned_red": true
   },
   {
@@ -222,7 +291,27 @@
     "failed_checks": [
       "S7 gitleaks also writes its redacted JSON report for the inline results (both modes)"
     ],
-    "summary": "89 passed 1 failed",
+    "summary": "102 passed 1 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "I8 the secret scan's own line format is not read (R-0710-06)",
+    "suite": "findings",
+    "failed_checks": [
+      "Earned Green secret scan BLOCK is an error annotation, WARN a warning",
+      "the real secret scan output becomes an error annotation on settings.py line 2",
+      "eg-secret-scan.sarif holds the finding"
+    ],
+    "summary": "30 passed, 3 failed",
+    "turned_red": true
+  },
+  {
+    "mutation": "I9 file names printed raw past the annotation cap (R-0710-08)",
+    "suite": "findings",
+    "failed_checks": [
+      "past the cap a file name cannot start a workflow command line"
+    ],
+    "summary": "32 passed, 1 failed",
     "turned_red": true
   },
   {

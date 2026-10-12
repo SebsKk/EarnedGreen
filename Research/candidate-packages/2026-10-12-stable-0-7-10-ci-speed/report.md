@@ -55,7 +55,7 @@ What the numbers say:
 - Release evals on an LF scratch clone with the payload installed: evidence/release-evals.json (test_ci_templates 562, test_ci_findings 28, test_test_select 91, test_shared_workflow 22, test_mcp_parity 135; 838 passed, 0 failed; 3 skips: Semgrep and Bandit are not installed here).
 - Bug backs on that copy: 25 changes taken back out one at a time (docs only D1 to D6, cache C1 to C3, selection S1 to S7, inline results I1 to I7, shared copy W1 and W2); every one turned named checks red. evidence/bug-backs.json, bug_backs.py. The selector's own 33 bug backs are its author's (eg/test-select).
 - run_all with the payload installed: evidence/run-all-with-payload.json (134 rows: 3 FAIL, 1 TIMEOUT, 7 SKIP, 123 PASS; suite checks 7611 passed, 7 failed; wall 903.0s; the 7 failed checks are the two hook suites that fail on main too, the knowledge check's 12 problems are the post promotion card refresh, and test_review times out on main too).
-- Promotion dry run: evidence/promotion-dry-run.json (to be run).
+- Promotion dry run: evidence/promotion-dry-run.json (plain dry run exit 3, ready for approval).
 - Trials: evidence/trial (the scripts that read the runs through gh, every run's facts, the selector's answer per repository, the split estimate).
 
 ## Risks
@@ -70,7 +70,7 @@ What the numbers say:
 
 ## Release gate
 
-
+The dry run with -CheckReleaseGate (a fresh LF clone of eg/ci-speed at 20359cb, Git Bash first on PATH) fails 3 checks, and main fails the same ones without this candidate (the gate validates the tree before the payload is installed, and this branch's tree is main plus the candidate package): secret-hygiene 7076 of 7218 with 142 flagged, the same 142 as main (6973 of 7115; F-172, Earned Green's own evidence and run files, unchanged since 0.7.7; one flag this package's test fixture added was removed, so the package adds none); fixture-discrimination 30 of 31 (foreign-platformdirs-539, on main too); awbp-tests 130 of 131 rows, test_review.py timing out at 900 seconds (on main too). A run of main from a shell where bash was not Git Bash also failed security-hooks and the two hook suites; with Git Bash first on PATH they pass. So this promotion passes the gate without a skip only once those three main tree checks pass; until then it needs the owner's gate skip for them, as 0.7.7 to 0.7.9 did for secret-hygiene.
 
 ## What the owner runs
 

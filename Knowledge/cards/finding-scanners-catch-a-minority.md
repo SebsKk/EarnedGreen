@@ -43,6 +43,10 @@ external: All numbers as admitted on the promoted sources page (Stable 0.7.4): C
   - `awbp/templates/ci/sast_gate.py` > judge: "if f["high"] and new and have_base:"
 - The shipped SAST gate also blocks a nosec or nosemgrep suppression added without an eg-reason saying why.
   - `awbp/templates/ci/sast_gate.py` > judge: "blocks.append(f"{path}:{line} [suppression] nosec or nosemgrep added without 'eg-reason: <why>'")"
+- The shipped SAST gate counts findings of one weakness (the same CWE) on overlapping lines of a file once, high if any of them is.
+  - `awbp/templates/ci/sast_gate.py` > merge: "One finding per weakness and place: rows of one file sharing a CWE id on overlapping line ranges become one,"
+- The shipped SAST gate reports a new high injection finding in Python without blocking only when it proves every value formatted into the string a code constant; anything not proved still blocks.
+  - `awbp/templates/ci/sast_gate.py` > judge: "notes.append((0, f"new high, built only from code constants ({proved}) " + label))"
 
 ## Related
 `finding-correct-is-not-secure`, `rule-authorization-on-every-endpoint`, `rule-sql-from-bound-parameters`

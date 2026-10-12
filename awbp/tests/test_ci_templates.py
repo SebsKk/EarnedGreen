@@ -1176,13 +1176,15 @@ def test_sast(tmp: Path) -> None:
                    "    return yaml.safe_load(stream)\n", encoding="utf-8", newline="\n")
     git(repo, "commit", "-q", "-am", "fixed change")
 
-    def sem(line, sev="ERROR", rule="hermes-yaml-unsafe-load"):
+    # cwe: the gate counts findings of one weakness (CWE) on the same lines once (owner ruling 2026-10-12), so a
+    # fixture that means several weaknesses on one line gives each its own CWE.
+    def sem(line, sev="ERROR", rule="hermes-yaml-unsafe-load", cwe="CWE-502: x"):
         return {"check_id": rule, "path": "app/svc.py", "start": {"line": line}, "end": {"line": line},
-                "extra": {"severity": sev, "message": "m", "metadata": {"cwe": ["CWE-502: x"]}}}
+                "extra": {"severity": sev, "message": "m", "metadata": {"cwe": [cwe]}}}
 
-    def ban(line, sev="HIGH", conf="HIGH"):
+    def ban(line, sev="HIGH", conf="HIGH", cwe=20):
         return {"filename": "./app/svc.py", "line_number": line, "line_range": [line], "issue_severity": sev,
-                "issue_confidence": conf, "test_id": "B506", "issue_text": "t", "issue_cwe": {"id": 20}}
+                "issue_confidence": conf, "test_id": "B506", "issue_text": "t", "issue_cwe": {"id": cwe}}
 
     def gate(sem_rows, ban_rows, base_ref=base):
         (tmp / "s.json").write_text(json.dumps({"results": sem_rows, "errors": []}), encoding="utf-8")
@@ -1210,12 +1212,22 @@ def test_sast(tmp: Path) -> None:
           out.returncode == 0 and out.stdout.count("NOTE existing below high app/svc.py:5") == 2, out.stdout)
     check("F-139b: the summary counts every finding it listed",
           "2 finding(s), 0 blocking (new high or bare suppression), 2 reported only" in out.stdout, out.stdout)
-    out = gate([sem(5, "WARNING", rule=f"r{i}") for i in range(57)], [])
+    out = gate([sem(5, "WARNING", rule=f"r{i}", cwe=f"CWE-{1000 + i}") for i in range(57)], [])
     check("F-139b: a long list is capped at 50 NOTE lines with a count of the rest",
           out.returncode == 0 and out.stdout.count("NOTE existing below high") == 50
           and "NOTE and 7 more finding(s) below blocking" in out.stdout
           and "57 finding(s), 0 blocking (new high or bare suppression), 57 reported only" in out.stdout, out.stdout)
+    # The original inputs of the three checks above (several findings of one CWE on one line), kept as checks of the
+    # merge rule (owner ruling 2026-10-12): one weakness on one line is one finding, high if any is.
+    out = gate([sem(5, "WARNING", rule=f"r{i}") for i in range(57)], [])
+    check("merge: 57 rules, one CWE, one line are one NOTE naming every rule",
+          out.returncode == 0 and out.stdout.count("NOTE existing below high app/svc.py:5") == 1
+          and all(f"semgrep r{i}" in out.stdout for i in range(57))
+          and "57 finding(s), 0 blocking" in out.stdout, out.stdout)
     out = gate([sem(5, "WARNING"), sem(5)], [])
+    check("merge: a medium and a high of one CWE on one line are one existing high",
+          out.stdout.count("NOTE existing high") == 1 and "existing below high" not in out.stdout, out.stdout)
+    out = gate([sem(5, "WARNING", cwe="CWE-1"), sem(5)], [])
     check("F-139b: existing high comes before existing below high",
           out.stdout.find("NOTE existing high") < out.stdout.find("NOTE existing below high"), out.stdout)
 
@@ -1228,6 +1240,9 @@ def test_sast(tmp: Path) -> None:
     check("bug-back: a new high Bandit finding blocks", out.returncode == 1 and "BLOCK app/svc.py:13 [bandit B506 CWE-20]" in out.stdout,
           out.stdout)
     out = gate([sem(13, "WARNING")], [ban(13, "HIGH", "LOW"), ban(13, "MEDIUM", "HIGH")])
+    check("merge: two Bandit findings of one CWE on one new line are one new medium, not blocking",
+          out.returncode == 0 and out.stdout.count("new medium app/svc.py:13 [bandit B506") == 1, out.stdout)
+    out = gate([sem(13, "WARNING")], [ban(13, "HIGH", "LOW"), ban(13, "MEDIUM", "HIGH", cwe=21)])
     check("a new medium finding or a low confidence high is reported, not blocking", out.returncode == 0
           and out.stdout.count("new medium") == 3, out.stdout)
     out = gate([sem(13)], [], base_ref="")

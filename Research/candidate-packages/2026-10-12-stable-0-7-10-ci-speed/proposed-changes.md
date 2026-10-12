@@ -56,3 +56,11 @@ A pytest plugin: with EG_TEST_SELECTION_FILE set, deselects every collected test
 - ci_findings reads "path: line N: ..." as well as "path:N: ..." and escapes file names past the cap (R-0710-06, 08).
 - awbp/templates/ci/eg_known_failures.py and its card are main's again, so they are no longer in the payload; under
   selection the listed ids are judged against the whole collection (R-0710-07).
+
+## Test selection opt in (owner decision after the trial)
+
+- test-selection defaults to false. With it off the tests step runs 0.7.9's lines unchanged (no plugin, no
+  EG_TEST_SELECTION, no rerun); the selection step still asks the selector, for the docs only decision only, on pull
+  requests and the merge queue. Tests: the default, the tests step ending with 0.7.9's lines read from main, a run
+  with selection off that sees no EG_TEST_SELECTION and no plugin and runs once; bug backs W3 (default back to true)
+  and W4 (the rerun logic on every run).

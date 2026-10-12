@@ -59,10 +59,11 @@ def test_shared_copy() -> None:
     check("the shared workflow's tokens stay read only (workflow and job)",
           data.get("permissions") == {"contents": "read"}
           and (jobs.get("eg-required") or {}).get("permissions") == {"contents": "read"})
-    for name in ("dependency-cache", "docs-only-fast-path", "test-selection", "inline-results"):
+    for name, default in (("dependency-cache", True), ("docs-only-fast-path", True), ("test-selection", False),
+                          ("inline-results", True)):
         spec = inputs.get(name) or {}
-        check(f"the shared workflow's input {name} is on by default (callers need no edit to get it)",
-              spec.get("type") == "boolean" and spec.get("default") is True, spec)
+        check(f"the shared workflow's input {name} is {'on' if default else 'off (opt in)'} by default",
+              spec.get("type") == "boolean" and spec.get("default") is default, spec)
     check("the shared workflow still declares only the two optional secrets",
           sorted((call or {}).get("secrets") or {}) == ["EG_AI_SPACE_TOKEN", "ORG_GITHUB_READ_TOKEN"])
 

@@ -48,24 +48,6 @@ def test_shared_copy() -> None:
     on = data.get("on", data.get(True))           # YAML 1.1 reads a bare `on` key as True
     check("the shared workflow is only callable (on: workflow_call and nothing else), so it never runs on its own",
           isinstance(on, dict) and list(on) == ["workflow_call"], on if not isinstance(on, dict) else list(on))
-    # 0.7.10: callers pin the shared workflow and pass nothing new. The check name they see stays "eg / eg-required"
-    # (one job named eg-required), the token stays read only, and each faster behaviour is on unless a caller turns
-    # its input off.
-    call = on.get("workflow_call") if isinstance(on, dict) else {}
-    inputs = (call or {}).get("inputs") or {}
-    jobs = data.get("jobs") or {}
-    check("the shared workflow keeps one job named eg-required, so callers still see the check eg / eg-required",
-          list(jobs) == ["eg-required"] and jobs["eg-required"].get("name") == "eg-required", list(jobs))
-    check("the shared workflow's tokens stay read only (workflow and job)",
-          data.get("permissions") == {"contents": "read"}
-          and (jobs.get("eg-required") or {}).get("permissions") == {"contents": "read"})
-    for name, default in (("dependency-cache", True), ("docs-only-fast-path", True), ("test-selection", False),
-                          ("inline-results", True)):
-        spec = inputs.get(name) or {}
-        check(f"the shared workflow's input {name} is {'on' if default else 'off (opt in)'} by default",
-              spec.get("type") == "boolean" and spec.get("default") is default, spec)
-    check("the shared workflow still declares only the two optional secrets",
-          sorted((call or {}).get("secrets") or {}) == ["EG_AI_SPACE_TOKEN", "ORG_GITHUB_READ_TOKEN"])
 
 
 def _rows(result: dict) -> dict:

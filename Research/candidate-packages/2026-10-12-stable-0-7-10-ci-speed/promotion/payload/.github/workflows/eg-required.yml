@@ -35,7 +35,7 @@
 # without a base); red on base exits 3, NOT CHECKED, when the new tests could not run on the base copy. The Verdict
 # shows a check that could not decide as NOT CHECKED with a warning: not a pass and not a failure.
 #
-# Faster runs (release 0.7.10), each on by default with an input to turn it off:
+# Faster runs (release 0.7.10), each with an input; all on by default except test-selection:
 # - dependency-cache: pip, npm, yarn, pnpm and uv downloads are restored before the install and saved after it
 #   (actions/cache, keyed on the lock and requirement files and the caller workflow). A miss installs as before.
 # - docs-only-fast-path: a pull request or merge queue change that awbp/test_select.py calls documentation only
@@ -43,7 +43,8 @@
 #   check, lint, dependency audit, SAST and migration check, shown as SKIPPED (docs only) in the Verdict, which
 #   passes. Gitleaks, both secret scans, client identifiers and the other Earned Green checks still run. A push
 #   runs everything.
-# - test-selection: on a pull request, awbp/test_select.py (in the Earned Green checkout) picks the test files the
+# - test-selection (opt in, off by default: the 0.7.10 trial saved no time with it; off, the tests step is 0.7.9's):
+#   on a pull request, awbp/test_select.py (in the Earned Green checkout) picks the test files the
 #   change can affect; pytest runs only those (the plugin awbp/eg_test_selection.py deselects the rest, with
 #   EG_TEST_SELECTION=1 set), NONE skips the tests, and a missing or failing script means every test. A failing
 #   or empty selected run falls back to every test. Pushes and the merge queue run every test. The scans use a
@@ -125,8 +126,8 @@ on:
         description: A pull request or merge queue change touching only docs (*.md, *.rst, docs/**, images) skips the install, tests, type check, lint, dependency audit, SAST and migration check (SKIPPED, passes). Pushes always run everything.
       test-selection:
         type: boolean
-        default: true
-        description: On a pull request run only the test files awbp/test_select.py picks for the change (pytest); every test when it is missing or fails. Pushes and the merge queue run every test.
+        default: false
+        description: Opt in. On a pull request run only the test files awbp/test_select.py picks for the change (pytest); every test when it is missing, fails, or the selected run fails or runs no test. Off by default because the 0.7.10 trial showed no time saved. Pushes and the merge queue run every test.
       inline-results:
         type: boolean
         default: true
@@ -408,10 +409,17 @@ jobs:
             fi
             echo "::warning::The selected tests failed or ran no test; every test runs now and decides."
             note "every test: the selected run failed or ran no test"
-          elif [ "${SELECT_MODE:-}" = files ]; then
-            note "every test: the selection plugin could not be installed"
+            all_tests
+            exit 0
           fi
-          all_tests
+          if [ "${SELECT_MODE:-}" = files ]; then note "every test: the selection plugin could not be installed"; fi
+          # Selection off (the default) or every test chosen: the 0.7.9 test step, line for line.
+          if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi
+          cd "${WD:-.}"
+          ran=false
+          if [ "$PY" = true ] && { [ -d tests ] || [ -d test ]; }; then python -m pip install pytest >/dev/null; python -m pytest -q; ran=true; fi
+          if [ "$NODE" = true ] && node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then npm test; ran=true; fi
+          if [ "$ran" = false ]; then echo "::warning::No tests found to run; set test-command."; fi
 
       - name: Type check
         id: types

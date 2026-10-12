@@ -1973,6 +1973,7 @@ def _bash_e_steps(tmp: Path, bash: str, steps: list, verdict: str, env: dict) ->
 SKIPPED_ON_DOCS = ("install", "tests", "types", "lint", "deps", "sast", "migrations")
 ALWAYS_ON_DOCS = ("secrets", "egsecrets", "integrity", "redbase", "clientids", "depnames")
 INLINE = "Inline results (annotations and SARIF)"
+OLD_0_7_9_TESTS = '          if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi\n          cd "${WD:-.}"\n          ran=false\n          if [ "$PY" = true ] && { [ -d tests ] || [ -d test ]; }; then python -m pip install pytest >/dev/null; python -m pytest -q; ran=true; fi\n          if [ "$NODE" = true ] && node -e "process.exit(require(\'./package.json\').scripts?.test ? 0 : 1)"; then npm test; ran=true; fi\n          if [ "$ran" = false ]; then echo "::warning::No tests found to run; set test-command."; fi'
 OUTPUT_KEYS = {"mode", "docs_only", "count", "file"}
 
 
@@ -2001,11 +2002,13 @@ def test_speed(tmp: Path) -> None:
     order = [s.get("id") or s.get("name") for s in steps]
     bash = _bash()
 
-    # S1 inputs: on by default, the caller template passes none of them.
-    for name in ("dependency-cache", "docs-only-fast-path", "test-selection", "inline-results"):
+    # S1 inputs: on by default except test-selection (opt in: the trial showed no gain); the caller template passes
+    # none of them.
+    for name, default in (("dependency-cache", True), ("docs-only-fast-path", True), ("test-selection", False),
+                          ("inline-results", True)):
         spec = inputs.get(name) or {}
-        check(f"S1 input {name} is a boolean, true by default", spec.get("type") == "boolean" and spec.get("default") is True,
-              spec)
+        check(f"S1 input {name} is a boolean, {str(default).lower()} by default",
+              spec.get("type") == "boolean" and spec.get("default") is default, spec)
         check(f"S1 the caller template does not set {name} (existing callers need no edit)",
               name not in (caller["jobs"]["eg"].get("with") or {}))
     job = reusable["jobs"]["eg-required"]
@@ -2131,6 +2134,12 @@ def test_speed(tmp: Path) -> None:
     docs_case("a requirements .txt file", {"requirements.txt": "a==1\n"})
     docs_case("a push", {"README.md": "# d\n"}, event="push")
     docs_case("docs-only-fast-path false", {"README.md": "# e\n"}, fast="false")
+    got, _, _ = docs_case("docs only with test-selection off (the default): the selector still decides",
+                          {"README.md": "# g\n"}, want="true", enabled="false")
+    got, _, log = docs_case("a code change with test-selection off: every test, no list", {"app/core.py": "X = 3\n"},
+                            enabled="false")
+    check("S3 with test-selection off a code change gets mode all and no selected file", got.get("mode") == "all"
+          and got.get("count") == "0", (got, log[-300:]))
     docs_case("an empty change", empty=True)
     docs_case("no selector in the checkout", {"README.md": "# f\n"}, selector=False)
     node, nbase = project("docs-node", {**BASEFILES, "package.json": '{"name": "x"}\n'})
@@ -2316,6 +2325,14 @@ def test_speed(tmp: Path) -> None:
         done, outs = tests("all", [], cmd="")
         check("S6 the detected command (no test-command) still fails on a failing test", done.returncode == 1,
               done.stdout[-400:])
+    # Selection off (the default): the step is 0.7.9's, line for line, with no plugin, no marker and no rerun.
+    check("S6 with selection off the tests step ends with the 0.7.9 step's lines, unchanged",
+          tests_step["run"].rstrip().endswith(chr(10).join(line[10:] for line in OLD_0_7_9_TESTS.splitlines())),
+          tests_step["run"][-700:])
+    done, outs = tests("all", [], cmd="env | grep -c '^EG_TEST_SELECTION' || true; echo ADDOPTS=${PYTEST_ADDOPTS:-none}; exit 1")
+    check("S6 mode all (selection off): the command runs once, without EG_TEST_SELECTION or the plugin, and its "
+          "failure is the step's", done.returncode == 1 and done.stdout.splitlines()[:2] == ["0", "ADDOPTS=none"]
+          and "every test runs now" not in done.stdout and outs.get("note") is None, (done.returncode, done.stdout[-300:], outs))
     done, outs = tests("none", [])
     check("S6 mode none: no test runs, a notice, the step passes with a fixed note",
           done.returncode == 0 and "::notice::Tests not run" in done.stdout and "passed" not in done.stdout

@@ -272,7 +272,7 @@ def test_workflow(tmp: Path) -> None:
     check("caller calls the local reusable workflow", caller["jobs"]["eg"].get("uses") == "./.github/workflows/eg-required.yml")
     steps = job.get("steps", [])
     uses = [s["uses"] for s in steps if "uses" in s]
-    check("every action is pinned to a full commit SHA", uses and all(re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", u) for u in uses), uses)
+    check("every action is pinned to a full commit SHA", uses and all(re.fullmatch(r"[\w.-]+/[\w.-]+(/[\w.-]+)?@[0-9a-f]{40}", u) for u in uses), uses)
     run_blocks = [s.get("run", "") for s in steps]
     check("no workflow expression is pasted into a script", not any("${{" in r for r in run_blocks),
           [r[:80] for r in run_blocks if "${{" in r])
@@ -306,7 +306,7 @@ def test_workflow(tmp: Path) -> None:
     for part in ("tests", "type check", "lint", "secret scan", "dependency audit", "sast", "migration",
                  "test integrity", "red on base", "client identifiers", "dependency names"):
         check(f"workflow has a step for {part}", part in names, names)
-    checks = [s for s in steps if s.get("id") not in (None, "ctx", "egcheckout")]
+    checks = [s for s in steps if s.get("id") not in (None, "ctx", "egcheckout", "egselect", "depcache", "select")]
     verdict = next((s for s in steps if s.get("name") == "Verdict"), {})
     check("verdict step runs always", verdict.get("if") == "always()")
     for s in checks:
@@ -1921,8 +1921,10 @@ def _bash_e_steps(tmp: Path, bash: str, steps: list, verdict: str, env: dict) ->
     by_id = {s.get("id"): s for s in steps}
     # Static: every step that pipes a command into tee and reads PIPESTATUS turns -e off before the pipeline.
     piped = [s.get("id") for s in steps if "PIPESTATUS" in (s.get("run") or "")]
-    check("E0: the steps that read PIPESTATUS are red on base, client identifiers and dependency names",
-          sorted(piped) == ["clientids", "depnames", "redbase"], piped)
+    # 0.7.10: SAST, the Earned Green secret scan and test integrity tee their output for the inline results too.
+    check("E0: the steps that read PIPESTATUS are SAST, the Earned Green secret scan, test integrity, red on base, "
+          "client identifiers and dependency names",
+          sorted(piped) == ["clientids", "depnames", "egsecrets", "integrity", "redbase", "sast"], piped)
     for sid in piped:
         lines = by_id[sid]["run"].splitlines()
         at = next((i for i, line in enumerate(lines) if "| tee" in line), -1)
@@ -1966,6 +1968,434 @@ def _bash_e_steps(tmp: Path, bash: str, steps: list, verdict: str, env: dict) ->
                   (done.returncode, outs, done.stdout[-300:], done.stderr[-300:], shown.stdout[-500:]))
 
 
+# ------------------------------------------------------------------ 0.7.10: faster runs
+
+SKIPPED_ON_DOCS = ("install", "tests", "types", "lint", "deps", "sast", "migrations")
+ALWAYS_ON_DOCS = ("secrets", "egsecrets", "integrity", "redbase", "clientids", "depnames")
+INLINE = "Inline results (annotations and SARIF)"
+OLD_0_7_9_TESTS = '          if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi\n          cd "${WD:-.}"\n          ran=false\n          if [ "$PY" = true ] && { [ -d tests ] || [ -d test ]; }; then python -m pip install pytest >/dev/null; python -m pytest -q; ran=true; fi\n          if [ "$NODE" = true ] && node -e "process.exit(require(\'./package.json\').scripts?.test ? 0 : 1)"; then npm test; ran=true; fi\n          if [ "$ran" = false ]; then echo "::warning::No tests found to run; set test-command."; fi'
+OUTPUT_KEYS = {"mode", "docs_only", "count", "file"}
+
+
+def _posix(path: Path) -> str:
+    return path.as_posix()
+
+
+def test_speed(tmp: Path) -> None:
+    """0.7.10: dependency caches, the docs only fast path, test selection and inline results. Each is on by default
+    with an input to turn it off, so a caller needs no edit; every step runs here as GitHub runs it. The docs only
+    decision is the selector's NONE (one rule, both paths of a rename, R-0710-01 and 03); GITHUB_OUTPUT holds only
+    fixed words (R-0710-02); a failing or empty selected run falls back to every test (R-0710-04); the scans use a
+    fresh Earned Green checkout (R-0710-05)."""
+    try:
+        import yaml
+    except ImportError:
+        SKIPS.append("PyYAML missing: 0.7.10 steps not checked")
+        return
+    text = (TEMPLATES / "ci/eg-required.yml").read_text(encoding="utf-8")
+    reusable = yaml.safe_load(text)
+    caller = yaml.safe_load((TEMPLATES / "ci/eg-ci.yml").read_text(encoding="utf-8"))
+    inputs = (reusable.get(True) or reusable.get("on"))["workflow_call"]["inputs"]
+    steps = reusable["jobs"]["eg-required"]["steps"]
+    by_id = {s.get("id"): s for s in steps if s.get("id")}
+    by_name = {s.get("name"): s for s in steps}
+    order = [s.get("id") or s.get("name") for s in steps]
+    bash = _bash()
+
+    # S1 inputs: on by default except test-selection (opt in: the trial showed no gain); the caller template passes
+    # none of them.
+    for name, default in (("dependency-cache", True), ("docs-only-fast-path", True), ("test-selection", False),
+                          ("inline-results", True)):
+        spec = inputs.get(name) or {}
+        check(f"S1 input {name} is a boolean, {str(default).lower()} by default",
+              spec.get("type") == "boolean" and spec.get("default") is default, spec)
+        check(f"S1 the caller template does not set {name} (existing callers need no edit)",
+              name not in (caller["jobs"]["eg"].get("with") or {}))
+    job = reusable["jobs"]["eg-required"]
+    check("S1 still one job named eg-required, read only token, the job timeout input",
+          list(reusable["jobs"]) == ["eg-required"] and job.get("permissions") == {"contents": "read"}
+          and "inputs.timeout-minutes" in str(job.get("timeout-minutes")))
+
+    # S2 dependency caches.
+    restore, save = by_id.get("depcache", {}), by_name.get("Save dependency caches", {})
+    check("S2 the cache restore and save steps use actions/cache restore and save at one pinned commit",
+          re.fullmatch(r"actions/cache/restore@[0-9a-f]{40}", restore.get("uses", "")) is not None
+          and save.get("uses", "x").split("@")[-1] == restore.get("uses", "y").split("@")[-1]
+          and save.get("uses", "").startswith("actions/cache/save@"), (restore.get("uses"), save.get("uses")))
+    check("S2 the uses lines carry the version in a comment",
+          re.search(r"uses: actions/cache/restore@[0-9a-f]{40} # v\d", text) is not None
+          and re.search(r"uses: actions/cache/save@[0-9a-f]{40} # v\d", text) is not None)
+    check("S2 restore runs only when dependency-cache is on and the change is not docs only, and never fails the job",
+          "inputs.dependency-cache" in restore.get("if", "") and "steps.select.outputs.docs_only != 'true'"
+          in restore.get("if", "") and restore.get("continue-on-error") is True, restore.get("if"))
+    key = (restore.get("with") or {}).get("key", "")
+    for part in ("requirements*.txt", "pyproject.toml", "uv.lock", "package-lock.json", "yarn.lock", "pnpm-lock.yaml",
+                 ".github/workflows/*.yml", "inputs.python-version", "inputs.node-version", "runner.os"):
+        check(f"S2 the cache key covers {part}", part in key, key)
+    check("S2 restore-keys fall back to the newest cache of the same Python and Node",
+          (restore.get("with") or {}).get("restore-keys", "").strip() == key.split("${{ hashFiles")[0].strip())
+    paths = (restore.get("with") or {}).get("path", "")
+    check("S2 the cached folders are the download caches of pip (and the audit's), npm, yarn, pnpm and uv",
+          all(p in paths for p in ("~/.cache/pip", "~/.cache/eg-pip-audit", "~/.npm", "~/.cache/yarn", "~/.cache/uv",
+                                   "~/.local/share/pnpm/store")) and (save.get("with") or {}).get("path") == paths)
+    check("S2 the save step runs even when a check failed, only after a restore that missed the exact key, with its key",
+          "always()" in save.get("if", "") and "steps.depcache.outcome == 'success'" in save.get("if", "")
+          and "cache-hit != 'true'" in save.get("if", "") and save.get("continue-on-error") is True
+          and (save.get("with") or {}).get("key") == "${{ steps.depcache.outputs.cache-primary-key }}", save)
+    check("S2 restore comes after the selection step and before the install, save after the last scanner",
+          order.index("select") < order.index("depcache") < order.index("install") and order.index("migrations")
+          < order.index("Save dependency caches") < order.index("egsecrets"), order)
+    check("S2 the dependency audit keeps its pip-audit cache under ~/.cache on GitHub (saved with the others)",
+          'Path.home() / ".cache" / "eg-pip-audit" if os.environ.get("GITHUB_ACTIONS") == "true"' in by_id["deps"]["run"])
+
+    # S3 docs only: one rule, the selector's NONE, decided in the selection step (R-0710-01, 03).
+    for sid in SKIPPED_ON_DOCS:
+        check(f"S3 {sid} is skipped on a docs only change",
+              by_id[sid].get("if") == "steps.select.outputs.docs_only != 'true'", by_id[sid].get("if"))
+    for sid in ALWAYS_ON_DOCS:
+        check(f"S3 {sid} still runs on a docs only change", "docs_only" not in str(by_id[sid].get("if", "")))
+    check("S3 the context step makes no docs decision and lists no changed file (R-0710-02)",
+          "docs_only" not in by_id["ctx"]["run"] and "git diff" not in by_id["ctx"]["run"])
+    if not bash:
+        SKIPS.append("bash not found: 0.7.10 step scripts not executed")
+        return
+    sel_step = by_id["select"]
+    counter = [0]
+
+    def select(repo: Path, base: str, event: str = "pull_request", enabled: str = "true", fast: str = "true",
+               wd: str = ".", selector: bool = True, script: str | None = None):
+        counter[0] += 1
+        temp = tmp / f"runner-select-{counter[0]}"
+        temp.mkdir()
+        shutil.rmtree(repo / ".eg-select", ignore_errors=True)
+        if selector:
+            (repo / ".eg-select" / "awbp").mkdir(parents=True)
+            if script is None:
+                shutil.copy2(AWBP / "test_select.py", repo / ".eg-select" / "awbp" / "test_select.py")
+            else:
+                (repo / ".eg-select" / "awbp" / "test_select.py").write_text(script, encoding="utf-8")
+            shutil.copy2(AWBP / "eg_test_selection.py", repo / ".eg-select" / "awbp" / "eg_test_selection.py")
+        out = temp / "out.txt"
+        done = run([bash, *GH, "-c", sel_step["run"]], cwd=repo, env={
+            **ENV, "RUNNER_TEMP": _posix(temp), "ENABLED": enabled, "FAST_PATH": fast, "EVENT": event,
+            "BASE": base, "WD": wd, "GITHUB_OUTPUT": str(out), "GITHUB_STEP_SUMMARY": str(temp / "summary.md")})
+        raw = out.read_text(encoding="utf-8") if out.exists() else ""
+        got = _outputs(out)
+        got["_exit"] = str(done.returncode)
+        got["_keys"] = sorted({line.split("=", 1)[0] for line in raw.splitlines()})
+        return got, temp, done.stdout + done.stderr
+
+    def project(name: str, files: dict) -> tuple[Path, str]:
+        repo = new_repo(tmp, name)
+        for rel, body in files.items():
+            (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            (repo / rel).write_text(body, encoding="utf-8")
+        git(repo, "add", ".")
+        git(repo, "commit", "-q", "-m", "base")
+        return repo, git(repo, "rev-parse", "HEAD")
+
+    def change(repo: Path, files: dict | None = None, moves: tuple = (), empty: bool = False) -> None:
+        for old, new in moves:
+            (repo / new).parent.mkdir(parents=True, exist_ok=True)
+            git(repo, "mv", old, new)
+        for rel, body in (files or {}).items():
+            if "\n" in rel:          # a name Windows cannot hold on disk goes straight into the index, as git allows
+                blob = run(["git", "hash-object", "-w", "--stdin"], cwd=repo, stdin=body).stdout.strip()
+                git(repo, "-c", "core.protectNTFS=false", "update-index", "--add", "--cacheinfo", f"100644,{blob},{rel}")
+                continue
+            (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            (repo / rel).write_text(body, encoding="utf-8")
+            git(repo, "add", "--", rel)
+        git(repo, "add", "-u")
+        git(repo, "commit", "-q", "-m", "change", *(["--allow-empty"] if empty else []))
+
+    BASEFILES = {"README.md": "# a\n", "app/__init__.py": "", "app/core.py": "X = 1\n",
+                 "app/prompts/system.md": "be brief\n", "docs/guide.md": "g\n",
+                 "tests/test_core.py": "from app.core import X\n\n\ndef test_x():\n    assert X == 1\n",
+                 "tests/test_other.py": "def test_o():\n    assert True\n"}
+
+    def docs_case(label, files=None, moves=(), empty=False, want="false", **kw):
+        repo, base = project("docs-" + re.sub(r"\W+", "-", label)[:40], BASEFILES)
+        change(repo, files, moves, empty)
+        got, temp, log = select(repo, base, **kw)
+        check(f"S3 {label}: docs_only {want}", got.get("docs_only") == want and got["_exit"] == "0", (got, log[-500:]))
+        return got, temp, log
+
+    got, temp, log = docs_case("README, docs/ files and a top level image", {"README.md": "# b\n", "docs/guide.md": "h\n",
+                                                                             "docs/notes.txt": "n\n", "logo.png": "p"},
+                               want="true")
+    check("S3 docs only: mode none (the tests step is skipped anyway)", got.get("mode") == "none", got)
+    docs_case("the merge queue with docs only", {"README.md": "# c\n"}, want="true", event="merge_group")
+    docs_case("a module renamed into docs/ (R-0710-01)", moves=(("app/core.py", "docs/core.md"),))
+    docs_case("a module renamed to .md (R-0710-01)", moves=(("app/core.py", "app/core.md"),))
+    docs_case("a prompt .md inside a package (R-0710-03)", {"app/prompts/system.md": "be long\n"})
+    docs_case("docs/conf.py (R-0710-03)", {"docs/conf.py": "x = 1\n"})
+    docs_case("a data file under docs/ the code may read (R-0710-03)", {"docs/limits.json": "{}\n"})
+    docs_case("a requirements .txt file", {"requirements.txt": "a==1\n"})
+    docs_case("a push", {"README.md": "# d\n"}, event="push")
+    docs_case("docs-only-fast-path false", {"README.md": "# e\n"}, fast="false")
+    got, _, _ = docs_case("docs only with test-selection off (the default): the selector still decides",
+                          {"README.md": "# g\n"}, want="true", enabled="false")
+    got, _, log = docs_case("a code change with test-selection off: every test, no list", {"app/core.py": "X = 3\n"},
+                            enabled="false")
+    check("S3 with test-selection off a code change gets mode all and no selected file", got.get("mode") == "all"
+          and got.get("count") == "0", (got, log[-300:]))
+    docs_case("an empty change", empty=True)
+    docs_case("no selector in the checkout", {"README.md": "# f\n"}, selector=False)
+    node, nbase = project("docs-node", {**BASEFILES, "package.json": '{"name": "x"}\n'})
+    change(node, {"README.md": "# node\n"})
+    got, _, log = select(node, nbase)
+    check("S3 a Node project with docs only: docs_only true", got.get("docs_only") == "true", (got, log[-400:]))
+    check("S3 the context step receives no docs input", "FAST_PATH" not in by_id["ctx"].get("env", {})
+          and sel_step["env"].get("FAST_PATH") == "${{ inputs.docs-only-fast-path }}")
+
+    # R-0710-02: a file name holding a newline and an output line never reaches GITHUB_OUTPUT.
+    evil = "a\ndocs_only=true\nx="
+    got, temp, log = docs_case("a code change plus a file named with newlines (R-0710-02)",
+                               {"app/core.py": "X = 2\n", evil: "boom\n"})
+    check("S3 GITHUB_OUTPUT holds only the fixed keys and docs_only appears once",
+          set(got["_keys"]) <= OUTPUT_KEYS and (temp / "out.txt").is_file()
+          and (temp / "out.txt").read_text(encoding="utf-8").count("docs_only=") == 1,
+          got["_keys"])
+    # R-0710-08: file names in the log are between stop-commands markers.
+    lines = log.splitlines()
+    stop = next((line for line in lines if line.startswith("::stop-commands::")), "")
+    resume = "::" + stop.split("::")[-1] + "::" if stop else "?"
+    check("S3 the reasons and file names in the log sit between ::stop-commands:: and its resume marker",
+          bool(stop) and resume in lines and lines.index(stop) < lines.index(resume)
+          and not any(line.startswith("docs_only=") for line in lines[:lines.index(stop)]), log[-600:])
+
+    # S4 the Verdict: SKIPPED for docs only passes; every other skip still fails.
+    verdict = by_name["Verdict"]["run"]
+    check("S4 the Verdict reads docs only from the selection step", by_name["Verdict"]["env"].get("DOCS_ONLY")
+          == "${{ steps.select.outputs.docs_only }}" and "DOCS_REASON" not in by_name["Verdict"]["env"])
+    names = {"install": "INSTALL", "tests": "TESTS", "types": "TYPES", "lint": "LINT", "secrets": "SECRETS",
+             "deps": "DEPS", "sast": "SAST", "migrations": "MIGRATIONS", "egsecrets": "EGSECRETS",
+             "integrity": "INTEGRITY", "redbase": "REDBASE", "clientids": "CLIENTIDS", "depnames": "DEPNAMES"}
+    env = {**ENV, **{f"R_{v}": "success" for v in names.values()}}
+    skipped = {f"R_{names[s]}": "skipped" for s in SKIPPED_ON_DOCS}
+    done = run([bash, *GH, "-c", verdict], env={**env, **skipped, "DOCS_ONLY": "true"})
+    rows = [line for line in done.stdout.splitlines() if re.match(r"^[A-Z]+: ", line)]
+    check("S4 docs only: the Verdict passes with the same 13 rows, the seven skipped ones SKIPPED",
+          done.returncode == 0 and len(rows) == 13 and all(f"{names[s]}: SKIPPED (docs only change" in done.stdout
+                                                           for s in SKIPPED_ON_DOCS)
+          and "SECRETS: success" in done.stdout, (done.returncode, done.stdout[-900:]))
+    done = run([bash, *GH, "-c", verdict], env={**env, **skipped, "DOCS_ONLY": "false"})
+    check("S4 the same skips without docs only fail the Verdict", done.returncode == 1, done.stdout[-300:])
+    done = run([bash, *GH, "-c", verdict], env={**env, **skipped, "DOCS_ONLY": "true", "R_SECRETS": "skipped"})
+    check("S4 docs only does not excuse a skipped gitleaks", done.returncode == 1 and "SECRETS is skipped" in done.stdout,
+          done.stdout[-300:])
+    done = run([bash, *GH, "-c", verdict], env={**env, **skipped, "DOCS_ONLY": "true", "R_TESTS": "failure"})
+    check("S4 docs only does not excuse a failed check", done.returncode == 1, done.stdout[-300:])
+
+    # S5 test selection: the step picks; the early checkout serves only the selector and the plugin (R-0710-05).
+    check("S5 the selection step never fails the job and is not a check the Verdict reads",
+          sel_step.get("continue-on-error") is True
+          and "steps.select.outcome" not in json.dumps(by_name["Verdict"].get("env")))
+    early = by_id.get("egselect", {})
+    late = by_id.get("egcheckout", {})
+    check("S5 the early checkout goes to .eg-select before the selection step; the scans get a fresh checkout into .eg "
+          "after the migration check and the cache save, before the Earned Green secret scan (R-0710-05)",
+          (early.get("with") or {}).get("path") == ".eg-select" and (late.get("with") or {}).get("path") == ".eg"
+          and order.index("egselect") < order.index("select") < order.index("install")
+          and order.index("Save dependency caches") < order.index("egcheckout") < order.index("egsecrets"), order)
+    check("S5 nothing moves Earned Green back into the tree", "mv " not in json.dumps([s.get("run", "") for s in steps
+                                                                                     if s.get("id") != "select"]))
+    srepo, sbase = project("select", {"backend/app/__init__.py": "", "backend/app/core.py": "X = 1\n",
+                                      "backend/tests/test_core.py": "from app.core import X\n\n\ndef test_x():\n    assert X\n",
+                                      "backend/tests/test_other.py": "def test_o():\n    assert True\n",
+                                      "backend/pytest.ini": "[pytest]\ntestpaths = tests\n"})
+    change(srepo, {"backend/app/core.py": "X = 2\n"})
+    got, temp, log = select(srepo, sbase, wd="backend")
+    chosen = temp / "eg-selected-tests.txt"
+    picked = chosen.read_text(encoding="utf-8").split() if chosen.exists() else []
+    check("S5 the real selector on a change: mode files, the test file found under the project folder, absolute",
+          got.get("mode") == "files" and got.get("count") == "1" and len(picked) == 1
+          and picked[0].endswith("backend/tests/test_core.py") and picked[0].startswith("/"), (got, picked, log[-500:]))
+    check("S5 the early checkout is gone from the tree, the selector and the plugin wait in the runner temp folder",
+          not (srepo / ".eg-select").exists() and (temp / "eg-select" / "test_select.py").is_file()
+          and (temp / "eg-select" / "eg_test_selection.py").is_file())
+    summary = (temp / "summary.md").read_text(encoding="utf-8") if (temp / "summary.md").exists() else ""
+    check("S5 the reason goes to the job summary", "Test selection: mode files" in summary and "selected" in summary,
+          summary[-300:])
+    # R-0710-04: a test file outside the project folder makes every test run.
+    orepo, obase = project("outside", {"backend/app/__init__.py": "", "backend/app/core.py": "X = 1\n",
+                                       "backend/tests/test_core.py": "from app.core import X\n\n\ndef test_x():\n    assert X\n",
+                                       "backend/tests/test_other.py": "def test_o():\n    assert True\n",
+                                       "tests/test_outer.py": "def test_outer():\n    assert True\n"})
+    change(orepo, {"backend/app/core.py": "X = 2\n"})
+    got, temp, log = select(orepo, obase, wd="backend")
+    check("S5 a test file outside the project folder: mode all (R-0710-04)",
+          got.get("mode") == "all" and "outside the project folder" in log, (got, log[-400:]))
+
+    def stand_in(lines: str, code: int = 0) -> str:
+        return ("import sys\nargs = sys.argv[1:]\nout = args[args.index('--out') + 1]\n"
+                f"open(out, 'w').write({lines!r})\nprint('ARGS', args)\nraise SystemExit({code})\n")
+
+    for case, script, want in (("exit 3", stand_in("ALL\n", 3), "all"), ("ALL", stand_in("ALL\n"), "all"),
+                               ("a crash", stand_in("", 2), "all"), ("names no existing file", stand_in("tests/gone.py\n"), "all")):
+        got, temp, log = select(srepo, sbase, wd="backend", script=script)
+        check(f"S5 test_select.py {case}: mode {want}", got.get("mode") == want and got.get("docs_only") == "false"
+              and got["_exit"] == "0", (got, log[-300:]))
+    for label, kwargs in (("a push", {"event": "push"}), ("test-selection false", {"enabled": "false", "fast": "false"}),
+                          ("no base", {"base": ""})):
+        got, temp, log = select(srepo, kwargs.pop("base", sbase), wd="backend", script=stand_in("tests/test_core.py\n"),
+                                **kwargs)
+        check(f"S5 {label}: every test, the selector is not asked", got.get("mode") == "all" and "ARGS" not in log,
+              (got, log[-300:]))
+    got, temp, log = select(srepo, sbase, event="merge_group", wd="backend", script=stand_in("tests/test_core.py\n"))
+    check("S5 the merge queue asks the selector for docs only but runs every test", got.get("mode") == "all"
+          and "ARGS" in log, (got, log[-300:]))
+
+    # S6 the tests step applies it: pytest runs only the selected files; a failing or empty selected run falls back.
+    tests_step = by_id["tests"]
+    check("S6 the tests step reads only fixed selection outputs", all(f"steps.select.outputs.{k}" in json.dumps(tests_step["env"])
+                                                                     for k in ("mode", "count", "file"))
+          and "reason" not in json.dumps(tests_step["env"]))
+    trepo = new_repo(tmp, "tests-sel")
+    (trepo / "tests").mkdir()
+    (trepo / "tests" / "test_a.py").write_text("def test_a():\n    assert True\n", encoding="utf-8")
+    (trepo / "tests" / "test_b.py").write_text("def test_b():\n    assert False\n", encoding="utf-8")
+    ttemp = tmp / "runner-tests"
+    (ttemp / "eg-select").mkdir(parents=True)
+    shutil.copy2(AWBP / "eg_test_selection.py", ttemp / "eg-select" / "eg_test_selection.py")
+    site = tmp / "fake-site"
+    site.mkdir()
+    shim = tmp / "tests-shim"
+    shim.mkdir()
+    py_posix = run([bash, "-c", 'cygpath -u "$1" 2>/dev/null || printf %s "$1"', "_", PY]).stdout.strip() \
+        if os.name == "nt" else PY
+    # python -c ... sysconfig prints the stand in site folder (the real interpreter's site-packages is never written).
+    (shim / "python").write_text(
+        f'#!/bin/sh\ncase "$*" in *sysconfig*) printf %s "{_posix(site)}"; exit 0;; esac\nexec "{py_posix}" "$@"\n',
+        encoding="utf-8", newline="\n")
+    os.chmod(shim / "python", 0o755)
+    path = run([bash, "-c", 'printf %s "$(cygpath -u "$1" 2>/dev/null || printf %s "$1"):$PATH"', "_", str(shim)]).stdout
+    picked_file = ttemp / "picked.txt"
+
+    def tests(mode: str, chosen: list[str], cmd: str = "python -m pytest -q -p no:cacheprovider tests"):
+        picked_file.write_text("".join(_posix((trepo / c).resolve()) + "\n" for c in chosen), encoding="utf-8")
+        out = ttemp / f"tests-{mode or 'empty'}.txt"
+        out.write_text("", encoding="utf-8")
+        env = {**ENV, "RUNNER_TEMP": _posix(ttemp), "PATH": path,
+               "PYTHONPATH": os.pathsep.join(p for p in (str(site), ENV.get("PYTHONPATH")) if p),
+               "CMD": cmd, "PY": "true", "NODE": "false", "WD": ".", "SELECT_MODE": mode,
+               "SELECT_COUNT": str(len(chosen)), "SELECT_FILE": _posix(picked_file), "GITHUB_OUTPUT": str(out)}
+        env.pop("PYTEST_ADDOPTS", None)
+        return run([bash, *GH, "-c", tests_step["run"]], cwd=trepo, env=env, timeout=300), _outputs(out)
+
+    try:
+        import pytest  # noqa: F401
+        have_pytest = run([PY, "-m", "pytest", "--version"], timeout=120).returncode == 0
+        if not have_pytest:         # run_all's sandbox can leave pytest importable but unable to start
+            SKIPS.append("pytest cannot run under this interpreter here: the tests step was not run with a selection")
+    except ImportError:
+        have_pytest = False
+        SKIPS.append("pytest not installed: the tests step was not run with a selection")
+    if have_pytest:
+        (trepo / "tests" / "test_b.py").write_text("def test_b():\n    assert True\n", encoding="utf-8")
+        done, outs = tests("files", ["tests/test_a.py"])
+        check("S6 mode files: only the selected test_a.py runs, the step passes with a fixed note",
+              done.returncode == 0 and "1 passed" in done.stdout and "1 deselected" in done.stdout
+              and outs.get("note", "").startswith("selected: 1 test file(s)") and (site / "eg_test_selection.py").is_file(),
+              (done.returncode, done.stdout[-500:], done.stderr[-300:]))
+        (trepo / "tests" / "test_b.py").write_text("def test_b():\n    assert False\n", encoding="utf-8")
+        done, outs = tests("files", ["tests/test_a.py"])
+        check("S6 mode files with an old failure outside the selection: the selected run passes and the step passes",
+              done.returncode == 0 and "1 passed" in done.stdout, done.stdout[-400:])
+        done, outs = tests("files", ["tests/test_b.py"])
+        check("S6 mode files, the selected test fails: every test runs and the step fails",
+              done.returncode == 1 and "every test runs now" in done.stdout and "1 failed, 1 passed" in done.stdout,
+              (done.returncode, done.stdout[-500:]))
+        (trepo / "tests" / "test_b.py").write_text("def test_b():\n    assert True\n", encoding="utf-8")
+        done, outs = tests("files", ["tests/test_gone.py"])
+        check("S6 mode files, the selection leaves no test (pytest exit 5): every test runs and decides (R-0710-04)",
+              done.returncode == 0 and "every test runs now" in done.stdout and "2 passed" in done.stdout
+              and "every test" in outs.get("note", ""), (done.returncode, done.stdout[-500:]))
+        (trepo / "tests" / "test_b.py").write_text("def test_b():\n    assert False\n", encoding="utf-8")
+        done, outs = tests("files", ["tests/test_gone.py"])
+        check("S6 mode files, no test selected and an old failure: the fallback run fails the step",
+              done.returncode == 1 and "every test runs now" in done.stdout, done.stdout[-400:])
+        done, outs = tests("all", [])
+        check("S6 mode all: every test runs, the failing one fails the step", done.returncode == 1
+              and "1 failed" in done.stdout and "deselected" not in done.stdout, done.stdout[-400:])
+        done, outs = tests("", [])
+        check("S6 no selection output at all (the step failed): every test runs", done.returncode == 1
+              and "1 failed" in done.stdout, done.stdout[-400:])
+        done, outs = tests("all", [], cmd="")
+        check("S6 the detected command (no test-command) still fails on a failing test", done.returncode == 1,
+              done.stdout[-400:])
+    # Selection off (the default): the step is 0.7.9's, line for line, with no plugin, no marker and no rerun.
+    check("S6 with selection off the tests step ends with the 0.7.9 step's lines, unchanged",
+          tests_step["run"].rstrip().endswith(chr(10).join(line[10:] for line in OLD_0_7_9_TESTS.splitlines())),
+          tests_step["run"][-700:])
+    done, outs = tests("all", [], cmd="env | grep -c '^EG_TEST_SELECTION' || true; echo ADDOPTS=${PYTEST_ADDOPTS:-none}; exit 1")
+    check("S6 mode all (selection off): the command runs once, without EG_TEST_SELECTION or the plugin, and its "
+          "failure is the step's", done.returncode == 1 and done.stdout.splitlines()[:2] == ["0", "ADDOPTS=none"]
+          and "every test runs now" not in done.stdout and outs.get("note") is None, (done.returncode, done.stdout[-300:], outs))
+    done, outs = tests("none", [])
+    check("S6 mode none: no test runs, a notice, the step passes with a fixed note",
+          done.returncode == 0 and "::notice::Tests not run" in done.stdout and "passed" not in done.stdout
+          and outs.get("note") == "not run: no test relates to the change", (done.returncode, done.stdout[-300:]))
+    check("S6 the Verdict prints the tests note", "N_TESTS" in by_name["Verdict"]["env"])
+
+    # S7 inline results: every scanner leaves its output where the inline results step reads it.
+    check("S7 gitleaks also writes its redacted JSON report for the inline results (both modes)",
+          text.count('--redact --verbose --no-banner --exit-code 1 --report-format json --report-path "$report"') == 2)
+    work = new_repo(tmp, "logs")
+    (work / ".eg" / "awbp").mkdir(parents=True)
+    for sid, module, extra in (("egsecrets", "secret_scan.py", {}),
+                               ("integrity", "test_integrity.py", {"CMD": "python -B .eg/awbp/test_integrity.py"})):
+        for code in (0, 1):
+            (work / ".eg" / "awbp" / module).write_text(
+                f"print('BLOCK a.py:1: finding {code}')\nraise SystemExit({code})\n", encoding="utf-8")
+            temp = tmp / f"runner-log-{sid}-{code}"
+            done = run([bash, *GH, "-c", by_id[sid]["run"]], cwd=work, env={
+                **ENV, "RUNNER_TEMP": _posix(temp), "EG_REPO": "org/EarnedGreen", "EG_BASE": "abc", "EG_LABELS": "",
+                **extra})
+            log = temp / "eg-findings" / f"{sid}.log"
+            check(f"S7 {sid} exit {code} under bash -e: the step exits {code} and its log is kept for the inline results",
+                  done.returncode == code and log.is_file() and f"finding {code}" in log.read_text(encoding="utf-8"),
+                  (done.returncode, done.stdout[-300:], done.stderr[-300:]))
+    for sid in ("clientids", "depnames"):
+        check(f"S7 {sid} keeps its log in the findings folder", "eg-findings/" + sid + '.log"' in by_id[sid]["run"])
+    check("S7 the SAST gate's log is kept, its exit code read past bash -e",
+          'eg-findings/sast.log"' in by_id["sast"]["run"] and '| tee "$log"' in by_id["sast"]["run"])
+    inline = by_name.get(INLINE, {})
+    upload = by_name.get("Upload SARIF (workflow artifact eg-sarif)", {})
+    check("S7 the inline results step runs ci_findings.py from .eg with --annotate, always, when the input is on, and "
+          "never changes the Verdict (no id, continue-on-error)",
+          "python -B .eg/awbp/ci_findings.py" in inline.get("run", "") and "--annotate" in inline.get("run", "")
+          and inline.get("if") == "always() && inputs.inline-results" and "id" not in inline
+          and inline.get("continue-on-error") is True, inline)
+    check("S7 the SARIF files are uploaded as the eg-sarif artifact by a pinned upload-artifact, no code scanning upload",
+          re.fullmatch(r"actions/upload-artifact@[0-9a-f]{40}", upload.get("uses", "")) is not None
+          and (upload.get("with") or {}).get("name") == "eg-sarif" and upload.get("if") == "always() && inputs.inline-results"
+          and "upload-sarif" not in text and "security-events" not in text, upload)
+    check("S7 the inline results come after every check and before the Verdict",
+          order.index("depnames") < order.index(INLINE) < order.index("Verdict"))
+    irepo = new_repo(tmp, "inline")
+    (irepo / "a.py").write_text("x = 1\n", encoding="utf-8")
+    git(irepo, "add", ".")
+    git(irepo, "commit", "-q", "-m", "base")
+    (irepo / ".eg" / "awbp").mkdir(parents=True)
+    shutil.copy2(AWBP / "ci_findings.py", irepo / ".eg" / "awbp" / "ci_findings.py")
+    temp = tmp / "runner-inline"
+    (temp / "eg-findings").mkdir(parents=True)
+    (temp / "eg-findings" / "gitleaks.json").write_text(json.dumps([{"File": "a.py", "StartLine": 1, "RuleID": "k"}]),
+                                                        encoding="utf-8")
+    done = run([bash, *GH, "-c", inline["run"]], cwd=irepo, env={**ENV, "RUNNER_TEMP": _posix(temp),
+                                                                  "BASE": git(irepo, "rev-parse", "HEAD")})
+    check("S7 the inline results step annotates the gitleaks finding and writes gitleaks.sarif",
+          done.returncode == 0 and "::error file=a.py,line=1," in done.stdout
+          and (temp / "eg-sarif" / "gitleaks.sarif").is_file(), (done.returncode, done.stdout[-400:], done.stderr[-300:]))
+    shutil.rmtree(irepo / ".eg")
+    done = run([bash, *GH, "-c", inline["run"]], cwd=irepo, env={**ENV, "RUNNER_TEMP": _posix(temp), "BASE": ""})
+    check("S7 an Earned Green release without ci_findings.py: a notice, the step passes",
+          done.returncode == 0 and "::notice::Inline results not written" in done.stdout, done.stdout[-300:])
+
+
+
 def main() -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -1973,10 +2403,13 @@ def main() -> int:
         pass
     with tempfile.TemporaryDirectory(prefix="eg-ci-templates-", ignore_cleanup_errors=True) as raw:
         tmp = Path(raw)
+        # Steps write into the runner's temp folder (0.7.10): keep it inside this run's sandbox.
+        (tmp / "runner-temp").mkdir()
+        ENV["RUNNER_TEMP"] = (tmp / "runner-temp").as_posix()
         for name, fn in (("installer", test_installer), ("crlf", test_crlf_checkout), ("workflow", test_workflow), ("fastapi", test_fastapi_templates),
                          ("markers", test_public_route_markers),
                          ("migrations", test_migrations), ("sast", test_sast),
-                         ("diff-scoped", test_diff_scoped)):
+                         ("diff-scoped", test_diff_scoped), ("speed", test_speed)):
             area = tmp / name
             area.mkdir()
             try:

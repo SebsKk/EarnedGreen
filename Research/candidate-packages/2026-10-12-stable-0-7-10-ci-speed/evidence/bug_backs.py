@@ -151,8 +151,14 @@ MUTATIONS = [
     ("W1 the shared copy differs from the template by one byte", "shared",
      lambda: mutate(SHARED, "name: eg-required\n\non:\n", "name: eg-required \n\non:\n", both=False)),
     ("W2 a new behaviour off by default in the shared workflow", "shared",
-     lambda: mutate(WF, "      test-selection:\n        type: boolean\n        default: true\n",
-                    "      test-selection:\n        type: boolean\n        default: false\n")),
+     lambda: mutate(WF, "      inline-results:\n        type: boolean\n        default: true\n",
+                    "      inline-results:\n        type: boolean\n        default: false\n")),
+    ("W3 test selection on by default again (it is opt in: the trial showed no gain)", "shared",
+     lambda: mutate(WF, "      test-selection:\n        type: boolean\n        default: false\n",
+                    "      test-selection:\n        type: boolean\n        default: true\n")),
+    ("W4 with selection off the tests step is no longer 0.7.9's (the rerun logic on every run)", "speed",
+     lambda: mutate(WF, "          # Selection off (the default) or every test chosen: the 0.7.9 test step, line for line.\n",
+                    "          all_tests; exit 0\n")),
 ]
 
 

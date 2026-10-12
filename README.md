@@ -182,7 +182,7 @@ and only after the user confirms the live task is theirs.
 
 **At Hermes, through the AI Space.** Connect once to `hermes-ai-space` and sign in with your Portal account:
 in a clone of ArtificialIntelligence, ask your agent to connect to the AI Space (or run
-`bash scripts/agents/connect.sh` there). Earned Green's read-only knowledge tools (`eg_catalogue`,
+`python scripts/agents/ai_space.py login` there). Earned Green's read-only knowledge tools (`eg_catalogue`,
 `eg_get_cards` and the rest) come with that connection, served from the bundle this repository's CI publishes.
 The harness and the repository tools still run from a local clone, as below.
 

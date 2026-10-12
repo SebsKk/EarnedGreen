@@ -319,3 +319,11 @@ Setup from Earned Green 8855028 (repo_setup --apply; --project-dir backend for t
 - HermesPortal #18, HermesAirflow #316 and KairosProposalAgent #1 moved to 0.7.9; eg runs green (38004319252, 38004356165, 38004379558); merged 2026-10-10. Portal Lambda deploy and Airflow SSH push succeeded. Kairos own CI: the same 18 failures as master.
 - All rollout pull requests are merged. Follow ups in HANDOFF.md and ledger F-183.
 
+
+## 2026-10-12: Stable 0.7.10 promoted and pinned
+
+- Stable 0.7.10 promoted (47c578b, owner approved gate skip; review RQ-0710 agrees after recheck): docs only fast path, inline annotations and SARIF, dependency caches, opt in test selection.
+- After promotion: SHARED_WORKFLOW_SHA moves to 47c578b (test_shared_workflow 22 passed). Cards: three drifted claims re-read and acked; the 0.7.10 release notes covered by new claims on tool-eg-ci-workflow and tool-eg-ci-steps, which also now say that a docs only change passes with seven checks SKIPPED and that docs only, selection and inline results need the Earned Green checkout. Independent re-audit failed both cards once (missing preconditions, stale summary and checks), passed after fixes. knowledge check 256 cards, 0 problems. Ledger F-184 (RQ-0710 fixed) and F-185 (promotion and pins).
+- run_all (LF clone, --timeout 1800 so test_review finishes): 134 rows, 130 PASS, 4 SKIP; 7,929 checks passed, 0 failed. On the CRLF working tree test_repo_setup failed 2 hash checks (line endings, passes in the LF clone) and test_review timed out at 900 s.
+- All seven product repositories pinned to 47c578b and merged, eg green on each pull request and default branch: VextrumBackend #13, HermesPortal #24, HermesAirflow #329, ArtificialIntelligence #16, VextrumDataFlow #10, VextrumFrontend #112, KairosProposalAgent #6 (own CI red on the same test as master).
+- Open with the owner: close the 21 trial draft pull requests and delete their eg/ci-speed-trial branches, and the Earned Green branches eg/ci-speed and eg/test-select (both verified merged into main); the agent's close was denied by the permission system.

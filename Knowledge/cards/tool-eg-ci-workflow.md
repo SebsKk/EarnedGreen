@@ -3,7 +3,7 @@
 
 `tool-eg-ci-workflow` | tool | status: current | tier: reference | scope: portable
 
-**Summary:** Adding CI checks to a product repository: ci_templates.py, init and the setup planner write eg-ci.yml calling the reusable eg-required.yml (for a new setup Earned Green's published one), one job that fails unless every check step succeeded; on GitHub Free it shows red but cannot block a merge.
+**Summary:** Adding CI checks to a product repository: ci_templates.py, init and the setup planner write eg-ci.yml calling the reusable eg-required.yml (for a new setup Earned Green's published one), one job that fails unless every check passed (docs only skips pass); on GitHub Free red cannot block a merge.
 
 **Applies when:** a product repository needs CI that runs tests, type check, lint, secret scan, dependency audit, SAST, migration check, test integrity and red on base on every pull request, with one status to require
 
@@ -16,12 +16,12 @@
 - Tests that already fail on master: list them in .earned-green/known-failing-tests.txt (test id | ledger id | owner | reason, recorded with --eg-record-known-failures) and set test-command to "PYTHONPATH=.earned-green/ci python -m pytest -q -p eg_known_failures": a listed test is an expected failure in strict mode, one that passes fails with "fixed: remove it", a listed id that no longer exists fails, and the count is printed as a notice. A Node command loop consults the same file by command name (cmd:<name>) through eg_known_failures.py run <name> -- <command>; the comments in eg-ci.yml show the loop.
 
 ## Check
-- [mechanical] The pull request's run shows the eg-required job, and its Verdict step lists every check as success.
+- [mechanical] The pull request's run shows the eg-required job, and its Verdict step lists every check as success (or SKIPPED, docs only change).
 
 ## Limits
-- One job with steps, not one job per check: each check step continues on error and a Verdict step that always runs fails the job unless every outcome is success (failure, cancelled, skipped or empty all fail). The caller has no path filters. ci_templates.py writes every template whatever the stack. Only the setup writes a Node version it finds as eg-ci.yml's node-version input; ci_templates.py passes none. Not run on GitHub in this round. working-directory (default ".", the root, so existing callers are unchanged) decides where the stack is detected and where the detected install, test, type check and lint commands, the dependency audit (that folder's requirements, uv.lock or installed environment, and npm audit on its package-lock.json), Bandit and red on base (red_on_base.py --project-dir) run; Node is also set up for a package.json at the root. Commands set in the caller still run from the repository root. Red on base with a working-directory other than the root needs an earned-green-ref whose red_on_base.py has --project-dir.
+- One job with steps, not one job per check: each check step continues on error and a Verdict step that always runs fails the job unless every outcome is success (failure, cancelled, skipped or empty all fail, except the seven checks a docs only change skips, shown as SKIPPED, which pass: release 0.7.10). The caller has no path filters. ci_templates.py writes every template whatever the stack. Only the setup writes a Node version it finds as eg-ci.yml's node-version input; ci_templates.py passes none. Not run on GitHub in this round. working-directory (default ".", the root, so existing callers are unchanged) decides where the stack is detected and where the detected install, test, type check and lint commands, the dependency audit (that folder's requirements, uv.lock or installed environment, and npm audit on its package-lock.json), Bandit and red on base (red_on_base.py --project-dir) run; Node is also set up for a package.json at the root. Commands set in the caller still run from the repository root. Red on base with a working-directory other than the root needs an earned-green-ref whose red_on_base.py has --project-dir.
 - On the GitHub Free plan Hermes's private repositories have no branch protection or rulesets (release 0.7.4), so the status shows red but cannot stop a merge (rule-merge-gate-is-server-side).
-- Scanners are free ones (Semgrep, Bandit, a dependency audit) and there is no AI review step. Actions minutes on private repositories are billed beyond the account's free quota.
+- Scanners are free ones (Semgrep, Bandit, a dependency audit) and there is no AI review step. Actions minutes on private repositories are billed beyond the account's free quota. Release 0.7.10 inputs, which the caller template does not set; docs only and test selection need the Earned Green checkout (earned-green-repository and ORG_GITHUB_READ_TOKEN set) and a pinned release with awbp/test_select.py, otherwise everything runs: docs-only-fast-path (on by default: a pull request or merge queue change touching only *.md, *.rst or image files at the top of the project folder or the repository, or *.md, *.rst, *.txt or image files under a top level docs/ folder, skips the install, tests, type check, lint, dependency audit, SAST and migration check, shown as SKIPPED, which passes; gitleaks, Earned Green's secret scan, client identifiers, dependency names, test integrity and red on base still run; a push always runs everything), test-selection (off by default; opt in, pytest only, on a pull request it runs only the test files the change can reach, while pushes and the merge queue run every test and other test runners always run in full and every test whenever it is unsure, the selected run fails or runs no test; it saved no time on the trial and trusts the project's imports), inline-results (on by default, tool-eg-ci-steps) and dependency-cache (on by default). Moving a caller to 0.7.10 changes only the pin (uses: and earned-green-ref). The workflow stays one job. On the seven product repositories' trial every check gave the same result as 0.7.9 on the same change.
 
 ## Evidence
 mechanism: Template T1 of release 0.7.4's CI templates; O2 (free scanners) and O3 (no AI review in CI) shape its steps. Why one non skippable job: GitHub leaves a path filtered required workflow pending and reports a job skipped by a condition as success (sources page, checked). Its what-if listing ran in this round; the workflow itself was not run on GitHub here. Not measured.
@@ -79,6 +79,28 @@ mechanism: Template T1 of release 0.7.4's CI templates; O2 (free scanners) and O
   - `awbp/templates/ci/eg_known_failures.py` > pytest_collection_modifyitems: "state["missing"].append(f"line {entry.line}: {test_id} does not exist ""
 - Earned Green publishes eg-required.yml for a caller to use at a recorded commit.
   - `awbp/ci_templates.py` > SHARED_WORKFLOW: "SHARED_WORKFLOW = "Hermes-Intelligence/EarnedGreen/.github/workflows/eg-required.yml""
+- Release 0.7.10: callers change nothing but the pin.
+  - `Runtime/stable/release-notes/0.7.10.md` > Release 0.7.10: "Callers change nothing but the pin."
+- Release 0.7.10: every new behaviour has an input, and all are on by default except test selection, which is opt in.
+  - `Runtime/stable/release-notes/0.7.10.md` > Release 0.7.10: "Every new behaviour has an input; all are on by default except test selection, which is opt in because the trial showed no gain."
+- Release 0.7.10: SKIPPED for a docs only change passes.
+  - `Runtime/stable/release-notes/0.7.10.md` > What changes for developers and agents: "SKIPPED for a docs only change passes."
+- Release 0.7.10: a push always runs everything.
+  - `Runtime/stable/release-notes/0.7.10.md` > What changes for developers and agents: "A push always runs everything"
+- Release 0.7.10: test selection is opt in with test-selection: true, off by default.
+  - `Runtime/stable/release-notes/0.7.10.md` > What changes for developers and agents: "Test selection is opt in (test-selection: true), off by default, because the trial showed no gain."
+- Release 0.7.10: the workflow stays one job.
+  - `Runtime/stable/release-notes/0.7.10.md` > What changes for developers and agents: "The workflow stays one job."
+- Release 0.7.10: each product repository moves the pin in eg-ci.yml, uses: and earned-green-ref.
+  - `Runtime/stable/release-notes/0.7.10.md` > What to do after promotion: "In each product repository, move the pin in eg-ci.yml (uses: and earned-green-ref) to that commit."
+- Release 0.7.10: on the trial every check gave the same result as 0.7.9 on the same change.
+  - `Runtime/stable/release-notes/0.7.10.md` > Evidence: "Every check gave the same result as 0.7.9 on the same change."
+- Release 0.7.10: test selection trusts the project's imports.
+  - `Runtime/stable/release-notes/0.7.10.md` > Not claimed: "Test selection trusts the project's imports."
+- Docs only: the Verdict passes with the same 13 rows and the seven skipped checks shown as SKIPPED.
+  - `awbp/tests/test_ci_templates.py` > test_speed: "check("S4 docs only: the Verdict passes with the same 13 rows, the seven skipped ones SKIPPED","
+- The same skips without docs only fail the Verdict.
+  - `awbp/tests/test_ci_templates.py` > test_speed: "check("S4 the same skips without docs only fail the Verdict", done.returncode == 1, done.stdout[-300:])"
 
 ## Related
 `tool-repo-setup`, `rule-merge-gate-is-server-side`, `tool-test-integrity`, `tool-red-on-base`, `tool-secret-scan`, `rule-enforce-hard-boundaries-mechanically`, `tool-bootstrap-init`, `tool-eg-ci-steps`, `tool-eg-ci-change-scoped-checks`

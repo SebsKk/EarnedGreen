@@ -13,11 +13,12 @@
 - For Earned Green's own secret scan, test integrity and red on base, set earned-green-repository, earned-green-ref (a commit SHA) and the secret ORG_GITHUB_READ_TOKEN in eg-ci.yml; without them those five steps (with the client identifier and dependency name checks) are skipped with a notice, and with earned-green-repository set but no checkout they fail.
 
 ## Check
-- [mechanical] The Verdict step lists every check step as success, each step that skipped with a notice was meant to skip, and every NOTE line was read.
+- [mechanical] The Verdict step lists every check step as success (or SKIPPED on a docs only change), each step that skipped with a notice was meant to skip, and every NOTE line was read.
 
 ## Limits
 - The SAST step needs the T3 files and the migration check needs T18 (.earned-green/ci files init and repo_setup write T3 only for a Python or Node project and T18 only with Alembic); without them each step skips with a notice and passes, while an incomplete T3 set, or migrations-paths set without T18, fails. The SAST step also loads every .earned-green/semgrep-*.yml the repository adds (its own Semgrep rules, such as the SQL query helper sinks awbp/sql_helper_rule.py writes); setup never writes them. Every SAST finding below blocking is listed as a NOTE line (new below high first, then existing high, then existing below high), at most 50 lines and then a count of the rest (release 0.7.7, F-139b).
 - Secrets are scanned twice: gitleaks always, pinned by version and sha256, and Earned Green's awbp/secret_scan.py --diff on the change when the Earned Green checkout step ran (earned-green-repository and ORG_GITHUB_READ_TOKEN set). Two more steps run from the Earned Green checkout on what the change adds: client identifiers (G3) warns and passes by default, and fails only when the repository's .earned-green/client-registry.json sets enforcement block or the client-identifiers-mode input is block; dependency names (G11) fails on a new package missing from PyPI or npm, and warns on a brand new or lookalike name or a registry it could not ask (NOT CHECKED, never a pass). An Earned Green checkout of an older release that lacks either module reports that step NOT CHECKED, a warning (a failure only when client-identifiers-mode is block). The Verdict prints each one's summary line. Release 0.7.6 was promoted with an owner approved full release gate exception. Deployed CI and whole current regression remain unverified. Public controls establish only their named coverage.
+- Release 0.7.10 (inline-results, on by default): findings with a file and a line from gitleaks, Earned Green's secret scan, test integrity, Semgrep and Bandit become annotations on the pull request, errors for what blocks and warnings for the rest, Semgrep and Bandit only on lines the change adds. GitHub shows at most 10 error and 10 warning annotations per step; the rest are printed in the log. Every scanner's findings are also written as SARIF and uploaded as the workflow artifact eg-sarif, kept 14 days, not to GitHub code scanning (which needs GitHub Advanced Security on private repositories). Both need the Earned Green checkout in .eg (earned-green-repository and ORG_GITHUB_READ_TOKEN set): without it, or with a release that lacks the inline results module, the step prints a notice, writes no annotation or SARIF, and passes; the step never changes the Verdict.
 
 ## Evidence
 mechanism: Split from tool-eg-ci-workflow (one idea per card). The step rules are the eg-required template, tested by awbp/tests/test_ci_templates.py, which runs each step with stand ins; the SAST NOTE lines are release 0.7.7 (F-139b) and the Bandit parse failure rule release 0.7.6. The workflow itself was not run on GitHub here. Not measured.
@@ -65,6 +66,22 @@ mechanism: Split from tool-eg-ci-workflow (one idea per card). The step rules ar
   - `awbp/templates/ci/sast_gate.py` > NOTE_LIMIT: "NOTE_LIMIT = 50  # NOTE lines printed per run; the rest are counted (F-139b: no finding goes unlisted)"
 - Release 0.7.7: the SAST step lists every finding, below blocking as NOTE lines, at most 50, then a count.
   - `Runtime/stable/release-notes/0.7.7.md` > What changes for developers and agents: "The SAST step now lists every finding: findings below blocking are NOTE lines, at most 50, then a count of the rest (F-139b)."
+- Release 0.7.10: findings with a file and a line from five scanners become annotations, errors for what blocks.
+  - `Runtime/stable/release-notes/0.7.10.md` > What changes for developers and agents: "Findings with a file and a line from gitleaks, Earned Green's secret scan, test integrity, Semgrep and Bandit become annotations: errors for what blocks, warnings for the rest."
+- Release 0.7.10: Semgrep and Bandit are annotated only on lines the change adds.
+  - `Runtime/stable/release-notes/0.7.10.md` > What changes for developers and agents: "Semgrep and Bandit are annotated only on lines the change adds;"
+- Release 0.7.10: annotations stop at 10 errors and 10 warnings per step.
+  - `Runtime/stable/release-notes/0.7.10.md` > Not claimed: "Annotations stop at 10 errors and 10 warnings per step."
+- Release 0.7.10: SARIF goes to a workflow artifact, not to code scanning.
+  - `Runtime/stable/release-notes/0.7.10.md` > Not claimed: "SARIF goes to a workflow artifact, not to code scanning."
+- The SARIF files are uploaded as the eg-sarif artifact, with no code scanning upload.
+  - `awbp/tests/test_ci_templates.py` > test_speed: "check("S7 the SARIF files are uploaded as the eg-sarif artifact by a pinned upload-artifact, no code scanning upload","
+- The inline results step annotates a gitleaks finding and writes gitleaks.sarif.
+  - `awbp/tests/test_ci_templates.py` > test_speed: "check("S7 the inline results step annotates the gitleaks finding and writes gitleaks.sarif","
+- An Earned Green release without ci_findings.py: a notice, and the step passes.
+  - `awbp/tests/test_ci_templates.py` > test_speed: "check("S7 an Earned Green release without ci_findings.py: a notice, the step passes","
+- The inline results step never changes the Verdict.
+  - `awbp/tests/test_ci_templates.py` > test_speed: "never changes the Verdict (no id, continue-on-error)","
 
 ## Related
 `tool-secret-scan`, `rule-no-client-identifiers-in-code`, `rule-new-dependency-must-exist`, `tool-repo-setup`, `tool-eg-ci-workflow`, `tool-eg-ci-change-scoped-checks`

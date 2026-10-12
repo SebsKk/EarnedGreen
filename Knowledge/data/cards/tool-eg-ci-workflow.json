@@ -2,7 +2,7 @@
   "id": "tool-eg-ci-workflow",
   "type": "tool",
   "title": "Add Earned Green's CI checks to a repository as one eg-required job",
-  "summary": "Adding CI checks to a product repository: ci_templates.py, init and the setup planner write eg-ci.yml calling the reusable eg-required.yml (for a new setup Earned Green's published one), one job that fails unless every check step succeeded; on GitHub Free it shows red but cannot block a merge.",
+  "summary": "Adding CI checks to a product repository: ci_templates.py, init and the setup planner write eg-ci.yml calling the reusable eg-required.yml (for a new setup Earned Green's published one), one job that fails unless every check passed (docs only skips pass); on GitHub Free red cannot block a merge.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -19,7 +19,9 @@
     "install the CI templates without overwriting our edited workflow",
     "pin the shared eg-required workflow to a recorded commit of Earned Green",
     "a monorepo keeps its Python project in a backend folder and CI must run there",
-    "tests already fail on master and CI must still judge new changes strictly"
+    "tests already fail on master and CI must still judge new changes strictly",
+    "a docs only pull request shows tests, lint and SAST as SKIPPED in the Verdict",
+    "turn on test selection in CI for a pytest suite"
   ],
   "concerns": [
     "regression-risk",
@@ -37,14 +39,14 @@
   ],
   "check": [
     {
-      "text": "The pull request's run shows the eg-required job, and its Verdict step lists every check as success.",
+      "text": "The pull request's run shows the eg-required job, and its Verdict step lists every check as success (or SKIPPED, docs only change).",
       "kind": "mechanical"
     }
   ],
   "limits": [
-    "One job with steps, not one job per check: each check step continues on error and a Verdict step that always runs fails the job unless every outcome is success (failure, cancelled, skipped or empty all fail). The caller has no path filters. ci_templates.py writes every template whatever the stack. Only the setup writes a Node version it finds as eg-ci.yml's node-version input; ci_templates.py passes none. Not run on GitHub in this round. working-directory (default \".\", the root, so existing callers are unchanged) decides where the stack is detected and where the detected install, test, type check and lint commands, the dependency audit (that folder's requirements, uv.lock or installed environment, and npm audit on its package-lock.json), Bandit and red on base (red_on_base.py --project-dir) run; Node is also set up for a package.json at the root. Commands set in the caller still run from the repository root. Red on base with a working-directory other than the root needs an earned-green-ref whose red_on_base.py has --project-dir.",
+    "One job with steps, not one job per check: each check step continues on error and a Verdict step that always runs fails the job unless every outcome is success (failure, cancelled, skipped or empty all fail, except the seven checks a docs only change skips, shown as SKIPPED, which pass: release 0.7.10). The caller has no path filters. ci_templates.py writes every template whatever the stack. Only the setup writes a Node version it finds as eg-ci.yml's node-version input; ci_templates.py passes none. Not run on GitHub in this round. working-directory (default \".\", the root, so existing callers are unchanged) decides where the stack is detected and where the detected install, test, type check and lint commands, the dependency audit (that folder's requirements, uv.lock or installed environment, and npm audit on its package-lock.json), Bandit and red on base (red_on_base.py --project-dir) run; Node is also set up for a package.json at the root. Commands set in the caller still run from the repository root. Red on base with a working-directory other than the root needs an earned-green-ref whose red_on_base.py has --project-dir.",
     "On the GitHub Free plan Hermes's private repositories have no branch protection or rulesets (release 0.7.4), so the status shows red but cannot stop a merge (rule-merge-gate-is-server-side).",
-    "Scanners are free ones (Semgrep, Bandit, a dependency audit) and there is no AI review step. Actions minutes on private repositories are billed beyond the account's free quota."
+    "Scanners are free ones (Semgrep, Bandit, a dependency audit) and there is no AI review step. Actions minutes on private repositories are billed beyond the account's free quota. Release 0.7.10 inputs, which the caller template does not set; docs only and test selection need the Earned Green checkout (earned-green-repository and ORG_GITHUB_READ_TOKEN set) and a pinned release with awbp/test_select.py, otherwise everything runs: docs-only-fast-path (on by default: a pull request or merge queue change touching only *.md, *.rst or image files at the top of the project folder or the repository, or *.md, *.rst, *.txt or image files under a top level docs/ folder, skips the install, tests, type check, lint, dependency audit, SAST and migration check, shown as SKIPPED, which passes; gitleaks, Earned Green's secret scan, client identifiers, dependency names, test integrity and red on base still run; a push always runs everything), test-selection (off by default; opt in, pytest only, on a pull request it runs only the test files the change can reach, while pushes and the merge queue run every test and other test runners always run in full and every test whenever it is unsure, the selected run fails or runs no test; it saved no time on the trial and trusts the project's imports), inline-results (on by default, tool-eg-ci-steps) and dependency-cache (on by default). Moving a caller to 0.7.10 changes only the pin (uses: and earned-green-ref). The workflow stays one job. On the seven product repositories' trial every check gave the same result as 0.7.9 on the same change."
   ],
   "claims": [
     {
@@ -253,6 +255,105 @@
         "quote": "SHARED_WORKFLOW = \"Hermes-Intelligence/EarnedGreen/.github/workflows/eg-required.yml\""
       },
       "section_hash": "f47a0327ddac6f8f"
+    },
+    {
+      "text": "Release 0.7.10: callers change nothing but the pin.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.10.md",
+        "locator": "Release 0.7.10",
+        "quote": "Callers change nothing but the pin."
+      },
+      "section_hash": "ebd3554695b0612d"
+    },
+    {
+      "text": "Release 0.7.10: every new behaviour has an input, and all are on by default except test selection, which is opt in.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.10.md",
+        "locator": "Release 0.7.10",
+        "quote": "Every new behaviour has an input; all are on by default except test selection, which is opt in because the trial showed no gain."
+      },
+      "section_hash": "ebd3554695b0612d"
+    },
+    {
+      "text": "Release 0.7.10: SKIPPED for a docs only change passes.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.10.md",
+        "locator": "What changes for developers and agents",
+        "quote": "SKIPPED for a docs only change passes."
+      },
+      "section_hash": "9146c56ff967b77b"
+    },
+    {
+      "text": "Release 0.7.10: a push always runs everything.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.10.md",
+        "locator": "What changes for developers and agents",
+        "quote": "A push always runs everything"
+      },
+      "section_hash": "9146c56ff967b77b"
+    },
+    {
+      "text": "Release 0.7.10: test selection is opt in with test-selection: true, off by default.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.10.md",
+        "locator": "What changes for developers and agents",
+        "quote": "Test selection is opt in (test-selection: true), off by default, because the trial showed no gain."
+      },
+      "section_hash": "9146c56ff967b77b"
+    },
+    {
+      "text": "Release 0.7.10: the workflow stays one job.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.10.md",
+        "locator": "What changes for developers and agents",
+        "quote": "The workflow stays one job."
+      },
+      "section_hash": "9146c56ff967b77b"
+    },
+    {
+      "text": "Release 0.7.10: each product repository moves the pin in eg-ci.yml, uses: and earned-green-ref.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.10.md",
+        "locator": "What to do after promotion",
+        "quote": "In each product repository, move the pin in eg-ci.yml (uses: and earned-green-ref) to that commit."
+      },
+      "section_hash": "72dbdf5406de73af"
+    },
+    {
+      "text": "Release 0.7.10: on the trial every check gave the same result as 0.7.9 on the same change.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.10.md",
+        "locator": "Evidence",
+        "quote": "Every check gave the same result as 0.7.9 on the same change."
+      },
+      "section_hash": "cd61610fb8be252b"
+    },
+    {
+      "text": "Release 0.7.10: test selection trusts the project's imports.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.10.md",
+        "locator": "Not claimed",
+        "quote": "Test selection trusts the project's imports."
+      },
+      "section_hash": "8c5a0d3e734cb025"
+    },
+    {
+      "text": "Docs only: the Verdict passes with the same 13 rows and the seven skipped checks shown as SKIPPED.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_speed",
+        "quote": "check(\"S4 docs only: the Verdict passes with the same 13 rows, the seven skipped ones SKIPPED\","
+      },
+      "section_hash": "cf17f89a763e4db5"
+    },
+    {
+      "text": "The same skips without docs only fail the Verdict.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_speed",
+        "quote": "check(\"S4 the same skips without docs only fail the Verdict\", done.returncode == 1, done.stdout[-300:])"
+      },
+      "section_hash": "cf17f89a763e4db5"
     }
   ],
   "related": [
@@ -277,6 +378,6 @@
     "read_only": false,
     "platform": "any"
   },
-  "last_review": "2026-10-10",
+  "last_review": "2026-10-12",
   "retire_when": "A shared organization workflow or another CI definition runs the same checks on every product repository and supersedes the template; a step inside it goes when GitHub's own scanning or another required check does the same job."
 }

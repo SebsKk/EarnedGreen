@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "what": "python -B awbp/tests/run_all.py on an LF scratch clone (core.autocrlf=false, core.eol=lf) of eg/ci-speed at 2475e55 with the 0.7.10 payload installed and committed in the scratch clone, Git Bash first on PATH, stdin /dev/null, run alone",
+  "total": "TOTAL 134 rows: 3 FAIL, 1 TIMEOUT, 7 SKIP, 123 PASS; suite checks 7611 passed, 7 failed; wall 903.0s",
+  "not_pass_rows": [
+    "FAIL          93.1s  93 passed, 5 failed    test_org_platform_hook_failclosed.py   5 failed",
+    "FAIL          47.8s  56 passed, 2 failed    test_org_platform_hooks.py             2 failed",
+    "FAIL           6.5s  12 problems            awbp knowledge check                   256 cards, 12 problems",
+    "TIMEOUT      902.0s  -                      test_review.py                         still running after 900s; process tree killed",
+    "SKIP         417.8s  562 passed, 0 failed   test_ci_templates.py                   semgrep not installed: the generated helper rule (sql_helper_rule.py) is checked for shape only; its matching is unverified until semgrep --test runs on it; sem",
+    "SKIP         124.5s  59 passed, 0 failed    test_red_on_base.py                    R7: pytest cannot run a test under this interpreter here, so the pytest case did not run (_pytest\\_io\\terminalwriter.py\", line 13, in <module>; R13: no director",
+    "SKIP          53.0s  287 passed, 0 failed   test_repo_setup.py                     this checkout's knowledge check has problems right now, so no bundle can be built from it",
+    "SKIP          37.7s  32 passed, 0 failed    test_gate_new_tests_red.py             N17: pytest cannot run under this interpreter here, so the pytest runner cases did not run",
+    "SKIP           6.8s  21 passed, 0 failed    test_bundle.py                         this checkout's knowledge check has problems right now, so no bundle can be built from it",
+    "SKIP           6.6s  0 passed, 0 failed     test_service.py                        this checkout's knowledge check has problems right now, so no bundle can be built from it",
+    "SKIP           1.0s  10 passed, 0 failed    test_org_platform_eol.py               C:\\Program Files\\Git\\usr\\bin\\bash.exe ignores CR (a CRLF copy runs), so the run check proves nothing on this host; it runs in WSL/Linux",
+    "FAIL  test_org_platform_hook_failclosed.py  (93.1s)",
+    "FAIL  test_org_platform_hooks.py  (47.8s)",
+    "FAIL  awbp knowledge check  (6.5s)",
+    "TIMEOUT  test_review.py  (902.0s)"
+  ],
+  "reading": {
+    "test_org_platform_hook_failclosed.py, test_org_platform_hooks.py": "the same 7 checks fail on main without the payload (release gate dry run of main, awbp-tests row): the block-dangerous-command hook exits 0 under sh, bash and dash on this machine where the tests expect 2; not touched by this candidate",
+    "test_review.py": "times out at 900 s on main too (same gate run)",
+    "awbp knowledge check": "12 problems, all from the payload as expected before the post promotion card refresh: 3 claims quoting changed files (tool-red-on-base, tool-promote-and-rollback, rule-eg-model-mapping-changes-gated), the 0.7.10 release notes not yet covered (5 sections), generated files to rebuild (4); the three SKIP rows that need a clean knowledge check follow from it",
+    "pytest SKIP rows (test_red_on_base R7, test_gate_new_tests_red N17)": "run_all's sandbox leaves pytest unable to start here; unchanged from 0.7.9"
+  },
+  "provider_calls": 0
+}

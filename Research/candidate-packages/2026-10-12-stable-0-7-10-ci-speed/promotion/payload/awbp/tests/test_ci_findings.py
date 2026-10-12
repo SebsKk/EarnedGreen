@@ -30,6 +30,7 @@ import ci_findings as F  # noqa: E402
 PASS: list[str] = []
 FAIL: list[str] = []
 SKIPS: list[str] = []
+# PYTHONPATH is kept and extended, never replaced: run_all.py puts the user site folder there when it moves APPDATA.
 ENV = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"}
 
 
@@ -60,8 +61,8 @@ def repo_with_change(tmp: Path) -> tuple[Path, str]:
 
 
 # Outputs in the shapes the tools write.
-GITLEAKS = [{"File": "settings.py", "StartLine": 4, "RuleID": "aws-access-token", "Description": "AWS key",
-             "Secret": "REDACTED"}]
+# gitleaks --redact writes its redacted placeholder in the secret field; ci_findings never reads that field.
+GITLEAKS = [{"File": "settings.py", "StartLine": 4, "RuleID": "aws-access-token", "Description": "AWS key"}]
 SEMGREP = {"results": [
     {"check_id": "hermes-eval", "path": "app.py", "start": {"line": 3}, "extra": {"severity": "ERROR", "message": "eval"}},
     {"check_id": "py-style", "path": "app.py", "start": {"line": 2}, "extra": {"severity": "WARNING", "message": "old line"}},
@@ -116,7 +117,9 @@ def test_findings(tmp: Path) -> None:
     notes = [line for line in out.splitlines() if line.startswith("::")]
     check("gitleaks finding annotated as an error with its file and line",
           any(line.startswith("::error file=settings.py,line=4,") for line in notes), notes)
-    check("the secret value never appears, gitleaks' redacted report is used", "REDACTED" not in out or "(redacted)" in out)
+    check("the gitleaks annotation says the value is redacted and names the rule, never a value",
+          any(line.startswith("::error file=settings.py,") and "aws-access-token" in line and "(redacted)" in line
+              for line in notes), notes)
     check("Earned Green secret scan BLOCK is an error annotation, WARN a warning",
           any("::error file=config/prod.py,line=12," in line for line in notes)
           and any("::warning file=docs/notes.md,line=3," in line for line in notes), notes)
@@ -195,6 +198,12 @@ def test_selection_plugin(tmp: Path) -> None:
     except ImportError:
         SKIPS.append("pytest not installed: the selection plugin was not run")
         return
+    probe = subprocess.run([sys.executable, "-m", "pytest", "--version"], capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", env=ENV, timeout=120)
+    if probe.returncode != 0:          # run_all's sandbox can leave pytest importable but unable to start
+        SKIPS.append("pytest cannot run under this interpreter here, so the selection plugin was not run "
+                     f"({(probe.stderr or probe.stdout).strip().splitlines()[-1:]})")
+        return
     repo = tmp / "sel"
     (repo / "tests").mkdir(parents=True)
     (repo / "tests" / "test_a.py").write_text("def test_a():\n    assert True\n", encoding="utf-8")
@@ -211,7 +220,7 @@ def test_selection_plugin(tmp: Path) -> None:
     picked = tmp / "picked.txt"
 
     def pytest_run(selected: list[str] | None, *extra: str) -> subprocess.CompletedProcess:
-        env = {**ENV, "PYTHONPATH": os.pathsep.join([str(plugin_dir), str(ci)])}
+        env = {**ENV, "PYTHONPATH": os.pathsep.join(p for p in (str(plugin_dir), str(ci), ENV.get("PYTHONPATH")) if p)}
         env.pop("EG_TEST_SELECTION_FILE", None)
         args = []
         if selected is not None:
@@ -238,7 +247,8 @@ def test_selection_plugin(tmp: Path) -> None:
     check("a selection that leaves no test in this run passes (exit 0, not 5)", out.returncode == 0
           and "deselected" in out.stdout, (out.returncode, out.stdout[-400:]))
     picked.write_text("", encoding="utf-8")
-    env = {**ENV, "PYTHONPATH": str(plugin_dir), "PYTEST_ADDOPTS": "-p eg_test_selection"}
+    env = {**ENV, "PYTHONPATH": os.pathsep.join(p for p in (str(plugin_dir), ENV.get("PYTHONPATH")) if p),
+           "PYTEST_ADDOPTS": "-p eg_test_selection"}
     env.pop("EG_TEST_SELECTION_FILE", None)
     done = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_a.py"], cwd=repo,
                           env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)

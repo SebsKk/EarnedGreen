@@ -2219,7 +2219,7 @@ def test_speed(tmp: Path) -> None:
     def tests(mode: str, reason: str = "r"):
         out = ttemp / f"tests-{mode or 'empty'}.txt"
         out.write_text("", encoding="utf-8")
-        env = {**ENV, "RUNNER_TEMP": _posix(ttemp), "PATH": path, "PYTHONPATH": str(site),
+        env = {**ENV, "RUNNER_TEMP": _posix(ttemp), "PATH": path, "PYTHONPATH": os.pathsep.join(p for p in (str(site), ENV.get("PYTHONPATH")) if p),
                "CMD": "python -m pytest -q -p no:cacheprovider tests", "PY": "true", "NODE": "false", "WD": ".",
                "SELECT_MODE": mode, "SELECT_REASON": reason, "SELECT_FILE": _posix(picked_file), "GITHUB_OUTPUT": str(out)}
         env.pop("PYTEST_ADDOPTS", None)
@@ -2227,7 +2227,9 @@ def test_speed(tmp: Path) -> None:
 
     try:
         import pytest  # noqa: F401
-        have_pytest = True
+        have_pytest = run([PY, "-m", "pytest", "--version"], timeout=120).returncode == 0
+        if not have_pytest:         # run_all's sandbox can leave pytest importable but unable to start
+            SKIPS.append("pytest cannot run under this interpreter here: the tests step was not run with a selection")
     except ImportError:
         have_pytest = False
         SKIPS.append("pytest not installed: the tests step was not run with a selection")

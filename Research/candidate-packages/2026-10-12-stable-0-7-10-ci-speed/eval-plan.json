@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "run_id": "2026-10-12-stable-0-7-10-ci-speed",
+  "status": "executed",
+  "provider_spend_required": false,
+  "results": "evidence/release-evals.json",
+  "runner": "evidence/run_release_evals.py",
+  "cases": [
+    "S1: the four new inputs (dependency-cache, docs-only-fast-path, test-selection, inline-results) are booleans, true by default, and the caller template sets none of them; still one job eg-required, read only token, the timeout input",
+    "S2: cache restore and save pinned to one actions/cache commit with a version comment; the key covers every lock and requirement file, the workflows, the Python and Node versions; restore-keys fall back; save runs always after a restore that missed the exact key",
+    "S3: the docs only decision from the context step on real git changes: docs, merge queue, one code file, a requirements .txt, a push, the input off, an empty change; the seven skipped steps carry the condition and the six always run steps do not",
+    "S4: the Verdict with the seven skipped checks on a docs only change passes with 13 rows, SKIPPED and the reason; the same skips without docs only fail; a skipped gitleaks or a failed check still fails",
+    "S5: the selection step with a stand in selector for a file list, exit 3, ALL, NONE, a crash, a missing file, no script, a push, the merge queue, the input off, no base, docs only; Earned Green moves out of the tree and comes back after the scanners",
+    "S6: the tests step under real pytest: mode files deselects the failing test outside the selection and passes, mode all and an empty selection run every test, mode none skips with a notice",
+    "S7: gitleaks JSON report in both modes; the Earned Green secret scan and test integrity keep their exit code under bash -e and their log; the inline results step on a gitleaks report, and without ci_findings.py in the checkout",
+    "test_ci_findings: each tool's output in its own shape; error and warning levels; Semgrep and Bandit only on added lines; no repeat of what a step annotated; the cap of 10 per level with the rest in the log; escaping; SARIF 2.1.0 per scanner with every finding; the selection plugin under real pytest with the known failing tests plugin",
+    "test_test_select: the selector's own suite from eg/test-select (91 checks, its author's 33 bug backs)",
+    "test_shared_workflow: byte identity of the shared copy, only workflow_call, one job eg-required, read only, the new inputs on by default, the two optional secrets",
+    "test_mcp_parity: ci_findings and test_select are listed as CI only capabilities",
+    "Bug backs: each change taken out on a copy turns named checks red (evidence/bug-backs.json)",
+    "Trials on all seven product repositories: docs only, a code change cold and warm, the same change with selection, and a 0.7.9 control on the same change (evidence/trial)"
+  ],
+  "full_release_gate": "run in dry run (-CheckReleaseGate) on an LF scratch clone; see evidence/promotion-dry-run.json"
+}

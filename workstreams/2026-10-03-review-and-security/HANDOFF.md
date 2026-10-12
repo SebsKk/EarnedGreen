@@ -83,3 +83,9 @@ The stream ends when the checks are hardened and reviewed, rolled out to the pro
   - SQL rule generator: sql-rule-generator/
 - Removed files and how to restore them: artifacts/ARCHIVE.md.
 - Blueprint: blueprint/. Deliverables: deliverables/.
+
+## Update 2026-10-13
+
+- Stable 0.7.10 is live (47c578b, promoted 2026-10-12 with an owner approved gate skip; review RQ-0710 agree after recheck). It adds the docs only fast path, inline annotations with the eg-sarif artifact, dependency caches and opt in test selection. All 7 product repositories call eg-required.yml at 47c578b. Cards refreshed (70807b7): 256 cards, 0 problems; run_all 7,929 passed, 0 failed.
+- The meter guide in every repository's AGENTS.md now has the newest release rule and laptop recording through the AI Space (HermesAIMeter v0.9.19.1).
+- Open from F-183 unchanged; the 0.7.9 lines above are history.

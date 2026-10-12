@@ -156,9 +156,9 @@ MUTATIONS = [
     ("W3 test selection on by default again (it is opt in: the trial showed no gain)", "shared",
      lambda: mutate(WF, "      test-selection:\n        type: boolean\n        default: false\n",
                     "      test-selection:\n        type: boolean\n        default: true\n")),
-    ("W4 with selection off the tests step is no longer 0.7.9's (the rerun logic on every run)", "speed",
+    ("W4 with selection off the tests step still loads the plugin and sets EG_TEST_SELECTION", "speed",
      lambda: mutate(WF, "          # Selection off (the default) or every test chosen: the 0.7.9 test step, line for line.\n",
-                    "          all_tests; exit 0\n")),
+                    '          export EG_TEST_SELECTION=1 PYTEST_ADDOPTS="-p eg_test_selection"\n')),
 ]
 
 

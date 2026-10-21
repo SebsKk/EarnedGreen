@@ -82,6 +82,22 @@ mechanism: Split from tool-eg-ci-workflow (one idea per card). The step rules ar
   - `awbp/tests/test_ci_templates.py` > test_speed: "check("S7 an Earned Green release without ci_findings.py: a notice, the step passes","
 - The inline results step never changes the Verdict.
   - `awbp/tests/test_ci_templates.py` > test_speed: "never changes the Verdict (no id, continue-on-error)","
+- Release 0.7.11: a test file that cannot be imported only because a declared dependency is not installed is reported as not run.
+  - `Runtime/stable/release-notes/0.7.11.md` > Release 0.7.11: "Earned Green reports that file as not run, and the rest of the tests decide the run."
+- Release 0.7.11: the workflow, its inputs, the check name and the Verdict rows stay as they are.
+  - `Runtime/stable/release-notes/0.7.11.md` > Release 0.7.11: "the workflow, its inputs, the check name and the Verdict rows stay as they are."
+- Release 0.7.11: a not run file that collected tests on the base commit fails the run as coverage lost.
+  - `Runtime/stable/release-notes/0.7.11.md` > What changes in your CI: "If it collected tests there, your change made it stop running, and the run fails"
+- Release 0.7.11: a base that cannot be checked counts as lost, never as fine.
+  - `Runtime/stable/release-notes/0.7.11.md` > What changes in your CI: "A base that cannot be checked counts as lost, never as fine"
+- Release 0.7.11: setup writes eg_environment_gaps.py next to the plugin and refreshes it only while nobody has edited it.
+  - `Runtime/stable/release-notes/0.7.11.md` > How to get it: "It now writes .earned-green/ci/eg_environment_gaps.py next to the plugin and refreshes the plugin, both only while nobody has edited them."
+- Release 0.7.11: the fix for not run and for coverage lost is to install the dependency in the test environment.
+  - `Runtime/stable/release-notes/0.7.11.md` > How to fix what it reports: "install X in the test environment (add it to your CI install command) so the file runs."
+- Release 0.7.11: EG_ENVIRONMENT_GAPS=off turns the rule off.
+  - `Runtime/stable/release-notes/0.7.11.md` > How to turn it off: "Set `EG_ENVIRONMENT_GAPS=off` in the environment of your test command"
+- Release 0.7.11: there is no import name map; a dependency imported under another name stays a failure.
+  - `Runtime/stable/release-notes/0.7.11.md` > Not claimed: "There is no import name map. A dependency imported under another name stays a failure, with a hint."
 
 ## Related
 `tool-secret-scan`, `rule-no-client-identifiers-in-code`, `rule-new-dependency-must-exist`, `tool-repo-setup`, `tool-eg-ci-workflow`, `tool-eg-ci-change-scoped-checks`

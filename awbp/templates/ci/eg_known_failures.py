@@ -30,10 +30,19 @@ As a command for a command loop (no pytest needed):
     python .earned-green/ci/eg_known_failures.py check-commands <name> [<name> ...]
         fails when a cmd: entry names a command not in the list (it no longer exists), prints the count.
 
-Environment: EG_KNOWN_FAILURES names another file. Standard library only (pytest only when loaded as a plugin).
+  A test file pytest cannot import only because a dependency the repository declares is not installed here (a light
+  CI install) is reported as not run, with the dependency and the file that declares it, instead of a collection error
+  that stops the run; every other collection error still fails. A not run file that ran on the base commit fails the
+  run (coverage lost by the change). The rule is eg_environment_gaps.py's (shipped next to this file); without that
+  file, with EG_ENVIRONMENT_GAPS=off, or with a pluggy older than 1.1, collection errors are left as they are.
+
+Environment: EG_KNOWN_FAILURES names another file; EG_ENVIRONMENT_GAPS=off turns the environment gap rule off;
+EG_BASE names the base commit (else the GitHub Actions event's).
+Standard library only (pytest only when loaded as a plugin).
 """
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -41,6 +50,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 LIST_REL = ".earned-green/known-failing-tests.txt"
+GAPS_ENV = "EG_ENVIRONMENT_GAPS"
+REPORT_ENV = "EG_GAPS_REPORT"  # eg_environment_gaps.REPORT_ENV: the base collection of a lost coverage check
+_WRAPPER = False  # True once the collection report wrapper is registered (pluggy 1.1 and later)
 LIST_ENV = "EG_KNOWN_FAILURES"
 COMMAND_PREFIX = "cmd:"
 SEPARATOR = " | "
@@ -168,12 +180,75 @@ def pytest_configure(config):
         raise pytest.UsageError(str(exc)) from exc
     tests = {k: v for k, v in entries.items() if not k.startswith(COMMAND_PREFIX)}
     state = {"path": path, "entries": tests, "record": record, "collected": set(), "files": set(),
-             "xfailed": set(), "xpassed": set(), "failed_new": [], "missing": []}
+             "xfailed": set(), "xpassed": set(), "failed_new": [], "missing": [], "gaps": [], "unresolved": [],
+             "lost": {}, "unchecked": None, "base_files": {}, "gap_rule": _gap_rule(config)}
     setattr(config, _STATE_KEY, state)
 
 
 def _state(config):
     return getattr(config, _STATE_KEY, None)
+
+
+def _gap_rule(config):
+    """The environment gap rule for this run, or None when switched off or eg_environment_gaps.py is not next to this
+    file. The project's declarations are read on the first collection error only (a clean run reads nothing)."""
+    if not _WRAPPER or os.environ.get(GAPS_ENV, "").strip().lower() in ("off", "0", "false", "no"):
+        return None
+    try:
+        import eg_environment_gaps as gaps
+    except ImportError:
+        return None
+    root = Path(str(config.rootpath))
+    repo = list_path(root).parent.parent  # the git root (the list lives in <repo>/.earned-green/)
+    cache: dict = {}
+
+    def rule(exc, test_file: Path):
+        if "declared" not in cache:
+            cache["declared"] = gaps.declared_distributions(repo, (root,))
+            cache["own"] = gaps.own_names(repo, (root,))
+        own = cache["own"] | gaps.own_names(repo, (), test_file.parent)
+        return gaps.classify(exc, repo, cache["declared"], own), gaps.unresolved_hint(exc)
+    return rule
+
+
+def pytest_make_collect_report(collector):
+    """A collection error that is an environment gap becomes a skipped collection: not run, with the reason. The
+    exception object is taken from the collector's own collect call (never from printed text), and the report is
+    changed where it is made, so the session's error count, the reporter and junit all see it as skipped."""
+    state = _state(collector.config)
+    caught: dict = {}
+    wrapped = state is not None and state["gap_rule"] is not None and hasattr(collector, "path")
+    if wrapped:
+        original = collector.collect
+
+        def collect():
+            try:
+                return list(original())
+            except BaseException as exc:
+                caught["exc"] = exc
+                raise
+
+        collector.collect = collect
+    try:
+        report = yield
+    finally:
+        if wrapped:
+            del collector.collect  # back to the class's own method
+    gap = None
+    if wrapped and report.failed and "exc" in caught:
+        gap, hint = state["gap_rule"](caught["exc"], Path(str(collector.path)))
+        if gap is None and hint:
+            state["unresolved"].append((report.nodeid, hint))
+        if gap is not None:
+            report.outcome = "skipped"
+            report.longrepr = (str(collector.path), 0, f"Skipped: {gap.reason()}")
+            state["gaps"].append((report.nodeid, gap, Path(str(collector.path))))
+    if state is not None and os.environ.get(REPORT_ENV) and isinstance(collector, pytest.File):
+        import eg_environment_gaps as gaps
+        outcome = "gap" if gap is not None else "collected" if report.passed else "error"
+        key, entry = gaps.collected_entry(Path(str(collector.path)), outcome, len(report.result or []))
+        state["base_files"][key] = entry
+    return report
 
 
 def _file_of(test_id: str) -> str:
@@ -228,10 +303,41 @@ def pytest_runtest_makereport(item, call):
     elif not listed and rep.failed:
         state["failed_new"].append(item.nodeid)
 
+def _check_lost(config, state) -> None:
+    """Not run files that ran on the base: state["lost"] (they fail the run), or state["unchecked"] (no base)."""
+    import eg_environment_gaps as gaps
+    root = Path(str(config.rootpath))
+    repo = gaps.git_root(root)
+    base, problem = gaps.base_commit(repo) if repo else (None, None)
+    if problem:  # a base was given and cannot be used: every not run file counts as lost, never as no base
+        state["lost"] = {gaps._relative(path, repo): f"could not be compared with the base: {problem}"
+                         for _, _, path in state["gaps"]}
+        return
+    if base is None:
+        state["unchecked"] = ("not compared with a base commit (none was given for this run: set EG_BASE, or run "
+                              "under a pull request or a push), so coverage against the base is not established")
+        return
+    files = [path for _, _, path in state["gaps"]]
+    positional = {str(arg) for arg in config.args}  # the head's own options, without its test paths
+    options = [str(arg) for arg in config.invocation_params.args if str(arg) not in positional]
+    state["lost"] = gaps.lost_coverage(repo, base, Path(str(config.invocation_params.dir)), files,
+                                       Path(__file__).resolve().parent, options)
+
+
 def pytest_sessionfinish(session, exitstatus):
     state = _state(session.config)
     if state is None:
         return
+    if os.environ.get(REPORT_ENV):  # the base collection of a lost coverage check: write what it collected
+        import eg_environment_gaps as gaps
+        imported = gaps.head_imports(Path(os.environ.get("EG_GAPS_HEAD") or Path.cwd()), Path(__file__).parent)
+        Path(os.environ[REPORT_ENV]).write_text(json.dumps({"files": state["base_files"], "head_imports": imported}),
+                                                encoding="utf-8")
+        return
+    if state["gaps"]:
+        _check_lost(session.config, state)
+        if state["lost"] and session.exitstatus == 0:
+            session.exitstatus = 1
     if state["record"]:
         new = sorted(set(state["failed_new"]) - set(state["entries"]))
         append(state["path"], new)
@@ -249,6 +355,18 @@ def pytest_terminal_summary(terminalreporter, exitstatus, config):
                      f"listed in {LIST_REL}"))
     for line in state["missing"]:
         write(error(line))
+    if state["gaps"]:
+        write(notice(f"{len(state['gaps'])} test file(s) or folder(s) not run: a dependency the project declares "
+                     "is not installed here (install it in the test environment to run them)"))
+        for nodeid, gap, _ in state["gaps"]:
+            write(notice(f"{nodeid}: {gap.reason()}"))
+        if state["unchecked"]:
+            write(notice(state["unchecked"]))
+    for rel, why in sorted(state["lost"].items()):
+        write(error(f"{rel}: coverage lost. It {why}; now it is not run because a dependency is not installed here. "
+                    "Install the dependency in the test environment so the file runs again."))
+    for nodeid, hint in state["unresolved"]:
+        write(error(f"{nodeid}: {hint}"))
     for test_id in sorted(state["xpassed"]):
         write(error(f"fixed: remove it. {test_id} passed and is listed in {LIST_REL}"))
     if state.get("recorded"):
@@ -260,6 +378,14 @@ if pytest is not None:
     # tryfirst: see every collected item before deselection; the report wrapper outermost, after the xfail plugin.
     pytest_collection_modifyitems = pytest.hookimpl(tryfirst=True)(pytest_collection_modifyitems)
     pytest_runtest_makereport = pytest.hookimpl(hookwrapper=True, tryfirst=True)(pytest_runtest_makereport)
+    # A wrapper around the report's making (new style): every reader of the report (the session's collection error
+    # count, which would stop the run, the reporter, junit) sees the reclassified outcome. A pluggy older than 1.1
+    # has no new style wrappers: the hook is then not registered and collection errors stay as they are.
+    try:
+        pytest_make_collect_report = pytest.hookimpl(wrapper=True)(pytest_make_collect_report)
+        _WRAPPER = True
+    except TypeError:  # pragma: no cover - pluggy < 1.1
+        del pytest_make_collect_report
 
 
 # ---------------------------------------------------------------- command loop

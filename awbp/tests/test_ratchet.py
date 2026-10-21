@@ -530,6 +530,10 @@ def test_setup_and_docs(tmp: Path) -> None:
     check("the two lists are the repository's (config group), the plugin a CI file",
           rows[R.SECURITY_BASELINE_PATH]["group"] == rows[R.KNOWN_FAILING_PATH]["group"] == "config"
           and rows[R.KNOWN_FAILURES_PLUGIN_PATH]["group"] == "ci")
+    check("setup ships the plugin's environment gap rule next to it, a CI file it owns",
+          rows.get(R.ENVIRONMENT_GAPS_PATH, {}).get("action") == "create"
+          and rows[R.ENVIRONMENT_GAPS_PATH]["group"] == "ci"
+          and R.ENVIRONMENT_GAPS_PATH.rsplit("/", 1)[0] == R.KNOWN_FAILURES_PLUGIN_PATH.rsplit("/", 1)[0], sorted(rows))
     check("setup's notes give the writer and the recorder command",
           any("EG_SECURITY_BASELINE_WRITE=1 python -m pytest -q tests/security" in n for n in plan["notes"])
           and any("--eg-record-known-failures" in n for n in plan["notes"]), plan["notes"])

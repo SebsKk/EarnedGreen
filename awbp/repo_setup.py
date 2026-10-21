@@ -130,6 +130,9 @@ KNOWN_FAILING_PATH = ".earned-green/known-failing-tests.txt"
 KNOWN_FAILING_TEMPLATE = "awbp/templates/config/known-failing-tests.txt"
 KNOWN_FAILURES_PLUGIN_PATH = ".earned-green/ci/eg_known_failures.py"
 KNOWN_FAILURES_PLUGIN_TEMPLATE = "awbp/templates/ci/eg_known_failures.py"
+# The plugin's environment gap rule (a declared dependency not installed where tests run: not run, not failed).
+ENVIRONMENT_GAPS_PATH = ".earned-green/ci/eg_environment_gaps.py"
+ENVIRONMENT_GAPS_TEMPLATE = "awbp/templates/ci/eg_environment_gaps.py"
 SECURITY_BASELINE_WRITER = "EG_SECURITY_BASELINE_WRITE=1 python -m pytest -q {tests}"
 KNOWN_FAILURES_RECORDER = "PYTHONPATH=.earned-green/ci python -m pytest -q -p eg_known_failures --eg-record-known-failures"
 PUBLIC_ROUTE_TEMPLATE = "awbp/templates/security/public_route.py"   # the public route marker helper (T2)
@@ -509,7 +512,7 @@ def describe(target: Path, eg_root: str | None, tests_dir: str | None = None,
         add(prefix + "alembic.ini", False)
     add(MANIFEST_PATH, True)
     add(CLIENT_REGISTRY_PATH, False)
-    for rel in (SECURITY_BASELINE_PATH, KNOWN_FAILING_PATH, KNOWN_FAILURES_PLUGIN_PATH):
+    for rel in (SECURITY_BASELINE_PATH, KNOWN_FAILING_PATH, KNOWN_FAILURES_PLUGIN_PATH, ENVIRONMENT_GAPS_PATH):
         add(rel, False)
     index ={f["path"]: {"content": f.get("content"), "sha256": f["sha256"]} for f in files}
     chosen, _notes = choose_project(index, explicit)
@@ -1037,7 +1040,8 @@ def _ratchet(files: dict[str, dict], sources: list[Path], stack: dict, tests_dir
              ) -> tuple[list[dict], list[str]]:
     """The ratchet files (only new problems fail): the security baseline with the FastAPI tests, the known failing
     tests list and its plugin for a Python or Node project. The two lists are the repository's (created once, never
-    refreshed); the plugin is Earned Green's code, refreshed only while nobody edited it, like a CI template."""
+    refreshed); the plugin and the environment gap rule next to it are Earned Green's code, refreshed only while
+    nobody edited them, like a CI template."""
     rows: list[dict] = []
     notes: list[str] = []
     if stack.get("fastapi"):
@@ -1067,6 +1071,12 @@ def _ratchet(files: dict[str, dict], sources: list[Path], stack: dict, tests_dir
             rows.append(_owned(KNOWN_FAILURES_PLUGIN_PATH, "ci",
                                "known failures: pytest plugin (-p eg_known_failures) and command loop helper",
                                plugin.read_bytes(), files.get(KNOWN_FAILURES_PLUGIN_PATH), records))
+            gaps = _first(sources, ENVIRONMENT_GAPS_TEMPLATE)
+            if gaps is not None:
+                rows.append(_owned(ENVIRONMENT_GAPS_PATH, "ci",
+                                   "known failures: environment gap rule (a declared dependency not installed where "
+                                   "the tests run: not run, not failed)",
+                                   gaps.read_bytes(), files.get(ENVIRONMENT_GAPS_PATH), records))
         notes.append(f"Known failing tests: record them once on a developer machine with {KNOWN_FAILURES_RECORDER}, "
                      f"fill the TODO fields in {KNOWN_FAILING_PATH}, and set eg-ci.yml's test-command to "
                      "\"PYTHONPATH=.earned-green/ci python -m pytest -q -p eg_known_failures\" (a Node command loop: "

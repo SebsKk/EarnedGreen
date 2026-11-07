@@ -1816,6 +1816,13 @@ def known_failures_added(before: Side, after: Side) -> list[str]:
     return [line for test_id, line in head.items() if test_id not in base]
 
 
+def _same_config(before: str | None, after: str | None) -> bool:
+    """A blob keeps a BOM and CRLF and the working tree reads without them, so an untouched file must not count as edited."""
+    def plain(text: str | None) -> str | None:
+        return None if text is None else text.lstrip("\ufeff").replace("\r\n", "\n")
+    return plain(before) == plain(after)
+
+
 class _NoConfig:
     """A side with no config file: the defaults, when the compared commit's file cannot be read."""
 
@@ -1840,7 +1847,7 @@ def check(repo: Path, base_ref: str, head_ref: str | None = "HEAD", *, use_merge
         if config_path:
             raise
         (config, config_source), config_broken = load_config(repo, None, _NoConfig()), str(error)
-    config_changed = not config_path and before.text(CONFIG_FILE.as_posix()) != after.text(CONFIG_FILE.as_posix())
+    config_changed = not config_path and not _same_config(before.text(CONFIG_FILE.as_posix()), after.text(CONFIG_FILE.as_posix()))
     findings: list[dict[str, Any]] = []
     if config_changed:
         try:

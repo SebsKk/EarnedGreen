@@ -734,6 +734,14 @@ def run_accepted(root: Path, ti) -> None:
     check("F1d: or approved by a label", "config-unreadable" in rules(report, "fail"), report["findings"])
     report = ti.check(make_repo(root, "cfg-off", {**BASE, conf: json.dumps({"rules": {"config-unreadable": "off"}})}, {conf: bad + " "}), "main")
     check("F1d: no config can switch it off", "config-unreadable" in rules(report, "fail") and "unknown rule" in report["config_broken"], report)
+    for name, form in (("crlf", '{"rules":' + chr(13) + chr(10) + ' {"zz": "off"}}'), ("bom", chr(0xfeff) + bad)):
+        repo = make_repo(root, "cfg-wt-" + name, {**BASE, conf: "{}"})
+        (repo / conf).write_bytes(form.encode("utf-8"))
+        sh(repo, "add", "-A")
+        sh(repo, "commit", "-q", "-m", "broken on the base")
+        sh(repo, "branch", "-f", "main", "HEAD")
+        report = ti.check(repo, "main", None)
+        check(f"F1d: working tree mode, an untouched {name} config is not an edit", not report["config_changed"] and "config-unreadable" not in rules(report, "fail"), report)
     deep = "[" * 200000
     report = ti.check(make_repo(root, "cfg-deep", {**BASE, conf: "{}"}, {conf: deep}), "main")
     check("F1d: a config nested too deep to parse is unreadable, not a crash", "config-unreadable" in rules(report, "fail"), report["findings"])

@@ -2,7 +2,7 @@
   "id": "tool-red-on-base",
   "type": "tool",
   "title": "Show a change's new tests fail on the base commit (red_on_base)",
-  "summary": "A change adds or edits tests as its proof, or claims to fix a bug, outside an awbp task: awbp/red_on_base.py runs each new or changed test file on a copy of the base commit; a test green there proves nothing, and a bug fix fails unless at least one test file is red there.",
+  "summary": "A change adds or edits tests as its proof, or claims to fix a bug, outside an awbp task: awbp/red_on_base.py runs each new or changed test file on a copy of the base commit; a test green there proves nothing, and a bug fix with no file red there fails, or is NOT CHECKED when a file could not start.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -29,8 +29,8 @@
   "do": [
     "From the repository: python -B <earned-green>/awbp/red_on_base.py --base <base-ref> runs each test file the change adds or modifies on the merge base and reports each as red on old code, green on old code or could not run; --working-tree takes the tests from uncommitted files, --json prints the report.",
     "In a monorepo pass --project-dir <folder> (for example backend): a test file inside that folder takes its runner from the folder and runs from it with its path relative to it, as the project's own tests run; files outside it run from the root. The CI template passes it from its working-directory input.",
-    "Bug fix mode comes from --require-red, a bug label (--labels bug), a fix title (--title \"fix: ...\") or, with --commits, a fix commit subject; it then exits 1 unless at least one test file is red on the base. --fail-on-green makes any green file fail.",
-    "Exit 2 means it could not check, never a pass. Exit 3 (release 0.7.8, F-142) means NOT CHECKED: there were test files to run and none could run on the base copy (a fixture or package the base lacks), which proves nothing either way; a bug fix in that state still fails (exit 1). The CI template shows exit 3 as NOT CHECKED with a warning. A file that could not run (a syntax error, a missing package, no test found, a timeout, no known runner) is a warning and never counts as red."
+    "Bug fix mode comes from --require-red, a bug label (--labels bug), a fix title (--title \"fix: ...\") or, with --commits, a fix commit subject; it then exits 1 when no test file is red on the base, or 3 when one of them could not start there. --fail-on-green makes any green file fail.",
+    "Exit 2 means it could not check, never a pass. Exit 3 (release 0.7.8, F-142) means NOT CHECKED: there were test files to run and none could run on the base copy (a fixture or package the base lacks), which proves nothing either way; a bug fix with no red file and any file that could not start is NOT CHECKED too, because that file may be the red one (release 0.7.8 failed it); a file in which the runner finds no test does not count here. The CI template shows exit 3 as NOT CHECKED with a warning. A file that could not run (a syntax error, a missing package, no test found, a timeout, no known runner) is a warning and never counts as red."
   ],
   "check": [
     {
@@ -45,13 +45,13 @@
   ],
   "claims": [
     {
-      "text": "A bug fix with no test red on the base fails.",
+      "text": "A bug fix with no test red on the base and no test file that could not start there fails.",
       "source": {
         "path": "awbp/red_on_base.py",
         "locator": "_verdict",
         "quote": "message = (f\"a bug fix must carry a test that fails on the base by assertion; none of the \""
       },
-      "section_hash": "b2a5eeedf6d5c639"
+      "section_hash": "76d90f026ce7e813"
     },
     {
       "text": "A green file is a warning unless --fail-on-green.",
@@ -60,7 +60,7 @@
         "locator": "_verdict",
         "quote": "findings.append({\"rule\": \"green-on-base\", \"severity\": \"fail\" if report[\"fail_on_green\"] else \"warn\","
       },
-      "section_hash": "b2a5eeedf6d5c639"
+      "section_hash": "76d90f026ce7e813"
     },
     {
       "text": "A file that could not run is never counted as red.",
@@ -69,7 +69,7 @@
         "locator": "_verdict",
         "quote": "\"message\": f\"not run on the base, never counted as red: {row['why']}\"})"
       },
-      "section_hash": "b2a5eeedf6d5c639"
+      "section_hash": "76d90f026ce7e813"
     },
     {
       "text": "--require-red turns on bug fix mode.",
@@ -177,7 +177,7 @@
         "locator": "_verdict",
         "quote": "report[\"verdict\"] = \"FAIL\" if failed else (\"NOT CHECKED\" if not_checked else \"PASS\")"
       },
-      "section_hash": "b2a5eeedf6d5c639"
+      "section_hash": "76d90f026ce7e813"
     },
     {
       "text": "NOT CHECKED exits 3.",
@@ -277,6 +277,15 @@
         "quote": "The new base needs the merge commit GitHub checks out for pull_request events"
       },
       "section_hash": "e3084f5173368328"
+    },
+    {
+      "text": "With no test red and a test file that could not start on the base, a bug fix is NOT CHECKED.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "_verdict",
+        "quote": "report[\"note\"] = (f\"a bug fix needs a test that fails on the base; {len(could_not_run)} of the {len(rows)} test \""
+      },
+      "section_hash": "76d90f026ce7e813"
     }
   ],
   "related": [

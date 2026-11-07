@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Release 0.7.9 records about 200 tracked files in 8 product repositories holding a home folder path from one machine (code defaults, require() paths, scripts, docs, logs and agent review files), and ships the home path check in awbp/secret_scan.py: found by shape (on added lines in --diff, --staged and the pre-push hook, in whole files in --files and the pre-submit gate), a block in code and config files in CI and the pre-submit gate, a warning in the pre-push hook unless the developer's shell sets EG_HOME_PATHS=block. How often agents write such paths after the check shipped is not measured. The pre-push claim hashes the whole of Claude/templates/pre-push, accepted at the 2026-10-10 re-audit: knowledge.py locates sections only in .json, .md, .py and .ps1 files, so a shell template has no narrower locator."
+    "detail": "Release 0.7.9 records about 200 tracked files in 8 product repositories holding a home folder path from one machine (code defaults, require() paths, scripts, docs, logs and agent review files), and ships the home path check in awbp/secret_scan.py: found by shape (on added lines in --diff, --staged and the pre-push hook, in whole files in --files and the pre-submit gate), a block in code and config files in the pre-submit gate, reported by the gate policy in CI, a warning in the pre-push hook unless the developer's shell sets EG_HOME_PATHS=block. How often agents write such paths after the check shipped is not measured. The pre-push claim hashes the whole of Claude/templates/pre-push, accepted at the 2026-10-10 re-audit: knowledge.py locates sections only in .json, .md, .py and .ps1 files, so a shell template has no narrower locator."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -45,7 +45,7 @@
   ],
   "limits": [
     "The scan knows home folders by shape: /home/<name>/ and /Users/<name>/, each also under /mnt/<letter>/, and <letter>:\\Users\\<name>\\ or <letter>:/Users/<name>/ on any drive letter. A network share, a path outside a user home folder, a home folder written another way (lower case c:\\users\\ included), and a name on the placeholder list (alice, runner) are not caught.",
-    "--diff, --staged and the pre-push hook judge only added lines, so a path already in a repository stays until someone removes it, or until --files (the files it is given, read whole) or the pre-submit gate (each changed file, read whole) finds it. In the pre-push hook a home path only warns unless the developer's shell sets EG_HOME_PATHS=block, and in docs, logs and notes it is a warning in every mode."
+    "--diff, --staged and the pre-push hook judge only added lines, so a path already in a repository stays until someone removes it, or until --files (the files it is given, read whole) or the pre-submit gate (each changed file, read whole) finds it. In the pre-push hook a home path only warns unless the developer's shell sets EG_HOME_PATHS=block, and in docs, logs and notes it is a warning in every mode. In CI EG_HOME_PATHS is block, but gate-policy.json reports a user-home-path finding instead of failing the change (0 real of 2 on the review of 88 failed runs); the pre-submit gate still blocks it."
   ],
   "claims": [
     {
@@ -67,7 +67,7 @@
       "section_hash": "a1c617bfff1bbaed"
     },
     {
-      "text": "In CI and in the pre-submit gate it blocks in code and config files and warns in docs, logs and notes.",
+      "text": "Release 0.7.9: in CI and in the pre-submit gate it blocks in code and config files and warns in docs, logs and notes. The CI gate policy has since made it report only.",
       "source": {
         "path": "Runtime/stable/release-notes/0.7.9.md",
         "locator": "What changes for developers and agents",
@@ -109,7 +109,7 @@
         "locator": "main",
         "quote": "help=\"scan whole files (none: every file git lists)\")"
       },
-      "section_hash": "42fd2890f377f72b"
+      "section_hash": "6532ee7915fd4628"
     },
     {
       "text": "--diff judges only the lines the commits after BASE add.",
@@ -118,7 +118,7 @@
         "locator": "main",
         "quote": "help=\"scan the lines the commits after BASE add (to --head)\")"
       },
-      "section_hash": "42fd2890f377f72b"
+      "section_hash": "6532ee7915fd4628"
     },
     {
       "text": "--staged judges only the lines staged for the next commit.",
@@ -127,7 +127,7 @@
         "locator": "main",
         "quote": "help=\"scan the lines staged for the next commit\")"
       },
-      "section_hash": "42fd2890f377f72b"
+      "section_hash": "6532ee7915fd4628"
     },
     {
       "text": "The pre-push hook runs the scan with --diff from the push's base to the pushed commit and passes no --home-paths.",
@@ -218,6 +218,15 @@
         "quote": "check(\"H5: the pre-push hook passes no --home-paths and sets no EG_HOME_PATHS, so it only warns (D6)\","
       },
       "section_hash": "94c6636195b81d8c"
+    },
+    {
+      "text": "The CI gate policy reports a user home path in production paths instead of blocking it.",
+      "source": {
+        "path": "awbp/templates/ci/gate-policy.json",
+        "locator": "rules/egsecrets:user-home-path",
+        "quote": "\"production\": \"report\""
+      },
+      "section_hash": "3044a6cd283a13bd"
     }
   ],
   "related": [

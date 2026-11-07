@@ -35,7 +35,7 @@
   "do": [
     "Write the reproducing test first and see it fail on the unfixed code by an assertion about the bug, not by an import error or a missing name unrelated to it.",
     "Keep the test in the change, so it fails on the parent commit and passes on the fix.",
-    "Run `python -B <earned-green>/awbp/red_on_base.py --base <parent-ref> --require-red`; exit 0 means at least one new or changed test is red on the base, exit 1 means none is, exit 2 means it could not check.",
+    "Run `python -B <earned-green>/awbp/red_on_base.py --base <parent-ref> --require-red`; exit 0 means at least one new or changed test is red on the base, exit 1 means none is, exit 2 means it could not check, exit 3 (NOT CHECKED) means none is red and a test file could not start on the base, which is not proof: fix what stops it.",
     "In CI, pass the pull request's labels and title (--labels, --title) so a change labelled bug or titled fix turns on bug fix mode by itself."
   ],
   "check": [
@@ -45,7 +45,7 @@
     }
   ],
   "limits": [
-    "A test that could not run on the base (syntax error, missing package, timeout, no known runner) is never counted as red. The command comes from the gate's own per file command, pre_submit_gate._test_command. A Python test file with no __main__ block never runs as a plain script, and the file's own style decides, not the detected runner: it runs as python3 -m unittest when it imports unittest (any import line naming unittest, or unittest.TestCase in the text) and as python3 -m pytest -q otherwise. A missing pytest counts as could not run, never green, and so does a file in which the runner finds no test.",
+    "A test that could not run on the base (syntax error, missing package, timeout, no known runner) is never counted as red. The command comes from the gate's own per file command, pre_submit_gate._test_command. A Python test file with no __main__ block never runs as a plain script, and the file's own style decides, not the detected runner: it runs as python3 -m unittest when it imports unittest (any import line naming unittest, or unittest.TestCase in the text) and as python3 -m pytest -q otherwise, and the same goes for any Python test file when the detected runner is not a Python one. A missing pytest counts as could not run, never green, and so does a file in which the runner finds no test.",
     "Bug fix mode turns on only from --require-red, a bug label, a fix style title or, with --commits, a fix commit subject; a fix with none of these is checked only as a warning for green tests.",
     "Red on the base shows the test reaches the changed behaviour, not that the fix is right for every input."
   ],
@@ -105,13 +105,13 @@
       "section_hash": "cde069a11ead5c08"
     },
     {
-      "text": "In bug fix mode, a change with no test red on the base fails as no-test-red-on-base.",
+      "text": "In bug fix mode, a change with no test red on the base and no test file that could not start there fails as no-test-red-on-base.",
       "source": {
         "path": "awbp/red_on_base.py",
         "locator": "_verdict",
         "quote": "findings.append({\"rule\": \"no-test-red-on-base\", \"severity\": \"fail\", \"path\": \"\", \"message\": message})"
       },
-      "section_hash": "b2a5eeedf6d5c639"
+      "section_hash": "76d90f026ce7e813"
     },
     {
       "text": "A test that could not run on the base is never counted as red.",
@@ -120,7 +120,7 @@
         "locator": "_verdict",
         "quote": "\"message\": f\"not run on the base, never counted as red: {row['why']}\"})"
       },
-      "section_hash": "b2a5eeedf6d5c639"
+      "section_hash": "76d90f026ce7e813"
     },
     {
       "text": "A Python test file with no __main__ block that imports unittest (any import line naming it, or unittest.TestCase in the text) runs under python3 -m unittest, never as a plain script.",
@@ -129,7 +129,7 @@
         "locator": "_test_command",
         "quote": "return [\"python3\", \"-m\", \"unittest\", rel]"
       },
-      "section_hash": "cd52b810692ccaca"
+      "section_hash": "848b5aaafe2a567e"
     },
     {
       "text": "Any other Python test file with no __main__ block runs under python3 -m pytest, never as a plain script.",
@@ -138,7 +138,7 @@
         "locator": "_test_command",
         "quote": "return [\"python3\", \"-m\", \"pytest\", \"-q\", \"-p\", \"no:cacheprovider\", rel]"
       },
-      "section_hash": "cd52b810692ccaca"
+      "section_hash": "848b5aaafe2a567e"
     },
     {
       "text": "A missing pytest then fails the run as could not run, never as green.",
@@ -147,7 +147,25 @@
         "locator": "_test_command",
         "quote": "(a missing pytest then fails"
       },
-      "section_hash": "cd52b810692ccaca"
+      "section_hash": "848b5aaafe2a567e"
+    },
+    {
+      "text": "With no test red and a test file that could not start on the base, a bug fix is NOT CHECKED: that file may be the red one.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "_verdict",
+        "quote": "report[\"note\"] = (f\"a bug fix needs a test that fails on the base; {len(could_not_run)} of the {len(rows)} test \""
+      },
+      "section_hash": "76d90f026ce7e813"
+    },
+    {
+      "text": "A Python test file also runs under those module commands when the detected runner is not a Python one, because check_command refuses to guess a plain script.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "_test_command",
+        "quote": "Python test files. check_command refuses those because it must not guess a plain script;"
+      },
+      "section_hash": "848b5aaafe2a567e"
     }
   ],
   "related": [

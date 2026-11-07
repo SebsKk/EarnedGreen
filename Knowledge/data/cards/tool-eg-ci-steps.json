@@ -18,7 +18,7 @@
     "the migration check failed because migrations-paths is set without its files",
     "the CI client identifier step warned about a client name in the change",
     "the dependency name step failed on a package that does not exist on PyPI",
-    "the CI secret scan step failed saying Earned Green is not checked out",
+    "the Verdict shows one SETUP line saying Earned Green could not load",
     "the pull request shows a secret scan finding as an annotation on a changed line",
     "where are the SARIF files of the CI scanners"
   ],
@@ -31,7 +31,7 @@
     "verify"
   ],
   "do": [
-    "For Earned Green's own secret scan, test integrity and red on base, set earned-green-repository, earned-green-ref (a commit SHA) and the secret ORG_GITHUB_READ_TOKEN in eg-ci.yml; without them those five steps (with the client identifier and dependency name checks) are skipped with a notice, and with earned-green-repository set but no checkout they fail."
+    "For Earned Green's own secret scan, test integrity and red on base, set earned-green-repository, earned-green-ref (a commit SHA) and the secret ORG_GITHUB_READ_TOKEN in eg-ci.yml; without them those five steps (with the client identifier and dependency name checks) are skipped with a notice, and with earned-green-repository set but Earned Green not loaded they do not run: each is NOT CHECKED and the Verdict gives one SETUP line that fails the job."
   ],
   "check": [
     {
@@ -40,8 +40,8 @@
     }
   ],
   "limits": [
-    "The SAST step needs the T3 files and the migration check needs T18 (.earned-green/ci files init and repo_setup write T3 only for a Python or Node project and T18 only with Alembic); without them each step skips with a notice and passes, while an incomplete T3 set, or migrations-paths set without T18, fails. The SAST step also loads every .earned-green/semgrep-*.yml the repository adds (its own Semgrep rules, such as the SQL query helper sinks awbp/sql_helper_rule.py writes); setup never writes them. Every SAST finding below blocking is listed as a NOTE line (new below high first, then existing high, then existing below high), at most 50 lines and then a count of the rest (release 0.7.7, F-139b).",
-    "Secrets are scanned twice: gitleaks always, pinned by version and sha256, and Earned Green's awbp/secret_scan.py --diff on the change when the Earned Green checkout step ran (earned-green-repository and ORG_GITHUB_READ_TOKEN set). Two more steps run from the Earned Green checkout on what the change adds: client identifiers (G3) warns and passes by default, and fails only when the repository's .earned-green/client-registry.json sets enforcement block or the client-identifiers-mode input is block; dependency names (G11) fails on a new package missing from PyPI or npm, and warns on a brand new or lookalike name or a registry it could not ask (NOT CHECKED, never a pass). An Earned Green checkout of an older release that lacks either module reports that step NOT CHECKED, a warning (a failure only when client-identifiers-mode is block). The Verdict prints each one's summary line. Release 0.7.6 was promoted with an owner approved full release gate exception. Deployed CI and whole current regression remain unverified. Public controls establish only their named coverage.",
+    "The SAST step needs the T3 files and the migration check needs T18 (.earned-green/ci files init and repo_setup write T3 only for a Python or Node project and T18 only with Alembic); without them each step skips with a notice and passes, while an incomplete T3 set, or migrations-paths set without T18, fails. The SAST step also loads every .earned-green/semgrep-*.yml the repository adds (its own Semgrep rules, such as the SQL query helper sinks awbp/sql_helper_rule.py writes); setup never writes them. A new high finding goes to gate-policy.json: in test paths it is reported, Bandit B324 is reported everywhere, and a false alarm clears on its exact line with nosec or nosemgrep plus eg-reason, or by an accepted finding in .earned-green/accepted-findings.json. Every SAST finding below blocking is listed as a NOTE line (new below high first, then existing high, then existing below high), at most 50 lines and then a count of the rest (release 0.7.7, F-139b).",
+    "Secrets are scanned twice: gitleaks always, pinned by version and sha256, and Earned Green's awbp/secret_scan.py --diff on the change when the Earned Green checkout step ran (earned-green-repository and ORG_GITHUB_READ_TOKEN set). In CI the secret scan's blocking findings go to gate-policy.json: password and secret name rules block in production paths only, and gitleaks' generic API key rule is the same (tool-secret-scan). Two more steps run from the Earned Green checkout on what the change adds: client identifiers (G3) warns and passes by default, and fails only when the repository's .earned-green/client-registry.json sets enforcement block or the client-identifiers-mode input is block; dependency names (G11) fails on a new package missing from PyPI or npm, and warns on a brand new or lookalike name or a registry it could not ask (NOT CHECKED, never a pass). An Earned Green checkout of an older release that lacks either module reports that step NOT CHECKED, a warning (a failure only when client-identifiers-mode is block). The Verdict prints each one's summary line. Release 0.7.6 was promoted with an owner approved full release gate exception. Deployed CI and whole current regression remain unverified. Public controls establish only their named coverage.",
     "Release 0.7.10 (inline-results, on by default): findings with a file and a line from gitleaks, Earned Green's secret scan, test integrity, Semgrep and Bandit become annotations on the pull request, errors for what blocks and warnings for the rest, Semgrep and Bandit only on lines the change adds. GitHub shows at most 10 error and 10 warning annotations per step; the rest are printed in the log. Every scanner's findings are also written as SARIF and uploaded as the workflow artifact eg-sarif, kept 14 days, not to GitHub code scanning (which needs GitHub Advanced Security on private repositories). Both need the Earned Green checkout in .eg (earned-green-repository and ORG_GITHUB_READ_TOKEN set): without it, or with a release that lacks the inline results module, the step prints a notice, writes no annotation or SARIF, and passes; the step never changes the Verdict."
   ],
   "claims": [
@@ -52,7 +52,7 @@
         "locator": "_optional_steps",
         "quote": "check(\"SAST without the T3 files skips with a notice (exit 0)\", out.returncode == 0 and \"::notice::SAST skipped\" in out.stdout,"
       },
-      "section_hash": "8b5284e9dc47c9c9"
+      "section_hash": "18af01ab1615c28f"
     },
     {
       "text": "Without T18 the migration check skips with a notice and exits 0.",
@@ -61,7 +61,7 @@
         "locator": "_optional_steps",
         "quote": "check(\"the migration check without T18 skips with a notice (exit 0)\","
       },
-      "section_hash": "8b5284e9dc47c9c9"
+      "section_hash": "18af01ab1615c28f"
     },
     {
       "text": "Only some T3 files fails the SAST step.",
@@ -70,7 +70,7 @@
         "locator": "_optional_steps",
         "quote": "check(\"SAST with only some T3 files fails (a broken install)\", out.returncode == 1 and \"incomplete\" in out.stdout, out.stdout)"
       },
-      "section_hash": "8b5284e9dc47c9c9"
+      "section_hash": "18af01ab1615c28f"
     },
     {
       "text": "migrations-paths set without T18 fails the migration check.",
@@ -79,7 +79,7 @@
         "locator": "_optional_steps",
         "quote": "check(\"the migration check without T18 but with migrations-paths set fails\", out.returncode == 1, out.stdout)"
       },
-      "section_hash": "8b5284e9dc47c9c9"
+      "section_hash": "18af01ab1615c28f"
     },
     {
       "text": "Earned Green's secret scan runs secret_scan.py --diff from the .eg checkout.",
@@ -88,7 +88,7 @@
         "locator": "_optional_steps",
         "quote": "check(\"the Earned Green secret scan runs secret_scan.py --diff from .eg\","
       },
-      "section_hash": "8b5284e9dc47c9c9"
+      "section_hash": "18af01ab1615c28f"
     },
     {
       "text": "gitleaks is kept as a second scanner.",
@@ -97,16 +97,16 @@
         "locator": "_optional_steps",
         "quote": "check(\"gitleaks is kept as a second scanner\", \"gitleaks\" in by_id.get(\"secrets\", {}).get(\"run\", \"\"))"
       },
-      "section_hash": "8b5284e9dc47c9c9"
+      "section_hash": "18af01ab1615c28f"
     },
     {
-      "text": "Earned Green configured but not checked out fails the secret scan step.",
+      "text": "Earned Green configured but not loaded: the secret scan does not run and raises no error of its own.",
       "source": {
         "path": "awbp/tests/test_ci_templates.py",
         "locator": "_optional_steps",
-        "quote": "check(\"Earned Green configured but not checked out: the secret scan fails\", out.returncode == 1 and \"not checked out\" in out.stdout)"
+        "quote": "check(\"Earned Green configured but not loaded: the secret scan does not run and raises no error of its own\","
       },
-      "section_hash": "8b5284e9dc47c9c9"
+      "section_hash": "18af01ab1615c28f"
     },
     {
       "text": "In CI the client identifier step warns and passes by default.",
@@ -115,7 +115,7 @@
         "locator": "_client_and_dependency_steps",
         "quote": "check(\"G3 in CI: a listed client in the change warns and passes by default (D6)\","
       },
-      "section_hash": "d60a6a82e793dfdc"
+      "section_hash": "13f20d32b63f1c3a"
     },
     {
       "text": "client-identifiers-mode block fails the step on the same change.",
@@ -124,7 +124,7 @@
         "locator": "_client_and_dependency_steps",
         "quote": "check(\"G3 in CI: client-identifiers-mode block fails the step on the same change\","
       },
-      "section_hash": "d60a6a82e793dfdc"
+      "section_hash": "13f20d32b63f1c3a"
     },
     {
       "text": "A new package missing from PyPI fails the dependency name step.",
@@ -133,7 +133,7 @@
         "locator": "_client_and_dependency_steps",
         "quote": "check(\"G11 in CI: a new package missing from PyPI fails the step and is named\","
       },
-      "section_hash": "d60a6a82e793dfdc"
+      "section_hash": "13f20d32b63f1c3a"
     },
     {
       "text": "Offline, the dependency name step reports NOT CHECKED, a warning that passes the step.",
@@ -142,7 +142,7 @@
         "locator": "_client_and_dependency_steps",
         "quote": "check(\"G11 in CI: offline is NOT CHECKED, a warning that passes the step (never a block, never a pass)\","
       },
-      "section_hash": "d60a6a82e793dfdc"
+      "section_hash": "13f20d32b63f1c3a"
     },
     {
       "text": "In CI an older pinned release without either module reports NOT CHECKED, a warning, and the step passes.",
@@ -151,7 +151,7 @@
         "locator": "_client_and_dependency_steps",
         "quote": "check(f\"G-001-11 {sid}: an older pinned release without {module} is NOT CHECKED, a warning, and passes\","
       },
-      "section_hash": "d60a6a82e793dfdc"
+      "section_hash": "13f20d32b63f1c3a"
     },
     {
       "text": "The SAST step passes the repository's .earned-green/semgrep-*.yml to Semgrep with the Hermes rules and the packs.",
@@ -160,7 +160,7 @@
         "locator": "_optional_steps",
         "quote": "check(\"SAST loads the repository's .earned-green/semgrep-*.yml with the Hermes rules and the packs\","
       },
-      "section_hash": "8b5284e9dc47c9c9"
+      "section_hash": "18af01ab1615c28f"
     },
     {
       "text": "Release 0.7.6 names Bandit file parse failures as unverified coverage and blocks malformed output and global failures.",
@@ -178,7 +178,7 @@
         "locator": "test_sast",
         "quote": "check(\"F-139b: the SAST notices name Python and Node projects, not Python repositories only\","
       },
-      "section_hash": "f2d1a34500a82e87"
+      "section_hash": "49a964e7aa23ad42"
     },
     {
       "text": "Existing findings below high are each listed as a NOTE line.",
@@ -187,7 +187,7 @@
         "locator": "test_sast",
         "quote": "check(\"F-139b: existing findings below high are each listed as a NOTE line\","
       },
-      "section_hash": "f2d1a34500a82e87"
+      "section_hash": "49a964e7aa23ad42"
     },
     {
       "text": "A long list is capped at 50 NOTE lines with a count of the rest.",
@@ -250,7 +250,7 @@
         "locator": "test_speed",
         "quote": "check(\"S7 the SARIF files are uploaded as the eg-sarif artifact by a pinned upload-artifact, no code scanning upload\","
       },
-      "section_hash": "cf17f89a763e4db5"
+      "section_hash": "ab7ba15dfbfcac9a"
     },
     {
       "text": "The inline results step annotates a gitleaks finding and writes gitleaks.sarif.",
@@ -259,7 +259,7 @@
         "locator": "test_speed",
         "quote": "check(\"S7 the inline results step annotates the gitleaks finding and writes gitleaks.sarif\","
       },
-      "section_hash": "cf17f89a763e4db5"
+      "section_hash": "ab7ba15dfbfcac9a"
     },
     {
       "text": "An Earned Green release without ci_findings.py: a notice, and the step passes.",
@@ -268,7 +268,7 @@
         "locator": "test_speed",
         "quote": "check(\"S7 an Earned Green release without ci_findings.py: a notice, the step passes\","
       },
-      "section_hash": "cf17f89a763e4db5"
+      "section_hash": "ab7ba15dfbfcac9a"
     },
     {
       "text": "The inline results step never changes the Verdict.",
@@ -277,7 +277,7 @@
         "locator": "test_speed",
         "quote": "never changes the Verdict (no id, continue-on-error)\","
       },
-      "section_hash": "cf17f89a763e4db5"
+      "section_hash": "ab7ba15dfbfcac9a"
     },
     {
       "text": "Release 0.7.11: a test file that cannot be imported only because a declared dependency is not installed is reported as not run.",
@@ -350,6 +350,42 @@
         "quote": "There is no import name map. A dependency imported under another name stays a failure, with a hint."
       },
       "section_hash": "bf7c69f190632c28"
+    },
+    {
+      "text": "With the token set but refused, the Verdict gives one SETUP line and the job stays red.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_setup",
+        "quote": "check(\"S2: token set but refused: one SETUP line saying so, the job stays red\","
+      },
+      "section_hash": "b2ab251dcb5a82a6"
+    },
+    {
+      "text": "Earned Green not configured: the Verdict passes and shows SKIPPED with the reason, with no SETUP line.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_setup",
+        "quote": "check(\"S6: repository not configured: the Verdict passes, shows SKIPPED with the reason, and no SETUP line\","
+      },
+      "section_hash": "b2ab251dcb5a82a6"
+    },
+    {
+      "text": "The CI gate policy reports a new high SAST finding in test paths, on 0 real of 4, except generic.secrets rules and suppressions, which block everywhere.",
+      "source": {
+        "path": "awbp/templates/ci/gate-policy.json",
+        "locator": "rules/sast:*",
+        "quote": "\"why\": \"test paths 0 real of 4\""
+      },
+      "section_hash": "b41573163542476f"
+    },
+    {
+      "text": "The CI gate policy blocks a password assignment in production paths.",
+      "source": {
+        "path": "awbp/templates/ci/gate-policy.json",
+        "locator": "rules/egsecrets:password-assignment",
+        "quote": "\"production\": \"block\","
+      },
+      "section_hash": "84d4cc442b07cf0c"
     }
   ],
   "related": [

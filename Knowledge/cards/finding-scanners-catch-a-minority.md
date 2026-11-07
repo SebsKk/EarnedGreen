@@ -39,14 +39,14 @@ external: All numbers as admitted on the promoted sources page (Stable 0.7.4): C
   - `Setup/review-and-security-sources.md` > Not admitted: ""Scanners never clear authorization": no checked source says scanners miss access control; it stays judgement."
 - The outside numbers are not claimed to hold for the models Hermes uses today.
   - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "that the outside numbers hold for the models Hermes uses today (most studies used earlier models, and several are vendor self reports)"
-- The shipped SAST gate blocks a high finding on a line the change added, and only when a base commit is given; a new medium or an existing high finding is reported, not blocked.
+- The shipped SAST gate judges a high finding only on a line the change added and only when a base commit is given, and the gate policy then decides whether it blocks or is reported; a new medium or an existing high finding is reported, not blocked.
   - `awbp/templates/ci/sast_gate.py` > judge: "if f["high"] and new and have_base:"
 - The shipped SAST gate also blocks a nosec or nosemgrep suppression added without an eg-reason saying why.
-  - `awbp/templates/ci/sast_gate.py` > judge: "blocks.append(f"{path}:{line} [suppression] nosec or nosemgrep added without 'eg-reason: <why>'")"
+  - `awbp/templates/ci/sast_gate.py` > judge: "label = f"{path}:{line} [suppression] nosec or nosemgrep added without 'eg-reason: <why>'""
 - The shipped SAST gate counts findings of one weakness (the same CWE) on overlapping lines of a file once, high if any of them is.
   - `awbp/templates/ci/sast_gate.py` > merge: "One finding per weakness and place: rows of one file sharing a CWE id on overlapping line ranges become one,"
-- The shipped SAST gate reports a new high injection finding in Python without blocking only when it proves every value formatted into the string a code constant; anything not proved still blocks.
-  - `awbp/templates/ci/sast_gate.py` > judge: "notes.append((0, f"new high, built only from code constants ({proved}) " + label))"
+- A new high finding the gate policy would block clears only with a reason on its own line or when a person accepted every blocking rule in that file; no proof from the code around it clears one.
+  - `awbp/templates/ci/sast_gate.py` > policy_block: "line clears it; otherwise every rule that would block must be accepted for the finding to be a note."
 
 ## Related
 `finding-correct-is-not-secure`, `rule-authorization-on-every-endpoint`, `rule-sql-from-bound-parameters`

@@ -226,10 +226,11 @@ def test_hooks():
 # ── CI and security templates ───────────────────────────────────────────────────
 def test_ci():
     full = rows(R.plan(desc(stack={"python": True, "fastapi": True, "alembic": True})))
-    wanted = [ci_templates.dest_path(i, "tests/security") for i in ci_templates.catalogue()]
+    own_copy = [i for i in ci_templates.catalogue() if i.dest != ci_templates.SWEEP_DEST]
+    wanted = [ci_templates.dest_path(i, "tests/security") for i in own_copy]
     check(all(p in full and full[p]["group"] == "ci" for p in wanted), "with the whole stack every catalogue file is planned")
     check(all(full[ci_templates.dest_path(i, "tests/security")]["_content"] == i.source.read_bytes()
-              for i in ci_templates.catalogue()), "each from ci_templates' own source, byte for byte")
+              for i in own_copy), "each from ci_templates' own source, byte for byte")
     plain = R.plan(desc())
     ci = [f["path"] for f in plain["files"] if f["group"] == "ci"]
     check(sorted(ci) == [".github/workflows/eg-ci.yml", ".github/workflows/eg-required.yml"],

@@ -146,6 +146,9 @@ on:
       ORG_GITHUB_READ_TOKEN:
         required: false
         description: Read only token for the Earned Green repository (it is private).
+      EG_SLACK_BOT_TOKEN:
+        required: false
+        description: The Earned Green CI Slack bot's token, read only by the notify job, which runs no code from this repository. Without it a red run sends nothing and nothing else changes.
       EG_AI_SPACE_TOKEN:
         required: false
         description: A Hermes staff bearer token for the AI Space, used only by the client identifier check (G3) to read GET /v0/space/clients; never printed. Without it listed clients are NOT CHECKED.
@@ -160,6 +163,12 @@ jobs:
     timeout-minutes: ${{ inputs.timeout-minutes }}
     permissions:
       contents: read
+    outputs:
+      checks: ${{ steps.verdict.outputs.checks }}
+      tests-label: ${{ steps.testsbase.outputs.label }}
+      findings: ${{ steps.notice.outputs.findings }}
+      # GitHub works this out from the steps' real outcomes when the job ends, so the code under test cannot write it.
+      forged: ${{ steps.verdict.outcome == 'success' && (steps.install.outcome == 'failure' || steps.tests.outcome == 'failure' || steps.types.outcome == 'failure' || steps.lint.outcome == 'failure' || steps.secrets.outcome == 'failure' || steps.deps.outcome == 'failure' || steps.sast.outcome == 'failure' || steps.migrations.outcome == 'failure' || steps.egsecrets.outcome == 'failure' || steps.integrity.outcome == 'failure' || steps.redbase.outcome == 'failure' || steps.clientids.outcome == 'failure' || steps.depnames.outcome == 'failure') }}
     env:
       PYTHONDONTWRITEBYTECODE: "1"
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
@@ -1632,6 +1641,22 @@ jobs:
           fi
           python -B .eg/awbp/ci_findings.py --dir "$tmp/eg-findings" --sarif-dir "$tmp/eg-sarif" --base "$BASE"             --semgrep semgrep.json --bandit bandit.json --annotate
 
+      # For the notify job: which findings stopped the run, in the approved fields only. It only fills a message.
+      - name: Findings for the notice
+        id: notice
+        if: always()
+        continue-on-error: true
+        shell: bash
+        env:
+          BASE: ${{ steps.ctx.outputs.base }}
+        run: |
+          set -uo pipefail
+          tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+          if [ ! -f .eg/awbp/ci_findings.py ]; then exit 0; fi
+          python -B .eg/awbp/ci_findings.py --dir "$tmp/eg-findings" --sarif-dir "$tmp/eg-notice-sarif" --base "$BASE" \
+            --semgrep semgrep.json --bandit bandit.json --notice-out "$tmp/eg-notice.json" >/dev/null || exit 0
+          if [ -n "${GITHUB_OUTPUT:-}" ] && [ -f "$tmp/eg-notice.json" ]; then echo "findings=$(cat "$tmp/eg-notice.json")" >> "$GITHUB_OUTPUT"; fi
+
       - name: Upload SARIF (workflow artifact eg-sarif)
         if: always() && inputs.inline-results
         continue-on-error: true
@@ -1643,6 +1668,7 @@ jobs:
           retention-days: 14
 
       - name: Verdict
+        id: verdict
         if: always()
         shell: bash
         env:
@@ -1682,6 +1708,7 @@ jobs:
           unchecked=0
           summary=""
           setup_names=""
+          states=""
           eg_checks=" EGSECRETS INTEGRITY REDBASE CLIENTIDS DEPNAMES "
           for name in INSTALL TESTS TYPES LINT SECRETS DEPS SAST MIGRATIONS EGSECRETS INTEGRITY REDBASE CLIENTIDS DEPNAMES; do
             var="R_$name"; outcome="${!var}"
@@ -1713,6 +1740,7 @@ jobs:
             # carries the failure, so five checks that never ran are not five failures of the author's change.
             if [ "$status" = "setup" ]; then
               setup_names="$setup_names $name"
+              states="$states $name=setup"
               echo "$name: NOT CHECKED${note:+ ($note)}"
               summary="$summary| $name | NOT CHECKED | ${note} |"$'\n'
               continue
@@ -1732,8 +1760,10 @@ jobs:
             # success is the only pass; failure, cancelled, skipped or empty all fail the job. A check whose
             # files or inputs are absent by choice (SAST without T3, migrations without T18, the Earned Green steps
             # with earned-green-repository empty) exits 0 with a notice, so its outcome is success and it passes here.
-            if [ "$outcome" != "success" ]; then failed=1; echo "::error::eg-required: $name is ${outcome:-not run}"; fi
+            if [ "$outcome" != "success" ]; then failed=1; states="$states $name=failure"; echo "::error::eg-required: $name is ${outcome:-not run}"; else states="$states $name=success"; fi
           done
+          # For the notify job, and only that: the job's own result decides the run.
+          if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "checks=${states# }" >> "$GITHUB_OUTPUT"; fi
           if [ "$unchecked" -gt 0 ]; then echo "eg-required: $unchecked check(s) NOT CHECKED, a warning: they neither pass nor fail this run"; fi
           # SETUP fails the job: a repository whose gates did not run must not look green. It is the one failure that
           # says nothing about the change, so it names the cause and whoever looks after CI for this repository acts.
@@ -1757,3 +1787,53 @@ jobs:
             printf '### eg-required\n\n| check | outcome | note |\n|---|---|---|\n%s' "$summary" >> "$GITHUB_STEP_SUMMARY"
           fi
           exit $failed
+
+  # One plain Slack message to the right person (awbp/ci_notify.py). It starts only on a red run, so a green run pays
+  # for nothing, and it never reads this repository's code. Its token is here and not beside the tests for that reason.
+  # GitHub's own record of the steps also starts it when a check failed and the job still came out green: code under
+  # test can write what the Verdict step reads, so that run is forced red here. The later scans share a runner with
+  # the tests either way, so a separate Verdict job would cost a billed minute on every run and close no more.
+  notify:
+    name: eg-notify
+    needs: eg-required
+    if: >-
+      always() && (needs.eg-required.outputs.forged == 'true'
+      || (inputs.earned-green-repository != '' && (needs.eg-required.result == 'failure'
+          || (needs.eg-required.result == 'cancelled' && github.event_name != 'pull_request'))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out the notifier from Earned Green (never this repository)
+        if: inputs.earned-green-repository != ''
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.earned-green-repository }}
+          ref: ${{ inputs.earned-green-ref }}
+          path: .eg
+          token: ${{ secrets.ORG_GITHUB_READ_TOKEN }}
+          persist-credentials: false
+
+      - name: Tell the right person
+        shell: bash
+        env:
+          EG_SLACK_BOT_TOKEN: ${{ secrets.EG_SLACK_BOT_TOKEN }}
+          EG_READ_TOKEN: ${{ secrets.ORG_GITHUB_READ_TOKEN }}
+          EG_REPOSITORY: ${{ inputs.earned-green-repository }}
+          GITHUB_TOKEN: ${{ github.token }}
+          EG_RESULT: ${{ needs.eg-required.result }}
+          EG_CHECKS: ${{ needs.eg-required.outputs.checks }}
+          EG_TESTS_LABEL: ${{ needs.eg-required.outputs.tests-label }}
+          EG_FINDINGS: ${{ needs.eg-required.outputs.findings }}
+          EG_FORGED: ${{ needs.eg-required.outputs.forged }}
+        run: |
+          if [ -f .eg/awbp/ci_notify.py ]; then
+            python3 -B .eg/awbp/ci_notify.py notify; code=$?
+          else
+            echo "::warning::Earned Green notice: the notifier did not load."; code=0
+          fi
+          if [ "$EG_FORGED" = "true" ]; then echo "::error::A check failed and the job still came out green. This run cannot be trusted."; exit 1; fi
+          exit "$code"

@@ -952,13 +952,16 @@ def plan(description: dict, sources: list[Path] | None = None, *, no_hooks: bool
         for item in ci_templates.catalogue():
             if shared and item.dest == ci_templates.REUSABLE_DEST:
                 continue
+            if not shared and item.dest == ci_templates.SWEEP_DEST:
+                continue
             needs = [TEMPLATE_NEEDS.get(t, ()) for t in item.template.split(",")]
             if not all(any(stack.get(n, False) for n in need) for need in needs if need):
                 for t, need in zip(item.template.split(","), needs):
                     left_out.setdefault(t, need)
                 continue
             rel = ci_dest(item, tests_dir)
-            content = ci_templates.render(item, project, node_version)
+            sweep = shared if item.dest == ci_templates.SWEEP_DEST else None
+            content = ci_templates.render(item, project, node_version, sweep) if sweep else ci_templates.render(item, project, node_version)
             if shared and item.dest == ci_templates.CALLER_DEST:
                 content = ci_templates.call_shared(content, shared)
             rows.append(_owned(rel, "ci", f"{item.template}: {item.what}",

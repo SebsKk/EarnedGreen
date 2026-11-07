@@ -2,7 +2,7 @@
 """Inline results for the eg-required workflow: annotations on the pull request and one SARIF file per scanner.
 
     python -B awbp/ci_findings.py --dir <folder of scanner outputs> --sarif-dir <folder> [--base <commit>]
-                                  [--semgrep semgrep.json] [--bandit bandit.json] [--annotate]
+                                  [--semgrep semgrep.json] [--bandit bandit.json] [--annotate] [--notice-out file]
 
 Reads what the workflow's steps left behind and changes no verdict (exit 0 unless the arguments are wrong):
   gitleaks.json           gitleaks --report-format json (the secret itself is redacted by gitleaks)
@@ -17,7 +17,9 @@ Every finding with a file goes into <sarif-dir>/<scanner>.sarif (SARIF 2.1.0). W
 a file and a line that no step annotated already is printed as ::error (blocking) or ::warning (the rest). Semgrep
 and Bandit findings are annotated only on lines the change adds (they are judged on those lines). GitHub shows at
 most 10 error and 10 warning annotations per step (docs: Checks API, annotations); the rest are printed in the log
-as plain lines. Missing inputs are skipped. Standard library only.
+as plain lines. With --notice-out, the findings that stopped the run go to that file as one line of JSON, for
+ci_notify.py: only check, rule, path and line, never a message, because a message can quote the secret or the client
+name it found. tests.log gives the failing tests. Missing inputs are skipped. Standard library only.
 """
 from __future__ import annotations
 
@@ -40,6 +42,10 @@ INTEGRITY_LINE = re.compile(r"^\s+(FAIL|WARN) ([\w.-]+): ([^\s:][^:]*?)(?::(\d+)
 # The SAST gate's blocking lines (it annotates them itself).
 GATE_BLOCK = re.compile(r"^BLOCK ([^\s:][^:]*):(\d+) \[(\w+) ([^\s\]]+)")
 TOOLS = ("gitleaks", "semgrep", "bandit", "eg-secret-scan", "test-integrity", "client-identifiers", "dependency-names")
+# The Verdict's name for each tool's check.
+CHECK_OF = {"gitleaks": "SECRETS", "semgrep": "SAST", "bandit": "SAST", "eg-secret-scan": "EGSECRETS",
+            "test-integrity": "INTEGRITY", "client-identifiers": "CLIENTIDS", "dependency-names": "DEPNAMES"}
+NOTICE_CAP = 100
 
 
 def _read(path: Path) -> str:
@@ -161,6 +167,33 @@ def collect(folder: Path, semgrep_path: Path | None, bandit_path: Path | None, b
     return rows
 
 
+def failed_tests(text: str) -> list[dict]:
+    """The tests pytest's short summary names. The parameters of a test are dropped: they can hold test data."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "templates" / "ci"))
+    try:
+        from eg_known_failures import parse_failures
+    except ImportError:
+        return []
+    finally:
+        sys.path.pop(0)
+    failed, errors = parse_failures(text)
+    rows = []
+    for test_id in failed:
+        path, _, name = test_id.partition("::")
+        rows.append({"check": "TESTS", "rule": name.split("[")[0], "path": _norm(path), "line": 0})
+    rows += [{"check": "TESTS", "rule": "does not load", "path": _norm(path), "line": 0} for path in errors]
+    return rows
+
+
+def notice_rows(rows: list[dict], folder: Path) -> list[dict]:
+    """What stopped the run, in the approved fields only. Semgrep and Bandit count only when the gate blocked them."""
+    kept = failed_tests(_read(folder / "tests.log"))
+    for row in rows:
+        if row["level"] == "error" and (row["tool"] not in ("semgrep", "bandit") or row["annotated"]):
+            kept.append({"check": CHECK_OF[row["tool"]], "rule": row["rule"], "path": row["path"], "line": row["line"]})
+    return kept[:NOTICE_CAP]
+
+
 def _escape(text: str, prop: bool = False) -> str:
     text = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
     return text.replace(":", "%3A").replace(",", "%2C") if prop else text
@@ -223,6 +256,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--semgrep", help="Semgrep's JSON report")
     parser.add_argument("--bandit", help="Bandit's JSON report")
     parser.add_argument("--annotate", action="store_true", help="print GitHub annotations")
+    parser.add_argument("--notice-out", help="write the findings that stopped the run here, for ci_notify.py")
     args = parser.parse_args(argv)
     folder = Path(args.dir)
     semgrep_path = Path(args.semgrep) if args.semgrep else None
@@ -234,6 +268,9 @@ def main(argv: list[str] | None = None) -> int:
     present.update(t for t, p in (("semgrep", semgrep_path), ("bandit", bandit_path)) if p and p.is_file())
     counts = annotate(rows) if args.annotate else {"annotated": 0, "not_annotated": 0, "eligible": 0}
     written = write_sarif(rows, Path(args.sarif_dir), present)
+    if args.notice_out:
+        Path(args.notice_out).write_text(json.dumps(notice_rows(rows, folder), separators=(",", ":")) + "\n",
+                                         encoding="utf-8", newline="\n")
     by_tool = ", ".join(f"{t} {sum(1 for r in rows if r['tool'] == t)}" for t in TOOLS if t in present) or "none"
     print(f"inline results: {len(rows)} finding(s) with a file ({by_tool}); {counts['annotated']} annotated, "
           f"{counts['not_annotated']} over the cap (in the log above); SARIF files: {', '.join(written) or 'none'}")

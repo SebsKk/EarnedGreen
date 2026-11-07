@@ -240,26 +240,27 @@ def test_workflow(tmp: Path) -> None:
           isinstance(on_c, dict) and {"pull_request", "push", "merge_group"} <= set(on_c), on_c)
     check("caller has no path filters", not re.search(r"^\s*(paths|paths-ignore):", caller_text, re.M))
     jobs = reusable.get("jobs", {})
-    check("one job named eg-required", list(jobs) == ["eg-required"], list(jobs))
+    check("the job named eg-required, plus only the notify job, which runs no code of the repository",
+          list(jobs) == ["eg-required", "notify"], list(jobs))
     job = jobs.get("eg-required", {})
     check("workflow token is read only", reusable.get("permissions") == {"contents": "read"}, reusable.get("permissions"))
     check("job token is read only", job.get("permissions") == {"contents": "read"}, job.get("permissions"))
-    check("caller token is read only", caller.get("permissions") == {"contents": "read"}
-          and caller["jobs"]["eg"].get("permissions") == {"contents": "read"})
+    check("caller token is read only, but for the open list the notify job keeps", caller.get("permissions") == {"contents": "read"}
+          and caller["jobs"]["eg"].get("permissions") == {"contents": "read", "issues": "write"})
     check("job has a timeout", "timeout-minutes" in job)
-    # F-119: the caller passes exactly the two secrets eg-required declares, never every repository secret.
+    # F-119: the caller passes exactly the secrets eg-required declares, never every repository secret.
     sys.path.insert(0, str(AWBP))
     import ci_templates
     item = next(i for i in ci_templates.catalogue() if i.source.name == "eg-ci.yml")
     declared = set((on_r.get("workflow_call") or {}).get("secrets") or {})
-    wanted = {name: "${{ secrets.%s }}" % name for name in ("ORG_GITHUB_READ_TOKEN", "EG_AI_SPACE_TOKEN")}
-    check("eg-required declares exactly the two secrets the caller passes", declared == set(wanted), sorted(declared))
+    wanted = {name: "${{ secrets.%s }}" % name for name in ("ORG_GITHUB_READ_TOKEN", "EG_AI_SPACE_TOKEN", "EG_SLACK_BOT_TOKEN")}
+    check("eg-required declares exactly the secrets the caller passes", declared == set(wanted), sorted(declared))
     for label, project in (("root", ""), ("backend", "backend")):
         text = ci_templates.render(item, project).decode("utf-8")
         passed = yaml.safe_load(text)["jobs"]["eg"].get("secrets")
         check(f"the caller rendered for {label} has no secrets: inherit",
               not re.search(r"^\s*secrets\s*:\s*inherit\b", text, re.M) and passed != "inherit", passed)
-        check(f"the caller rendered for {label} passes exactly ORG_GITHUB_READ_TOKEN and EG_AI_SPACE_TOKEN",
+        check(f"the caller rendered for {label} passes exactly the three declared secrets",
               passed == wanted, passed)
     # F-138: the setup fills in node-version; the filled caller parses and passes an input eg-required declares.
     declared_inputs = (on_r.get("workflow_call") or {}).get("inputs") or {}
@@ -314,7 +315,7 @@ def test_workflow(tmp: Path) -> None:
                  "test integrity", "red on base", "client identifiers", "dependency names"):
         check(f"workflow has a step for {part}", part in names, names)
     checks = [s for s in steps if s.get("id") not in (None, "ctx", "egcheckout", "egselect", "depcache", "select",
-                                                      "testsbase", "bar")]
+                                                      "testsbase", "bar", "notice", "verdict")]
     verdict = next((s for s in steps if s.get("name") == "Verdict"), {})
     check("verdict step runs always", verdict.get("if") == "always()")
     for s in checks:
@@ -2270,8 +2271,8 @@ def test_speed(tmp: Path) -> None:
         check(f"S1 the caller template does not set {name} (existing callers need no edit)",
               name not in (caller["jobs"]["eg"].get("with") or {}))
     job = reusable["jobs"]["eg-required"]
-    check("S1 still one job named eg-required, read only token, the job timeout input",
-          list(reusable["jobs"]) == ["eg-required"] and job.get("permissions") == {"contents": "read"}
+    check("S1 still the job named eg-required, read only token, the job timeout input",
+          "eg-required" in reusable["jobs"] and job.get("permissions") == {"contents": "read"}
           and "inputs.timeout-minutes" in str(job.get("timeout-minutes")))
 
     # S2 dependency caches.
@@ -2631,7 +2632,7 @@ def test_speed(tmp: Path) -> None:
           and (upload.get("with") or {}).get("name") == "eg-sarif" and upload.get("if") == "always() && inputs.inline-results"
           and "upload-sarif" not in text and "security-events" not in text, upload)
     check("S7 the inline results come after every check and before the Verdict",
-          order.index("depnames") < order.index(INLINE) < order.index("Verdict"))
+          order.index("depnames") < order.index(INLINE) < order.index("verdict"))
     irepo = new_repo(tmp, "inline")
     (irepo / "a.py").write_text("x = 1\n", encoding="utf-8")
     git(irepo, "add", ".")

@@ -28,11 +28,13 @@ jobs:
     uses: ./.github/workflows/eg-required.yml
     permissions:
       contents: read
-    # Only the two secrets eg-required.yml declares, both optional. Never inherit all secrets: that hands
+      issues: write   # the notify job keeps this repository's open list; without this line the workflow cannot start
+    # Only the secrets eg-required.yml declares, all optional. Never inherit all secrets: that hands
     # every repository secret (deploy credentials included) to the reusable workflow (CWE-250).
     secrets:
       ORG_GITHUB_READ_TOKEN: ${{ secrets.ORG_GITHUB_READ_TOKEN }}
       EG_AI_SPACE_TOKEN: ${{ secrets.EG_AI_SPACE_TOKEN }}
+      EG_SLACK_BOT_TOKEN: ${{ secrets.EG_SLACK_BOT_TOKEN }}
     with:
       python-version: "3.11"
       # The Node version when the project has a package.json. Earned Green's setup fills it in from .nvmrc,

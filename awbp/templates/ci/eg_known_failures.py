@@ -30,6 +30,31 @@ As a command for a command loop (no pytest needed):
     python .earned-green/ci/eg_known_failures.py check-commands <name> [<name> ...]
         fails when a cmd: entry names a command not in the list (it no longer exists), prints the count.
 
+Also failing on the base, as a label (no pytest in the head run needed; eg-required runs this when its Tests step is
+red):
+
+    python eg_known_failures.py base-compare --base <commit> --log <test output> [--project-dir <folder>]
+
+  This names the failure for a person. It never changes the job's result: the comparison runs where the code under test
+  has run, so that code can write its files and its environment, and a verdict must not rest on anything it can write.
+  TESTS stays red on every exit below. A wrong label only sends a person to the wrong place, so it is still earned.
+
+  It reads the FAILED and ERROR lines pytest printed, writes the base commit to a temporary folder and runs only those
+  tests there, up to three times. A test is old only when it fails on the base on every run, with the same summary
+  text as on the head once digits, hex addresses and temporary paths are set aside; the first pass ends its runs and
+  makes it this change's, because a flaky test on the base must not hide a real failure. Exit 0: every failing test
+  also fails on the base. Exit 1: at least one test is this change's. Exit 3: not compared: no pytest ids in the output
+  (a test runner other than pytest, where one command holds many tests, so a new failure could hide behind an old
+  one), a collection error, a base that cannot run, or a base run that imported head code (an editable install), which
+  would prove nothing. Exit 4: not compared, because the change touches what builds the test environment. The base copy
+  runs in the head's environment, so a dependency bump that breaks a test fails on both sides and would read as old.
+
+  Which files build the environment is decided by the names the tools give them (ENV_FILES, ENV_PATTERNS, the
+  workflow folders): Python and Node manifests, locks, constraints and version files, Dockerfiles and compose files,
+  and the repository's workflows. The limit: only those names can be seen. A setup script or a Makefile that installs
+  something, a package index that changed, or an unpinned dependency that moved with no change in the repository is
+  not detected, and the base then runs in that same environment.
+
   A test file pytest cannot import only because a dependency the repository declares is not installed here (a light
   CI install) is reported as not run, with the dependency and the file that declares it, instead of a collection error
   that stops the run; every other collection error still fails. A not run file that ran on the base commit fails the
@@ -37,15 +62,19 @@ As a command for a command loop (no pytest needed):
   file, with EG_ENVIRONMENT_GAPS=off, or with a pluggy older than 1.1, collection errors are left as they are.
 
 Environment: EG_KNOWN_FAILURES names another file; EG_ENVIRONMENT_GAPS=off turns the environment gap rule off;
-EG_BASE names the base commit (else the GitHub Actions event's).
+EG_BASE names the base commit (else the GitHub Actions event's). EG_BASE_TESTS names a JSON list of test ids: the
+base run of base-compare keeps only those.
 Standard library only (pytest only when loaded as a plugin).
 """
 from __future__ import annotations
 
 import json
 import os
+import fnmatch
+import re
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -54,6 +83,19 @@ GAPS_ENV = "EG_ENVIRONMENT_GAPS"
 REPORT_ENV = "EG_GAPS_REPORT"  # eg_environment_gaps.REPORT_ENV: the base collection of a lost coverage check
 _WRAPPER = False  # True once the collection report wrapper is registered (pluggy 1.1 and later)
 LIST_ENV = "EG_KNOWN_FAILURES"
+WANTED_ENV = "EG_BASE_TESTS"  # base-compare's base run: the tests to keep
+BASE_RUN_TIMEOUT = 600
+BASE_RUNS = 3  # a test counts as old only when it fails on the base on every one of these
+ENV_FILES = frozenset({
+    "pyproject.toml", "setup.py", "setup.cfg", "Pipfile", "Pipfile.lock", "poetry.lock", "poetry.toml", "uv.lock",
+    "uv.toml", "hatch.toml", "pdm.lock",
+    "environment.yml", "environment.yaml", "conda-lock.yml", "tox.ini", "noxfile.py", "pip.conf", ".python-version",
+    "runtime.txt", "package.json", "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml",
+    "pnpm-workspace.yaml", "bun.lock", "bun.lockb", ".npmrc", ".yarnrc", ".yarnrc.yml", ".nvmrc", ".node-version",
+    ".tool-versions", "Dockerfile", ".dockerignore"})
+ENV_PATTERNS = ("*requirements*.txt", "*requirements*.in", "constraints*.txt", "constraints*.in", "Dockerfile.*", "*.Dockerfile", "*.dockerfile",
+                "docker-compose*.yml", "docker-compose*.yaml", "compose*.yml", "compose*.yaml")
+ENV_FOLDERS = (".github/workflows/", ".github/actions/")
 COMMAND_PREFIX = "cmd:"
 SEPARATOR = " | "
 
@@ -181,7 +223,7 @@ def pytest_configure(config):
     tests = {k: v for k, v in entries.items() if not k.startswith(COMMAND_PREFIX)}
     state = {"path": path, "entries": tests, "record": record, "collected": set(), "files": set(),
              "xfailed": set(), "xpassed": set(), "failed_new": [], "missing": [], "gaps": [], "unresolved": [],
-             "lost": {}, "unchecked": None, "base_files": {}, "gap_rule": _gap_rule(config)}
+             "lost": {}, "unchecked": None, "base_files": {}, "base_failed": {}, "gap_rule": _gap_rule(config)}
     setattr(config, _STATE_KEY, state)
 
 
@@ -259,6 +301,10 @@ def pytest_collection_modifyitems(session, config, items):
     state = _state(config)
     if state is None:
         return
+    if os.environ.get(WANTED_ENV):  # the base run of base-compare: only the tests the head reported
+        wanted = set(json.loads(Path(os.environ[WANTED_ENV]).read_text(encoding="utf-8")))
+        config.hook.pytest_deselected(items=[item for item in items if item.nodeid not in wanted])
+        items[:] = [item for item in items if item.nodeid in wanted]
     for item in items:
         state["collected"].add(item.nodeid)
         state["files"].add(_file_of(item.nodeid))
@@ -302,6 +348,8 @@ def pytest_runtest_makereport(item, call):
                         f"{state['entries'][item.nodeid].line}) as known failing, and it passed")
     elif not listed and rep.failed:
         state["failed_new"].append(item.nodeid)
+        crash = getattr(rep.longrepr, "reprcrash", None)
+        state["base_failed"][item.nodeid] = str(getattr(crash, "message", ""))
 
 def _check_lost(config, state) -> None:
     """Not run files that ran on the base: state["lost"] (they fail the run), or state["unchecked"] (no base)."""
@@ -331,8 +379,8 @@ def pytest_sessionfinish(session, exitstatus):
     if os.environ.get(REPORT_ENV):  # the base collection of a lost coverage check: write what it collected
         import eg_environment_gaps as gaps
         imported = gaps.head_imports(Path(os.environ.get("EG_GAPS_HEAD") or Path.cwd()), Path(__file__).parent)
-        Path(os.environ[REPORT_ENV]).write_text(json.dumps({"files": state["base_files"], "head_imports": imported}),
-                                                encoding="utf-8")
+        Path(os.environ[REPORT_ENV]).write_text(json.dumps({"files": state["base_files"], "head_imports": imported,
+                                                            "failed": state["base_failed"]}), encoding="utf-8")
         return
     if state["gaps"]:
         _check_lost(session.config, state)
@@ -388,11 +436,219 @@ if pytest is not None:
         del pytest_make_collect_report
 
 
+# ---------------------------------------------------------------- also failing on the base
+
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
+_TEMP_PATH = re.compile(r"""(?:[A-Za-z]:)?(?:[\\/][^\s'"\\/]*)*?[\\/]_?te?mp\b[^\s'"]*""", re.I)
+_HEX = re.compile(r"\b0x[0-9a-f]+\b", re.I)
+
+
+def failure_text(message: str, roots=()) -> str:
+    """A failure's summary line with what changes from run to run set aside: the checkout's own folder, temporary
+    paths, hex addresses and digits (28 == 25 on the head, 26 == 25 on the base is the same stale pin), and pytest's
+    two spellings of a failed assert. All else counts, so one failed assert is not taken for another."""
+    lines = (message or "").strip().splitlines()
+    text = lines[0].strip() if lines else ""
+    for root in roots:
+        for spelling in {str(root), Path(root).as_posix()}:
+            text = text.replace(spelling, "<root>")
+    text = re.sub(r"\d+", "0", _HEX.sub("<hex>", _TEMP_PATH.sub("<tmp>", text)))
+    text = re.sub(r"^AssertionError:\s*", "", text)
+    return " ".join(text.split())
+
+
+def same_failure(head: str, base: str, roots=()) -> bool:
+    """When unsure, no: an empty summary is never the same as anything. A summary pytest cut short with ... is compared
+    as far as it goes."""
+    one, two = failure_text(head, roots), failure_text(base, roots)
+    if not one or not two:
+        return False
+    return two.startswith(one[:-3].rstrip()) if one.endswith("...") else one == two
+
+
+def _split_summary(rest: str) -> tuple[str, str]:
+    """(test id, message) from what follows FAILED or ERROR. The id ends at the first " - " outside square brackets,
+    because a parametrized id can hold one: test_p[x - y]."""
+    depth = 0
+    for index, char in enumerate(rest):
+        if char == "[":
+            depth += 1
+        elif char == "]":
+            depth = max(0, depth - 1)
+        elif depth == 0 and rest.startswith(" - ", index):
+            return rest[:index], rest[index + 3:]
+    return rest, ""
+
+
+def parse_failures(text: str) -> tuple[dict[str, str], list[str]]:
+    """({test id: its summary message}, collection errors) from pytest's short summary lines. A failure of a whole file
+    has no test id, so it is listed apart."""
+    failed: dict[str, str] = {}
+    errors: list[str] = []
+    for raw in text.splitlines():
+        line = _ANSI.sub("", raw).strip()
+        word, _, rest = line.partition(" ")
+        if word in ("FAILED", "ERROR") and rest.strip():
+            test_id, message = _split_summary(rest.strip())
+            if "::" in test_id:
+                failed[test_id] = message
+            else:
+                errors.append(test_id)
+    return failed, errors
+
+
+def environment_files(paths) -> list[str]:
+    """The changed files that build the test environment, by the names the tools give them (see the module docstring
+    for what this cannot see)."""
+    found = []
+    for path in paths:
+        posix = path.replace("\\", "/")
+        name = posix.rsplit("/", 1)[-1]
+        if name in ENV_FILES or any(fnmatch.fnmatchcase(name, pattern) for pattern in ENV_PATTERNS) \
+                or any(folder in f"/{posix}" for folder in (f"/{f}" for f in ENV_FOLDERS)) \
+                or "/requirements/" in f"/{posix}":
+            found.append(posix)
+    return found
+
+
+def _base_folder(tree: Path, test_file: str, project_dir: str) -> Path | None:
+    """The folder the head's pytest ran in, as the base copy has it: where this test file's path is valid. The
+    project folder first, then the root, then anywhere one folder fits (a test command that changes folder)."""
+    for folder in (tree / project_dir, tree):
+        if (folder / test_file).is_file():
+            return folder
+    found = sorted(path for path in tree.rglob(Path(test_file).name)
+                   if path.as_posix().endswith("/" + Path(test_file).as_posix()))
+    return Path(found[0].as_posix()[:-len(Path(test_file).as_posix()) - 1]) if len(found) == 1 else None
+
+
+def _run_on_base(repo: Path, folder: Path, tree: Path, ids: list[str], plugin_dir: Path, scratch: Path,
+                 python: str | None = None) -> tuple[dict[str, str] | None, str]:
+    """({test id: kind} of the tests that failed on the base, ""), or (None, why not)."""
+    import eg_environment_gaps as gaps
+    report, wanted = scratch / f"report-{folder.name}.json", scratch / f"wanted-{folder.name}.json"
+    wanted.write_text(json.dumps(ids), encoding="utf-8")
+    run_env = {k: v for k, v in os.environ.items() if k != gaps.BASE_ENV}
+    moved = []
+    for entry in os.environ.get("PYTHONPATH", "").split(os.pathsep):
+        if entry:
+            try:  # a path entry inside the repository points at the base copy's same folder
+                moved.append(str(tree / Path(entry).resolve().relative_to(repo.resolve())))
+            except (ValueError, OSError):
+                moved.append(entry)
+    run_env.update({REPORT_ENV: str(report), gaps.HEAD_ENV: str(repo.resolve()), WANTED_ENV: str(wanted),
+                    LIST_ENV: str(scratch / "no-list.txt"), GAPS_ENV: "off", "PYTHONDONTWRITEBYTECODE": "1",
+                    "PYTHONPATH": os.pathsep.join([str(plugin_dir), *moved])})
+    files = sorted({_file_of(test_id) for test_id in ids})
+    command = [python or sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "eg_known_failures",
+               "--maxfail=1000000", *files]
+    try:
+        subprocess.run(command, cwd=folder, env=run_env, capture_output=True, timeout=BASE_RUN_TIMEOUT,
+                       stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return None, f"the base run did not finish: {type(exc).__name__}"
+    try:
+        result = json.loads(report.read_text(encoding="utf-8"))
+        failed, imported = result["failed"], result["head_imports"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None, "pytest could not start on the base, or wrote no complete report"
+    if imported:
+        return None, f"the base run imported code from the head checkout: {', '.join(imported[:5])}"
+    return failed, ""
+
+
+def base_compare(log: Path, base: str, project_dir: str = ".", start: Path | None = None,
+                 python: str | None = None) -> int:
+    """See the module docstring. Exit 0 all also fail on the base, 1 at least one is this change's, 3 not compared,
+    4 not compared because the change touches what builds the test environment."""
+    plugin_dir = Path(__file__).resolve().parent
+    if str(plugin_dir) not in sys.path:
+        sys.path.insert(0, str(plugin_dir))
+    try:
+        import eg_environment_gaps as gaps
+    except ImportError:
+        print(notice("not compared with the base: eg_environment_gaps.py is not next to this file"))
+        return 3
+    repo = gaps.git_root(Path(start or Path.cwd()))
+    try:
+        failed, errors = parse_failures(log.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        failed, errors = {}, []
+    if repo is None or errors or not failed:
+        why = ("not a git repository" if repo is None else
+               f"pytest could not collect {', '.join(errors[:3])}" if errors else
+               "the test output names no pytest test, and a command that holds many tests cannot be compared by test")
+        print(notice(f"not compared with the base: {why}"))
+        return 3
+    listed = gaps._git(repo, "diff", "--name-only", "-z", "--no-renames", base, "HEAD", "--")
+    if listed is None:
+        print(notice("not compared with the base: git could not list what the change touches"))
+        return 3
+    touched = environment_files([path for path in listed.split("\0") if path])
+    if touched:
+        print(error("not compared with the base: the change touches what builds the test environment "
+                    f"({', '.join(touched[:5])}), and the base would run in the head's environment, so a test this "
+                    "change broke would look old"))
+        return 4
+    with tempfile.TemporaryDirectory(prefix="eg-tests-base-") as raw:
+        scratch = Path(raw)
+        tree = scratch / "tree"
+        problem = gaps._export(repo, base, tree)
+        if problem:
+            print(notice(f"not compared with the base: {problem}"))
+            return 3
+        groups: dict[Path, list[str]] = {}
+        for test_id in failed:
+            folder = _base_folder(tree, _file_of(test_id), project_dir)
+            if folder is not None:
+                groups.setdefault(folder, []).append(test_id)
+        charged: dict[str, str] = {t: "does not exist" for t in failed if not any(t in ids for ids in groups.values())}
+        for attempt in range(1, BASE_RUNS + 1):       # stops at the first run that charges a test: the answer is known
+            if charged:
+                break
+            at_base: dict[str, str] = {}
+            for folder, ids in sorted(groups.items()):
+                found, why = _run_on_base(repo, folder, tree, ids, plugin_dir, scratch, python)
+                if found is None:
+                    print(notice(f"not compared with the base: {why}"))
+                    return 3
+                at_base.update(found)
+            roots = (repo.resolve(), tree.resolve(), tree)
+            for test_id, message in failed.items():
+                if test_id not in at_base:
+                    charged[test_id] = f"passes or does not exist (run {attempt} of {BASE_RUNS})"
+                elif not same_failure(message, at_base[test_id], roots):
+                    charged[test_id] = "fails differently"
+    for test_id, word in sorted(charged.items()):
+        print(error(f"this change's: {test_id} {word} on the base {base[:12]}"))
+    if charged:
+        return 1
+    for test_id in sorted(failed):
+        print(notice(f"failed on all {BASE_RUNS} runs of the base {base[:12]}, so it is not this change's: {test_id}"))
+    return 0
+
+
+def _compare_main(argv: list[str]) -> int:
+    values = {"--base": "", "--log": "", "--project-dir": "."}
+    if len(argv) % 2 or any(flag not in values for flag in argv[::2]):
+        print("usage: eg_known_failures.py base-compare --base <commit> --log <file> [--project-dir <folder>]",
+              file=sys.stderr)
+        return 2
+    values.update(zip(argv[::2], argv[1::2]))
+    if not all((values["--base"], values["--log"])):
+        print("base-compare needs --base and --log", file=sys.stderr)
+        return 2
+    return base_compare(Path(values["--log"]), values["--base"], values["--project-dir"])
+
+
 # ---------------------------------------------------------------- command loop
 
 def _command_main(argv: list[str]) -> int:
     usage = ("usage: eg_known_failures.py run [--record] <name> -- <command ...>\n"
-             "       eg_known_failures.py check-commands <name> [<name> ...]")
+             "       eg_known_failures.py check-commands <name> [<name> ...]\n"
+             "       eg_known_failures.py base-compare --base <commit> --log <file>")
+    if argv and argv[0] == "base-compare":
+        return _compare_main(argv[1:])
     if not argv or argv[0] not in ("run", "check-commands"):
         print(usage, file=sys.stderr)
         return 2

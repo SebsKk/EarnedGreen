@@ -23,8 +23,11 @@ task, from a hook or from CI:
         could not run       a syntax error, a missing package, no test in the file, a timeout or no
                             known runner; never counted as red
   4. the runner comes from <head>/.agentic/project.json when awbp init wrote one, else from
-     project_detect.detect on the head; for a package.json whose test script runs jest, vitest or
-     mocha, the file runs through `npx --no-install <runner>`.
+     project_detect.detect on the head. That answer describes the whole repository, so each file's
+     own language has the last word: a Python test file runs under pytest or unittest whatever the
+     repository's runner is (pre_submit_gate._test_command), and a JavaScript or TypeScript test
+     file, when package.json's test script runs jest, vitest or mocha, runs through
+     `npx --no-install <runner>`.
   5. --project-dir <folder> (a monorepo's backend): a test file inside that folder takes its runner
      from the folder (its .agentic/project.json, else project_detect.detect on it) and runs from the
      folder with its path relative to it, as the project's own tests run; a test file outside it
@@ -34,8 +37,10 @@ Bug fix mode. The change counts as a bug fix when --require-red is passed, when 
 a bug label (bug, bugfix, fix, regression, defect), when --title starts like a fix ("fix:",
 "fix(scope):", "bugfix", "hotfix", "Fix ..."), or, with --commits, when a commit subject between the
 compared commit and the head does. A bug fix must carry at least one test file that is red on the
-base; otherwise the verdict is FAIL. Without bug fix mode a green file is a warning (a refactor or a
-characterisation test is meant to pass on both), unless --fail-on-green makes it a failure.
+base; otherwise the verdict is FAIL, unless a file could not run: that file might have been the red
+one, so nothing was proved either way and the verdict is NOT CHECKED. Without bug fix mode a green
+file is a warning (a refactor or a characterisation test is meant to pass on both), unless
+--fail-on-green makes it a failure.
 
 Exit codes:
     0  PASS: the rule for this mode holds (warnings may be present)
@@ -44,9 +49,10 @@ Exit codes:
     2  could not check: not a git repository, an unknown ref, or usage; CI and hooks must treat 2
        as a failure
     3  NOT CHECKED: the change has test files to run, but none of them could run on the base copy
-       (a missing fixture, a missing package, a timeout), so nothing was proved either way (F-142).
-       Never PASS. eg-required shows it as NOT CHECKED, a warning; a bug fix in that state is still
-       FAIL (exit 1), since a file that could not run never counts as red.
+       (a missing fixture, a missing package, a timeout), so nothing was proved either way (F-142);
+       also a bug fix with no red file where at least one file could not run. Never PASS, and never
+       the author's failure, since a file that could not run counts neither as red nor as green.
+       eg-required shows it as NOT CHECKED, a warning.
 
 This command RUNS the repository's tests (repository code) on a copy of the base commit. Untracked
 .env style files are copied into that copy for the run and removed after it; node_modules is
@@ -80,6 +86,7 @@ from test_integrity import CheckError, EXIT_ERROR, EXIT_FAIL, EXIT_PASS  # noqa:
 EXIT_NOT_CHECKED = 3
 
 RED, GREEN, NOT_RUN = pre_submit_gate.RED, pre_submit_gate.GREEN, pre_submit_gate.NOT_RUN
+NO_TEST_WHY = pre_submit_gate.NO_TEST_WHY
 DEFAULT_TIMEOUT = pre_submit_gate.NEW_TEST_TIMEOUT
 DEFAULT_MAX_FILES = pre_submit_gate.NEW_TEST_MAX_FILES
 BUG_LABELS = {"bug", "bugfix", "bug-fix", "fix", "regression", "defect", "type: bug", "kind/bug"}
@@ -144,7 +151,7 @@ def project_for(head_dir: Path) -> dict[str, Any]:
 
 def npx_command(project: dict[str, Any], head_dir: Path, rel: str) -> list[str] | None:
     """`npx --no-install <runner> <file>` when package.json's test script runs jest, vitest or mocha."""
-    if str((project.get("test") or {}).get("runner")) != "npm" or Path(rel).suffix.lower() not in test_integrity.JS_SUFFIXES:
+    if Path(rel).suffix.lower() not in test_integrity.JS_SUFFIXES:
         return None
     script = project_detect._npm_test_script(head_dir) or ""
     for word, runner in NPX_RUNNERS:
@@ -303,7 +310,10 @@ def _verdict(report: dict[str, Any]) -> dict[str, Any]:
     if report["over_cap"]:
         findings.append({"rule": "over-cap", "severity": "warn", "path": ", ".join(report["over_cap"]),
                          "message": f"only the first {report['cap']} test files ran (--max-files)"})
-    if report["bug_fix"]["required"] and not red:
+    # A file the runner ran and found empty is not a test that might be the red one: a placeholder cannot leave the
+    # answer open. Only a file that may hold a test and could not start does that.
+    could_not_run = [row for row in rows if row["outcome"] == NOT_RUN and row.get("why") != NO_TEST_WHY]
+    if report["bug_fix"]["required"] and not red and not could_not_run:
         if not rows:
             message = ("a bug fix must carry a test that fails on the base, and the change adds or modifies no "
                        "test file")
@@ -316,9 +326,14 @@ def _verdict(report: dict[str, Any]) -> dict[str, Any]:
         report["note"] = "the change adds or modifies no runnable test file, so nothing ran"
     failed = any(row["severity"] == "fail" for row in findings)
     # F-142: test files to run and not one of them ran on the base (all could not run) proves nothing either way,
-    # so the verdict is NOT CHECKED, never PASS. A FAIL above still wins.
-    not_checked = not failed and bool(rows) and not red and not green
-    if not_checked:
+    # so the verdict is NOT CHECKED, never PASS. A FAIL above still wins. A bug fix needs a red file, so there any file
+    # that could not run leaves the answer open: it may be the red one, and that is not the author's failure.
+    not_checked = not failed and bool(rows) and not red and (not green or (
+        report["bug_fix"]["required"] and bool(could_not_run)))
+    if not_checked and report["bug_fix"]["required"]:
+        report["note"] = (f"a bug fix needs a test that fails on the base; {len(could_not_run)} of the {len(rows)} test "
+                          "file(s) could not run there, so the change is NOT CHECKED: fix what stops them")
+    elif not_checked:
         report["note"] = (f"none of the {len(rows)} test file(s) could run on the base copy, so the change is NOT "
                           "CHECKED: fix what stops them there (for example a fixture or a package the base lacks)")
     report["verdict"] = "FAIL" if failed else ("NOT CHECKED" if not_checked else "PASS")

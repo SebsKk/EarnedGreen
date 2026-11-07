@@ -13,7 +13,7 @@ security workstream):
        other awbp modules, so they are not copied: the workflow checks out Earned Green into .eg
        when the caller sets earned-green-repository and the ORG_GITHUB_READ_TOKEN secret, and otherwise
        skips those two steps with a note.
-  T3   .earned-green/ci/hermes-semgrep.yml, bandit.yml, sast_gate.py
+  T3   .earned-green/ci/hermes-semgrep.yml, bandit.yml, sast_gate.py, gate_policy.py, gate-policy.json
   T18  .earned-green/ci/migration_check.py
   T2   <tests-dir>/test_route_auth_inventory.py
   T4   <tests-dir>/test_cross_tenant.py
@@ -68,6 +68,10 @@ def catalogue() -> list[Item]:
         Item("T3", t / "sast" / "bandit.yml", ".earned-green/ci/bandit.yml", "Bandit config"),
         Item("T3", t / "ci" / "sast_gate.py", ".earned-green/ci/sast_gate.py",
              "blocks only on new high Semgrep or Bandit findings in the diff"),
+        Item("T3", t / "ci" / "gate_policy.py", ".earned-green/ci/gate_policy.py",
+             "the one answer to whether a finding stops a change, read by sast_gate.py"),
+        Item("T3", t / "ci" / "gate-policy.json", ".earned-green/ci/gate-policy.json",
+             "which findings block and which are reported, with the evidence for each row"),
         Item("T18", t / "ci" / "migration_check.py", ".earned-green/ci/migration_check.py",
              "flags destructive operations in new Alembic migrations"),
         Item("T2", t / "security" / "test_route_auth_inventory.py", "{tests}/test_route_auth_inventory.py",

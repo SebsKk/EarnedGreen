@@ -225,11 +225,13 @@ def run_cases(root: Path, private_temp: Path, rob) -> None:
     report = rob.run(repo, "main", require_red=True)
     check("R6: a missing package is could not run", outcomes(report) == {"tests/test_pkg.py": NOT_RUN},
           report["tests"])
-    check("R6: could not run never counts as red, so the bug fix fails",
-          report["verdict"] == "FAIL" and "could-not-run" in [r["rule"] for r in report["findings"]], report["findings"])
+    check("R6: could not run is neither red nor the author's failure: the bug fix is NOT CHECKED, exit 3",
+          report["verdict"] == "NOT CHECKED" and report["exit_code"] == 3
+          and "could-not-run" in [r["rule"] for r in report["findings"]]
+          and "no-test-red-on-base" not in [r["rule"] for r in report["findings"]], report["findings"])
 
     # R17 (F-142, release 0.7.8). Test files to run and none could run on the base: NOT CHECKED, exit 3, never PASS.
-    # One file that ran (red or green) decides as before; a bug fix in that state still fails (R6).
+    # One file that ran (red or green) decides as before; a bug fix is NOT CHECKED in that state too (R6).
     report = rob.run(repo, "main")
     check("R17: no test file could run on the base: verdict NOT CHECKED, exit 3, never PASS",
           report["verdict"] == "NOT CHECKED" and report["exit_code"] == 3 and rob.EXIT_NOT_CHECKED == 3
@@ -252,6 +254,54 @@ def run_cases(root: Path, private_temp: Path, rob) -> None:
     report = rob.run(make_repo(root, "r17none", PY_BASE, FIXED), "main")
     check("R17: no test file at all stays PASS with the nothing ran note (nothing to check is not NOT CHECKED)",
           report["verdict"] == "PASS" and report["exit_code"] == 0, report)
+
+    # R18 (findings 67 and 71). The runner describes the repository; the file's language decides how it runs. Real
+    # shapes: one prototype's *.test.js made the runner node--test for a Python repository, and a repository with no
+    # recognised stack left it unset. Both turned every Python test into could not run on every change.
+    node_base = {**PY_BASE, "prototype/app.test.js": "test('x', () => {})\n"}
+    repo = make_repo(root, "r18a", node_base, {**FIXED, **RED_TEST})
+    project = rob.project_for(repo)
+    report = rob.run(repo, "main")
+    check("R18: runner node--test (a prototype's *.test.js): a unittest file still runs and is red on the base",
+          project["test"]["runner"] == "node--test" and outcomes(report) == {"tests/test_add.py": RED}
+          and report["exit_code"] == 0, (project["test"], report["tests"]))
+    repo = make_repo(root, "r18b", {"brand/calc.py": PY_BASE["calc.py"], "readme.txt": "x\n"},
+                     {"brand/calc.py": FIXED["calc.py"],
+                      "brand/tests/test_add.py": "import sys\nimport unittest\nsys.path.insert(0, 'brand')\n"
+                                                 + RED_TEST["tests/test_add.py"]})
+    project = rob.project_for(repo)
+    report = rob.run(repo, "main")
+    check("R18: runner unset (no recognised stack): a Python test file still runs and is red on the base",
+          project["test"]["runner"] is None and outcomes(report) == {"brand/tests/test_add.py": RED}
+          and report["exit_code"] == 0, (project["test"], report["tests"]))
+    plain = root / "r18-plain.py"
+    plain.write_text("def test_x():\n    assert False\n\n\nif __name__ == '__main__':\n    pass\n", encoding="utf-8")
+    command = rob.pre_submit_gate._test_command(rob.project_detect, {"test": {"runner": "node--test"}}, plain.name, root)
+    check("R18: with a runner that is not Python a __main__ block never turns the file into a plain script",
+          command == ["python3", "-m", "pytest", "-q", "-p", "no:cacheprovider", plain.name], command)
+    try:
+        command = rob.pre_submit_gate._test_command(rob.project_detect, {"test": {"runner": None}}, "app.test.ts", root)
+    except rob.project_detect.UnrunnableCheck:
+        command = "refused"
+    check("R18: a file with no known way to run is still refused, never guessed", command == "refused", command)
+    jest = root / "r18-jest"
+    jest.mkdir()
+    (jest / "package.json").write_text(json.dumps({"scripts": {"test": "jest --ci"}}), encoding="utf-8")
+    command = rob.npx_command({"test": {"runner": "pytest"}}, jest, "web/app.test.ts")
+    check("R18: a TypeScript test takes package.json's jest even when the repository's runner is pytest",
+          bool(command) and command[1:] == ["--no-install", "jest", "web/app.test.ts"], command)
+    check("R18: a Python test never goes to npx", rob.npx_command({"test": {"runner": "npm"}}, jest, "t/test_a.py") is None)
+
+    # R19. A bug fix with one green file and one that could not run: the file that could not run may be the red one.
+    repo = make_repo(root, "r19", {**PY_BASE}, {**GREEN_TEST, "tests/test_gap.py": "import no_such_package_eg\n"})
+    report = rob.run(repo, "main", require_red=True)
+    check("R19: a bug fix, one green and one that could not run: NOT CHECKED, exit 3, the note says why",
+          report["verdict"] == "NOT CHECKED" and report["exit_code"] == 3 and "could not run" in report.get("note", ""),
+          (report["verdict"], report.get("note")))
+    repo = make_repo(root, "r19b", {**PY_BASE}, {**GREEN_TEST})
+    report = rob.run(repo, "main", require_red=True)
+    check("R19: a bug fix whose every test ran and passed on the base still fails, exit 1",
+          report["verdict"] == "FAIL" and report["exit_code"] == 1, report["findings"])
 
     # R7. pytest: a plain pytest function test, through the repository's pytest.ini.
     # Probe: pytest must actually run a test in a child process under this sandbox (run_all's private
@@ -394,8 +444,9 @@ def run_cases(root: Path, private_temp: Path, rob) -> None:
     mono_head = {"backend/calc.py": FIXED["calc.py"], "backend/tests/test_add.py": RED_TEST["tests/test_add.py"]}
     repo = make_repo(root, "r16", mono_base, mono_head)
     report = rob.run(repo, "main", require_red=True)
-    check("R16: from the root the backend test cannot run (the runner is the root's), never red",
-          outcomes(report) == {"backend/tests/test_add.py": NOT_RUN} and report["verdict"] == "FAIL", report["tests"])
+    check("R16: from the root the backend test cannot run (its imports are from backend/), never red and never a "
+          "failure of the author", outcomes(report) == {"backend/tests/test_add.py": NOT_RUN}
+          and report["verdict"] == "NOT CHECKED", report["tests"])
     report = rob.run(repo, "main", require_red=True, project_dir="backend")
     check("R16: with project_dir backend the test runs from backend/ and is red on the base by assertion",
           outcomes(report) == {"backend/tests/test_add.py": RED} and report["verdict"] == "PASS"

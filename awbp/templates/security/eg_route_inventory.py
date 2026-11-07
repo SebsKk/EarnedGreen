@@ -22,8 +22,8 @@ is not empty; a marker on a route that has an auth dependency is redundant. The 
 list in eg_security_config.py is still accepted as a deprecated fallback, and reported.
 
 Security baseline (the ratchet, at the end of this file): known problems recorded in the repository's
-.earned-green/security-baseline.json do not fail; new ones do, and a recorded one that is fixed fails until its
-entry is removed. enforce_baseline() is the one rule the three checks share; the tests write the file when run
+.earned-green/security-baseline.json do not fail; new ones do, and a recorded one that has gone is a notice asking
+for its entry to be removed. enforce_baseline() is the one rule the three checks share; the tests write the file when run
 with EG_SECURITY_BASELINE_WRITE=1.
 """
 from __future__ import annotations
@@ -274,9 +274,10 @@ def _type_name(ann: Any) -> str:
 # Known problems found on the day a repository was set up live in .earned-green/security-baseline.json at the
 # repository root, one entry per problem: kind, key, ledger_id, owner, reason. A tool writes the entries from the
 # actual findings (never typed by hand), and a person fills ledger_id, owner and reason in the pull request.
-# Each of the three checks below subtracts the baseline: a problem not in it fails; an entry that no longer occurs
-# fails with "fixed: remove this entry", so the list only shrinks; every run prints how many known problems are
-# still open. A malformed baseline fails, it never passes silently. A missing file is an empty baseline.
+# Each of the three checks below subtracts the baseline: a problem not in it fails; an entry that no longer occurs is
+# a notice with "fixed: remove this entry", because someone who fixed a problem has broken nothing, and the line stays
+# until the entry goes; every run prints how many known problems are still open. A malformed baseline fails, it never
+# passes silently. A missing file is an empty baseline.
 #
 # Writer: run the security tests with EG_SECURITY_BASELINE_WRITE=1 (or =strict) on a developer machine, from the
 # folder CI runs the tests in:
@@ -302,7 +303,7 @@ BASELINE_TOP_FIELDS = {"schema_version", "created", "note", "entries"}
 BASELINE_NOTE = ("Known security problems of this repository, written by Earned Green's security tests "
                  "(EG_SECURITY_BASELINE_WRITE=1 python -m pytest tests/security) from the actual findings. Fill "
                  "ledger_id, owner and reason for each entry. Only new problems fail; an entry that no longer occurs "
-                 "fails until it is removed, so this list only shrinks.")
+                 "gets a notice until it is removed, so this list only shrinks.")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -426,11 +427,11 @@ def _say(line: str, capsys: Any = None, level: str = "notice") -> None:
 def enforce_baseline(kind: str, findings: list[tuple[str, str]], header: str, capsys: Any = None,
                      start: Any = None, warn_only: bool = False) -> None:
     """The ratchet for one check. `findings` is (baseline key, message) per problem found now. Fails (pytest.fail)
-    on a problem whose key is not in the baseline, on a baseline entry of this kind that no longer occurs, and on
-    a malformed baseline; prints the count of known problems still open. In write mode it writes instead.
-    With warn_only (set by an owner ruling, for example UNCOVERED_ID_ROUTES_FAIL = False) the comparison is the
-    same, but new and fixed entries are reported as warnings with their counts (a GitHub ::warning:: line under
-    Actions and a pytest warning) and the test passes; a malformed baseline still fails."""
+    on a problem whose key is not in the baseline and on a malformed baseline; a baseline entry of this kind that no
+    longer occurs is a notice naming the entry; prints the count of known problems still open. In write mode it
+    writes instead. With warn_only (set by an owner ruling, for example UNCOVERED_ID_ROUTES_FAIL = False) the
+    comparison is the same, but new and fixed entries are reported as warnings with their counts (a GitHub
+    ::warning:: line under Actions and a pytest warning) and the test passes; a malformed baseline still fails."""
     import pytest
     path = baseline_path(start)
     mode = os.environ.get(BASELINE_WRITE_ENV, "").strip().lower()
@@ -463,9 +464,12 @@ def enforce_baseline(kind: str, findings: list[tuple[str, str]], header: str, ca
     problems = []
     if new:
         problems.append(header + "\n  " + "\n  ".join(new))
-    if fixed:
-        problems.append(f"fixed: remove this entry from {path}, so the list only shrinks:\n  "
-                        + "\n  ".join(f"{kind} {k}" for k in fixed))
+    gone = (f"fixed: remove this entry from {BASELINE_REL}, so the list only shrinks: "
+            + "; ".join(f"{kind} {k}" for k in fixed)) if fixed else ""
+    if gone and not warn_only:
+        _say(gone, capsys)
+    elif gone:
+        problems.append(gone)
     if problems and warn_only:
         import warnings
         summary = (f"{kind}: {len(new)} new, {len(fixed)} fixed against {BASELINE_REL}; warning only by owner "

@@ -796,7 +796,8 @@ def test_monorepo():
 
 
 # ── a Node project (F-138) and Semgrep for Node only repositories (F-139a) ────────────────────────────────────
-T3_FILES = (".earned-green/ci/hermes-semgrep.yml", ".earned-green/ci/bandit.yml", ".earned-green/ci/sast_gate.py")
+T3_FILES = (".earned-green/ci/hermes-semgrep.yml", ".earned-green/ci/bandit.yml", ".earned-green/ci/sast_gate.py",
+            ".earned-green/ci/gate_policy.py", ".earned-green/ci/gate-policy.json")
 CALLER = ".github/workflows/eg-ci.yml"
 
 

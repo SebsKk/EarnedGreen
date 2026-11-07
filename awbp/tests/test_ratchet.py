@@ -248,17 +248,28 @@ def _chain(res, faulty, tail) -> None:
 
 
 def _fixed(res, faulty, tail) -> None:
-    # 8. A baseline entry that no longer occurs fails ("fixed: remove this entry"), until it is removed.
+    # 8. A baseline entry that no longer occurs is a notice ("fixed: remove this entry"), not a failure: the person who
+    # fixed the problem broke nothing (HermesPortal 4b7278da, three fixed routes). The notice stays until it is removed.
     fixed = faulty("fixed_entry")
     mutate(fixed / APP, NO_ADMIN_AUTH[1], NO_ADMIN_AUTH[0])
     _write(fixed, BASELINE, _baseline(KNOWN))
     out = _pytest(fixed)
-    res["fixed entry fails until removed"] = (
-        _red(out) and "fixed: remove this entry" in out.stdout and "unauthenticated_route GET /admin/export"
+    res["fixed entry is a notice, not a failure"] = (
+        out.returncode == 0 and "fixed: remove this entry" in out.stdout and "unauthenticated_route GET /admin/export"
         in out.stdout, tail(out))
+    out = _pytest(fixed, GITHUB_ACTIONS="true")
+    res["fixed entry under Actions is a ::notice"] = (
+        out.returncode == 0 and "::notice title=Earned Green baseline::fixed: remove this entry" in out.stdout, tail(out))
+    mutate(fixed / APP, NO_ADMIN_AUTH[0], NO_ADMIN_AUTH[1])
     _write(fixed, BASELINE, _baseline(KNOWN[1:]))
     out = _pytest(fixed)
-    res["fixed entry removed: green"] = (out.returncode == 0, tail(out))
+    res["a fixed entry beside a new problem: the new problem still fails"] = (
+        _red(out) and "GET /admin/export" in out.stdout, tail(out))
+    mutate(fixed / APP, NO_ADMIN_AUTH[1], NO_ADMIN_AUTH[0])
+    _write(fixed, BASELINE, _baseline(KNOWN[1:]))
+    out = _pytest(fixed)
+    res["fixed entry removed: green and silent"] = (
+        out.returncode == 0 and "fixed: remove this entry" not in out.stdout, tail(out))
 
 
 
@@ -285,7 +296,10 @@ def _malformed(res, tmp, inventory, tail) -> None:
 SECURITY_BUGBACKS = [   # (label, scenario that must turn red, its chain, anchor, mutation)
     ("every finding treated as known", "new finding fails", "chain",
      "new = [message for key, message in findings if key not in known]", "new = []"),
-    ("fixed entries ignored", "fixed entry fails until removed", "fixed", "fixed = sorted(known - found_keys)", "fixed = []"),
+    ("fixed entries ignored", "fixed entry is a notice, not a failure", "fixed", "fixed = sorted(known - found_keys)", "fixed = []"),
+    ("a fixed entry fails again", "fixed entry is a notice, not a failure", "fixed",
+     "    if gone and not warn_only:\n        _say(gone, capsys)\n    elif gone:\n        problems.append(gone)\n",
+     "    if gone:\n        problems.append(gone)\n"),
     ("malformed baseline read as empty", "malformed baseline fails (wrong schema)", "malformed",
      '        pytest.fail(f"the security baseline {path} is malformed, so no check can rely on it: {exc}", '
      'pytrace=False)', "        baseline = None"),

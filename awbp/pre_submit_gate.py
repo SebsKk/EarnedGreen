@@ -1725,6 +1725,7 @@ def _secret_scan(workspace: Path, unmeasured: str | None
 NEW_TEST_TIMEOUT = 60       # seconds per test file run on the old code
 NEW_TEST_MAX_FILES = 10     # test files run per gate run; the rest are named, not run
 RED, GREEN, NOT_RUN = "red on old code", "green on old code", "could not run"
+NO_TEST_WHY = "the runner found no test in the file, so nothing ran"
 NEW_TEST_RULE = ("a new or changed test must fail on the code before the change, or it does not show the change "
                  "works. Green on the old code FAILS the gate when a requirement's proof cites the test, and is a "
                  "warning otherwise (a refactor or a characterisation test is meant to pass on both). Could not "
@@ -1795,7 +1796,7 @@ def _old_code_outcome(rel: str, output: str, code: int | None, workspace: Path, 
     """(outcome, why) for one test file's run on the old code."""
     if code is None:
         return NOT_RUN, f"the run did not finish: {redact_secrets(output).strip()[-200:]}"
-    no_test = (NOT_RUN, "the runner found no test in the file, so nothing ran")
+    no_test = (NOT_RUN, NO_TEST_WHY)
     if code == 0:
         return no_test if _NO_TEST_RAN.search(output) else (GREEN, "every test in it passes on the code before the change")
     missing = [match.group(1) for pattern in _MISSING_NAME for match in pattern.finditer(output)]
@@ -1822,11 +1823,22 @@ def _test_command(project_detect: Any, project: dict[str, Any], rel: str, worksp
     tests/test_*.py and no pytest config is detected as unittest even when its files are
     plain pytest functions): a file that imports unittest goes through `python3 -m unittest
     <path>`, and any other through `python3 -m pytest -q <path>` (a missing pytest then fails
-    as could not run, never as green)."""
-    command = project_detect.check_command(project, rel)
-    if command == ["python3", rel]:
+    as could not run, never as green).
+
+    The same goes when the detected runner is not a Python one at all. The runner describes
+    the repository as a whole, so a Node repository, a repository whose only detected tests
+    are one prototype's *.test.js, or a repository with no recognised stack still holds
+    Python test files. check_command refuses those because it must not guess a plain script;
+    neither module command can pass by running nothing, so they are no guess."""
+    try:
+        command = project_detect.check_command(project, rel)
+    except project_detect.UnrunnableCheck:
+        if Path(rel).suffix.lower() != ".py":
+            raise
+        command = None
+    if command is None or command == ["python3", rel]:
         text = (workspace / rel).read_text(encoding="utf-8-sig", errors="replace")
-        if "__main__" not in text:
+        if command is None or "__main__" not in text:
             if (re.search(r"^\s*(?:import\s[^\n]*\bunittest\b|from\s+unittest\b)", text, re.M)
                     or "unittest.TestCase" in text):
                 return ["python3", "-m", "unittest", rel]

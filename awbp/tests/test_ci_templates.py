@@ -101,7 +101,7 @@ def test_installer(tmp: Path) -> None:
     out = run([PY, "-B", str(CLI), "--target", str(empty), "--what-if"])
     check("what-if exits 0", out.returncode == 0, out.stderr)
     check("what-if writes nothing", not any(empty.iterdir()), list(empty.rglob("*")))
-    check("what-if lists 10 files", out.stdout.count("would write") == 10, out.stdout)
+    check("what-if lists 12 files", out.stdout.count("would write") == 12, out.stdout)
 
     target = tmp / "target"
     target.mkdir()
@@ -109,10 +109,11 @@ def test_installer(tmp: Path) -> None:
     written = sorted(p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file())
     expected = sorted([".github/workflows/eg-required.yml", ".github/workflows/eg-ci.yml",
                        ".earned-green/ci/hermes-semgrep.yml", ".earned-green/ci/bandit.yml",
-                       ".earned-green/ci/sast_gate.py", ".earned-green/ci/migration_check.py",
+                       ".earned-green/ci/sast_gate.py", ".earned-green/ci/gate_policy.py",
+                       ".earned-green/ci/gate-policy.json", ".earned-green/ci/migration_check.py",
                        "tests/security/test_route_auth_inventory.py", "tests/security/test_cross_tenant.py",
                        "tests/security/eg_route_inventory.py", "tests/security/eg_security_config.py"])
-    check("install writes the 10 expected files", written == expected, written)
+    check("install writes the 12 expected files", written == expected, written)
     check("installed workflow is byte identical to the template",
           (target / ".github/workflows/eg-required.yml").read_bytes() == (TEMPLATES / "ci/eg-required.yml").read_bytes())
 
@@ -209,7 +210,7 @@ def test_crlf_checkout(tmp: Path) -> None:
             path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
     out2 = run([PY, "-B", str(CLI), "--target", str(target)])
     check("files that differ only in line ends (a CRLF checkout) are the same, not kept as edited",
-          out2.returncode == 0 and "kept" not in out2.stdout and out2.stdout.count("same ") == 10,
+          out2.returncode == 0 and "kept" not in out2.stdout and out2.stdout.count("same ") == 12,
           (out2.returncode, out2.stdout[-600:], out2.stderr[-300:]))
 
 
@@ -239,26 +240,27 @@ def test_workflow(tmp: Path) -> None:
           isinstance(on_c, dict) and {"pull_request", "push", "merge_group"} <= set(on_c), on_c)
     check("caller has no path filters", not re.search(r"^\s*(paths|paths-ignore):", caller_text, re.M))
     jobs = reusable.get("jobs", {})
-    check("one job named eg-required", list(jobs) == ["eg-required"], list(jobs))
+    check("the job named eg-required, plus only the notify job, which runs no code of the repository",
+          list(jobs) == ["eg-required", "notify"], list(jobs))
     job = jobs.get("eg-required", {})
     check("workflow token is read only", reusable.get("permissions") == {"contents": "read"}, reusable.get("permissions"))
     check("job token is read only", job.get("permissions") == {"contents": "read"}, job.get("permissions"))
-    check("caller token is read only", caller.get("permissions") == {"contents": "read"}
-          and caller["jobs"]["eg"].get("permissions") == {"contents": "read"})
+    check("caller token is read only, but for the open list the notify job keeps", caller.get("permissions") == {"contents": "read"}
+          and caller["jobs"]["eg"].get("permissions") == {"contents": "read", "issues": "write"})
     check("job has a timeout", "timeout-minutes" in job)
-    # F-119: the caller passes exactly the two secrets eg-required declares, never every repository secret.
+    # F-119: the caller passes exactly the secrets eg-required declares, never every repository secret.
     sys.path.insert(0, str(AWBP))
     import ci_templates
     item = next(i for i in ci_templates.catalogue() if i.source.name == "eg-ci.yml")
     declared = set((on_r.get("workflow_call") or {}).get("secrets") or {})
-    wanted = {name: "${{ secrets.%s }}" % name for name in ("ORG_GITHUB_READ_TOKEN", "EG_AI_SPACE_TOKEN")}
-    check("eg-required declares exactly the two secrets the caller passes", declared == set(wanted), sorted(declared))
+    wanted = {name: "${{ secrets.%s }}" % name for name in ("ORG_GITHUB_READ_TOKEN", "EG_AI_SPACE_TOKEN", "EG_SLACK_BOT_TOKEN")}
+    check("eg-required declares exactly the secrets the caller passes", declared == set(wanted), sorted(declared))
     for label, project in (("root", ""), ("backend", "backend")):
         text = ci_templates.render(item, project).decode("utf-8")
         passed = yaml.safe_load(text)["jobs"]["eg"].get("secrets")
         check(f"the caller rendered for {label} has no secrets: inherit",
               not re.search(r"^\s*secrets\s*:\s*inherit\b", text, re.M) and passed != "inherit", passed)
-        check(f"the caller rendered for {label} passes exactly ORG_GITHUB_READ_TOKEN and EG_AI_SPACE_TOKEN",
+        check(f"the caller rendered for {label} passes exactly the three declared secrets",
               passed == wanted, passed)
     # F-138: the setup fills in node-version; the filled caller parses and passes an input eg-required declares.
     declared_inputs = (on_r.get("workflow_call") or {}).get("inputs") or {}
@@ -287,7 +289,7 @@ def test_workflow(tmp: Path) -> None:
                            if not line.strip().startswith(("curl ", "echo \"${sum}", "tar ")))
         gl_dir = tmp / "gitleaks-config"
         gl_dir.mkdir(exist_ok=True)
-        done = subprocess.run([gl_bash], input=script, cwd=gl_dir, capture_output=True, text=True)
+        done = subprocess.run([gl_bash], input=script, cwd=gl_dir, capture_output=True, text=True, env={**os.environ, "BASE": ""})
         cfg_file = gl_dir / "eg-gitleaks.toml"
         gl_cfg = cfg_file.read_text(encoding="utf-8") if cfg_file.exists() else done.stderr
     try:
@@ -298,7 +300,13 @@ def test_workflow(tmp: Path) -> None:
               and not re.search(allow, "app/setup-manifest.json") and not re.search(allow, ".earned-green/setup-manifestXjson"))
     except Exception as exc:                     # a missing bash or a bad config is a failure, not a pass
         ok, gl_cfg = False, f"{gl_cfg}\n{exc!r}"
-    check("gitleaks config keeps the default rules and allowlists only the setup manifest", bool(ok), gl_cfg)
+    check("gitleaks config keeps the default rules and its first allowlist is only the setup manifest", bool(ok), gl_cfg)
+    try:
+        others = parsed["allowlists"][1:]
+        ok = len(others) == 2 and all(row["targetRules"] == ["generic-api-key"] for row in others)
+    except Exception as exc:
+        ok, others = False, repr(exc)
+    check("every other gitleaks allowlist acts on generic-api-key alone, so provider rules still fire", ok, others)
     check("scanners are pinned by version", all(x in reusable_text for x in ('"semgrep==', '"bandit==', '"pip-audit==')))
     code_lines = "\n".join(line for line in reusable_text.splitlines() if not line.lstrip().startswith("#"))
     check("no AI review step (O3)", not re.search(r"claude|anthropic|openai|ai[- ]review", code_lines, re.I))
@@ -306,7 +314,8 @@ def test_workflow(tmp: Path) -> None:
     for part in ("tests", "type check", "lint", "secret scan", "dependency audit", "sast", "migration",
                  "test integrity", "red on base", "client identifiers", "dependency names"):
         check(f"workflow has a step for {part}", part in names, names)
-    checks = [s for s in steps if s.get("id") not in (None, "ctx", "egcheckout", "egselect", "depcache", "select")]
+    checks = [s for s in steps if s.get("id") not in (None, "ctx", "egcheckout", "egselect", "depcache", "select",
+                                                      "testsbase", "bar", "notice", "verdict")]
     verdict = next((s for s in steps if s.get("name") == "Verdict"), {})
     check("verdict step runs always", verdict.get("if") == "always()")
     for s in checks:
@@ -539,6 +548,10 @@ def _optional_steps(tmp: Path, bash: str, steps: list, verdict: str, base_env: d
         check(f"G-002-08: actual workflow scanner exit {scanner_exit} gives gate exit {expected}",
               out.returncode == expected and (scanner_exit == 0 or "scanner exit" in out.stdout),
               (out.returncode, out.stdout[-400:], out.stderr[-300:]))
+        outputs = tmp / f"sast-output-{scanner_exit}.txt"
+        step("sast", plain, BASE="", PACKS="p/python", PY="false", PATH=path2, GITHUB_OUTPUT=str(outputs))
+        check(f"a scanner that failed is SETUP, not a finding (scanner exit {scanner_exit})",
+              (_outputs(outputs).get("status") == "setup") is (scanner_exit != 0), _outputs(outputs))
     (shim2 / "python").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8", newline="\n")
     (ci / "migration_check.py").write_text("import sys\nprint('migration-check-ran', sys.argv[1:])\nraise SystemExit(1)\n",
                                            encoding="utf-8")
@@ -559,7 +572,8 @@ def _optional_steps(tmp: Path, bash: str, steps: list, verdict: str, base_env: d
     check("without the Earned Green checkout and none configured, the secret scan skips with a notice",
           out.returncode == 0 and "::notice::Earned Green secret scan skipped" in out.stdout, (out.stdout, out.stderr))
     out = step("egsecrets", repo, EG_REPO="org/EarnedGreen", EG_BASE=base)
-    check("Earned Green configured but not checked out: the secret scan fails", out.returncode == 1 and "not checked out" in out.stdout)
+    check("Earned Green configured but not loaded: the secret scan does not run and raises no error of its own",
+          out.returncode == 0 and "did not load" in out.stdout and "::error" not in out.stdout, out.stdout)
     (repo / ".eg" / "awbp").mkdir(parents=True)
     for name in ("secret_scan.py", "secret-patterns.json"):
         shutil.copy2(AWBP / name, repo / ".eg" / "awbp" / name)
@@ -612,7 +626,8 @@ def _client_and_dependency_steps(tmp: Path, bash: str, steps: list, verdict: str
         check(f"{sid}: without the Earned Green checkout and none configured it skips with a notice",
               out.returncode == 0 and f"::notice::{word}" in out.stdout, (out.returncode, out.stdout[-300:]))
         out = step(sid, repo, EG_REPO="org/EarnedGreen", EG_BASE=base, CMD="exit 9", EG_CLIENT_MODE="")
-        check(f"{sid}: configured but not checked out fails", out.returncode == 1 and "not checked out" in out.stdout)
+        check(f"{sid}: configured but not loaded: not run, no error of its own (the Verdict gives one SETUP line)",
+              out.returncode == 0 and "did not load" in out.stdout and "::error" not in out.stdout, out.stdout)
     # RQ-001 G-001-11: a caller pinned to an older Earned Green release (a checkout in .eg without the new module)
     # gets NOT CHECKED, a warning, not a failure; a caller who opted into block mode still fails.
     (repo / ".eg" / "awbp").mkdir(parents=True)
@@ -1267,8 +1282,9 @@ def test_sast(tmp: Path) -> None:
     (tmp / "b.json").write_text(json.dumps({"results": [], "errors": []}), encoding="utf-8")
     out = run([PY, "-B", str(GATE), "--base", base, "--semgrep", str(tmp / "s.json"),
                "--bandit", str(tmp / "b.json")], cwd=repo)
-    check("a Semgrep timeout is reported as an unverified file, not a clean one",
-          out.returncode == 0 and "UNVERIFIED app/svc.py [Timeout]" in out.stdout
+    touched = "app/svc.py" in git(repo, "diff", "--name-only", base, "HEAD")
+    check("a Semgrep timeout is reported as an unverified file, red when the change touches it, never a clean one",
+          out.returncode == (1 if touched else 0) and "UNVERIFIED app/svc.py [Timeout]" in out.stdout
           and "1 file(s) unverified" in out.stdout, out.stdout)
     wf = (TEMPLATES / "ci" / "eg-required.yml").read_text(encoding="utf-8")
     check("CI gives Semgrep a per file timeout of 30 seconds", "--timeout 30" in wf)
@@ -1314,7 +1330,7 @@ def test_sast(tmp: Path) -> None:
     out = run([PY, "-B", str(GATE), "--base", base, "--semgrep", str(tmp / "s.json"),
                "--semgrep-exit", "3"], cwd=repo)
     check("G-002-08: a completed report of per file errors remains visibly unverified",
-          out.returncode == 0 and "UNVERIFIED app/svc.py" in out.stdout, out.stdout + out.stderr)
+          out.returncode == (1 if touched else 0) and "UNVERIFIED app/svc.py" in out.stdout, out.stdout + out.stderr)
     check("G-002-08: CI forwards the scanner exit to the gate",
           "--semgrep-exit" in wf and "semgrep_code=$?" in wf and
           "--quiet || [ -s semgrep.json ]" not in wf)
@@ -1428,9 +1444,11 @@ ADVISORIES = {
         "b==2.0": [{"id": GHSA_B, "aliases": [], "fix_versions": ["2.1"]}],
         "c==2.0": [{"id": "PYSEC-2026-3", "aliases": [], "fix_versions": ["2.1"]}],
         "e==1.0": [{"id": "PYSEC-2026-5", "aliases": [], "fix_versions": []}],
+        **{f"p{i}==1.0": [{"id": f"PYSEC-2026-1{i:02d}", "aliases": [], "fix_versions": []}] for i in range(60)},
     },
     "npm": {
         "x@1.0.0": [{"source": 1001, "url": f"https://github.com/advisories/{GHSA_X}", "severity": "high", "title": "x"}],
+        "x@1.1.0": [{"source": 1001, "url": f"https://github.com/advisories/{GHSA_X}", "severity": "high", "title": "x"}],
         "y@1.0.0": [{"source": 1002, "url": f"https://github.com/advisories/{GHSA_Y}", "severity": "critical",
                      "title": "y"}],
         "z@1.0.0": [{"source": 1003, "url": f"https://github.com/advisories/{GHSA_Z}", "severity": "moderate",
@@ -1510,6 +1528,217 @@ def _outputs(path: Path) -> dict[str, str]:
     return dict(line.split("=", 1) for line in path.read_text(encoding="utf-8").splitlines() if "=" in line)
 
 
+def _attribution(tmp: Path, deps, rows) -> None:
+    """Who answers for an advisory (owner rule 6 Nov 2026). An advisory fails only when the change adds the package,
+    moves its version or changes which manifest reaches it. Anything else on the base is existing work: named in the
+    notice and in deps.json, never dropped. Each shape is a real finding (classification 9, 10, 11)."""
+    setup0 = "from setuptools import setup\nsetup()\n"
+    workflow = ".github/workflows/eg-ci.yml"
+
+    # Finding 9, HermesAirflow 1c72b9d5: pins copied from requirements/common.txt into the CI install line.
+    line = "with:\n  install-command: pip install pytest==9.1.1 e==1.0\n"
+    repo, base = _dep_repo(tmp, "f9", {"setup.py": setup0, "requirements/common.txt": "e==1.0\n",
+                                       workflow: "with:\n  x: 1\n"}, {workflow: line})
+    done, outs = deps(repo, base, cmd="pip install pytest==9.1.1 e==1.0")
+    found = rows()
+    check("F9: a pin copied onto the CI install line, the same at the base in a manifest: passes, stays visible",
+          done.returncode == 0 and "::error::" not in done.stdout
+          and "already in the base: e 1.0: PYSEC-2026-5 (pinned the same at the base in requirements/common.txt)"
+          in done.stdout and outs.get("note", "").startswith("dependency audit (diff): PASS"),
+          (done.returncode, done.stdout[-800:], outs))
+    check("F9: it is in the structured output with everything the open list needs",
+          [(r["package"], r["version"], r["id"], r["ecosystem"]) for r in found.get("existing", [])]
+          == [("e", "1.0", "PYSEC-2026-5", "Python")] and "new" not in found, found)
+    # Finding 9's second package: a range, not a pin, the same in the manifest and on the line.
+    repo, base = _dep_repo(tmp, "f9b", {"setup.py": setup0, "requirements/common.txt": "e<2.0\n",
+                                        workflow: "with:\n  x: 1\n"},
+                           {workflow: 'with:\n  install-command: pip install pytest==9.1.1 "e<2.0"\n'})
+    done, _ = deps(repo, base, cmd='pip install pytest==9.1.1 "e<2.0"')
+    check("F9b: the same range in a manifest at the base and on the new install line passes", done.returncode == 0
+          and "already in the base: e 1.0" in done.stdout, (done.returncode, done.stdout[-700:]))
+    repo, base = _dep_repo(tmp, "f9c", {"setup.py": setup0, "requirements/common.txt": "e<1.0\n",
+                                        workflow: "with:\n  x: 1\n"},
+                           {workflow: 'with:\n  install-command: pip install pytest==9.1.1 "e<2.0"\n'})
+    done, _ = deps(repo, base, cmd='pip install pytest==9.1.1 "e<2.0"')
+    check("F9c: another range than the base's on the install line is a change: fails", done.returncode == 1
+          and "new in this change: e 1.0" in done.stdout, (done.returncode, done.stdout[-700:]))
+    # An install line only reordered: nothing was added, whatever the diff's added lines say.
+    repo, base = _dep_repo(tmp, "f9d", {"setup.py": setup0, workflow: "with:\n  a: pip install f==1\n  b: e==1.0\n"},
+                           {workflow: "with:\n  b: e==1.0\n  a: pip install f==1\n"})
+    done, _ = deps(repo, base)
+    check("F9d: a line moved inside an install input adds nothing: not a failure", done.returncode == 0
+          and "new in this change" not in done.stdout, (done.returncode, done.stdout[-700:]))
+
+    repo, base = _dep_repo(tmp, "f9e", {"setup.py": setup0, "deps/common.txt": "e==1.0\nf==1\n"},
+                           {"deps/common.txt": "f==1\ne==1.0\n"})
+    done, _ = deps(repo, base, cmd="pip install -r deps/common.txt")
+    check("F9e: a line moved in an input with no manifest name adds nothing: never new, whether it is new stays open",
+          done.returncode == 0 and "new in this change" not in done.stdout and "NOT CHECKED" in done.stdout,
+          (done.returncode, done.stdout[-700:]))
+
+    # Finding 10, HermesPortal e5aadc60: the change touches no dependency, the project is in src/, pins on the base.
+    repo, base = _dep_repo(tmp, "f10", {"package.json": "{}\n", "src/requirements.txt": "a==1.0\nb==2.0\n", "src/app.py": "x = 1\n"},
+                           {"src/app.py": "x = 2\n"})
+    done, outs = deps(repo, base, wd="src")
+    found = rows()
+    check("F10: same version at the base: not the author's, each one named in the notice",
+          done.returncode == 0 and "::error::" not in done.stdout and "2 advisory(ies) already in the base" in done.stdout
+          and "already in the base: a 1.0: PYSEC-2026-1" in done.stdout and f"already in the base: b 2.0: {GHSA_B}" in done.stdout,
+          (done.returncode, done.stdout[-800:]))
+    check("F10: and in the structured output, with the fix version", len(found.get("existing", [])) == 2
+          and {r["fix"] for r in found["existing"]} == {"1.2", "2.1"} and {"new", "not-checked"}.isdisjoint(found), found)
+
+    # Finding 11, VextrumFrontend c01f3b4c: npm, the lock unchanged.
+    repo, base = _dep_repo(tmp, "f11", {"package.json": "{}\n", "package-lock.json": _lock("x@1.0.0"), "a.js": "1\n"},
+                           {"a.js": "2\n"})
+    done, outs = deps(repo, base, py=False, node=True)
+    found = rows()
+    check("F11: Node, the lock unchanged: passes, named, the real version from the lock and npm's range both kept",
+          done.returncode == 0 and "already in the base: x 1.0.0" in done.stdout and len(found.get("existing", [])) == 1
+          and found["existing"][0]["version"] == "1.0.0" and found["existing"][0]["range"] == "<=1.0.0", (done.stdout[-600:], found))
+
+    # A version the change moves, in npm: same advisory, other version.
+    repo, base = _dep_repo(tmp, "n2", {"package.json": "{}\n", "package-lock.json": _lock("x@1.0.0")},
+                           {"package-lock.json": _lock("x@1.1.0")})
+    done, _ = deps(repo, base, py=False, node=True)
+    check("N2: Node: a version the change moved with the advisory still on it fails", done.returncode == 1
+          and "new in this change: x 1.1.0" in done.stdout and "version moved from 1.0.0" in done.stdout,
+          (done.returncode, done.stdout[-700:]))
+    # A new package.
+    repo, base = _dep_repo(tmp, "n3", {"requirements.txt": "a==1.0\n"}, {"requirements.txt": "a==1.0\nb==2.0\n"})
+    done, _ = deps(repo, base)
+    found = rows()
+    check("N3: a new package fails and only that one is new", done.returncode == 1
+          and [r["package"] for r in found.get("new", [])] == ["b"] and [r["package"] for r in found.get("existing", [])] == ["a"],
+          found)
+
+    # A manifest that starts to reach the package at the same version: the pin moved from dev to production.
+    repo, base = _dep_repo(tmp, "m1", {"requirements.txt": "d==1.0\n", "requirements-dev.txt": "b==2.0\n"},
+                           {"requirements.txt": "d==1.0\nb==2.0\n", "requirements-dev.txt": "d==1.0\n"})
+    done, _ = deps(repo, base)
+    check("M1: the same version, but a manifest that did not reach it now does: fails, naming the manifest",
+          done.returncode == 1 and "now also reached from requirements.txt" in done.stdout, (done.returncode, done.stdout[-700:]))
+    repo, base = _dep_repo(tmp, "m2", {"requirements-a.txt": "b==2.0\n"}, {"requirements-a.txt": None, "requirements-b.txt": "b==2.0\n"})
+    done, _ = deps(repo, base)
+    check("M2: a renamed manifest is the same manifest: existing work", done.returncode == 0
+          and "already in the base: b 2.0" in done.stdout, (done.returncode, done.stdout[-700:]))
+    repo, base = _dep_repo(tmp, "m3", {"requirements.txt": "d==1.0\nb==2.0\n", "requirements-dev.txt": "b==2.0\n"},
+                           {"requirements-dev.txt": "d==1.0\n"})
+    done, _ = deps(repo, base)
+    check("M3: a manifest that stops reaching it changes nothing for the rest: existing work", done.returncode == 0
+          and "already in the base: b 2.0" in done.stdout, (done.returncode, done.stdout[-700:]))
+    repo, base = _dep_repo(tmp, "m4", {"requirements.txt": "b==2.0\n"}, {"constraints.txt": "b==2.0\n"})
+    done, _ = deps(repo, base)
+    check("M4: a constraints file installs nothing, so it does not change reach", done.returncode == 0
+          and "already in the base: b 2.0" in done.stdout, (done.returncode, done.stdout[-700:]))
+    # Never dropped: more rows than the log lists.
+    pins = "".join(f"p{i}==1.0\n" for i in range(60))
+    repo, base = _dep_repo(tmp, "c1", {"requirements.txt": pins, "app.py": "x = 1\n"}, {"app.py": "x = 2\n"})
+    done, _ = deps(repo, base)
+    check("C1: past the log's cap every advisory is still in the structured output", done.returncode == 0
+          and "and 10 more" in done.stdout and len(rows().get("existing", [])) == 60, (done.stdout[-300:]))
+
+    report = tmp / "runner-temp" / "eg-findings" / "deps.json"
+    check("deps.json names its schema", json.loads(report.read_text(encoding="utf-8"))["schema_version"] == 1)
+
+
+def test_setup(tmp: Path) -> None:
+    """R1. Earned Green could not load: finding notes 2, 6, 30, 47 and 68 had the token set and refused (the checkout
+    failed with HAS_EG_TOKEN true), others had none. Either way five checks failed for one cause and no author caused
+    it. Now each is NOT CHECKED, one SETUP line says why, and the job stays red: a repository that lost its gates must
+    not look green. An empty earned-green-repository is the repository's choice and passes."""
+    try:
+        import yaml
+    except ImportError:
+        SKIPS.append("PyYAML missing: the SETUP Verdict not run")
+        return
+    bash = _bash()
+    if not bash:
+        SKIPS.append("bash not found: the SETUP Verdict not run")
+        return
+    reusable = yaml.safe_load((TEMPLATES / "ci/eg-required.yml").read_text(encoding="utf-8"))
+    steps = reusable["jobs"]["eg-required"]["steps"]
+    by_id = {s.get("id"): s for s in steps}
+    verdict = next(s for s in steps if s.get("name") == "Verdict")
+    names = ("INSTALL", "TESTS", "TYPES", "LINT", "SECRETS", "DEPS", "SAST", "MIGRATIONS", "EGSECRETS", "INTEGRITY",
+             "REDBASE", "CLIENTIDS", "DEPNAMES")
+    eg = {"egsecrets": "EGSECRETS", "integrity": "INTEGRITY", "redbase": "REDBASE", "clientids": "CLIENTIDS",
+          "depnames": "DEPNAMES"}
+    env = {**ENV, **{f"R_{n}": "success" for n in names}}
+    work = tmp / "setup-work"
+    work.mkdir()
+    git(work, "init", "-q")
+    venv = verdict.get("env", {})
+    check("S0: the Verdict reads every Earned Green check's status, the repository input and the checkout's outcome",
+          all(venv.get(f"S_{n}") == f"${{{{ steps.{sid}.outputs.status }}}}" for sid, n in eg.items())
+          and venv.get("EG_REPO") == "${{ inputs.earned-green-repository }}"
+          and venv.get("R_EGCHECKOUT") == "${{ steps.egcheckout.outcome }}", venv)
+
+    def run_steps(repo_input: str) -> dict[str, str]:
+        result = {}
+        for sid, name in eg.items():
+            out_file = tmp / f"setup-{sid}-{bool(repo_input)}.txt"
+            done = run([bash, *GH, "-c", by_id[sid]["run"]], cwd=work, env={
+                **ENV, "EG_REPO": repo_input, "EG_BASE": "abc", "EG_LABELS": "", "EG_TITLE": "t", "WD": ".", "CMD": "exit 9",
+                "EG_CLIENT_MODE": "", "GITHUB_OUTPUT": str(out_file)})
+            check(f"S1 {sid}: with .eg absent the step exits 0 and adds no error annotation (repository {repo_input!r})",
+                  done.returncode == 0 and "::error" not in done.stdout, (done.returncode, done.stdout[-300:]))
+            result[f"S_{name}"] = _outputs(out_file).get("status", "")
+        return result
+
+    lost = run_steps("org/EarnedGreen")
+    check("S1: repository set and not loaded: every Earned Green step reports status setup",
+          set(lost.values()) == {"setup"} and len(lost) == 5, lost)
+    # Token refused, the Kairos shape: the secret is set, the checkout failed.
+    done = run([bash, *GH, "-c", verdict["run"]], env={**env, **lost, "EG_REPO": "org/EarnedGreen", "HAS_EG_TOKEN": "true",
+                                                      "R_EGCHECKOUT": "failure"})
+    check("S2: token set but refused: one SETUP line saying so, the job stays red",
+          done.returncode == 1 and done.stdout.count("SETUP: FAILED") == 1 and "the token was refused" in done.stdout,
+          (done.returncode, done.stdout[-700:]))
+    check("S2: one error, not five, and it says no finding in the change",
+          done.stdout.count("::error::") == 1 and "This is no finding in the change" in done.stdout, done.stdout[-700:])
+    check("S2: the five checks read NOT CHECKED, none as a failure",
+          all(f"{n}: NOT CHECKED" in done.stdout for n in eg.values())
+          and not any(f"{n}: failure" in done.stdout for n in eg.values()), done.stdout[-700:])
+    # Token absent.
+    done = run([bash, *GH, "-c", verdict["run"]], env={**env, **lost, "EG_REPO": "org/EarnedGreen", "HAS_EG_TOKEN": "false",
+                                                      "R_EGCHECKOUT": "skipped"})
+    check("S3: no token: SETUP names the secret", done.returncode == 1 and "ORG_GITHUB_READ_TOKEN is not set" in done.stdout
+          and done.stdout.count("::error::") == 1, done.stdout[-600:])
+    # The checkout worked and the scripts are not there: a wrong ref or repository.
+    done = run([bash, *GH, "-c", verdict["run"]], env={**env, **lost, "EG_REPO": "org/EarnedGreen", "HAS_EG_TOKEN": "true",
+                                                      "R_EGCHECKOUT": "success"})
+    check("S4: checked out but no scripts: SETUP says to check the ref", done.returncode == 1
+          and "check earned-green-ref" in done.stdout, done.stdout[-600:])
+    # A real failure of the author is kept beside SETUP, never folded into it.
+    done = run([bash, *GH, "-c", verdict["run"]], env={**env, **lost, "EG_REPO": "org/EarnedGreen", "HAS_EG_TOKEN": "true",
+                                                      "R_EGCHECKOUT": "failure", "R_TESTS": "failure"})
+    check("S5: a failing test next to SETUP stays a failure of its own", done.returncode == 1
+          and "::error::eg-required: TESTS is failure" in done.stdout and "SETUP: FAILED" in done.stdout, done.stdout[-600:])
+    # Not configured: the repository's choice.
+    chosen = run_steps("")
+    check("S6: repository not configured: the steps say nothing is lost", set(chosen.values()) == {""}, chosen)
+    done = run([bash, *GH, "-c", verdict["run"]], env={**env, **chosen, "EG_REPO": "", "HAS_EG_TOKEN": "false",
+                                                      "R_EGCHECKOUT": "skipped"})
+    check("S6: repository not configured: the Verdict passes, shows SKIPPED with the reason, and no SETUP line",
+          done.returncode == 0 and "SETUP" not in done.stdout and all(
+              f"{n}: SKIPPED (earned-green-repository is not set)" in done.stdout for n in eg.values()),
+          (done.returncode, done.stdout[-600:]))
+    # A scanner that could not start is SETUP too, and never hides a real result.
+    done = run([bash, *GH, "-c", verdict["run"]], env={**env, "R_SAST": "failure", "S_SAST": "setup", "N_SAST": "SAST: a scanner failed",
+                                                      "HAS_EG_TOKEN": "true", "R_EGCHECKOUT": "success", "EG_REPO": "org/EarnedGreen"})
+    check("S7: a failed scan: SAST NOT CHECKED, one SETUP line, red, and no claim about Earned Green",
+          done.returncode == 1 and "SAST: NOT CHECKED (SAST: a scanner failed)" in done.stdout and "SAST: failure" not in done.stdout
+          and "SETUP: FAILED (a check could not start; not run: SAST)" in done.stdout and "could not load" not in done.stdout,
+          (done.returncode, done.stdout[-600:]))
+    done = run([bash, *GH, "-c", verdict["run"]], env={**env, "R_SAST": "failure", "S_SAST": "not-checked"})
+    check("S8: only status setup takes a failed step out of the failures", done.returncode == 1
+          and "::error::eg-required: SAST is failure" in done.stdout, done.stdout[-500:])
+    done = run([bash, *GH, "-c", verdict["run"]], env=env)
+    check("S9: nothing lost: no SETUP line, and the Verdict passes", done.returncode == 0 and "SETUP" not in done.stdout,
+          (done.returncode, done.stdout[-500:]))
+
+
 def test_diff_scoped(tmp: Path) -> None:
     try:
         import yaml
@@ -1525,6 +1754,8 @@ def test_diff_scoped(tmp: Path) -> None:
     by_id = {s.get("id"): s for s in steps}
     verdict = next(s for s in steps if s.get("name") == "Verdict")
     shim, path = _shims(tmp, bash)
+    runner_temp = tmp / "runner-temp"
+    runner_temp.mkdir()
 
     def deps(repo: Path, base: str, py: bool = True, node: bool = False, wd: str = ".", tag: str = "",
              cmd: str = "", caller: str = "Hermes-Intelligence/app/.github/workflows/eg-ci.yml@refs/pull/1/merge"
@@ -1534,9 +1765,17 @@ def test_diff_scoped(tmp: Path) -> None:
         out_file.unlink(missing_ok=True)
         done = run([bash, *GH, _script(tmp, "deps", by_id["deps"]["run"])], cwd=repo, env={
             **ENV, "BASE": base, "PY": "true" if py else "false", "NODE": "true" if node else "false", "WD": wd,
-            "CMD": cmd, "CALLER": caller, "PATH": path, "EG_SHIM_DIR": str(shim), "GITHUB_OUTPUT": str(out_file)},
-            timeout=300)
+            "CMD": cmd, "CALLER": caller, "PATH": path, "EG_SHIM_DIR": str(shim), "GITHUB_OUTPUT": str(out_file),
+            "RUNNER_TEMP": str(runner_temp)}, timeout=300)
         return done, _outputs(out_file)
+
+    def rows() -> dict[str, list[dict]]:
+        """eg-findings/deps.json of the last run, by state."""
+        data = json.loads((runner_temp / "eg-findings" / "deps.json").read_text(encoding="utf-8"))
+        found: dict[str, list[dict]] = {}
+        for row in data["rows"]:
+            found.setdefault(row["state"], []).append(row)
+        return found
 
     check("D0: the dependency audit step reads the base commit", by_id["deps"].get("env", {}).get("BASE")
           == "${{ steps.ctx.outputs.base }}", by_id["deps"].get("env"))
@@ -1617,14 +1856,18 @@ def test_diff_scoped(tmp: Path) -> None:
           (done.returncode, done.stdout[-600:], outs))
     # D7. The head cannot be audited: the step fails, as before.
     repo, base = _dep_repo(tmp, "d7", {"requirements.txt": "a==1.0\n"}, {"requirements.txt": "a==1.0\n# eg-shim: fail\n"})
-    done, _ = deps(repo, base)
-    check("D7: a head that cannot be audited fails the step", done.returncode == 1
-          and "::error::Dependency audit (Python) could not run" in done.stdout, (done.returncode, done.stdout[-600:]))
-    # D8. The same advisory under another id (an alias) after a version bump is not new.
+    done, outs = deps(repo, base)
+    check("D7: a head that cannot be audited fails the step, as SETUP: the tool did not run, so the change is not judged",
+          done.returncode == 1 and "::error::Dependency audit (Python) could not run" in done.stdout
+          and outs.get("status") == "setup" and outs.get("note", "").startswith("dependency audit (diff): SETUP"),
+          (done.returncode, done.stdout[-600:], outs))
+    # D8. The change moved the version and the advisory stands (here under its alias): the change touched that
+    # package, so it answers for it (owner rule 6 Nov 2026). This was "already in the base" before.
     repo, base = _dep_repo(tmp, "d8", {"requirements.txt": "a==1.0\n"}, {"requirements.txt": "a==1.1\n"})
     done, _ = deps(repo, base)
-    check("D8: the same advisory under its alias after a version bump is already in the base, not new",
-          done.returncode == 0 and "new in this change" not in done.stdout, (done.returncode, done.stdout[-600:]))
+    check("D8: a version the change moved, the same advisory under its alias: fails, saying what moved",
+          done.returncode == 1 and f"new in this change: a 1.1: {GHSA_A}, fix 1.2 (version moved from 1.0)" in done.stdout
+          and rows()["new"][0]["where"] == "version moved from 1.0", (done.returncode, done.stdout[-600:]))
     # D9. uv.lock: exported, unpinned lines named, audited without installing (--no-deps --disable-pip).
     repo, base = _dep_repo(tmp, "d9", {"pyproject.toml": "[project]\nname = 'k'\n", "uv.lock": "a==1.0\n"},
                            {"uv.lock": "a==1.0\nb==2.0\nprivate-meter @ git+https://example.invalid/meter\n"})
@@ -1718,9 +1961,9 @@ def test_diff_scoped(tmp: Path) -> None:
                            {"package-lock.json": _lock("x@1.0.0", "y@1.0.0", "z@1.0.0")})
     done, outs = deps(repo, base, py=False, node=True)
     check("D11: Node: the critical advisory the change adds fails", done.returncode == 1
-          and f"::error::Dependency audit (Node): new in this change: y <=1.0.0: {GHSA_Y}" in done.stdout,
+          and f"::error::Dependency audit (Node): new in this change: y 1.0.0: {GHSA_Y}" in done.stdout,
           (done.returncode, done.stdout[-900:]))
-    check("D11: Node: the moderate one the change adds warns", f"below high: z <=1.0.0: {GHSA_Z}" in done.stdout
+    check("D11: Node: the moderate one the change adds warns", f"below high: z 1.0.0: {GHSA_Z}" in done.stdout
           and "::error::Dependency audit (Node): new in this change: z" not in done.stdout, done.stdout[-900:])
     check("D11: Node: the base's high advisory is a notice, and a transitive entry is not an advisory",
           "1 advisory(ies) already in the base" in done.stdout and "parent-of" not in done.stdout, done.stdout[-900:])
@@ -1750,6 +1993,7 @@ def test_diff_scoped(tmp: Path) -> None:
           and done.stdout.count("new in this change: b 2.0") == 1
           and outs.get("note", "").startswith("dependency audit (diff): FAIL: Python 1 new, 1 already"),
           (done.returncode, done.stdout[-600:], outs))
+    _attribution(tmp, deps, rows)
 
     # SAST: Semgrep gets only the files the change touches; the whole tree without a base.
     sg = tmp / "sg-shims"
@@ -2027,8 +2271,8 @@ def test_speed(tmp: Path) -> None:
         check(f"S1 the caller template does not set {name} (existing callers need no edit)",
               name not in (caller["jobs"]["eg"].get("with") or {}))
     job = reusable["jobs"]["eg-required"]
-    check("S1 still one job named eg-required, read only token, the job timeout input",
-          list(reusable["jobs"]) == ["eg-required"] and job.get("permissions") == {"contents": "read"}
+    check("S1 still the job named eg-required, read only token, the job timeout input",
+          "eg-required" in reusable["jobs"] and job.get("permissions") == {"contents": "read"}
           and "inputs.timeout-minutes" in str(job.get("timeout-minutes")))
 
     # S2 dependency caches.
@@ -2388,7 +2632,7 @@ def test_speed(tmp: Path) -> None:
           and (upload.get("with") or {}).get("name") == "eg-sarif" and upload.get("if") == "always() && inputs.inline-results"
           and "upload-sarif" not in text and "security-events" not in text, upload)
     check("S7 the inline results come after every check and before the Verdict",
-          order.index("depnames") < order.index(INLINE) < order.index("Verdict"))
+          order.index("depnames") < order.index(INLINE) < order.index("verdict"))
     irepo = new_repo(tmp, "inline")
     (irepo / "a.py").write_text("x = 1\n", encoding="utf-8")
     git(irepo, "add", ".")
@@ -2424,7 +2668,7 @@ def main() -> int:
         for name, fn in (("installer", test_installer), ("crlf", test_crlf_checkout), ("workflow", test_workflow), ("fastapi", test_fastapi_templates),
                          ("markers", test_public_route_markers),
                          ("migrations", test_migrations), ("sast", test_sast),
-                         ("diff-scoped", test_diff_scoped), ("speed", test_speed)):
+                         ("diff-scoped", test_diff_scoped), ("setup", test_setup), ("speed", test_speed)):
             area = tmp / name
             area.mkdir()
             try:

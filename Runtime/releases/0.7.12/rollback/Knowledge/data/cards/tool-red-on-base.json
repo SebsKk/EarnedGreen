@@ -1,0 +1,302 @@
+{
+  "id": "tool-red-on-base",
+  "type": "tool",
+  "title": "Show a change's new tests fail on the base commit (red_on_base)",
+  "summary": "A change adds or edits tests as its proof, or claims to fix a bug, outside an awbp task: awbp/red_on_base.py runs each new or changed test file on a copy of the base commit; a test green there proves nothing, and a bug fix fails unless at least one test file is red there.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "It reuses the pre-submit gate's per file command and outcome rules. Why: agents write fail to pass tests only part of the time (Otter 31.4 percent, sources page, checked), and reproduction tests used as a filter doubled SWE-Agent's precision (SWT-bench, sources page, checked). Run in this round on a throwaway repository: --require-red and a fix title both reported the new test red on old code and exited 0. Not measured."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a pull request or change claims a fix or new behaviour and its tests should fail on the code before the change, checked outside an awbp task (a hook, CI or by hand)",
+  "situations": [
+    "check that the regression test in this bug fix actually fails without the fix",
+    "the new test passes on main too, so it proves nothing about the change",
+    "require every pull request titled fix to carry a test red on the base",
+    "run the new tests against the merge base in CI",
+    "the reproduction test could not run on the old code because of a missing package",
+    "prove the added test discriminates before calling the fix done"
+  ],
+  "concerns": [
+    "misjudging-checks",
+    "false-completion"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "From the repository: python -B <earned-green>/awbp/red_on_base.py --base <base-ref> runs each test file the change adds or modifies on the merge base and reports each as red on old code, green on old code or could not run; --working-tree takes the tests from uncommitted files, --json prints the report.",
+    "In a monorepo pass --project-dir <folder> (for example backend): a test file inside that folder takes its runner from the folder and runs from it with its path relative to it, as the project's own tests run; files outside it run from the root. The CI template passes it from its working-directory input.",
+    "Bug fix mode comes from --require-red, a bug label (--labels bug), a fix title (--title \"fix: ...\") or, with --commits, a fix commit subject; it then exits 1 unless at least one test file is red on the base. --fail-on-green makes any green file fail.",
+    "Exit 2 means it could not check, never a pass. Exit 3 (release 0.7.8, F-142) means NOT CHECKED: there were test files to run and none could run on the base copy (a fixture or package the base lacks), which proves nothing either way; a bug fix in that state still fails (exit 1). The CI template shows exit 3 as NOT CHECKED with a warning. A file that could not run (a syntax error, a missing package, no test found, a timeout, no known runner) is a warning and never counts as red."
+  ],
+  "check": [
+    {
+      "text": "For a bug fix, red_on_base.py exited 0 and listed at least one test file as red on old code.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "It runs the repository's tests (repository code) on a temporary copy of the base commit, written through a private index file; untracked .env style files are copied in for the run and removed after. At most 10 test files run (--max-files) for at most 60 seconds each (--timeout).",
+    "Red means the file fails on the base by assertion or only because a name the change adds is missing, by the gate's own rules; it shows the test discriminates, not that it is strong or covers the requirement.",
+    "The CI template runs it only when the caller names the Earned Green repository and sets ORG_GITHUB_READ_TOKEN."
+  ],
+  "claims": [
+    {
+      "text": "A bug fix with no test red on the base fails.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "_verdict",
+        "quote": "message = (f\"a bug fix must carry a test that fails on the base by assertion; none of the \""
+      },
+      "section_hash": "b2a5eeedf6d5c639"
+    },
+    {
+      "text": "A green file is a warning unless --fail-on-green.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "_verdict",
+        "quote": "findings.append({\"rule\": \"green-on-base\", \"severity\": \"fail\" if report[\"fail_on_green\"] else \"warn\","
+      },
+      "section_hash": "b2a5eeedf6d5c639"
+    },
+    {
+      "text": "A file that could not run is never counted as red.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "_verdict",
+        "quote": "\"message\": f\"not run on the base, never counted as red: {row['why']}\"})"
+      },
+      "section_hash": "b2a5eeedf6d5c639"
+    },
+    {
+      "text": "--require-red turns on bug fix mode.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "bug_fix_reason",
+        "quote": "return \"--require-red was passed\""
+      },
+      "section_hash": "cde069a11ead5c08"
+    },
+    {
+      "text": "A bug label turns on bug fix mode.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "BUG_LABELS",
+        "quote": "BUG_LABELS = {\"bug\", \"bugfix\", \"bug-fix\", \"fix\", \"regression\", \"defect\", \"type: bug\", \"kind/bug\"}"
+      },
+      "section_hash": "e7793947de87d511"
+    },
+    {
+      "text": "A fix title turns on bug fix mode.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "build_parser",
+        "quote": "help=\"the pull request title; a fix title turns on bug fix mode\")"
+      },
+      "section_hash": "c79a68e966c19a52"
+    },
+    {
+      "text": "--commits: a fix commit subject turns on bug fix mode.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "build_parser",
+        "quote": "help=\"a fix commit subject turns on bug fix mode\")"
+      },
+      "section_hash": "c79a68e966c19a52"
+    },
+    {
+      "text": "It reuses the gate's per file command and outcome rules.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "run",
+        "quote": "\"reused_from\": \"pre_submit_gate._test_command, pre_submit_gate._old_code_outcome, \""
+      },
+      "section_hash": "95d63591caaac674"
+    },
+    {
+      "text": "The default number of files run is the gate's: 10.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "NEW_TEST_MAX_FILES",
+        "quote": "NEW_TEST_MAX_FILES = 10"
+      },
+      "section_hash": "d51fd841939c83d1"
+    },
+    {
+      "text": "The default timeout is the gate's: 60 seconds per test file.",
+      "source": {
+        "path": "awbp/pre_submit_gate.py",
+        "locator": "NEW_TEST_TIMEOUT",
+        "quote": "NEW_TEST_TIMEOUT = 60"
+      },
+      "section_hash": "1c520a07b6a782be"
+    },
+    {
+      "text": "Otter writes fail to pass tests in 31.4 percent of cases.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "Otter writes fail to pass tests in 31.4 percent of cases"
+      },
+      "section_hash": "7144bf5af41123f5"
+    },
+    {
+      "text": "SWT-bench: reproduction tests as a filter doubled SWE-Agent's precision.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "Using agent written reproduction tests doubled SWE-Agent's precision (to 47.8 percent at 20 percent recall)."
+      },
+      "section_hash": "7144bf5af41123f5"
+    },
+    {
+      "text": "With --project-dir a test file inside that folder runs from the folder, its runner taken from the folder.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "_where",
+        "quote": "--project-dir everything is relative to that folder, elsewhere to the repository root."
+      },
+      "section_hash": "ba8ba4448415792a"
+    },
+    {
+      "text": "A --project-dir outside the repository cannot be checked (exit 2).",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "project_dir_of",
+        "quote": "raise CheckError(f\"--project-dir must be a relative folder inside the repository, not {value!r}\")"
+      },
+      "section_hash": "5878291b3556052f"
+    },
+    {
+      "text": "When test files were to run and none could run on the base, the verdict is NOT CHECKED, never PASS.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "_verdict",
+        "quote": "report[\"verdict\"] = \"FAIL\" if failed else (\"NOT CHECKED\" if not_checked else \"PASS\")"
+      },
+      "section_hash": "b2a5eeedf6d5c639"
+    },
+    {
+      "text": "NOT CHECKED exits 3.",
+      "source": {
+        "path": "awbp/red_on_base.py",
+        "locator": "EXIT_NOT_CHECKED",
+        "quote": "EXIT_NOT_CHECKED = 3"
+      },
+      "section_hash": "13b7449b5e21551a"
+    },
+    {
+      "text": "Release 0.7.8: when the new tests could not run on the base copy red on base says NOT CHECKED and exits 3; a bug fix in that state still fails.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.8.md",
+        "locator": "What changes for developers and agents",
+        "quote": "A bug fix in that state still fails."
+      },
+      "section_hash": "9cb46abf0301aeb1"
+    },
+    {
+      "text": "Release 0.7.9: red on base exit 3 shows as NOT CHECKED with a warning and the run passes; exit 1 and 2 still fail.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "What changes for developers and agents",
+        "quote": "Exit 3 shows as NOT CHECKED with a warning and the run passes. Exit 1 and 2 still fail."
+      },
+      "section_hash": "a1c617bfff1bbaed"
+    },
+    {
+      "text": "The step turns -e off around the command, reads its exit code and turns -e back on.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "What changes for developers and agents",
+        "quote": "The step now turns -e off around the command, reads its exit code, and turns -e back on."
+      },
+      "section_hash": "a1c617bfff1bbaed"
+    },
+    {
+      "text": "The workflow test checks that set +e comes right before the pipeline and its exit code is read right after it.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_bash_e_steps",
+        "quote": "check(f\"E0 {sid}: set +e comes right before the pipeline and PIPESTATUS is read right after it\","
+      },
+      "section_hash": "11f9527c29f7269f"
+    },
+    {
+      "text": "Release 0.7.9 adds a check that stops a machine's home folder being written into a repository.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "Release 0.7.9",
+        "quote": "one new check stops a machine's home folder being written into a repository"
+      },
+      "section_hash": "9fb7b66ac31d683d"
+    },
+    {
+      "text": "Release 0.7.9: when the checked out commit is not the merge of the pull request's head, the old base is kept.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "What changes for developers and agents",
+        "quote": "If the checked out commit is not the merge of the pull request's head, the old base is kept."
+      },
+      "section_hash": "a1c617bfff1bbaed"
+    },
+    {
+      "text": "A pull request whose base.sha is stale gets the merge commit's first parent as its base.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_stale_base",
+        "quote": "check(\"B1: a pull request whose base.sha is stale gets the merge commit's first parent as its base\","
+      },
+      "section_hash": "1393658bd2ae28f2"
+    },
+    {
+      "text": "A checkout that is not the merge of the pull request's head keeps pull_request.base.sha.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "_stale_base",
+        "quote": "check(\"B2: a checkout that is not the merge of the pull request's head keeps pull_request.base.sha\","
+      },
+      "section_hash": "1393658bd2ae28f2"
+    },
+    {
+      "text": "Release 0.7.9: the workflow tests run every step the way GitHub does, with bash -eo pipefail.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "Evidence",
+        "quote": "The workflow tests now run every step the way GitHub does, with bash -eo pipefail."
+      },
+      "section_hash": "75d27ebd78ec452e"
+    },
+    {
+      "text": "Release 0.7.9: the new base needs the merge commit GitHub checks out for pull_request events.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "Not claimed",
+        "quote": "The new base needs the merge commit GitHub checks out for pull_request events"
+      },
+      "section_hash": "e3084f5173368328"
+    }
+  ],
+  "related": [
+    "lesson-check-must-be-seen-red",
+    "tool-test-integrity",
+    "tool-eg-ci-workflow",
+    "tool-pre-submit-gate",
+    "tool-eg-ci-change-scoped-checks"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-red-on-base-cli",
+    "mechanism-bug-fix-needs-red-test"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/red_on_base.py --base REF [--repo DIR] [--head REF | --working-tree] [--no-merge-base] [--require-red] [--labels bug,...] [--title TEXT] [--commits] [--fail-on-green] [--timeout 60] [--max-files 10] [--json] [--project-dir DIR]",
+    "mcp_tool": null,
+    "read_only": false,
+    "platform": "any"
+  },
+  "last_review": "2026-10-10",
+  "retire_when": "A review of a quarter's bug fix pull requests shows every one already carries a test red on the base without the check, or a better approach to proving fixes supersedes it."
+}

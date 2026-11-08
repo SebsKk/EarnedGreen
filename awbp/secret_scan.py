@@ -38,6 +38,10 @@ client domain wins over every email exemption.
              --config FILE (default: <root>/.agentic/personal-data.json, optional)
              --only secrets|personal-data   --strict (warnings fail too)   --json
              --home-paths warn|block (default: EG_HOME_PATHS, else warn): a user home path on a line (0.7.9)
+             --gate-policy FILE (CI only): ask gate_policy.decide about each blocking secret finding and each
+                                blocking user home path; a report finding is printed as REPORT and no longer fails
+                                the scan. Hooks and the pre-submit gate do not pass it. FILE missing: every finding
+                                blocks. FILE malformed: exit 2.
 
 A user home path (/home/<name>/, /Users/<name>/, /mnt/<drive>/Users/<name>/, C:\\Users\\<name>\\ or
 C:/Users/<name>/) is the user-home-path finding, part of the personal data scan. With --home-paths block (CI sets
@@ -47,11 +51,14 @@ file (docs, logs, notes); with warn (the pre-push hook, owner rule D6) it only w
 or service homes (Public, Shared, Default, runner, ubuntu, ...).
 
 Exit 0: nothing blocks (warnings are printed). Exit 1: a secret, a personal data value in test
-data, or a broken allowlist. Exit 2: the scan could not run (git failed, a bad pattern file), or --allow
+data, or a broken allowlist. Exit 2: the scan could not run (git failed, a bad pattern file, a gate policy that
+cannot be trusted), or --allow
 wrote nothing (no reason, no finding at that line, several findings without --pattern), or --allow-file wrote
 nothing (no reason, not a file, the path already pinned to another hash).
 
-Standard library only, and it imports no other awbp module.
+Standard library only, and it imports no other awbp module. With --gate-policy, and only then, it loads
+templates/ci/gate_policy.py from its own checkout by path: never from the scanned repository, whose change could
+otherwise write its own bar.
 """
 from __future__ import annotations
 
@@ -61,6 +68,7 @@ import bisect
 import fnmatch
 import functools
 import hashlib
+import importlib.util
 import json
 import math
 import os
@@ -79,6 +87,9 @@ PATTERNS_FILE = HERE / "secret-patterns.json"
 ALLOWLIST = ".agentic/secret-allowlist.json"
 # The repository's own personal data settings (allowed test domains, test data folders, a client registry).
 REPO_CONFIG = ".agentic/personal-data.json"
+# The one bar for what stops a change. Loaded by path, and only for --gate-policy, so this module still imports no
+# other awbp module in normal use.
+GATE_POLICY_MODULE = HERE / "templates" / "ci" / "gate_policy.py"
 # Bytes read per file; a larger file is scanned up to here and named as truncated.
 MAX_BYTES = 4 * 1024 * 1024
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
@@ -829,7 +840,7 @@ def blank_ignored_urls(text: str, patterns: Patterns) -> str:
 
 
 # Digest metadata is an ambiguous classification, never proof of safe content.
-_DIGEST_PROTECTED_WORDS = frozenset({'password', 'passphrase', 'passwd', 'pwd', 'token', 'apikey', 'api', 'key', 'auth', 'bearer', 'signature', 'credential'})
+_DIGEST_PROTECTED_WORDS = frozenset({'password', 'passphrase', 'passwd', 'pwd', 'token', 'apikey', 'api', 'key', 'auth', 'bearer', 'signature', 'credential', 'secret'})
 _DIGEST_HEX64 = re.compile(r'[0-9A-Fa-f]{64}\Z')
 _DIGEST_LITERAL = re.compile(r'''(?:[uUrR])?(["'])[0-9A-Fa-f]{64}\1\Z''')
 # Earned Green's own setup manifest (awbp/repo_setup.py MANIFEST_PATH and manifest_content, 0.7.9): exactly
@@ -839,15 +850,74 @@ _DIGEST_LITERAL = re.compile(r'''(?:[uUrR])?(["'])[0-9A-Fa-f]{64}\1\Z''')
 _SETUP_MANIFEST_PARTS = ('.earned-green', 'setup-manifest.json')
 _SETUP_MANIFEST_KEYS = frozenset({'schema_version', 'earned_green_release', 'note', 'files'})
 _SETUP_MANIFEST_REQUIRED = frozenset({'schema_version', 'files'})
+_FILE_PATH_KEY = re.compile(r'[\w@+.()\[\]/-]+')
+_FILE_SUFFIX = re.compile(r'[A-Za-z0-9_-]{1,10}')
+_YAML_DIGEST_ENTRY = re.compile(
+    r'''^(?P<lead>[ \t]*(?:-[ \t]+)*)(?:"(?P<double>[^"\\]+)"|'(?P<single>[^']+)'|(?P<plain>[^\s"'#:][^\s"'#:]*))'''
+    r'''[ \t]*:(?:[ \t]+(?P<value>.*?))?[ \t]*$''')
+_YAML_DIGEST_VALUE = re.compile(r'''("[0-9A-Fa-f]{64}"|'[0-9A-Fa-f]{64}'|[0-9A-Fa-f]{64})[ \t]*(?:#.*)?\Z''')
+
+
+def _names_a_file(key: Any) -> bool:
+    """Whether a mapping key is a relative file path, by its shape alone: no list of file names or folders.
+
+    A key with a folder is a path when its last part has a file suffix (tests/security/test_route_auth_inventory.py:
+    a credential word in a file name is still a file name) or holds no credential word (.githooks/pre-push). A bare
+    name needs both (README.md, not auth.token or client_secret.json). A credential word as the suffix itself reads
+    as a settings key (config/db.password), and a credential word as the last part with no suffix reads as a vault
+    or settings path (secrets/api_key), so neither is a file path."""
+    if not isinstance(key, str) or not _FILE_PATH_KEY.fullmatch(key):
+        return False
+    pure = PurePosixPath(key)
+    if not pure.name or pure.is_absolute() or '..' in pure.parts:
+        return False
+    suffix = pure.suffix[1:]
+    has_suffix = bool(_FILE_SUFFIX.fullmatch(suffix)) and not name_has_signal(suffix, _DIGEST_PROTECTED_WORDS)
+    plain_name = not name_has_signal(pure.name, _DIGEST_PROTECTED_WORDS)
+    return (has_suffix or plain_name) if len(pure.parts) > 1 else (has_suffix and plain_name)
+
+
+def _yaml_digest_descriptors(source: str) -> list[tuple]:
+    """The YAML form of a digest under a file path key: one key and digest line of a block mapping or a list item,
+    with no credential name on any enclosing key. A key line of any kind opens a scope for the deeper lines, so a block
+    scalar under a credential name stays under it. Flow mappings, anchors and tags get no downgrade."""
+    descriptors: list[tuple] = []
+    enclosing: list[tuple[int, str]] = []
+    offset = 0
+    for number, raw in enumerate(source.split('\n'), 1):
+        line_start, offset = offset, offset + len(raw) + 1
+        line = raw.rstrip('\r')
+        entry = _YAML_DIGEST_ENTRY.match(line)
+        if entry is None or line.lstrip().startswith('#'):
+            continue
+        column = entry.end('lead')
+        key = entry.group('double') or entry.group('single') or entry.group('plain')
+        while enclosing and enclosing[-1][0] >= column:
+            enclosing.pop()
+        names = tuple(name for _, name in enclosing)
+        digest = _YAML_DIGEST_VALUE.match(entry.group('value') or '')
+        if digest and _names_a_file(key) and not any(name_has_signal(name, _DIGEST_PROTECTED_WORDS) for name in names):
+            literal = digest.group(1)
+            value = literal.strip('"\'')
+            start = line_start + entry.start('value')
+            if line.count(value) == 1:      # the same value twice on a line is ambiguous, as in the Python form
+                descriptors.append((value, number, number, start, start + len(literal), names + (key,), True))
+        enclosing.append((column, key))
+    return descriptors
+
 
 def _digest_metadata_descriptors(source: str, fmt: str | None, path: str = "") -> list[tuple]:
     """Local complete literal metadata shapes only. No files, imports or evaluation.
 
     Entries contain internal value/span/name provenance. Values never enter public
     classification or coverage metadata. Unknown scopes/shapes get no downgrade.
-    An entry's last element is True for a files value of the setup manifest (0.7.9): only those
-    may be matched in a diff by an added line identical to the new file's line.
+    A 64 hex value under a key that is a file path (_names_a_file) is a digest of that file, in JSON, YAML and
+    Python, entry by entry, unless a key or name around it is a credential name. An entry's last element is True for
+    a value keyed by its file path (and for a files value of the setup manifest): only those may be matched in a diff
+    by an added line identical to the new file's line.
     """
+    if fmt == 'yaml':
+        return _yaml_digest_descriptors(source)
     if fmt not in ('python', 'json'):
         return []
     try:
@@ -974,24 +1044,21 @@ def _digest_metadata_descriptors(source: str, fmt: str | None, path: str = "") -
         if len(set(keys)) != len(keys):
             continue
         pairs = list(zip(keys, node.values))
-        selected = []
-        if pairs and all(artifact_path(key) and isinstance(constant(value), str)
-                         and _DIGEST_HEX64.fullmatch(constant(value)) for key, value in pairs):
-            selected = [(key, value, tuple(names) + (key,)) for key, value in pairs]
-        else:
-            paths = [(key, constant(value)) for key, value in pairs if key in ('path', 'source')]
-            if (len(paths) == 1 and artifact_path(paths[0][1]) and all(isinstance(value, ast.Constant) and type(value.value) in (str, bytes, int, float, complex, bool, type(None)) for _, value in pairs)):
-                for key, value in pairs:
-                    if (key == 'sha256' or re.fullmatch(r'.*_(?:source|artifact|content)_sha256', key)):
-                        if not protected(key):
-                            selected.append((key, value, tuple(names) + (key,)))
-        for key, value_node, allowed_names in selected:
+        selected = [(key, value, tuple(names) + (key,), True) for key, value in pairs
+                    if _names_a_file(key) and isinstance(constant(value), str) and _DIGEST_HEX64.fullmatch(constant(value))]
+        paths = [(key, constant(value)) for key, value in pairs if key in ('path', 'source')]
+        if (len(paths) == 1 and artifact_path(paths[0][1]) and all(isinstance(value, ast.Constant) and type(value.value) in (str, bytes, int, float, complex, bool, type(None)) for _, value in pairs)):
+            for key, value in pairs:
+                if (key == 'sha256' or re.fullmatch(r'.*_(?:source|artifact|content)_sha256', key)):
+                    if not protected(key):
+                        selected.append((key, value, tuple(names) + (key,), False))
+        for key, value_node, allowed_names, path_keyed in selected:
             value = constant(value_node)
             literal = ast.get_source_segment(source, value_node)
             if value is None or not _DIGEST_HEX64.fullmatch(value) or not literal or not _DIGEST_LITERAL.fullmatch(literal):
                 continue
             start, end = span(value_node)
-            descriptors.append((value, value_node.lineno, value_node.end_lineno, start, end, allowed_names, False))
+            descriptors.append((value, value_node.lineno, value_node.end_lineno, start, end, allowed_names, path_keyed))
 
     # A same-line repeated value outside the selected metadata is ambiguous: no
     # fingerprint-only or line-only downgrade may affect a distinct credential.
@@ -1027,13 +1094,13 @@ def _classify_digest_metadata_rows(rows: list[dict], source: str, fmt: str | Non
     for row in rows:
         if row['pattern'] != 'secret-name-assignment':
             continue
-        for value, first, last, start, end, names, manifest in by_fingerprint.get(row['fingerprint'], ()):
+        for value, first, last, start, end, names, path_keyed in by_fingerprint.get(row['fingerprint'], ()):
             if '_start' in row:
                 # Added-text offsets are not full_text offsets. Preserve BLOCK in
                 # diff mode unless a parsed Context supplies aligned provenance.
-                # The setup manifest's files values only (0.7.9): an added line identical to the new file's line
-                # aligns by line and column, so the row must sit inside that value's span there.
-                aligned = _aligned_span(row, text, source) if manifest and not classify_raw else None
+                # A value keyed by its file path only: an added line identical to the new file's line aligns by
+                # line and column, so the row must sit inside that value's span there.
+                aligned = _aligned_span(row, text, source) if path_keyed and not classify_raw else None
                 eligible = ((classify_raw and start <= row['_start'] < row['_end'] <= end)
                             or (aligned is not None and start <= aligned[0] < aligned[1] <= end))
             else:
@@ -2543,6 +2610,7 @@ class ScanResult:
     blocking: list[dict[str, Any]] = field(default_factory=list)
     warnings: list[dict[str, Any]] = field(default_factory=list)
     allowlisted: list[dict[str, Any]] = field(default_factory=list)
+    reported: list[dict[str, Any]] = field(default_factory=list)    # stopped blocking under --gate-policy, still shown
     problems: list[str] = field(default_factory=list)
     truncated: list[str] = field(default_factory=list)
     coverage: list[dict[str, str]] = field(default_factory=list)    # files read by single line patterns only
@@ -2583,6 +2651,41 @@ def scan_texts(items: Iterable[tuple], *, root: Path, allowlist: Allowlist, conf
             else:
                 result.warnings.append(row)
     return result
+
+
+class GatePolicyError(RuntimeError):
+    """The gate policy cannot be trusted or the code that reads it cannot run: the scan fails, it never passes."""
+
+
+def load_gate_policy(path: str) -> tuple[Any, dict[str, Any]]:
+    """(the gate_policy module of this checkout, the checked policy in `path`). A missing file is gate_policy's own
+    empty policy, under which everything blocks. Anything else that goes wrong is GatePolicyError."""
+    try:
+        spec = importlib.util.spec_from_file_location("eg_gate_policy", GATE_POLICY_MODULE)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    except Exception as error:                  # a broken module is any exception; a check must not pass because of it
+        raise GatePolicyError(f"{GATE_POLICY_MODULE} could not be loaded: {type(error).__name__}: {error}") from None
+    try:
+        return module, module.load_policy(path)
+    except module.PolicyError as error:
+        raise GatePolicyError(str(error)) from None
+
+
+def apply_gate_policy(result: ScanResult, module: Any, policy: dict[str, Any],
+                      test_globs: tuple[str, ...] = ()) -> None:
+    """Move each blocking finding the policy reports from `blocking` to `reported`, the one place the bar is applied.
+    Secret findings and user-home-path are asked; other personal data keeps its own logic. Allowlist problems are not
+    findings and are never asked. A repository's own test_globs are not passed: a change can edit that file, so it
+    could call its own production file a test, and gitleaks' path rule cannot read them either."""
+    kept = []
+    for row in result.blocking:
+        asked = row.get("kind") == "secret" or row["pattern"] == HOME_PATH_KIND
+        if asked and module.decide(policy, "egsecrets", row["pattern"], row["path"], test_globs) == module.REPORT:
+            result.reported.append(dict(row, severity="report"))
+        else:
+            kept.append(row)
+    result.blocking = kept
 
 
 # ── git ─────────────────────────────────────────────────────────────────────────────
@@ -2953,6 +3056,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--home-paths", choices=("warn", "block"),
                         help="a user home path blocks in code and config files (block) or only warns (warn, the "
                              "default; EG_HOME_PATHS sets it too)")
+    parser.add_argument("--gate-policy", metavar="FILE",
+                        help="CI: a gate-policy.json; each blocking secret and user home path finding is asked "
+                             "gate_policy.decide, and a report finding is printed as REPORT and does not fail the scan")
     parser.add_argument("--json", action="store_true", help="print one JSON report instead of lines")
     parser.add_argument("--reason", help="with --allow: why the value is fictional; with --allow-file: what the file "
                                          "is and where it comes from (it goes into the entry)")
@@ -2961,11 +3067,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.fingerprint is not None and args.allow is None:
         parser.error("--fingerprint is only used with --allow")
+    if args.gate_policy is not None and (args.allow is not None or args.allow_file is not None):
+        parser.error("--gate-policy is only used with a scan")
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except (AttributeError, ValueError):
         pass
     try:
+        gate = load_gate_policy(args.gate_policy) if args.gate_policy is not None else None
         patterns = load_patterns(args.patterns)
         if args.root:
             root = Path(args.root).resolve()
@@ -3010,17 +3119,24 @@ def main(argv: list[str] | None = None) -> int:
                             secrets=args.only != "personal-data", personal=args.only != "secrets",
                             patterns=patterns, digest=digest, home_paths=home_path_mode(args.home_paths))
         result.truncated = truncated
-    except (PatternsError, GitError) as error:
+        if gate is not None:
+            apply_gate_policy(result, *gate)
+    except (PatternsError, GitError, GatePolicyError) as error:
         message = f"secret scan could not run: {error}"
         print(json.dumps({"schema_version": 1, "verdict": "ERROR", "reason": message}) if args.json else message,
               file=sys.stdout if args.json else sys.stderr)
         return 2
     allow_problems = [p for p in result.problems if p in allowlist.problems]
     failed = bool(result.blocking or allow_problems or (args.strict and result.warnings))
+    gate_note = None
+    if args.gate_policy is not None and not Path(args.gate_policy).is_file():
+        gate_note = f"gate policy {args.gate_policy} not found: every finding blocks"
     if args.json:
         print(json.dumps({
             "schema_version": 1, "mode": mode_name, "root": str(root), "files_scanned": result.files_scanned,
             "verdict": "FAIL" if failed else "PASS", "blocking": result.blocking, "warnings": result.warnings,
+            **({} if gate is None else {"reported": result.reported, "gate_policy": {
+                "path": args.gate_policy, "found": gate_note is None}}),
             "allowlisted": result.allowlisted, "problems": result.problems, "truncated": result.truncated,
             "coverage_limits": result.coverage,
             "patterns": patterns.secret_names, "personal_data_kinds": patterns.personal_kinds,
@@ -3031,6 +3147,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"BLOCK {_row_text(row)}")
         for row in result.warnings:
             print(f"WARN  {_row_text(row)}")
+        for row in result.reported:
+            print(f"REPORT {_row_text(row)}")
         for row in result.allowlisted:
             print(f"ALLOWED {_row_text(row)}: {row['reason']}")
         for problem in result.problems:
@@ -3040,9 +3158,12 @@ def main(argv: list[str] | None = None) -> int:
         note = coverage_note(result.coverage)
         if note:
             print(f"NOTE  {note}")
+        if gate_note:
+            print(f"NOTE  {gate_note}")
         print(f"secret scan ({mode_name}): {result.files_scanned} files, {len(result.blocking)} blocking, "
-              f"{len(result.warnings)} warnings, {len(result.allowlisted)} allowlisted: "
-              f"{'FAIL' if failed else 'PASS'}")
+              f"{len(result.warnings)} warnings, "
+              + ("" if gate is None else f"{len(result.reported)} reported, ")
+              + f"{len(result.allowlisted)} allowlisted: {'FAIL' if failed else 'PASS'}")
         if result.blocking:
             print("Remove each blocking value (rotate a secret if it was real), or, for a fictional value, record why: "
                   "python -B awbp/secret_scan.py --allow PATH:LINE --reason \"<why it is fictional>\" writes one entry "

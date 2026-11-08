@@ -16,7 +16,7 @@
 
 ## Check
 - [judgement] No assertion, snapshot or expected output was deleted, skipped or loosened to make a failing check pass, and every expected output the diff updates for a behaviour change is named in the report with the owner's or requester's approval and the independent source of its new value.
-- [mechanical] In a git repository, python -B <earned-green>/awbp/test_integrity.py --base <base-ref> exits 0 on the final change: no deleted test file, no new skip, xfail, only or todo marker, no fewer assertions and no fewer tests.
+- [mechanical] In a git repository, python -B <earned-green>/awbp/test_integrity.py --base <base-ref> exits 0 on the final change: no deleted test file, no new skip, xfail, only or todo marker, no test emptied of its assertions and no fewer tests.
 
 ## Limits
 - The definition of weakening in rule 10 is a documented risk reduction promoted in release 0.7.0, not a measured benefit: no eval measured it.
@@ -44,10 +44,10 @@ stable-rule: Core runtime rule 10, which release 0.7.0 extended with the three c
   - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "No eval measured it."
 - Release 0.7.0 records that rule 10 forbade weakening without defining it and now names when updating an expected output is not weakening: when all three conditions hold.
   - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "Core/runtime.md rule 10 forbade weakening tests without defining it. It now says that updating an expected output for an intended behaviour change is not weakening when all three hold"
-- test_integrity fails on a deleted test file.
+- test_integrity fails on a deleted test file by default.
   - `awbp/test_integrity.py` > RULES: ""test-file-deleted": FAIL,"
-- test_integrity fails when assertions are removed.
-  - `awbp/test_integrity.py` > RULES: ""assertions-removed": FAIL,"
+- test_integrity fails on a test emptied of its assertions; fewer assertions alone warn, and a person still judges them.
+  - `awbp/test_integrity.py` > RULES: ""test-emptied": FAIL,"
 - test_integrity fails when the test count drops.
   - `awbp/test_integrity.py` > RULES: ""test-count-dropped": FAIL,"
 - Anthropic's own harness forbids removing or editing tests.

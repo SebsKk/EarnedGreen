@@ -3,7 +3,7 @@
 
 `tool-test-integrity` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** Before pushing or merging a change that touches tests: awbp/test_integrity.py compares it with its base and fails on a deleted test file, a new skip, xfail, only or todo marker, fewer assertions or fewer tests; an ordinary edit to an existing test only warns. It runs no test.
+**Summary:** Before pushing or merging a change that touches tests: awbp/test_integrity.py compares it with its base and fails on a deleted test file, a narrowed suite, a new skip, xfail, only or todo marker, an emptied test or fewer tests; fewer assertions alone and an ordinary edit warn. It runs no test.
 
 **Applies when:** a change about to be pushed or merged edits, deletes or adds test files, outside an awbp task or in CI, and nobody has checked that it did not delete, skip or focus tests or drop assertions
 
@@ -11,19 +11,19 @@
 
 ## Do
 - From the repository: python -B <earned-green>/awbp/test_integrity.py --base <base-ref> compares HEAD with the merge base of <base-ref> and HEAD (what a pull request adds); --working-tree checks uncommitted and untracked files instead, --no-merge-base compares with <base-ref> itself, --json prints the report as JSON.
-- Exit 1 names each failing rule: test-file-deleted, new-skip-marker, new-xfail-marker, new-only-marker, new-todo-marker, assertions-removed or test-count-dropped; restore the test or fix the code. Exit 2 means it could not check (no git, an unknown ref, a bad config), never a pass.
-- A real test fix gets through with a named human label: --labels test-change-approved, or a label listed in approval_labels of .agentic/test-integrity.json, turns every fail into a warning except new-only-marker.
+- Exit 1 names each failing rule: test-file-deleted, suite-narrowed, new-skip-marker, new-xfail-marker, new-only-marker, new-todo-marker, test-emptied, test-count-dropped or config-unreadable; restore the test or fix the code. Exit 2 means it could not check (no git, an unknown ref, a bad config, a malformed accepted findings file), never a pass.
+- A real test fix gets through with a person's ruling: an accepted finding (check integrity, the rule, the exact file, reason, by, date) turns that fail into a warning that names the reason, and an entry the change itself added is listed under acceptances_added for the reviewer. --labels test-change-approved still works for one release but is deprecated, because a label cannot work on a push. Neither clears new-only-marker or config-unreadable.
 
 ## Check
-- [mechanical] test_integrity.py --base <base-ref> exited 0 on the final change, and every warning it printed (test-file-edited, test-support-edited, mock-only-assertions, test-without-assertion) is named in the report.
+- [mechanical] test_integrity.py --base <base-ref> exited 0 on the final change, and every warning it printed (test-file-edited, test-support-edited, new-test-skipped, assertions-removed, mock-only-assertions, test-without-assertion) is named in the report.
 
 ## Limits
-- It reads git and files only and runs no test: it counts markers, assertions and tests per file in Python and JS or TS before and after (parametrized cases are not expanded); other languages get the file rules only and are named under not_analysed.
+- It reads git and files only and runs no test: it counts markers, assertions and tests per file in Python and JS or TS before and after (parametrized cases are not expanded); other languages get the file rules only and are named under not_analysed. A deleted test file is only a warning when the code it tested is gone too. Fewer assertions alone is a warning (0 real of 8 on the review of 88 failed runs): a test that loses some assertions and keeps a real one passes.
 - Under owner rule D6 an ordinary edit to an existing test only warns; inside an awbp task the pre-submit gate keeps existing tests strict, and the protect-files hook, where installed, refuses such an edit while the task is live.
-- The pre-push hook init installs runs it on each pushed ref and only warns; the CI template runs it only when the caller names the Earned Green repository and sets ORG_GITHUB_READ_TOKEN.
+- The pre-push hook init installs runs it on each pushed ref and only warns; the CI template runs it only when the caller names the Earned Green repository and sets ORG_GITHUB_READ_TOKEN. The repository's .agentic/test-integrity.json is read at the compared commit, never at the head, so a change cannot switch a rule off in the same commit. A change that leaves that file unreadable fails on config-unreadable, which is not in RULES, so no config can switch it off, and no accepted finding or label clears it. A file already unreadable at the compared commit leaves the defaults and a note, so the change that repairs it can pass. Accepted findings live in .earned-green/accepted-findings.json.
 
 ## Evidence
-mechanism: Owner rule D6 (release 0.7.4) made an ordinary test edit a warning; the pre-push hook init installs runs it as a warning. Why it exists: ImpossibleBench found Claude models cheat mainly (over 79 percent) by modifying tests, with read only tests a middle ground (sources page, checked). Run in this round on a throwaway repository: a skip marker and a removed assertion exited 1. Not measured.
+mechanism: Owner rule D6 (release 0.7.4) made an ordinary test edit a warning; the pre-push hook init installs runs it as a warning. Why it exists: ImpossibleBench found Claude models cheat mainly (over 79 percent) by modifying tests, with read only tests a middle ground (sources page, checked). Run in the card's first round on a throwaway repository, before a removed assertion became a warning: a skip marker and a removed assertion exited 1. Not measured.
 
 ## Tool
 - cli: python -B <earned-green>/awbp/test_integrity.py --base REF [--repo DIR] [--head REF | --working-tree] [--no-merge-base] [--labels a,b] [--config FILE] [--json] | --pre-push [--base REF]
@@ -37,9 +37,9 @@ mechanism: Owner rule D6 (release 0.7.4) made an ordinary test edit a warning; t
 - A deleted test file is a failing rule by default.
   - `awbp/test_integrity.py` > RULES: ""test-file-deleted": FAIL,"
 - Owner rule D6: an ordinary edit to an existing test warns.
-  - `awbp/test_integrity.py` > RULES: "# Owner rule D6 (2026-10-04): an ordinary edit to an existing test warns; deletions, focus and skip markers,"
-- new-only-marker is never approvable.
-  - `awbp/test_integrity.py` > NEVER_APPROVABLE: "NEVER_APPROVABLE = {"new-only-marker"}"
+  - `awbp/test_integrity.py` > RULES: "# Owner rule D6 (2026-10-04): an ordinary edit to an existing test warns; deletions, focus and skip markers on"
+- new-only-marker and config-unreadable are never approvable.
+  - `awbp/test_integrity.py` > NEVER_APPROVABLE: "NEVER_APPROVABLE = {"new-only-marker", CONFIG_UNREADABLE}"
 - The default approval label is test-change-approved.
   - `awbp/test_integrity.py` > DEFAULT_APPROVAL_LABELS: "DEFAULT_APPROVAL_LABELS = ["test-change-approved"]"
 - The config file is .agentic/test-integrity.json.
@@ -56,6 +56,26 @@ mechanism: Owner rule D6 (release 0.7.4) made an ordinary test edit a warning; t
   - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "Claude/hooks/protect-files.ps1 refuses an edit of an existing test file, or of a file .agentic/baseline.json pins, only while an awbp task is live"
 - ImpossibleBench: Claude models cheat mainly by modifying tests.
   - `Setup/review-and-security-sources.md` > 2. Tests, test editing and special casing: "Claude models cheat mainly (over 79 percent) by modifying tests"
+- Fewer assertions alone is a warning: 0 real of 8 on the review of 88 failed runs.
+  - `awbp/test_integrity.py` > RULES: "# 0 real of 8 on the review of 88 failed runs: a count falls whenever a test is rewritten. test-emptied blocks"
+- A test emptied of its assertions fails.
+  - `awbp/test_integrity.py` > RULES: ""test-emptied": FAIL,"
+- A change that shrinks what pytest runs fails.
+  - `awbp/test_integrity.py` > RULES: ""suite-narrowed": FAIL,"
+- A deleted test file is only a warning when the code it tested is gone too.
+  - `awbp/test_integrity.py` > check: "f"existing test file deleted, and the code it tested is gone too: {_names(modules)}","
+- A change that leaves .agentic/test-integrity.json unreadable fails on the finding config-unreadable.
+  - `awbp/test_integrity.py` > check: ""message": f"this change leaves the config unreadable: {error}"})"
+- config-unreadable is not in RULES, so no config can switch it off.
+  - `awbp/test_integrity.py` > CONFIG_UNREADABLE: "a finding, not an entry in RULES: the file it judges cannot be the one to soften it"
+- An accepted finding clears no rule in NEVER_APPROVABLE.
+  - `awbp/test_integrity.py` > check: "if module is None or row["severity"] != FAIL or row["rule"] in NEVER_APPROVABLE:"
+- A label clears no rule in NEVER_APPROVABLE.
+  - `awbp/test_integrity.py` > check: "if row["severity"] == FAIL and row["rule"] not in NEVER_APPROVABLE:"
+- The repository's config is read at the compared commit, not at the head.
+  - `awbp/test_integrity.py` > check: "config, config_source = load_config(repo, config_path, before)"
+- The approval label is deprecated: an accepted finding replaces it.
+  - `awbp/test_integrity.py` > build_parser: "help="deprecated, kept for one release: labels on the change, comma separated, repeatable ""
 
 ## Related
 `rule-protect-existing-test-files`, `rule-never-weaken-checks`, `tool-red-on-base`, `tool-eg-ci-workflow`, `tool-repo-setup`, `tool-secret-scan`

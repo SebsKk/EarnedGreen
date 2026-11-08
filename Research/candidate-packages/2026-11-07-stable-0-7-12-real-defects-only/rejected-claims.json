@@ -1,0 +1,47 @@
+[
+  {
+    "id": "no-false-alarms-rejected-0712",
+    "statement": "Earned Green no longer blocks a change without a real defect.",
+    "reason": "No automatic check can promise this. 12 of the 88 replayed runs (13.6 percent) still block with no real defect, over the 10 percent bar. They are kept: 6 are real test removals, each cleared by one accepted finding (one of them also has a SAST finding); 4 are SAST findings a line reason clears; 1 is one throwaway CI value cleared by its exact fingerprint; 1 is a correct install stop. This is what removing the constant proof and judging per file cost."
+  },
+  {
+    "id": "replay-proves-all-0712",
+    "statement": "The replay proves no real problem can get through.",
+    "reason": "It keeps the known real problems of one 30 day sample, capped at 100 runs per repository. It cannot prove the unseen ones, and softer gates can miss something. gitleaks, TESTS, DEPS and all setup rows were modelled from logs, not run. The shadow phase and the 30 November review in the workstream are the real measure."
+  },
+  {
+    "id": "verdict-beyond-code-reach-0712",
+    "statement": "A verdict rests on nothing the code under test can write.",
+    "reason": "That holds for the base comparison only. The Verdict shares a job with the tests, so a test can write GITHUB_ENV and PATH. A separate Verdict job was weighed and not built (about 570 billed minutes a month, and the later scans share a runner with the tests anyway). The job output forged closes part of this, and the red lands on eg-notify."
+  },
+  {
+    "id": "forged-blocks-every-merge-0712",
+    "statement": "A forged green cannot merge.",
+    "reason": "Only where branch protection requires eg / eg-notify as well as eg-required. A skipped job counts as passed there."
+  },
+  {
+    "id": "notifier-proven-in-slack-0712",
+    "statement": "The Slack message has been seen working end to end.",
+    "reason": "No real Slack message has been sent. The GitHub drills ran without a token, the Slack ids in .github/eg-people.json are empty and the channel is not set. A repeat, a fix reply, a cancelled run, a timeout on main, the merge queue, an unknown login and a bad token were not drilled; test_ci_notify covers their logic against fakes."
+  },
+  {
+    "id": "exemption-bound-to-a-line-0712",
+    "statement": "An accepted finding covers one finding.",
+    "reason": "It covers a rule in a whole file, so a later new finding of that rule in that file is covered too. Binding it to a line fingerprint was not built. eg-reason lines are not on the exemption list, only files are. CODEOWNERS over these files is a rollout step, not part of this release."
+  },
+  {
+    "id": "static-test-check-complete-0712",
+    "statement": "Test integrity sees every way to hide a test.",
+    "reason": "A static check cannot see a return before an assertion, assert x or True, a swallowed AssertionError, a shadowing def, a marker built at run time, a rename inside a file with an equal count, list() or range(0) in parametrize, or bool(0) in __test__. A later check on recorded results is the general answer."
+  },
+  {
+    "id": "sast-data-flow-0712",
+    "statement": "SAST tells a constant from an injection.",
+    "reason": "The constant proof was removed after review proved 38 of 46 attack shapes constant, 5 end to end through real Bandit and Semgrep. A false alarm costs one reviewed line. Real data flow needs CodeQL, which needs a licence on private repositories."
+  },
+  {
+    "id": "pin-moves-with-release-0712",
+    "statement": "Setup writes the new pin once this release is promoted.",
+    "reason": "SHARED_WORKFLOW_SHA is not moved here: it must name a commit that has been merged, so it moves after merge. test_shared_workflow and setup keep the old value until then. Repositories move through the rollout, with the pin, issues: write and the secret in one commit."
+  }
+]

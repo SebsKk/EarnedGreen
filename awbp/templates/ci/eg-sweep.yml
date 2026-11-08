@@ -1,0 +1,25 @@
+# The weekday sweep. Shipped by Earned Green (awbp/templates/ci); installed as .github/workflows/eg-sweep.yml when
+# eg-ci.yml calls the shared workflow. It closes what later runs fixed, reminds about a red main branch and lists new
+# exemptions, using this repository's own token. Move the two commit lines together with eg-ci.yml.
+name: eg-sweep
+
+on:
+  schedule:
+    - cron: "17 7 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    uses: Hermes-Intelligence/EarnedGreen/.github/workflows/eg-sweep-shared.yml@EG_COMMIT
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    secrets:
+      ORG_GITHUB_READ_TOKEN: ${{ secrets.ORG_GITHUB_READ_TOKEN }}
+      EG_SLACK_BOT_TOKEN: ${{ secrets.EG_SLACK_BOT_TOKEN }}
+    with:
+      earned-green-ref: "EG_COMMIT"

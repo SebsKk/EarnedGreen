@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "about": "Which Earned Green findings stop a change. One decision per check, rule and path class. Anything not listed blocks, so a new rule or a typo here can only be too strict. The evidence for each row is the review of 88 failed runs, workstream eg-ci-slack-notifications.",
+  "default": "block",
+  "rules": {
+    "egsecrets:high-entropy-string":     {"production": "report", "test": "report", "why": "0 real of 2"},
+    "egsecrets:database-url-password":   {"production": "block",  "test": "report", "why": "2 firings, both one throwaway CI value, are no evidence against a classic leak shape; a throwaway value is cleared by its exact fingerprint"},
+    "egsecrets:getenv-password-default": {"production": "report", "test": "report", "why": "0 real of 1"},
+    "egsecrets:env-file-secret":         {"production": "block",  "test": "report", "why": "1 firing, the same throwaway CI value, is no evidence against a classic leak shape; a throwaway value is cleared by its exact fingerprint"},
+    "egsecrets:user-home-path":          {"production": "report", "test": "report", "why": "0 real of 2"},
+    "egsecrets:password-assignment":     {"production": "block",  "test": "report", "why": "production 1 of 1, test 0 of 6"},
+    "egsecrets:secret-name-assignment":  {"production": "block",  "test": "report", "why": "production 2 of 4, no test finding, same risk as password-assignment"},
+    "gitleaks:generic-api-key":          {"production": "block",  "test": "report", "why": "production 1 of 2, test 0 of 5"},
+    "sast:bandit B324":                  {"production": "report", "test": "report", "why": "0 real of 6; a weak hash is a defect only on sensitive data, which this rule cannot see"},
+    "sast:*":                            {"production": "block",  "test": "report", "why": "test paths 0 real of 4"},
+    "sast:semgrep generic.secrets.*":    {"production": "block",  "test": "block",  "why": "provider key formats block everywhere"},
+    "sast:suppression":                  {"production": "block",  "test": "block",  "why": "a bare nosec is an edit to the gate itself"}
+  }
+}

@@ -10,14 +10,14 @@
 **Concerns:** security-boundary, regression-risk | **Phases:** configure, verify
 
 ## Do
-- For Earned Green's own secret scan, test integrity and red on base, set earned-green-repository, earned-green-ref (a commit SHA) and the secret ORG_GITHUB_READ_TOKEN in eg-ci.yml; without them those five steps (with the client identifier and dependency name checks) are skipped with a notice, and with earned-green-repository set but no checkout they fail.
+- For Earned Green's own secret scan, test integrity and red on base, set earned-green-repository, earned-green-ref (a commit SHA) and the secret ORG_GITHUB_READ_TOKEN in eg-ci.yml; without them those five steps (with the client identifier and dependency name checks) are skipped with a notice, and with earned-green-repository set but Earned Green not loaded they do not run: each is NOT CHECKED and the Verdict gives one SETUP line that fails the job.
 
 ## Check
 - [mechanical] The Verdict step lists every check step as success (or SKIPPED on a docs only change), each step that skipped with a notice was meant to skip, and every NOTE line was read.
 
 ## Limits
-- The SAST step needs the T3 files and the migration check needs T18 (.earned-green/ci files init and repo_setup write T3 only for a Python or Node project and T18 only with Alembic); without them each step skips with a notice and passes, while an incomplete T3 set, or migrations-paths set without T18, fails. The SAST step also loads every .earned-green/semgrep-*.yml the repository adds (its own Semgrep rules, such as the SQL query helper sinks awbp/sql_helper_rule.py writes); setup never writes them. Every SAST finding below blocking is listed as a NOTE line (new below high first, then existing high, then existing below high), at most 50 lines and then a count of the rest (release 0.7.7, F-139b).
-- Secrets are scanned twice: gitleaks always, pinned by version and sha256, and Earned Green's awbp/secret_scan.py --diff on the change when the Earned Green checkout step ran (earned-green-repository and ORG_GITHUB_READ_TOKEN set). Two more steps run from the Earned Green checkout on what the change adds: client identifiers (G3) warns and passes by default, and fails only when the repository's .earned-green/client-registry.json sets enforcement block or the client-identifiers-mode input is block; dependency names (G11) fails on a new package missing from PyPI or npm, and warns on a brand new or lookalike name or a registry it could not ask (NOT CHECKED, never a pass). An Earned Green checkout of an older release that lacks either module reports that step NOT CHECKED, a warning (a failure only when client-identifiers-mode is block). The Verdict prints each one's summary line. Release 0.7.6 was promoted with an owner approved full release gate exception. Deployed CI and whole current regression remain unverified. Public controls establish only their named coverage.
+- The SAST step needs the T3 files and the migration check needs T18 (.earned-green/ci files init and repo_setup write T3 only for a Python or Node project and T18 only with Alembic); without them each step skips with a notice and passes, while an incomplete T3 set, or migrations-paths set without T18, fails. The SAST step also loads every .earned-green/semgrep-*.yml the repository adds (its own Semgrep rules, such as the SQL query helper sinks awbp/sql_helper_rule.py writes); setup never writes them. A new high finding goes to gate-policy.json: in test paths it is reported, Bandit B324 is reported everywhere, and a false alarm clears on its exact line with nosec or nosemgrep plus eg-reason, or by an accepted finding in .earned-green/accepted-findings.json. Every SAST finding below blocking is listed as a NOTE line (new below high first, then existing high, then existing below high), at most 50 lines and then a count of the rest (release 0.7.7, F-139b).
+- Secrets are scanned twice: gitleaks always, pinned by version and sha256, and Earned Green's awbp/secret_scan.py --diff on the change when the Earned Green checkout step ran (earned-green-repository and ORG_GITHUB_READ_TOKEN set). In CI the secret scan's blocking findings go to gate-policy.json: password and secret name rules block in production paths only, and gitleaks' generic API key rule is the same (tool-secret-scan). Two more steps run from the Earned Green checkout on what the change adds: client identifiers (G3) warns and passes by default, and fails only when the repository's .earned-green/client-registry.json sets enforcement block or the client-identifiers-mode input is block; dependency names (G11) fails on a new package missing from PyPI or npm, and warns on a brand new or lookalike name or a registry it could not ask (NOT CHECKED, never a pass). An Earned Green checkout of an older release that lacks either module reports that step NOT CHECKED, a warning (a failure only when client-identifiers-mode is block). The Verdict prints each one's summary line. Release 0.7.6 was promoted with an owner approved full release gate exception. Deployed CI and whole current regression remain unverified. Public controls establish only their named coverage.
 - Release 0.7.10 (inline-results, on by default): findings with a file and a line from gitleaks, Earned Green's secret scan, test integrity, Semgrep and Bandit become annotations on the pull request, errors for what blocks and warnings for the rest, Semgrep and Bandit only on lines the change adds. GitHub shows at most 10 error and 10 warning annotations per step; the rest are printed in the log. Every scanner's findings are also written as SARIF and uploaded as the workflow artifact eg-sarif, kept 14 days, not to GitHub code scanning (which needs GitHub Advanced Security on private repositories). Both need the Earned Green checkout in .eg (earned-green-repository and ORG_GITHUB_READ_TOKEN set): without it, or with a release that lacks the inline results module, the step prints a notice, writes no annotation or SARIF, and passes; the step never changes the Verdict.
 
 ## Evidence
@@ -42,8 +42,8 @@ mechanism: Split from tool-eg-ci-workflow (one idea per card). The step rules ar
   - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("the Earned Green secret scan runs secret_scan.py --diff from .eg","
 - gitleaks is kept as a second scanner.
   - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("gitleaks is kept as a second scanner", "gitleaks" in by_id.get("secrets", {}).get("run", ""))"
-- Earned Green configured but not checked out fails the secret scan step.
-  - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("Earned Green configured but not checked out: the secret scan fails", out.returncode == 1 and "not checked out" in out.stdout)"
+- Earned Green configured but not loaded: the secret scan does not run and raises no error of its own.
+  - `awbp/tests/test_ci_templates.py` > _optional_steps: "check("Earned Green configured but not loaded: the secret scan does not run and raises no error of its own","
 - In CI the client identifier step warns and passes by default.
   - `awbp/tests/test_ci_templates.py` > _client_and_dependency_steps: "check("G3 in CI: a listed client in the change warns and passes by default (D6)","
 - client-identifiers-mode block fails the step on the same change.
@@ -98,6 +98,40 @@ mechanism: Split from tool-eg-ci-workflow (one idea per card). The step rules ar
   - `Runtime/stable/release-notes/0.7.11.md` > How to turn it off: "Set `EG_ENVIRONMENT_GAPS=off` in the environment of your test command"
 - Release 0.7.11: there is no import name map; a dependency imported under another name stays a failure.
   - `Runtime/stable/release-notes/0.7.11.md` > Not claimed: "There is no import name map. A dependency imported under another name stays a failure, with a hint."
+- Release 0.7.12: Earned Green stops a change only for a real defect and tells the right person in Slack.
+  - `Runtime/stable/release-notes/0.7.12.md` > Release 0.7.12: "Earned Green now stops a change only for a real defect, and when it stops one it tells the right person in Slack."
+- Release 0.7.12: the replay of 88 failed runs gave 34 blocks, 8 red not charged, 9 setup lines and 37 with no block, with no real problem missed.
+  - `Runtime/stable/release-notes/0.7.12.md` > Release 0.7.12: "34 block, 8 are red but not charged to the author, 9 are one setup line, 37 no longer block, and no real problem was missed."
+- Release 0.7.12: anything gate-policy.json does not list blocks.
+  - `Runtime/stable/release-notes/0.7.12.md` > What changes in your CI: "Anything not listed blocks, so a new rule or a typo can only be too strict."
+- Release 0.7.12: a skip or xfail marker blocks only on a test that existed at the base.
+  - `Runtime/stable/release-notes/0.7.12.md` > What changes in your CI: "A skip or xfail marker blocks only on a test that existed at the base."
+- Release 0.7.12: the dependency audit blocks only when the change adds or moves the package.
+  - `Runtime/stable/release-notes/0.7.12.md` > What changes in your CI: "It blocks only when your change adds or moves the package."
+- Release 0.7.12: the eg-notify job runs only on a red run.
+  - `Runtime/stable/release-notes/0.7.12.md` > What changes in your CI: "A red run starts one short job, `eg-notify`. A green run starts nothing."
+- Release 0.7.12: bars are read at the base, so a change cannot loosen its own gate.
+  - `Runtime/stable/release-notes/0.7.12.md` > What changes in your CI: "are read at the base, so a change cannot loosen its own gate."
+- Release 0.7.12: moving the pin without issues: write on the calling job stops the workflow from starting.
+  - `Runtime/stable/release-notes/0.7.12.md` > How to get it: "Without this line the workflow cannot start."
+- Release 0.7.12: without EG_SLACK_BOT_TOKEN a red run sends nothing and nothing else changes.
+  - `Runtime/stable/release-notes/0.7.12.md` > How to get it: "Without the secret a red run sends nothing and nothing else changes"
+- Release 0.7.12: accepted-findings.json replaces the test-change-approved label.
+  - `Runtime/stable/release-notes/0.7.12.md` > How to clear a false alarm: "This replaces the `test-change-approved` label, which cannot work on a push."
+- Release 0.7.12: 12 of the 88 replayed runs still block with no real defect, over the 10 percent bar.
+  - `Runtime/stable/release-notes/0.7.12.md` > Not claimed: "12 of the 88 replayed runs (13.6 percent) still block with no real defect, over our 10 percent bar."
+- Release 0.7.12: no real Slack message has been sent yet.
+  - `Runtime/stable/release-notes/0.7.12.md` > Not claimed: "No real Slack message has been sent yet."
+- Release 0.7.12: a forged green blocks a merge only where branch protection requires eg-notify.
+  - `Runtime/stable/release-notes/0.7.12.md` > Not claimed: "so it blocks a merge only where branch protection requires that job."
+- With the token set but refused, the Verdict gives one SETUP line and the job stays red.
+  - `awbp/tests/test_ci_templates.py` > test_setup: "check("S2: token set but refused: one SETUP line saying so, the job stays red","
+- Earned Green not configured: the Verdict passes and shows SKIPPED with the reason, with no SETUP line.
+  - `awbp/tests/test_ci_templates.py` > test_setup: "check("S6: repository not configured: the Verdict passes, shows SKIPPED with the reason, and no SETUP line","
+- The CI gate policy reports a new high SAST finding in test paths, on 0 real of 4, except generic.secrets rules and suppressions, which block everywhere.
+  - `awbp/templates/ci/gate-policy.json` > rules/sast:*: ""why": "test paths 0 real of 4""
+- The CI gate policy blocks a password assignment in production paths.
+  - `awbp/templates/ci/gate-policy.json` > rules/egsecrets:password-assignment: ""production": "block","
 
 ## Related
 `tool-secret-scan`, `rule-no-client-identifiers-in-code`, `rule-new-dependency-must-exist`, `tool-repo-setup`, `tool-eg-ci-workflow`, `tool-eg-ci-change-scoped-checks`

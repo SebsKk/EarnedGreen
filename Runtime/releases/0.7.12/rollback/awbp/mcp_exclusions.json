@@ -1,0 +1,405 @@
+{
+  "schema_version": 1,
+  "purpose": "Every capability of this repository that the MCP server does NOT expose as a tool, with the reason. tests/test_mcp_parity.py enumerates the capabilities mechanically (awbp CLI subcommands from awbp.py's argparse, awbp/*.py modules with a __main__ entry and their argparse subcommands, tools/*.ps1 and awbp/*.ps1) and fails when one is neither covered by a tool (its `covers`) nor listed here, or when an entry here, a tool's `covers`, or a `read_only_form` names something that no longer exists. Adding a capability therefore forces a decision: expose it read-only, or say here why not. `read_only_form` is the tool (or list of tools) that answers the read-only part of an excluded capability.",
+  "audit": "workstreams/2026-09-27-agent-knowledge-layer/artifacts/exposure-audit.json",
+  "categories": {
+    "writes-files": "writes into a repository, the user's home, or a caller-chosen path in every mode, or in the only mode that does anything",
+    "runs-code": "runs a repository's test suite, check scripts, capture commands or other repository code",
+    "modifies-git": "creates or removes git worktrees or otherwise changes git state",
+    "calls-provider": "calls a model provider, logs in, or checks provider authentication",
+    "broken": "cannot run as shipped",
+    "arbitrary-read": "its only function is to read a path the caller names, outside any confinement",
+    "not-a-capability": "the server itself, an entry shim, or a launcher over something already listed",
+    "composite": "a wrapper over capabilities that are exposed individually",
+    "hook-or-ci": "a check built to run from a git hook or a CI job on a checkout of a caller-named repository; it writes nothing and runs no repository code, and exposing it as a tool waits on a decision about confining that path"
+  },
+  "excluded": [
+    {
+      "id": "cli:awbp init",
+      "category": "runs-code",
+      "reason": "runs the repository's test suite once to prove it is green, then writes .agentic/project.json",
+      "read_only_form": "eg_detect_project"
+    },
+    {
+      "id": "cli:awbp task",
+      "category": "writes-files",
+      "reason": "writes the task pack under .agentic/ including a full copy of the tracked source as the baseline snapshot, and task.lock; the task's state (live, finished or abandoned, idle time) and its strategy are read back by eg_repo_status",
+      "read_only_form": "eg_repo_status"
+    },
+    {
+      "id": "cli:awbp author",
+      "category": "writes-files",
+      "reason": "writes .agentic/author-brief.md; deprecated (keep review 2026-10-03: self-authored checks measured no correctness lift, BENCHMARKS.md Null 1) and removed after one release"
+    },
+    {
+      "id": "cli:awbp admit",
+      "category": "runs-code",
+      "reason": "runs every proposed check against a copy of the pre-change code and writes the admitted suite and check files; the opt in way to add a check to the frozen suite with a verified refreeze"
+    },
+    {
+      "id": "cli:awbp check",
+      "category": "runs-code",
+      "reason": "runs the frozen check suite (repository code) and writes loop state; the suite's integrity is checked by eg_verify_suite and the last verdict (.agentic/loop-feedback.json) is read back by eg_repo_status",
+      "read_only_form": ["eg_verify_suite", "eg_repo_status"]
+    },
+    {
+      "id": "cli:awbp probe",
+      "category": "runs-code",
+      "reason": "reverts each hunk in temporary copies and re-runs the checks; the last verdict with its counts (.agentic/necessity-report.json) is read back by eg_repo_status",
+      "read_only_form": "eg_repo_status"
+    },
+    {
+      "id": "cli:awbp adversary",
+      "category": "runs-code",
+      "reason": "writes the adversary brief, then runs the attack against the frozen checks in a workspace copy"
+    },
+    {
+      "id": "cli:awbp support",
+      "category": "writes-files",
+      "reason": "writes reviewer and council briefs into .agentic/"
+    },
+    {
+      "id": "cli:awbp evidence",
+      "category": "writes-files",
+      "reason": "writes .agentic/evidence.json (consumer inspections, requirement rows, ambiguity resolutions, verification runs, the completion claim, a recorded human scope approval and an independent verifier's result) and refreshes task.lock; `requirement --command` and `run` also run the given command in the repository to record its exit code"
+    },
+    {
+      "id": "cli:awbp mcp",
+      "category": "not-a-capability",
+      "reason": "starts this MCP server itself"
+    },
+    {
+      "id": "py:__main__",
+      "category": "not-a-capability",
+      "reason": "entry shim for `python -m awbp`; it runs the awbp CLI, whose subcommands are listed as cli:awbp *"
+    },
+    {
+      "id": "py:check_admission",
+      "category": "runs-code",
+      "reason": "runs proposed checks against the pre-change baseline and purges bytecode inside it"
+    },
+    {
+      "id": "py:check_adversary",
+      "category": "runs-code",
+      "reason": "writes a brief, copies the workspace and runs an attack implementation against the frozen checks"
+    },
+    {
+      "id": "py:check_authoring",
+      "category": "runs-code",
+      "reason": "writes the author brief, copies the baseline and materialises and runs check files"
+    },
+    {
+      "id": "py:diff_oracle",
+      "category": "broken",
+      "reason": "its node driver (awbp/diff_oracle_driver.mjs) is missing, so it cannot run; when it could, it runs node over a corpus in before/after workspaces and always writes its output"
+    },
+    {
+      "id": "py:fact_ledger",
+      "category": "runs-code",
+      "reason": "a library whose real use runs caller-supplied derivation callables (database, S3 or API queries) that cannot cross MCP; the CLI only prints a canned demo"
+    },
+    {
+      "id": "py:fixture_admission",
+      "category": "runs-code",
+      "reason": "runs a fixture's public test and hidden grader over reference, hostile and adversary overlays and writes an admission record"
+    },
+    {
+      "id": "py:harness_checks baseline",
+      "category": "writes-files",
+      "reason": "snapshots the workspace into a baseline copy and writes a baseline record"
+    },
+    {
+      "id": "py:harness_checks run",
+      "category": "runs-code",
+      "reason": "runs the frozen check suite (commands, e2e servers, HTTP probes); its integrity step alone is exposed",
+      "read_only_form": "eg_verify_suite"
+    },
+    {
+      "id": "py:knowledge build",
+      "category": "writes-files",
+      "reason": "rebuilds the knowledge layer's generated files"
+    },
+    {
+      "id": "py:knowledge ack",
+      "category": "writes-files",
+      "reason": "records an acknowledgement on a card"
+    },
+    {
+      "id": "py:knowledge new",
+      "category": "writes-files",
+      "reason": "creates a new card file"
+    },
+    {
+      "id": "py:knowledge split",
+      "category": "writes-files",
+      "reason": "splits a card carrying several ideas into one card per idea: rewrites the parent card file and writes new candidate card files (--dry-run writes nothing but only reports on a caller-named spec file)"
+    },
+    {
+      "id": "py:knowledge promote",
+      "category": "writes-files",
+      "reason": "makes re-audited candidate cards current by rewriting their card files"
+    },
+    {
+      "id": "py:knowledge bundle",
+      "category": "writes-files",
+      "reason": "writes the served bundle into a caller-named folder (--out); --verify only reads a caller-named folder"
+    },
+    {
+      "id": "py:knowledge fmt",
+      "category": "writes-files",
+      "reason": "rewrites card files in canonical form"
+    },
+    {
+      "id": "py:knowledge round",
+      "category": "writes-files",
+      "reason": "writes a card round's work list, briefs and source snapshot into a caller-chosen folder (--out)"
+    },
+    {
+      "id": "py:knowledge hash",
+      "category": "arbitrary-read",
+      "reason": "a card-maintainer aid that hashes a located section of a file the caller names, for writing card claims; the path is not confined and the knowledge tools already serve the cards"
+    },
+    {
+      "id": "py:mcp_server",
+      "category": "not-a-capability",
+      "reason": "this MCP server"
+    },
+    {
+      "id": "py:eg_service",
+      "category": "not-a-capability",
+      "reason": "serves the knowledge tools already listed here over loopback HTTP from a verified bundle, for a host such as the AI platform"
+    },
+    {
+      "id": "py:mcp_worker",
+      "category": "not-a-capability",
+      "reason": "the server's child-process tool runner"
+    },
+    {
+      "id": "py:necessity_probe",
+      "category": "runs-code",
+      "reason": "reverts each substantive hunk in temporary copies and re-runs the behavioural checks"
+    },
+    {
+      "id": "py:notes_bank capture",
+      "category": "writes-files",
+      "reason": "drafts candidate notes into a required output file"
+    },
+    {
+      "id": "py:oracle_cli derive",
+      "category": "modifies-git",
+      "reason": "adds and removes git worktrees in the target repository and runs a capture command in them"
+    },
+    {
+      "id": "py:oracle_cli guards",
+      "category": "runs-code",
+      "reason": "runs the caller's capture command over the current tree twice"
+    },
+    {
+      "id": "py:oracle_cli evaluate",
+      "category": "runs-code",
+      "reason": "runs the capture command recorded in a pins file inside the target tree"
+    },
+    {
+      "id": "py:pre_submit_gate",
+      "category": "runs-code",
+      "reason": "re-executes every recorded command and re-runs the frozen suite"
+    },
+    {
+      "id": "py:prepare_context",
+      "category": "writes-files",
+      "reason": "compiles the context pack into .agentic/ including the baseline snapshot; its routing step alone is exposed",
+      "read_only_form": "eg_route_task"
+    },
+    {
+      "id": "py:project_detect",
+      "category": "runs-code",
+      "reason": "its CLI runs the detected test suite and always writes .agentic/project.json; the pure detect() is exposed",
+      "read_only_form": "eg_detect_project"
+    },
+    {
+      "id": "py:spec_synthesis compile",
+      "category": "writes-files",
+      "reason": "writes spec.json and spec.md into the workspace"
+    },
+    {
+      "id": "py:verification_loop step",
+      "category": "runs-code",
+      "reason": "runs the check suite, writes loop state and purges bytecode"
+    },
+    {
+      "id": "py:verification_loop ingest-findings",
+      "category": "writes-files",
+      "reason": "rewrites the frozen suite with new blocking checks and a new freeze digest"
+    },
+    {
+      "id": "ps1:tools/agentic.ps1",
+      "category": "composite",
+      "reason": "a dispatcher over the other tools; its preflight and route commands always write (no -NoWrite is passed) and init, promote, rollback and eval write"
+    },
+    {
+      "id": "ps1:tools/init.ps1",
+      "category": "writes-files",
+      "reason": "installs or refreshes the managed bootstrap block in a repository's AGENTS.md and CLAUDE.md, or in ~/.claude and ~/.codex with -Global; in a repository it also writes, by default and through awbp/repo_setup.py, the Claude Code hooks (.claude/settings.json, Claude/hooks/), the git pre-push hook, the CI and security templates and .earned-green/setup-manifest.json. eg_repo_setup returns the same plan read-only and writes nothing"
+    },
+    {
+      "id": "ps1:tools/loop-checkpoint.ps1",
+      "category": "writes-files",
+      "reason": "start, progress, failure and complete write the loop state file. -Action status no longer writes (loop-checkpoint.ps1 lines 43-45), but it reads a manifest at a caller-named -ManifestPath and then the state_path and kill_file that manifest names, absolute paths included, and prints the state: exposing it would need the manifest and both paths it names confined to the allowed roots, which means re-implementing the script's path resolution, for a loop runner nothing over MCP drives"
+    },
+    {
+      "id": "ps1:tools/preflight.ps1",
+      "category": "composite",
+      "reason": "composite of doctor, objective-check and handoff-check (each exposed); writes Evals/local/preflight-status.json unless -NoWrite, and benchmark mode checks provider logins and writes",
+      "read_only_form": "eg_doctor"
+    },
+    {
+      "id": "ps1:tools/promote-candidate.ps1",
+      "category": "writes-files",
+      "reason": "with -Approve runs the full release gate and copies candidate files into Stable"
+    },
+    {
+      "id": "ps1:tools/release-gate.ps1",
+      "category": "runs-code",
+      "reason": "runs the repository's eval suites and every Python suite (minutes of work, many child processes), and writes gate reports (to the temp folder unless -OutputPath names a file)"
+    },
+    {
+      "id": "ps1:tools/rollback-release.ps1",
+      "category": "writes-files",
+      "reason": "with -Approve restores or deletes Stable files and writes a rollback record"
+    },
+    {
+      "id": "ps1:tools/spec-synthesis.ps1",
+      "category": "not-a-capability",
+      "reason": "a launcher that forwards every argument to awbp/spec_synthesis.py (compile writes); the read-only validate is exposed",
+      "read_only_form": "eg_validate_spec"
+    },
+    {
+      "id": "ps1:tools/vault-hygiene.ps1",
+      "category": "writes-files",
+      "reason": "a launcher over vault_hygiene.py that always writes dated JSON and Markdown reports; the report-only scan is exposed",
+      "read_only_form": "eg_vault_hygiene"
+    },
+    {
+      "id": "ps1:tools/_python.ps1",
+      "category": "not-a-capability",
+      "reason": "a library the other PowerShell scripts dot-source to find the Python and PowerShell to launch (Get-EGPython, Get-EGPowerShell); run on its own it only defines functions"
+    },
+    {
+      "id": "ps1:awbp/awbp.ps1",
+      "category": "not-a-capability",
+      "reason": "a PowerShell shim that finds Python and forwards to the awbp CLI, listed as cli:awbp *"
+    },
+    {
+      "id": "cli:awbp knowledge",
+      "category": "writes-files",
+      "reason": "dispatches to awbp/knowledge.py; build, ack, new, fmt and install-skill write files; the read-only parts are exposed as the eg_ knowledge tools",
+      "read_only_form": "eg_status"
+    },
+    {
+      "id": "py:knowledge install-skill",
+      "category": "writes-files",
+      "reason": "writes SKILL.md into the user's Claude Code and Codex skill folders"
+    },
+    {
+      "id": "py:knowledge review",
+      "category": "writes-files",
+      "reason": "writes a keep review's inventory, summary and drafter and checker briefs into a caller-chosen folder (--out)"
+    },
+    {
+      "id": "py:red_on_base",
+      "category": "runs-code",
+      "reason": "runs each new or changed test file (repository code) on a temporary checkout of the base commit, made through a private git index file; meant for a pre-push hook and CI (synthesis item G5)"
+    },
+    {
+      "id": "py:test_select",
+      "category": "hook-or-ci",
+      "reason": "reads a caller-named checkout through git and ast to pick the test files a change needs, and writes the selection to the --out file the CI step names; built for the shared CI workflow (eg-required.yml); a read-only tool form is a later decision"
+    },
+    {
+      "id": "py:ci_findings",
+      "category": "hook-or-ci",
+      "reason": "turns the scanner outputs one eg-required run left in its runner temp folder into GitHub annotations and SARIF files; it only has inputs inside a CI run (release 0.7.10)"
+    },
+    {
+      "id": "py:test_integrity",
+      "category": "hook-or-ci",
+      "reason": "compares a change with its base through hardened git reads (cat-file, diff --name-status) to catch weakened tests; built for a pre-push hook and CI on pull requests (synthesis item G2); a read-only tool form is a later decision"
+    },
+    {
+      "id": "py:ci_templates",
+      "category": "writes-files",
+      "reason": "writes CI workflow, scanner and security test templates into a caller-chosen repository; --list and --what-if are read only but only describe what it would write"
+    },
+    {
+      "id": "py:sql_helper_rule",
+      "category": "writes-files",
+      "reason": "writes the repository's own Semgrep rule file (.earned-green/semgrep-sql-helpers.yml) into a caller-chosen repository; --print only shows the rule text, which the SQL card and the hermes-semgrep.yml header already describe"
+    },
+    {
+      "id": "py:secret_scan",
+      "category": "arbitrary-read",
+      "reason": "reads every file under a caller-named root or path list and runs git there; it is a pre-push hook and CI step, and its output names files holding secrets"
+    },
+    {
+      "id": "py:client_identifiers",
+      "category": "hook-or-ci",
+      "reason": "reads the lines a change adds in a caller-named repository through git and that repository's client registry, to flag client facts in production code; built for a pre-push hook, CI and the pre-submit gate (synthesis item G3); a read-only tool form is a later decision"
+    },
+    {
+      "id": "py:dependency_names",
+      "category": "hook-or-ci",
+      "reason": "reads the manifests a change touches in a caller-named repository through git and looks each added package up in the public PyPI and npm registries; built for CI and the pre-submit gate (synthesis item G11); a read-only tool form is a later decision"
+    },
+    {
+      "id": "py:refresh_popular_packages",
+      "category": "writes-files",
+      "reason": "a maintainer step: downloads the public top PyPI packages dataset and the npm-high-impact list and rewrites awbp/popular-packages.json, the measured snapshot the dependency name check compares with (RQ-001 G-001-03); it writes a shipped file, so it is not a tool"
+    },
+    {
+      "id": "py:review hash",
+      "category": "arbitrary-read",
+      "reason": "hashes the change in a caller-named repository through git (diff, ls-tree, hash-object of working tree files); the review command (synthesis item G6) runs from a local clone, and the hosted rules keep repository tools out"
+    },
+    {
+      "id": "py:review brief",
+      "category": "writes-files",
+      "reason": "writes one review brief per lens, holding the diff, into the repository's .agentic/review/briefs/ (synthesis item G6)"
+    },
+    {
+      "id": "py:review record",
+      "category": "writes-files",
+      "reason": "checks findings files against the schema and writes .agentic/review/record.json in the repository (synthesis item G6)"
+    },
+    {
+      "id": "py:review address",
+      "category": "writes-files",
+      "reason": "rewrites .agentic/review/record.json to set what was done about one finding (synthesis item G6)"
+    },
+    {
+      "id": "py:review rebind",
+      "category": "writes-files",
+      "reason": "rewrites .agentic/review/record.json to add a note of why the change moved after the review; the record keeps the reviewed diff hash (synthesis item G6)"
+    },
+    {
+      "id": "py:review check",
+      "category": "hook-or-ci",
+      "reason": "reads the review record and hashes the change in a caller-named repository through git; warnings only (O5), run by the pre-submit gate and the optional CI step (synthesis item G6); a read-only tool form is a later decision"
+    },
+    {
+      "id": "py:review calibration-setup",
+      "category": "writes-files",
+      "reason": "builds two git repositories (a planted and a clean case) in a caller-chosen folder and writes a lens brief into each (synthesis item G15)"
+    },
+    {
+      "id": "py:review calibration-score",
+      "category": "arbitrary-read",
+      "reason": "reads the review records in a caller-named folder and hashes each case through git; the read-only part is eg_check_calibration once the two scores are known (synthesis item G15)",
+      "read_only_form": "eg_check_calibration"
+    },
+    {
+      "id": "py:review calibration-selftest",
+      "category": "runs-code",
+      "reason": "writes a lens's sealed planted and clean cases into a temporary folder and runs the hidden test and the shipped negative findings' reproduce commands in bash on each (synthesis item G15)"
+    }
+  ]
+}

@@ -13,7 +13,7 @@ security workstream):
        other awbp modules, so they are not copied: the workflow checks out Earned Green into .eg
        when the caller sets earned-green-repository and the ORG_GITHUB_READ_TOKEN secret, and otherwise
        skips those two steps with a note.
-  T3   .earned-green/ci/hermes-semgrep.yml, bandit.yml, sast_gate.py
+  T3   .earned-green/ci/hermes-semgrep.yml, bandit.yml, sast_gate.py, gate_policy.py, gate-policy.json
   T18  .earned-green/ci/migration_check.py
   T2   <tests-dir>/test_route_auth_inventory.py
   T4   <tests-dir>/test_cross_tenant.py
@@ -63,11 +63,17 @@ def catalogue() -> list[Item]:
              "reusable workflow: one eg-required job running every check"),
         Item("T1", t / "ci" / "eg-ci.yml", ".github/workflows/eg-ci.yml",
              "caller workflow for pull requests, pushes and the merge queue (edit its inputs)"),
+        Item("T1", t / "ci" / "eg-sweep.yml", ".github/workflows/eg-sweep.yml",
+             "weekday sweep: closes what is fixed, reminds about what is not (only with the shared workflow)"),
         Item("T3", t / "sast" / "hermes-semgrep.yml", ".earned-green/ci/hermes-semgrep.yml",
              "Hermes Semgrep rules for FastAPI, SQL, subprocess, requests, yaml, pickle, jwt, logging"),
         Item("T3", t / "sast" / "bandit.yml", ".earned-green/ci/bandit.yml", "Bandit config"),
         Item("T3", t / "ci" / "sast_gate.py", ".earned-green/ci/sast_gate.py",
              "blocks only on new high Semgrep or Bandit findings in the diff"),
+        Item("T3", t / "ci" / "gate_policy.py", ".earned-green/ci/gate_policy.py",
+             "the one answer to whether a finding stops a change, read by sast_gate.py"),
+        Item("T3", t / "ci" / "gate-policy.json", ".earned-green/ci/gate-policy.json",
+             "which findings block and which are reported, with the evidence for each row"),
         Item("T18", t / "ci" / "migration_check.py", ".earned-green/ci/migration_check.py",
              "flags destructive operations in new Alembic migrations"),
         Item("T2", t / "security" / "test_route_auth_inventory.py", "{tests}/test_route_auth_inventory.py",
@@ -90,6 +96,7 @@ LOCAL_USES_LINE = "    uses: ./.github/workflows/eg-required.yml\n"
 SHA_OK = re.compile(r"^[0-9a-f]{40}$")
 CALLER_DEST = ".github/workflows/eg-ci.yml"
 REUSABLE_DEST = ".github/workflows/eg-required.yml"
+SWEEP_DEST = ".github/workflows/eg-sweep.yml"
 
 
 def shared_sha(value: str | None) -> str | None:
@@ -141,6 +148,8 @@ def render(item: Item, project_dir: str = "", node_version: str | None = None, s
     project = (project_dir or "").replace("\\", "/").strip("/")
     project = "" if project == "." else project
     node = (node_version or "").strip()
+    if item.source.name == "eg-sweep.yml":
+        return item.source.read_bytes().replace(b"EG_COMMIT", (shared or SHARED_WORKFLOW_SHA).encode())
     if item.source.name == "eg-ci.yml" and shared:
         return call_shared(render(item, project_dir, node_version), shared)
     if item.source.name != "eg-ci.yml" or (not project and not node):
@@ -201,6 +210,8 @@ def plan(target: Path, tests_dir: str, only: set[str] | None, project_dir: str =
             continue
         if shared and item.dest == REUSABLE_DEST:
             continue                      # eg-ci.yml calls Earned Green's published copy; none is written here
+        if not shared and item.dest == SWEEP_DEST:
+            continue                      # it calls the published sweep: a repository with its own copy has no bot
         dest = target / dest_path(item, tests_dir)
         if dest.exists():
             same = dest.is_file() and same_text(dest.read_bytes(), render(item, project_dir, shared=shared))

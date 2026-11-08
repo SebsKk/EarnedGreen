@@ -12,14 +12,14 @@
 ## Do
 - Write the reproducing test first and see it fail on the unfixed code by an assertion about the bug, not by an import error or a missing name unrelated to it.
 - Keep the test in the change, so it fails on the parent commit and passes on the fix.
-- Run `python -B <earned-green>/awbp/red_on_base.py --base <parent-ref> --require-red`; exit 0 means at least one new or changed test is red on the base, exit 1 means none is, exit 2 means it could not check.
+- Run `python -B <earned-green>/awbp/red_on_base.py --base <parent-ref> --require-red`; exit 0 means at least one new or changed test is red on the base, exit 1 means none is, exit 2 means it could not check, exit 3 (NOT CHECKED) means none is red and a test file could not start on the base, which is not proof: fix what stops it.
 - In CI, pass the pull request's labels and title (--labels, --title) so a change labelled bug or titled fix turns on bug fix mode by itself.
 
 ## Check
 - [mechanical] red_on_base.py in bug fix mode exits 0 on the change: at least one new or changed test is red on the base commit.
 
 ## Limits
-- A test that could not run on the base (syntax error, missing package, timeout, no known runner) is never counted as red. The command comes from the gate's own per file command, pre_submit_gate._test_command. A Python test file with no __main__ block never runs as a plain script, and the file's own style decides, not the detected runner: it runs as python3 -m unittest when it imports unittest (any import line naming unittest, or unittest.TestCase in the text) and as python3 -m pytest -q otherwise. A missing pytest counts as could not run, never green, and so does a file in which the runner finds no test.
+- A test that could not run on the base (syntax error, missing package, timeout, no known runner) is never counted as red. The command comes from the gate's own per file command, pre_submit_gate._test_command. A Python test file with no __main__ block never runs as a plain script, and the file's own style decides, not the detected runner: it runs as python3 -m unittest when it imports unittest (any import line naming unittest, or unittest.TestCase in the text) and as python3 -m pytest -q otherwise, and the same goes for any Python test file when the detected runner is not a Python one. A missing pytest counts as could not run, never green, and so does a file in which the runner finds no test.
 - Bug fix mode turns on only from --require-red, a bug label, a fix style title or, with --commits, a fix commit subject; a fix with none of these is checked only as a warning for green tests.
 - Red on the base shows the test reaches the changed behaviour, not that the fix is right for every input.
 
@@ -39,7 +39,7 @@ mechanism: awbp/red_on_base.py runs the new and changed test files on the base c
   - `awbp/red_on_base.py` > bug_fix_reason: "return "--require-red was passed""
 - A bug label on the change turns on bug fix mode.
   - `awbp/red_on_base.py` > bug_fix_reason: "return f"the change carries the bug label {hit[0]!r}""
-- In bug fix mode, a change with no test red on the base fails as no-test-red-on-base.
+- In bug fix mode, a change with no test red on the base and no test file that could not start there fails as no-test-red-on-base.
   - `awbp/red_on_base.py` > _verdict: "findings.append({"rule": "no-test-red-on-base", "severity": "fail", "path": "", "message": message})"
 - A test that could not run on the base is never counted as red.
   - `awbp/red_on_base.py` > _verdict: ""message": f"not run on the base, never counted as red: {row['why']}"})"
@@ -49,6 +49,10 @@ mechanism: awbp/red_on_base.py runs the new and changed test files on the base c
   - `awbp/pre_submit_gate.py` > _test_command: "return ["python3", "-m", "pytest", "-q", "-p", "no:cacheprovider", rel]"
 - A missing pytest then fails the run as could not run, never as green.
   - `awbp/pre_submit_gate.py` > _test_command: "(a missing pytest then fails"
+- With no test red and a test file that could not start on the base, a bug fix is NOT CHECKED: that file may be the red one.
+  - `awbp/red_on_base.py` > _verdict: "report["note"] = (f"a bug fix needs a test that fails on the base; {len(could_not_run)} of the {len(rows)} test ""
+- A Python test file also runs under those module commands when the detected runner is not a Python one, because check_command refuses to guess a plain script.
+  - `awbp/pre_submit_gate.py` > _test_command: "Python test files. check_command refuses those because it must not guess a plain script;"
 
 ## Related
 `deadend-agents-edit-tests-and-special-case`, `lesson-check-must-be-seen-red`, `definition-vacuity-gate`

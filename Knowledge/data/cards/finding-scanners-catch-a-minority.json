@@ -111,22 +111,22 @@
       "section_hash": "9a04bbf624983f2c"
     },
     {
-      "text": "The shipped SAST gate blocks a high finding on a line the change added, and only when a base commit is given; a new medium or an existing high finding is reported, not blocked.",
+      "text": "The shipped SAST gate judges a high finding only on a line the change added and only when a base commit is given, and the gate policy then decides whether it blocks or is reported; a new medium or an existing high finding is reported, not blocked.",
       "source": {
         "path": "awbp/templates/ci/sast_gate.py",
         "locator": "judge",
         "quote": "if f[\"high\"] and new and have_base:"
       },
-      "section_hash": "84330fd9fc24b356"
+      "section_hash": "541779db0ca28c69"
     },
     {
       "text": "The shipped SAST gate also blocks a nosec or nosemgrep suppression added without an eg-reason saying why.",
       "source": {
         "path": "awbp/templates/ci/sast_gate.py",
         "locator": "judge",
-        "quote": "blocks.append(f\"{path}:{line} [suppression] nosec or nosemgrep added without 'eg-reason: <why>'\")"
+        "quote": "label = f\"{path}:{line} [suppression] nosec or nosemgrep added without 'eg-reason: <why>'\""
       },
-      "section_hash": "84330fd9fc24b356"
+      "section_hash": "541779db0ca28c69"
     },
     {
       "text": "The shipped SAST gate counts findings of one weakness (the same CWE) on overlapping lines of a file once, high if any of them is.",
@@ -135,16 +135,16 @@
         "locator": "merge",
         "quote": "One finding per weakness and place: rows of one file sharing a CWE id on overlapping line ranges become one,"
       },
-      "section_hash": "f751d18e9dc47c6b"
+      "section_hash": "86e05372cacb124a"
     },
     {
-      "text": "The shipped SAST gate reports a new high injection finding in Python without blocking only when it proves every value formatted into the string a code constant; anything not proved still blocks.",
+      "text": "A new high finding the gate policy would block clears only with a reason on its own line or when a person accepted every blocking rule in that file; no proof from the code around it clears one.",
       "source": {
         "path": "awbp/templates/ci/sast_gate.py",
-        "locator": "judge",
-        "quote": "notes.append((0, f\"new high, built only from code constants ({proved}) \" + label))"
+        "locator": "policy_block",
+        "quote": "line clears it; otherwise every rule that would block must be accepted for the finding to be a note."
       },
-      "section_hash": "84330fd9fc24b356"
+      "section_hash": "8c8c6744eabe110c"
     }
   ],
   "related": [

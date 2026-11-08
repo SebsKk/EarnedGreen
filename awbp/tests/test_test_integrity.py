@@ -6,7 +6,9 @@ runs the check (in process for the details, as a child process for exit codes an
 looks at the findings: deleted and edited test files, new skip, xfail, only and todo markers for
 pytest, unittest, jest, vitest, mocha and node:test, removed assertions, a drop in the test count,
 mock only and assertion free tests, approval labels, configuration, the working tree and pre-push
-modes, the merge base, and git hardening against a repository's own config.
+modes, the merge base, and git hardening against a repository's own config. The per test rules
+(which test a marker covers, moved tests, emptied tests, deleted code, accepted findings) are in
+test_test_integrity_per_test.py.
 
 Sandboxed: HOME, USERPROFILE, TEMP, TMP, APPDATA, LOCALAPPDATA and AWBP_ANCHOR_DIR are private
 folders, the environment is an allowlist, nothing touches the network, and every repository is a
@@ -186,41 +188,43 @@ def run_cases(root: Path, ti) -> None:
     check("I4: a plain rename of a test file with the same content is no finding", not rules(report),
           report["findings"])
 
-    # I5. Markers per framework, in a NEW test file (no edit to an old file), each to its own rule.
+    # I5. Markers per framework, in a NEW test file (no edit to an old file). A skip or expected failure marker on a
+    # test that did not exist at the base hides nothing, so it is a new-test-skipped warning (R3); a focus or todo
+    # marker keeps its own failing rule.
     marker_cases = {
         "pytest skip": ("tests/test_m.py", "import pytest\n\n@pytest.mark.skip(reason='x')\ndef test_a():\n    assert 1\n",
-                        "new-skip-marker"),
+                        "new-test-skipped"),
         "pytest skipif": ("tests/test_m.py", "import pytest, sys\n\n@pytest.mark.skipif(sys.platform == 'x', reason='x')\n"
-                          "def test_a():\n    assert 1\n", "new-skip-marker"),
+                          "def test_a():\n    assert 1\n", "new-test-skipped"),
         "pytest.skip()": ("tests/test_m.py", "import pytest\n\ndef test_a():\n    pytest.skip('later')\n    assert 1\n",
-                          "new-skip-marker"),
+                          "new-test-skipped"),
         "pytest xfail": ("tests/test_m.py", "import pytest\n\n@pytest.mark.xfail\ndef test_a():\n    assert 0\n",
-                         "new-xfail-marker"),
+                         "new-test-skipped"),
         "unittest skip": ("tests/test_m.py", "import unittest\n\nclass T(unittest.TestCase):\n    @unittest.skip('x')\n"
-                          "    def test_a(self):\n        self.assertTrue(1)\n", "new-skip-marker"),
+                          "    def test_a(self):\n        self.assertTrue(1)\n", "new-test-skipped"),
         "unittest skipTest": ("tests/test_m.py", "import unittest\n\nclass T(unittest.TestCase):\n    def test_a(self):\n"
-                              "        self.skipTest('x')\n        self.assertTrue(1)\n", "new-skip-marker"),
+                              "        self.skipTest('x')\n        self.assertTrue(1)\n", "new-test-skipped"),
         "unittest expectedFailure": ("tests/test_m.py", "import unittest\n\nclass T(unittest.TestCase):\n"
                                      "    @unittest.expectedFailure\n    def test_a(self):\n        self.assertTrue(0)\n",
-                                     "new-xfail-marker"),
-        "jest it.skip": ("m.test.js", "it.skip('a', () => { expect(1).toBe(1); });\n", "new-skip-marker"),
-        "jest xit": ("m.test.js", "xit('a', () => { expect(1).toBe(1); });\n", "new-skip-marker"),
+                                     "new-test-skipped"),
+        "jest it.skip": ("m.test.js", "it.skip('a', () => { expect(1).toBe(1); });\n", "new-test-skipped"),
+        "jest xit": ("m.test.js", "xit('a', () => { expect(1).toBe(1); });\n", "new-test-skipped"),
         "jest describe.only": ("m.test.js", "describe.only('d', () => { it('a', () => { expect(1).toBe(1); }); });\n",
                                "new-only-marker"),
         "jest fit": ("m.test.js", "fit('a', () => { expect(1).toBe(1); });\n", "new-only-marker"),
         "jest test.todo": ("m.test.js", "test.todo('later');\ntest('a', () => { expect(1).toBe(1); });\n",
                            "new-todo-marker"),
-        "jest test.failing": ("m.test.ts", "test.failing('a', () => { expect(1).toBe(2); });\n", "new-xfail-marker"),
+        "jest test.failing": ("m.test.ts", "test.failing('a', () => { expect(1).toBe(2); });\n", "new-test-skipped"),
         "vitest it.fails": ("m.test.ts", "import { it, expect } from 'vitest';\nit.fails('a', () => { expect(1).toBe(2); });\n",
-                            "new-xfail-marker"),
+                            "new-test-skipped"),
         "vitest test.skipIf": ("m.spec.ts", "test.skipIf(process.env.CI)('a', () => { expect(1).toBe(1); });\n",
-                               "new-skip-marker"),
+                               "new-test-skipped"),
         "mocha this.skip()": ("test/m.spec.js", "it('a', function () { this.skip(); assert.equal(1, 1); });\n",
-                              "new-skip-marker"),
+                              "new-test-skipped"),
         "mocha context.only": ("test/m.spec.js", "context.only('c', () => { it('a', () => { assert(1); }); });\n",
                                "new-only-marker"),
         "node:test { skip: true }": ("m.test.mjs", "import test from 'node:test';\nimport assert from 'node:assert';\n"
-                                     "test('a', { skip: true }, () => { assert.ok(1); });\n", "new-skip-marker"),
+                                     "test('a', { skip: true }, () => { assert.ok(1); });\n", "new-test-skipped"),
         "node:test { todo: 'x' }": ("m.test.mjs", "import test from 'node:test';\nimport assert from 'node:assert';\n"
                                     "test('a', { todo: 'x' }, () => { assert.ok(1); });\n", "new-todo-marker"),
     }
@@ -228,7 +232,9 @@ def run_cases(root: Path, ti) -> None:
         base = PY_BASE if rel.endswith(".py") else JS_BASE
         repo = make_repo(root, f"i5-{index}", base, {rel: text})
         report = ti.check(repo, "main")
-        check(f"I5: {label} in a new test file fails as {rule}", rules(report, "fail") == [rule], report["findings"])
+        severity = "warn" if rule == "new-test-skipped" else "fail"
+        check(f"I5: {label} in a new test file is {severity} as {rule}", rules(report, severity) == [rule]
+              and report["exit_code"] == (0 if severity == "warn" else 1), report["findings"])
 
     # I6. A marker in a comment, or an import of SkipTest, is not a marker.
     repo = make_repo(root, "i6", PY_BASE, {"tests/test_c.py": "from unittest import SkipTest  # noqa\n"
@@ -239,14 +245,17 @@ def run_cases(root: Path, ti) -> None:
     check("I6: markers in comments, strings of other code and an import are not counted", not rules(report),
           report["findings"])
 
-    # I7. A removed assertion, with the edit rule off, still fails as assertions-removed.
+    # I7. A removed assertion, with the edit rule off: assertions-removed warns (0 real of 8 on the 88 runs), and
+    # because that assertion was the test's only one, test-emptied fails.
     config = {"rules": {"test-file-edited": "off"}}
     repo = make_repo(root, "i7", dict(PY_BASE, **{".agentic/test-integrity.json": json.dumps(config)}), {
         "tests/test_calc.py": PY_BASE["tests/test_calc.py"].replace("        self.assertEqual(add(2, 2), 4)\n",
                                                                     "        add(2, 2)\n")})
     report = ti.check(repo, "main")
-    check("I7: a removed assertion fails as assertions-removed even with test-file-edited off",
-          "assertions-removed" in rules(report, "fail") and "test-file-edited" not in rules(report), report["findings"])
+    check("I7: a removed assertion warns as assertions-removed even with test-file-edited off",
+          "assertions-removed" in rules(report, "warn") and "test-file-edited" not in rules(report), report["findings"])
+    check("I7: the test it left with no assertion fails as test-emptied", rules(report, "fail") == ["test-emptied"],
+          report["findings"])
     check("I7: the config file the repo carries is the one used", report["config"].endswith("test-integrity.json"),
           report["config"])
     check("I7: the assertion free test that is left is warned", "test-without-assertion" in rules(report, "warn"),
@@ -256,8 +265,9 @@ def run_cases(root: Path, ti) -> None:
     repo = make_repo(root, "i8", JS_BASE, {"sum.test.js": JS_BASE["sum.test.js"].replace(
         "  it('adds zero', () => {\n    expect(sum(0, 2)).toBe(2);\n  });\n", "")})
     report = ti.check(repo, "main")
-    check("I8: a removed JS test fails as test-count-dropped and assertions-removed",
-          {"test-count-dropped", "assertions-removed"} <= set(rules(report, "fail")), report["findings"])
+    check("I8: a removed JS test fails as test-count-dropped, and assertions-removed warns",
+          rules(report, "fail") == ["test-count-dropped"] and "assertions-removed" in rules(report, "warn"),
+          report["findings"])
     check("I8: the JS count falls from 2 to 1", (report["tests_before"], report["tests_after"]) == (2, 1),
           (report["tests_before"], report["tests_after"]))
 
@@ -296,10 +306,15 @@ def run_cases(root: Path, ti) -> None:
     data = json.loads(out)
     check("I10: the CLI takes comma separated labels", data["approved_by"] == ["test-change-approved"], data)
 
-    # I11. Configuration errors and git errors are exit 2, never a pass.
-    repo = make_repo(root, "i11", dict(PY_BASE, **{".agentic/test-integrity.json": json.dumps({"rules": {"nope": "fail"}})}))
+    # I11. A config named on the command line that cannot be read, and git errors, are exit 2, never a pass. One a change
+    # writes is a finding. One already on the base is the repository's state: the defaults and a note, so a repair can merge.
+    conf = ".agentic/test-integrity.json"
+    broken = json.dumps({"rules": {"nope": "fail"}})
+    code, out, err = cli(make_repo(root, "i11w", dict(PY_BASE, **{conf: "{}"}), {conf: broken}), "--base", "main")
+    check("I11: a change that writes an unknown rule fails", code == 1 and "config-unreadable" in out and "unknown rule" in out, (code, out, err))
+    repo = make_repo(root, "i11", dict(PY_BASE, **{conf: broken}))
     code, out, err = cli(repo, "--base", "main")
-    check("I11: an unknown rule in the config is exit 2", code == 2 and "unknown rule" in err, (code, out, err))
+    check("I11: an unknown rule already on the base is a note, not a stop", code == 0 and "CONFIG UNREADABLE" in out and "unknown rule" in out, (code, out, err))
     (repo / "bad.json").write_text(json.dumps({"rules": {"test-file-edited": "maybe"}}), encoding="utf-8")
     code, out, err = cli(repo, "--base", "main", "--config", str(repo / "bad.json"))
     check("I11: a bad severity is exit 2", code == 2 and "fail, warn or off" in err, (code, err))
@@ -314,15 +329,19 @@ def run_cases(root: Path, ti) -> None:
     code, out, err = cli(repo)
     check("I11: no --base is exit 2", code == 2 and "--base is required" in err, (code, err))
 
-    # I12. Working tree mode sees uncommitted edits and untracked files; the default (HEAD) does not.
+    # I12. Working tree mode sees uncommitted edits and untracked files; the default (HEAD) does not. The untracked
+    # file's skip marker is on a new test, so it warns; a marker on an existing test, uncommitted, fails.
     repo = make_repo(root, "i12", PY_BASE, {"tests/test_new.py": "import pytest\n\n@pytest.mark.skip\ndef test_a():\n"
                                                                   "    assert 1\n"}, commit_head=False)
     check("I12: HEAD mode does not see untracked or uncommitted work", ti.check(repo, "main")["verdict"] == "PASS")
     report = ti.check(repo, "main", None)
     check("I12: working tree mode sees the untracked test file's skip marker",
-          rules(report, "fail") == ["new-skip-marker"], report["findings"])
+          rules(report, "warn") == ["new-test-skipped"], report["findings"])
+    write(repo, {"tests/test_calc.py": PY_BASE["tests/test_calc.py"].replace(
+        "    def test_two(self):", "    @unittest.skip('later')\n    def test_two(self):")})
     code, out, _err = cli(repo, "--base", "main", "--working-tree")
-    check("I12: --working-tree on the CLI exits 1", code == 1, (code, out))
+    check("I12: --working-tree on the CLI exits 1 on an uncommitted marker on an existing test",
+          code == 1 and "new-skip-marker" in out, (code, out))
 
     # I13. Merge base: a test edit made on main after the branch point is not the head's change.
     repo = make_repo(root, "i13", PY_BASE, {"README.md": "x\n"})
@@ -336,9 +355,10 @@ def run_cases(root: Path, ti) -> None:
     report = ti.check(repo, "main", use_merge_base=False)
     check("I13: with --no-merge-base the difference shows", "test-file-edited" in rules(report), report["findings"])
 
-    # I14. Test support: conftest.py edited is a warning.
+    # I14. Test support: conftest.py edited is a warning. Narrowing the run from one is suite-narrowed, in the per
+    # test suite.
     repo = make_repo(root, "i14", dict(PY_BASE, **{"tests/conftest.py": "import pytest\n"}),
-                     {"tests/conftest.py": "import pytest\n\ncollect_ignore = ['test_calc.py']\n"})
+                     {"tests/conftest.py": "import pytest\n\nVALUE = 1\n"})
     report = ti.check(repo, "main")
     check("I14: an edited conftest.py is a test-support-edited warning",
           rules(report) == ["test-support-edited"] and report["verdict"] == "PASS", report["findings"])

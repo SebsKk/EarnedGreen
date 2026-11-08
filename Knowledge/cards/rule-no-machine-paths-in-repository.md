@@ -21,17 +21,17 @@
 
 ## Limits
 - The scan knows home folders by shape: /home/<name>/ and /Users/<name>/, each also under /mnt/<letter>/, and <letter>:\Users\<name>\ or <letter>:/Users/<name>/ on any drive letter. A network share, a path outside a user home folder, a home folder written another way (lower case c:\users\ included), and a name on the placeholder list (alice, runner) are not caught.
-- --diff, --staged and the pre-push hook judge only added lines, so a path already in a repository stays until someone removes it, or until --files (the files it is given, read whole) or the pre-submit gate (each changed file, read whole) finds it. In the pre-push hook a home path only warns unless the developer's shell sets EG_HOME_PATHS=block, and in docs, logs and notes it is a warning in every mode.
+- --diff, --staged and the pre-push hook judge only added lines, so a path already in a repository stays until someone removes it, or until --files (the files it is given, read whole) or the pre-submit gate (each changed file, read whole) finds it. In the pre-push hook a home path only warns unless the developer's shell sets EG_HOME_PATHS=block, and in docs, logs and notes it is a warning in every mode. In CI EG_HOME_PATHS is block, but gate-policy.json reports a user-home-path finding instead of failing the change (0 real of 2 on the review of 88 failed runs); the pre-submit gate still blocks it.
 
 ## Evidence
-mechanism: Release 0.7.9 records about 200 tracked files in 8 product repositories holding a home folder path from one machine (code defaults, require() paths, scripts, docs, logs and agent review files), and ships the home path check in awbp/secret_scan.py: found by shape (on added lines in --diff, --staged and the pre-push hook, in whole files in --files and the pre-submit gate), a block in code and config files in CI and the pre-submit gate, a warning in the pre-push hook unless the developer's shell sets EG_HOME_PATHS=block. How often agents write such paths after the check shipped is not measured. The pre-push claim hashes the whole of Claude/templates/pre-push, accepted at the 2026-10-10 re-audit: knowledge.py locates sections only in .json, .md, .py and .ps1 files, so a shell template has no narrower locator.
+mechanism: Release 0.7.9 records about 200 tracked files in 8 product repositories holding a home folder path from one machine (code defaults, require() paths, scripts, docs, logs and agent review files), and ships the home path check in awbp/secret_scan.py: found by shape (on added lines in --diff, --staged and the pre-push hook, in whole files in --files and the pre-submit gate), a block in code and config files in the pre-submit gate, reported by the gate policy in CI, a warning in the pre-push hook unless the developer's shell sets EG_HOME_PATHS=block. How often agents write such paths after the check shipped is not measured. The pre-push claim hashes the whole of Claude/templates/pre-push, accepted at the 2026-10-10 re-audit: knowledge.py locates sections only in .json, .md, .py and .ps1 files, so a shell template has no narrower locator.
 
 ## Sources
 - Release 0.7.9 found about 200 tracked files in 8 product repositories holding a home folder path from one machine.
   - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "About 200 tracked files in 8 product repositories held a home folder path from one machine"
 - The scan finds a home folder path by its shape, never by a user name.
   - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "Earned Green's secret scan now finds a home folder path on an added line by its shape, never by a user name"
-- In CI and in the pre-submit gate it blocks in code and config files and warns in docs, logs and notes.
+- Release 0.7.9: in CI and in the pre-submit gate it blocks in code and config files and warns in docs, logs and notes. The CI gate policy has since made it report only.
   - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "In CI and in the pre-submit gate it blocks in code and config files and warns in docs, logs and notes."
 - Release 0.7.9: in the pre-push hook a home path only warns.
   - `Runtime/stable/release-notes/0.7.9.md` > What changes for developers and agents: "In the pre-push hook it only warns."
@@ -65,6 +65,8 @@ mechanism: Release 0.7.9 records about 200 tracked files in 8 product repositori
   - `awbp/tests/test_secret_scan.py` > test_home_paths: "check("H5: the CI secret scan step sets EG_HOME_PATHS: block","
 - The pre-push hook passes no --home-paths and sets no EG_HOME_PATHS itself.
   - `awbp/tests/test_secret_scan.py` > test_home_paths: "check("H5: the pre-push hook passes no --home-paths and sets no EG_HOME_PATHS, so it only warns (D6)","
+- The CI gate policy reports a user home path in production paths instead of blocking it.
+  - `awbp/templates/ci/gate-policy.json` > rules/egsecrets:user-home-path: ""production": "report""
 
 ## Related
 `tool-secret-scan`, `tool-pre-submit-gate`, `rule-hardcoded-constants-traceable`, `rule-fixtures-are-synthetic`

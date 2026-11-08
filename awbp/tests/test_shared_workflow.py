@@ -54,8 +54,9 @@ def test_shared_copy() -> None:
     call = on.get("workflow_call") if isinstance(on, dict) else {}
     inputs = (call or {}).get("inputs") or {}
     jobs = data.get("jobs") or {}
-    check("the shared workflow keeps one job named eg-required, so callers still see the check eg / eg-required",
-          list(jobs) == ["eg-required"] and jobs["eg-required"].get("name") == "eg-required", list(jobs))
+    check("the shared workflow keeps the job named eg-required, so callers still see the check eg / eg-required, "
+          "and adds only the notify job, which a green run never starts",
+          list(jobs) == ["eg-required", "notify"] and jobs["eg-required"].get("name") == "eg-required", list(jobs))
     check("the shared workflow's tokens stay read only (workflow and job)",
           data.get("permissions") == {"contents": "read"}
           and (jobs.get("eg-required") or {}).get("permissions") == {"contents": "read"})
@@ -64,8 +65,9 @@ def test_shared_copy() -> None:
         spec = inputs.get(name) or {}
         check(f"the shared workflow's input {name} is {'on' if default else 'off (opt in)'} by default",
               spec.get("type") == "boolean" and spec.get("default") is default, spec)
-    check("the shared workflow still declares only the two optional secrets",
-          sorted((call or {}).get("secrets") or {}) == ["EG_AI_SPACE_TOKEN", "ORG_GITHUB_READ_TOKEN"])
+    check("the shared workflow still declares only its optional secrets",
+          sorted((call or {}).get("secrets") or {}) == ["EG_AI_SPACE_TOKEN", "EG_SLACK_BOT_TOKEN", "ORG_GITHUB_READ_TOKEN"]
+          and not any(spec.get("required") for spec in ((call or {}).get("secrets") or {}).values()))
 
 
 def _rows(result: dict) -> dict:

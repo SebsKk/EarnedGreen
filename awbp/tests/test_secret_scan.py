@@ -1707,8 +1707,10 @@ def test_setup_manifest(scan, root: Path) -> None:
     """0.7.9: Earned Green's own setup manifest (.earned-green/setup-manifest.json, written by repo_setup) maps file
     paths to sha256 hashes. A path holding a protected word (auth) is still a path: under that exact schema a 64 hex
     value under files is digest metadata, a warning, never a block, in a whole file scan and in a diff (HermesPortal
-    PR 18 had to allowlist it). Anything else in the file is judged as before, and any other shape, path or schema
-    version gets nothing new. The manifest text comes from the writer itself (repo_setup.manifest_content)."""
+    PR 18 had to allowlist it). Anything else in the file is judged as before. Since R6 the same goes for any digest
+    under a file path key, in any file (test_secret_gate_policy.py): what stays special about this exact schema is a
+    files key with no suffix and a credential word. The manifest text comes from the writer itself
+    (repo_setup.manifest_content)."""
     import repo_setup
     auth_path = "tests/security/test_route_auth_inventory.py"
 
@@ -1727,7 +1729,7 @@ def test_setup_manifest(scan, root: Path) -> None:
           set(data) == {"schema_version", "earned_green_release", "note", "files"} and data["schema_version"] == 1
           and repo_setup.MANIFEST_PATH == ".earned-green/setup-manifest.json", sorted(data))
     path = repo_setup.MANIFEST_PATH
-    old = [r for r in scan.find_secrets(text, "elsewhere/setup-manifest.json")
+    old = [r for r in scan.find_secrets(text, ".earned-green/setup-manifest.txt")
            if r["pattern"] == "secret-name-assignment" and not r.get("classification")]
     check("M0: the hashes under the auth and token paths are flagged by the name rule (the false block reproduced)",
           len(old) >= 2, old)
@@ -1793,21 +1795,35 @@ def test_setup_manifest(scan, root: Path) -> None:
                 if r["pattern"] == "secret-name-assignment" and not r.get("classification")
                 and r["fingerprint"] == auth_print]
 
+    def judged(doc_text: str, doc_path: str = path) -> list:
+        return [r for r in scan.find_secrets(doc_text, doc_path) if not r.get("classification")]
+
+    # R6: each entry is judged by its own key, so leaving the exact schema no longer brings back a false block.
     extra = dict(json.loads(text), deploy_token=digest("t"))
-    check("M4: an extra top level key (deploy_token) leaves the exact schema: the auth path hash blocks again",
-          unclassified(json.dumps(extra, indent=1) + "\n"))
+    extra_text = json.dumps(extra, indent=1) + "\n"
+    check("M4: an extra top level key (deploy_token): that value blocks, the hash under the auth path stays metadata",
+          not unclassified(extra_text)
+          and any(r["fingerprint"] == scan.secret_fingerprint(digest("t")) for r in judged(extra_text)))
     v2 = dict(json.loads(text), schema_version=2)
-    check("M4: schema_version 2: no exemption", unclassified(json.dumps(v2, indent=1) + "\n"))
+    check("M4: schema_version 2: a path key is still a path key", not unclassified(json.dumps(v2, indent=1) + "\n"))
     bad = json.loads(text)
-    bad["files"]["config/secret_key.txt"] = "not-a-digest-" + base62("sk", 30)
-    check("M4: a files value that is not a 64 hex digest: no exemption for any entry",
-          unclassified(json.dumps(bad, indent=1) + "\n"))
+    bad["files"]["config/secret_key.txt"] = base62("sk", 40)
+    bad_text = json.dumps(bad, indent=1) + "\n"
+    check("M4: a files value that is not a 64 hex digest blocks, the other entries stay metadata",
+          not unclassified(bad_text) and any(r["pattern"] == "secret-name-assignment" for r in judged(bad_text)))
     nested = json.loads(text)
     nested["files"] = {"nested": nested["files"]}
-    check("M4: files holding anything but path to digest entries: no exemption",
-          unclassified(json.dumps(nested, indent=1) + "\n"))
-    check("M5: the same document at another path: no exemption", unclassified(text, "config/setup-manifest.json")
-          and unclassified(text, "setup-manifest.json"))
+    check("M4: a digest under a path key one level deeper is still metadata",
+          not unclassified(json.dumps(nested, indent=1) + "\n"))
+    check("M5: the same document at another path: a path key is still a path key",
+          not unclassified(text, "config/setup-manifest.json") and not unclassified(text, "setup-manifest.json"))
+    bare = json.loads(text)
+    bare["files"]["scripts/token"] = digest("bare")
+    bare_text = json.dumps(bare, indent=1) + "\n"
+    bare_print = scan.secret_fingerprint(digest("bare"))
+    check("M6: a files key with no suffix and a credential word: metadata only under the exact schema at its path",
+          not [r for r in judged(bare_text) if r["fingerprint"] == bare_print]
+          and [r for r in judged(bare_text, "config/setup-manifest.json") if r["fingerprint"] == bare_print])
     check("M5: the same document as YAML-free plain text (no parser): no exemption",
           unclassified(text, ".earned-green/setup-manifest.txt"))
 

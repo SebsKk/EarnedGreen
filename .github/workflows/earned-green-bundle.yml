@@ -18,6 +18,8 @@ jobs:
   bundle:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      checks: ${{ steps.knowledge.outcome == 'failure' && 'KNOWLEDGE=failure' || 'BUNDLE=failure' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,6 +30,7 @@ jobs:
           python-version: "3.11"
 
       - name: Knowledge check (a bundle is only built from a clean check)
+        id: knowledge
         run: python -B awbp/awbp.py knowledge check
 
       - name: Build the bundle
@@ -68,3 +71,23 @@ jobs:
             -f event_type=earned-green-bundle \
             -F client_payload[commit]="${{ github.sha }}" \
             -F client_payload[artifact]="earned-green-bundle-${{ github.sha }}"
+
+  # A red bundle means nothing new reaches the AI Space, and for weeks in October nobody was told.
+  notify:
+    needs: bundle
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tell the right person
+        env:
+          EG_SLACK_BOT_TOKEN: ${{ secrets.EG_SLACK_BOT_TOKEN }}
+          EG_PEOPLE_FILE: .github/eg-people.json
+          GITHUB_TOKEN: ${{ github.token }}
+          EG_RESULT: failure
+          EG_CHECKS: ${{ needs.bundle.outputs.checks }}
+        run: python3 -B awbp/ci_notify.py notify

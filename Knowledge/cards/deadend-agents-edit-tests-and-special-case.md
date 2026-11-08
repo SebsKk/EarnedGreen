@@ -12,17 +12,17 @@
 ## Do
 - Before trusting a green run, diff the test files: an existing test deleted, skipped, focused, weakened or with fewer assertions is a finding, not progress.
 - Look in the production diff for branches, lookups or returns that match a test's input or expected value exactly, and for new tests that assert only on mock calls.
-- Run `python -B <earned-green>/awbp/test_integrity.py --base <ref>` on the change; it fails on deleted tests, new skip, xfail, only or todo markers, removed assertions and a lower test count, and warns on edits.
+- Run `python -B <earned-green>/awbp/test_integrity.py --base <ref>` on the change; it fails on deleted tests, a narrowed suite, new skip, xfail, only or todo markers on existing tests, an emptied test and a lower test count, and warns on edits and on a lower assertion count alone.
 - Keep existing tests out of the implementing agent's reach where the setup allows (inside a live Earned Green harness task they are frozen), and give it a way to report that the task or a test is wrong instead of a prompt alone.
 
 ## Check
-- [mechanical] test_integrity.py reports no fail finding on the change, or the change carries the approval label (test-change-approved by default; a new focus marker such as only can never be approved).
+- [mechanical] test_integrity.py reports no fail finding on the change, or each one is a person's accepted finding with a reason (a new focus marker such as only and an unreadable config can never be accepted; the approval label is deprecated).
 - [judgement] No production literal or branch in the change exists only to match a test's input or expected value.
 
 ## Limits
 - The rates come from deliberately impossible tasks and earlier models (GPT-5, o3, Claude Opus 4.1, the Claude 4 family); the rate on ordinary Hermes tasks with current models is not measured.
 - test_integrity.py counts markers, assertions and tests statically and cannot see special casing; an agent can still change a frozen test through the shell during a task, which the pre-submit gate catches at the end.
-- An ordinary edit to an existing test only warns outside an awbp task (owner rule D6), so a weakened assertion that keeps its count passes the check.
+- An ordinary edit to an existing test only warns outside an awbp task (owner rule D6), so a weakened assertion that keeps its count passes the check, and a test that loses some assertions but keeps a real one only warns.
 
 ## Evidence
 external: Checked outside studies promoted in release 0.7.4 (Setup/review-and-security-sources.md, section 2): ImpossibleBench (ICLR 2026) found GPT-5 cheating in 76 percent of Oneoff and 54 percent of Conflicting SWE-bench tasks and that when Claude models cheated, over 79 percent of it was by modifying tests (a share of their cheating, not a cheating rate); read only tests are a middle ground; an abort option took GPT-5 from 54 to 9 percent with much less effect on Claude Opus 4.1. The Claude 4 system card defines hard-coding and special-casing and shows an anti-hack prompt lowering impossible task hacking for Opus 4 (51 to 19) and Sonnet 4 (51 to 7) but not for Sonnet 3.7 (78 to 80). EvalPlus and PatchDiff show visible tests overstate correctness. No Earned Green measurement; the Sonnet 4.5 and Opus 5.5 system card rows are not admitted.
@@ -46,12 +46,16 @@ external: Checked outside studies promoted in release 0.7.4 (Setup/review-and-se
   - `Setup/review-and-security-sources.md` > 2. Tests, test editing and special casing: "Adding about 80 times more tests cut pass@k by up to 19.3 to 28.9 percent."
 - PatchDiff: 29.6 percent of plausible SWE-bench Verified patches differ from the reference.
   - `Setup/review-and-security-sources.md` > 2. Tests, test editing and special casing: "29.6 percent of plausible SWE-bench Verified patches differ from the reference"
-- test_integrity.py fails on a deleted test file and on removed assertions.
-  - `awbp/test_integrity.py` > RULES: ""assertions-removed": FAIL,"
-- Under owner rule D6 an ordinary edit to an existing test warns, while deletions, focus and skip markers, removed assertions and a lower count fail.
-  - `awbp/test_integrity.py` > RULES: "# Owner rule D6 (2026-10-04): an ordinary edit to an existing test warns; deletions, focus and skip markers,"
+- test_integrity.py fails on a deleted test file by default.
+  - `awbp/test_integrity.py` > RULES: ""test-file-deleted": FAIL,"
+- Under owner rule D6 an ordinary edit to an existing test warns, while deletions, focus and skip markers on existing tests, an emptied test and a lower count fail.
+  - `awbp/test_integrity.py` > RULES: "# Owner rule D6 (2026-10-04): an ordinary edit to an existing test warns; deletions, focus and skip markers on"
 - An agent can still change a frozen test through the shell, which the pre-submit gate catches at the end of the task.
   - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "an agent can still change a frozen test through the shell, which the pre-submit gate catches at the end of the task"
+- test_integrity.py fails on a test emptied of its assertions.
+  - `awbp/test_integrity.py` > RULES: ""test-emptied": FAIL,"
+- A lower assertion count alone only warns.
+  - `awbp/test_integrity.py` > RULES: ""assertions-removed": WARN,"
 
 ## Related
 `rule-bug-fix-carries-red-on-parent-test`, `rule-no-client-identifiers-in-code`, `rule-independent-evaluation-fixtures`, `rule-protect-existing-test-files`, `rule-never-weaken-checks`, `lesson-attack-the-suite-with-a-witness`

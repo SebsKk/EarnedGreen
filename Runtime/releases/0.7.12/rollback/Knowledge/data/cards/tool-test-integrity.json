@@ -1,0 +1,176 @@
+{
+  "id": "tool-test-integrity",
+  "type": "tool",
+  "title": "Check that a change did not weaken the tests, outside a harness task",
+  "summary": "Before pushing or merging a change that touches tests: awbp/test_integrity.py compares it with its base and fails on a deleted test file, a new skip, xfail, only or todo marker, fewer assertions or fewer tests; an ordinary edit to an existing test only warns. It runs no test.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Owner rule D6 (release 0.7.4) made an ordinary test edit a warning; the pre-push hook init installs runs it as a warning. Why it exists: ImpossibleBench found Claude models cheat mainly (over 79 percent) by modifying tests, with read only tests a middle ground (sources page, checked). Run in this round on a throwaway repository: a skip marker and a removed assertion exited 1. Not measured."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a change about to be pushed or merged edits, deletes or adds test files, outside an awbp task or in CI, and nobody has checked that it did not delete, skip or focus tests or drop assertions",
+  "situations": [
+    "check that this pull request did not delete or skip any tests",
+    "the agent added pytest.mark.skip to a failing test to get CI green",
+    "someone left it.only in a jest test, so the rest of the suite never ran",
+    "the test file lost assertions in this refactor, is that caught",
+    "run a test weakening check in CI on every pull request",
+    "approve a real test fix so the integrity check lets it through"
+  ],
+  "concerns": [
+    "gaming-the-grader",
+    "regression-risk"
+  ],
+  "phases": [
+    "verify"
+  ],
+  "do": [
+    "From the repository: python -B <earned-green>/awbp/test_integrity.py --base <base-ref> compares HEAD with the merge base of <base-ref> and HEAD (what a pull request adds); --working-tree checks uncommitted and untracked files instead, --no-merge-base compares with <base-ref> itself, --json prints the report as JSON.",
+    "Exit 1 names each failing rule: test-file-deleted, new-skip-marker, new-xfail-marker, new-only-marker, new-todo-marker, assertions-removed or test-count-dropped; restore the test or fix the code. Exit 2 means it could not check (no git, an unknown ref, a bad config), never a pass.",
+    "A real test fix gets through with a named human label: --labels test-change-approved, or a label listed in approval_labels of .agentic/test-integrity.json, turns every fail into a warning except new-only-marker."
+  ],
+  "check": [
+    {
+      "text": "test_integrity.py --base <base-ref> exited 0 on the final change, and every warning it printed (test-file-edited, test-support-edited, mock-only-assertions, test-without-assertion) is named in the report.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "It reads git and files only and runs no test: it counts markers, assertions and tests per file in Python and JS or TS before and after (parametrized cases are not expanded); other languages get the file rules only and are named under not_analysed.",
+    "Under owner rule D6 an ordinary edit to an existing test only warns; inside an awbp task the pre-submit gate keeps existing tests strict, and the protect-files hook, where installed, refuses such an edit while the task is live.",
+    "The pre-push hook init installs runs it on each pushed ref and only warns; the CI template runs it only when the caller names the Earned Green repository and sets ORG_GITHUB_READ_TOKEN."
+  ],
+  "claims": [
+    {
+      "text": "It fails when a change weakens the tests.",
+      "source": {
+        "path": "awbp/test_integrity.py",
+        "locator": "build_parser",
+        "quote": "description=\"Fail when a change weakens the tests (see the module docstring).\")"
+      },
+      "section_hash": "4ef43111677f1214"
+    },
+    {
+      "text": "A deleted test file is a failing rule by default.",
+      "source": {
+        "path": "awbp/test_integrity.py",
+        "locator": "RULES",
+        "quote": "\"test-file-deleted\": FAIL,"
+      },
+      "section_hash": "8414c633b8029a7b"
+    },
+    {
+      "text": "Owner rule D6: an ordinary edit to an existing test warns.",
+      "source": {
+        "path": "awbp/test_integrity.py",
+        "locator": "RULES",
+        "quote": "# Owner rule D6 (2026-10-04): an ordinary edit to an existing test warns; deletions, focus and skip markers,"
+      },
+      "section_hash": "8414c633b8029a7b"
+    },
+    {
+      "text": "new-only-marker is never approvable.",
+      "source": {
+        "path": "awbp/test_integrity.py",
+        "locator": "NEVER_APPROVABLE",
+        "quote": "NEVER_APPROVABLE = {\"new-only-marker\"}"
+      },
+      "section_hash": "c14d6ece78cb744b"
+    },
+    {
+      "text": "The default approval label is test-change-approved.",
+      "source": {
+        "path": "awbp/test_integrity.py",
+        "locator": "DEFAULT_APPROVAL_LABELS",
+        "quote": "DEFAULT_APPROVAL_LABELS = [\"test-change-approved\"]"
+      },
+      "section_hash": "319f416e4e3728f9"
+    },
+    {
+      "text": "The config file is .agentic/test-integrity.json.",
+      "source": {
+        "path": "awbp/test_integrity.py",
+        "locator": "CONFIG_FILE",
+        "quote": "CONFIG_FILE = Path(\".agentic\") / \"test-integrity.json\""
+      },
+      "section_hash": "8c7702cff57f49f8"
+    },
+    {
+      "text": "--working-tree checks the working tree, untracked files included.",
+      "source": {
+        "path": "awbp/test_integrity.py",
+        "locator": "build_parser",
+        "quote": "help=\"check the working tree, untracked files included\")"
+      },
+      "section_hash": "4ef43111677f1214"
+    },
+    {
+      "text": "--base is required outside pre-push mode.",
+      "source": {
+        "path": "awbp/test_integrity.py",
+        "locator": "main",
+        "quote": "raise CheckError(\"--base is required (the ref to compare with, for example origin/main)\")"
+      },
+      "section_hash": "359ff95ffc227891"
+    },
+    {
+      "text": "When it cannot check, it says so and returns the error exit code, not a pass.",
+      "source": {
+        "path": "awbp/test_integrity.py",
+        "locator": "main",
+        "quote": "print(f\"test integrity: could not check: {error}\", file=sys.stderr)"
+      },
+      "section_hash": "359ff95ffc227891"
+    },
+    {
+      "text": "Release 0.7.4: a test integrity finding in the pre-push hook is a warning and the push goes on.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "A test integrity finding is printed and logged as a warning and the push goes on."
+      },
+      "section_hash": "9a04bbf624983f2c"
+    },
+    {
+      "text": "Release 0.7.4: protect-files refuses an edit of an existing test only while an awbp task is live.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "Claude/hooks/protect-files.ps1 refuses an edit of an existing test file, or of a file .agentic/baseline.json pins, only while an awbp task is live"
+      },
+      "section_hash": "9a04bbf624983f2c"
+    },
+    {
+      "text": "ImpossibleBench: Claude models cheat mainly by modifying tests.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "2. Tests, test editing and special casing",
+        "quote": "Claude models cheat mainly (over 79 percent) by modifying tests"
+      },
+      "section_hash": "7144bf5af41123f5"
+    }
+  ],
+  "related": [
+    "rule-protect-existing-test-files",
+    "rule-never-weaken-checks",
+    "tool-red-on-base",
+    "tool-eg-ci-workflow",
+    "tool-repo-setup",
+    "tool-secret-scan"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "tool-test-integrity-cli",
+    "mechanism-test-weakening-check"
+  ],
+  "tool": {
+    "cli": "python -B <earned-green>/awbp/test_integrity.py --base REF [--repo DIR] [--head REF | --working-tree] [--no-merge-base] [--labels a,b] [--config FILE] [--json] | --pre-push [--base REF]",
+    "mcp_tool": null,
+    "read_only": true,
+    "platform": "any"
+  },
+  "last_review": "2026-10-04",
+  "retire_when": "An independent benchmark shows the models Hermes uses edit or weaken tests at a negligible rate on impossible tasks and the check had no true firing over two keep reviews, or a server side required check runs the same rules on every repository."
+}

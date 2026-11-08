@@ -1,0 +1,83 @@
+[
+  {
+    "id": "one-bar-fails-closed-0712",
+    "bucket": "ci-false-red",
+    "statement": "Whether a finding stops a change is decided in one place: gate_policy.decide over gate-policy.json, one decision per check, rule and path class. An unlisted rule blocks, a missing policy blocks everything and a malformed one fails the step.",
+    "applicability": "Repositories whose .earned-green/ci holds gate_policy.py and gate-policy.json, written by Earned Green setup. A repository with an older sast_gate.py keeps the older, stricter bar.",
+    "version_sensitive": true,
+    "candidate_guidance": "The policy table is the keep or remove table of the workstream, as data, with the evidence for each row in its why field.",
+    "sources": [
+      {"title": "test_gate_policy, test_sast_policy, test_secret_gate_policy", "url": "evidence/release-evals.json", "tier": "first-hand", "accessed_at": "2026-11-07"},
+      {"title": "Keep or remove table and gate design", "url": "workstreams/eg-ci-slack-notifications/artifacts/gate-design.md", "tier": "first-hand", "accessed_at": "2026-11-07"}
+    ]
+  },
+  {
+    "id": "replay-real-problems-kept-0712",
+    "bucket": "ci-false-red",
+    "statement": "Replayed through the new gates, the 88 real failed runs give 34 blocks, 8 red not charged to the author, 9 setup lines and 37 with no block. Of the 34 blocks 13 carry a real defect, 9 have a test the change itself fails, and 12 have no real defect. No real problem was missed, other than DEPS advisories already on the base, which clear on purpose and go to the open list.",
+    "applicability": "The 88 Earned Green failures in the 7 product repositories, 7 Oct to 6 Nov 2026. Each repository returned at most 100 runs, so VextrumBackend only goes back to 4 Nov. The secret scan, test integrity and SAST ran on the real commits; the other rows are modelled from the saved logs, and the report marks each.",
+    "version_sensitive": true,
+    "candidate_guidance": "This is a small sample and a replay. It keeps the known real problems and cannot prove the unseen ones.",
+    "sources": [
+      {"title": "Replay of the new gates on the 88 failed runs", "url": "evidence/replay-result.md", "tier": "first-hand", "accessed_at": "2026-11-07"}
+    ]
+  },
+  {
+    "id": "integrity-judges-real-loss-0712",
+    "bucket": "ci-integrity",
+    "statement": "Test integrity judges removed tests per file. A skip or xfail marker fails only on a test that existed at the base, fewer assertions alone warn while a test emptied of its assertions fails, and a deleted test warns when the code it tested is gone too. suite-narrowed and config-unreadable are new blocks. config-unreadable is a finding outside RULES, so no config changes it, and neither an accepted finding nor a label clears it.",
+    "applicability": "The test integrity step of eg-required.yml and awbp/test_integrity.py.",
+    "version_sensitive": false,
+    "candidate_guidance": "Put back on a copy: with the finding a broken config exits 1; with it removed the same change exits 0.",
+    "sources": [
+      {"title": "test_test_integrity, test_test_integrity_per_test", "url": "evidence/release-evals.json", "tier": "first-hand", "accessed_at": "2026-11-07"},
+      {"title": "Put-backs", "url": "evidence/put-backs-and-drills.txt", "tier": "first-hand", "accessed_at": "2026-11-07"}
+    ]
+  },
+  {
+    "id": "bars-from-base-0712",
+    "bucket": "ci-integrity",
+    "statement": "A change is judged by the bar it started from: SAST, the migration check, the gitleaks config and the test integrity config are read at the base, so a change cannot loosen, gut or delete its own gate in the same commit. A base without the file has no bar to keep. A base copy that cannot be read does not lock the repository. Named exemptions are read from the change and listed.",
+    "applicability": "eg-required.yml, step Earned Green CI files at the base, and the steps that read it.",
+    "version_sensitive": false,
+    "candidate_guidance": "test_ci_base_bar runs the real steps, and each attack also runs without the bar as a control and passes there.",
+    "sources": [
+      {"title": "test_ci_base_bar, test_secret_gate_policy", "url": "evidence/release-evals.json", "tier": "first-hand", "accessed_at": "2026-11-07"}
+    ]
+  },
+  {
+    "id": "setup-is-not-a-failure-0712",
+    "bucket": "ci-false-red",
+    "statement": "A check that could not run shows NOT CHECKED and the Verdict gives one SETUP line. The job stays red. A test also red on the base is labelled and the label never changes the verdict: TESTS stays red and the message goes to the channel, not to the author.",
+    "applicability": "eg-required.yml and awbp/ci_notify.py.",
+    "version_sensitive": false,
+    "candidate_guidance": "The base comparison only labels: a conftest could overwrite its files and it runs in the head's environment, so it decides nothing.",
+    "sources": [
+      {"title": "test_ci_templates, test_tests_also_red_on_base, test_ci_notify", "url": "evidence/release-evals.json", "tier": "first-hand", "accessed_at": "2026-11-07"}
+    ]
+  },
+  {
+    "id": "notifier-red-only-0712",
+    "bucket": "ci-notice",
+    "statement": "On a red run job eg-notify builds one message from approved fields only, runs no code from the repository and never fails a run because of itself. A green run starts no job. Without EG_SLACK_BOT_TOKEN it sends nothing and nothing else changes.",
+    "applicability": "Callers that set earned-green-repository, grant issues: write on the calling job and pass the secret.",
+    "version_sensitive": true,
+    "candidate_guidance": "Seen on real GitHub without a token: green run 42393366196 skipped eg-notify; red run 42393523814 ran it. No real Slack message has been sent.",
+    "sources": [
+      {"title": "test_ci_notify", "url": "evidence/release-evals.json", "tier": "first-hand", "accessed_at": "2026-11-07"},
+      {"title": "GitHub drills and put-backs", "url": "evidence/put-backs-and-drills.txt", "tier": "first-hand", "accessed_at": "2026-11-07"}
+    ]
+  },
+  {
+    "id": "forged-green-goes-red-0712",
+    "bucket": "ci-integrity",
+    "statement": "GitHub works out job output forged from the real step outcomes. When a check failed and the job came out green, eg-notify starts and exits 1, so the run is red. The red lands on eg-notify, not eg-required.",
+    "applicability": "It blocks a merge only where branch protection requires eg / eg-notify as well. A skipped job counts as passed there.",
+    "version_sensitive": false,
+    "candidate_guidance": "Seen on real GitHub: run 42394084787, a Verdict that always exits 0: eg-required success, EG_FORGED true, eg-notify failure, run red.",
+    "sources": [
+      {"title": "GitHub drills", "url": "evidence/put-backs-and-drills.txt", "tier": "first-hand", "accessed_at": "2026-11-07"},
+      {"title": "test_ci_notify", "url": "evidence/release-evals.json", "tier": "first-hand", "accessed_at": "2026-11-07"}
+    ]
+  }
+]

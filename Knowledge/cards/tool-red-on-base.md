@@ -3,7 +3,7 @@
 
 `tool-red-on-base` | tool | status: current | tier: supporting | scope: portable
 
-**Summary:** A change adds or edits tests as its proof, or claims to fix a bug, outside an awbp task: awbp/red_on_base.py runs each new or changed test file on a copy of the base commit; a test green there proves nothing, and a bug fix fails unless at least one test file is red there.
+**Summary:** A change adds or edits tests as its proof, or claims to fix a bug, outside an awbp task: awbp/red_on_base.py runs each new or changed test file on a copy of the base commit; a test green there proves nothing, and a bug fix with no file red there fails, or is NOT CHECKED when a file could not start.
 
 **Applies when:** a pull request or change claims a fix or new behaviour and its tests should fail on the code before the change, checked outside an awbp task (a hook, CI or by hand)
 
@@ -12,8 +12,8 @@
 ## Do
 - From the repository: python -B <earned-green>/awbp/red_on_base.py --base <base-ref> runs each test file the change adds or modifies on the merge base and reports each as red on old code, green on old code or could not run; --working-tree takes the tests from uncommitted files, --json prints the report.
 - In a monorepo pass --project-dir <folder> (for example backend): a test file inside that folder takes its runner from the folder and runs from it with its path relative to it, as the project's own tests run; files outside it run from the root. The CI template passes it from its working-directory input.
-- Bug fix mode comes from --require-red, a bug label (--labels bug), a fix title (--title "fix: ...") or, with --commits, a fix commit subject; it then exits 1 unless at least one test file is red on the base. --fail-on-green makes any green file fail.
-- Exit 2 means it could not check, never a pass. Exit 3 (release 0.7.8, F-142) means NOT CHECKED: there were test files to run and none could run on the base copy (a fixture or package the base lacks), which proves nothing either way; a bug fix in that state still fails (exit 1). The CI template shows exit 3 as NOT CHECKED with a warning. A file that could not run (a syntax error, a missing package, no test found, a timeout, no known runner) is a warning and never counts as red.
+- Bug fix mode comes from --require-red, a bug label (--labels bug), a fix title (--title "fix: ...") or, with --commits, a fix commit subject; it then exits 1 when no test file is red on the base, or 3 when one of them could not start there. --fail-on-green makes any green file fail.
+- Exit 2 means it could not check, never a pass. Exit 3 (release 0.7.8, F-142) means NOT CHECKED: there were test files to run and none could run on the base copy (a fixture or package the base lacks), which proves nothing either way; a bug fix with no red file and any file that could not start is NOT CHECKED too, because that file may be the red one (release 0.7.8 failed it); a file in which the runner finds no test does not count here. The CI template shows exit 3 as NOT CHECKED with a warning. A file that could not run (a syntax error, a missing package, no test found, a timeout, no known runner) is a warning and never counts as red.
 
 ## Check
 - [mechanical] For a bug fix, red_on_base.py exited 0 and listed at least one test file as red on old code.
@@ -33,7 +33,7 @@ mechanism: It reuses the pre-submit gate's per file command and outcome rules. W
 - read_only: False
 
 ## Sources
-- A bug fix with no test red on the base fails.
+- A bug fix with no test red on the base and no test file that could not start there fails.
   - `awbp/red_on_base.py` > _verdict: "message = (f"a bug fix must carry a test that fails on the base by assertion; none of the ""
 - A green file is a warning unless --fail-on-green.
   - `awbp/red_on_base.py` > _verdict: "findings.append({"rule": "green-on-base", "severity": "fail" if report["fail_on_green"] else "warn","
@@ -85,6 +85,8 @@ mechanism: It reuses the pre-submit gate's per file command and outcome rules. W
   - `Runtime/stable/release-notes/0.7.9.md` > Evidence: "The workflow tests now run every step the way GitHub does, with bash -eo pipefail."
 - Release 0.7.9: the new base needs the merge commit GitHub checks out for pull_request events.
   - `Runtime/stable/release-notes/0.7.9.md` > Not claimed: "The new base needs the merge commit GitHub checks out for pull_request events"
+- With no test red and a test file that could not start on the base, a bug fix is NOT CHECKED.
+  - `awbp/red_on_base.py` > _verdict: "report["note"] = (f"a bug fix needs a test that fails on the base; {len(could_not_run)} of the {len(rows)} test ""
 
 ## Related
 `lesson-check-must-be-seen-red`, `tool-test-integrity`, `tool-eg-ci-workflow`, `tool-pre-submit-gate`, `tool-eg-ci-change-scoped-checks`

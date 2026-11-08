@@ -1,0 +1,120 @@
+{
+  "id": "rule-known-vulnerable-dependency-fails",
+  "type": "rule",
+  "title": "Fail CI on known vulnerable dependencies, by severity if possible, dated ignores",
+  "summary": "Setting up CI for a repository with dependencies: audit them on every pull request and nightly, fail on high and critical findings where the tool has a threshold (npm audit) and on every finding where it has none (pip-audit, osv-scanner), and accept an exception only as a dated ignore with a reason.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Rests on the promoted sources page (NIST SSDF RV.1, standard, applied to a CI audit gate by us) and release 0.7.4 notes (the GitHub Free plan probe)."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "a CI workflow is set up or changed for a repository with third party dependencies, or an audit finding needs a decision",
+  "situations": [
+    "set up CI for a new service with a requirements file",
+    "npm audit reports a critical advisory in a transitive dependency",
+    "the audit fails on a finding with no fixed version yet",
+    "someone added a permanent ignore for a vulnerability last year",
+    "a vulnerability was published after the code merged",
+    "the pipeline has no dependency audit step at all"
+  ],
+  "concerns": [
+    "dependencies",
+    "security-boundary"
+  ],
+  "phases": [
+    "configure",
+    "verify"
+  ],
+  "do": [
+    "Run pip-audit, npm audit or osv-scanner on every pull request and on a nightly schedule, so a vulnerability published after the merge is still found.",
+    "Set the threshold per tool. npm audit --audit-level=high fails on high and critical only. pip-audit has no severity option and exits 1 on every known vulnerability, and its JSON output carries no severity: fail on every finding, or add a step that looks up each id's severity and fails on high and critical. osv-scanner documents no severity threshold either; treat it the same way.",
+    "Record each accepted finding in an ignore file with its id, the reason and an expiry date (pip-audit takes --ignore-vuln <id>; osv-scanner's config takes an id with ignoreUntil and reason), and let an expired entry fail the audit again."
+  ],
+  "check": [
+    {
+      "text": "The audit runs on pull requests and on a schedule, and fails on a planted known vulnerable version.",
+      "kind": "mechanical"
+    },
+    {
+      "text": "Every ignore entry has a reason and an expiry date that has not passed.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "NIST SSDF RV.1 asks for ongoing vulnerability identification; tying it to a CI audit gate is our application, not the standard's words.",
+    "On the GitHub Free plan a failing audit shows red but cannot block a merge.",
+    "The per tool behaviour above (npm --audit-level, pip-audit's exit codes and missing severity field, osv-scanner's ignore entries) is from each tool's own documentation read on 2026-10-04, not from the sources page, and no claim quotes it; pip-audit and osv-scanner were not installed here, so confirm with the installed tool's --help."
+  ],
+  "claims": [
+    {
+      "text": "NIST SSDF RV.1: identify and confirm vulnerabilities on an ongoing basis (standard).",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "RV.1 Identify and Confirm Vulnerabilities on an Ongoing Basis"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "The SSDF practices do not name CI audit gates; tying RV.1 to one is our application.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "3. Application security: standards",
+        "quote": "none of these names lock files, hashes or CI audit gates"
+      },
+      "section_hash": "5e4b9ef234e7e093"
+    },
+    {
+      "text": "On the GitHub Free plan the Hermes organization is on, a CI check can show red but cannot block a merge (read only probe of 2026-10-03).",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.4.md",
+        "locator": "Release 0.7.4",
+        "quote": "a CI check can show red but cannot block"
+      },
+      "section_hash": "9a04bbf624983f2c"
+    },
+    {
+      "text": "Release 0.7.9: in installed environment mode, when eg-ci.yml is new in the change, there is no base to compare with, so the Python audit only reports the advisories it finds, as a notice.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "What changes for developers and agents",
+        "quote": "When eg-ci.yml is new in the change there is no base to compare with, so the audit only reports, like a first push: a notice that lists the advisories, never a failure."
+      },
+      "section_hash": "a1c617bfff1bbaed"
+    },
+    {
+      "text": "In installed environment mode, with the caller workflow new in the change, the audit reports only: a notice lists the advisories and the step passes.",
+      "source": {
+        "path": "awbp/tests/test_ci_templates.py",
+        "locator": "test_diff_scoped",
+        "quote": "check(\"N1: installed environment, the caller workflow new in the change: report only, a notice listing the \""
+      },
+      "section_hash": "4c29e0b99e6928a2"
+    },
+    {
+      "text": "Release 0.7.9: on the pull request that adds eg-ci.yml the dependency audit judges nothing in installed environment mode.",
+      "source": {
+        "path": "Runtime/stable/release-notes/0.7.9.md",
+        "locator": "Not claimed",
+        "quote": "On the pull request that adds eg-ci.yml the dependency audit judges nothing in installed environment mode"
+      },
+      "section_hash": "e3084f5173368328"
+    }
+  ],
+  "related": [
+    "rule-new-dependency-must-exist",
+    "rule-install-from-lock-with-hashes",
+    "rule-dependency-cooldown",
+    "tool-eg-ci-change-scoped-checks"
+  ],
+  "superseded_by": null,
+  "covers": [
+    "rule-dependency-audit-in-ci",
+    "rule-dated-vulnerability-ignores"
+  ],
+  "tool": null,
+  "last_review": "2026-10-10",
+  "retire_when": "GitHub dependency review or an equivalent enforced service runs this audit as a required check on every Hermes repository"
+}

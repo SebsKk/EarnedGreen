@@ -1,0 +1,37 @@
+Put-backs and GitHub drills for Stable 0.7.12, copied from the workstream log
+(workstreams/eg-ci-slack-notifications/eg-ci-slack-notifications.md, Log sections of 7 Nov 2026). Not rerun for this package.
+
+PUT-BACKS, each on a copy, never in place
+
+Gate rework (7 Nov, "final runs found four more things")
+  a named suppression matched by substring: its check turned red
+  all rules instead of the blocking ones: its check turned red
+  any name clears a suppression: its check turned red
+  control with no change: green
+  config-unreadable: with the finding a broken config exits 1; with it removed the same change exits 0
+
+Notifier (7 Nov, "Phase 0 confirmed, Phase 1B and Phase 2 built")
+  14 mutants. All turned a test red except one that adds an unused field.
+  Two survivors on the first pass showed missing tests (branchless findings, not overwriting an unread list); tests added.
+  A dead distinction in newest_run was removed.
+
+Gitleaks proof (7 Nov, "gate rework committed locally"): bad 0.
+Replay of the 88 through the real notifier classifier: change 34, setup 9, base 8, no message 37. Same split as the gate replay.
+
+DRILLS ON REAL GITHUB (7 Nov, "pushed, drilled on real GitHub")
+  A throwaway branch of VextrumDataFlow pinned to 8a99e1f, started by hand. Both throwaway branches deleted afterwards.
+  run 42393366196  green run: eg-notify skipped
+  run 42393523814  red run: eg-notify ran, EG_CHECKS reached it, no token so nothing sent, run red
+  run 42394084787  forged run on a throwaway EG branch with a Verdict that always exits 0:
+                   eg-required success, EG_FORGED true, eg-notify failure, run red
+  Two tries with a fake bash on the PATH failed on the runner with exit 2 and the job came out red.
+
+Not drilled: a real Slack message, same failure twice, failure then fix, cancelled pull request, timeout on main,
+merge queue event, unknown login, bad Slack token. Phase 3 of the workstream plan holds these. The unit suite
+test_ci_notify covers their logic against fakes only.
+
+ROLLOUT EDIT (7 Nov): rollout_edit.py on all 7 real callers: the same five lines, all parse. It refuses a file it cannot
+change exactly.
+
+REVIEWS: six independent reviews on another model across the rework (log of 6 and 7 Nov), a last read only check of 09619da, a
+13 item review of the notifier, and a second agent over the 52 changed knowledge claims. Findings and rulings are in the log.

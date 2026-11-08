@@ -1,0 +1,23 @@
+# Earned Green's own weekday sweep: the bundle is the workflow it watches.
+name: eg-sweep
+
+on:
+  schedule:
+    - cron: "17 7 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    uses: ./.github/workflows/eg-sweep-shared.yml
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    secrets:
+      EG_SLACK_BOT_TOKEN: ${{ secrets.EG_SLACK_BOT_TOKEN }}
+    with:
+      earned-green-ref: ${{ github.sha }}
+      watch: earned-green-bundle

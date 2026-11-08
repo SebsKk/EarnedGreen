@@ -1,0 +1,50 @@
+# The weekday sweep, called by each repository's eg-sweep.yml. It runs in the repository so that the repository's own
+# token keeps its own open list: a sweep run from one place would need a new token that can write to every repository.
+# It reads the open list, closes what a later green run fixed, reminds about a red main branch, and lists new
+# exemptions. One short job per repository per weekday. No checkout of the repository's code, no AI call.
+name: eg-sweep-shared
+
+on:
+  workflow_call:
+    inputs:
+      earned-green-repository: {type: string, default: "Hermes-Intelligence/EarnedGreen"}
+      earned-green-ref: {type: string, default: "", description: "Commit SHA of Earned Green to use; empty means its default branch."}
+      watch: {type: string, default: "eg", description: "The workflow whose runs say what is fixed."}
+    secrets:
+      ORG_GITHUB_READ_TOKEN: {required: false, description: "Read only token for the Earned Green repository."}
+      EG_SLACK_BOT_TOKEN: {required: false, description: "The Earned Green CI Slack bot's token. Without it the sweep does nothing."}
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    name: eg-sweep
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      issues: write
+      actions: read
+    steps:
+      - name: Check out the notifier from Earned Green (never this repository)
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.earned-green-repository }}
+          ref: ${{ inputs.earned-green-ref }}
+          path: .eg
+          token: ${{ secrets.ORG_GITHUB_READ_TOKEN || github.token }}
+          persist-credentials: false
+
+      - name: Sweep the open list
+        shell: bash
+        env:
+          EG_SLACK_BOT_TOKEN: ${{ secrets.EG_SLACK_BOT_TOKEN }}
+          EG_READ_TOKEN: ${{ secrets.ORG_GITHUB_READ_TOKEN }}
+          EG_REPOSITORY: ${{ inputs.earned-green-repository }}
+          EG_WATCH: ${{ inputs.watch }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f .eg/awbp/ci_notify.py ]; then python3 -B .eg/awbp/ci_notify.py sweep
+          else echo "::warning::Earned Green sweep: the notifier did not load, so nothing was swept."; fi

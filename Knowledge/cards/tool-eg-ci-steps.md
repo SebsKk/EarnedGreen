@@ -98,6 +98,32 @@ mechanism: Split from tool-eg-ci-workflow (one idea per card). The step rules ar
   - `Runtime/stable/release-notes/0.7.11.md` > How to turn it off: "Set `EG_ENVIRONMENT_GAPS=off` in the environment of your test command"
 - Release 0.7.11: there is no import name map; a dependency imported under another name stays a failure.
   - `Runtime/stable/release-notes/0.7.11.md` > Not claimed: "There is no import name map. A dependency imported under another name stays a failure, with a hint."
+- Release 0.7.12: Earned Green stops a change only for a real defect and tells the right person in Slack.
+  - `Runtime/stable/release-notes/0.7.12.md` > Release 0.7.12: "Earned Green now stops a change only for a real defect, and when it stops one it tells the right person in Slack."
+- Release 0.7.12: the replay of 88 failed runs gave 34 blocks, 8 red not charged, 9 setup lines and 37 with no block, with no real problem missed.
+  - `Runtime/stable/release-notes/0.7.12.md` > Release 0.7.12: "34 block, 8 are red but not charged to the author, 9 are one setup line, 37 no longer block, and no real problem was missed."
+- Release 0.7.12: anything gate-policy.json does not list blocks.
+  - `Runtime/stable/release-notes/0.7.12.md` > What changes in your CI: "Anything not listed blocks, so a new rule or a typo can only be too strict."
+- Release 0.7.12: a skip or xfail marker blocks only on a test that existed at the base.
+  - `Runtime/stable/release-notes/0.7.12.md` > What changes in your CI: "A skip or xfail marker blocks only on a test that existed at the base."
+- Release 0.7.12: the dependency audit blocks only when the change adds or moves the package.
+  - `Runtime/stable/release-notes/0.7.12.md` > What changes in your CI: "It blocks only when your change adds or moves the package."
+- Release 0.7.12: the eg-notify job runs only on a red run.
+  - `Runtime/stable/release-notes/0.7.12.md` > What changes in your CI: "A red run starts one short job, `eg-notify`. A green run starts nothing."
+- Release 0.7.12: bars are read at the base, so a change cannot loosen its own gate.
+  - `Runtime/stable/release-notes/0.7.12.md` > What changes in your CI: "are read at the base, so a change cannot loosen its own gate."
+- Release 0.7.12: moving the pin without issues: write on the calling job stops the workflow from starting.
+  - `Runtime/stable/release-notes/0.7.12.md` > How to get it: "Without this line the workflow cannot start."
+- Release 0.7.12: without EG_SLACK_BOT_TOKEN a red run sends nothing and nothing else changes.
+  - `Runtime/stable/release-notes/0.7.12.md` > How to get it: "Without the secret a red run sends nothing and nothing else changes"
+- Release 0.7.12: accepted-findings.json replaces the test-change-approved label.
+  - `Runtime/stable/release-notes/0.7.12.md` > How to clear a false alarm: "This replaces the `test-change-approved` label, which cannot work on a push."
+- Release 0.7.12: 12 of the 88 replayed runs still block with no real defect, over the 10 percent bar.
+  - `Runtime/stable/release-notes/0.7.12.md` > Not claimed: "12 of the 88 replayed runs (13.6 percent) still block with no real defect, over our 10 percent bar."
+- Release 0.7.12: no real Slack message has been sent yet.
+  - `Runtime/stable/release-notes/0.7.12.md` > Not claimed: "No real Slack message has been sent yet."
+- Release 0.7.12: a forged green blocks a merge only where branch protection requires eg-notify.
+  - `Runtime/stable/release-notes/0.7.12.md` > Not claimed: "so it blocks a merge only where branch protection requires that job."
 - With the token set but refused, the Verdict gives one SETUP line and the job stays red.
   - `awbp/tests/test_ci_templates.py` > test_setup: "check("S2: token set but refused: one SETUP line saying so, the job stays red","
 - Earned Green not configured: the Verdict passes and shows SKIPPED with the reason, with no SETUP line.

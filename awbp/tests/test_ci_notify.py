@@ -45,11 +45,15 @@ PEOPLE = {"channel": "CEGCI", "owners": {"setup": ["kopok2", "SebsKk"], "eg": ["
 
 
 class FakeSlack(N.Slack):
-    def __init__(self, fail: bool = False) -> None:
+    def __init__(self, fail: bool = False, users=None) -> None:
         super().__init__("x", False)
-        self.fail = fail
+        self.fail, self.users, self.lookups = fail, users or {}, []
 
-    def _call(self, method, payload):
+    def _call(self, method, payload, form=False):
+        if method == "users.lookupByEmail":
+            self.lookups.append(payload["email"])
+            user = self.users.get(payload["email"])
+            return {"ok": True, "user": user} if user and not self.fail else None
         self.sent.append({"method": method, **payload})
         return None if self.fail else {"ok": True, "channel": payload["channel"], "ts": str(len(self.sent))}
 
@@ -57,15 +61,17 @@ class FakeSlack(N.Slack):
 class FakeGitHub:
     """One repository's issues, runs and branches, in memory."""
 
-    def __init__(self, runs=None, branches=("main",), commits=None, broken=False) -> None:
+    def __init__(self, runs=None, branches=("main",), commits=None, broken=False, run_commits=None) -> None:
         self.repo = "Hermes-Intelligence/Sample"
         self.issue = None
         self.runs, self.branches, self.commits, self.broken = runs or {}, set(branches), commits or {}, broken
+        self.run_commits = run_commits or []           # The run's commits, oldest first; the last is the head.
+        self.asked: list[str] = []
 
     def exists(self, path):
         return path.rsplit("/", 1)[-1] in self.branches
 
-    def call(self, method, path, body=None):
+    def call(self, method, path, body=None, tries=3):
         if self.broken:
             return None
         if path.startswith(f"/repos/{self.repo}/issues?"):
@@ -79,8 +85,17 @@ class FakeGitHub:
         if "/actions/runs?" in path:
             branch = re.search(r"branch=([^&]+)", path).group(1)
             return {"workflow_runs": self.runs.get(branch, [])}
-        if "/commits?" in path:
+        if "/commits?" in path and "path=" in path:
             return self.commits.get(re.search(r"path=([^&]+)", path).group(1).replace("%2F", "/"), [])
+        if "/pulls/" in path:                          # The notify job holds no pull-requests: read.
+            self.asked.append(path)
+            return None
+        if "/compare/" in path:
+            self.asked.append(path)
+            return {"commits": self.run_commits}
+        if "/commits/" in path:
+            self.asked.append(path)
+            return self.run_commits[-1] if self.run_commits else None
         return {"default_branch": "main"}
 
 
@@ -88,7 +103,8 @@ def event(tmp: Path, name="pull_request", branch="feature", author="albionbegaj"
           default="main", **env) -> None:
     payload = {"repository": {"default_branch": default}}
     if name == "pull_request":
-        payload["pull_request"] = {"number": 31, "user": {"login": author}, "head": {"ref": branch, "sha": "a" * 40}}
+        payload["pull_request"] = {"number": 31, "user": {"login": author}, "head": {"ref": branch, "sha": "a" * 40},
+                                   "base": {"ref": default, "sha": "c" * 40}}
     path = tmp / "event.json"
     path.write_text(json.dumps(payload), encoding="utf-8")
     os.environ.update({"GITHUB_EVENT_PATH": str(path), "GITHUB_EVENT_NAME": name, "GITHUB_REPOSITORY": "Hermes-Intelligence/Sample",
@@ -170,6 +186,129 @@ def test_who(tmp: Path) -> None:
     slack = FakeSlack()
     run(slack, FakeGitHub())
     check("a bundle failure reaches the pusher and the Earned Green owner", {"UALB", "USEB"} <= {m["channel"] for m in slack.sent}, slack.sent)
+
+
+def commit(login, email, committer=None, committer_email=None):
+    return {"author": {"login": login} if login else None, "commit": {"author": {"email": email},
+            "committer": {"email": committer_email or "noreply@github.com"}},
+            "committer": {"login": committer or "web-flow"}}
+
+
+def test_found_by_email(tmp: Path) -> None:
+    domains = dict(PEOPLE, email_domains=["hermesintelligence.com"])
+    newcomer = {"newcomer@hermesintelligence.com": {"id": "UNEW"}}
+
+    event(tmp, author="newcomer", actor="newcomer", findings=TEST_FINDING)
+    slack = FakeSlack(users=newcomer)
+    github = FakeGitHub(run_commits=[commit("newcomer", "Newcomer@HermesIntelligence.com")])
+    run(slack, github, domains)
+    check("someone not in the file is found by their commit email and messaged directly",
+          [m["channel"] for m in slack.sent] == ["UNEW"] and slack.lookups == ["newcomer@hermesintelligence.com"], (slack.sent, slack.lookups))
+    check("the open list keeps the id found by email for the reminder",
+          next(iter(N.read_state(github.issue)["entries"].values()))["owner_slack"] == "UNEW", github.issue)
+
+    event(tmp, author="newcomer", actor="newcomer", findings=TEST_FINDING)
+    slack = FakeSlack(users=newcomer)
+    run(slack, FakeGitHub(run_commits=[commit("newcomer", "newcomer@hermesintelligence.com")]), PEOPLE)
+    check("without email_domains nothing is looked up", slack.lookups == [] and [m["channel"] for m in slack.sent] == ["CEGCI"], slack.sent)
+
+    event(tmp, author="newcomer", actor="newcomer", findings=TEST_FINDING)
+    slack = FakeSlack(users={"newcomer@gmail.com": {"id": "UGMAIL"}})
+    run(slack, FakeGitHub(run_commits=[commit("newcomer", "newcomer@gmail.com")]), domains)
+    check("an email outside the company domains is never looked up", slack.lookups == []
+          and [m["channel"] for m in slack.sent] == ["CEGCI"] and "company email" in slack.sent[0]["text"], slack.sent)
+
+    event(tmp, author="newcomer", actor="newcomer", findings=TEST_FINDING)
+    slack = FakeSlack(users={"kopok2@hermesintelligence.com": {"id": "UKAR"}})
+    run(slack, FakeGitHub(run_commits=[commit(None, "kopok2@hermesintelligence.com")]), domains)
+    check("an email GitHub does not link to the login borrows nobody's Slack", slack.lookups == []
+          and [m["channel"] for m in slack.sent] == ["CEGCI"], slack.sent)
+
+    event(tmp, author="newcomer", actor="newcomer", findings=TEST_FINDING)
+    slack = FakeSlack(users={})
+    run(slack, FakeGitHub(run_commits=[commit("newcomer", "newcomer@hermesintelligence.com")]), domains)
+    check("an email Slack does not know goes to the channel, naming the login",
+          [m["channel"] for m in slack.sent] == ["CEGCI"] and "newcomer" in slack.sent[0]["text"], slack.sent)
+
+    event(tmp, author="newcomer", actor="newcomer", findings=TEST_FINDING)
+    slack = FakeSlack(users={"newcomer@hermesintelligence.com": {"id": "UOLD", "deleted": True}})
+    run(slack, FakeGitHub(run_commits=[commit("newcomer", "newcomer@hermesintelligence.com")]), domains)
+    check("a deactivated Slack account is not messaged", [m["channel"] for m in slack.sent] == ["CEGCI"], slack.sent)
+
+    event(tmp, findings=TEST_FINDING)
+    slack = FakeSlack(users={"albion@hermesintelligence.com": {"id": "UOTHER"}})
+    github = FakeGitHub(run_commits=[commit("albionbegaj", "albion@hermesintelligence.com")])
+    run(slack, github, domains)
+    check("someone in the file is never looked up", slack.lookups == [] and github.asked == []
+          and [m["channel"] for m in slack.sent] == ["UALB"], (slack.sent, github.asked))
+
+    event(tmp, name="push", branch="feature", actor="newcomer", findings=TEST_FINDING)
+    slack = FakeSlack(users=newcomer)
+    github = FakeGitHub(run_commits=[commit("other", "other@hermesintelligence.com", "newcomer", "newcomer@hermesintelligence.com")])
+    run(slack, github, domains)
+    check("a push reads its own commit, and a committer counts too",
+          [m["channel"] for m in slack.sent] == ["UNEW"] and github.asked == [f"/repos/{github.repo}/commits/{'b' * 40}"], (slack.sent, github.asked))
+
+    event(tmp, checks="INSTALL=success EGSECRETS=setup", findings="[]")
+    slack = FakeSlack(users=newcomer)
+    github = FakeGitHub(run_commits=[commit("newcomer", "newcomer@hermesintelligence.com")])
+    run(slack, github, domains)
+    check("a setup message looks nobody up", slack.lookups == [] and github.asked == [], slack.lookups)
+
+    event(tmp, author="newcomer", actor="newcomer", findings=TEST_FINDING)
+    slack = FakeSlack(users=newcomer)
+    run(slack, FakeGitHub(broken=True), domains)
+    check("GitHub not answering leaves the message with the channel", [m["channel"] for m in slack.sent] == ["CEGCI"], slack.sent)
+
+    event(tmp, author="newcomer", actor="newcomer", findings=TEST_FINDING)
+    slack = FakeSlack(users=newcomer)
+    github = FakeGitHub(run_commits=[commit("newcomer", "newcomer@hermesintelligence.com"), commit("kopok2", "kopok2@hermesintelligence.com")])
+    run(slack, github, domains)
+    check("a pull request whose head is someone else's reads its own commits through compare, never the pulls API",
+          [m["channel"] for m in slack.sent] == ["UNEW"] and any("/compare/" + "c" * 40 + "..." + "a" * 40 in a for a in github.asked)
+          and not any("/pulls/" in a for a in github.asked), (slack.sent, github.asked))
+
+    event(tmp, author="newcomer", actor="newcomer", findings=TEST_FINDING)
+    slack = FakeSlack(users=newcomer)
+    github = FakeGitHub(run_commits=[commit("newcomer", "newcomer@hermesintelligence.com")])
+    run(slack, github, domains)
+    check("a head commit that names the author needs no second call", github.asked == [f"/repos/{github.repo}/commits/{'a' * 40}"], github.asked)
+
+    event(tmp, author="newcomer", actor="newcomer", findings=TEST_FINDING)
+    slack = FakeSlack(users=newcomer)
+    run(slack, FakeGitHub(run_commits=[commit("newcomer", "newcomer@hermesintelligence.com"),
+                                       commit("newcomer", "1234+newcomer@users.noreply.github.com")]), domains)
+    check("a company email on any commit counts, even when the head uses the private address",
+          [m["channel"] for m in slack.sent] == ["UNEW"] and slack.lookups == ["newcomer@hermesintelligence.com"], (slack.sent, slack.lookups))
+
+    for flag in ("is_bot", "is_restricted", "is_ultra_restricted"):
+        event(tmp, author="newcomer", actor="newcomer", findings=TEST_FINDING)
+        slack = FakeSlack(users={"newcomer@hermesintelligence.com": {"id": "UODD", flag: True}})
+        run(slack, FakeGitHub(run_commits=[commit("newcomer", "newcomer@hermesintelligence.com")]), domains)
+        check(f"a Slack account with {flag} goes to the channel instead", [m["channel"] for m in slack.sent] == ["CEGCI"], slack.sent)
+
+    event(tmp, author="newcomer", actor="newcomer", findings=TEST_FINDING)
+    slack = FakeSlack(users=newcomer)
+    run(slack, FakeGitHub(run_commits=[commit("newcomer", "newcomer@hermesintelligence.com")]), dict(domains, email_domains=1))
+    check("a broken email_domains value still sends the message", [m["channel"] for m in slack.sent] == ["CEGCI"], slack.sent)
+
+    event(tmp, author="dependabot[bot]", actor="dependabot[bot]", findings=TEST_FINDING)
+    slack = FakeSlack()
+    run(slack, FakeGitHub(), domains)
+    check("a bot is not told to use a company email", "company email" not in slack.sent[0]["text"], slack.sent)
+
+    run_red = {"name": "eg", "status": "completed", "conclusion": "failure", "head_sha": "c" * 40}
+    event(tmp, name="push", branch="main", actor="newcomer", findings=TEST_FINDING)
+    github = FakeGitHub(runs={"main": [run_red]}, run_commits=[commit("newcomer", "newcomer@hermesintelligence.com")])
+    run(FakeSlack(users=newcomer), github, domains)
+    state = N.read_state(github.issue)
+    for entry in state["entries"].values():
+        entry["first_seen"] = "2026-01-01T00:00:00Z"
+    github.issue["body"] = N.render_issue(state)
+    slack = FakeSlack()
+    sweep(slack, github, domains)
+    check("main still red reminds someone found by email at the id they were found at",
+          {m["channel"] for m in slack.sent} == {"UNEW", "CEGCI"}, slack.sent)
 
 
 def test_when(tmp: Path) -> None:
@@ -538,6 +677,39 @@ def test_http(tmp: Path) -> None:
         server.shutdown()
     check("Slack is retried, then the real answer is read", answer == ("D1", "9") and len(calls) == 3, (answer, calls))
 
+    seen: list[tuple[str, str, str, str]] = []
+
+    class Lookup(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
+            seen.append((self.path, self.headers.get("Content-Type", ""), self.headers.get("Authorization", ""), body))
+            self.send_response(200)
+            self.end_headers()
+            found = "new%40hermesintelligence.com" in body
+            self.wfile.write(json.dumps({"ok": True, "user": {"id": "UNEW"}} if found else {"ok": False, "error": "users_not_found"}).encode())
+
+        def log_message(self, *args):
+            return
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Lookup)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    N.SLACK_API = f"http://127.0.0.1:{server.server_address[1]}"
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out):
+            hit = N.Slack("xoxb-fictional").lookup("new@hermesintelligence.com")
+            miss = N.Slack("xoxb-fictional").lookup("gone@hermesintelligence.com")
+            dry = N.Slack("xoxb-fictional", dry_run=True).lookup("new@hermesintelligence.com")
+    finally:
+        N.SLACK_API = old
+        server.shutdown()
+    check("a lookup is a form POST with the bot token", seen and seen[0][0] == "/users.lookupByEmail"
+          and seen[0][1] == "application/x-www-form-urlencoded" and seen[0][2] == "Bearer xoxb-fictional"
+          and seen[0][3] == "email=new%40hermesintelligence.com", seen)
+    check("a found email gives its id, an unknown one gives nothing and no warning",
+          hit == "UNEW" and miss == "" and "warning" not in out.getvalue(), (hit, miss, out.getvalue()))
+    check("a dry run looks nobody up", dry == "" and len(seen) == 2, seen)
+
 
 def test_setup_template(tmp: Path) -> None:
     import ci_templates as T
@@ -556,7 +728,7 @@ def main() -> int:
     saved = dict(os.environ)
     tmp = Path(tempfile.mkdtemp(prefix="eg-notify-"))
     try:
-        for test in (test_who, test_when, test_safety, test_open_list, test_findings_for_notice, test_verdict_shell, test_http, test_setup_template):
+        for test in (test_who, test_found_by_email, test_when, test_safety, test_open_list, test_findings_for_notice, test_verdict_shell, test_http, test_setup_template):
             test(tmp)
         test_templates()
         test_workflow()

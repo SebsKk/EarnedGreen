@@ -17,6 +17,10 @@ What it reads, from the environment:
   EG_WATCH             sweep: the workflow whose runs say what is fixed (default eg)
   EG_PEOPLE_FILE       a local people file, for tests and for Earned Green's own workflows
 
+Who gets a message: a GitHub login listed in .github/eg-people.json with a Slack id, else, when the file names
+email_domains, the Slack account of the email GitHub links to that login on the run's commits (users.lookupByEmail,
+scopes users:read and users:read.email). Anyone still unknown is named in the channel's message, so nobody is dropped.
+
 It builds every message from approved fields only: repository, branch, pull request number, commit, check, file,
 line, rule, count and the run link. Log text never reaches Slack, so a secret or a client name in a log cannot spread.
 What a run wrote is untrusted: it only fills those fields, each escaped, and the person is chosen from GitHub's event.
@@ -136,10 +140,10 @@ def hours_since(text: str) -> float:
 
 # ── the two outside services ─────────────────────────────────────────────────────────────────────────────────────
 
-def _request(url: str, data: bytes | None, headers: dict[str, str], method: str) -> tuple[int, bytes]:
+def _request(url: str, data: bytes | None, headers: dict[str, str], method: str, tries: int = RETRIES) -> tuple[int, bytes]:
     """(status, body), retrying rate limits, server errors and dropped connections. (0, b"") when all tries failed."""
     delay = 1.0
-    for attempt in range(RETRIES):
+    for attempt in range(tries):
         left = _STARTED + BUDGET_SECONDS - time.monotonic()
         if left <= 0:
             return 0, b""
@@ -147,12 +151,12 @@ def _request(url: str, data: bytes | None, headers: dict[str, str], method: str)
             with urllib.request.urlopen(urllib.request.Request(url, data, headers, method=method), timeout=min(left, 20)) as done:
                 return done.status, done.read()
         except urllib.error.HTTPError as error:
-            if error.code not in (429, 500, 502, 503, 504) or attempt == RETRIES - 1:
+            if error.code not in (429, 500, 502, 503, 504) or attempt == tries - 1:
                 return error.code, error.read()
             wait = error.headers.get("Retry-After") if error.headers else None
             delay = float(wait) if wait and wait.isdigit() else delay
         except (urllib.error.URLError, TimeoutError, OSError):
-            if attempt == RETRIES - 1:
+            if attempt == tries - 1:
                 return 0, b""
         time.sleep(min(delay, 30))
         delay *= 2
@@ -170,7 +174,7 @@ class GitHub:
         status, _raw = _request(f"{GITHUB_API}{path}", None, headers, "GET")
         return True if status == 200 else False if status == 404 else None
 
-    def call(self, method: str, path: str, body: Any = None) -> Any:
+    def call(self, method: str, path: str, body: Any = None, tries: int = RETRIES) -> Any:
         """The decoded answer, or None with a warning. Never raises."""
         url = path if path.startswith("http") else f"{GITHUB_API}{path}"
         headers = {"Authorization": f"Bearer {self.token}", "Accept": "application/vnd.github+json",
@@ -178,7 +182,7 @@ class GitHub:
         data = None
         if body is not None:
             data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
-        status, raw = _request(url, data, headers, method)
+        status, raw = _request(url, data, headers, method, tries)
         if not 200 <= status < 300:
             warn(f"GitHub {method} {path.split('?')[0]} answered {status or 'nothing'}")
             return None
@@ -193,21 +197,39 @@ class Slack:
         self.token, self.dry_run = token, dry_run
         self.sent: list[dict[str, Any]] = []
 
-    def _call(self, method: str, payload: dict[str, Any]) -> dict[str, Any] | None:
+    def _call(self, method: str, payload: dict[str, Any], form: bool = False) -> dict[str, Any] | None:
+        """form: the read methods (users.lookupByEmail) take a form body, not JSON."""
         if self.dry_run:
             self.sent.append({"method": method, **payload})
+            if form:
+                print(f"[dry run] {method}: not looked up\n")
+                return None
             print(f"[dry run] {method} to {payload.get('channel')}:\n{payload.get('text')}\n")
             return {"ok": True, "channel": payload.get("channel"), "ts": f"dry-{len(self.sent)}"}
-        headers = {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json; charset=utf-8"}
-        status, raw = _request(f"{SLACK_API}/{method}", json.dumps(payload).encode(), headers, "POST")
+        if form:
+            body = urllib.parse.urlencode(payload).encode()
+            headers = {"Authorization": f"Bearer {self.token}", "Content-Type": "application/x-www-form-urlencoded"}
+        else:
+            body = json.dumps(payload).encode()
+            headers = {"Authorization": f"Bearer {self.token}", "Content-Type": "application/json; charset=utf-8"}
+        status, raw = _request(f"{SLACK_API}/{method}", body, headers, "POST", 1 if form else RETRIES)
         try:
             answer = json.loads(raw) if raw else {}
         except ValueError:
             answer = {}
         if status != 200 or not answer.get("ok"):
-            warn(f"Slack {method} failed: {answer.get('error') or status or 'no answer'}")
+            if answer.get("error") != "users_not_found":     # Someone without a Slack account is not a fault.
+                warn(f"Slack {method} failed: {answer.get('error') or status or 'no answer'}")
             return None
         return answer
+
+    def lookup(self, email: str) -> str:
+        """The Slack id of this email, or "" when Slack has nobody active with it or could not answer."""
+        answer = self._call("users.lookupByEmail", {"email": email}, form=True)
+        user = (answer or {}).get("user") or {}
+        if user.get("deleted") or user.get("is_bot") or user.get("is_restricted") or user.get("is_ultra_restricted"):
+            return ""
+        return str(user.get("id") or "")
 
     def post(self, channel: str, text: str, thread: str = "") -> tuple[str, str] | None:
         payload: dict[str, Any] = {"channel": channel, "text": text, "unfurl_links": False, "unfurl_media": False}
@@ -318,11 +340,71 @@ def run_context(event: dict[str, Any]) -> dict[str, Any]:
     default = repo_info.get("default_branch") or ""
     return {"event": name, "repo": os.environ.get("GITHUB_REPOSITORY", ""), "branch": branch, "pr": pull.get("number") or 0,
             "sha": (pull.get("head") or {}).get("sha") or os.environ.get("GITHUB_SHA", ""), "default_branch": default,
+            "base_sha": (pull.get("base") or {}).get("sha") or "",
             "on_default": not pull and name in ("push", "workflow_dispatch", "schedule") and branch == default,
             "author": (pull.get("user") or {}).get("login") or "", "actor": os.environ.get("GITHUB_ACTOR", ""),
             "trigger": os.environ.get("GITHUB_TRIGGERING_ACTOR", ""), "attempt": os.environ.get("GITHUB_RUN_ATTEMPT", "1"),
             "run_url": f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{os.environ.get('GITHUB_REPOSITORY', '')}"
                        f"/actions/runs/{os.environ.get('GITHUB_RUN_ID', '')}"}
+
+
+def wanted_of(ctx: dict[str, Any], kind: str) -> list[str]:
+    """The logins a change's message is for. Setup, forged and base messages are nobody's change."""
+    if kind in ("setup", "forged", "base"):
+        return []
+    if ctx["attempt"] != "1" or ctx["event"] == "workflow_dispatch":
+        wanted = [ctx["trigger"] or ctx["actor"]]
+    elif ctx["event"] == "pull_request":
+        wanted = [ctx["author"], ctx["actor"]]
+    else:
+        wanted = [ctx["actor"]]
+    return list(dict.fromkeys(login for login in wanted if login))
+
+
+def _emails_of(commits: list[Any], found: dict[str, list[str]]) -> None:
+    for commit in commits:
+        for role in ("author", "committer"):
+            login = ((commit or {}).get(role) or {}).get("login") if isinstance(commit, dict) else None
+            email = (((commit or {}).get("commit") or {}).get(role) or {}).get("email") if isinstance(commit, dict) else None
+            if isinstance(login, str) and isinstance(email, str) and login and "@" in email:
+                email = email.strip().lower()
+                if email not in found.setdefault(login, []):
+                    found[login].append(email)
+
+
+def commit_emails(github: Any, ctx: dict[str, Any], logins: list[str], domains: set[str]) -> dict[str, list[str]]:
+    """login -> the emails on the run's commits. GitHub fills a commit's login from the emails on that account, so
+    this rests on GitHub's link, not on what git config says. The head commit first; for a pull request whose head
+    gives everyone a company email, its own commits through compare, which contents: read allows."""
+    found: dict[str, list[str]] = {}
+    quote = lambda value: urllib.parse.quote(str(value or ""), safe="")  # noqa: E731
+    if ctx.get("sha"):
+        head = github.call("GET", f"/repos/{github.repo}/commits/{quote(ctx['sha'])}", tries=1)
+        _emails_of([head] if isinstance(head, dict) else [], found)
+    company = lambda login: any(e.rpartition("@")[2] in domains for e in found.get(login, []))  # noqa: E731
+    if ctx.get("pr") and ctx.get("base_sha") and ctx.get("sha") and not all(map(company, logins)):
+        answer = github.call("GET", f"/repos/{github.repo}/compare/{quote(ctx['base_sha'])}...{quote(ctx['sha'])}?per_page=100", tries=1)
+        commits = (answer or {}).get("commits") if isinstance(answer, dict) else None
+        _emails_of(list(reversed(commits)) if isinstance(commits, list) else [], found)
+    return found
+
+
+def find_people(ctx: dict[str, Any], kind: str, people: dict[str, Any], github: Any, slack: Slack) -> dict[str, Any]:
+    """A copy of the people file plus the Slack ids found by email for the logins this message is for and the file
+    does not reach. Only emails in the file's email_domains are looked up; no domains, no lookups."""
+    domains = {str(d).lower().lstrip("@") for d in people.get("email_domains") or [] if d}
+    known = people.get("people") or {}
+    unknown = [login for login in wanted_of(ctx, kind) if not (known.get(login) or {}).get("slack")]
+    if not domains or not unknown:
+        return people
+    emails = commit_emails(github, ctx, unknown, domains)
+    found = dict(known)
+    for login in unknown:
+        mine = [email for email in emails.get(login, []) if email.rpartition("@")[2] in domains]
+        slack_id = slack.lookup(mine[0]) if mine else ""
+        if slack_id:
+            found[login] = {"name": (known.get(login) or {}).get("name") or login, "slack": slack_id, "found_by": "email"}
+    return {**people, "people": found}
 
 
 def people_of(ctx: dict[str, Any], kind: str, people: dict[str, Any]) -> tuple[list[str], bool, list[str]]:
@@ -334,13 +416,7 @@ def people_of(ctx: dict[str, Any], kind: str, people: dict[str, Any]) -> tuple[l
         return reachable(owners.get("setup") or []), True, []
     if kind == "base":
         return [], True, []                          # Not the author's. The channel, once; the open list stops repeats.
-    if ctx["attempt"] != "1" or ctx["event"] == "workflow_dispatch":
-        wanted = [ctx["trigger"] or ctx["actor"]]
-    elif ctx["event"] == "pull_request":
-        wanted = [ctx["author"], ctx["actor"]]
-    else:
-        wanted = [ctx["actor"]]
-    wanted = list(dict.fromkeys(login for login in wanted if login))
+    wanted = wanted_of(ctx, kind)
     reach = reachable(wanted)
     missing = [login for login in wanted if login not in reach]
     if ctx.get("eg_owned"):                          # The bundle: the pusher and whoever looks after Earned Green.
@@ -405,7 +481,7 @@ def headline(kind: str, ctx: dict[str, Any], names: list[str]) -> str:
 
 
 def build_message(kind: str, ctx: dict[str, Any], rows: list[dict[str, Any]], missing: list[str] | None = None,
-                  runs: int = 1, newest: tuple[str, str] | None = None) -> str:
+                  runs: int = 1, newest: tuple[str, str] | None = None, by_email: bool = False) -> str:
     """Only the first check gets the full text; the rest get one line. Nobody reads a wall."""
     names = list(dict.fromkeys(r["check"] for r in rows))
     first = [r for r in rows if r["check"] == names[0]]
@@ -420,7 +496,9 @@ def build_message(kind: str, ctx: dict[str, Any], rows: list[dict[str, Any]], mi
     if names[1:]:
         lines += ["", "Also failed: " + ", ".join(plain(n, 20) for n in names[1:])]
     for login in missing or []:
-        lines.append(f"Add {code(login, 60)} to .github/eg-people.json so this reaches them directly.")
+        lines.append(f"Add {code(login, 60)} to .github/eg-people.json"
+                     + (", or commit with a company email," if by_email and not login.endswith("[bot]") else "")
+                     + " so this reaches them directly.")
     if runs > 1:
         sha, url = newest or (ctx.get("sha", ""), ctx["run_url"])
         lines += ["", f"Seen on {runs} runs. Newest commit {code(str(sha)[:8])}, <{url}|newest run>."]
@@ -549,6 +627,11 @@ def notify(slack: Slack, github: GitHub, people: dict[str, Any]) -> int:
     kind, shown = classify(result, checks, os.environ.get("EG_TESTS_LABEL", ""), forged)
     rows = findings_for(kind, shown, parse_findings(os.environ.get("EG_FINDINGS", "")), ctx["branch"])
     ctx["eg_owned"] = bool({"KNOWLEDGE", "BUNDLE"} & set(shown))
+    try:
+        people = find_people(ctx, kind, people, github, slack)
+    except Exception as error:  # noqa: BLE001 - the lookup is extra; the message goes out without it.
+        warn(f"the lookup by email stopped: {type(error).__name__}")
+    by_email = bool(people.get("email_domains"))
     logins, channel, missing = people_of(ctx, kind, people)
 
     board = OpenList(github, slack.dry_run)
@@ -571,12 +654,13 @@ def notify(slack: Slack, github: GitHub, people: dict[str, Any]) -> int:
                      "count": row.get("count", 0),
                      "branches": {ctx["branch"]: ctx["sha"]}, "pr": ctx["pr"], "on_default": ctx["on_default"],
                      "owner": (logins or missing or [""])[0], "first_seen": stamp(), "last_seen": stamp(), "runs": 1,
+                     "owner_slack": ((people.get("people") or {}).get((logins or [""])[0]) or {}).get("slack") or "",
                      "slack": [], "first_sha": ctx["sha"]}
             entries[key] = entry
             fresh.append(entry)
 
     if fresh:
-        text = build_message(kind, ctx, fresh, missing)
+        text = build_message(kind, ctx, fresh, missing, by_email=by_email)
         refs = _send(slack, people, logins, channel, text)
         shadow = ""
         if people.get("shadow"):
@@ -586,7 +670,7 @@ def notify(slack: Slack, github: GitHub, people: dict[str, Any]) -> int:
         for ref in refs:
             state["messages"][f"{ref[0]}|{ref[1]}"] = {
                 "kind": kind, "repo": ctx["repo"], "branch": ctx["branch"], "pr": ctx["pr"], "sha": ctx["sha"],
-                "run_url": ctx["run_url"], "missing": missing, "shadow": shadow}
+                "run_url": ctx["run_url"], "missing": missing, "shadow": shadow, "by_email": by_email}
     # Seen before: the message keeps what it said to its own reader, whichever branch this run is on, and learns the
     # run count and newest commit. An edit does not ping anyone.
     for ref in sorted({(ref[0], ref[1]) for entry in seen for ref in entry.get("slack") or []}):
@@ -594,7 +678,8 @@ def notify(slack: Slack, github: GitHub, people: dict[str, Any]) -> int:
         group = [e for e in entries.values() if [ref[0], ref[1]] in (e.get("slack") or [])]
         if original:
             text = build_message(original["kind"], original, group, original.get("missing"),
-                                 runs=max(int(e.get("runs") or 1) for e in group), newest=(ctx["sha"], ctx["run_url"]))
+                                 runs=max(int(e.get("runs") or 1) for e in group), newest=(ctx["sha"], ctx["run_url"]),
+                                 by_email=bool(original.get("by_email")))
             slack.edit(ref[0], ref[1], str(original.get("shadow") or "") + text)
     board.save(state, keep_others=True)
     print(f"notice: {kind}, {len(fresh)} new, {len(seen)} seen before, to {', '.join(logins) or 'no person'}"
@@ -653,7 +738,8 @@ def sweep(slack: Slack, github: GitHub, people: dict[str, Any]) -> int:
         if default in branches and hours_since(str(entry.get("first_seen"))) >= REMIND_AFTER_HOURS:
             reminded += 1
             line += ", main is still red"
-            person = (known.get(entry.get("owner")) or {}).get("slack")
+            # Someone found by email is not in the file, so the entry keeps the id it was sent to.
+            person = (known.get(entry.get("owner")) or {}).get("slack") or entry.get("owner_slack")
             if person and not people.get("shadow"):
                 slack.post(person, f"{plain(repo.split('/')[-1])} main is still red: {line}\n<{server}/{repo}/actions|View the runs>")
         lines.append(line)

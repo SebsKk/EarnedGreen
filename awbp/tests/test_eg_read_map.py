@@ -167,6 +167,27 @@ def test_plugin(tmp: Path) -> None:
     check("a child process a session fixture starts marks the map shared", res.returncode == 0
           and shared.get("shared_spawn") is True, (shared.get("shared_spawn"), res.stdout[-400:]))
 
+    # A plugin outside the project (as pytest-xdist starts its workers) starting a process is not the project's.
+    outside = tmp / "outside-plugins"
+    outside.mkdir(exist_ok=True)
+    (outside / "eg_fake_xdist.py").write_text(
+        "import subprocess, sys\n\n\ndef pytest_sessionstart(session):\n"
+        "    subprocess.run([sys.executable, '-c', 'pass'], check=True)\n", encoding="utf-8", newline="\n")
+    repo = tmp / "xdistlike"
+    for rel, text in PROJECT.items():
+        write(repo, rel, text)
+    git(repo, "init", "-q", "-b", "main")
+    parts = tmp / "xdistlike-parts"
+    env = dict(ENV, PYTHONPATH=os.pathsep.join([str(PLUGIN.parent), str(outside)]),
+               PYTEST_ADDOPTS=f"-p {PLUGIN.stem} -p eg_fake_xdist", EG_READ_MAP_DIR=str(parts), EG_READ_MAP_ROOT=str(repo))
+    res = run([PY, "-m", "pytest", "-q", "-p", "no:cacheprovider"], repo, env)
+    merged = tmp / "xdistlike-map.json"
+    run([PY, "-B", str(PLUGIN), "merge", "--dir", str(parts), "--commit", "b" * 40, "--complete", "--out", str(merged)], tmp)
+    x = json.loads(merged.read_text(encoding="utf-8")) if merged.is_file() else {}
+    check("a process a plugin outside the project starts (like xdist workers) does not mark the map shared",
+          res.returncode == 0 and x.get("shared_spawn") is False and x.get("complete") is True,
+          (x.get("shared_spawn"), res.stdout[-400:]))
+
 
 # Each recording rule with its bug put back: (label, recorded() key that must turn red, anchor, replacement).
 BUGBACKS = [

@@ -171,9 +171,12 @@ def _hook(event: str, args: tuple) -> None:
         else:
             # Outside a test's own call (collection, a fixture's setup, a session fixture) the child may serve every
             # later test, and its reads are not traced: the selector then runs every test for a data file change.
-            if STATE.phase != "call":
+            # Only the project's own code counts: pytest-xdist and other plugins start workers outside any test,
+            # and marking those shared would make every data change in such a repository run every test.
+            caller = STATE.reader()
+            if STATE.phase != "call" and caller:
                 STATE.shared_spawn = True
-            who = STATE.current or STATE.reader()
+            who = STATE.current or caller
             if who:
                 STATE.spawners.add(who)
     except Exception:                      # noqa: BLE001  the hook must never break the code under test

@@ -11,6 +11,7 @@ named scenario must turn red, so a rule that always passes cannot hide here. No 
 from __future__ import annotations
 
 import concurrent.futures
+import json
 import os
 import re
 import shutil
@@ -105,7 +106,7 @@ class Result:
 
     @property
     def verdict(self) -> str:
-        if self.lines in (["ALL"], ["NONE"]):
+        if self.lines in (["ALL"], ["NONE"], ["NOTESTS"]):
             return self.lines[0]
         return "LIST"
 
@@ -181,7 +182,7 @@ def s_base_not_commit(tmp, sel):
 def s_default_branch_push(tmp, sel):
     r = _one_change(tmp, sel, "push_main", {"app/b.py": "B = 2  # x\n"}, None, "--event", "push",
                     "--default-branch-push")
-    return r.verdict == "ALL" and "default branch" in r.stdout, r
+    return r.verdict == "LIST" and r.files == {"tests/test_b.py"} | ALWAYS, r
 
 
 def s_unknown_event(tmp, sel):
@@ -456,10 +457,116 @@ def s_empty_change(tmp, sel):
     return r.verdict == "ALL" and "no file" in r.stdout, r
 
 
+# ------------------------------------------------------------------ the read map (awbp/eg_read_map.py)
+
+MAP_EXTRA = {
+    "app/reader.py": "from pathlib import Path\n\nTEXT = (Path(__file__).parent / 'prompts' / 'p.txt').read_text()\n",
+    "app/prompts/p.txt": "hello\n",
+    "app/langs/en.json": "{}\n",
+    "app/langs_loader.py": "import os\n\n\ndef names():\n    return os.listdir('app/langs')\n",
+    "app/unread.py": "X = 1\n",
+    "app/orphan_data.txt": "x\n",
+    "ddl/x.sql": "select 1;\n",
+    "tests/data/input.json": "{}\n",
+    "tests/test_reader.py": "from app.reader import TEXT\n\n\ndef test_reader():\n    assert TEXT\n",
+    "tests/test_langs.py": "from app.langs_loader import names\n\n\ndef test_langs():\n    assert names()\n",
+}
+MAP_READERS = {"app/prompts/p.txt": ["app/reader.py"], "tests/data/input.json": ["tests/test_plain.py"],
+               "app/orphan_data.txt": ["app/unread.py"]}
+MAP_LISTERS = {"app/langs": ["app/langs_loader.py"]}
+
+
+def _map(repo: Path, commit_sha: str, readers=None, listers=None, spawners=None, schema=1) -> str:
+    path = repo.parent / f"{repo.name}.read-map.json"
+    path.write_text(json.dumps({"schema": schema, "commit": commit_sha,
+                                "readers": MAP_READERS if readers is None else readers,
+                                "listers": MAP_LISTERS if listers is None else listers,
+                                "spawners": spawners or []}), encoding="utf-8", newline="\n")
+    return str(path)
+
+
+def _map_change(tmp, sel, name, changes, **kw):
+    repo, base = project(tmp, name, MAP_EXTRA)
+    commit(repo, changes)
+    return select(sel, repo, base, "--read-map", _map(repo, base, **kw))
+
+
+def s_map_module_reader(tmp, sel):
+    r = _map_change(tmp, sel, "map_module", {"app/prompts/p.txt": "changed\n"})
+    return r.verdict == "LIST" and r.files == {"tests/test_reader.py"} | ALWAYS and "read map" in r.stdout, r
+
+
+def s_map_test_reader(tmp, sel):
+    r = _map_change(tmp, sel, "map_test", {"tests/data/input.json": "[]\n"})
+    return r.files == {"tests/test_plain.py"} | ALWAYS, r
+
+
+def s_map_lister(tmp, sel):
+    r = _map_change(tmp, sel, "map_lister", {"app/langs/en.json": "[]\n"})
+    return r.files == {"tests/test_langs.py"} | ALWAYS, r
+
+
+def s_map_spawner(tmp, sel):
+    r = _map_change(tmp, sel, "map_spawner", {"app/prompts/p.txt": "changed\n"}, spawners=["tests/test_script.py"])
+    return r.files == {"tests/test_reader.py", "tests/test_script.py"} | ALWAYS, r
+
+
+def s_map_unread(tmp, sel):
+    r = _map_change(tmp, sel, "map_unread", {"ddl/x.sql": "select 2;\n"})
+    return r.verdict == "NOTESTS" and r.code == 0 and "no test reads" in r.stdout, r
+
+
+def s_map_unknown_file(tmp, sel):
+    r = _map_change(tmp, sel, "map_new_file", {"ddl/new.sql": "select 3;\n"})
+    return r.verdict == "ALL" and "does not know" in r.stdout, r
+
+
+def s_map_not_ancestor(tmp, sel):
+    repo, base = project(tmp, "map_stale", MAP_EXTRA)
+    git(repo, "checkout", "-q", "-b", "side")
+    commit(repo, {"app/b.py": "B = 2  # side\n"})
+    side = git(repo, "rev-parse", "HEAD")
+    git(repo, "checkout", "-q", "main")
+    commit(repo, {"app/prompts/p.txt": "changed\n"})
+    r = select(sel, repo, base, "--read-map", _map(repo, side))
+    return r.verdict == "ALL" and "not an ancestor" in r.stdout, r
+
+
+def s_map_bad_schema(tmp, sel):
+    r = _map_change(tmp, sel, "map_schema", {"app/prompts/p.txt": "changed\n"}, schema=2)
+    return r.verdict == "ALL" and "schema" in r.stdout, r
+
+
+def s_map_window(tmp, sel):
+    repo, base0 = project(tmp, "map_window", MAP_EXTRA)
+    commit(repo, {"app/b.py": "B = len(open('app/prompts/p.txt').read())\n"})
+    base = git(repo, "rev-parse", "HEAD")
+    commit(repo, {"app/prompts/p.txt": "changed\n"})
+    r = select(sel, repo, base, "--read-map", _map(repo, base0, readers={}))
+    return r.files == {"tests/test_b.py"} | ALWAYS, r
+
+
+def s_map_reader_unimported(tmp, sel):
+    r = _map_change(tmp, sel, "map_unimported", {"app/orphan_data.txt": "y\n"})
+    return r.verdict == "ALL" and "no test imports" in r.stdout, r
+
+
+def s_map_with_python(tmp, sel):
+    r = _map_change(tmp, sel, "map_python", {"app/prompts/p.txt": "changed\n", "app/b.py": "B = 2  # x\n"})
+    return r.files == {"tests/test_reader.py", "tests/test_b.py"} | ALWAYS, r
+
+
+def s_no_map_unmapped(tmp, sel):
+    repo, base = project(tmp, "no_map", MAP_EXTRA)
+    commit(repo, {"app/prompts/p.txt": "changed\n"})
+    r = select(sel, repo, base)
+    return r.verdict == "ALL" and "cannot map" in r.stdout, r
+
+
 SCENARIOS = {
     "no base: ALL": s_no_base,
     "base not a commit: ALL": s_base_not_commit,
-    "push to the default branch: ALL": s_default_branch_push,
+    "push to the default branch selects against its before commit": s_default_branch_push,
     "an event other than push or pull request: ALL": s_unknown_event,
     "more than 200 changed source files: ALL": s_many_files,
     "a Node project: ALL": s_node_project,
@@ -495,6 +602,18 @@ SCENARIOS = {
     "doctest modules: ALL": s_doctest_modules,
     "a test that does not parse is selected": s_syntax_error_test,
     "internal error: exit 3": s_internal_error,
+    "read map: a module reading the file selects its importers": s_map_module_reader,
+    "read map: a test reading the file is selected": s_map_test_reader,
+    "read map: a listed folder maps its files": s_map_lister,
+    "read map: tests starting child processes are added": s_map_spawner,
+    "read map: a file no test reads selects no test": s_map_unread,
+    "read map: a file the map does not know: ALL": s_map_unknown_file,
+    "read map: a map that is not an ancestor is ignored": s_map_not_ancestor,
+    "read map: an unknown schema is ignored": s_map_bad_schema,
+    "read map: a Python file changed since the map that names the file reads it": s_map_window,
+    "read map: a reader no test imports: ALL": s_map_reader_unimported,
+    "read map: Python and data changes together": s_map_with_python,
+    "no read map: a data file is still ALL": s_no_map_unmapped,
 }
 for _label in CONFIG_CHANGES:
     SCENARIOS[f"change to {_label}: ALL"] = _config_scenario(_label)
@@ -518,9 +637,10 @@ def run_scenarios(tmp: Path, selector: Path, names=None) -> dict[str, tuple[bool
 # Each rule with its bug put back: (label, scenario that must turn red, anchor, replacement).
 BUGBACKS = [
     ("no base accepted", "no base: ALL", 'if not base:\n', 'if False:\n'),
-    ("base never verified", "base not a commit: ALL", '    if not _is_commit(', '    if False and not _is_commit('),
-    ("default branch push ignored", "push to the default branch: ALL", '    if default_branch_push:',
-     '    if False:'),
+    ("base never verified", "base not a commit: ALL", '    if not _is_commit(top, base):',
+     '    if False and not _is_commit(top, base):'),
+    ("default branch push runs everything", "push to the default branch selects against its before commit",
+     '    if not root.is_dir():', '    if default_branch_push:\n        raise Unsure("default branch")\n    if not root.is_dir():'),
     ("any event accepted", "an event other than push or pull request: ALL", '    if event and event not in EVENTS:',
      '    if False:'),
     ("no file limit", "more than 200 changed source files: ALL", "MAX_CHANGED = 200", "MAX_CHANGED = 10**9"),
@@ -563,7 +683,8 @@ BUGBACKS = [
      '        index_add(index, gone)', '        pass'),
     ("renames keep only the new name", "a renamed module selects the tests importing the old name",
      '        if parts:\n', '        if parts and count == 1:\n'),
-    ("zero selection allowed", "a changed module imported by no test: ALL", '    if not mapped:', '    if False:'),
+    ("zero selection allowed", "a changed module imported by no test: ALL", '    if python_changed and not mapped:',
+     '    if False:'),
     ("conftest not on the path", "a conftest import reaches every test under it",
      '        edges |= conftests', '        pass'),
     ("outside the project dir ignored", "project dir: a change outside it: ALL",
@@ -577,6 +698,27 @@ BUGBACKS = [
     ("unparsable tests skipped", "a test that does not parse is selected", '        return set(), set(), set(), True',
      '        return set(), set(), set(), False'),
     ("internal error swallowed", "internal error: exit 3", '        return 3', '        return 0'),
+    ("map ancestry unchecked", "read map: a map that is not an ancestor is ignored",
+     '    if _git(top, "merge-base", "--is-ancestor"', '    if False and _git(top, "merge-base", "--is-ancestor"'),
+    ("files new since the map trusted", "read map: a file the map does not know: ALL",
+     '                if _git(top, "cat-file", "-e"', '                if False and _git(top, "cat-file", "-e"'),
+    ("listed folders dropped", "read map: a listed folder maps its files",
+     '        found |= rmap.listers.get(folder, set())', '        pass'),
+    ("spawners dropped", "read map: tests starting child processes are added",
+     ' | (rmap.spawners & test_set)', ''),
+    ("window ignored", "read map: a Python file changed since the map that names the file reads it",
+     '        if any(name in text for text in texts):', '        if False:'),
+    ("reading modules not followed", "read map: a module reading the file selects its importers",
+     '        module_hit = {rel for rel in _reach(graph, data_modules) if rel in test_set}',
+     '        module_hit = set(data_modules) & test_set'),
+    ("reading tests dropped", "read map: a test reading the file is selected", ' | (data_tests & test_set)', ''),
+    ("unread files run the docs fast path", "read map: a file no test reads selects no test",
+     '        return "NOTESTS", [],', '        return "NONE", [],'),
+    ("schema unchecked", "read map: an unknown schema is ignored", 'data.get("schema") != 1', 'False'),
+    ("unimported reader trusted", "read map: a reader no test imports: ALL",
+     '        if data_modules and not module_hit:', '        if False:'),
+    ("data ignored beside Python", "read map: Python and data changes together",
+     '    if data_changed:\n        module_hit', '    if False:\n        module_hit'),
 ]
 
 

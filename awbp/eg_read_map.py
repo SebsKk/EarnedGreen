@@ -1,0 +1,289 @@
+"""The read map for test selection: which project files read each non Python file, recorded on a full test run.
+
+Loaded on full runs of the eg-required workflow with PYTEST_ADDOPTS="-p eg_read_map" (copied next to pytest like
+eg_test_selection.py). With EG_READ_MAP_DIR set it installs one audit hook (sys.addaudithook) and records, under the
+project dir (EG_READ_MAP_ROOT, else pytest's rootdir):
+  readers   a non Python file opened for reading -> the project .py file whose code opened it (the first frame on
+            the stack inside the project; an import time read counts for the module that does it)
+  listers   a folder listed (os.listdir, os.scandir, glob) -> the project .py file that listed it
+  spawners  the test file running when a child process starts (subprocess, os.system, exec, spawn): what a child
+            reads is not traced, so a selector adds these tests whenever a non Python file changes
+Each process (pytest-xdist workers too) writes one JSON file to EG_READ_MAP_DIR when pytest ends. Then
+
+    python eg_read_map.py merge --dir D --commit SHA --out FILE
+
+merges them into {"schema": 1, "commit", "readers", "listers", "spawners"}, the --read-map input of
+awbp/test_select.py. Without EG_READ_MAP_DIR the plugin does nothing. Standard library and pytest only.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import threading
+from pathlib import Path
+
+ENV_DIR = "EG_READ_MAP_DIR"
+ENV_ROOT = "EG_READ_MAP_ROOT"
+SKIP_PARTS = {".git", "__pycache__", ".venv", "venv", "node_modules", "site-packages", "dist-packages"}
+OPEN_EVENTS = {"open"}
+LIST_EVENTS = {"os.listdir", "os.scandir"}
+GLOB_EVENTS = {"glob.glob", "glob.glob/2"}
+SPAWN_EVENTS = {"subprocess.Popen", "os.system", "os.exec", "os.posix_spawn", "os.spawn"}
+WATCHED = OPEN_EVENTS | LIST_EVENTS | GLOB_EVENTS | SPAWN_EVENTS
+_SELF = os.path.normcase(os.path.abspath(__file__))
+_SELF_STEM = Path(__file__).stem
+
+
+class _State:
+    def __init__(self) -> None:
+        self.root = ""                     # normcased absolute project dir, no trailing separator
+        self.root_prefix = ""
+        self.readers: dict[str, set[str]] = {}
+        self.listers: dict[str, set[str]] = {}
+        self.spawners: set[str] = set()
+        self.current = ""                  # the test file (relative) being collected or run
+        self.frame_cache: dict[str, str | None] = {}
+        self.local = threading.local()
+        self.installed = False
+
+    def set_root(self, root: str) -> None:
+        self.root = os.path.normcase(os.path.abspath(root)).rstrip("\\/")
+        self.root_prefix = self.root + os.sep
+        self.frame_cache.clear()
+
+    def rel(self, path: str) -> str | None:
+        """The path relative to the project dir with forward slashes, or None when outside it or in a skipped
+        folder."""
+        full = os.path.normcase(os.path.abspath(path))
+        if full == self.root:
+            return ""
+        if not full.startswith(self.root_prefix):
+            return None
+        rel = full[len(self.root_prefix):].replace(os.sep, "/")
+        if any(part in SKIP_PARTS for part in rel.split("/")):
+            return None
+        return rel
+
+    def project_py(self, filename: str) -> str | None:
+        found = self.frame_cache.get(filename, False)
+        if found is False:
+            found = None
+            if filename.endswith(".py"):
+                norm = os.path.normcase(os.path.abspath(filename))
+                if norm != _SELF:
+                    found = self.rel(filename) or None
+            self.frame_cache[filename] = found
+        return found
+
+    def reader(self) -> str | None:
+        """The project .py file whose code caused the event; None when the import system itself caused it (its
+        folder listings and source reads are how modules load, not reads of data)."""
+        frame = sys._getframe(2)
+        while frame is not None:
+            name = frame.f_code.co_filename
+            if name.startswith("<frozen importlib"):
+                return None
+            found = self.project_py(name)
+            if found:
+                return found
+            frame = frame.f_back
+        return None
+
+
+STATE = _State()
+
+
+def _path_of(value: object) -> str | None:
+    if isinstance(value, (str, bytes, os.PathLike)):
+        try:
+            return os.fsdecode(os.fspath(value))
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+def _reads(mode: object, flags: object) -> bool:
+    if isinstance(mode, str):
+        return "r" in mode
+    if isinstance(flags, int):
+        return flags & (os.O_RDONLY | os.O_WRONLY | os.O_RDWR) != os.O_WRONLY
+    return True
+
+
+def _glob_dir(pattern: str, root_dir: object) -> str:
+    parts = pattern.replace("\\", "/").split("/")
+    literal = []
+    for part in parts:
+        if any(ch in part for ch in "*?["):
+            break
+        literal.append(part)
+    else:
+        literal = literal[:-1]
+    folder = "/".join(literal) or "."
+    base = _path_of(root_dir)
+    return os.path.join(base, folder) if base and not os.path.isabs(folder) else folder
+
+
+def _hook(event: str, args: tuple) -> None:
+    if event not in WATCHED:
+        return
+    local = STATE.local
+    if getattr(local, "busy", False) or not STATE.root:
+        return
+    local.busy = True
+    try:
+        if event in OPEN_EVENTS:
+            path = _path_of(args[0]) if args else None
+            if not path or path.endswith((".py", ".pyc")) or not _reads(args[1] if len(args) > 1 else None,
+                                                                          args[2] if len(args) > 2 else None):
+                return
+            rel = STATE.rel(path)
+            if not rel or os.path.isdir(path):
+                return
+            who = STATE.reader()
+            if who:
+                STATE.readers.setdefault(rel, set()).add(who)
+        elif event in LIST_EVENTS or event in GLOB_EVENTS:
+            if event in GLOB_EVENTS:
+                pattern = _path_of(args[0]) if args else None
+                if not pattern:
+                    return
+                path = _glob_dir(pattern, args[2] if len(args) > 2 else None)
+            else:
+                path = _path_of(args[0]) if args and args[0] is not None else "."
+                if path is None:
+                    return
+            rel = STATE.rel(path)
+            if rel is None:
+                return
+            who = STATE.reader()
+            if who:
+                STATE.listers.setdefault(rel or ".", set()).add(who)
+        else:
+            who = STATE.current or STATE.reader()
+            if who:
+                STATE.spawners.add(who)
+    except Exception:                      # noqa: BLE001  the hook must never break the code under test
+        return
+    finally:
+        local.busy = False
+
+
+def install(root: str) -> None:
+    STATE.set_root(root)
+    if not STATE.installed:
+        sys.addaudithook(_hook)
+        STATE.installed = True
+
+
+def _enabled() -> bool:
+    return bool(os.environ.get(ENV_DIR, "").strip())
+
+
+def dump(folder: str) -> Path:
+    out = Path(folder)
+    out.mkdir(parents=True, exist_ok=True)
+    target = out / f"read-map-{os.getpid()}-{threading.get_ident()}.json"
+    data = {"root": STATE.root, "readers": {k: sorted(v) for k, v in STATE.readers.items()},
+            "listers": {k: sorted(v) for k, v in STATE.listers.items()}, "spawners": sorted(STATE.spawners)}
+    with open(target, "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(data, handle, sort_keys=True)
+    return target
+
+
+# ---------------------------------------------------------------- pytest hooks
+
+def pytest_configure(config):
+    if not _enabled():
+        return
+    root = os.environ.get(ENV_ROOT, "").strip() or str(getattr(config, "rootpath", None) or config.rootdir)
+    install(root)
+
+
+def _set_current(path: object) -> str:
+    before = STATE.current
+    text = _path_of(path)
+    rel = STATE.rel(text) if text and text.endswith(".py") else None
+    if rel:
+        STATE.current = rel
+    return before
+
+
+def pytest_unconfigure(config):
+    if _enabled() and STATE.installed:
+        try:
+            dump(os.environ[ENV_DIR])
+        except OSError as exc:
+            sys.stderr.write(f"eg read map: could not write ({type(exc).__name__}: {exc})\n")
+
+
+try:
+    import pytest
+except ImportError:                      # imported outside pytest (the merge command): no hook wrappers needed
+    pytest = None
+
+if pytest is not None:
+    @pytest.hookimpl(hookwrapper=True)
+    def pytest_make_collect_report(collector):
+        before = _set_current(getattr(collector, "path", None)) if _enabled() else None
+        try:
+            yield
+        finally:
+            if before is not None:
+                STATE.current = before
+
+    @pytest.hookimpl(hookwrapper=True)
+    def pytest_runtest_protocol(item, nextitem):
+        before = _set_current(getattr(item, "path", None)) if _enabled() else None
+        try:
+            yield
+        finally:
+            if before is not None:
+                STATE.current = before
+
+
+# ---------------------------------------------------------------- merge
+
+def merge(folder: Path, commit: str) -> dict:
+    readers: dict[str, set[str]] = {}
+    listers: dict[str, set[str]] = {}
+    spawners: set[str] = set()
+    for part in sorted(folder.glob("read-map-*.json")) if folder.is_dir() else []:
+        try:
+            data = json.loads(part.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for key, items in (data.get("readers") or {}).items():
+            readers.setdefault(key, set()).update(i for i in items if i.endswith(".py"))
+        for key, items in (data.get("listers") or {}).items():
+            listers.setdefault(key, set()).update(i for i in items if i.endswith(".py"))
+        spawners.update(data.get("spawners") or [])
+    return {"schema": 1, "commit": commit,
+            "readers": {k: sorted(v) for k, v in sorted(readers.items()) if v},
+            "listers": {k: sorted(v) for k, v in sorted(listers.items()) if v},
+            "spawners": sorted(spawners)}
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Merge the per process read map files of a full test run.")
+    sub = parser.add_subparsers(dest="command", required=True)
+    m = sub.add_parser("merge")
+    m.add_argument("--dir", required=True)
+    m.add_argument("--commit", required=True)
+    m.add_argument("--out", required=True)
+    args = parser.parse_args(argv)
+    data = merge(Path(args.dir), args.commit.strip())
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(data, handle, indent=1, sort_keys=True)
+        handle.write("\n")
+    print(f"read map {args.commit.strip()[:12]}: {len(data['readers'])} file(s) read, {len(data['listers'])} "
+          f"folder(s) listed, {len(data['spawners'])} test(s) start child processes")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

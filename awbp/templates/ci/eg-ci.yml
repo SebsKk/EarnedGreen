@@ -1,6 +1,13 @@
 # T1 caller: runs the Earned Green required checks on every pull request, every push to the
-# default branch and the merge queue. Shipped by Earned Green (awbp/templates/ci); installed as
-# .github/workflows/eg-ci.yml. This file is yours: set the inputs below for this repository.
+# default branch and the merge queue, and the full test suite once a night on weekdays. Shipped by
+# Earned Green (awbp/templates/ci); installed as .github/workflows/eg-ci.yml. This file is yours: set
+# the inputs below for this repository.
+#
+# Cost (0.7.12.1): a pull request, the merge queue and a direct push run only the tests the change can
+# affect; a push that merges code which already passed is not tested again; every test runs at night
+# and when started by hand (Actions > eg > Run workflow). Keep the push and schedule triggers: without
+# push a direct commit to the default branch goes unchecked until night, without schedule nothing
+# ever runs every test.
 #
 # No path filters on purpose: a required workflow skipped by a path filter stays pending, and a
 # job skipped by a condition reports success, so the one aggregated job always runs.
@@ -15,6 +22,8 @@ on:
     branches: [main, master]
   merge_group:
   workflow_dispatch:
+  schedule:
+    - cron: "23 2 * * 1-5"   # the full test suite, weekday nights (a night with no new commit does nothing again)
 
 permissions:
   contents: read
@@ -29,6 +38,7 @@ jobs:
     permissions:
       contents: read
       issues: write   # the notify job keeps this repository's open list; without this line the workflow cannot start
+      actions: read   # finds the green record of the same code and the read map; without this line the workflow cannot start
     # Only the secrets eg-required.yml declares, all optional. Never inherit all secrets: that hands
     # every repository secret (deploy credentials included) to the reusable workflow (CWE-250).
     secrets:

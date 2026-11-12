@@ -2,20 +2,27 @@
 """Change based test selection for the Earned Green shared CI workflow: which pytest files a change needs.
 
     python -B awbp/test_select.py --base <sha or empty> --root <project dir> --out <file>
-                                  [--event <github event name>] [--default-branch-push]
+                                  [--event <github event name>] [--default-branch-push] [--read-map <json>]
 
-Writes to --out the single line ALL, the single line NONE, or one test file path per line (relative to --root,
-forward slashes), and prints one paragraph saying why. Exit 0 always; exit 3 on an internal error (the caller then
+Writes to --out the single line ALL, the single line NONE (documentation only), the single line NOTESTS (only non
+Python files no test reads changed: no test runs, every other check does), or one test file path per line (relative
+to --root, forward slashes), and prints one paragraph saying why. Exit 0 always; exit 3 on an internal error (the caller then
 runs everything). Standard library only; reads git and the files under --root, never writes anything else.
 
 The rules, in order; ALL wins whenever the selector is unsure:
-  ALL   no base, a base that is not a commit, a push to the default branch, an event other than push, pull
+  ALL   no base, a base that is not a commit, an event other than push, pull
         request or merge group, a Node project (package.json in --root), pytest run with --doctest-modules or a
         custom python_files with a folder in it, a change to conftest.py, pytest.ini, pyproject.toml, setup.cfg,
         tox.ini, requirements*, Pipfile*, package.json, any lockfile, .github/, .earned-green/, an __init__.py
         under tests, a non Python file tests may read (anything under tests or inside a package, other than
         Python), any file it cannot map, a change outside --root that is not documentation, more than
-        MAX_CHANGED changed Python files.
+        MAX_CHANGED changed Python files. A push to the default branch selects against its before commit like a
+        pull request (0.7.12.1).
+  map   with --read-map (written by awbp/eg_read_map.py on a full run of an ancestor of the base), a changed non
+        Python file the map's commit had is not unmapped: its readers are the files the run saw reading it or
+        listing a folder above it, plus Python files changed since the map's commit that name it. A reading test
+        is selected, a reading module counts as changed, and every test that starts a child process (not traced)
+        is selected. A file the map's commit did not have: ALL. Only unread non Python files: NOTESTS.
   NONE  only documentation changed: a *.md, *.rst or image file at the top of the project dir or the repository,
         or a *.md, *.rst, *.txt or image file under a top level docs/ folder. Nothing deeper counts, since code
         and tests read prompts, templates, fixtures and images there. A rename counts both of its paths. This
@@ -38,6 +45,7 @@ import argparse
 import ast
 import configparser
 import fnmatch
+import json
 import os
 import re
 import shlex
@@ -424,14 +432,105 @@ def _reach(graph: dict, targets: set[str]) -> set[str]:
 
 # ---------------------------------------------------------------- the decision
 
-def decide(base: str, root: Path, event: str, default_branch_push: bool) -> tuple[str, list[str], str]:
-    """(verdict ALL, NONE or LIST, test files, reason)."""
+@dataclass
+class ReadMap:
+    """What a full run recorded (awbp/eg_read_map.py): which project files read, or listed the folder of, each
+    non Python file, and which tests start child processes (not traced). Paths are relative to --root."""
+    commit: str
+    readers: dict[str, set[str]]
+    listers: dict[str, set[str]]
+    spawners: set[str]
+
+
+def _str_sets(value: object) -> dict[str, set[str]]:
+    if not isinstance(value, dict):
+        raise ValueError("a section is not an object")
+    out: dict[str, set[str]] = {}
+    for key, items in value.items():
+        if not isinstance(key, str) or not isinstance(items, list) or not all(isinstance(i, str) for i in items):
+            raise ValueError("a section entry is not a list of paths")
+        out[key] = set(items)
+    return out
+
+
+def load_read_map(path: str, top: Path, base: str) -> tuple[ReadMap | None, str]:
+    """(the map, "") when it is usable for this base, else (None, why not)."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return None, f"the read map cannot be read ({type(exc).__name__})"
+    try:
+        if not isinstance(data, dict) or data.get("schema") != 1:
+            return None, "the read map has an unknown schema"
+        commit = data.get("commit")
+        if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit):
+            return None, "the read map names no commit"
+        spawners = data.get("spawners", [])
+        if not isinstance(spawners, list) or not all(isinstance(s, str) for s in spawners):
+            return None, "the read map's spawners are not a list of paths"
+        found = ReadMap(commit, _str_sets(data.get("readers", {})), _str_sets(data.get("listers", {})), set(spawners))
+    except ValueError as exc:
+        return None, f"the read map is malformed ({exc})"
+    if not _is_commit(top, commit):
+        return None, f"the read map's commit {commit[:12]} is not in this clone"
+    if _git(top, "merge-base", "--is-ancestor", commit, base).returncode != 0:
+        return None, f"the read map's commit {commit[:12]} is not an ancestor of the base"
+    return found, ""
+
+
+def _parents(rel: str) -> list[str]:
+    """Every folder above a path relative to --root, '.' included."""
+    parent = PurePosixPath(rel).parent
+    return [p.as_posix() for p in (parent, *parent.parents)]
+
+
+def data_readers(rel: str, top: Path, prefix: str, root: Path, base: str, rmap: ReadMap,
+                 window: list[str]) -> set[str]:
+    """The project files that read a changed non Python file: recorded readers, readers of a folder above it, and
+    Python files changed since the map's commit that name the file (their reads were not recorded yet)."""
+    found = set(rmap.readers.get(rel, set()))
+    for folder in _parents(rel):
+        found |= rmap.listers.get(folder, set())
+    name = PurePosixPath(rel).name
+    for py in window:
+        texts = []
+        shown = _git(top, "show", f"{base}:{prefix + '/' if prefix else ''}{py}")
+        if shown.returncode == 0:
+            texts.append(shown.stdout.decode("utf-8", errors="replace"))
+        try:
+            texts.append((root / py).read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            pass
+        if any(name in text for text in texts):
+            found.add(py)
+    return found
+
+
+def _window(top: Path, prefix: str, start: str, base: str) -> list[str]:
+    """Python files (relative to --root) changed between the map's commit and the base."""
+    out = _git(top, "-c", "core.quotepath=false", "diff", "--name-only", "-z", "--no-ext-diff", start, base)
+    if out.returncode != 0:
+        raise Unsure(f"git diff from the read map's commit failed: {out.stderr.decode(errors='replace').strip()[:200]}")
+    found = []
+    for rel_top in out.stdout.decode("utf-8", errors="surrogateescape").split("\0"):
+        if not rel_top.endswith(".py"):
+            continue
+        if prefix:
+            if not rel_top.startswith(prefix + "/"):
+                continue
+            rel_top = rel_top[len(prefix) + 1:]
+        found.append(rel_top)
+    return found
+
+
+def decide(base: str, root: Path, event: str, default_branch_push: bool,
+           read_map: str = "") -> tuple[str, list[str], str]:
+    """(verdict ALL, NONE, NOTESTS or LIST, test files, reason). A push to the default branch (default_branch_push)
+    selects against its before commit exactly as a pull request does against its base."""
     if not base:
         raise Unsure("no base commit was given")
     if event and event not in EVENTS:
         raise Unsure(f"the event is {event}, not a push or pull request")
-    if default_branch_push:
-        raise Unsure("this is a push to the default branch")
     if not root.is_dir():
         raise Unsure(f"the project dir {root} does not exist")
     top_out = _git(root, "rev-parse", "--show-toplevel")
@@ -449,18 +548,28 @@ def decide(base: str, root: Path, event: str, default_branch_push: bool) -> tupl
     changes = changed_paths(top, base)
     if not changes:
         raise Unsure("the change touches no file")
+    rmap, map_note = (load_read_map(read_map, top, base) if read_map else (None, ""))
     python_changed: set[str] = set()
     phantoms: set[str] = set()
+    data_changed: list[str] = []
     relevant = False
     for status, paths in changes:
         for i, rel_top in enumerate(paths):
             kind, rel = _classify_top(rel_top, prefix, root, cfg)
             if kind == "doc":
                 continue
+            if kind == "unmapped" and rmap is not None:
+                # A file the map's commit did not have was never read by its run: its readers are unknown.
+                if _git(top, "cat-file", "-e", f"{rmap.commit}:{rel_top}").returncode != 0:
+                    raise Unsure(f"{rel_top} changed, a file the read map ({rmap.commit[:12]}) does not know")
+                relevant = True
+                data_changed.append(rel)
+                continue
             if kind in ("config", "outside", "unmapped"):
                 what = {"config": "a configuration or CI file", "outside": "a file outside the project dir",
                         "unmapped": "a file the selector cannot map to tests"}[kind]
-                raise Unsure(f"{rel_top} changed, {what}")
+                raise Unsure(f"{rel_top} changed, {what}" + (f" ({map_note})" if kind == "unmapped" and map_note
+                                                              else ""))
             relevant = True
             python_changed.add(rel)
             gone = status == "D" or (status == "R" and i == 0)
@@ -468,6 +577,21 @@ def decide(base: str, root: Path, event: str, default_branch_push: bool) -> tupl
                 phantoms.add(rel)
     if not relevant:
         return "NONE", [], (f"only documentation changed ({len(changes)} file(s)), so no test needs to run")
+    data_tests: set[str] = set()
+    data_modules: set[str] = set()
+    data_note = ""
+    if data_changed:
+        window = _window(top, prefix, rmap.commit, base)
+        unread = 0
+        for rel in data_changed:
+            readers = data_readers(rel, top, prefix, root, base, rmap, window)
+            if not readers:
+                unread += 1
+            for reader in readers:
+                (data_tests if is_test_file(reader, cfg) else data_modules).add(reader)
+        data_note = (f"{len(data_changed)} non Python file(s) mapped through the read map of {rmap.commit[:12]}"
+                     f" ({len(data_tests)} reading test(s), {len(data_modules)} reading module(s), {unread} read by no"
+                     f" test, {len(rmap.spawners)} test(s) starting child processes added)")
     if node:
         raise Unsure("this is a Node project (package.json); Node selection is out of scope")
     if len(python_changed) > MAX_CHANGED:
@@ -481,19 +605,30 @@ def decide(base: str, root: Path, event: str, default_branch_push: bool) -> tupl
     graph, tainted = build_graph(root, files, phantoms - set(files), cfg)
     hit = _reach(graph, python_changed)
     mapped = {rel for rel in hit if rel in test_set}
-    if not mapped:
+    if python_changed and not mapped:
         raise Unsure(f"{len(python_changed)} Python file(s) changed and no test imports them "
                      f"({', '.join(sorted(python_changed)[:5])})")
+    from_data: set[str] = set()
+    if data_changed:
+        module_hit = {rel for rel in _reach(graph, data_modules) if rel in test_set}
+        if data_modules and not module_hit:
+            raise Unsure(f"a changed non Python file is read by {', '.join(sorted(data_modules)[:3])}, which no test"
+                         " imports")
+        from_data = module_hit | (data_tests & test_set) | (rmap.spawners & test_set)
+    if not python_changed and not from_data:
+        return "NOTESTS", [], (f"only non Python files changed and no test reads them: {data_note}")
     always = _reach(graph, tainted)
     always_tests = {rel for rel in always if rel in test_set}
-    selected = sorted(mapped | always_tests)
+    selected = sorted(mapped | from_data | always_tests)
     if len(selected) == len(tests):
         raise Unsure(f"every one of the {len(tests)} test files is selected")
     reason = (f"{len(python_changed)} Python file(s) changed ({', '.join(sorted(python_changed)[:5])}"
               f"{', ...' if len(python_changed) > 5 else ''}); selected {len(selected)} of {len(tests)} test files: "
               f"{len(mapped)} changed or importing a changed module"
-              + (f", {len(always_tests - mapped)} more always run because a dynamic import is on their path"
-                 if always_tests - mapped else "") + ".")
+              + (f", {len(from_data - mapped)} more reading a changed non Python file" if from_data - mapped else "")
+              + (f", {len(always_tests - mapped - from_data)} more always run because a dynamic import is on their"
+                 " path" if always_tests - mapped - from_data else "")
+              + (f". {data_note}" if data_note else "") + ".")
     return "LIST", selected, reason
 
 
@@ -504,12 +639,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", required=True)
     parser.add_argument("--event", default="")
     parser.add_argument("--default-branch-push", action="store_true")
+    parser.add_argument("--read-map", default="")
     args = parser.parse_args(argv)
     out = Path(args.out)
     try:
         try:
             verdict, selected, reason = decide(args.base.strip(), Path(args.root).resolve(), args.event.strip(),
-                                               args.default_branch_push)
+                                               args.default_branch_push, args.read_map.strip())
         except Unsure as exc:
             verdict, selected, reason = "ALL", [], f"Running all tests: {exc}."
         body = "\n".join(selected) if verdict == "LIST" else verdict

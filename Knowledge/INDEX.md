@@ -482,6 +482,7 @@ Deciding what research or findings become official guidance, how they are versio
 - [Set up a repository with Earned Green from a clone (tools/init.ps1)](cards/tool-bootstrap-init.md)
 - [Check which Earned Green rules have research backing](cards/tool-claims-ledger.md)
 - [Read a CI audit, Semgrep or red on base result that judges only the change](cards/tool-eg-ci-change-scoped-checks.md)
+- [Keep Earned Green CI cheap: test what a change can break, never twice](cards/tool-eg-ci-cost.md)
 - [Read what each eg-required CI step checks and why it skipped, warned or failed](cards/tool-eg-ci-steps.md)
 - [Add Earned Green's CI checks to a repository as one eg-required job](cards/tool-eg-ci-workflow.md)
 - [Earned Green doctor: diagnose a broken install](cards/tool-eg-doctor.md)

@@ -244,9 +244,13 @@ def test_workflow(tmp: Path) -> None:
           list(jobs) == ["eg-required", "notify"], list(jobs))
     job = jobs.get("eg-required", {})
     check("workflow token is read only", reusable.get("permissions") == {"contents": "read"}, reusable.get("permissions"))
-    check("job token is read only", job.get("permissions") == {"contents": "read"}, job.get("permissions"))
-    check("caller token is read only, but for the open list the notify job keeps", caller.get("permissions") == {"contents": "read"}
-          and caller["jobs"]["eg"].get("permissions") == {"contents": "read", "issues": "write"})
+    check("job token reads only: the code and, since 0.7.12.1, the repository's workflow artifacts (green records, read map)",
+          job.get("permissions") == {"contents": "read", "actions": "read"}, job.get("permissions"))
+    check("caller token is read only, but for the open list the notify job keeps and the artifacts the job reads",
+          caller.get("permissions") == {"contents": "read"}
+          and caller["jobs"]["eg"].get("permissions") == {"contents": "read", "issues": "write", "actions": "read"})
+    check("caller runs every test on weekday nights (0.7.12.1)", "schedule" in on_c and on_c["schedule"]
+          and on_c["schedule"][0].get("cron") == "23 2 * * 1-5", on_c.get("schedule"))
     check("job has a timeout", "timeout-minutes" in job)
     # F-119: the caller passes exactly the secrets eg-required declares, never every repository secret.
     sys.path.insert(0, str(AWBP))
@@ -314,8 +318,9 @@ def test_workflow(tmp: Path) -> None:
     for part in ("tests", "type check", "lint", "secret scan", "dependency audit", "sast", "migration",
                  "test integrity", "red on base", "client identifiers", "dependency names"):
         check(f"workflow has a step for {part}", part in names, names)
+    # readmap and record keep bookkeeping for later runs (0.7.12.1): neither is a check, and neither can fail a run.
     checks = [s for s in steps if s.get("id") not in (None, "ctx", "egcheckout", "egselect", "depcache", "select",
-                                                      "testsbase", "bar", "notice", "verdict")]
+                                                      "testsbase", "bar", "notice", "verdict", "readmap", "record")]
     verdict = next((s for s in steps if s.get("name") == "Verdict"), {})
     check("verdict step runs always", verdict.get("if") == "always()")
     for s in checks:
@@ -2233,7 +2238,7 @@ SKIPPED_ON_DOCS = ("install", "tests", "types", "lint", "deps", "sast", "migrati
 ALWAYS_ON_DOCS = ("secrets", "egsecrets", "integrity", "redbase", "clientids", "depnames")
 INLINE = "Inline results (annotations and SARIF)"
 OLD_0_7_9_TESTS = '          if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi\n          cd "${WD:-.}"\n          ran=false\n          if [ "$PY" = true ] && { [ -d tests ] || [ -d test ]; }; then python -m pip install pytest >/dev/null; python -m pytest -q; ran=true; fi\n          if [ "$NODE" = true ] && node -e "process.exit(require(\'./package.json\').scripts?.test ? 0 : 1)"; then npm test; ran=true; fi\n          if [ "$ran" = false ]; then echo "::warning::No tests found to run; set test-command."; fi'
-OUTPUT_KEYS = {"mode", "docs_only", "count", "file"}
+OUTPUT_KEYS = {"mode", "docs_only", "count", "file", "skip", "record", "capture", "skip_note"}   # 0.7.12.1 adds the last four
 
 
 def _posix(path: Path) -> str:
@@ -2261,9 +2266,9 @@ def test_speed(tmp: Path) -> None:
     order = [s.get("id") or s.get("name") for s in steps]
     bash = _bash()
 
-    # S1 inputs: on by default except test-selection (opt in: the trial showed no gain); the caller template passes
+    # S1 inputs: all on by default (test-selection since 0.7.12.1, the CI cost release); the caller template passes
     # none of them.
-    for name, default in (("dependency-cache", True), ("docs-only-fast-path", True), ("test-selection", False),
+    for name, default in (("dependency-cache", True), ("docs-only-fast-path", True), ("test-selection", True),
                           ("inline-results", True)):
         spec = inputs.get(name) or {}
         check(f"S1 input {name} is a boolean, {str(default).lower()} by default",
@@ -2271,8 +2276,8 @@ def test_speed(tmp: Path) -> None:
         check(f"S1 the caller template does not set {name} (existing callers need no edit)",
               name not in (caller["jobs"]["eg"].get("with") or {}))
     job = reusable["jobs"]["eg-required"]
-    check("S1 still the job named eg-required, read only token, the job timeout input",
-          "eg-required" in reusable["jobs"] and job.get("permissions") == {"contents": "read"}
+    check("S1 still the job named eg-required, a token that only reads (code and workflow artifacts), the job timeout input",
+          "eg-required" in reusable["jobs"] and job.get("permissions") == {"contents": "read", "actions": "read"}
           and "inputs.timeout-minutes" in str(job.get("timeout-minutes")))
 
     # S2 dependency caches.
@@ -2285,7 +2290,7 @@ def test_speed(tmp: Path) -> None:
           re.search(r"uses: actions/cache/restore@[0-9a-f]{40} # v\d", text) is not None
           and re.search(r"uses: actions/cache/save@[0-9a-f]{40} # v\d", text) is not None)
     check("S2 restore runs only when dependency-cache is on and the change is not docs only, and never fails the job",
-          "inputs.dependency-cache" in restore.get("if", "") and "steps.select.outputs.docs_only != 'true'"
+          "inputs.dependency-cache" in restore.get("if", "") and "steps.select.outputs.skip != 'true'"
           in restore.get("if", "") and restore.get("continue-on-error") is True, restore.get("if"))
     key = (restore.get("with") or {}).get("key", "")
     for part in ("requirements*.txt", "pyproject.toml", "uv.lock", "package-lock.json", "yarn.lock", "pnpm-lock.yaml",
@@ -2310,7 +2315,7 @@ def test_speed(tmp: Path) -> None:
     # S3 docs only: one rule, the selector's NONE, decided in the selection step (R-0710-01, 03).
     for sid in SKIPPED_ON_DOCS:
         check(f"S3 {sid} is skipped on a docs only change",
-              by_id[sid].get("if") == "steps.select.outputs.docs_only != 'true'", by_id[sid].get("if"))
+              by_id[sid].get("if") == "steps.select.outputs.skip != 'true'", by_id[sid].get("if"))
     for sid in ALWAYS_ON_DOCS:
         check(f"S3 {sid} still runs on a docs only change", "docs_only" not in str(by_id[sid].get("if", "")))
     check("S3 the context step makes no docs decision and lists no changed file (R-0710-02)",
@@ -2391,7 +2396,7 @@ def test_speed(tmp: Path) -> None:
     docs_case("docs/conf.py (R-0710-03)", {"docs/conf.py": "x = 1\n"})
     docs_case("a data file under docs/ the code may read (R-0710-03)", {"docs/limits.json": "{}\n"})
     docs_case("a requirements .txt file", {"requirements.txt": "a==1\n"})
-    docs_case("a push", {"README.md": "# d\n"}, event="push")
+    docs_case("a push (0.7.12.1: a docs only push takes the fast path too)", {"README.md": "# d\n"}, want="true", event="push")
     docs_case("docs-only-fast-path false", {"README.md": "# e\n"}, fast="false")
     got, _, _ = docs_case("docs only with test-selection off (the default): the selector still decides",
                           {"README.md": "# g\n"}, want="true", enabled="false")
@@ -2496,14 +2501,17 @@ def test_speed(tmp: Path) -> None:
         got, temp, log = select(srepo, sbase, wd="backend", script=script)
         check(f"S5 test_select.py {case}: mode {want}", got.get("mode") == want and got.get("docs_only") == "false"
               and got["_exit"] == "0", (got, log[-300:]))
-    for label, kwargs in (("a push", {"event": "push"}), ("test-selection false", {"enabled": "false", "fast": "false"}),
+    got, temp, log = select(srepo, sbase, event="push", wd="backend", script=stand_in("tests/test_core.py\n"))
+    check("S5 a push asks the selector and runs the selected files (0.7.12.1)", got.get("mode") == "files"
+          and "ARGS" in log, (got, log[-300:]))
+    for label, kwargs in (("test-selection false", {"enabled": "false", "fast": "false"}),
                           ("no base", {"base": ""})):
         got, temp, log = select(srepo, kwargs.pop("base", sbase), wd="backend", script=stand_in("tests/test_core.py\n"),
                                 **kwargs)
         check(f"S5 {label}: every test, the selector is not asked", got.get("mode") == "all" and "ARGS" not in log,
               (got, log[-300:]))
     got, temp, log = select(srepo, sbase, event="merge_group", wd="backend", script=stand_in("tests/test_core.py\n"))
-    check("S5 the merge queue asks the selector for docs only but runs every test", got.get("mode") == "all"
+    check("S5 the merge queue asks the selector and runs the selected files (0.7.12.1)", got.get("mode") == "files"
           and "ARGS" in log, (got, log[-300:]))
 
     # S6 the tests step applies it: pytest runs only the selected files; a failing or empty selected run falls back.

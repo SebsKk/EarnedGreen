@@ -159,6 +159,13 @@ def test_who(tmp: Path) -> None:
     run(slack, FakeGitHub())
     check("a manual run reaches who started it", "USEB" in {m["channel"] for m in slack.sent}, slack.sent)
 
+    event(tmp, name="schedule", branch="main", actor="SebsKk", findings=TEST_FINDING)
+    slack = FakeSlack()
+    run(slack, FakeGitHub())
+    check("a nightly full run goes to the channel, never to whoever last edited the schedule, and says it is nightly",
+          [m["channel"] for m in slack.sent] == ["CEGCI"] and "nightly full test run" in slack.sent[0]["text"]
+          and "your change" not in slack.sent[0]["text"], slack.sent)
+
     event(tmp, name="merge_group", branch="gh-readonly-queue/main/pr-1", actor="albionbegaj", findings=TEST_FINDING)
     slack = FakeSlack()
     run(slack, FakeGitHub())

@@ -255,7 +255,7 @@ def workflow(root: Path) -> None:
     check("G13: the comparison follows the tests, only when they are red, and takes no test command", "CMD" not in steps["testsbase"]["env"]
           and "all_tests" not in steps["testsbase"]["run"])
     check("G13: the comparison follows the tests and only when they are red", order.index("tests") + 1 == order.index("testsbase")
-          and steps["testsbase"]["if"] == "steps.tests.outcome == 'failure'" and steps["testsbase"]["continue-on-error"] is True)
+          and steps["testsbase"]["if"] == "steps.tests.outcome == 'failure' && steps.select.outputs.full != 'true'" and steps["testsbase"]["continue-on-error"] is True)
     check("G13: the tool comes from the runner temp folder, before .eg exists", order.index("testsbase") < order.index("egcheckout")
           and "eg-select/eg_known_failures.py" in steps["testsbase"]["run"])
     check("G13: the selection step copies both files", "eg_known_failures.py" in steps["select"]["run"] and "eg_environment_gaps.py" in steps["select"]["run"])

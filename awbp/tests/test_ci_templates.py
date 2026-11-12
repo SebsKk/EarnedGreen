@@ -2238,7 +2238,7 @@ SKIPPED_ON_DOCS = ("install", "tests", "types", "lint", "deps", "sast", "migrati
 ALWAYS_ON_DOCS = ("secrets", "egsecrets", "integrity", "redbase", "clientids", "depnames")
 INLINE = "Inline results (annotations and SARIF)"
 OLD_0_7_9_TESTS = '          if [ -n "$CMD" ]; then bash -c "$CMD"; exit 0; fi\n          cd "${WD:-.}"\n          ran=false\n          if [ "$PY" = true ] && { [ -d tests ] || [ -d test ]; }; then python -m pip install pytest >/dev/null; python -m pytest -q; ran=true; fi\n          if [ "$NODE" = true ] && node -e "process.exit(require(\'./package.json\').scripts?.test ? 0 : 1)"; then npm test; ran=true; fi\n          if [ "$ran" = false ]; then echo "::warning::No tests found to run; set test-command."; fi'
-OUTPUT_KEYS = {"mode", "docs_only", "count", "file", "skip", "record", "capture", "skip_note"}   # 0.7.12.1 adds the last four
+OUTPUT_KEYS = {"mode", "docs_only", "count", "file", "skip", "record", "capture", "skip_note", "full"}   # 0.7.12.1 adds skip to skip_note, 0.7.12.2 full
 
 
 def _posix(path: Path) -> str:

@@ -351,7 +351,7 @@ jobs:
           want_sel=false; [ "${ENABLED:-true}" = true ] && [ "$sel_event" = true ] && want_sel=true
           # The newest read map from the default branch (made by a full run): data files then select tests too.
           readmap=""
-          if [ "$want_sel" = true ] && [ -n "$BASE" ] && [ -n "$DEFAULT_BRANCH" ] && [ -n "$GH_TOKEN" ] && [ -n "$REPO" ]; then
+          if [ -z "$skip_note" ] && [ "$want_sel" = true ] && [ -n "$BASE" ] && [ -n "$DEFAULT_BRANCH" ] && [ -n "$GH_TOKEN" ] && [ -n "$REPO" ]; then
             if [ -f "$sel/eg_ci_artifacts.py" ]; then
               python -B "$sel/eg_ci_artifacts.py" readmap "$sel/readmap" >> "$reasons" 2>&1 || true
             fi
@@ -577,7 +577,9 @@ jobs:
       # requests and pushes read the newest from the default branch. Even a red full run's map is right about reads.
       - name: Read map (full runs only)
         id: readmap
-        if: always() && steps.select.outputs.capture == 'true'
+        # Only after the tests passed: a run that died at install or collection recorded no reads, and an empty map
+        # would tell every later run that no test reads anything.
+        if: always() && steps.select.outputs.capture == 'true' && steps.tests.outcome == 'success'
         continue-on-error: true
         shell: bash
         env:
@@ -586,7 +588,8 @@ jobs:
           set -uo pipefail
           tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
           mkdir -p "$tmp/eg-readmap"
-          python -B "$tmp/eg-select/eg_read_map.py" merge --dir "$tmp/eg-readmap-parts" --commit "$SHA" --out "$tmp/eg-readmap/eg-readmap.json"
+          python -B "$tmp/eg-select/eg_read_map.py" merge --dir "$tmp/eg-readmap-parts" --commit "$SHA" --complete \
+            --out "$tmp/eg-readmap/eg-readmap.json"
 
       - name: Upload the read map (workflow artifact eg-readmap)
         if: always() && steps.readmap.outcome == 'success'
@@ -1908,10 +1911,18 @@ jobs:
       # A green run records what it checked (0.7.12.1): an empty workflow artifact whose name is the code's tree, its
       # base's tree and the Earned Green ref (eg-pass-...), or for a full run the commit (eg-full-...). The push that
       # merges a pull request with exactly that code, or the next night's run on an unchanged commit, finds it and
-      # does not check the same code again. Only after a passing Verdict; a red run records nothing.
+      # does not check the same code again. Only after a passing Verdict and only when GitHub's own record says no
+      # check step failed (the facts the job's forged output uses); a red or forged run records nothing. Lookups take
+      # only artifacts of runs of this repository's own code (awbp/eg_ci_artifacts.py), never a fork's.
       - name: Record the green run
         id: record
-        if: success() && steps.verdict.outcome == 'success' && steps.select.outputs.record != ''
+        if: >-
+          success() && steps.verdict.outcome == 'success' && steps.select.outputs.record != ''
+          && steps.install.outcome != 'failure' && steps.tests.outcome != 'failure' && steps.types.outcome != 'failure'
+          && steps.lint.outcome != 'failure' && steps.secrets.outcome != 'failure' && steps.deps.outcome != 'failure'
+          && steps.sast.outcome != 'failure' && steps.migrations.outcome != 'failure' && steps.egsecrets.outcome != 'failure'
+          && steps.integrity.outcome != 'failure' && steps.redbase.outcome != 'failure' && steps.clientids.outcome != 'failure'
+          && steps.depnames.outcome != 'failure'
         continue-on-error: true
         shell: bash
         env:

@@ -42,13 +42,21 @@ def _ready() -> bool:
     return bool(os.environ.get("GH_TOKEN") and os.environ.get("REPO"))
 
 
+def _own(item: dict) -> bool:
+    """Made by a run of this repository's own code: a pull request from a fork runs the fork's workflow, so its
+    artifacts never count as a green record or a read map (0.7.12.1 review)."""
+    run = item.get("workflow_run") or {}
+    repo_id, head_id = run.get("repository_id"), run.get("head_repository_id")
+    return isinstance(repo_id, int) and repo_id == head_id
+
+
 def find(name: str) -> str:
     """The run id of an unexpired artifact named exactly name, or "" (also on any trouble)."""
     if not _ready():
         return ""
     try:
         for item in _listed(name, 20):
-            if item.get("name") == name and not item.get("expired"):
+            if item.get("name") == name and not item.get("expired") and _own(item):
                 return str((item.get("workflow_run") or {}).get("id") or "?")
     except Exception:  # noqa: BLE001 - nothing found means everything is checked
         return ""
@@ -66,7 +74,7 @@ def readmap(dest: str) -> str:
         return f"read map: not read ({type(exc).__name__}); data files select every test"
     for item in items:
         run = item.get("workflow_run") or {}
-        if item.get("name") != MAP_NAME or item.get("expired") or run.get("head_branch") != branch:
+        if item.get("name") != MAP_NAME or item.get("expired") or run.get("head_branch") != branch or not _own(item):
             continue
         try:
             with zipfile.ZipFile(io.BytesIO(_get(str(item["archive_download_url"]), 60))) as archive:

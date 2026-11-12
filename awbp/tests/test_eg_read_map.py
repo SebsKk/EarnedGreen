@@ -51,6 +51,10 @@ PROJECT = {
     "tests/test_spawn.py": ("import subprocess, sys\n\n\ndef test_spawn():\n"
                             "    subprocess.run([sys.executable, '-c', 'pass'], check=True)\n"),
     "tests/test_other.py": "from app.other import X\n\n\ndef test_other():\n    assert X == 1\n",
+    "tests/data/d.db": "",
+    "tests/test_sqlite.py": ("import sqlite3\nfrom pathlib import Path\n\n\ndef test_sqlite():\n"
+                             "    con = sqlite3.connect(str(Path(__file__).parent / 'data' / 'd.db'))\n"
+                             "    assert con.execute('select 1').fetchone() == (1,)\n    con.close()\n"),
     "tests/test_source.py": ("from pathlib import Path\n\n\ndef test_source():\n"
                              "    assert 'X' in (Path(__file__).parents[1] / 'app' / 'other.py').read_text()\n"),
 }
@@ -79,10 +83,10 @@ def write(repo: Path, rel: str, text: str) -> None:
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def record(tmp: Path, plugin: Path, name: str) -> tuple[Path, str, dict, subprocess.CompletedProcess]:
+def record(tmp: Path, plugin: Path, name: str, extra: dict | None = None) -> tuple[Path, str, dict, subprocess.CompletedProcess]:
     """(repository, commit, merged map, pytest result) for one full run with `plugin` loaded."""
     repo = tmp / name
-    for rel, text in PROJECT.items():
+    for rel, text in {**PROJECT, **(extra or {})}.items():
         write(repo, rel, text)
     git(repo, "init", "-q", "-b", "main")
     (repo / ".gitignore").write_text("tests/data/written.txt\n", encoding="utf-8")
@@ -94,7 +98,7 @@ def record(tmp: Path, plugin: Path, name: str) -> tuple[Path, str, dict, subproc
                EG_READ_MAP_ROOT=str(repo))
     result = run([PY, "-m", "pytest", "-q", "-p", "no:cacheprovider"], repo, env)
     merged = tmp / f"{name}-map.json"
-    run([PY, "-B", str(plugin), "merge", "--dir", str(out_dir), "--commit", sha, "--out", str(merged)], tmp)
+    run([PY, "-B", str(plugin), "merge", "--dir", str(out_dir), "--commit", sha, "--complete", "--out", str(merged)], tmp)
     data = json.loads(merged.read_text(encoding="utf-8")) if merged.is_file() else {}
     return repo, sha, data, result
 
@@ -109,6 +113,9 @@ def recorded(data: dict) -> dict[str, bool]:
         "a test starting a child process is a spawner": spawners == ["tests/test_spawn.py"],
         "Python files are never data": not any(k.endswith(".py") for k in readers),
         "the import system's own listings are not data": "app" not in listers and "tests" not in listers,
+        "a sqlite database a test connects to counts for the test": readers.get("tests/data/d.db") == ["tests/test_sqlite.py"],
+        "a child process started inside a test is not shared": data.get("shared_spawn") is False,
+        "a run that wrote parts and passed is complete": data.get("complete") is True and data.get("parts", 0) >= 1,
     }
 
 
@@ -143,8 +150,22 @@ def test_plugin(tmp: Path) -> None:
     empty = tmp / "empty-map.json"
     run([PY, "-B", str(PLUGIN), "merge", "--dir", str(tmp / "missing"), "--commit", "a" * 40, "--out", str(empty)], tmp)
     e = json.loads(empty.read_text(encoding="utf-8")) if empty.is_file() else {}
-    check("merge of no files writes an empty map", e == {"schema": 1, "commit": "a" * 40, "readers": {}, "listers": {},
-                                                        "spawners": []}, e)
+    check("merge of no files writes an empty map that is never complete", e == {
+        "schema": 1, "commit": "a" * 40, "complete": False, "parts": 0, "readers": {}, "listers": {}, "spawners": [],
+        "shared_spawn": False}, e)
+    asked = tmp / "asked-map.json"
+    done = run([PY, "-B", str(PLUGIN), "merge", "--dir", str(tmp / "missing"), "--commit", "a" * 40, "--complete",
+                "--out", str(asked)], tmp)
+    a = json.loads(asked.read_text(encoding="utf-8")) if asked.is_file() else {}
+    check("asked to mark complete with no part (a run that died early): not complete, and it says so",
+          a.get("complete") is False and "not marked complete" in done.stdout, (a, done.stdout))
+
+    # A session fixture that starts a child process: every later test may use it, so the map says shared.
+    _, _, shared, res = record(tmp, PLUGIN, "shared", {"tests/conftest.py": (
+        "import subprocess, sys\nimport pytest\n\n\n@pytest.fixture(scope='session', autouse=True)\n"
+        "def server():\n    subprocess.run([sys.executable, '-c', 'pass'], check=True)\n    yield\n")})
+    check("a child process a session fixture starts marks the map shared", res.returncode == 0
+          and shared.get("shared_spawn") is True, (shared.get("shared_spawn"), res.stdout[-400:]))
 
 
 # Each recording rule with its bug put back: (label, recorded() key that must turn red, anchor, replacement).

@@ -28,10 +28,12 @@ ENV_DIR = "EG_READ_MAP_DIR"
 ENV_ROOT = "EG_READ_MAP_ROOT"
 SKIP_PARTS = {".git", "__pycache__", ".venv", "venv", "node_modules", "site-packages", "dist-packages"}
 OPEN_EVENTS = {"open"}
+# sqlite3 opens its database in C, with no "open" event; its own event names the file (0.7.12.1 review).
+SQLITE_EVENTS = {"sqlite3.connect"}
 LIST_EVENTS = {"os.listdir", "os.scandir"}
 GLOB_EVENTS = {"glob.glob", "glob.glob/2"}
 SPAWN_EVENTS = {"subprocess.Popen", "os.system", "os.exec", "os.posix_spawn", "os.spawn"}
-WATCHED = OPEN_EVENTS | LIST_EVENTS | GLOB_EVENTS | SPAWN_EVENTS
+WATCHED = OPEN_EVENTS | SQLITE_EVENTS | LIST_EVENTS | GLOB_EVENTS | SPAWN_EVENTS
 _SELF = os.path.normcase(os.path.abspath(__file__))
 _SELF_STEM = Path(__file__).stem
 
@@ -43,6 +45,8 @@ class _State:
         self.readers: dict[str, set[str]] = {}
         self.listers: dict[str, set[str]] = {}
         self.spawners: set[str] = set()
+        self.shared_spawn = False          # a child process started outside a test's call phase (a fixture)
+        self.phase = ""                    # "call" while a test function itself runs
         self.current = ""                  # the test file (relative) being collected or run
         self.frame_cache: dict[str, str | None] = {}
         self.local = threading.local()
@@ -134,10 +138,13 @@ def _hook(event: str, args: tuple) -> None:
         return
     local.busy = True
     try:
-        if event in OPEN_EVENTS:
+        if event in OPEN_EVENTS or event in SQLITE_EVENTS:
             path = _path_of(args[0]) if args else None
-            if not path or path.endswith((".py", ".pyc")) or not _reads(args[1] if len(args) > 1 else None,
-                                                                          args[2] if len(args) > 2 else None):
+            if event in SQLITE_EVENTS:
+                if not path or path == ":memory:" or path.startswith("file:"):
+                    return
+            elif not path or path.endswith((".py", ".pyc")) or not _reads(args[1] if len(args) > 1 else None,
+                                                                            args[2] if len(args) > 2 else None):
                 return
             rel = STATE.rel(path)
             if not rel or os.path.isdir(path):
@@ -162,6 +169,10 @@ def _hook(event: str, args: tuple) -> None:
             if who:
                 STATE.listers.setdefault(rel or ".", set()).add(who)
         else:
+            # Outside a test's own call (collection, a fixture's setup, a session fixture) the child may serve every
+            # later test, and its reads are not traced: the selector then runs every test for a data file change.
+            if STATE.phase != "call":
+                STATE.shared_spawn = True
             who = STATE.current or STATE.reader()
             if who:
                 STATE.spawners.add(who)
@@ -187,7 +198,8 @@ def dump(folder: str) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     target = out / f"read-map-{os.getpid()}-{threading.get_ident()}.json"
     data = {"root": STATE.root, "readers": {k: sorted(v) for k, v in STATE.readers.items()},
-            "listers": {k: sorted(v) for k, v in STATE.listers.items()}, "spawners": sorted(STATE.spawners)}
+            "listers": {k: sorted(v) for k, v in STATE.listers.items()}, "spawners": sorted(STATE.spawners),
+            "shared_spawn": STATE.shared_spawn}
     with open(target, "w", encoding="utf-8", newline="\n") as handle:
         json.dump(data, handle, sort_keys=True)
     return target
@@ -235,6 +247,14 @@ if pytest is not None:
                 STATE.current = before
 
     @pytest.hookimpl(hookwrapper=True)
+    def pytest_runtest_call(item):
+        STATE.phase = "call"
+        try:
+            yield
+        finally:
+            STATE.phase = ""
+
+    @pytest.hookimpl(hookwrapper=True)
     def pytest_runtest_protocol(item, nextitem):
         before = _set_current(getattr(item, "path", None)) if _enabled() else None
         try:
@@ -246,24 +266,30 @@ if pytest is not None:
 
 # ---------------------------------------------------------------- merge
 
-def merge(folder: Path, commit: str) -> dict:
+def merge(folder: Path, commit: str, complete: bool = False) -> dict:
+    """The merged map. complete is set only when asked (the workflow asks when the tests step passed) and at least
+    one process wrote a readable part: an empty map from a run that died early must never read as "nothing reads"."""
     readers: dict[str, set[str]] = {}
     listers: dict[str, set[str]] = {}
     spawners: set[str] = set()
+    shared = False
+    parts = 0
     for part in sorted(folder.glob("read-map-*.json")) if folder.is_dir() else []:
         try:
             data = json.loads(part.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
+        parts += 1
+        shared = shared or data.get("shared_spawn") is not False
         for key, items in (data.get("readers") or {}).items():
             readers.setdefault(key, set()).update(i for i in items if i.endswith(".py"))
         for key, items in (data.get("listers") or {}).items():
             listers.setdefault(key, set()).update(i for i in items if i.endswith(".py"))
         spawners.update(data.get("spawners") or [])
-    return {"schema": 1, "commit": commit,
+    return {"schema": 1, "commit": commit, "complete": bool(complete and parts), "parts": parts,
             "readers": {k: sorted(v) for k, v in sorted(readers.items()) if v},
             "listers": {k: sorted(v) for k, v in sorted(listers.items()) if v},
-            "spawners": sorted(spawners)}
+            "spawners": sorted(spawners), "shared_spawn": shared}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -273,8 +299,11 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--dir", required=True)
     m.add_argument("--commit", required=True)
     m.add_argument("--out", required=True)
+    m.add_argument("--complete", action="store_true", help="the tests passed: mark the map usable (needs a part)")
     args = parser.parse_args(argv)
-    data = merge(Path(args.dir), args.commit.strip())
+    data = merge(Path(args.dir), args.commit.strip(), args.complete)
+    if args.complete and not data["complete"]:
+        print("read map: no process wrote a part, so this run says nothing about reads; not marked complete")
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="\n") as handle:

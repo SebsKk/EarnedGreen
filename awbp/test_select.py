@@ -440,6 +440,9 @@ class ReadMap:
     readers: dict[str, set[str]]
     listers: dict[str, set[str]]
     spawners: set[str]
+    # A child process started while a test was being set up or collected (a fixture, often session wide): every
+    # later test may use it and its reads are not traced, so a changed data file cannot be mapped.
+    shared_spawn: bool = False
 
 
 def _str_sets(value: object) -> dict[str, set[str]]:
@@ -462,13 +465,18 @@ def load_read_map(path: str, top: Path, base: str) -> tuple[ReadMap | None, str]
     try:
         if not isinstance(data, dict) or data.get("schema") != 1:
             return None, "the read map has an unknown schema"
+        # Only a map from a full run whose tests ran and recorded something is a statement about reads; an empty map
+        # from a run that died at install or collection would say no test reads anything.
+        if data.get("complete") is not True:
+            return None, "the read map is not from a complete full run"
         commit = data.get("commit")
         if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit):
             return None, "the read map names no commit"
         spawners = data.get("spawners", [])
         if not isinstance(spawners, list) or not all(isinstance(s, str) for s in spawners):
             return None, "the read map's spawners are not a list of paths"
-        found = ReadMap(commit, _str_sets(data.get("readers", {})), _str_sets(data.get("listers", {})), set(spawners))
+        found = ReadMap(commit, _str_sets(data.get("readers", {})), _str_sets(data.get("listers", {})), set(spawners),
+                        data.get("shared_spawn") is not False)
     except ValueError as exc:
         return None, f"the read map is malformed ({exc})"
     if not _is_commit(top, commit):
@@ -581,6 +589,8 @@ def decide(base: str, root: Path, event: str, default_branch_push: bool,
     data_modules: set[str] = set()
     data_note = ""
     if data_changed:
+        if rmap.shared_spawn:
+            raise Unsure(f"{data_changed[0]} changed, and a fixture starts a child process the read map cannot see into")
         window = _window(top, prefix, rmap.commit, base)
         unread = 0
         for rel in data_changed:

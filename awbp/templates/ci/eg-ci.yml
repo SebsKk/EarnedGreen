@@ -29,7 +29,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: eg-${{ github.ref }}
+  # The nightly run has its own group, so a push never replaces a pending nightly run.
+  group: eg-${{ github.event_name == 'schedule' && 'nightly-' || '' }}${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

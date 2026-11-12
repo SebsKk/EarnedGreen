@@ -476,13 +476,25 @@ MAP_READERS = {"app/prompts/p.txt": ["app/reader.py"], "tests/data/input.json": 
 MAP_LISTERS = {"app/langs": ["app/langs_loader.py"]}
 
 
-def _map(repo: Path, commit_sha: str, readers=None, listers=None, spawners=None, schema=1) -> str:
+def _map(repo: Path, commit_sha: str, readers=None, listers=None, spawners=None, schema=1, complete=True,
+         shared_spawn=False) -> str:
     path = repo.parent / f"{repo.name}.read-map.json"
-    path.write_text(json.dumps({"schema": schema, "commit": commit_sha,
+    path.write_text(json.dumps({"schema": schema, "commit": commit_sha, "complete": complete,
                                 "readers": MAP_READERS if readers is None else readers,
                                 "listers": MAP_LISTERS if listers is None else listers,
-                                "spawners": spawners or []}), encoding="utf-8", newline="\n")
+                                "spawners": spawners or [], "shared_spawn": shared_spawn}),
+                    encoding="utf-8", newline="\n")
     return str(path)
+
+
+def s_map_incomplete(tmp, sel):
+    r = _map_change(tmp, sel, "map_incomplete", {"ddl/x.sql": "select 2;\n"}, complete=False)
+    return r.verdict == "ALL" and "not from a complete full run" in r.stdout, r
+
+
+def s_map_shared_spawn(tmp, sel):
+    r = _map_change(tmp, sel, "map_shared_spawn", {"ddl/x.sql": "select 2;\n"}, shared_spawn=True)
+    return r.verdict == "ALL" and "child process the read map cannot see into" in r.stdout, r
 
 
 def _map_change(tmp, sel, name, changes, **kw):
@@ -610,6 +622,8 @@ SCENARIOS = {
     "read map: a file the map does not know: ALL": s_map_unknown_file,
     "read map: a map that is not an ancestor is ignored": s_map_not_ancestor,
     "read map: an unknown schema is ignored": s_map_bad_schema,
+    "read map: a map not marked complete (an early red full run) is ignored": s_map_incomplete,
+    "read map: a child process a fixture starts makes a data change ALL": s_map_shared_spawn,
     "read map: a Python file changed since the map that names the file reads it": s_map_window,
     "read map: a reader no test imports: ALL": s_map_reader_unimported,
     "read map: Python and data changes together": s_map_with_python,

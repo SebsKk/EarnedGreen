@@ -78,8 +78,10 @@ class Api:
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
 
-    def add(self, name: str, run: int, branch: str = "main", expired: bool = False, zipped: bytes | None = None) -> None:
-        item = {"name": name, "expired": expired, "workflow_run": {"id": run, "head_branch": branch}}
+    def add(self, name: str, run: int, branch: str = "main", expired: bool = False, zipped: bytes | None = None,
+            head_repo: int = 1) -> None:
+        item = {"name": name, "expired": expired, "workflow_run": {"id": run, "head_branch": branch, "repository_id": 1,
+                                                                   "head_repository_id": head_repo}}
         if zipped is not None:
             path = f"/zips/{name}-{run}.zip"
             self.zips[path] = zipped
@@ -90,8 +92,9 @@ class Api:
 def readmap_zip(commit: str) -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        archive.writestr("eg-readmap.json", json.dumps({"schema": 1, "commit": commit, "readers": {}, "listers": {},
-                                                        "spawners": []}))
+        archive.writestr("eg-readmap.json", json.dumps({"schema": 1, "commit": commit, "complete": True, "parts": 1,
+                                                        "readers": {}, "listers": {}, "spawners": [],
+                                                        "shared_spawn": False}))
     return buffer.getvalue()
 
 
@@ -124,8 +127,14 @@ def structure() -> None:
     check("the record needs a passing Verdict and a name from the selection step",
           "steps.verdict.outcome == 'success'" in rec["if"] and "steps.select.outputs.record != ''" in rec["if"]
           and up["with"]["name"] == "${{ steps.select.outputs.record }}", (rec["if"], up["with"]))
-    check("the read map is made and uploaded only on a capturing (full) run",
-          job["steps"][ids.index("readmap")]["if"] == "always() && steps.select.outputs.capture == 'true'")
+    check("the read map is made only on a capturing (full) run whose tests passed, and marked complete",
+          job["steps"][ids.index("readmap")]["if"]
+          == "always() && steps.select.outputs.capture == 'true' && steps.tests.outcome == 'success'"
+          and "--complete" in job["steps"][ids.index("readmap")]["run"])
+    gated = ("install", "tests", "types", "lint", "secrets", "deps", "sast", "migrations", "egsecrets", "integrity",
+             "redbase", "clientids", "depnames")
+    check("the green record also needs GitHub's own record that no check step failed (a forged Verdict records nothing)",
+          all(f"steps.{sid}.outcome != 'failure'" in rec["if"] for sid in gated), rec["if"])
     check("the selection step reads the token only from github.token, never a secret",
           job["steps"][ids.index("select")]["env"]["GH_TOKEN"] == "${{ github.token }}")
     check("the selection step copies the read map plugin to the runner temp folder with the selector",
@@ -195,6 +204,12 @@ def select_scenarios(root: Path, runner: str) -> None:
           rows.get("mode") == "skip" and rows.get("skip") == "true" and "4242" in rows.get("skip_note", "")
           and rows.get("record") == "", (rows, log[-600:]))
 
+    fork, _, _ = run("push-fork-probe", "push", head={"calc.py": "def f():\n    return 1  # fork\n"})
+    api.add(f"eg-pass-{fork['_tree']}-{fork['_base_tree']}-{short}", 5151, head_repo=99)
+    rows, log, _ = run("push-fork", "push", head={"calc.py": "def f():\n    return 1  # fork\n"})
+    check("a green record uploaded by a fork's pull request run never skips a push",
+          rows["_tree"] == fork["_tree"] and rows.get("mode") != "skip", rows)
+
     rows, log, _ = run("push-other-ref", "push", eg_ref="fedcba9876543210fedcba9876543210fedcba98")
     check("the same code checked with another Earned Green ref is checked again", rows.get("mode") != "skip", rows)
 
@@ -237,7 +252,9 @@ def select_scenarios(root: Path, runner: str) -> None:
     rows, log, temp = run("map-branch", "pull_request")
     check("a read map from another branch is never used", "read map: none on the default branch" in log
           and not (temp / "eg-select" / "readmap" / "eg-readmap.json").exists(), log[-900:])
-    api.artifacts["eg-readmap"].insert(0, {"name": "eg-readmap", "expired": False, "workflow_run": {"id": 12, "head_branch": "main"},
+    api.artifacts["eg-readmap"].insert(0, {"name": "eg-readmap", "expired": False,
+                                           "workflow_run": {"id": 12, "head_branch": "main", "repository_id": 1,
+                                                            "head_repository_id": 1},
                                            "archive_download_url": api.url + "/zips/m.zip"})
     api.zips["/zips/m.zip"] = readmap_zip("0" * 40)
     rows, log, temp = run("map-main", "pull_request")

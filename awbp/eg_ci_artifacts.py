@@ -14,6 +14,7 @@ import io
 import json
 import os
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -28,6 +29,35 @@ def _get(url: str, timeout: int = TIMEOUT) -> bytes:
                                                    "Accept": "application/vnd.github+json",
                                                    "X-GitHub-Api-Version": "2022-11-28"})
     with urllib.request.urlopen(request, timeout=timeout) as answer:
+        return answer.read()
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D102, ANN001
+        return None
+
+
+def _download(url: str, timeout: int = 60) -> bytes:
+    """An artifact archive. GitHub answers with a redirect to signed blob storage, which refuses a request that
+    still carries the GitHub token (urllib keeps it across a redirect), so the redirect is followed by hand,
+    without the token: the signed URL is its own authorization."""
+    request = urllib.request.Request(url, headers={"Authorization": f"Bearer {os.environ.get('GH_TOKEN', '')}",
+                                                   "Accept": "application/vnd.github+json",
+                                                   "X-GitHub-Api-Version": "2022-11-28"})
+    try:
+        with urllib.request.build_opener(_NoRedirect).open(request, timeout=timeout) as answer:
+            return answer.read()
+    except urllib.error.HTTPError as exc:
+        where = exc.headers.get("Location") if exc.code in (301, 302, 303, 307, 308) else None
+        exc.close()
+        if not where:
+            raise
+    where = urllib.parse.urljoin(url, where)
+    scheme = urllib.parse.urlparse(where).scheme
+    # Only on to https, or to the same scheme as the API (a local test server): never file: or a downgrade.
+    if scheme != "https" and scheme != urllib.parse.urlparse(url).scheme:
+        raise ValueError(f"refusing a redirect to a {scheme} URL")
+    with urllib.request.urlopen(urllib.request.Request(where), timeout=timeout) as answer:
         return answer.read()
 
 
@@ -77,7 +107,7 @@ def readmap(dest: str) -> str:
         if item.get("name") != MAP_NAME or item.get("expired") or run.get("head_branch") != branch or not _own(item):
             continue
         try:
-            with zipfile.ZipFile(io.BytesIO(_get(str(item["archive_download_url"]), 60))) as archive:
+            with zipfile.ZipFile(io.BytesIO(_download(str(item["archive_download_url"])))) as archive:
                 data = archive.read(MAP_FILE)
             if not isinstance(json.loads(data), dict):
                 raise ValueError("not an object")

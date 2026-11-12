@@ -229,6 +229,10 @@ jobs:
               ;;
             merge_group) base="$MG_BASE" ;;
             push) base="$PUSH_BEFORE" ;;
+            # A full run (nightly, or started by hand) is there to run every test. Every change in it was judged by
+            # the diff aware checks on its own pull request or push, so it judges them against its own commit: they
+            # find nothing new, and the commit's existing findings do not turn every night red (0.7.12.2).
+            schedule|workflow_dispatch) base="$(git rev-parse HEAD)" ;;
           esac
           if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
             echo "::notice::No base commit for this event; diff aware checks report only."
@@ -413,9 +417,10 @@ jobs:
           cat "$reasons"
           [ "$mode" != files ] || sed 's/^/  selected: /' "$picked"
           echo "::$stop::"
+          full=false; [ "$kind" = full ] && full=true
           if [ -n "${GITHUB_OUTPUT:-}" ]; then
             { echo "mode=$mode"; echo "docs_only=$docs"; echo "skip=$skip"; echo "count=$count"; echo "file=$picked"
-              echo "record=$record"; echo "capture=$capture"; } >> "$GITHUB_OUTPUT"
+              echo "record=$record"; echo "capture=$capture"; echo "full=$full"; } >> "$GITHUB_OUTPUT"
             # A file name can carry no workflow command here: the note is built only from fixed words and run ids.
             [ -z "$skip_note" ] || echo "skip_note=$skip_note" >> "$GITHUB_OUTPUT"
           fi
@@ -545,7 +550,8 @@ jobs:
       # a red run only: an export of the base and the failing tests up to three times.
       - name: Tests also red on the base (R2, a label only)
         id: testsbase
-        if: steps.tests.outcome == 'failure'
+        # A full run has no change to compare with: its base is its own commit (0.7.12.2).
+        if: steps.tests.outcome == 'failure' && steps.select.outputs.full != 'true'
         continue-on-error: true
         shell: bash
         env:

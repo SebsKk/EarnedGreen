@@ -228,7 +228,7 @@ def select_scenarios(root: Path, runner: str) -> None:
 
     rows, log, _ = run("schedule", "schedule")
     check("a scheduled run with no full record runs every test, captures the read map and records eg-full",
-          rows.get("mode") == "all" and rows.get("capture") == "true"
+          rows.get("mode") == "all" and rows.get("capture") == "true" and rows.get("full") == "true"
           and rows.get("record") == f"eg-full-{rows['_sha']}-{short}" and rows.get("skip") == "false", (rows, log[-600:]))
     rows, log, _ = run("schedule-again", "schedule", prepare=lambda tree, base_tree, sha, base: api.add(f"eg-full-{sha}-{short}", 777))
     check("a scheduled run on a commit that already passed in full does nothing again",
@@ -298,6 +298,28 @@ def verdict_scenarios(root: Path, runner: str) -> None:
     check("skip covers only the seven: another skipped check fails", code != 0, out[-600:])
 
 
+def full_run_base(root: Path, runner: str) -> None:
+    """0.7.12.2: a full run's base is its own commit, so the diff aware scans judge nothing new and a commit's
+    existing findings (a secret already on main) do not turn every night red; R2 does not run for a full run."""
+    _, steps, _ = main_steps()
+    script = root / "ctx.sh"
+    script.write_text(steps["ctx"]["run"], encoding="utf-8", newline="\n")
+    repo, base = make_repo(root, "ctx-full", {"a.py": "A = 1\n"}, {"a.py": "A = 2\n"})
+    head = git(repo, "rev-parse", "HEAD")
+    for event, before, want in (("schedule", "", head), ("workflow_dispatch", "", head), ("push", base, base)):
+        out = root / f"ctx-{event}.out"
+        out.write_text("", encoding="utf-8")
+        env = {**ENV, "GITHUB_OUTPUT": str(out), "EVENT": event, "PUSH_BEFORE": before, "PR_BASE": "", "PR_HEAD": "",
+               "MG_BASE": "", "WD_IN": "."}
+        done = subprocess.run([runner, *GH, str(script)], env=env, cwd=repo, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace")
+        rows = dict(line.split("=", 1) for line in out.read_text(encoding="utf-8").splitlines() if "=" in line)
+        check(f"a {event} run's base is {'its own commit' if want == head else 'the before commit'}",
+              done.returncode == 0 and rows.get("base") == want, (rows, done.stderr[-300:]))
+    check("the base comparison (R2) never runs on a full run",
+          "steps.select.outputs.full != 'true'" in steps["testsbase"]["if"], steps["testsbase"]["if"])
+
+
 def tests_step_capture(root: Path, runner: str) -> None:
     _, steps, _ = main_steps()
     temp = root / "cap-temp"
@@ -343,6 +365,7 @@ def main() -> int:
         structure()
         select_scenarios(root, runner)
         verdict_scenarios(root, runner)
+        full_run_base(root, runner)
         tests_step_capture(root, runner)
     finally:
         shutil.rmtree(root, ignore_errors=True)

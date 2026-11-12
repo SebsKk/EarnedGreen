@@ -21,7 +21,7 @@
 ## Limits
 - Selection follows Python imports and, through the read map, the data files a module read during the last full run. Whatever it is unsure of (configuration, a data file that did not exist at the map's commit, no map yet) runs every test, and a failing or empty selected run falls back to every test. What selection still misses, the next full run finds and reports to the channel.
 - Already checked means the same tree, the same base tree and the same Earned Green ref; when the default branch moved after the pull request's last run, the push is checked as a direct push.
-- Child processes are not traced: a test that starts one is selected whenever a data file changes.
+- Child processes are not traced: a test that starts one is selected whenever a data file changes, and one a fixture starts makes a data change run every test. A full run judges secrets, dependencies and SAST against its own commit, so findings already on the default branch are not reported there; they were judged when their change came in.
 
 ## Evidence
 mechanism: Measured before the release (13 October to 12 November 2026): VextrumBackend ran 573 eg runs, 4 minutes of each the full suite; all 25 of its recent pushes to master were merges of pull requests that had already passed; test selection was off in every repository; with it on, 9 of 15 recent pull requests would still run every test because a .sql or prompt file changed. The release's behaviour is checked by awbp/tests/test_ci_cost.py, which runs the workflow's own step scripts against a stand in for the artifacts API.
@@ -43,6 +43,8 @@ mechanism: Measured before the release (13 October to 12 November 2026): Vextrum
   - `awbp/tests/test_ci_cost.py` > select_scenarios: "when the API fails, a push checks everything again instead of skipping"
 - Release 0.7.12.1: test selection is on by default.
   - `awbp/tests/test_ci_cost.py` > structure: "test selection is on by default"
+- Release 0.7.12.2: a full run's base is its own commit, so its diff aware scans judge nothing new and the base comparison does not run; it exists to run every test.
+  - `awbp/tests/test_ci_cost.py` > full_run_base: "the base comparison (R2) never runs on a full run"
 
 ## Related
 `tool-eg-ci-workflow`, `tool-eg-ci-steps`, `tool-eg-ci-change-scoped-checks`

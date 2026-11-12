@@ -45,7 +45,7 @@
   "limits": [
     "Selection follows Python imports and, through the read map, the data files a module read during the last full run. Whatever it is unsure of (configuration, a data file that did not exist at the map's commit, no map yet) runs every test, and a failing or empty selected run falls back to every test. What selection still misses, the next full run finds and reports to the channel.",
     "Already checked means the same tree, the same base tree and the same Earned Green ref; when the default branch moved after the pull request's last run, the push is checked as a direct push.",
-    "Child processes are not traced: a test that starts one is selected whenever a data file changes."
+    "Child processes are not traced: a test that starts one is selected whenever a data file changes, and one a fixture starts makes a data change run every test. A full run judges secrets, dependencies and SAST against its own commit, so findings already on the default branch are not reported there; they were judged when their change came in."
   ],
   "claims": [
     {
@@ -55,7 +55,7 @@
         "locator": "select_scenarios",
         "quote": "a push to the default branch whose code already passed skips the checks and names the run"
       },
-      "section_hash": "296bd0dc47e4657c"
+      "section_hash": "6094712b4e47808c"
     },
     {
       "text": "Release 0.7.12.1: a direct push with new code runs only the tests it can affect, not the full suite.",
@@ -64,7 +64,7 @@
         "locator": "select_scenarios",
         "quote": "a direct push with new code selects instead of running everything, and records itself"
       },
-      "section_hash": "296bd0dc47e4657c"
+      "section_hash": "6094712b4e47808c"
     },
     {
       "text": "Release 0.7.12.1: a scheduled run runs every test and records which modules read which data files (the read map).",
@@ -73,7 +73,7 @@
         "locator": "select_scenarios",
         "quote": "a scheduled run with no full record runs every test, captures the read map and records eg-full"
       },
-      "section_hash": "296bd0dc47e4657c"
+      "section_hash": "6094712b4e47808c"
     },
     {
       "text": "Release 0.7.12.1: when the artifacts API fails, a push checks everything again instead of skipping.",
@@ -82,7 +82,7 @@
         "locator": "select_scenarios",
         "quote": "when the API fails, a push checks everything again instead of skipping"
       },
-      "section_hash": "296bd0dc47e4657c"
+      "section_hash": "6094712b4e47808c"
     },
     {
       "text": "Release 0.7.12.1: test selection is on by default.",
@@ -92,6 +92,15 @@
         "quote": "test selection is on by default"
       },
       "section_hash": "bb48e70305fb7ae7"
+    },
+    {
+      "text": "Release 0.7.12.2: a full run's base is its own commit, so its diff aware scans judge nothing new and the base comparison does not run; it exists to run every test.",
+      "source": {
+        "path": "awbp/tests/test_ci_cost.py",
+        "locator": "full_run_base",
+        "quote": "the base comparison (R2) never runs on a full run"
+      },
+      "section_hash": "f5f3b6c8b7aaf05d"
     }
   ],
   "related": [

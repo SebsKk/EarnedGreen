@@ -45,6 +45,8 @@ mechanism: Measured before the release (13 October to 12 November 2026): Vextrum
   - `awbp/tests/test_ci_cost.py` > structure: "test selection is on by default"
 - Release 0.7.12.2: a full run's base is its own commit, so its diff aware scans judge nothing new and the base comparison does not run; it exists to run every test.
   - `awbp/tests/test_ci_cost.py` > full_run_base: "the base comparison (R2) never runs on a full run"
+- Release 0.7.12.3: a file whose only dynamic imports are importlib.import_module calls, recorded by the full run and unchanged since, is followed through the read map instead of always running its tests.
+  - `awbp/tests/test_test_select.py` > SCENARIOS: "read map: an import_module loader's recorded imports are followed, its tests no longer always run"
 
 ## Related
 `tool-eg-ci-workflow`, `tool-eg-ci-steps`, `tool-eg-ci-change-scoped-checks`

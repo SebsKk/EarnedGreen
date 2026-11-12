@@ -477,14 +477,59 @@ MAP_LISTERS = {"app/langs": ["app/langs_loader.py"]}
 
 
 def _map(repo: Path, commit_sha: str, readers=None, listers=None, spawners=None, schema=1, complete=True,
-         shared_spawn=False) -> str:
+         shared_spawn=False, imports=None) -> str:
     path = repo.parent / f"{repo.name}.read-map.json"
     path.write_text(json.dumps({"schema": schema, "commit": commit_sha, "complete": complete,
                                 "readers": MAP_READERS if readers is None else readers,
                                 "listers": MAP_LISTERS if listers is None else listers,
-                                "spawners": spawners or [], "shared_spawn": shared_spawn}),
+                                "spawners": spawners or [], "shared_spawn": shared_spawn,
+                                "imports": imports or {}}),
                     encoding="utf-8", newline="\n")
     return str(path)
+
+
+# 0.7.12.3: a loader that imports by a computed name with importlib.import_module, and the module it loads.
+DYN_EXTRA = {
+    "app/plugins_loader.py": ("import importlib\n\n\ndef load(name):\n"
+                              "    return importlib.import_module(f'app.{name}')\n"),
+    "app/plug1.py": "P = 1\n",
+    "tests/test_plugins_loader.py": ("from app.plugins_loader import load\n\n\ndef test_load():\n"
+                                     "    assert load('plug1').P == 1\n"),
+}
+DYN_IMPORTS = {"app/plugins_loader.py": ["app/plug1.py"], "app/loader.py": ["app/orphan.py"]}   # loader uses __import__: stays dynamic
+
+
+def _dyn(tmp, sel, name, changes, with_map=True, window=None):
+    repo, base0 = project(tmp, name, {**MAP_EXTRA, **DYN_EXTRA})
+    base = base0
+    if window:
+        commit(repo, window)
+        base = git(repo, "rev-parse", "HEAD")
+    commit(repo, changes)
+    extra = ("--read-map", _map(repo, base0, imports=DYN_IMPORTS)) if with_map else ()
+    return select(sel, repo, base, *extra)
+
+
+def s_dyn_followed(tmp, sel):
+    r = _dyn(tmp, sel, "dyn_followed", {"app/b.py": "B = 3\n"})
+    return (r.verdict == "LIST" and "tests/test_plugins_loader.py" not in r.files and ALWAYS <= r.files
+            and "followed through the read map" in r.stdout), r
+
+
+def s_dyn_without_map(tmp, sel):
+    r = _dyn(tmp, sel, "dyn_nomap", {"app/b.py": "B = 3\n"}, with_map=False)
+    return r.verdict == "LIST" and "tests/test_plugins_loader.py" in r.files, r
+
+
+def s_dyn_target_changed(tmp, sel):
+    r = _dyn(tmp, sel, "dyn_target", {"app/plug1.py": "P = 2\n"})
+    return r.verdict == "LIST" and "tests/test_plugins_loader.py" in r.files, r
+
+
+def s_dyn_loader_changed_since(tmp, sel):
+    r = _dyn(tmp, sel, "dyn_window", {"app/b.py": "B = 3\n"},
+             window={"app/plugins_loader.py": DYN_EXTRA["app/plugins_loader.py"] + "# edited\n"})
+    return r.verdict == "LIST" and "tests/test_plugins_loader.py" in r.files, r
 
 
 def s_map_incomplete(tmp, sel):
@@ -623,6 +668,10 @@ SCENARIOS = {
     "read map: a map that is not an ancestor is ignored": s_map_not_ancestor,
     "read map: an unknown schema is ignored": s_map_bad_schema,
     "read map: a map not marked complete (an early red full run) is ignored": s_map_incomplete,
+    "read map: an import_module loader's recorded imports are followed, its tests no longer always run": s_dyn_followed,
+    "read map: without a map the import_module loader's tests always run": s_dyn_without_map,
+    "read map: a module the loader imported dynamically selects the loader's tests": s_dyn_target_changed,
+    "read map: a loader changed since the map stays dynamic": s_dyn_loader_changed_since,
     "read map: a child process a fixture starts makes a data change ALL": s_map_shared_spawn,
     "read map: a Python file changed since the map that names the file reads it": s_map_window,
     "read map: a reader no test imports: ALL": s_map_reader_unimported,

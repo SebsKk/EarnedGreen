@@ -18,6 +18,7 @@ awbp/test_select.py. Without EG_READ_MAP_DIR the plugin does nothing. Standard l
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
 import sys
@@ -45,6 +46,9 @@ class _State:
         self.readers: dict[str, set[str]] = {}
         self.listers: dict[str, set[str]] = {}
         self.spawners: set[str] = set()
+        # importer (project file) -> project files it loaded with importlib.import_module (0.7.12.3): every call is
+        # seen, a cached module too, so the selector can follow the dynamic imports static reading cannot.
+        self.imports: dict[str, set[str]] = {}
         self.shared_spawn = False          # a child process started outside a test's call phase (a fixture)
         self.phase = ""                    # "call" while a test function itself runs
         self.current = ""                  # the test file (relative) being collected or run
@@ -90,6 +94,16 @@ class _State:
             if name.startswith("<frozen importlib"):
                 return None
             found = self.project_py(name)
+            if found:
+                return found
+            frame = frame.f_back
+        return None
+
+    def importer(self, depth: int = 2) -> str | None:
+        """The project .py file whose code ran an import: the import system's own frames come first and are passed."""
+        frame = sys._getframe(depth)
+        while frame is not None:
+            found = self.project_py(frame.f_code.co_filename)
             if found:
                 return found
             frame = frame.f_back
@@ -185,10 +199,43 @@ def _hook(event: str, args: tuple) -> None:
         local.busy = False
 
 
+def _record_import(module: object) -> None:
+    local = STATE.local
+    if getattr(local, "busy", False):
+        return
+    local.busy = True
+    try:
+        where = _path_of(getattr(module, "__file__", None))
+        target = STATE.rel(where) if where and where.endswith(".py") else None
+        who = STATE.importer(3) if target else None
+        if who and target != who:
+            STATE.imports.setdefault(who, set()).add(target)
+    except Exception:                      # noqa: BLE001  never break the code under test
+        return
+    finally:
+        local.busy = False
+
+
+def _wrap_import_module() -> None:
+    original = importlib.import_module
+    if getattr(original, "_eg_read_map", False):
+        return
+
+    def import_module(name, package=None):
+        module = original(name, package)
+        _record_import(module)
+        return module
+
+    import_module._eg_read_map = True          # type: ignore[attr-defined]
+    import_module.__doc__ = original.__doc__
+    importlib.import_module = import_module
+
+
 def install(root: str) -> None:
     STATE.set_root(root)
     if not STATE.installed:
         sys.addaudithook(_hook)
+        _wrap_import_module()
         STATE.installed = True
 
 
@@ -200,7 +247,8 @@ def dump(folder: str) -> Path:
     out = Path(folder)
     out.mkdir(parents=True, exist_ok=True)
     target = out / f"read-map-{os.getpid()}-{threading.get_ident()}.json"
-    data = {"root": STATE.root, "readers": {k: sorted(v) for k, v in STATE.readers.items()},
+    imports = {k: sorted(v) for k, v in STATE.imports.items() if v}
+    data = {"root": STATE.root, "imports": imports, "readers": {k: sorted(v) for k, v in STATE.readers.items()},
             "listers": {k: sorted(v) for k, v in STATE.listers.items()}, "spawners": sorted(STATE.spawners),
             "shared_spawn": STATE.shared_spawn}
     with open(target, "w", encoding="utf-8", newline="\n") as handle:
@@ -275,6 +323,7 @@ def merge(folder: Path, commit: str, complete: bool = False) -> dict:
     readers: dict[str, set[str]] = {}
     listers: dict[str, set[str]] = {}
     spawners: set[str] = set()
+    imports: dict[str, set[str]] = {}
     shared = False
     parts = 0
     for part in sorted(folder.glob("read-map-*.json")) if folder.is_dir() else []:
@@ -289,10 +338,13 @@ def merge(folder: Path, commit: str, complete: bool = False) -> dict:
         for key, items in (data.get("listers") or {}).items():
             listers.setdefault(key, set()).update(i for i in items if i.endswith(".py"))
         spawners.update(data.get("spawners") or [])
+        for key, items in (data.get("imports") or {}).items():
+            imports.setdefault(key, set()).update(i for i in items if i.endswith(".py"))
     return {"schema": 1, "commit": commit, "complete": bool(complete and parts), "parts": parts,
             "readers": {k: sorted(v) for k, v in sorted(readers.items()) if v},
             "listers": {k: sorted(v) for k, v in sorted(listers.items()) if v},
-            "spawners": sorted(spawners), "shared_spawn": shared}
+            "spawners": sorted(spawners), "shared_spawn": shared,
+            "imports": {k: sorted(v) for k, v in sorted(imports.items()) if v}}
 
 
 def main(argv: list[str] | None = None) -> int:

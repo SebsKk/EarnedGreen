@@ -55,12 +55,26 @@ class Api:
             def do_GET(self):  # noqa: N802
                 api.seen.append(self.path)
                 auth = self.headers.get("Authorization", "")
+                # Like GitHub: an archive URL answers with a redirect to signed blob storage, and the storage refuses
+                # any request that still carries a token (the bug found on the first real download).
+                if self.path.startswith("/blob/"):
+                    zipped = api.zips.get(self.path[len("/blob"):])
+                    self.send_response(401 if auth or zipped is None else 200)
+                    self.end_headers()
+                    if not auth and zipped is not None:
+                        self.wfile.write(zipped)
+                    return
                 if api.down or auth != "Bearer fake-token":
                     self.send_response(500 if api.down else 401)
                     self.end_headers()
                     return
                 if self.path in api.zips:
-                    body = api.zips[self.path]
+                    self.send_response(302)
+                    self.send_header("Location", api.url + "/blob" + self.path)
+                    self.end_headers()
+                    return
+                if False:
+                    body = b""
                 else:
                     from urllib.parse import parse_qs, urlparse
                     query = parse_qs(urlparse(self.path).query)

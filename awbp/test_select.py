@@ -443,6 +443,30 @@ class ReadMap:
     # A child process started while a test was being set up or collected (a fixture, often session wide): every
     # later test may use it and its reads are not traced, so a changed data file cannot be mapped.
     shared_spawn: bool = False
+    # Project file -> the project files it loaded with importlib.import_module during the full run (0.7.12.3).
+    imports: dict[str, set[str]] = field(default_factory=dict)
+
+
+def only_import_module(path: Path) -> bool:
+    """Whether every dynamic import in the file is importlib.import_module with a computed name: the one kind the
+    read map records call by call. Anything else (__import__, importorskip, exec_module, run_path, a file that does
+    not parse) keeps the file's dynamic imports unknown."""
+    try:
+        tree = ast.parse(path.read_bytes())
+    except (SyntaxError, ValueError, OSError):
+        return False
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        called = func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else ""
+        if called in DYNAMIC_CALLS:
+            return False
+        if called in NAMED_IMPORT_CALLS and called != "import_module":
+            first = node.args[0] if node.args else None
+            if not (isinstance(first, ast.Constant) and isinstance(first.value, str)):
+                return False
+    return True
 
 
 def _str_sets(value: object) -> dict[str, set[str]]:
@@ -476,7 +500,7 @@ def load_read_map(path: str, top: Path, base: str) -> tuple[ReadMap | None, str]
         if not isinstance(spawners, list) or not all(isinstance(s, str) for s in spawners):
             return None, "the read map's spawners are not a list of paths"
         found = ReadMap(commit, _str_sets(data.get("readers", {})), _str_sets(data.get("listers", {})), set(spawners),
-                        data.get("shared_spawn") is not False)
+                        data.get("shared_spawn") is not False, _str_sets(data.get("imports", {})))
     except ValueError as exc:
         return None, f"the read map is malformed ({exc})"
     if not _is_commit(top, commit):
@@ -613,6 +637,18 @@ def decide(base: str, root: Path, event: str, default_branch_push: bool,
                                              for t in cfg.testpaths)]
     test_set = set(tests)
     graph, tainted = build_graph(root, files, phantoms - set(files), cfg)
+    # A file whose only dynamic imports are importlib.import_module calls, recorded by the full run and unchanged
+    # since, imports exactly what the run saw it import (0.7.12.3): its tests follow those edges instead of always
+    # running. Changed since the map, or another kind of dynamic import, and it stays dynamic.
+    followed: list[str] = []
+    if rmap is not None and tainted:
+        changed_since = set(_window(top, prefix, rmap.commit, base)) | python_changed
+        known_files = set(files)
+        for rel in sorted(tainted):
+            if rel in rmap.imports and rel not in changed_since and only_import_module(root / rel):
+                graph[rel] = graph.get(rel, set()) | (rmap.imports[rel] & known_files)
+                tainted.discard(rel)
+                followed.append(rel)
     hit = _reach(graph, python_changed)
     mapped = {rel for rel in hit if rel in test_set}
     if python_changed and not mapped:
@@ -638,6 +674,8 @@ def decide(base: str, root: Path, event: str, default_branch_push: bool,
               + (f", {len(from_data - mapped)} more reading a changed non Python file" if from_data - mapped else "")
               + (f", {len(always_tests - mapped - from_data)} more always run because a dynamic import is on their"
                  " path" if always_tests - mapped - from_data else "")
+              + (f"; the dynamic imports of {len(followed)} file(s) followed through the read map"
+                 f" ({', '.join(followed[:3])})" if followed else "")
               + (f". {data_note}" if data_note else "") + ".")
     return "LIST", selected, reason
 

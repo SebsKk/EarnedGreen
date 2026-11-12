@@ -52,6 +52,10 @@ PROJECT = {
                             "    subprocess.run([sys.executable, '-c', 'pass'], check=True)\n"),
     "tests/test_other.py": "from app.other import X\n\n\ndef test_other():\n    assert X == 1\n",
     "tests/data/d.db": "",
+    # 0.7.12.3: a loader importing by a computed name; app.other is already imported (cached) when it runs.
+    "app/dyn.py": "import importlib\n\n\ndef load(name):\n    return importlib.import_module('app.' + name)\n",
+    "tests/test_zdyn.py": ("import app.other\nfrom app.dyn import load\n\n\ndef test_zdyn():\n"
+                           "    assert load('other').X == 1\n"),
     "tests/test_sqlite.py": ("import sqlite3\nfrom pathlib import Path\n\n\ndef test_sqlite():\n"
                              "    con = sqlite3.connect(str(Path(__file__).parent / 'data' / 'd.db'))\n"
                              "    assert con.execute('select 1').fetchone() == (1,)\n    con.close()\n"),
@@ -116,6 +120,8 @@ def recorded(data: dict) -> dict[str, bool]:
         "a sqlite database a test connects to counts for the test": readers.get("tests/data/d.db") == ["tests/test_sqlite.py"],
         "a child process started inside a test is not shared": data.get("shared_spawn") is False,
         "a run that wrote parts and passed is complete": data.get("complete") is True and data.get("parts", 0) >= 1,
+        "an importlib.import_module call is recorded for its caller, a cached module too":
+            (data.get("imports") or {}).get("app/dyn.py") == ["app/other.py"],
     }
 
 
@@ -152,7 +158,7 @@ def test_plugin(tmp: Path) -> None:
     e = json.loads(empty.read_text(encoding="utf-8")) if empty.is_file() else {}
     check("merge of no files writes an empty map that is never complete", e == {
         "schema": 1, "commit": "a" * 40, "complete": False, "parts": 0, "readers": {}, "listers": {}, "spawners": [],
-        "shared_spawn": False}, e)
+        "shared_spawn": False, "imports": {}}, e)
     asked = tmp / "asked-map.json"
     done = run([PY, "-B", str(PLUGIN), "merge", "--dir", str(tmp / "missing"), "--commit", "a" * 40, "--complete",
                 "--out", str(asked)], tmp)

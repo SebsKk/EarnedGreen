@@ -49,6 +49,7 @@ class _State:
         # importer (project file) -> project files it loaded with importlib.import_module (0.7.12.3): every call is
         # seen, a cached module too, so the selector can follow the dynamic imports static reading cannot.
         self.imports: dict[str, set[str]] = {}
+        self.import_lines: dict[str, set[int]] = {}   # the lines whose import_module calls ran (every call site seen?)
         self.shared_spawn = False          # a child process started outside a test's call phase (a fixture)
         self.phase = ""                    # "call" while a test function itself runs
         self.current = ""                  # the test file (relative) being collected or run
@@ -99,13 +100,13 @@ class _State:
             frame = frame.f_back
         return None
 
-    def importer(self, depth: int = 2) -> str | None:
-        """The project .py file whose code ran an import: the import system's own frames come first and are passed."""
+    def importer(self, depth: int = 2) -> tuple[str, int] | None:
+        """(project .py file, line) of the code that ran an import: library frames first are passed."""
         frame = sys._getframe(depth)
         while frame is not None:
             found = self.project_py(frame.f_code.co_filename)
             if found:
-                return found
+                return found, frame.f_lineno
             frame = frame.f_back
         return None
 
@@ -207,9 +208,12 @@ def _record_import(module: object) -> None:
     try:
         where = _path_of(getattr(module, "__file__", None))
         target = STATE.rel(where) if where and where.endswith(".py") else None
-        who = STATE.importer(3) if target else None
-        if who and target != who:
-            STATE.imports.setdefault(who, set()).add(target)
+        found = STATE.importer(3)
+        if found:
+            who, line = found
+            STATE.import_lines.setdefault(who, set()).add(line)
+            if target and target != who:
+                STATE.imports.setdefault(who, set()).add(target)
     except Exception:                      # noqa: BLE001  never break the code under test
         return
     finally:
@@ -247,10 +251,18 @@ def dump(folder: str) -> Path:
     out = Path(folder)
     out.mkdir(parents=True, exist_ok=True)
     target = out / f"read-map-{os.getpid()}-{threading.get_ident()}.json"
-    imports = {k: sorted(v) for k, v in STATE.imports.items() if v}
-    data = {"root": STATE.root, "imports": imports, "readers": {k: sorted(v) for k, v in STATE.readers.items()},
-            "listers": {k: sorted(v) for k, v in STATE.listers.items()}, "spawners": sorted(STATE.spawners),
-            "shared_spawn": STATE.shared_spawn}
+    def snapshot(table: dict) -> dict:
+        # A thread of the code under test may still add while this runs: copy, retrying a changed-size error.
+        for _ in range(5):
+            try:
+                return {k: sorted(set(v)) for k, v in list(table.items()) if v}
+            except RuntimeError:
+                continue
+        return {}
+
+    data = {"root": STATE.root, "imports": snapshot(STATE.imports), "import_lines": snapshot(STATE.import_lines),
+            "readers": snapshot(STATE.readers), "listers": snapshot(STATE.listers),
+            "spawners": sorted(set(STATE.spawners)), "shared_spawn": STATE.shared_spawn}
     with open(target, "w", encoding="utf-8", newline="\n") as handle:
         json.dump(data, handle, sort_keys=True)
     return target
@@ -324,6 +336,7 @@ def merge(folder: Path, commit: str, complete: bool = False) -> dict:
     listers: dict[str, set[str]] = {}
     spawners: set[str] = set()
     imports: dict[str, set[str]] = {}
+    lines: dict[str, set[int]] = {}
     shared = False
     parts = 0
     for part in sorted(folder.glob("read-map-*.json")) if folder.is_dir() else []:
@@ -340,11 +353,14 @@ def merge(folder: Path, commit: str, complete: bool = False) -> dict:
         spawners.update(data.get("spawners") or [])
         for key, items in (data.get("imports") or {}).items():
             imports.setdefault(key, set()).update(i for i in items if i.endswith(".py"))
+        for key, items in (data.get("import_lines") or {}).items():
+            lines.setdefault(key, set()).update(i for i in items if isinstance(i, int))
     return {"schema": 1, "commit": commit, "complete": bool(complete and parts), "parts": parts,
             "readers": {k: sorted(v) for k, v in sorted(readers.items()) if v},
             "listers": {k: sorted(v) for k, v in sorted(listers.items()) if v},
             "spawners": sorted(spawners), "shared_spawn": shared,
-            "imports": {k: sorted(v) for k, v in sorted(imports.items()) if v}}
+            "imports": {k: sorted(v) for k, v in sorted(imports.items()) if v},
+            "import_lines": {k: sorted(v) for k, v in sorted(lines.items()) if v}}
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -477,13 +477,13 @@ MAP_LISTERS = {"app/langs": ["app/langs_loader.py"]}
 
 
 def _map(repo: Path, commit_sha: str, readers=None, listers=None, spawners=None, schema=1, complete=True,
-         shared_spawn=False, imports=None) -> str:
+         shared_spawn=False, imports=None, import_lines=None) -> str:
     path = repo.parent / f"{repo.name}.read-map.json"
     path.write_text(json.dumps({"schema": schema, "commit": commit_sha, "complete": complete,
                                 "readers": MAP_READERS if readers is None else readers,
                                 "listers": MAP_LISTERS if listers is None else listers,
                                 "spawners": spawners or [], "shared_spawn": shared_spawn,
-                                "imports": imports or {}}),
+                                "imports": imports or {}, "import_lines": import_lines or {}}),
                     encoding="utf-8", newline="\n")
     return str(path)
 
@@ -499,15 +499,30 @@ DYN_EXTRA = {
 DYN_IMPORTS = {"app/plugins_loader.py": ["app/plug1.py"], "app/loader.py": ["app/orphan.py"]}   # loader uses __import__: stays dynamic
 
 
-def _dyn(tmp, sel, name, changes, with_map=True, window=None):
+DYN_LINES = {"app/plugins_loader.py": [5], "app/loader.py": [2]}   # the lines whose import calls ran
+
+
+def _dyn(tmp, sel, name, changes, with_map=True, window=None, lines=None):
     repo, base0 = project(tmp, name, {**MAP_EXTRA, **DYN_EXTRA})
     base = base0
     if window:
         commit(repo, window)
         base = git(repo, "rev-parse", "HEAD")
     commit(repo, changes)
-    extra = ("--read-map", _map(repo, base0, imports=DYN_IMPORTS)) if with_map else ()
+    extra = ("--read-map", _map(repo, base0, imports=DYN_IMPORTS,
+                                import_lines=DYN_LINES if lines is None else lines)) if with_map else ()
     return select(sel, repo, base, *extra)
+
+
+def s_dyn_site_not_run(tmp, sel):
+    r = _dyn(tmp, sel, "dyn_site", {"app/b.py": "B = 3\n"}, lines={"app/plugins_loader.py": [99]})
+    return r.verdict == "LIST" and "tests/test_plugins_loader.py" in r.files, r
+
+
+def s_dyn_new_module(tmp, sel):
+    r = _dyn(tmp, sel, "dyn_new", {"app/b.py": "B = 3\n", "app/plug2.py": "P = 2\n",
+                                   "tests/test_plug2.py": "from app.plug2 import P\n\n\ndef test_p():\n    assert P\n"})
+    return r.verdict == "LIST" and "tests/test_plugins_loader.py" in r.files, r
 
 
 def s_dyn_followed(tmp, sel):
@@ -672,6 +687,8 @@ SCENARIOS = {
     "read map: without a map the import_module loader's tests always run": s_dyn_without_map,
     "read map: a module the loader imported dynamically selects the loader's tests": s_dyn_target_changed,
     "read map: a loader changed since the map stays dynamic": s_dyn_loader_changed_since,
+    "read map: a loader with an import_module call the full run never reached stays dynamic": s_dyn_site_not_run,
+    "read map: a new module beside what a loader loads keeps the loader dynamic": s_dyn_new_module,
     "read map: a child process a fixture starts makes a data change ALL": s_map_shared_spawn,
     "read map: a Python file changed since the map that names the file reads it": s_map_window,
     "read map: a reader no test imports: ALL": s_map_reader_unimported,

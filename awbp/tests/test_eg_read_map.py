@@ -122,6 +122,8 @@ def recorded(data: dict) -> dict[str, bool]:
         "a run that wrote parts and passed is complete": data.get("complete") is True and data.get("parts", 0) >= 1,
         "an importlib.import_module call is recorded for its caller, a cached module too":
             (data.get("imports") or {}).get("app/dyn.py") == ["app/other.py"],
+        "the line of each import_module call that ran is recorded":
+            (data.get("import_lines") or {}).get("app/dyn.py") == [5],
     }
 
 
@@ -158,7 +160,7 @@ def test_plugin(tmp: Path) -> None:
     e = json.loads(empty.read_text(encoding="utf-8")) if empty.is_file() else {}
     check("merge of no files writes an empty map that is never complete", e == {
         "schema": 1, "commit": "a" * 40, "complete": False, "parts": 0, "readers": {}, "listers": {}, "spawners": [],
-        "shared_spawn": False, "imports": {}}, e)
+        "shared_spawn": False, "imports": {}, "import_lines": {}}, e)
     asked = tmp / "asked-map.json"
     done = run([PY, "-B", str(PLUGIN), "merge", "--dir", str(tmp / "missing"), "--commit", "a" * 40, "--complete",
                 "--out", str(asked)], tmp)

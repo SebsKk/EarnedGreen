@@ -49,8 +49,14 @@ def _download(url: str, timeout: int = 60) -> bytes:
             return answer.read()
     except urllib.error.HTTPError as exc:
         where = exc.headers.get("Location") if exc.code in (301, 302, 303, 307, 308) else None
+        exc.close()
         if not where:
             raise
+    where = urllib.parse.urljoin(url, where)
+    scheme = urllib.parse.urlparse(where).scheme
+    # Only on to https, or to the same scheme as the API (a local test server): never file: or a downgrade.
+    if scheme != "https" and scheme != urllib.parse.urlparse(url).scheme:
+        raise ValueError(f"refusing a redirect to a {scheme} URL")
     with urllib.request.urlopen(urllib.request.Request(where), timeout=timeout) as answer:
         return answer.read()
 

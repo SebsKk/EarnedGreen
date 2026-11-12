@@ -445,28 +445,40 @@ class ReadMap:
     shared_spawn: bool = False
     # Project file -> the project files it loaded with importlib.import_module during the full run (0.7.12.3).
     imports: dict[str, set[str]] = field(default_factory=dict)
+    # Project file -> the lines whose import_module calls ran in the full run.
+    import_lines: dict[str, set[int]] = field(default_factory=dict)
 
 
-def only_import_module(path: Path) -> bool:
-    """Whether every dynamic import in the file is importlib.import_module with a computed name: the one kind the
-    read map records call by call. Anything else (__import__, importorskip, exec_module, run_path, a file that does
-    not parse) keeps the file's dynamic imports unknown."""
+def import_module_sites(path: Path) -> list[tuple[int, int]] | None:
+    """The (first, last) lines of every importlib.import_module call with a computed name, when those are the file's
+    only dynamic imports: the one kind the read map records call by call. None for anything else (__import__,
+    importorskip, exec_module, run_path, a file that does not parse): its dynamic imports stay unknown."""
     try:
         tree = ast.parse(path.read_bytes())
     except (SyntaxError, ValueError, OSError):
-        return False
+        return None
+    sites: list[tuple[int, int]] = []
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
         func = node.func
         called = func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else ""
         if called in DYNAMIC_CALLS:
-            return False
-        if called in NAMED_IMPORT_CALLS and called != "import_module":
+            return None
+        if called in NAMED_IMPORT_CALLS:
             first = node.args[0] if node.args else None
-            if not (isinstance(first, ast.Constant) and isinstance(first.value, str)):
-                return False
-    return True
+            if isinstance(first, ast.Constant) and isinstance(first.value, str):
+                continue
+            if called != "import_module":
+                return None
+            sites.append((node.lineno, getattr(node, "end_lineno", None) or node.lineno))
+    return sites
+
+
+def every_site_ran(sites: list[tuple[int, int]], lines: set[int]) -> bool:
+    """Each import_module call site ran at least once in the full run (a call behind an untaken branch did not, and
+    what it would import is unknown)."""
+    return all(any(first <= line <= last for line in lines) for first, last in sites)
 
 
 def _str_sets(value: object) -> dict[str, set[str]]:
@@ -476,6 +488,17 @@ def _str_sets(value: object) -> dict[str, set[str]]:
     for key, items in value.items():
         if not isinstance(key, str) or not isinstance(items, list) or not all(isinstance(i, str) for i in items):
             raise ValueError("a section entry is not a list of paths")
+        out[key] = set(items)
+    return out
+
+
+def _int_sets(value: object) -> dict[str, set[int]]:
+    if not isinstance(value, dict):
+        raise ValueError("a section is not an object")
+    out: dict[str, set[int]] = {}
+    for key, items in value.items():
+        if not isinstance(key, str) or not isinstance(items, list) or not all(type(i) is int for i in items):
+            raise ValueError("a section entry is not a list of line numbers")
         out[key] = set(items)
     return out
 
@@ -500,7 +523,8 @@ def load_read_map(path: str, top: Path, base: str) -> tuple[ReadMap | None, str]
         if not isinstance(spawners, list) or not all(isinstance(s, str) for s in spawners):
             return None, "the read map's spawners are not a list of paths"
         found = ReadMap(commit, _str_sets(data.get("readers", {})), _str_sets(data.get("listers", {})), set(spawners),
-                        data.get("shared_spawn") is not False, _str_sets(data.get("imports", {})))
+                        data.get("shared_spawn") is not False, _str_sets(data.get("imports", {})),
+                        _int_sets(data.get("import_lines", {})))
     except ValueError as exc:
         return None, f"the read map is malformed ({exc})"
     if not _is_commit(top, commit):
@@ -640,15 +664,27 @@ def decide(base: str, root: Path, event: str, default_branch_push: bool,
     # A file whose only dynamic imports are importlib.import_module calls, recorded by the full run and unchanged
     # since, imports exactly what the run saw it import (0.7.12.3): its tests follow those edges instead of always
     # running. Changed since the map, or another kind of dynamic import, and it stays dynamic.
+    # A Python file new since the map, under a folder a loader loads from, may be loaded by it too (a new client app):
+    # that loader stays dynamic.
     followed: list[str] = []
     if rmap is not None and tainted:
         changed_since = set(_window(top, prefix, rmap.commit, base)) | python_changed
+        new_since = {rel for rel in changed_since
+                     if _git(top, "cat-file", "-e", f"{rmap.commit}:{prefix + '/' if prefix else ''}{rel}").returncode != 0}
         known_files = set(files)
         for rel in sorted(tainted):
-            if rel in rmap.imports and rel not in changed_since and only_import_module(root / rel):
-                graph[rel] = graph.get(rel, set()) | (rmap.imports[rel] & known_files)
-                tainted.discard(rel)
-                followed.append(rel)
+            targets = rmap.imports.get(rel)
+            if not targets or rel in changed_since:
+                continue
+            sites = import_module_sites(root / rel)
+            if sites is None or not every_site_ran(sites, rmap.import_lines.get(rel, set())):
+                continue
+            folders = {PurePosixPath(t).parent.as_posix() for t in targets}
+            if any(folder == "." or new.startswith(folder + "/") for folder in folders for new in new_since):
+                continue
+            graph[rel] = graph.get(rel, set()) | (targets & known_files)
+            tainted.discard(rel)
+            followed.append(rel)
     hit = _reach(graph, python_changed)
     mapped = {rel for rel in hit if rel in test_set}
     if python_changed and not mapped:

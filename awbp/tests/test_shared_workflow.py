@@ -59,8 +59,8 @@ def test_shared_copy() -> None:
           list(jobs) == ["eg-required", "notify"] and jobs["eg-required"].get("name") == "eg-required", list(jobs))
     check("the shared workflow's tokens stay read only (workflow and job)",
           data.get("permissions") == {"contents": "read"}
-          and (jobs.get("eg-required") or {}).get("permissions") == {"contents": "read"})
-    for name, default in (("dependency-cache", True), ("docs-only-fast-path", True), ("test-selection", False),
+          and (jobs.get("eg-required") or {}).get("permissions") == {"contents": "read", "actions": "read"})
+    for name, default in (("dependency-cache", True), ("docs-only-fast-path", True), ("test-selection", True),
                           ("inline-results", True)):
         spec = inputs.get(name) or {}
         check(f"the shared workflow's input {name} is {'on' if default else 'off (opt in)'} by default",

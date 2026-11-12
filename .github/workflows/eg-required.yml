@@ -44,20 +44,31 @@
 # without a base); red on base exits 3, NOT CHECKED, when the new tests could not run on the base copy. The Verdict
 # shows a check that could not decide as NOT CHECKED with a warning: not a pass and not a failure.
 #
-# Faster runs (release 0.7.10), each with an input; all on by default except test-selection:
+# What runs (release 0.7.12.1, CI cost): every test only where it pays.
+# - A pull request, the merge queue and a direct push to the default branch run the tests the change can affect
+#   (test-selection, on by default), against the target branch, the queue's base or the push's before commit.
+# - A push whose code was already checked green (same tree, same base tree, same Earned Green ref, recorded by the
+#   run that passed as the artifact eg-pass-<tree>-<base tree>-<ref>) skips the install, tests, type check, lint,
+#   dependency audit, SAST and migration check, shown as SKIPPED (already checked in run N): a merged pull request is
+#   not tested twice. This needs actions: read in the caller's job.
+# - A scheduled run and a run started by hand run every test (the full suite, nightly in the template). A scheduled
+#   run on a commit that already passed in full (artifact eg-full-<sha>-<ref>) skips like an already checked push.
+#   Full runs load awbp/eg_read_map.py and upload the eg-readmap artifact: which modules read which data files
+#   (.sql, prompts, JSON). Selection downloads the newest map from the default branch, so a changed data file
+#   selects the tests that reach a module reading it instead of every test.
+#
+# Faster runs (release 0.7.10), each with an input; all on by default:
 # - dependency-cache: pip, npm, yarn, pnpm and uv downloads are restored before the install and saved after it
 #   (actions/cache, keyed on the lock and requirement files and the caller workflow). A miss installs as before.
-# - docs-only-fast-path: a pull request or merge queue change that awbp/test_select.py calls documentation only
+# - docs-only-fast-path: a pull request, merge queue or push change that awbp/test_select.py calls documentation only
 #   (doc and image files at the top level or under docs/, both paths of a rename) skips the install, tests, type
 #   check, lint, dependency audit, SAST and migration check, shown as SKIPPED (docs only) in the Verdict, which
-#   passes. Gitleaks, both secret scans, client identifiers and the other Earned Green checks still run. A push
-#   runs everything.
-# - test-selection (opt in, off by default: the 0.7.10 trial saved no time with it; off, the tests step is 0.7.9's):
-#   on a pull request, awbp/test_select.py (in the Earned Green checkout) picks the test files the
-#   change can affect; pytest runs only those (the plugin awbp/eg_test_selection.py deselects the rest, with
-#   EG_TEST_SELECTION=1 set), NONE skips the tests, and a missing or failing script means every test. A failing
-#   or empty selected run falls back to every test. Pushes and the merge queue run every test. The scans use a
-#   fresh Earned Green checkout made after the tests, as before.
+#   passes. Gitleaks, both secret scans, client identifiers and the other Earned Green checks still run.
+# - test-selection (on by default since 0.7.12.1): awbp/test_select.py (in the Earned Green checkout) picks the test
+#   files the change can affect; pytest runs only those (the plugin awbp/eg_test_selection.py deselects the rest,
+#   with EG_TEST_SELECTION=1 set), NONE skips the tests, and a missing or failing script means every test. A
+#   failing or empty selected run falls back to every test. Scheduled and hand started runs run every test. The
+#   scans use a fresh Earned Green checkout made after the tests, as before.
 # - inline-results: findings with a file and a line become annotations on the pull request, and every scanner's
 #   findings are written as SARIF and uploaded as the eg-sarif workflow artifact (not to code scanning, which
 #   needs GitHub Advanced Security on private repositories).
@@ -132,11 +143,11 @@ on:
       docs-only-fast-path:
         type: boolean
         default: true
-        description: A pull request or merge queue change touching only docs (*.md, *.rst, docs/**, images) skips the install, tests, type check, lint, dependency audit, SAST and migration check (SKIPPED, passes). Pushes always run everything.
+        description: A pull request, merge queue or push change touching only docs (*.md, *.rst, docs/**, images) skips the install, tests, type check, lint, dependency audit, SAST and migration check (SKIPPED, passes). Scheduled and hand started runs run everything.
       test-selection:
         type: boolean
-        default: false
-        description: Opt in. On a pull request run only the test files awbp/test_select.py picks for the change (pytest); every test when it is missing, fails, or the selected run fails or runs no test. Off by default because the 0.7.10 trial showed no time saved. Pushes and the merge queue run every test.
+        default: true
+        description: On a pull request, the merge queue or a push, run only the test files awbp/test_select.py picks for the change (pytest); every test when it is missing, fails, or the selected run fails or runs no test. Scheduled and hand started runs always run every test. On by default since 0.7.12.1.
       inline-results:
         type: boolean
         default: true
@@ -163,6 +174,9 @@ jobs:
     timeout-minutes: ${{ inputs.timeout-minutes }}
     permissions:
       contents: read
+      # Reads this repository's workflow artifacts: the green record of the same code (a merged pull request is not
+      # tested twice) and the newest read map. The caller's job must grant it, or the run does not start.
+      actions: read
     outputs:
       checks: ${{ steps.verdict.outputs.checks }}
       tests-label: ${{ steps.testsbase.outputs.label }}
@@ -221,6 +235,12 @@ jobs:
             base=""
           fi
           echo "base=$base" >> "$GITHUB_OUTPUT"
+          # What was checked: the tree of the checked out commit and of its base. Equal trees are equal code, so a push
+          # whose tree and base tree a green run already checked needs no second run (0.7.12.1).
+          tree=$(git rev-parse HEAD^{tree})
+          base_tree=""; [ -z "$base" ] || base_tree=$(git rev-parse "$base^{tree}")
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          echo "base_tree=$base_tree" >> "$GITHUB_OUTPUT"
           py=false; node=false; node_any=false
           if ls "$wd"/requirements*.txt >/dev/null 2>&1 || [ -f "$wd/pyproject.toml" ] || [ -f "$wd/setup.py" ]; then py=true; fi
           if [ -f "$wd/package.json" ]; then node=true; fi
@@ -275,13 +295,23 @@ jobs:
           EVENT: ${{ github.event_name }}
           BASE: ${{ steps.ctx.outputs.base }}
           WD: ${{ steps.ctx.outputs.wd }}
+          TREE: ${{ steps.ctx.outputs.tree }}
+          BASE_TREE: ${{ steps.ctx.outputs.base_tree }}
+          SHA: ${{ github.sha }}
+          REF_NAME: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          EG_REF: ${{ inputs.earned-green-ref }}
+          REPO: ${{ github.repository }}
+          API: ${{ github.api_url }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
           tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
           sel="$tmp/eg-select"
           rm -rf "$sel"; mkdir -p "$sel"
           if [ -d .eg-select ]; then
-            cp .eg-select/awbp/test_select.py .eg-select/awbp/eg_test_selection.py "$sel/" 2>/dev/null || true
+            cp .eg-select/awbp/test_select.py .eg-select/awbp/eg_test_selection.py .eg-select/awbp/eg_read_map.py \
+              .eg-select/awbp/eg_ci_artifacts.py "$sel/" 2>/dev/null || true
             # For the Tests step's base comparison (R2): it runs before .eg exists, so tests never see that checkout.
             cp .eg-select/awbp/templates/ci/eg_known_failures.py .eg-select/awbp/templates/ci/eg_environment_gaps.py "$sel/" 2>/dev/null || true
             rm -rf .eg-select
@@ -290,29 +320,72 @@ jobs:
           picked="$tmp/eg-selected-tests.txt"; : > "$picked"
           say() { printf '%s\n' "$1" >> "$reasons"; }
           wd="${WD:-.}"
-          pr=false; case "$EVENT" in pull_request|pull_request_target) pr=true ;; esac
-          want_docs=false; [ "${FAST_PATH:-true}" = true ] && want_docs=true
-          want_sel=false; [ "${ENABLED:-true}" = true ] && [ "$pr" = true ] && want_sel=true
+          # What this run must check (0.7.12.1). change: a pull request, the merge queue or a push (selected tests);
+          # full: a scheduled or hand started run (every test, and the read map); skip: the same code already passed.
+          TREE="${TREE:-}"; BASE_TREE="${BASE_TREE:-}"; SHA="${SHA:-}"; REF_NAME="${REF_NAME:-}"
+          export DEFAULT_BRANCH="${DEFAULT_BRANCH:-}" REPO="${REPO:-}" API="${API:-https://api.github.com}" GH_TOKEN="${GH_TOKEN:-}"
+          ref="$(printf '%s' "${EG_REF:-none}" | tr -cd '0-9A-Za-z' | cut -c1-12)"; [ -n "$ref" ] || ref=none
+          kind=change
+          case "$EVENT" in schedule|workflow_dispatch) kind=full ;; esac
+          on_default=false; [ -n "$DEFAULT_BRANCH" ] && [ "$REF_NAME" = "$DEFAULT_BRANCH" ] && on_default=true
+          record=""; skip_note=""
+          # A workflow artifact of this repository with exactly this name, not expired: its run's id, else nothing.
+          # Any API trouble answers nothing, so the run checks everything rather than skip on a guess.
+          artifact_run() {
+            [ -f "$sel/eg_ci_artifacts.py" ] || return 0
+            python -B "$sel/eg_ci_artifacts.py" find "$1" 2>/dev/null || true
+          }
+          if [ "$kind" = full ]; then
+            record="eg-full-$SHA-$ref"
+            if [ "$EVENT" = schedule ] && found=$(artifact_run "$record") && [ -n "$found" ]; then
+              skip_note="already ran in full on this commit (run $found)"
+            fi
+          elif [ "$EVENT" = push ] && [ "$on_default" = true ] && [ -n "$BASE_TREE" ]; then
+            name="eg-pass-$TREE-$BASE_TREE-$ref"
+            if found=$(artifact_run "$name") && [ -n "$found" ]; then skip_note="already checked green with the same code (run $found)"; fi
+          fi
+          if [ "$kind" = change ] && [ -n "$BASE_TREE" ] && [ -z "$skip_note" ]; then record="eg-pass-$TREE-$BASE_TREE-$ref"; fi
+          [ -z "$skip_note" ] || record=""
+          sel_event=false; case "$EVENT" in pull_request|pull_request_target|merge_group|push) sel_event=true ;; esac
+          want_docs=false; [ "${FAST_PATH:-true}" = true ] && [ "$sel_event" = true ] && want_docs=true
+          want_sel=false; [ "${ENABLED:-true}" = true ] && [ "$sel_event" = true ] && want_sel=true
+          # The newest read map from the default branch (made by a full run): data files then select tests too.
+          readmap=""
+          if [ -z "$skip_note" ] && [ "$want_sel" = true ] && [ -n "$BASE" ] && [ -n "$DEFAULT_BRANCH" ] && [ -n "$GH_TOKEN" ] && [ -n "$REPO" ]; then
+            if [ -f "$sel/eg_ci_artifacts.py" ]; then
+              python -B "$sel/eg_ci_artifacts.py" readmap "$sel/readmap" >> "$reasons" 2>&1 || true
+            fi
+            [ -f "$sel/readmap/eg-readmap.json" ] && readmap="$sel/readmap/eg-readmap.json"
+          fi
           decision=ALL
-          if [ -z "$BASE" ]; then say "no base commit: everything runs"
-          elif [ "$pr" != true ] && [ "$EVENT" != merge_group ]; then say "$EVENT: everything runs"
+          if [ -n "$skip_note" ]; then say "$skip_note: the install, tests and scans are not run again"
+          elif [ "$kind" = full ]; then say "$EVENT: every test runs (a full run)"
+          elif [ -z "$BASE" ]; then say "no base commit: everything runs"
+          elif [ "$sel_event" != true ]; then say "$EVENT: everything runs"
           elif [ "$want_docs" != true ] && [ "$want_sel" != true ]; then say "docs-only-fast-path and test-selection are off for this event: everything runs"
           elif [ ! -f "$sel/test_select.py" ]; then say "the Earned Green checkout has no awbp/test_select.py: everything runs"
           else
             set +e
-            python -B "$sel/test_select.py" --base "$BASE" --root "$wd" --out "$sel/out.txt" --event "$EVENT" >> "$reasons" 2>&1
+            python -B "$sel/test_select.py" --base "$BASE" --root "$wd" --out "$sel/out.txt" --event "$EVENT" \
+              ${readmap:+--read-map "$readmap"} >> "$reasons" 2>&1
             code=$?
             set -e
             first=$(head -n 1 "$sel/out.txt" 2>/dev/null | tr -d '\r' || true)
             if [ "$code" -ne 0 ] || [ ! -s "$sel/out.txt" ]; then say "test_select.py failed (exit $code): everything runs"
             elif [ "$first" = NONE ]; then decision=NONE
+            elif [ "$first" = NOTESTS ]; then decision=NOTESTS
             elif [ "$first" != ALL ]; then decision=LIST; fi
           fi
           mode=all; docs=false; count=0
-          if [ "$decision" = NONE ] && [ "$want_docs" = true ]; then
+          if [ -n "$skip_note" ]; then
+            mode=skip
+          elif [ "$decision" = NONE ] && [ "$want_docs" = true ]; then
             docs=true; mode=none
             say "docs only: the install, tests, type check, lint, dependency audit, SAST and migration check are skipped"
           elif [ "$decision" = NONE ] && [ "$want_sel" = true ]; then
+            mode=none
+          elif [ "$decision" = NOTESTS ] && [ "$want_sel" = true ]; then
+            # Only data files no test reads changed (the read map says so): no test to run, every other check runs.
             mode=none
           elif [ "$decision" = LIST ] && [ "$want_sel" = true ]; then
             # A test file outside the project folder is invisible to the selector: run every test (R-0710-04).
@@ -332,6 +405,8 @@ jobs:
               if [ "$count" -gt 0 ]; then mode=files; else say "none of the selected files was found: every test runs"; fi
             fi
           fi
+          skip=false; [ "$docs" = true ] || [ "$mode" = skip ] && skip=true
+          capture=false; [ "$kind" = full ] && [ "$mode" = all ] && capture=true
           echo "test selection: mode $mode, docs only $docs, $count selected test file(s)"
           stop="eg-$(date +%s%N)-$RANDOM"
           echo "::stop-commands::$stop"
@@ -339,7 +414,10 @@ jobs:
           [ "$mode" != files ] || sed 's/^/  selected: /' "$picked"
           echo "::$stop::"
           if [ -n "${GITHUB_OUTPUT:-}" ]; then
-            { echo "mode=$mode"; echo "docs_only=$docs"; echo "count=$count"; echo "file=$picked"; } >> "$GITHUB_OUTPUT"
+            { echo "mode=$mode"; echo "docs_only=$docs"; echo "skip=$skip"; echo "count=$count"; echo "file=$picked"
+              echo "record=$record"; echo "capture=$capture"; } >> "$GITHUB_OUTPUT"
+            # A file name can carry no workflow command here: the note is built only from fixed words and run ids.
+            [ -z "$skip_note" ] || echo "skip_note=$skip_note" >> "$GITHUB_OUTPUT"
           fi
           if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
             { echo "### Test selection: mode $mode, docs only $docs, $count file(s)"; echo; echo '```text'
@@ -352,7 +430,7 @@ jobs:
       # and save are separate steps so a red run still saves; a miss installs exactly as before.
       - name: Restore dependency caches
         id: depcache
-        if: inputs.dependency-cache && steps.select.outputs.docs_only != 'true'
+        if: inputs.dependency-cache && steps.select.outputs.skip != 'true'
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -369,7 +447,7 @@ jobs:
 
       - name: Install dependencies
         id: install
-        if: steps.select.outputs.docs_only != 'true'
+        if: steps.select.outputs.skip != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -395,7 +473,7 @@ jobs:
       # turn a failing run green. Other test runners run in full.
       - name: Tests
         id: tests
-        if: steps.select.outputs.docs_only != 'true'
+        if: steps.select.outputs.skip != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -406,8 +484,17 @@ jobs:
           SELECT_MODE: ${{ steps.select.outputs.mode }}
           SELECT_COUNT: ${{ steps.select.outputs.count }}
           SELECT_FILE: ${{ steps.select.outputs.file }}
+          CAPTURE: ${{ steps.select.outputs.capture }}
         run: |
           set -euo pipefail
+          # A full run records which modules read which data files (awbp/eg_read_map.py, pytest only), for selection.
+          map_plugin="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/eg-select/eg_read_map.py"
+          if [ "${CAPTURE:-}" = true ] && [ -f "$map_plugin" ] \
+             && site=$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])') && cp "$map_plugin" "$site/eg_read_map.py"; then
+            export EG_READ_MAP_DIR="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/eg-readmap-parts" EG_READ_MAP_ROOT="$(cd "${WD:-.}" && pwd)"
+            mkdir -p "$EG_READ_MAP_DIR"
+            export PYTEST_ADDOPTS="${PYTEST_ADDOPTS:+$PYTEST_ADDOPTS }-p eg_read_map"
+          fi
           findings="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/eg-findings"
           mkdir -p "$findings"
           # The test output is kept for the base comparison (R2, a label), which reads pytest's FAILED lines from it.
@@ -486,9 +573,37 @@ jobs:
           esac
           exit 0
 
+      # The read map of a full run (0.7.12.1): merged from the per process files and kept 14 days as eg-readmap. Pull
+      # requests and pushes read the newest from the default branch. Even a red full run's map is right about reads.
+      - name: Read map (full runs only)
+        id: readmap
+        # Only after the tests passed: a run that died at install or collection recorded no reads, and an empty map
+        # would tell every later run that no test reads anything.
+        if: always() && steps.select.outputs.capture == 'true' && steps.tests.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          set -uo pipefail
+          tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+          mkdir -p "$tmp/eg-readmap"
+          python -B "$tmp/eg-select/eg_read_map.py" merge --dir "$tmp/eg-readmap-parts" --commit "$SHA" --complete \
+            --out "$tmp/eg-readmap/eg-readmap.json"
+
+      - name: Upload the read map (workflow artifact eg-readmap)
+        if: always() && steps.readmap.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eg-readmap
+          path: ${{ runner.temp }}/eg-readmap/eg-readmap.json
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Type check
         id: types
-        if: steps.select.outputs.docs_only != 'true'
+        if: steps.select.outputs.skip != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -508,7 +623,7 @@ jobs:
 
       - name: Lint
         id: lint
-        if: steps.select.outputs.docs_only != 'true'
+        if: steps.select.outputs.skip != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -640,7 +755,7 @@ jobs:
       # (scanners never see it), and a repository's own .earned-green/ci copy can be older than this workflow.
       - name: Dependency audit (fails only on advisories the change is answerable for)
         id: deps
-        if: steps.select.outputs.docs_only != 'true'
+        if: steps.select.outputs.skip != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -1261,7 +1376,7 @@ jobs:
       # is how a gate is first installed. Accepted findings are not part of this: they are read from the change and named.
       - name: Earned Green CI files at the base
         id: bar
-        if: steps.select.outputs.docs_only != 'true'
+        if: steps.select.outputs.skip != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -1297,7 +1412,7 @@ jobs:
 
       - name: SAST (Semgrep and Bandit, blocking only on new high findings)
         id: sast
-        if: steps.select.outputs.docs_only != 'true'
+        if: steps.select.outputs.skip != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -1378,7 +1493,7 @@ jobs:
 
       - name: Migration check (Alembic)
         id: migrations
-        if: steps.select.outputs.docs_only != 'true'
+        if: steps.select.outputs.skip != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -1673,6 +1788,8 @@ jobs:
         shell: bash
         env:
           DOCS_ONLY: ${{ steps.select.outputs.docs_only }}
+          SKIP: ${{ steps.select.outputs.skip }}
+          SKIP_NOTE: ${{ steps.select.outputs.skip_note }}
           N_TESTS: ${{ steps.testsbase.outputs.note || steps.tests.outputs.note }}
           L_TESTS: ${{ steps.testsbase.outputs.label }}
           R_INSTALL: ${{ steps.install.outcome }}
@@ -1722,9 +1839,12 @@ jobs:
             shown="${outcome:-not run}"
             # The docs only fast path (0.7.10) skips these seven checks; skipped for that reason passes, shown as
             # SKIPPED with the reason. Any other skipped check still fails.
-            if [ "$outcome" = "skipped" ] && [ "${DOCS_ONLY:-}" = "true" ]; then
+            # A push or scheduled run whose code already passed (0.7.12.1) skips the same seven, with the run that passed.
+            if [ "$outcome" = "skipped" ] && { [ "${SKIP:-}" = "true" ] || [ "${DOCS_ONLY:-}" = "true" ]; }; then
               case " INSTALL TESTS TYPES LINT DEPS SAST MIGRATIONS " in
-                *" $name "*) outcome="success"; shown="SKIPPED"; note="docs only change (the Test selection step says why)" ;;
+                *" $name "*) outcome="success"; shown="SKIPPED"
+                  if [ "${DOCS_ONLY:-}" = "true" ]; then note="docs only change (the Test selection step says why)"
+                  else note="${SKIP_NOTE:-already checked}"; fi ;;
               esac
             fi
             # R2: the label names the failure and nothing more. outcome stays as it is, so TESTS stays red: a verdict
@@ -1787,6 +1907,39 @@ jobs:
             printf '### eg-required\n\n| check | outcome | note |\n|---|---|---|\n%s' "$summary" >> "$GITHUB_STEP_SUMMARY"
           fi
           exit $failed
+
+      # A green run records what it checked (0.7.12.1): an empty workflow artifact whose name is the code's tree, its
+      # base's tree and the Earned Green ref (eg-pass-...), or for a full run the commit (eg-full-...). The push that
+      # merges a pull request with exactly that code, or the next night's run on an unchanged commit, finds it and
+      # does not check the same code again. Only after a passing Verdict and only when GitHub's own record says no
+      # check step failed (the facts the job's forged output uses); a red or forged run records nothing. Lookups take
+      # only artifacts of runs of this repository's own code (awbp/eg_ci_artifacts.py), never a fork's.
+      - name: Record the green run
+        id: record
+        if: >-
+          success() && steps.verdict.outcome == 'success' && steps.select.outputs.record != ''
+          && steps.install.outcome != 'failure' && steps.tests.outcome != 'failure' && steps.types.outcome != 'failure'
+          && steps.lint.outcome != 'failure' && steps.secrets.outcome != 'failure' && steps.deps.outcome != 'failure'
+          && steps.sast.outcome != 'failure' && steps.migrations.outcome != 'failure' && steps.egsecrets.outcome != 'failure'
+          && steps.integrity.outcome != 'failure' && steps.redbase.outcome != 'failure' && steps.clientids.outcome != 'failure'
+          && steps.depnames.outcome != 'failure'
+        continue-on-error: true
+        shell: bash
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/eg-record"
+          printf '{"run": "%s"}\n' "$RUN_URL" > "${RUNNER_TEMP}/eg-record/record.json"
+
+      - name: Upload the green record
+        if: success() && steps.record.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.select.outputs.record }}
+          path: ${{ runner.temp }}/eg-record/record.json
+          retention-days: 30
 
   # One plain Slack message to the right person (awbp/ci_notify.py). It starts only on a red run, so a green run pays
   # for nothing, and it never reads this repository's code. Its token is here and not beside the tests for that reason.

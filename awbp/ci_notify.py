@@ -352,6 +352,10 @@ def wanted_of(ctx: dict[str, Any], kind: str) -> list[str]:
     """The logins a change's message is for. Setup, forged and base messages are nobody's change."""
     if kind in ("setup", "forged", "base"):
         return []
+    # The nightly full run (0.7.12.1) is nobody's change: whoever last edited the schedule is GitHub's actor for it.
+    # It is on the default branch, so the channel hears it.
+    if ctx["event"] == "schedule":
+        return []
     if ctx["attempt"] != "1" or ctx["event"] == "workflow_dispatch":
         wanted = [ctx["trigger"] or ctx["actor"]]
     elif ctx["event"] == "pull_request":
@@ -477,6 +481,8 @@ def headline(kind: str, ctx: dict[str, Any], names: list[str]) -> str:
         return f"*A test is failing in {repo}, and not because of the latest change*"
     if names[:1] == ["KNOWLEDGE"] or names[:1] == ["BUNDLE"]:
         return f"*The Earned Green bundle is stopped in {repo}*"
+    if ctx.get("event") == "schedule":
+        return f"*The nightly full test run found a problem in {repo}*"
     return f"*Earned Green stopped your change in {repo}*"
 
 

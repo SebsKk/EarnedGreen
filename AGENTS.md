@@ -4,6 +4,24 @@ Startup: follow [`Core/runtime.md`](Core/runtime.md) > Startup, reached from [`R
 
 Completion: a repository-level objective ledger applies only where a repository has one (here, the manifest's `objective`); every task keeps a per-task requirement ledger with an ID and evidence for each requirement ([`Core/runtime.md`](Core/runtime.md) > Completion).
 
+<!-- AI-METER-CONNECT:BEGIN (maintained in HermesAIMeter; synced to every repository, edit it there) -->
+## First, every session: is this computer connected to the AI meter?
+
+Every AI call made from a Hermes computer must be recorded by the company meter, HermesAIMeter, and booked to the person through their AI Space sign in. You, the agent, check this at the start of every session and connect the computer yourself. The person only signs in, once, in their browser. Do the same whenever the person asks you to "update the AI meter".
+
+1. Check in each Python environment this repository runs with (its `.venv` if it has one, and the `python` on PATH):
+
+       python -m hermes_ai_meter.startup check
+
+   Connected means it prints `every process: live` and `rows go through the AI Space sign in`, at the newest release tag (step 2.1). Anything else is not connected or out of date: an error, `No module named hermes_ai_meter`, `not signed in to the AI Space yet`, or an older version.
+2. Not connected or out of date: tell the person in one sentence, for example: "This computer isn't recording its AI costs to the company meter yet. I can set it up now; you only sign in once in your browser. Shall I?" With a yes, do all of it yourself:
+   1. The newest release tag: `git ls-remote --tags --refs https://github.com/Hermes-Intelligence/HermesAIMeter.git | sort -t/ -k3 -V | tail -1`
+   2. In each of those Python environments: `pip install "hermes-ai-meter @ git+https://github.com/Hermes-Intelligence/HermesAIMeter.git@<that tag>"`, then `python -m hermes_ai_meter.startup install --service local-<the person's first name, lower case>`.
+   3. Only if step 1 said not signed in: in an ArtificialIntelligence clone on the latest master (`gh repo clone Hermes-Intelligence/ArtificialIntelligence` when this computer has none, else `git pull` the one it has), run `python scripts/agents/ai_space.py login` in the background with a 10 minute timeout. It opens the browser. Tell the person: "Sign in with your Portal account, check the access, and choose Connect."
+   4. Run the check from step 1 again and tell the person the result in one line.
+3. Never ask for or paste a password or a token, and never put a database login on a laptop. A laptop's rows go through the AI Space sign in only.
+<!-- AI-METER-CONNECT:END -->
+
 <!-- AGENTIC-WORK:BEGIN -->
 ## Agentic Work stable bootstrap
 

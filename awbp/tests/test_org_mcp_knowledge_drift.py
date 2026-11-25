@@ -334,7 +334,7 @@ def child_env(home: Path) -> dict:
 def test_installed_skill_comparison_is_opt_in() -> None:
     with tempfile.TemporaryDirectory() as raw:
         home = Path(raw)
-        skill = home / ".claude" / "skills" / "earned-green" / "SKILL.md"
+        skill = home / ".agents" / "skills" / "earned-green" / "SKILL.md"
         skill.parent.mkdir(parents=True)
         skill.write_text("an old, hand-edited skill\n", encoding="utf-8")
         base = [sys.executable, "-B", str(ROOT / "knowledge.py"), "check", "--no-coverage"]

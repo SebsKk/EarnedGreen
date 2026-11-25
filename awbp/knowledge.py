@@ -899,9 +899,11 @@ def render_skill(template: str, concerns: list[dict], earned_green: str = "<earn
 
 
 def default_skill_targets() -> list[Path]:
-    """Claude Code reads ~/.claude/skills; Codex reads $HOME/.agents/skills (its user skill location)."""
+    """Codex reads $HOME/.agents/skills (its user skill location). Claude Code gets earned-green from the company
+    skill marketplace in AI Space (plugin earned-green@hermes), so a copy in ~/.claude/skills would list it twice;
+    pass --target to write one there anyway."""
     home = Path.home()
-    return [home / ".claude" / "skills" / "earned-green", home / ".agents" / "skills" / "earned-green"]
+    return [home / ".agents" / "skills" / "earned-green"]
 
 
 def installed_skill_text(kb: Knowledge) -> str | None:

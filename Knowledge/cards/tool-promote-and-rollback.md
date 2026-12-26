@@ -61,6 +61,16 @@ mechanism: Owner-gated release operations. Without -Approve neither changes Stab
   - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "if ($gateRequires.Count) { $gateArgs += @('-Require', ($gateRequires -join ',')) }"
 - The manifest's promoted_by says promote-candidate.ps1 -Approve records the approver and time in the release's promotion record under Runtime/releases/.
   - `Runtime/stable/manifest.json` > promoted_by: "owner approval through tools/promote-candidate.ps1 -Approve; approver and time in Runtime/releases/"
+- Release 0.7.13: the cards follow the research up to December 2026 and a scanner rule wrong since 0.7.7 works again.
+  - `Runtime/stable/release-notes/0.7.13.md` > Release 0.7.13: "a security scanner rule that had been wrong since 0.7.7 works again."
+- Release 0.7.13: a merged card's content lives on in the card its superseded_by field names.
+  - `Runtime/stable/release-notes/0.7.13.md` > Knowledge cards: "Every merged card's content lives on in the card named in its `superseded_by` field."
+- Release 0.7.13: the two caller SQL rules only warn; the blocking rule did not change.
+  - `Runtime/stable/release-notes/0.7.13.md` > Scanner rule: "The rule that blocks, `hermes-sql-built-from-strings`, did not change."
+- Release 0.7.13: a repository gets the scanner fix when Earned Green setup runs there again.
+  - `Runtime/stable/release-notes/0.7.13.md` > How to get it: "so it gets the fix when Earned Green setup runs there again."
+- Release 0.7.13: the effect of the card refresh on agents was not measured.
+  - `Runtime/stable/release-notes/0.7.13.md` > Not claimed: "We did not measure whether the refresh makes agents better."
 
 ## Related
 `rule-research-promotion`, `tool-release-gate`, `procedure-keep-review`

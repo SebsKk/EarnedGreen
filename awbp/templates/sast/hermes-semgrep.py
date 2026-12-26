@@ -217,6 +217,37 @@ def sql_keyword_in_a_constant(search, status):
     where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
     return read_multiple_records(f"{SELECT_TENDERS} {where}")
 
+@app.get("/fragments")
+def sql_fragment_behind_a_parenthesis(status):
+    # ruleid: hermes-sql-string-from-caller
+    clause = ("where status = " + status)
+    return read_multiple_records(clause)
+
+
+@app.get("/percent")
+def lower_case_sql_with_percent(status):
+    # ruleid: hermes-sql-string-from-caller
+    query = ("select * from tenders where status = '%s'" % status)
+    return read_multiple_records(query)
+
+
+@app.get("/explain")
+def lower_case_select_inside_the_text(ref):
+    # ruleid: hermes-sql-string-from-caller
+    plan = f"explain select id from tenders where ref = {ref}"
+    # ruleid: hermes-sql-string-from-caller
+    nested = f"id in (select id from tenders where ref = {ref})"
+    # ruleid: hermes-sql-string-from-caller
+    view = f"create table v as select {ref} from tenders"
+    return read_multiple_records(plan, nested, view)
+
+
+@app.get("/where")
+def upper_case_word_in_prose(place):
+    # ok: hermes-sql-string-from-caller, hermes-sql-built-from-strings
+    return {"message": f"Tell me WHERE {place} lives"}
+
+
 @app.get("/greet")
 async def not_sql_text(name, log_db):
     # A caller value in text that is not SQL is not this rule's business, even near a driver.

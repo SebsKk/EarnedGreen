@@ -878,8 +878,9 @@ def test_request_in_flight_is_recorded_at_exit(repo, bug_back=False):
             text = text.replace("import knowledge\n", "import knowledge\nknowledge.finish_dense_workers = lambda wait=0: []\n")
         script.write_text(text, encoding="utf-8")
         env = {k: v for k, v in os.environ.items() if k not in ("EG_EMBEDDINGS_CACHE", "OPENAI_BASE_URL")}
+        # The script brings its own stand-in meter, so the installed one must not start with Python.
         env.update({"EG_EMBEDDINGS": "1", "OPENAI_API_KEY": "sk-test-not-real", "PYTHONDONTWRITEBYTECODE": "1",
-                    "PYTHONPATH": child_pythonpath()})
+                    "PYTHONPATH": child_pythonpath(), "AI_METER_DISABLED": "1"})
         done = subprocess.run([sys.executable, "-B", str(script), str(log), str(TESTS.parent), str(repo)],
                               capture_output=True, text=True, timeout=120, env=env)
         lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
@@ -956,12 +957,21 @@ if mode == "bug":
 sys.argv = ["knowledge"]
 code = knowledge.main(["retrieve", "zebra", "quokka", "--embeddings", "openai", "--embeddings-timeout", "0.5"],
                       repo=__import__("pathlib").Path(repo))
+# The meter keeps the rows of a mocked call in memory and never stores or uploads them. Read them as the command
+# returns, so a request still in flight has no row here.
+try:
+    from hermes_ai_meter.testing import recent_mock_rows
+except ImportError:
+    recent_mock_rows = tuple
+os.makedirs(spool, exist_ok=True)
+with open(os.path.join(spool, "mock-rows.jsonl"), "w", encoding="utf-8") as fh:
+    fh.writelines(json.dumps(row, default=str) + "\n" for row in recent_mock_rows())
 '''
 
 
 def stored_rows(spool: Path) -> list:
     rows = []
-    for f in sorted(spool.glob("spool-*.jsonl")) if spool.is_dir() else []:
+    for f in sorted(spool.glob("*.jsonl")) if spool.is_dir() else []:   # a file's prefix differs by meter release
         rows += [json.loads(line) for line in f.read_text(encoding="utf-8").splitlines() if line.strip()]
     return rows
 
@@ -1339,7 +1349,8 @@ def test_watchdog_row_with_real_meter():
                 "AI_METER_DISABLED", "OPENAI_BASE_URL", "PGHOST", "PGSERVICE")
         env = {k: v for k, v in os.environ.items() if k.upper() not in drop}
         env.update({"EG_EMBEDDINGS": "1", "OPENAI_API_KEY": "sk-test-not-real", "AI_METER_SPOOL_DIR": str(spool),
-                    "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": child_pythonpath()})
+                    "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPATH": child_pythonpath(),
+                    "AI_SPACE_URL": "https://127.0.0.1:9"})   # a made-up row must never reach the company meter
         t0 = time.monotonic()
         try:
             done = subprocess.run([sys.executable, "-B", str(script), str(spool), str(TESTS.parent), str(TESTS), src,
@@ -1349,11 +1360,13 @@ def test_watchdog_row_with_real_meter():
             out = "still running after 40 s"
         took = time.monotonic() - t0
         rows = stored_rows(spool)
-        errors = [r for r in rows if r.get("status") == "error" and r.get("error")]
+        # meter releases differ: "error" with the error's text, or (newer) "cut" with the reason in extra
+        errors = [r for r in rows if (r.get("status") == "error" and r.get("error"))
+                  or (r.get("status") == "cut" and ((r.get("extra") or {}).get("cut") or {}).get("reason"))]
         expect("cut by the watchdog" in out and len(rows) == 1 and len(errors) == 1
                and rows[0].get("product") == "Operations" and rows[0].get("endpoint") == "embedding",
-               f"real meter: a request whose headers trickle is cut and stored as an error row "
-               f"({took:.1f} s, {out[:60]!r}, {len(rows)} rows, {[r.get('error') for r in rows]})")
+               f"real meter: a request whose headers trickle is cut and stored as an error or cut row "
+               f"({took:.1f} s, {out[:60]!r}, {len(rows)} rows, {[(r.get('status'), r.get('error')) for r in rows]})")
     finally:
         server.stop()
         shutil.rmtree(tmp)
@@ -1416,5 +1429,17 @@ def main() -> int:
     return 1 if FAIL else 0
 
 
+def without_live_meter() -> int | None:
+    """An installed meter starts with Python and patches httpx before this file runs; the checks here put a stand-in
+    module in its place, which breaks those patches. Run the suite in a child Python where the meter does not start
+    (no check makes a real call). The real-meter checks start it themselves in their own child."""
+    if "hermes_ai_meter" not in sys.modules or os.environ.get("AI_METER_DISABLED") == "1":
+        return None
+    import subprocess
+    return subprocess.run([sys.executable, "-B", str(Path(__file__).resolve()), *sys.argv[1:]],
+                          env=dict(os.environ, AI_METER_DISABLED="1")).returncode
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    code = without_live_meter()
+    raise SystemExit(main() if code is None else code)

@@ -2147,6 +2147,10 @@ rules:
 # Warning precision: bare inline FROM or WHERE can be prose. Retain leading SQL fragments,
 # full SQL statements, comparison predicates, dynamic FROM/JOIN and JOIN with ON.
 # Ambiguous full SQL quoted in prose still warns. ERROR source detection stays unchanged.
+# Release 0.7.13: a leading keyword counts in any case, also behind an opening parenthesis. Elsewhere in the
+# text SELECT counts in upper case, and in lower case only with a FROM and after something SQL puts before it
+# (a parenthesis, a quote, a comment, AS, UNION, ALL, EXCEPT, INTERSECT, EXPLAIN, ANALYZE), so "please select
+# a plan from the list" is prose. Not matched: a fragment opening with a column list, " FROM t", "INNER JOIN ".
   - id: hermes-sql-string-from-caller
     languages: [python]
     severity: WARNING
@@ -4155,7 +4159,7 @@ rules:
           - pattern: $SQL
           - metavariable-regex:
               metavariable: $SQL
-              regex: (?s)(^[rRbBuUfF]*["\']{1,3}\s*\(?\s*(?i:insert|update|delete|with|merge|truncate|from|where|join|having|values|set|order\s+by|group\s+by)\b|.*?\b(?i:SELECT)(?!(?![^"\']*(?i:\b(?:SELECT|INSERT|UPDATE|DELETE|WITH|MERGE|TRUNCATE|FROM|WHERE|JOIN|GROUP|ORDER|HAVING|UNION|LIMIT|OFFSET|FETCH|AS|AND|OR|CASE|WHEN|THEN|ELSE|END|ARRAY|ROW|INTERVAL|EXISTS|DISTINCT|ALL|TOP|COLLATE|OVER|FILTER|IS|IN|LIKE|BETWEEN|NULL|TRUE|FALSE|VALUES|SET|INTO)\b|\bFOR\s+(?:UPDATE|SHARE)\b))\s+[A-Za-z]+\s+\{[^{}"\'\r\n]*\}(?:(?:\s+\([A-Za-z]+(?:\s+[A-Za-z]+)*\))?(?:\s+[A-Za-z]+){3,}(?:\s+\([A-Za-z]+(?:\s+[A-Za-z]+)*\))?|(?:\s+[A-Za-z]+){1,}\s*\([A-Za-z]+(?:\s+[A-Za-z]+)*\)\s*[A-Za-z]+(?:\s+[A-Za-z]+){2,})[.!?]?\s*["\']{1,3}(?:\s*\.format\s*\([^\r\n]*\))?\s*$)\b|.*?\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM|MERGE\s+INTO|TRUNCATE|ORDER\s+BY|GROUP\s+BY)\b|.*?\b(?:WHERE|HAVING|SET)\s+[^"\'\r\n]*(?:[=<>]|\b(?:IN|IS|LIKE|BETWEEN)\b)|.*?\b(?:FROM|JOIN)\s+\{|.*?\bJOIN\s+[^"\'\r\n]+\s+ON\b)
+              regex: (?s)(^[\s(]*[rRbBuUfF]*["\']{1,3}\s*\(?\s*(?i:insert|update|delete|with|merge|truncate|from|where|join|having|values|set|order\s+by|group\s+by)\b|.*?(?i:(?:\(|["\']|\*/|--[^\r\n]*[\r\n]|\b(?:as|union|all|except|intersect|explain|analyze)\b)\s*select\b.*?\bfrom\b)|(?:^[\s(]*[rRbBuUfF]*["\']{1,3}\s*\(?\s*(?i:select)|.*?\bSELECT)(?!(?![^"\']*(?i:\b(?:SELECT|INSERT|UPDATE|DELETE|WITH|MERGE|TRUNCATE|FROM|WHERE|JOIN|GROUP|ORDER|HAVING|UNION|LIMIT|OFFSET|FETCH|AS|AND|OR|CASE|WHEN|THEN|ELSE|END|ARRAY|ROW|INTERVAL|EXISTS|DISTINCT|ALL|TOP|COLLATE|OVER|FILTER|IS|IN|LIKE|BETWEEN|NULL|TRUE|FALSE|VALUES|SET|INTO)\b|\bFOR\s+(?:UPDATE|SHARE)\b))\s+[A-Za-z]+\s+\{[^{}"\'\r\n]*\}(?:(?:\s+\([A-Za-z]+(?:\s+[A-Za-z]+)*\))?(?:\s+[A-Za-z]+){3,}(?:\s+\([A-Za-z]+(?:\s+[A-Za-z]+)*\))?|(?:\s+[A-Za-z]+){1,}\s*\([A-Za-z]+(?:\s+[A-Za-z]+)*\)\s*[A-Za-z]+(?:\s+[A-Za-z]+){2,})[.!?]?\s*["\']{1,3}(?:\s*\.format\s*\([^\r\n]*\))?\s*$)\b|.*?\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM|MERGE\s+INTO|TRUNCATE|ORDER\s+BY|GROUP\s+BY)\b|.*?\b(?:WHERE|HAVING|SET)\s+[^"\'\r\n]*(?:[=<>]|\b(?:IN|IS|LIKE|BETWEEN)\b)|.*?\b(?:FROM|JOIN)\s+\{|.*?\bJOIN\s+[^"\'\r\n]+\s+ON\b)
           - pattern-not-inside: $DB.execute(...)
           - pattern-not-inside: $DB.executemany(...)
           - pattern-not-inside: $DB.executescript(...)
@@ -6181,7 +6185,7 @@ rules:
           - pattern: $SQL
           - metavariable-regex:
               metavariable: $SQL
-              regex: (?s)(^[rRbBuUfF]*["\']{1,3}\s*\(?\s*(?i:insert|update|delete|with|merge|truncate|from|where|join|having|values|set|order\s+by|group\s+by)\b|.*?\b(?i:SELECT)(?!(?![^"\']*(?i:\b(?:SELECT|INSERT|UPDATE|DELETE|WITH|MERGE|TRUNCATE|FROM|WHERE|JOIN|GROUP|ORDER|HAVING|UNION|LIMIT|OFFSET|FETCH|AS|AND|OR|CASE|WHEN|THEN|ELSE|END|ARRAY|ROW|INTERVAL|EXISTS|DISTINCT|ALL|TOP|COLLATE|OVER|FILTER|IS|IN|LIKE|BETWEEN|NULL|TRUE|FALSE|VALUES|SET|INTO)\b|\bFOR\s+(?:UPDATE|SHARE)\b))\s+[A-Za-z]+\s+\{[^{}"\'\r\n]*\}(?:(?:\s+\([A-Za-z]+(?:\s+[A-Za-z]+)*\))?(?:\s+[A-Za-z]+){3,}(?:\s+\([A-Za-z]+(?:\s+[A-Za-z]+)*\))?|(?:\s+[A-Za-z]+){1,}\s*\([A-Za-z]+(?:\s+[A-Za-z]+)*\)\s*[A-Za-z]+(?:\s+[A-Za-z]+){2,})[.!?]?\s*["\']{1,3}(?:\s*\.format\s*\([^\r\n]*\))?\s*$)\b|.*?\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM|MERGE\s+INTO|TRUNCATE|ORDER\s+BY|GROUP\s+BY)\b|.*?\b(?:WHERE|HAVING|SET)\s+[^"\'\r\n]*(?:[=<>]|\b(?:IN|IS|LIKE|BETWEEN)\b)|.*?\b(?:FROM|JOIN)\s+\{|.*?\bJOIN\s+[^"\'\r\n]+\s+ON\b)
+              regex: (?s)(^[\s(]*[rRbBuUfF]*["\']{1,3}\s*\(?\s*(?i:insert|update|delete|with|merge|truncate|from|where|join|having|values|set|order\s+by|group\s+by)\b|.*?(?i:(?:\(|["\']|\*/|--[^\r\n]*[\r\n]|\b(?:as|union|all|except|intersect|explain|analyze)\b)\s*select\b.*?\bfrom\b)|(?:^[\s(]*[rRbBuUfF]*["\']{1,3}\s*\(?\s*(?i:select)|.*?\bSELECT)(?!(?![^"\']*(?i:\b(?:SELECT|INSERT|UPDATE|DELETE|WITH|MERGE|TRUNCATE|FROM|WHERE|JOIN|GROUP|ORDER|HAVING|UNION|LIMIT|OFFSET|FETCH|AS|AND|OR|CASE|WHEN|THEN|ELSE|END|ARRAY|ROW|INTERVAL|EXISTS|DISTINCT|ALL|TOP|COLLATE|OVER|FILTER|IS|IN|LIKE|BETWEEN|NULL|TRUE|FALSE|VALUES|SET|INTO)\b|\bFOR\s+(?:UPDATE|SHARE)\b))\s+[A-Za-z]+\s+\{[^{}"\'\r\n]*\}(?:(?:\s+\([A-Za-z]+(?:\s+[A-Za-z]+)*\))?(?:\s+[A-Za-z]+){3,}(?:\s+\([A-Za-z]+(?:\s+[A-Za-z]+)*\))?|(?:\s+[A-Za-z]+){1,}\s*\([A-Za-z]+(?:\s+[A-Za-z]+)*\)\s*[A-Za-z]+(?:\s+[A-Za-z]+){2,})[.!?]?\s*["\']{1,3}(?:\s*\.format\s*\([^\r\n]*\))?\s*$)\b|.*?\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM|MERGE\s+INTO|TRUNCATE|ORDER\s+BY|GROUP\s+BY)\b|.*?\b(?:WHERE|HAVING|SET)\s+[^"\'\r\n]*(?:[=<>]|\b(?:IN|IS|LIKE|BETWEEN)\b)|.*?\b(?:FROM|JOIN)\s+\{|.*?\bJOIN\s+[^"\'\r\n]+\s+ON\b)
 
   - id: hermes-sqlalchemy-text-from-strings
     languages: [python]

@@ -63,6 +63,11 @@ def content_of(row) -> str:
     return row["_content"].decode("utf-8")
 
 
+def template_text(row) -> str:
+    """The planned copy of a template, read as LF: a core.autocrlf checkout has CRLF templates and a plan keeps them."""
+    return content_of(row).replace("\r\n", "\n")
+
+
 def manifest_file(records: dict, release: str = "0.0.1") -> dict:
     return {"path": R.MANIFEST_PATH, "content": R.manifest_content(release, records).decode("utf-8")}
 
@@ -246,7 +251,7 @@ def test_ci():
     check(".earned-green/ci/migration_check.py" in r, "alembic.ini present: the migration check")
     edited = {"path": ".github/workflows/eg-ci.yml", "content": "name: ours\n"}
     same = {"path": ".github/workflows/eg-required.yml",
-            "sha256": sha((AWBP / "templates" / "ci" / "eg-required.yml").read_bytes())}
+            "sha256": R.lf_sha256((AWBP / "templates" / "ci" / "eg-required.yml").read_bytes())}
     r = rows(R.plan(desc([edited, same])))
     check(r[".github/workflows/eg-ci.yml"]["action"] == "conflict" and "_content" not in r[".github/workflows/eg-ci.yml"],
           "an edited template is kept (conflict), never written")
@@ -436,7 +441,7 @@ def test_setup_manifest():
           "a conflict keeps its earlier record, and records of files not planned this run are kept")
     fresh = rows(R.plan(desc([{"path": hook, "content": "# old\n"}, manifest_file(old)], git=git)))
     check(fresh[hook]["action"] == "update" and json.loads(content_of(fresh[R.MANIFEST_PATH]))["files"][hook]
-          == fresh[hook]["sha256"], "an unedited hook file is refreshed and its new sha256 recorded")
+          == R.lf_sha256(fresh[hook]["_content"]), "an unedited hook file is refreshed and its new sha256 recorded")
     shaonly = rows(R.plan(desc([{"path": hook, "content": "# old\n"}, {"path": R.MANIFEST_PATH, "sha256": "b" * 64}], git=git)))
     check(shaonly[R.MANIFEST_PATH]["action"] == "conflict" and "send its content" in shaonly[R.MANIFEST_PATH]["reason"]
           and shaonly[hook]["action"] == "conflict", "a manifest described by its sha256 only: a conflict, and no record is trusted")
@@ -501,7 +506,7 @@ def test_settings_and_ci_refresh():
     check(r[wf]["action"] == "update" and r[wf]["_content"] == (AWBP / "templates" / "ci" / "eg-required.yml").read_bytes(),
           "a CI template that still hashes to its record is refreshed with the current template")
     mrecs = json.loads(content_of(r[R.MANIFEST_PATH]))["files"]
-    check(mrecs[settings] == r[settings]["sha256"] and mrecs[wf] == r[wf]["sha256"],
+    check(mrecs[settings] == R.lf_sha256(r[settings]["_content"]) and mrecs[wf] == R.lf_sha256(r[wf]["_content"]),
           "the refreshed settings and CI file are recorded anew")
     strict = R.plan(desc([{"path": settings, "content": old_settings}, rec], git=git), strict_hooks=True)
     check(not strict["refused"] and rows(strict)[settings]["action"] == "update",
@@ -723,7 +728,7 @@ def test_monorepo():
           and not any(p.startswith("tests/security/") for p in r),
           "T2, T3 and T4 are planned, the security tests in backend/tests/security", sorted(r))
     check(any("the Python project is backend/" in n for n in res["notes"]), "the chosen project folder is said")
-    caller = content_of(r[".github/workflows/eg-ci.yml"])
+    caller = template_text(r[".github/workflows/eg-ci.yml"])
     check('      working-directory: "backend"\n' in caller and '# working-directory: "."' not in caller,
           "eg-ci.yml is planned with working-directory backend", caller[-600:])
     check("*/requirements*.txt" in res["checked_paths"] and "backend/tests/security/test_cross_tenant.py" in
@@ -810,7 +815,7 @@ def _node_cases(module, sources) -> dict[str, bool]:
              {"path": "brand_mcp/requirements.txt", "content": "mcp\nhttpx\n"}]
     res = module.plan(desc(brand), sources)
     r = rows(res)
-    caller = content_of(r[CALLER]) if CALLER in r else ""
+    caller = template_text(r[CALLER]) if CALLER in r else ""
     out["root package.json and a Python subfolder: the root is the project"] = res["project_dir"] == "."
     out["the stack is Node"] = res["stack"].get("node") is True and res["stack"].get("python") is False
     out["eg-ci.yml gets no working-directory and node-version from .nvmrc"] = (
@@ -820,7 +825,7 @@ def _node_cases(module, sources) -> dict[str, bool]:
     out["T3 (Semgrep) is planned for the Node project"] = all(p in r for p in T3_FILES)
     node_only = module.plan(desc([{"path": "package.json", "content": '{"engines": {"node": ">=18 <21"}}'}]), sources)
     r = rows(node_only)
-    out["engines.node is the version when there is no .nvmrc"] = '      node-version: ">=18 <21"\n' in content_of(r[CALLER])
+    out["engines.node is the version when there is no .nvmrc"] = '      node-version: ">=18 <21"\n' in template_text(r[CALLER])
     out["a Node only repository gets T3"] = all(p in r for p in T3_FILES)
     out["no npm lock file is said"] = any("package-lock.json" in n for n in node_only["notes"])
     plain = module.plan(desc([{"path": "package.json", "content": "{}"}, {"path": "package-lock.json",
@@ -832,7 +837,7 @@ def _node_cases(module, sources) -> dict[str, bool]:
         and not any("package-lock.json" in n for n in plain["notes"]))
     node_ver = module.plan(desc([{"path": "package.json", "content": "{}"}, {"path": ".node-version",
                                                                             "content": "# pinned\n22\n"}]), sources)
-    out[".node-version is read, comments skipped"] = '      node-version: "22"\n' in content_of(rows(node_ver)[CALLER])
+    out[".node-version is read, comments skipped"] = '      node-version: "22"\n' in template_text(rows(node_ver)[CALLER])
     bad = module.plan(desc([{"path": "package.json", "content": "{}"},
                             {"path": ".nvmrc", "content": '20"\n  secrets: inherit\n'}]), sources)
     out["a version that is not a version is named and never written"] = (
@@ -844,8 +849,8 @@ def _node_cases(module, sources) -> dict[str, bool]:
     front = module.plan(desc([{"path": "frontend/package.json", "content": "{}"},
                               {"path": "frontend/.nvmrc", "content": "18\n"}]), sources)
     out["a Node project in one first level folder is the project"] = (
-        front["project_dir"] == "frontend" and '      working-directory: "frontend"\n' in content_of(rows(front)[CALLER])
-        and '      node-version: "18"\n' in content_of(rows(front)[CALLER]))
+        front["project_dir"] == "frontend" and '      working-directory: "frontend"\n' in template_text(rows(front)[CALLER])
+        and '      node-version: "18"\n' in template_text(rows(front)[CALLER]))
     chosen = module.plan(desc(brand, project_dir="brand_mcp"), sources)
     out["project_dir still chooses the Python subfolder"] = (chosen["project_dir"] == "brand_mcp"
                                                              and chosen["stack"]["python"] is True)
@@ -879,7 +884,7 @@ def test_node_project():
               and "package-lock.json" in described and "content" not in described["package-lock.json"],
               "node: describe reads package.json and .nvmrc with content, the lock file by sha256", str(sorted(described)))
         res = R.plan(d, no_hooks=True)
-        check(res["project_dir"] == "." and '      node-version: "20"\n' in content_of(rows(res)[CALLER]),
+        check(res["project_dir"] == "." and '      node-version: "20"\n' in template_text(rows(res)[CALLER]),
               "node: describe and plan of a real folder (the VextrumFrontend shape) keep the root, node-version 20")
     # bug backs: each fix taken out on a copy of the planner fails its own expectations
     source = (AWBP / "repo_setup.py").read_text(encoding="utf-8")

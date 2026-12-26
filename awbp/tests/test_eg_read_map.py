@@ -31,6 +31,13 @@ _DROP = {"CI", "GITHUB_ACTIONS", "PYTEST_ADDOPTS", "EG_READ_MAP_DIR", "EG_READ_M
 ENV = {k: v for k, v in os.environ.items() if k not in _DROP}
 ENV.update(PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8")
 
+
+def import_path(*folders: Path) -> str:
+    """PYTHONPATH for a child: `folders`, then the one this suite runs with. run_all.py passes the per-user site
+    folder that way (its sandbox moves APPDATA), and pytest may import a package installed only there."""
+    inherited = [p for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p]
+    return os.pathsep.join([str(f) for f in folders] + inherited)
+
 PROJECT = {
     "pytest.ini": "[pytest]\ntestpaths = tests\n",
     "app/__init__.py": "",
@@ -98,7 +105,7 @@ def record(tmp: Path, plugin: Path, name: str, extra: dict | None = None) -> tup
     git(repo, "commit", "-q", "-m", "base")
     sha = git(repo, "rev-parse", "HEAD")
     out_dir = tmp / f"{name}-parts"
-    env = dict(ENV, PYTHONPATH=str(plugin.parent), PYTEST_ADDOPTS=f"-p {plugin.stem}", EG_READ_MAP_DIR=str(out_dir),
+    env = dict(ENV, PYTHONPATH=import_path(plugin.parent), PYTEST_ADDOPTS=f"-p {plugin.stem}", EG_READ_MAP_DIR=str(out_dir),
                EG_READ_MAP_ROOT=str(repo))
     result = run([PY, "-m", "pytest", "-q", "-p", "no:cacheprovider"], repo, env)
     merged = tmp / f"{name}-map.json"
@@ -150,7 +157,7 @@ def test_plugin(tmp: Path) -> None:
     quiet = tmp / "quiet"
     for rel, text in PROJECT.items():
         write(quiet, rel, text)
-    env = dict(ENV, PYTHONPATH=str(PLUGIN.parent), PYTEST_ADDOPTS=f"-p {PLUGIN.stem}")
+    env = dict(ENV, PYTHONPATH=import_path(PLUGIN.parent), PYTEST_ADDOPTS=f"-p {PLUGIN.stem}")
     r = run([PY, "-m", "pytest", "-q", "-p", "no:cacheprovider"], quiet, env)
     check("without EG_READ_MAP_DIR the plugin is inert", r.returncode == 0 and not list(tmp.glob("quiet-parts*")),
           r.stdout[-400:])
@@ -186,7 +193,7 @@ def test_plugin(tmp: Path) -> None:
         write(repo, rel, text)
     git(repo, "init", "-q", "-b", "main")
     parts = tmp / "xdistlike-parts"
-    env = dict(ENV, PYTHONPATH=os.pathsep.join([str(PLUGIN.parent), str(outside)]),
+    env = dict(ENV, PYTHONPATH=import_path(PLUGIN.parent, outside),
                PYTEST_ADDOPTS=f"-p {PLUGIN.stem} -p eg_fake_xdist", EG_READ_MAP_DIR=str(parts), EG_READ_MAP_ROOT=str(repo))
     res = run([PY, "-m", "pytest", "-q", "-p", "no:cacheprovider"], repo, env)
     merged = tmp / "xdistlike-map.json"

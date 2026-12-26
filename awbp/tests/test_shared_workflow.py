@@ -91,7 +91,8 @@ def test_setup_calls_shared() -> None:
     else:
         check("the recorded commit has .github/workflows/eg-required.yml", shown.returncode == 0)
     caller = next(i for i in ci_templates.catalogue() if i.dest == ci_templates.CALLER_DEST)
-    text = ci_templates.render(caller, shared=sha).decode("utf-8")
+    # read as LF: a core.autocrlf checkout has CRLF templates, and render keeps their line ends
+    text = ci_templates.render(caller, shared=sha).decode("utf-8").replace("\r\n", "\n")
     check("render with a sha points eg-ci.yml's uses line at the shared workflow, and only that line changes",
           uses in text and "./.github/workflows/eg-required.yml" not in text.split("uses:", 1)[1].splitlines()[0]
           and text.replace(uses, "uses: ./.github/workflows/eg-required.yml") == caller.source.read_text("utf-8"))
@@ -113,7 +114,8 @@ def test_setup_calls_shared() -> None:
     other = "0" * 40
     r = plan(shared_workflow_sha=other)
     check("a sha sent in the description is the one the caller pins",
-          f"@{other}\n" in r[".github/workflows/eg-ci.yml"]["_content"].decode("utf-8"))
+          any(line.endswith(f"@{other}") for line in
+                 r[".github/workflows/eg-ci.yml"]["_content"].decode("utf-8").splitlines()))
     r = plan(shared_workflow_sha="")
     check("shared_workflow_sha \"\" (--copy-workflow) copies eg-required.yml as before",
           ".github/workflows/eg-required.yml" in r and "./.github/workflows/eg-required.yml"

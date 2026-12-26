@@ -175,6 +175,17 @@ def machine_markers() -> list[str]:
     return sorted(m for m in markers if m)
 
 
+def marker_at(lower: str, marker: str) -> int:
+    """Where `marker` stands in lower-cased text, -1 when nowhere. A bare login name does not count inside a
+    longer word: a login is often the start of its owner's surname, and an approval record names the person, not the
+    machine. It counts with digits after it, and after an escape whose last letter touches it (JSON, URL)."""
+    if re.fullmatch(r"\w+", marker):
+        found = re.search(r"(?:(?<![^\W_])|(?<=\\[nrt])|(?<=\\u[0-9a-f]{4})|(?<=%[0-9a-f]{2}))"
+                          + re.escape(marker.lower()) + r"(?![^\W\d_])", lower)
+        return found.start() if found else -1
+    return lower.find(marker.lower())
+
+
 def _login() -> str:
     try:
         return getpass.getuser()
@@ -449,6 +460,14 @@ def foreign_fixture_exclusion_is_narrow(box: Path) -> None:
           + ", ".join(sorted(set(ours) - set(caught))))
 
 
+def login_matches_whole_words() -> None:
+    for text, hit in (("c:/users/someone/src", True), ("by someone on 5 may", True), ("someone_laptop", True),
+                      ("someone-pc", True), ("approved by a someoneson", False), ("xsomeone", False), ("someone2", True), (r"line\nsomeone ran it", True),
+                      ("%5cusers%5csomeone", True), (r"\u005csomeone", True), ("lonesomeone", False)):
+        check(f"the login name someone is {'found' if hit else 'not found'} in {text!r}", (marker_at(text, "someone") >= 0) is hit)
+    check("a home folder is found wherever it stands", marker_at("see c:/users/someone/src", "C:/Users/someone") >= 0)
+
+
 def scan() -> None:
     files = shipped_files()
     check("the scan covers every shipped file: code, docs, cards, Stable, setup, tests AND the records",
@@ -466,8 +485,9 @@ def scan() -> None:
             continue
         lower = text.lower()
         for marker in markers:
-            if marker.lower() in lower:
-                line = lower[:lower.find(marker.lower())].count("\n") + 1
+            at = marker_at(lower, marker)
+            if at >= 0:
+                line = lower[:at].count("\n") + 1
                 own.append(f"{rel}:{line} names this machine ({'the user name' if os.sep not in marker and '/' not in marker else 'the home folder'})")
                 break
         foreign += other_homes(rel, text)
@@ -494,6 +514,7 @@ def main() -> int:
             print("SKIP: no PowerShell (powershell or pwsh) on PATH; the PowerShell writers were not run")
     finally:
         shutil.rmtree(box, ignore_errors=True)
+    login_matches_whole_words()
     scan()
     for line in PASS:
         print(f"  ok    {line}")

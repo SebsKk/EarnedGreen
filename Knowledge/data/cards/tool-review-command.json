@@ -3,10 +3,10 @@
   "type": "tool",
   "title": "Organise and record a review before push (awbp/review.py)",
   "summary": "Before a push: awbp/review.py writes lens briefs for a fresh reviewer, checks findings against a schema, records them bound to the reviewed diff hash, and warns when the record is missing, malformed, covers an older diff or has an open high finding. No model call, never blocks.",
-  "status": "candidate",
+  "status": "current",
   "evidence": {
-    "strength": "candidate",
-    "detail": "Proposed strength: mechanism. Strength basis: the command, its schema refusals and its four warnings are code with tests that put each rule back broken and see it caught (awbp/tests/test_review.py); after the RQ-001 outside review the stored record is validated whole on every read, rebind no longer makes a record current, the default branch comes from repository metadata, only review state is left out of the hash, and calibration scores a finding by its reproduce command's behaviour on the planted and clean cases, with shipped negative findings that must score 0 (tests in the same file reproduce each RQ-001 counterexample); whether a lens review finds more defects on Hermes repositories is not measured, and no model was run on the calibration pairs. Why the method: a separate session reviews better than the author's own, a model does not reliably correct itself without outside feedback and favours its own output, and single pass review finds about a quarter of defects (Setup/review-and-security-sources.md, section 1: SRC-12, SRC-08, SRC-09, SRC-03). The lens split, the refute pass and the hash bound record are Earned Green's own design (plan item G6), not measured by those studies. Owner rulings O3 (no AI review in CI for now) and O5 (a missing review record is a warning only) are why it organises and warns but never reviews or blocks."
+    "strength": "mechanism",
+    "detail": "Strength basis: the command, its schema refusals and its four warnings are code with tests that put each rule back broken and see it caught (awbp/tests/test_review.py); after the RQ-001 outside review the stored record is validated whole on every read, rebind no longer makes a record current, the default branch comes from repository metadata, only review state is left out of the hash, and calibration scores a finding by its reproduce command's behaviour on the planted and clean cases, with shipped negative findings that must score 0 (tests in the same file reproduce each RQ-001 counterexample); whether a lens review finds more defects on Hermes repositories is not measured, and no model was run on the calibration pairs. Why the method: a separate session reviews better than the author's own, a model does not reliably correct itself without outside feedback and favours its own output, and single pass review found about a quarter of defects in SWR-Bench, and 4 to 58 percent across 22 models in one vendor benchmark (SRC-90) (Setup/review-and-security-sources.md, section 1: SRC-12, SRC-08, SRC-09, SRC-03). The lens split, the refute pass and the hash bound record are Earned Green's own design (plan item G6), not measured by those studies. Owner rulings O3 (no AI review in CI for now) and O5 (a missing review record is a warning only) are why it organises and warns but never reviews or blocks."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -286,6 +286,15 @@
         "quote": "O3: no AI review in CI for now."
       },
       "section_hash": "9a04bbf624983f2c"
+    },
+    {
+      "text": "Kodus (vendor): as one generalist reviewer the best of 22 models found 57.6 percent of 250 confirmed bugs.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries",
+        "quote": "As one generalist reviewer the best model found 57.6 percent of the bugs, and Claude Opus 5.5 found 29.2 percent."
+      },
+      "section_hash": "5823d918c2488cb2"
     }
   ],
   "related": [
@@ -306,6 +315,6 @@
     "read_only": false,
     "platform": "any"
   },
-  "last_review": "2026-10-05",
+  "last_review": "2026-12-26",
   "retire_when": "An independent benchmark shows single pass model review recall of at least 60 percent on real pull requests, making the lens fan out and refute pass redundant (keep the record and schema), or a calibration run shows a lens never catches its planted defect, or a server side review record mechanism (such as a required review on a paid GitHub plan) carries the same binding."
 }

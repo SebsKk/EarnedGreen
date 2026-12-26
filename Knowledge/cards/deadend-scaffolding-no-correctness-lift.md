@@ -13,13 +13,16 @@
 - Invest in the oracle (history-derived predicates, data queries, extracted conventions) rather than in more instructions or ceremony.
 - Add a loop only when the task is hard and a valid mechanical instrument exists for it to enforce.
 - Measure a new process step against a well-configured baseline before keeping it.
+- If one step is added anyway, prefer a separate critic that runs its own checks and returns findings for repair, the addition with the largest average gains in one outside study (finding-separate-critic-raises-accuracy), over asking the agent to check itself again.
+- If a mechanism is added for another reason, say whether it changes what the agent does or only what is reported and refused; add review and approval steps for consequence, cost and honest reporting, not for correctness; and let the harness record check runs instead of having the agent write them up.
 
 ## Check
 - [judgement] Each added process step names the measurement that justifies it, or is labelled unmeasured.
 
 ## Limits
 - The null concerns correctness of new behaviour on in-context tasks. Regression protection was measured separately (release 0.6.0: silent_defect_rate 0.0 vs 0.25 on medi-ny, envelope pins green on 11/11 real implementations); the reporting and refusal mechanisms of release 0.6.3 were promoted without a correctness-lift claim, and CAPABILITIES.md lists coverage_manifest and calibration_gate with no A/B.
-- Even a loop with perfect predicates showed nothing on a task the agent already solved.
+- Even a loop with perfect predicates showed nothing on a task the agent already solved. Routing tasks to heavier or lighter process by risk (the mode ladder) also measured zero on every family, and breadth predicted nothing where a sweep checked every consumer; no per family numbers are published. An earlier design that had the agent write its evidence spent its turns on paperwork and scored 88 (one score; task and trial count not recorded).
+- Outside evidence on other models and public benchmarks differs from this null: a separate critic raised average accuracy there (SRC-73). It is not an Earned Green measurement, and this null did not test that design.
 
 ## Evidence
 measured-null: Release 0.6.0 notes: measured null on two independent task families, replicated at every intervention level, including a loop carrying perfect mechanical predicates on a saturated task. Release 0.6.2 refines rather than replaces this: on vextrum-era-v3-gen4 and portal-insights-era-v1 (3 trials per arm) a forcing loop over frozen diff-derived predicates beat a well-configured agent. BENCHMARKS.md release history: the correctness-lift framing was retracted after the null replicated twice.
@@ -55,6 +58,34 @@ measured-null: Release 0.6.0 notes: measured null on two independent task famili
   - `CAPABILITIES.md` > C. Wired, unmeasured: "| **`calibration_gate`** — refuse to grade until good and hollow separate | no A/B |"
 - CAPABILITIES.md: coverage_manifest has no A/B.
   - `CAPABILITIES.md` > C. Wired, unmeasured: "| **`coverage_manifest`** — uncovered-first report, independence score | no A/B |"
+- Outside study: a separate critic raised average accuracy on Terminal-Bench by 5.9 to 9.5 points and on SWE-bench Verified by 3.9 to 6.6.
+  - `Setup/review-and-security-sources.md` > 7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries: "raised average accuracy by 5.9 to 9.5 points on Terminal-Bench and 3.9 to 6.6 on SWE-bench Verified"
+- Mode ladders measured at exactly zero.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "the three mechanisms this programme measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code)"
+- Zero lift across every family measured.
+  - `BENCHMARKS.md` > Null 2 — the mode ladder: "**The result.** Zero correctness lift across every family it was measured on. The"
+- Retained as scoping only.
+  - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "| mode ladder | **measured zero**; retained as scoping only |"
+- Modes exist for cost and governance.
+  - `Setup/adaptive-modes.md` > The three modes: "Modes exist for **cost** and **governance**. They do not exist to make the model smarter — that job belongs to the loop."
+- Breadth is telemetry only: a 30-file rename is ordinary standard work because the symbol sweep covers the consumer surface mechanically, and width was measured and predicts nothing.
+  - `Setup/adaptive-modes.md` > The three modes: "**Breadth is telemetry only**: a 30-file rename is ordinary `standard` work, because the symbol sweep covers the consumer surface mechanically — width was measured and predicts nothing."
+- The release 0.6.3 mechanisms change reporting and refusal, not model behaviour.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "none of them tries to change what the model does. They change WHAT GETS REPORTED and WHEN WE REFUSE TO GRADE."
+- The three zeros tried to change behaviour.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "the three mechanisms this programme measured at exactly zero (mode ladders, agent-authored check ceremonies, notes-as-code) all tried to change model behaviour"
+- Reporting and refusal mechanisms cannot improve an output.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "These cannot improve an output; they can only stop us announcing a green we did not earn."
+- On one client-document task a plain house-style instruction was enough.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "*The house-style instruction needed no loop.* Zero violations in every arm,"
+- Violations went down from 52 in the canary; telling the model was sufficient for this surface convention.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "down from 52 in the canary. Telling the model was sufficient for this surface"
+- BENCHMARKS.md: the loop is not raising a ceiling; it is refusing to let the work stop early.
+  - `BENCHMARKS.md` > Family 3 — analytics era rework on an existing API surface (Python): "raising a ceiling; it is refusing to let the work stop early."
+- Paperwork burned the budget.
+  - `Setup/adaptive-modes.md` > Evidence is generated, not transcribed: "Measurement killed that design: the heavyweight scaffold burned its turn budget on paperwork and ran out mid-fix, scoring 88 with a gate that honestly refused to certify it."
+- Since the harness re-executes every check, the harness writes the evidence.
+  - `Setup/adaptive-modes.md` > Evidence is generated, not transcribed: "Since the harness re-executes every check anyway, **the harness writes the evidence**."
 
 ## Related
-`finding-forcing-loop-hard-families`, `deadend-prose-instruction-inert`, `lesson-change-reporting-not-behaviour`, `deadend-mode-ladder-zero-lift`
+`finding-forcing-loop-hard-families`, `deadend-prose-instruction-inert`, `finding-separate-critic-raises-accuracy`, `rule-no-default-execution-strategy`, `tool-route-context-pack`

@@ -46,4 +46,4 @@ operational-lesson: Release 0.6.3: pre_submit_gate used to record a ValueError f
   - `awbp/pre_submit_gate.py` > _coverage: "failures.append({"id": "coverage-manifest","
 
 ## Related
-`lesson-empty-result-is-not-a-pass`, `tool-pre-submit-gate`, `tool-coverage-manifest`
+`lesson-empty-result-is-not-a-pass`, `tool-pre-submit-gate`, `tool-coverage-manifest`, `lesson-refusal-names-item-and-reason`

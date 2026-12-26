@@ -36,4 +36,4 @@ operational-lesson: Release 0.6.6: awbp probe reported earned on an empty diff b
   - `Runtime/stable/release-notes/0.6.6.md` > Release 0.6.6: "on the exact path the README sends a stranger down. It now refuses."
 
 ## Related
-`lesson-check-must-be-seen-red`, `lesson-parser-silently-matches-nothing`, `lesson-silent-cap-disables-capability`, `tool-awbp-probe`, `tool-fact-ledger`, `lesson-error-in-check-fails-it`
+`lesson-check-must-be-seen-red`, `lesson-parser-silently-matches-nothing`, `lesson-silent-cap-disables-capability`, `tool-awbp-probe`, `tool-fact-ledger`, `lesson-error-in-check-fails-it`, `lesson-unfinished-run-is-not-a-result`

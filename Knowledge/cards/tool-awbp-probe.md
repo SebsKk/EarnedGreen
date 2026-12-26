@@ -14,6 +14,7 @@
 - NOT EARNED names each uncovered hunk and its lines: delete it, or cover it with a test in a new file the repository's test command finds (when init recorded the tests green, the frozen public-tests check runs it) then rerun check and probe (the next command NOT EARNED gives is the probe). Only when a requirement needs a check of its own in the frozen suite, write it as a test that fails on the old code and admit it (opt in).
 - NOTHING TO PROBE, INCONCLUSIVE and CANNOT PROBE are not passes: NOTHING TO PROBE means no hunk is substantive (an empty change, only comments, blank lines or imports, or only test files, files the check suite owns or files the probe skips); INCONCLUSIVE means every probed revert left the file unparseable, so no hunk was shown necessary; CANNOT PROBE means the suite has no behavioural (acceptance, differential or property) check, so add one to the frozen suite with python -B <earned-green>/awbp/awbp.py admit <reply-file>, its next command.
 - Only the first 40 substantive hunks are probed by default; a partial probe prints EARNED FOR THE PROBED HUNKS ONLY with the counts, and --max-hunks set to the substantive total probes them all.
+- The probe reverts hunks of the diff, so it needs no mutation tool and works in any language, but it cannot see a weak assertion inside a tested hunk; where a mutation tool fits the repository, run it on the changed lines as well (finding-mutation-beats-coverage). The two were not compared by measurement.
 
 ## Check
 - [mechanical] The probe on the final change printed plain EARNED and exited 0; any other verdict (EARNED FOR THE PROBED HUNKS ONLY, NOT EARNED, INCONCLUSIVE, CANNOT PROBE, NOTHING TO PROBE) is reported as that verdict, with each hunk in uncovered_hunks of necessity-report.json named by path and span and the number of unprobed hunks (hunks_substantive minus hunks_probed) given.
@@ -139,6 +140,12 @@ mechanism: Release 0.5.0 (Setup/earned-green.md), whose earned-green mechanics t
   - `awbp/necessity_probe.py` > probe: "f"Then probe again: {_awbp(workspace, 'probe')}. Only when a requirement needs a check of its own ""
 - CANNOT PROBE says to add one to the frozen suite: a test that fails on the old code, then admit.
   - `awbp/awbp.py` > cmd_probe: "f"the frozen suite: write it as a test that fails on the old code, then admit it ""
+- Hunk revert is chosen deliberately over mutation testing.
+  - `Setup/earned-green.md` > 2. Necessity probe — zero model calls: "Hunk-revert rather than classic mutation testing (PIT/Stryker/mutmut) is deliberate: it operates"
+- It works on the diff, so it is language-agnostic and deterministic.
+  - `Setup/earned-green.md` > 2. Necessity probe — zero model calls: "on the diff, not on an AST, so it is language-agnostic, dependency-free, deterministic, and its"
+- The probe is wired but unmeasured.
+  - `CAPABILITIES.md` > C. Wired, unmeasured: "**`necessity_probe`** — revert each hunk, demand a check notices"
 
 ## Related
-`procedure-report-from-harness`, `tool-awbp-check`, `lesson-empty-result-is-not-a-pass`, `procedure-awbp-harness-workflow`
+`procedure-report-from-harness`, `tool-awbp-check`, `lesson-empty-result-is-not-a-pass`, `procedure-awbp-harness-workflow`, `finding-mutation-beats-coverage`

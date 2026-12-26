@@ -36,4 +36,4 @@ stable-rule: Generalization-assurance policy and verification-evidence module of
   - `Setup/review-and-security-sources.md` > 2. Tests, test editing and special casing: "The gap grows by 28 points for every tenfold increase in code size."
 
 ## Related
-`rule-test-inputs-beyond-discovery`, `deadend-agent-authored-checks`, `deadend-agents-edit-tests-and-special-case`
+`rule-test-inputs-beyond-discovery`, `deadend-agent-authored-checks`, `deadend-agents-edit-tests-and-special-case`, `lesson-judge-on-real-data`

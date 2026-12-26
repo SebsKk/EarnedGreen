@@ -3,10 +3,10 @@
   "type": "tool",
   "title": "Resolve a capability profile with Earned Green's model catalogue",
   "summary": "Inside Earned Green, resolve_capability_profile.py (or tools/model-route.ps1, which prints its JSON) maps a capability profile and risk level to a recommended model selector from the expiring provider catalogue (advice only); tools/model-refresh-plan.ps1 reports when that catalogue needs refreshing.",
-  "status": "current",
+  "status": "superseded",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Release 0.6.4 wired profile resolution into the task pack; BENCHMARKS.md lists the cost router as wired, n=1, unmeasured. A resolved selector is advice: automation_allowed is false unless a caller opts in, because Models/README.md keeps automatic switching recommendation-only until A/B evals show it helps, and an expired catalogue blocks it even then. tools/model-route.ps1 is a thin launcher that prints the Python resolver's schema-2 JSON unchanged; the Python resolver requires --risk."
+    "detail": "Release 0.6.4 wired profile resolution into the task pack; BENCHMARKS.md lists the cost router as wired, n=1, unmeasured. A resolved selector is advice: automation_allowed is false unless a caller opts in, because Models/README.md keeps automatic switching recommendation-only until A/B evals show it helps, and an expired catalogue blocks it even then. tools/model-route.ps1 is a thin launcher that prints the Python resolver's schema-2 JSON unchanged; the Python resolver requires --risk. Superseded 2026-12-26 by procedure-model-decision-order: its model catalogue expired on 2026-10-03 and AI Compass picks models for products; the one command left is on that card."
   },
   "tier": "reference",
   "scope": "earned-green-internal",
@@ -29,7 +29,8 @@
     }
   ],
   "limits": [
-    "The resolver reads Models/profiles.json and Models/providers.json; model-route.ps1 needs PowerShell and Python, model-refresh-plan.ps1 PowerShell (tested under Windows PowerShell)."
+    "The resolver reads Models/profiles.json and Models/providers.json; model-route.ps1 needs PowerShell and Python, model-refresh-plan.ps1 PowerShell (tested under Windows PowerShell).",
+    "The provider catalogue expired on 2026-10-03 and had not been refreshed by 2026-12-26: run the refresh plan first and treat a version it names as out of date. For an AI call inside a product use AI Compass instead."
   ],
   "claims": [
     {
@@ -265,6 +266,24 @@
         "quote": "\"human_gate\": bool(profile_def.get(\"human_gate\")),"
       },
       "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "AI Compass holds the models our tests picked for each kind of AI task, and its guide command tells an agent how to use it.",
+      "source": {
+        "path": "Setup/hermes-working-lessons.md",
+        "locator": "Facts about our setup",
+        "quote": "AI Compass in the AI Space holds the models our tests picked for each kind of AI task inside a product, live chat and research included; its library runs a task on that model, and `python -m hermes_ai_compass guide` tells an agent how to use it."
+      },
+      "section_hash": "3e8343dd0d59fa2d"
+    },
+    {
+      "text": "Earned Green's own model catalogue expired on 2026-10-03 and had not been refreshed by 2026-12-26.",
+      "source": {
+        "path": "Setup/hermes-working-lessons.md",
+        "locator": "Facts about our setup",
+        "quote": "Earned Green's own model catalogue, Models/providers.json, expired on 3 October 2026 and had not been refreshed by 26 December 2026."
+      },
+      "section_hash": "3e8343dd0d59fa2d"
     }
   ],
   "related": [
@@ -272,11 +291,13 @@
     "tool-execution-strategy",
     "deadend-model-review-not-certifying"
   ],
-  "superseded_by": null,
+  "superseded_by": "procedure-model-decision-order",
   "covers": [
     "tool-resolve-capability-profile",
     "tool-ps1-model-route",
-    "tool-ps1-model-refresh-plan"
+    "tool-ps1-model-refresh-plan",
+    "lesson-cost-router-wired-unmeasured",
+    "finding-cost-router-unmeasured"
   ],
   "tool": {
     "cli": "python -B <earned-green>/awbp/resolve_capability_profile.py --provider P --profile PROFILE --risk R",
@@ -284,5 +305,5 @@
     "read_only": true,
     "platform": "any"
   },
-  "last_review": "2026-10-03"
+  "last_review": "2026-12-26"
 }

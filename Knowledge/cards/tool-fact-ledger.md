@@ -13,7 +13,7 @@
 - Import FactLedger from <earned-green>/awbp/fact_ledger.py and register each fact with the query that derives it: register(name, derive, source=..., layer=...); a fact without a source string is refused.
 - Name the layer (for example collection versus intelligence store) on every fact when more than one store is involved: derive_all raises ValueError and derives nothing when two or more different layers are named and any fact names none, and it cannot tell that unlabelled facts come from different stores.
 - Run derive_all() and investigate every failed fact: it fails None, zero (0, 0.0, False), the empty string, [] and {}, and any derivation that raises; an empty tuple, set or other container is reported ok, so return a list or a count.
-- Run audit(document_text) and resolve every unledgered number before publishing; python -B <earned-green>/awbp/fact_ledger.py --demo shows the output (it exits 1 on purpose: its document carries an unledgered 1990).
+- Work backwards from the finished document: run audit(document_text) and resolve every unledgered number before publishing; python -B <earned-green>/awbp/fact_ledger.py --demo shows the output (it exits 1 on purpose: its document carries an unledgered 1990).
 
 ## Check
 - [mechanical] audit(document_text) on the final document reports clean (no unledgered numbers).
@@ -88,4 +88,4 @@ mechanism: Release 0.6.5 (provenance data, rank 4), generalised from a 2026-07-2
   - `awbp/mcp_exclusions.json` > excluded/15: ""id": "py:fact_ledger""
 
 ## Related
-`finding-host-conventions-extracted`, `tool-api-catalog`, `lesson-numbers-need-their-query`, `lesson-state-a-numbers-scope`, `lesson-empty-result-is-not-a-pass`
+`finding-host-conventions-extracted`, `tool-api-catalog`, `lesson-state-a-numbers-scope`, `lesson-empty-result-is-not-a-pass`

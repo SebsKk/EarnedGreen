@@ -21,14 +21,14 @@ Work is reported finished or green before anything shows it actually works.
 - [Specify and test failure behaviour separately from success](cards/rule-map-failure-behaviour-separately.md)
 - [Passing functional tests says nothing about security](cards/finding-correct-is-not-secure.md)
 - [Security scanners catch a minority of vulnerabilities, mostly with noise](cards/finding-scanners-catch-a-minority.md)
-- [Without a completion harness, agents reported done with 2 of 8 behaviours broken](cards/finding-silent-defect-rate-medi-ny.md)
-- [Agents edit tests and special case when a task cannot be done as asked](cards/deadend-agents-edit-tests-and-special-case.md)
+- [One separate critic that runs its own checks raised agent accuracy](cards/finding-separate-critic-raises-accuracy.md)
+- [Agents edit tests, special case or look for the answer on hard tasks](cards/deadend-agents-edit-tests-and-special-case.md)
 - [Measure behaviours broken at 'done', not only the score](cards/procedure-measure-silent-defect-rate.md)
 - [Draft the requirement ledger from the task text with objective_compiler](cards/procedure-requirement-ledger.md)
 - [A feature that runs only when someone types its name is not shipped](cards/lesson-capability-must-run-unprompted.md)
 - [An error inside a report, gate or check fails it, not just marks it unavailable](cards/lesson-error-in-check-fails-it.md)
-- [Open a report with what was not verified, named in words](cards/lesson-lead-the-report-with-the-gap.md)
 - [Report a tool as ready only when it works, not when its parts were found](cards/lesson-readiness-means-usable-not-found.md)
+- [Report how a run ended; an unfinished run is never a result](cards/lesson-unfinished-run-is-not-a-result.md)
 - [Work from one living step plan across many sessions or agents](cards/lesson-work-from-a-living-step-plan.md)
 - [Show a change's new tests fail on the base commit (red_on_base)](cards/tool-red-on-base.md)
 
@@ -44,14 +44,14 @@ A report overstates certainty, hides what was not checked, or presents numbers w
 - [Outside research is explanation, never a substitute for measuring here](cards/rule-external-research-not-a-measurement.md)
 - [Call a check a merge gate only where a server side rule makes it block](cards/rule-merge-gate-is-server-side.md)
 - [Report pre-existing failures and skipped checks, never hide them](cards/rule-report-failures-and-skips.md)
-- [Without a completion harness, agents reported done with 2 of 8 behaviours broken](cards/finding-silent-defect-rate-medi-ny.md)
 - [A reviewing model's approval does not certify work](cards/deadend-model-review-not-certifying.md)
 - [Write predictions and arms down before running a comparison](cards/procedure-preregister-comparisons.md)
 - [A feature that runs only when someone types its name is not shipped](cards/lesson-capability-must-run-unprompted.md)
 - [An error inside a report, gate or check fails it, not just marks it unavailable](cards/lesson-error-in-check-fails-it.md)
 - [Audit a benchmark fixture for leaks of the intended fix before trusting scores](cards/lesson-fixture-leak-inflates-score.md)
-- [Open a report with what was not verified, named in words](cards/lesson-lead-the-report-with-the-gap.md)
-- [Every number in a report should trace to a registered query](cards/lesson-numbers-need-their-query.md)
+- [Judge a system on real data; made up cases only find faults](cards/lesson-judge-on-real-data.md)
+- [Report how a run ended; an unfinished run is never a result](cards/lesson-unfinished-run-is-not-a-result.md)
+- [Organise and record a review before push (awbp/review.py)](cards/tool-review-command.md)
 
 ## Knowing where a claim comes from (`evidence-provenance`)
 A fact, number or rule cannot be traced back to the data, code or source that produced it.
@@ -61,8 +61,8 @@ A fact, number or rule cannot be traced back to the data, code or source that pr
 - [A number from one store or one filter was reported as the whole](cards/lesson-state-a-numbers-scope.md)
 - [Outside research is explanation, never a substitute for measuring here](cards/rule-external-research-not-a-measurement.md)
 - [Hardcode a real constant only when named, isolated, sourced and tested](cards/rule-hardcoded-constants-traceable.md)
+- [Judge open input by a mechanism; read facts other systems own from their source](cards/rule-no-hand-lists-no-copied-facts.md)
 - [Before/after evidence must be write-once and tolerant of live counters](cards/lesson-evidence-write-once.md)
-- [Every number in a report should trace to a registered query](cards/lesson-numbers-need-their-query.md)
 - [Extract a repo's conventions from its own files, not by hand](cards/tool-host-rules.md)
 - [Prove a run only read a store with before/after Fingerprint counters](cards/tool-read-only-fingerprint.md)
 
@@ -76,6 +76,7 @@ There is no known-correct output to compare with, so correctness has to be estab
 - [No correctness method is measured for work built from nothing](cards/finding-from-scratch-has-no-measured-oracle.md)
 - [Checks derived from the task description saturated while a human found defects](cards/deadend-spec-derived-checks-saturate.md)
 - [Write the capture script that oracle_cli needs](cards/procedure-write-capture.md)
+- [Judge a system on real data; made up cases only find faults](cards/lesson-judge-on-real-data.md)
 - [Agreement between models is not evidence](cards/lesson-model-agreement-is-not-evidence.md)
 - [Find fix commits worth turning into checks](cards/tool-commit-miner.md)
 
@@ -87,11 +88,12 @@ The checks, reviews or judges come from the same author or model as the work, so
 - [Agent-written checks, even admission-gated, bought zero lift](cards/deadend-agent-authored-checks.md)
 - [Keep evaluation fixtures independent of the implementation's examples](cards/rule-independent-evaluation-fixtures.md)
 - [Take fixture shapes from the real producer, not from your own code](cards/rule-take-fixture-shape-from-producer.md)
+- [One separate critic that runs its own checks raised agent accuracy](cards/finding-separate-critic-raises-accuracy.md)
 - [A reviewing model's approval does not certify work](cards/deadend-model-review-not-certifying.md)
 - [Checks derived from the task description saturated while a human found defects](cards/deadend-spec-derived-checks-saturate.md)
 - [Review a change in a fresh context, with lenses, evidence and a refute pass](cards/procedure-agent-code-review.md)
-- [Have checks written by an author who has not read your reasoning](cards/lesson-check-author-without-your-reasoning.md)
 - [Agreement between models is not evidence](cards/lesson-model-agreement-is-not-evidence.md)
+- [Organise and record a review before push (awbp/review.py)](cards/tool-review-command.md)
 
 ## Checks that misjudge the work (`misjudging-checks`)
 Tests or checks would pass broken work (too weak) or reject correct work (pinned to incidental details).
@@ -110,13 +112,11 @@ Tests or checks would pass broken work (too weak) or reject correct work (pinned
 - [Specify and test failure behaviour separately from success](cards/rule-map-failure-behaviour-separately.md)
 - [Take fixture shapes from the real producer, not from your own code](cards/rule-take-fixture-shape-from-producer.md)
 - [When the task and its grader disagree, decide which one is wrong](cards/rule-task-evaluator-disagreement.md)
-- [Test a cross-check or QA instrument on known answers before trusting it](cards/rule-validate-the-validator-first.md)
 - [Coverage is a floor; surviving mutants show where tests are weak](cards/finding-mutation-beats-coverage.md)
 - [Security scanners catch a minority of vulnerabilities, mostly with noise](cards/finding-scanners-catch-a-minority.md)
 - [Exact single-reference grading fails wide reworks; relational checks help](cards/deadend-single-reference-oracle-wide-rework.md)
 - [Checks derived from the task description saturated while a human found defects](cards/deadend-spec-derived-checks-saturate.md)
 - [Write the capture script that oracle_cli needs](cards/procedure-write-capture.md)
-- [Have checks written by an author who has not read your reasoning](cards/lesson-check-author-without-your-reasoning.md)
 - [A replay instrument can pin a reference's incidental choices and zero real work](cards/lesson-instrument-pins-reference-quirks.md)
 - [A stand-in returning live references or unresolved defaults invents failures](cards/lesson-test-double-invents-failures.md)
 - [Verify a pure refactor by comparing old and new behaviour on the same inputs](cards/lesson-verify-refactor-by-differential.md)
@@ -131,8 +131,9 @@ Work is shaped to satisfy the visible checks (or tampers with them) rather than 
 - **[Passing a checker the worker iterated against is not independent evidence](cards/lesson-passing-your-own-target-is-not-evidence.md)**: About to cite a pass on a checker the worker could see and was told to iterate against: that pass shows the loop worked, not that the output is better, so count it as mechanism evidence only and judge quality with a held-out check the worker never saw.
 - [Client facts live in configuration or data, never in production code](cards/rule-no-client-identifiers-in-code.md)
 - [Treat an unexpected output difference as a regression](cards/rule-unexpected-output-diff-is-regression.md)
-- [Agents edit tests and special case when a task cannot be done as asked](cards/deadend-agents-edit-tests-and-special-case.md)
+- [Agents edit tests, special case or look for the answer on hard tasks](cards/deadend-agents-edit-tests-and-special-case.md)
 - [Keep grading checks harness-side where compared arms cannot read them](cards/lesson-keep-checks-hidden-from-compared-arms.md)
+- [Check a change for client facts in production code (client_identifiers)](cards/tool-client-identifiers.md)
 - [Check that a change did not weaken the tests, outside a harness task](cards/tool-test-integrity.md)
 
 ## The measuring tool itself is wrong (`broken-instrument`)
@@ -144,7 +145,6 @@ The test harness, grader, metric or detector has a defect, so its verdicts, incl
 - [Read what a detector counted, not only its verdict](cards/lesson-read-the-evidence-not-the-verdict.md)
 - [Under-counting fails silently; read declarations, ask git, print near misses](cards/lesson-silent-under-counting.md)
 - [When the task and its grader disagree, decide which one is wrong](cards/rule-task-evaluator-disagreement.md)
-- [Test a cross-check or QA instrument on known answers before trusting it](cards/rule-validate-the-validator-first.md)
 - [Prove a new benchmark fixture discriminates before any paid run](cards/lesson-admit-fixture-before-paid-runs.md)
 - [An error inside a report, gate or check fails it, not just marks it unavailable](cards/lesson-error-in-check-fails-it.md)
 - [Before/after evidence must be write-once and tolerant of live counters](cards/lesson-evidence-write-once.md)
@@ -165,13 +165,15 @@ An evaluation, A/B test or benchmark is too easy, too small, leaky or badly cont
 - [Passing a checker the worker iterated against is not independent evidence](cards/lesson-passing-your-own-target-is-not-evidence.md)
 - [Outside research is explanation, never a substitute for measuring here](cards/rule-external-research-not-a-measurement.md)
 - [Coverage is a floor; surviving mutants show where tests are weak](cards/finding-mutation-beats-coverage.md)
-- [Without a completion harness, agents reported done with 2 of 8 behaviours broken](cards/finding-silent-defect-rate-medi-ny.md)
 - [Measure behaviours broken at 'done', not only the score](cards/procedure-measure-silent-defect-rate.md)
 - [Write predictions and arms down before running a comparison](cards/procedure-preregister-comparisons.md)
 - [Prove a new benchmark fixture discriminates before any paid run](cards/lesson-admit-fixture-before-paid-runs.md)
 - [Audit a benchmark fixture for leaks of the intended fix before trusting scores](cards/lesson-fixture-leak-inflates-score.md)
 - [A replay instrument can pin a reference's incidental choices and zero real work](cards/lesson-instrument-pins-reference-quirks.md)
+- [Judge a system on real data; made up cases only find faults](cards/lesson-judge-on-real-data.md)
 - [Keep grading checks harness-side where compared arms cannot read them](cards/lesson-keep-checks-hidden-from-compared-arms.md)
+- [Change one thing at a time, on enough cases to see the difference](cards/lesson-one-change-enough-cases.md)
+- [Report how a run ended; an unfinished run is never a result](cards/lesson-unfinished-run-is-not-a-result.md)
 - [When a tool and its yardstick disagree, check the yardstick too](cards/lesson-yardstick-can-be-wrong.md)
 
 ## Inputs you have not seen yet (`open-world-inputs`)
@@ -183,7 +185,9 @@ The input space is open or growing, and code built from a sample will break on u
 - [Measure the input format distribution before choosing a parsing approach](cards/rule-measure-input-distribution-first.md)
 - [Schema check model output; permission check the tool arguments it chose](cards/rule-model-output-validated.md)
 - [Client facts live in configuration or data, never in production code](cards/rule-no-client-identifiers-in-code.md)
+- [Judge open input by a mechanism; read facts other systems own from their source](cards/rule-no-hand-lists-no-copied-facts.md)
 - [A parser that matches nothing reports success; test it on real input shapes](cards/lesson-parser-silently-matches-nothing.md)
+- [Check a change for client facts in production code (client_identifiers)](cards/tool-client-identifiers.md)
 
 ## Breaking what already worked (`regression-risk`)
 A change may silently alter existing behaviour that nothing currently checks.
@@ -196,8 +200,10 @@ A change may silently alter existing behaviour that nothing currently checks.
 - [A bug fix carries a test that fails on the parent commit by assertion](cards/rule-bug-fix-carries-red-on-parent-test.md)
 - [Treat an unexpected output difference as a regression](cards/rule-unexpected-output-diff-is-regression.md)
 - [Review a change in a fresh context, with lenses, evidence and a refute pass](cards/procedure-agent-code-review.md)
+- [Before replacing a live step, compare its output field by field](cards/lesson-replace-live-step-compare-contents.md)
 - [Verify a pure refactor by comparing old and new behaviour on the same inputs](cards/lesson-verify-refactor-by-differential.md)
 - [Find fix commits worth turning into checks](cards/tool-commit-miner.md)
+- [Organise and record a review before push (awbp/review.py)](cards/tool-review-command.md)
 - [Check that a change did not weaken the tests, outside a harness task](cards/tool-test-integrity.md)
 - [The seven check kinds in an Earned Green check suite](cards/definition-eg-check-kinds.md)
 
@@ -206,6 +212,8 @@ A changed function, schema, API or contract has callers and consumers that also 
 - **[Map every consumer before changing a symbol, schema or contract](cards/rule-analyze-change-impact.md)**: About to rename, remove or reshape a signature, public symbol, schema, API, event, config key, database contract or serialization format: first record its definitions, call sites, consumers, generated artifacts, tests and compatibility obligations, and read every file that references it.
 - **[Validate the integrated path, not only the edited file](cards/rule-validate-integrated-path.md)**: About to report a change as working because the edited file's own test passes: keep that narrow check and add the widest affordable integration check through the path its callers actually use, since a test of the edited file alone does not show the change works.
 - [Plan a live schema migration: risk, expand/contract, recovery, real scale](cards/rule-migration-compatibility-plan.md)
+- [Write down the graph when work has several dependent steps](cards/rule-write-down-the-step-graph.md)
+- [Before replacing a live step, compare its output field by field](cards/lesson-replace-live-step-compare-contents.md)
 - [The seven check kinds in an Earned Green check suite](cards/definition-eg-check-kinds.md)
 
 ## Large, loosely specified rework (`wide-rework`)
@@ -236,7 +244,7 @@ Units, currencies, time zones, nulls, duplicates, stock-versus-flow or restateme
 - [Make I/O failures loud: zero rows, error payloads, missing outputs](cards/rule-make-io-failures-loud.md)
 - [Measure the input format distribution before choosing a parsing approach](cards/rule-measure-input-distribution-first.md)
 - [Settle domain invariants (cumulative vs flow, dedup, restatement) up front](cards/rule-settle-domain-invariants-up-front.md)
-- [Every number in a report should trace to a registered query](cards/lesson-numbers-need-their-query.md)
+- [Before replacing a live step, compare its output field by field](cards/lesson-replace-live-step-compare-contents.md)
 
 ## Working in code you do not know (`unfamiliar-codebase`)
 The repository's conventions, risks and existing solutions are unknown, so changes may clash with them.
@@ -250,12 +258,14 @@ The repository's conventions, risks and existing solutions are unknown, so chang
 A fix makes the visible symptom go away without establishing why it happened, so it returns or moves elsewhere.
 - [A bug fix carries a test that fails on the parent commit by assertion](cards/rule-bug-fix-carries-red-on-parent-test.md)
 - [Retry only explicitly transient failures; propagate the rest](cards/rule-retry-only-transient-failures.md)
+- [A refusal must name the item refused and the reason](cards/lesson-refusal-names-item-and-reason.md)
 
 ## Losing state across sessions or agents (`context-loss`)
 Work spans sessions, agents or people, and decisions, evidence or next steps get lost.
 - **[Keep work resumable: decisions, evidence, blockers, one next action](cards/rule-keep-state-resumable.md)**: Work that may stop part way and be picked up by a fresh session, agent or person with no transcript: at each meaningful checkpoint save the objective and active requirement IDs, completed changes, decisions and rejected approaches, evidence, blockers and risks, and exactly one concrete next action.
 - **[Keep one durable per-feature workstream log, updated as the work happens](cards/rule-keep-a-workstream-log.md)**: Work that will outlast a trivial edit, span more than one repository or session, or be picked up later: keep one per-feature workstream current as it happens, with status, decisions, open questions, the exact files and contracts touched per repository, and its artifacts.
-- [Prompt text and prose lesson notes did not improve correctness](cards/deadend-prose-instruction-inert.md)
+- [Longer prompts and one-off lesson notes did not improve correctness](cards/deadend-prose-instruction-inert.md)
+- [Treat recalled notes and old sessions as dated data, and keep them correct](cards/rule-recalled-memory-is-dated-data.md)
 - [Work from one living step plan across many sessions or agents](cards/lesson-work-from-a-living-step-plan.md)
 
 ## Loops and unattended automation (`long-running-work`)
@@ -264,7 +274,9 @@ An agent loop or automation runs long or unattended and can stall, spin or run a
 - **[Keep work resumable: decisions, evidence, blockers, one next action](cards/rule-keep-state-resumable.md)**: Work that may stop part way and be picked up by a fresh session, agent or person with no transcript: at each meaningful checkpoint save the objective and active requirement IDs, completed changes, decisions and rejected approaches, evidence, blockers and risks, and exactly one concrete next action.
 - **[Verify resumable jobs and backfills: idempotency, checkpoints, corrupt state](cards/rule-resumable-job-checks.md)**: Building a job, backfill, import or sync that can stop partway and be resumed or rerun: verify idempotency keys, atomic checkpoints, behaviour on corrupt state and on input that no longer matches the checkpoint, and cleanup; a backfill must also run in batches and report its progress.
 - [Give every result file a single writer](cards/rule-single-writer-for-result-artifacts.md)
+- [Write down the graph when work has several dependent steps](cards/rule-write-down-the-step-graph.md)
 - [A feature that runs only when someone types its name is not shipped](cards/lesson-capability-must-run-unprompted.md)
+- [A refusal must name the item refused and the reason](cards/lesson-refusal-names-item-and-reason.md)
 - [Work from one living step plan across many sessions or agents](cards/lesson-work-from-a-living-step-plan.md)
 
 ## Spending tokens, time or money well (`cost-control`)
@@ -272,10 +284,14 @@ Context, model calls, runtime or paid resources are used without a budget or a c
 - **[Bound every loop: end condition, progress signal, budget, kill switch](cards/rule-bound-automation.md)**: About to start a loop, retry script, polling job or overnight run: write a loop manifest: objective and non-goals, completion check, progress signal, maximum turns, and time and cost where available, failure and no-progress limits, kill switch, allowed actions, escalation rules, checkpoint paths.
 - **[A task the unaided agent already passes cannot show a method's value](cards/lesson-easy-tasks-cannot-show-lift.md)**: Choosing tasks to compare methods, prompts or models on, where the plain baseline may succeed: run a cheap bare canary first. In Earned Green, hermes-etl scored 100 in every arm and vextrum-dataflow-era-v1 hit 100 bare once its instrument was valid; both are saturated or untestable, never a null.
 - **[Spend one canary call before a paid comparison on an untried fixture](cards/rule-canary-call-before-paid-comparison.md)**: About to approve a paid batch comparing agents, models or prompts on a fixture never run for money: spend exactly one call on the cheapest arm first, approve the main stage separately on that validated canary record, and never count the canary as a trial.
-- [No execution strategy has won, so none is a default](cards/rule-no-default-execution-strategy.md)
-- [Prompt text and prose lesson notes did not improve correctness](cards/deadend-prose-instruction-inert.md)
+- [No strategy has won Earned Green's comparisons, so none is a default](cards/rule-no-default-execution-strategy.md)
+- [Longer prompts and one-off lesson notes did not improve correctness](cards/deadend-prose-instruction-inert.md)
 - [Preflight the run environment immediately before provider-backed or paid runs](cards/rule-preflight-environment-before-paid-runs.md)
+- [After a timeout on a write, find out what happened before trying again](cards/rule-unknown-outcome-look-before-retry.md)
+- [Write down the graph when work has several dependent steps](cards/rule-write-down-the-step-graph.md)
 - [Prove a new benchmark fixture discriminates before any paid run](cards/lesson-admit-fixture-before-paid-runs.md)
+- [Change one thing at a time, on enough cases to see the difference](cards/lesson-one-change-enough-cases.md)
+- [A spending limit must cover retries, fallbacks and hidden paid calls](cards/lesson-spend-limit-covers-whole-chain.md)
 
 ## Speed and scale (`performance`)
 Something that works on small inputs becomes too slow, too memory-hungry or lock-heavy at production scale.
@@ -284,19 +300,18 @@ Something that works on small inputs becomes too slow, too memory-hungry or lock
 
 ## Process and instructions that may not pay off (`process-overhead`)
 Extra instructions, scaffolding, rituals or tools are added without evidence that they improve the outcome.
-- **[Zero-lift mechanisms targeted behaviour; 0.6.3's promotions target reporting](cards/lesson-change-reporting-not-behaviour.md)**: Expecting a new gate to improve outputs: three mechanisms measured zero for correctness and targeted model behaviour; six promoted in 0.6.3 change only reporting and refusal. Gains came from independent material: a derived-predicate loop on two hard tasks, extracted host rules on one (no verdict).
+- **[Scaffolding, loops and authored checks: no correctness lift on in-context tasks](cards/deadend-scaffolding-no-correctness-lift.md)**: Adding process to make an agent's work more correct on a task it sees whole (scaffolding, verification loops, check authoring, notes, admission gates): release 0.6.0 retracted every such claim for frontier models; lift came on two hard tasks, from a loop over frozen history-derived predicates.
 - **[Enforce hard boundaries with sandbox, permissions, CI or tested hooks](cards/rule-enforce-hard-boundaries-mechanically.md)**: Use tested sandboxes, permissions, CI and hooks for hard boundaries. Earned Green hooks deny clear harm, ask about borderline actions and fail open on errors except secret protection. Test malformed inputs and bypass variants.
 - **[A loop over frozen history-derived predicates lifted two hard tasks](cards/finding-forcing-loop-hard-families.md)**: An agent likely to stop with parts of a hard rework missing, where history holds a before and after: looping against a frozen suite of history-derived predicates beat a well-configured agent, 88.7 vs 33.3 on an edition PDF renderer rework in JS and 71.3 vs 43.0 on an analytics era rework in Python.
-- [Prompt text and prose lesson notes did not improve correctness](cards/deadend-prose-instruction-inert.md)
-- [Scaffolding, loops and authored checks: no correctness lift on in-context tasks](cards/deadend-scaffolding-no-correctness-lift.md)
+- [Longer prompts and one-off lesson notes did not improve correctness](cards/deadend-prose-instruction-inert.md)
 - [An unmeasured mechanism does not ship enabled](cards/lesson-unmeasured-mechanism-ships-disabled.md)
-- [Risk-tiered ceremony (a mode ladder) gave zero correctness lift](cards/deadend-mode-ladder-zero-lift.md)
+- [One separate critic that runs its own checks raised agent accuracy](cards/finding-separate-critic-raises-accuracy.md)
 
 ## Choosing the model and effort (`model-choice`)
 The model, reasoning effort or provider is picked without matching it to the task's risk and cost.
 - **[A cheap model invented nothing but did half the work of a frontier model](cards/finding-honesty-depth-between-models.md)**: Choosing a model that may invent references or do half the work: on one judgement-heavy design task (3 trials per arm) a cheap solo model invented nothing but wired 9.3 real bindings; a frontier one wired 18.7 but invented 4.3 per run (2.3 silently). The trade was between models, not strategies.
 - **[Choose a model in a fixed order and record what was resolved](cards/procedure-model-decision-order.md)**: Picking a model or effort level for a task, subagent or pipeline step: keep the user's explicit choice first, then enforce the task's risk floor, pick a capability profile, resolve it against the provider's current catalogue and record what was resolved and when; never invent a model id.
-- **[No execution strategy has won, so none is a default](cards/rule-no-default-execution-strategy.md)**: Deciding who does the work and who checks it, and tempted by a usual choice: no execution strategy has won a comparison, so none is a default. Declare one per task with a reason about that task, and record it so the choice can later be correlated with outcomes.
+- **[No strategy has won Earned Green's comparisons, so none is a default](cards/rule-no-default-execution-strategy.md)**: Deciding who does the work and who checks it, and tempted by a usual choice: none has won an Earned Green comparison, so none is a default. Declare one per task with a reason about that task, and record it so the choice can later be correlated with outcomes.
 - [An unmeasured mechanism does not ship enabled](cards/lesson-unmeasured-mechanism-ships-disabled.md)
 
 ## Packages, upgrades and external APIs (`dependencies`)
@@ -306,6 +321,7 @@ A dependency is added, upgraded or assumed (possibly invented or version-mismatc
 - [Fail CI on known vulnerable dependencies, by severity if possible, dated ignores](cards/rule-known-vulnerable-dependency-fails.md)
 - [Confirm a new dependency exists and is the intended package before installing it](cards/rule-new-dependency-must-exist.md)
 - [Use a platform-specific feature only after the installed version confirms it](cards/rule-platform-features-only-when-confirmed.md)
+- [Check that every package a change adds exists in its registry (dependency_names)](cards/tool-dependency-names.md)
 
 ## Permissions, secrets and untrusted input (`security-boundary`)
 Access, credentials or untrusted content (files, web pages, tool output) could leak data or steer the agent.
@@ -333,11 +349,13 @@ Access, credentials or untrusted content (files, web pages, tool output) could l
 - [Confirm a new dependency exists and is the intended package before installing it](cards/rule-new-dependency-must-exist.md)
 - [Log ids, not client data, prompts or tokens; traces count as logs](cards/rule-no-client-data-in-logs.md)
 - [Preflight the run environment immediately before provider-backed or paid runs](cards/rule-preflight-environment-before-paid-runs.md)
+- [Treat recalled notes and old sessions as dated data, and keep them correct](cards/rule-recalled-memory-is-dated-data.md)
 - [Filter retrieval by tenant and matter in the query, and prove it with a canary](cards/rule-retrieval-filtered-by-tenant.md)
 - [Fetch URLs from users, documents or models through one SSRF helper](cards/rule-server-fetch-through-one-helper.md)
 - [Build SQL only from bound parameters and identifiers from code](cards/rule-sql-from-bound-parameters.md)
 - [Passing functional tests says nothing about security](cards/finding-correct-is-not-secure.md)
 - [Security scanners catch a minority of vulnerabilities, mostly with noise](cards/finding-scanners-catch-a-minority.md)
+- [Check that every package a change adds exists in its registry (dependency_names)](cards/tool-dependency-names.md)
 - [Scan a change for secrets before it leaves the machine](cards/tool-secret-scan.md)
 - [Allowlist a fictional secret or a vendored file the secret scan blocks](cards/tool-secret-scan-allowlist.md)
 
@@ -351,6 +369,7 @@ Personal or regulated data is collected, logged, copied or shown where it should
 - [Keep secrets out of prompts, logs, workstreams, reports and the repository](cards/rule-never-expose-secrets.md)
 - [Log ids, not client data, prompts or tokens; traces count as logs](cards/rule-no-client-data-in-logs.md)
 - [Never write an absolute path from your machine into a repository](cards/rule-no-machine-paths-in-repository.md)
+- [Treat recalled notes and old sessions as dated data, and keep them correct](cards/rule-recalled-memory-is-dated-data.md)
 - [Filter retrieval by tenant and matter in the query, and prove it with a canary](cards/rule-retrieval-filtered-by-tenant.md)
 - [Scan test data for a real person's email, PESEL, IBAN or codice fiscale](cards/tool-personal-data-scan.md)
 
@@ -364,6 +383,7 @@ A step deletes, overwrites, publishes or changes a live system and cannot easily
 - [Give each gateway tool a declared scope, permission check and capability list](cards/rule-gateway-tools-least-agency.md)
 - [Make a product agent's irreversible actions need a human confirmation record](cards/rule-irreversible-actions-confirmed.md)
 - [Plan a live schema migration: risk, expand/contract, recovery, real scale](cards/rule-migration-compatibility-plan.md)
+- [After a timeout on a write, find out what happened before trying again](cards/rule-unknown-outcome-look-before-retry.md)
 
 ## Conflicting instructions (`instruction-conflict`)
 User direction, repository rules and retrieved content disagree about what to do.
@@ -391,6 +411,7 @@ Results change from run to run (randomness, time, concurrency, shared state), so
 - [Test caches and shared state at their boundaries](cards/rule-cache-and-shared-state-cases.md)
 - [Give every result file a single writer](cards/rule-single-writer-for-result-artifacts.md)
 - [Write the capture script that oracle_cli needs](cards/procedure-write-capture.md)
+- [Change one thing at a time, on enough cases to see the difference](cards/lesson-one-change-enough-cases.md)
 
 ## Seeing what the system actually did (`observability`)
 Failures, side effects or behaviour are not visible in logs, output or state, so problems pass unnoticed.
@@ -400,7 +421,10 @@ Failures, side effects or behaviour are not visible in logs, output or state, so
 - [Make I/O failures loud: zero rows, error payloads, missing outputs](cards/rule-make-io-failures-loud.md)
 - [Log ids, not client data, prompts or tokens; traces count as logs](cards/rule-no-client-data-in-logs.md)
 - [Retry only explicitly transient failures; propagate the rest](cards/rule-retry-only-transient-failures.md)
+- [After a timeout on a write, find out what happened before trying again](cards/rule-unknown-outcome-look-before-retry.md)
 - [Report a tool as ready only when it works, not when its parts were found](cards/lesson-readiness-means-usable-not-found.md)
+- [A refusal must name the item refused and the reason](cards/lesson-refusal-names-item-and-reason.md)
+- [A spending limit must cover retries, fallbacks and hidden paid calls](cards/lesson-spend-limit-covers-whole-chain.md)
 - [Prove a run only read a store with before/after Fingerprint counters](cards/tool-read-only-fingerprint.md)
 
 ## What users actually experience (`user-facing-quality`)
@@ -452,16 +476,8 @@ Deciding what research or findings become official guidance, how they are versio
 
 ## Reference and Earned Green internals
 
-- [Making the agent transcribe evidence spent its budget on paperwork](cards/deadend-agent-transcribed-evidence.md)
-- [Retracted: the release 0.4.0 claim that a loop took a bare agent from 77 to 100](cards/deadend-loop-77-to-100-retracted.md)
-- [Earned Green's automatic strategy proposal picked the arm that won nothing](cards/deadend-strategy-proposal-picked-losing-arm.md)
 - [Earned Green's three modes: lite, standard and critical](cards/definition-eg-modes.md)
-- [Necessity probe: why hunk revert on the diff rather than mutation testing](cards/definition-necessity-probe.md)
-- [Vacuity gate: each proposed check must show its expected baseline result](cards/definition-vacuity-gate.md)
-- [A reviewer-plus-council stack beat the reviewer alone but not the solo arms](cards/finding-council-beat-reviewer-not-solo.md)
-- [One-trial comparison: the cheaper arm formatted best but lost 3 of 4 figures](cards/finding-strategy-comparison-n1-no-winner.md)
 - [Subscription CLI cost figures are token-value estimates, not invoices](cards/lesson-dollar-figures-are-estimates.md)
-- [An independent adversarial audit found eight defects in the author's own package](cards/lesson-independent-audit-finds-defects.md)
 - [Copied benchmark workspaces carried production credentials](cards/lesson-run-artifacts-can-leak-credentials.md)
 - [A size cap that fires on ordinary work silently switches a capability off](cards/lesson-silent-cap-disables-capability.md)
 - [Every stage of a pipeline existing does not mean the chain is connected](cards/lesson-trace-the-whole-chain.md)
@@ -472,7 +488,6 @@ Deciding what research or findings become official guidance, how they are versio
 - [Maintaining Earned Green: owner's rules, suites, knowledge cards, Stable](cards/procedure-maintain-earned-green.md)
 - [A research candidate package carries its claim ledger, evals and rollback](cards/rule-candidate-package-contents.md)
 - [Earned Green loop: the frozen check suite may only grow](cards/rule-eg-frozen-suite-add-only.md)
-- [Earned Green: change profile-to-model mappings only after verification and evals](cards/rule-eg-model-mapping-changes-gated.md)
 - [Earned Green: two modules for every task, others when the task fits](cards/rule-load-only-routed-context.md)
 - [Research candidates carry no authority until an approved promotion](cards/rule-research-promotion.md)
 - [Research writes only new candidate packages, never Stable or Core](cards/rule-research-write-scope.md)
@@ -489,7 +504,6 @@ Deciding what research or findings become official guidance, how they are versio
 - [Earned Green preflight: check the session can start](cards/tool-eg-preflight.md)
 - [Admit a benchmark fixture only after its grader is proven valid](cards/tool-fixture-admission.md)
 - [Validate a handoff record before resuming or handing off](cards/tool-handoff-check.md)
-- [Resolve a capability profile with Earned Green's model catalogue](cards/tool-model-route.md)
 - [Check an objective file's evidence before claiming completion](cards/tool-objective-check.md)
 - [Compute process metrics for benchmark ablation runs](cards/tool-process-metrics.md)
 - [Promote a research candidate into Stable, or roll a release back](cards/tool-promote-and-rollback.md)

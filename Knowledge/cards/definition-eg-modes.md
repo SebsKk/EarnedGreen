@@ -73,4 +73,4 @@ mechanism: Setup/adaptive-modes.md, whose status note keeps its architecture aut
   - `Setup/adaptive-modes.md` > Adaptive agent modes — the verification loop: "The architecture below is unchanged and still authoritative"
 
 ## Related
-`deadend-mode-ladder-zero-lift`, `tool-route-context-pack`, `rule-human-approval-irreversible-actions`
+`deadend-scaffolding-no-correctness-lift`, `tool-route-context-pack`, `rule-human-approval-irreversible-actions`

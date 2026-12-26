@@ -37,4 +37,4 @@ stable-rule: Core runtime rule 5 and the change-impact policy of the stable Core
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "after you actually read it. An empty note does not count."
 
 ## Related
-`rule-validate-integrated-path`, `finding-regression-guards-envelope`
+`rule-validate-integrated-path`, `finding-regression-guards-envelope`, `lesson-replace-live-step-compare-contents`

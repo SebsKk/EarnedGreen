@@ -11,9 +11,10 @@
 
 ## Do
 - Keep any model or effort the user named; a recommendation applies to one session, task or subagent and must not silently persist as the user's default.
-- In Earned Green, python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile <profile> --risk <low|medium|high|critical> prints a suggested selector as advice (automation_allowed false unless a caller opts in). Over MCP it is eg_resolve_model, listed only inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1 and callable by name elsewhere.
-- If the catalogue is expired or availability unknown, recommend a refresh or the provider's current alias and record why, as the task pack does (a Claude slot keeps its family alias and notes the expiry; a tier with no alias, such as an OpenAI tier, is named only as the tier with a note that the version must be looked up), rather than guessing an id.
+- In Earned Green, python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile <profile> --risk <low|medium|high|critical> prints a suggested selector as advice (automation_allowed false unless a caller opts in). Over MCP it is eg_resolve_model, listed only inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1 and callable by name elsewhere. Profile ids are in Models/profiles.json; an unknown one is refused. It refuses a risk above the profile's max_risk (exit 1) and reports human_gate: choose a profile that allows the risk, and get human approval where human_gate is true.
+- If the catalogue is expired or availability unknown, recommend a refresh or the provider's current alias and record why, as the task pack does (a Claude slot keeps its family alias and notes the expiry; a tier with no alias, such as an OpenAI tier, is named only as the tier with a note that the version must be looked up), rather than guessing an id. In Earned Green, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-refresh-plan.ps1 says whether the catalogue is due.
 - Record provider, requested selector, resolved model, effort, fallback and catalogue timestamp with the task's evidence.
+- For an AI call inside a Hermes product, take the model from AI Compass, which holds the models our tests picked per kind of task (python -m hermes_ai_compass guide, where the library is installed), not from Earned Green's catalogue.
 
 ## Check
 - [mechanical] The evidence records the resolved model, effort and catalogue timestamp.
@@ -21,6 +22,7 @@
 ## Limits
 - The profile and catalogue files are Earned Green's own (Models/profiles.json, Models/providers.json); other setups need their own mapping.
 - Every non-advisory awbp task pack records suggested selectors as advice (an advisory task writes no enforcement.json): automation_allowed is false by default, Claude slots name a family alias (haiku, sonnet, opus, fable), and a provider version is named only while the catalogue is unexpired.
+- Earned Green's own catalogue expired on 2026-10-03 and was not refreshed by 2026-12-26, so its version advice is off until it is; AI Compass covers AI calls inside a product, not the choice of a coding agent's model.
 
 ## Evidence
 stable-rule: The decision order is Models/README.md's, a repository document. Release 0.6.4 wired profile-to-model resolution into the task pack with soft, loud failure; the cost router is wired and unmeasured (n=1). Automatic switching stays recommendation-only until A/B evals show better outcomes after cost and latency; owner decision #41 keeps the pack's selectors as advice with automation_allowed false by default.
@@ -86,6 +88,26 @@ stable-rule: The decision order is Models/README.md's, a repository document. Re
   - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "automation_allowed is false by default, with the reason stated, in the context pack"
 - Models/README.md: automatic switching remains recommendation-only until repository A/B evals show better outcome quality after accounting for cost and latency.
   - `Models/README.md` > Decision order: "Automatic switching remains recommendation-only until repository A/B evals show better outcome quality after accounting for cost and latency."
+- AI Compass holds the models our tests picked for each kind of AI task, and its guide command tells an agent how to use it.
+  - `Setup/hermes-working-lessons.md` > Facts about our setup: "AI Compass in the AI Space holds the models our tests picked for each kind of AI task inside a product, live chat and research included; its library runs a task on that model, and `python -m hermes_ai_compass guide` tells an agent how to use it."
+- Earned Green's own model catalogue expired on 2026-10-03 and had not been refreshed by 2026-12-26.
+  - `Setup/hermes-working-lessons.md` > Facts about our setup: "Earned Green's own model catalogue, Models/providers.json, expired on 3 October 2026 and had not been refreshed by 26 December 2026."
+- BENCHMARKS.md: the cost router (profile to model) is wired, n=1, unmeasured.
+  - `BENCHMARKS.md` > What is measured, what is wired, what is neither: "| cost router (profile → model) | **wired, n=1, unmeasured**"
+- An expired catalogue adds a blocking reason even then.
+  - `awbp/resolve_capability_profile.py` > resolve: "blocked.append(f"the model catalogue expired on {catalog['expires_at']}; refresh it")"
+- The Python resolver requires --risk.
+  - `awbp/resolve_capability_profile.py` > main: "parser.add_argument("--risk", choices=RISK_LEVELS, required=True)"
+- A profile not in Models/profiles.json is refused as unknown.
+  - `awbp/resolve_capability_profile.py` > resolve: "raise ValueError(f"unknown capability profile {profile!r}")"
+- It covers tools/model-refresh-plan.ps1.
+  - `awbp/mcp_capabilities.py` > SPECS: ""covers": ["ps1:tools/model-refresh-plan.ps1"], "powershell": True,"
+- It says whether the model catalogue refresh is due.
+  - `awbp/mcp_capabilities.py` > SPECS: ""Says whether the model catalogue refresh is due and lists each provider's discovery ""
+- The resolver refuses a task risk above the profile's max_risk.
+  - `awbp/resolve_capability_profile.py` > resolve: "raise ValueError(f"capability profile {profile!r} is below the task risk floor: it is not permitted for risk ""
+- The resolver's answer reports whether the profile needs a human gate.
+  - `awbp/resolve_capability_profile.py` > resolve: ""human_gate": bool(profile_def.get("human_gate")),"
 
 ## Related
-`tool-execution-strategy`, `tool-model-route`
+`tool-execution-strategy`

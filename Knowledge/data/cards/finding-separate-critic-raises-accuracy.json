@@ -1,0 +1,123 @@
+{
+  "id": "finding-separate-critic-raises-accuracy",
+  "type": "finding",
+  "title": "One separate critic that runs its own checks raised agent accuracy",
+  "summary": "Work is about to be called done: in an outside study a critic in a fresh context, running its own checks and handing findings back, raised average accuracy by 3.9 to 9.5 points at 1.00 to 1.25 times the cost; gates that only reject the work cost more. No Claude or GPT model was tested.",
+  "status": "current",
+  "evidence": {
+    "strength": "external",
+    "detail": "Strength basis: one outside preprint, checked (SRC-73): 17 designs, 7 coding models. No Earned Green measurement."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "an agent has finished a piece of work with a real chance of hidden faults, and the choice is between handing it in, asking the same agent to check itself again, or paying for a separate reviewer",
+  "situations": [
+    "the agent says the feature is done; is one more review pass worth the money",
+    "ask the same agent to double check its work or start a fresh reviewer",
+    "a subagent will review the change, what should it be given and allowed to do",
+    "the reviewer only read the diff and said it looks good to me",
+    "decide whether to add a verification step to our agent harness",
+    "the critic found three problems and somebody has to repair them now"
+  ],
+  "concerns": [
+    "self-grading",
+    "process-overhead",
+    "false-completion"
+  ],
+  "phases": [
+    "plan",
+    "verify"
+  ],
+  "do": [
+    "Start one critic in a fresh context that did not do the work; a cheaper model can do it. Give it the task requirements and the changes, and let it run its own checks.",
+    "Do not let it edit the work. It returns findings, and the agent that did the work repairs what a check proves.",
+    "Prefer this to a gate that rejects the work and asks for another check (1.48 to 1.76 times the cost in the study). A plain request to the same agent to recheck was cheap too, 1.13 and 1.20 times, but gained less on average.",
+    "Treat its approval as unverified (deadend-model-review-not-certifying): the gain is in the faults it finds, not in its yes."
+  ],
+  "check": [
+    {
+      "text": "The critic ran at least one check of its own, and each finding acted on names what was run.",
+      "kind": "judgement"
+    }
+  ],
+  "limits": [
+    "Preprint on task subsets of two public benchmarks. The seven coding models include no Claude or GPT model, one model was the critic throughout, and the gains differ by model.",
+    "Not measured on Hermes repositories. Earned Green found no lift for a reviewer arm of a different design on one task (rule-no-default-execution-strategy)."
+  ],
+  "claims": [
+    {
+      "text": "A critic in a fresh context raised average accuracy by 5.9 to 9.5 points on Terminal-Bench and 3.9 to 6.6 on SWE-bench Verified, at 1.13 to 1.25 and 1.00 to 1.04 times the baseline cost.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries",
+        "quote": "A critic in a fresh context, with access to the live sandbox, whose findings go back to the agent, raised average accuracy by 5.9 to 9.5 points on Terminal-Bench and 3.9 to 6.6 on SWE-bench Verified, at 1.13 to 1.25 and 1.00 to 1.04 times the baseline cost."
+      },
+      "section_hash": "5823d918c2488cb2"
+    },
+    {
+      "text": "Completion gates that reject the work and ask for another check cost 1.60 to 1.76 and 1.48 to 1.56 times the baseline.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries",
+        "quote": "Completion gates that reject the work and ask the agent to check it again cost 1.60 to 1.76 and 1.48 to 1.56 times the baseline."
+      },
+      "section_hash": "5823d918c2488cb2"
+    },
+    {
+      "text": "The gains differ by model.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries",
+        "quote": "The gains differ by model."
+      },
+      "section_hash": "5823d918c2488cb2"
+    },
+    {
+      "text": "No Claude or GPT model was tested and one model was the critic throughout.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries",
+        "quote": "No Claude or GPT model was tested, and one model, Qwen3.7-Plus, was the critic throughout."
+      },
+      "section_hash": "5823d918c2488cb2"
+    },
+    {
+      "text": "The critic had access to the live sandbox and its findings went back to the agent.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries",
+        "quote": "with access to the live sandbox, whose findings go back to the agent"
+      },
+      "section_hash": "5823d918c2488cb2"
+    },
+    {
+      "text": "One plain early request to the same agent to recheck gained 4.8 and 4.1 points at 1.13 and 1.20 times the baseline.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries",
+        "quote": "One plain early request to the same agent to recheck its work gained 4.8 and 4.1 points at 1.13 and 1.20 times the baseline."
+      },
+      "section_hash": "5823d918c2488cb2"
+    },
+    {
+      "text": "The critic could not change the work; the authors recommend a separate, low cost critic given the task requirements and the changes.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries",
+        "quote": "The critic could not change the work, and the authors recommend giving a separate, low cost critic the task requirements and the changes."
+      },
+      "section_hash": "5823d918c2488cb2"
+    }
+  ],
+  "related": [
+    "deadend-model-review-not-certifying",
+    "deadend-scaffolding-no-correctness-lift",
+    "rule-no-default-execution-strategy",
+    "procedure-agent-code-review"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": null,
+  "last_review": "2026-12-26",
+  "retire_when": "A measurement on Hermes repositories or on the Claude and GPT models we use shows no gain from a separate critic, or the agent tool runs such a critic by default"
+}

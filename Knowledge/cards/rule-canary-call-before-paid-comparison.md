@@ -48,4 +48,4 @@ stable-rule: Benchmark protocol in Setup/adaptive-modes.md; Setup/benchmarking/b
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "FAMILY-2 FINAL (2026-07-20, 27 calls across three instrument generations, all pre-registered): after the instrument was made valid (v2.3 - alias projection, RETURNING/rowcount semantics, operator-agnostic comparisons, reference-quirk policy; admitted PASS), a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign"
 
 ## Related
-`lesson-easy-tasks-cannot-show-lift`, `procedure-preregister-comparisons`
+`lesson-easy-tasks-cannot-show-lift`, `procedure-preregister-comparisons`, `lesson-spend-limit-covers-whole-chain`

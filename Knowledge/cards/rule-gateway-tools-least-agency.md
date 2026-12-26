@@ -23,7 +23,7 @@
 - Irreversible actions also need a confirmation record per call (rule-irreversible-actions-confirmed); a capability list does not supply one.
 
 ## Evidence
-mechanism: Rests on the promoted sources page: OWASP LLM06 (2025, checked), the MCP security best practices (standard) and Meta's Agents Rule of Two (opinion). No Earned Green measurement.
+mechanism: Rests on the promoted sources page: OWASP LLM06 (2025, checked), the MCP security best practices (standard) and Meta's Agents Rule of Two (opinion). No Earned Green measurement. In the 2026 edition the same risk is LLM03 (SRC-80, checked 2026-12-26).
 
 ## Sources
 - OWASP's Top 10 for LLM Applications, 2025, names excessive agency as LLM06 (checked).
@@ -34,6 +34,8 @@ mechanism: Rests on the promoted sources page: OWASP LLM06 (2025, checked), the 
   - `Setup/review-and-security-sources.md` > 3. Application security: standards: "scopes start minimal and grow on demand"
 - Opinion (Meta, Agents Rule of Two): within a session an agent should hold no more than two of untrusted input, access to sensitive systems or private data, and changing state or communicating externally.
   - `Setup/review-and-security-sources.md` > 5. Opinion sources: "Opinion: within a session an agent should have no more than two of: processing untrusted input, access to sensitive systems or private data, changing state or communicating externally."
+- OWASP's Top 10 for LLM Applications, 2026, names excessive agency as LLM03.
+  - `Setup/review-and-security-sources.md` > 7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries: "LLM03 Excessive Agency"
 
 ## Related
 `rule-irreversible-actions-confirmed`, `rule-client-documents-are-data`, `rule-client-text-to-allowlisted-model-endpoints`, `rule-retrieval-filtered-by-tenant`

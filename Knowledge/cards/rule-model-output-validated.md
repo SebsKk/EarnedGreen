@@ -22,11 +22,13 @@
 - A schema checks shape, not intent: a well formed id of another client's record still needs the permission check.
 
 ## Evidence
-stable-rule: Rests on the promoted sources page: OWASP LLM05 (2025, checked), which names the risk; the schema and permission check design is our application. No Earned Green measurement.
+stable-rule: Rests on the promoted sources page: OWASP LLM05 (2025, checked), which names the risk; the schema and permission check design is our application. No Earned Green measurement. In the 2026 edition the same risk is LLM10 (SRC-80, checked 2026-12-26).
 
 ## Sources
 - OWASP's Top 10 for LLM Applications, 2025, names improper output handling as LLM05 (checked).
   - `Setup/review-and-security-sources.md` > 3. Application security: standards: "LLM05 Improper Output Handling"
+- OWASP's Top 10 for LLM Applications, 2026, names improper output handling as LLM10.
+  - `Setup/review-and-security-sources.md` > 7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries: "LLM10 Improper Output Handling"
 
 ## Related
 `rule-client-documents-are-data`, `rule-sql-from-bound-parameters`, `rule-crossed-data-never-executed`, `rule-html-output-escaped`, `rule-file-paths-from-ids`

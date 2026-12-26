@@ -3,10 +3,10 @@
   "type": "tool",
   "title": "Check that every package a change adds exists in its registry (dependency_names)",
   "summary": "A change adds a Python or npm package, or moves one to the public registry: awbp/dependency_names.py looks it up on PyPI or npm; missing blocks, under 7 days old or near a measured popular or existing name warns, and a failed lookup, the cap or an unreadable manifest is NOT CHECKED, never a pass.",
-  "status": "candidate",
+  "status": "current",
   "evidence": {
-    "strength": "candidate",
-    "detail": "Proposed strength: mechanism. Strength basis: shipped code and its suite (awbp/tests/test_dependency_names.py adds misspelled, brand new, offline, uv sourced, moved and unreadable manifests against a fake registry in a scratch repository and a gate workspace, written red first against GPT's RQ-001 counterexamples; no test reaches the network); measured on one 30 day sample of local Hermes repositories. Why: 19.7 percent of 2.23 million generated package names did not exist (Spracklen et al., sources page SRC-52); the 7 day cooldown is judgement on 8 of 10 attacks (SRC-54). RQ-001 disproved the earlier claim that a check that could not run is never a pass (failed uv lookups, the cap and unreadable manifests passed); fixed and tested."
+    "strength": "mechanism",
+    "detail": "Strength basis: shipped code and its suite (awbp/tests/test_dependency_names.py adds misspelled, brand new, offline, uv sourced, moved and unreadable manifests against a fake registry in a scratch repository and a gate workspace, written red first against GPT's RQ-001 counterexamples; no test reaches the network); measured on one 30 day sample of local Hermes repositories. Why: 19.7 percent of 2.23 million generated package names did not exist (Spracklen et al., sources page SRC-52); the 7 day cooldown is judgement on 8 of 10 attacks (SRC-54). RQ-001 disproved the earlier claim that a check that could not run is never a pass (failed uv lookups, the cap and unreadable manifests passed); fixed and tested."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -32,7 +32,7 @@
     "From inside the repository (or with --root <repo>): before a push or pull request python -B <earned-green>/awbp/dependency_names.py --diff <base-ref>; before a commit python -B <earned-green>/awbp/dependency_names.py --staged; uncommitted edits python -B <earned-green>/awbp/dependency_names.py --working-tree.",
     "Exit 1 means a package the change makes resolve from the public registry is missing there: fix the name. An internal package goes in dependency-names.json in the repository's .earned-green folder as {\"private\": [{\"name\": ..., \"reason\": ...}]}; an npm scope whose .npmrc registry is on another host is not looked up.",
     "Read every warning: new (first published under 7 days ago), lookalike (one or two edits from a measured popular package or a dependency the repository already uses), not checked (the registry could not be asked, the lookup cap, a failed uv lookup, an unreadable manifest) and name free on PyPI (a [tool.uv.sources] package whose bare name nobody holds on PyPI). NOT CHECKED in the last line means unknown, not passed. Exit 2 means it could not run.",
-    "Refresh the popularity snapshot with python -B <earned-green>/awbp/refresh_popular_packages.py when the check reports it stale."
+    "Refresh the popularity snapshot with python -B <earned-green>/awbp/refresh_popular_packages.py when the check reports it stale. This rewrites awbp/popular-packages.json in the Earned Green checkout, so do it there as its own change."
   ],
   "check": [
     {
@@ -307,6 +307,6 @@
     "read_only": true,
     "platform": "any"
   },
-  "last_review": "2026-10-05",
+  "last_review": "2026-12-26",
   "retire_when": "PyPI and npm, or GitHub dependency review, block unknown and newly registered package names for every Hermes repository, or two keep reviews show no true finding across adopting repositories."
 }

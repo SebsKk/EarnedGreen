@@ -13,7 +13,7 @@
 - List each requirement as {id, statement}: the statement is what the report prints, and bare ids tell the reader something is uncovered but not what. List each check as {id, covers: [requirement ids], provenance}.
 - Provenance: diff-derived, data, repo-tests (rank 4); host, relation, acceptance, finding (3); spec (2); authored, council (1); reviewed-unverified (0). Only rank 3 and above counts as independent, and reviewed-unverified never moves a requirement into the verified column.
 - Run python -B <earned-green>/awbp/coverage_manifest.py --dimensions dims.json --checks checks.json (files hold {dimensions:[...]} and {checks:[...]}; --output F also writes the manifest); exit 1 flags a check claiming an undeclared requirement, and a duplicate requirement id, an id-less check or an unknown provenance stops it with an error. MCP: eg_coverage_manifest.
-- Put the NOT MECHANICALLY COVERED block first in the report, by name, before any green result.
+- Put the NOT MECHANICALLY COVERED block first in the report, by name, before any green result; then the share of checks from independent sources, then what passed. A report written without the tool keeps the same order.
 
 ## Check
 - [judgement] The report's first section names each uncovered requirement in plain words.
@@ -90,4 +90,4 @@ mechanism: In the pre-submit gate since release 0.6.0, where the report itself o
   - `awbp/prepare_context.py` > compile_check_suite: ""command": list(repo_tests["command"])})"
 
 ## Related
-`tool-pre-submit-gate`, `rule-verify-final-state`, `deadend-model-review-not-certifying`, `lesson-lead-the-report-with-the-gap`, `lesson-error-in-check-fails-it`, `tool-mcp-server`
+`tool-pre-submit-gate`, `rule-verify-final-state`, `deadend-model-review-not-certifying`, `lesson-error-in-check-fails-it`, `tool-mcp-server`

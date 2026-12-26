@@ -39,4 +39,4 @@ operational-lesson: Release 0.6.5: the worst error of that campaign was reading 
   - `BENCHMARKS.md` > The meta-result: "manifest does not itemise it."
 
 ## Related
-`lesson-numbers-need-their-query`, `lesson-instrument-wrong-more-than-work`, `tool-fact-ledger`
+`tool-fact-ledger`, `lesson-instrument-wrong-more-than-work`

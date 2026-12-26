@@ -105,4 +105,4 @@ mechanism: Promoted in release 0.6.3, earned by five instrument defects in one d
   - `awbp/review.py` > calibration_score: "verdict = calibration_gate.CalibrationGate().check(good_score=scores["good"], hollow_score=scores["hollow"])"
 
 ## Related
-`lesson-instrument-wrong-more-than-work`, `lesson-check-must-be-seen-red`, `tool-instrument-hygiene`, `rule-validate-the-validator-first`, `tool-mcp-server`
+`lesson-instrument-wrong-more-than-work`, `lesson-check-must-be-seen-red`, `tool-instrument-hygiene`, `tool-mcp-server`

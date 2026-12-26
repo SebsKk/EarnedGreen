@@ -13,7 +13,7 @@
 - Classify the migration: backward compatible or not, and whether it can lose data.
 - On a live system, add the new structure, migrate data and readers, and only then remove the old (expand, migrate, contract).
 - Write the rollback or forward-recovery step before running the migration.
-- Where old and new application versions run side by side during rollout, test both against the migrated schema.
+- Before a rehearsal that must not stick, read the SQL file for its own BEGIN and COMMIT, which make it real. Rehearse on a copy. Only where the database can roll back schema changes (PostgreSQL mostly can, MySQL cannot), strip them, run inside your own transaction, roll back, and confirm from a new connection that nothing changed. Where old and new app versions run side by side, test both against the migrated schema.
 - Before scheduling, check the migration against production-scale real data: estimate or measure run time and lock duration, check that new constraints hold on the real rows and that indexes exist for the new access paths, and profile the real data (nulls, duplicates, value ranges) instead of assuming it looks like the fixtures.
 
 ## Check
@@ -25,7 +25,7 @@
 - The migration check reads Alembic migrations only, not plain .sql files, and cannot see table size, lock time, code still reading a dropped column or whether downgrade() really reverses upgrade(); the judgement checks still apply.
 
 ## Evidence
-stable-rule: Database-migration module of the stable Core; the mechanical side is the shipped migration check template awbp/templates/ci/migration_check.py (item T18 of the review and security plan).
+stable-rule: Database-migration module of the stable Core; the mechanical side is the shipped migration check template awbp/templates/ci/migration_check.py (item T18 of the review and security plan). The rehearsal warning is one Hermes incident of 2026-12-13. The safe rehearsal steps are our judgement from it.
 
 ## Sources
 - Classify first.
@@ -52,6 +52,8 @@ stable-rule: Database-migration module of the stable Core; the mechanical side i
   - `awbp/templates/ci/migration_check.py` > main: "migration check: no Alembic versions/ folder found; nothing to check"
 - It does not check table size, lock time or code still reading dropped columns, among others.
   - `awbp/templates/ci/migration_check.py` > main: "not checked: dynamic operations, runtime SQL, table size and lock time"
+- A rehearsal of a schema change on production committed for real because the SQL file carried its own COMMIT.
+  - `Setup/hermes-working-lessons.md` > Databases: "a rehearsal of a schema change on production committed for real, because the SQL file carried its own COMMIT."
 
 ## Related
 `rule-human-approval-irreversible-actions`, `rule-analyze-change-impact`

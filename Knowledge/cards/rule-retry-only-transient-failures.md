@@ -16,6 +16,9 @@
 ## Check
 - [judgement] No catch-all handler turns an unexpected failure into success or a default value.
 
+## Limits
+- A timeout on a call that changes something is not simply transient: the change may have happened, so look before repeating it (rule-unknown-outcome-look-before-retry).
+
 ## Evidence
 stable-rule: Reliability-contract module of the stable Core (release 0.6.8).
 
@@ -24,4 +27,4 @@ stable-rule: Reliability-contract module of the stable Core (release 0.6.8).
   - `Core/knowledge-modules/reliability-contract.md` > Reliability Contract: "Retry or fallback only for explicitly transient failures, and propagate unexpected failures."
 
 ## Related
-`rule-make-io-failures-loud`, `rule-map-failure-behaviour-separately`
+`rule-make-io-failures-loud`, `rule-map-failure-behaviour-separately`, `rule-unknown-outcome-look-before-retry`

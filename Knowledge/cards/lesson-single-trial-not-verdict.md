@@ -13,6 +13,7 @@
 - Run at least three trials per arm and report every trial, not only the mean.
 - Fix the margin that counts as a difference before running (Earned Green used a 16-point band).
 - Label single-run results as exploratory in the report.
+- When a cheaper setup is compared, count facts kept (figures, references) as well as form: on one client document the cheaper arm formatted best at 52% of the cost and dropped three of four checkable figures.
 
 ## Check
 - [mechanical] Each arm reports three or more trials with per-trial scores.
@@ -23,7 +24,7 @@
 - Two of Earned Green's from-scratch campaigns (the board app and the client document) ran one trial per arm; treat their results as exploratory.
 
 ## Evidence
-operational-lesson: Setup/adaptive-modes.md benchmark protocol: the same arm scored 73 and 89 on identical inputs, a 16-point swing. Release 0.6.2 verdicts use 3 valid trials per arm, with non-overlapping distributions (vextrum-era-v3-gen4) or a pre-committed 16-point band (portal-insights-era-v1). CAPABILITIES.md files one-trial-per-arm results as exploratory, not a verdict, and lists two execution-strategy measurements: one task with one trial per arm (release 0.6.4), then a benchmark of 4 arms x 3 trials on one design task. BENCHMARKS.md lists three from-scratch campaigns: the board app (2 arms x 1 trial), the client document (3 x 1) and the execution-strategy benchmark (4 x 3 plus a canary).
+operational-lesson: Setup/adaptive-modes.md benchmark protocol: the same arm scored 73 and 89 on identical inputs, a 16-point swing. Release 0.6.2 verdicts use 3 valid trials per arm, with non-overlapping distributions (vextrum-era-v3-gen4) or a pre-committed 16-point band (portal-insights-era-v1). CAPABILITIES.md files one-trial-per-arm results as exploratory, not a verdict, and lists two execution-strategy measurements: one task with one trial per arm (release 0.6.4), then a benchmark of 4 arms x 3 trials on one design task. BENCHMARKS.md lists three from-scratch campaigns: the board app (2 arms x 1 trial), the client document (3 x 1) and the execution-strategy benchmark (4 x 3 plus a canary). Release 0.6.4: the cheaper arm of that release's client document comparison was a cheap executor with a strong reviewer, one task, one trial per arm; dollar figures are token value estimates.
 
 ## Sources
 - Single trials are exploratory.
@@ -54,6 +55,10 @@ operational-lesson: Setup/adaptive-modes.md benchmark protocol: the same arm sco
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "(vextrum-era-v3-gen4, admitted PASS, before=17/after=100/alt=100) the FULL ENVIRONMENT — verification loop iterating against a frozen suite of 30 gen-4 diff-derived relational predicates — beat WELL-CONFIGURED VANILLA 88.7 vs 33.3 mean over 3 valid trials per arm, non-overlapping distributions"
 - On portal-insights-era-v1 the verdict rests on 3 valid trials per arm and a gap above the pre-committed 16-point band.
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "13 pre-registered calls on portal-insights-era-v1 - third repo, API-analytics domain, instrument admitted PASS on its FIRST build because every family-2 lesson was designed in): oracle-loop mean 71.3 vs well-configured vanilla 43.0 over 3 valid trials per arm, gap 28.3 > the 16-pt band (P-3V1 pre-committed rule)"
+- Release 0.6.4: the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost and dropped three of four checkable figures, so there is no winner.
+  - `Runtime/stable/release-notes/0.6.4.md` > Release 0.6.4: "the reviewed arm produced the best-formatted document at 52% of the uniform-expensive cost AND dropped three of four checkable figures, so there is no winner"
+- BENCHMARKS.md: the client-facing document cost comparison was one task with one trial per arm.
+  - `BENCHMARKS.md` > Client-facing document, three arms: "One task, one trial per arm."
 
 ## Related
-`lesson-easy-tasks-cannot-show-lift`, `procedure-preregister-comparisons`, `finding-strategy-comparison-n1-no-winner`
+`lesson-easy-tasks-cannot-show-lift`, `procedure-preregister-comparisons`, `lesson-one-change-enough-cases`

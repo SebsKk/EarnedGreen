@@ -10,7 +10,7 @@
 **Concerns:** self-grading, false-completion, honest-reporting | **Phases:** verify, report
 
 ## Do
-- Re-run the check suite at acceptance time instead of trusting a pasted log or a status line.
+- Re-run the check suite at acceptance time instead of trusting a pasted log or a status line. A pass belongs to the exact version it ran on: any later edit cancels it.
 - Judge the requirements against the re-run result, not the reported one.
 - Close a reviewer's, auditor's or verifier's finding only with a named command whose result shows the fix, re-run by whoever checks it rather than accepted as pasted output; an explanation that it is fixed does not close it.
 - Where no such command exists, get an explicit, recorded owner waiver.
@@ -24,7 +24,7 @@
 - In an Earned Green harness task the finding check kind enforces this: the command or waiver is recorded in the workspace's finding-resolutions file and the harness re-executes the command; outside a harness task nothing enforces it.
 
 ## Evidence
-stable-rule: Core runtime rule 6 and the verification-loop module of the stable Core; Setup/adaptive-modes.md, a guide to the measured architecture of release 0.4.0, says the same of the completion gate. The finding check kind in the verification-loop module: a finding is resolved only by a command that proves the fix, re-executed by the harness, or an explicit owner waiver; prose never resolves one.
+stable-rule: Core runtime rule 6 and the verification-loop module of the stable Core; Setup/adaptive-modes.md, a guide to the measured architecture of release 0.4.0, says the same of the completion gate. The finding check kind in the verification-loop module: a finding is resolved only by a command that proves the fix, re-executed by the harness, or an explicit owner waiver; prose never resolves one. That a later edit cancels a pass is our judgement.
 
 ## Sources
 - Core rule 6: a reported green is not evidence.

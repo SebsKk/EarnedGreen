@@ -25,4 +25,4 @@ stable-rule: Objective-integrity module of the stable Core.
   - `Core/knowledge-modules/objective-integrity.md` > Objective Integrity Gate: "When the task and evaluator disagree, classify specification or grader validity. Never silently strengthen a public contract after execution."
 
 ## Related
-`rule-validate-the-validator-first`, `rule-behaviour-changing-ambiguity-blocks-completion`
+`lesson-instrument-wrong-more-than-work`, `rule-behaviour-changing-ambiguity-blocks-completion`

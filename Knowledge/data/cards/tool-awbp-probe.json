@@ -21,7 +21,11 @@
     "reverting the hunk breaks Python syntax, so the probe calls it inconclusive",
     "added defensive code to the handler, and nothing in the test suite would notice its removal",
     "my change touched only test files and the probe reports nothing substantive",
-    "green CI on the payment change, but would a test fail if this branch condition were undone"
+    "green CI on the payment change, but would a test fail if this branch condition were undone",
+    "show that the tests actually reach every changed line of this diff without adding a mutation tool",
+    "mutation testing is not available for this Go service; how else to prove tests cover the change",
+    "Stryker is too slow and heavy to add to this TypeScript repo just for one PR",
+    "want to know which exact lines of my change no test would notice if removed"
   ],
   "concerns": [
     "false-completion",
@@ -34,7 +38,8 @@
     "python -B <earned-green>/awbp/awbp.py probe [--max-hunks N] (needs the snapshot taken by awbp.py task).",
     "NOT EARNED names each uncovered hunk and its lines: delete it, or cover it with a test in a new file the repository's test command finds (when init recorded the tests green, the frozen public-tests check runs it) then rerun check and probe (the next command NOT EARNED gives is the probe). Only when a requirement needs a check of its own in the frozen suite, write it as a test that fails on the old code and admit it (opt in).",
     "NOTHING TO PROBE, INCONCLUSIVE and CANNOT PROBE are not passes: NOTHING TO PROBE means no hunk is substantive (an empty change, only comments, blank lines or imports, or only test files, files the check suite owns or files the probe skips); INCONCLUSIVE means every probed revert left the file unparseable, so no hunk was shown necessary; CANNOT PROBE means the suite has no behavioural (acceptance, differential or property) check, so add one to the frozen suite with python -B <earned-green>/awbp/awbp.py admit <reply-file>, its next command.",
-    "Only the first 40 substantive hunks are probed by default; a partial probe prints EARNED FOR THE PROBED HUNKS ONLY with the counts, and --max-hunks set to the substantive total probes them all."
+    "Only the first 40 substantive hunks are probed by default; a partial probe prints EARNED FOR THE PROBED HUNKS ONLY with the counts, and --max-hunks set to the substantive total probes them all.",
+    "The probe reverts hunks of the diff, so it needs no mutation tool and works in any language, but it cannot see a weak assertion inside a tested hunk; where a mutation tool fits the repository, run it on the changed lines as well (finding-mutation-beats-coverage). The two were not compared by measurement."
   ],
   "check": [
     {
@@ -524,20 +529,49 @@
         "quote": "f\"the frozen suite: write it as a test that fails on the old code, then admit it \""
       },
       "section_hash": "8c79610b3e5d7a62"
+    },
+    {
+      "text": "Hunk revert is chosen deliberately over mutation testing.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "2. Necessity probe — zero model calls",
+        "quote": "Hunk-revert rather than classic mutation testing (PIT/Stryker/mutmut) is deliberate: it operates"
+      },
+      "section_hash": "baa53b6e0aa00fcc"
+    },
+    {
+      "text": "It works on the diff, so it is language-agnostic and deterministic.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "2. Necessity probe — zero model calls",
+        "quote": "on the diff, not on an AST, so it is language-agnostic, dependency-free, deterministic, and its"
+      },
+      "section_hash": "baa53b6e0aa00fcc"
+    },
+    {
+      "text": "The probe is wired but unmeasured.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "C. Wired, unmeasured",
+        "quote": "**`necessity_probe`** — revert each hunk, demand a check notices"
+      },
+      "section_hash": "8dbf44b10731c7ec"
     }
   ],
   "related": [
     "procedure-report-from-harness",
     "tool-awbp-check",
     "lesson-empty-result-is-not-a-pass",
-    "procedure-awbp-harness-workflow"
+    "procedure-awbp-harness-workflow",
+    "finding-mutation-beats-coverage"
   ],
   "superseded_by": null,
   "covers": [
     "tool-awbp-probe",
     "tool-necessity-probe",
     "procedure-necessity-probe",
-    "definition-not-earned-hunk"
+    "definition-not-earned-hunk",
+    "definition-hunk-revert-vs-mutation"
   ],
   "tool": {
     "cli": "python -B <earned-green>/awbp/awbp.py probe",
@@ -546,5 +580,5 @@
     "platform": "any"
   },
   "placement": "harness",
-  "last_review": "2026-10-03"
+  "last_review": "2026-12-26"
 }

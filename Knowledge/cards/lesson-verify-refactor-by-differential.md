@@ -74,4 +74,4 @@ operational-lesson: Setup/earned-green.md (release 0.5.0 mechanics, kept authori
   - `awbp/necessity_probe.py` > _compiles: "if path.suffix != ".py":"
 
 ## Related
-`rule-protect-existing-test-files`, `rule-unexpected-output-diff-is-regression`, `finding-regression-guards-envelope`, `tool-awbp-probe`, `definition-necessity-probe`, `lesson-check-must-be-seen-red`, `tool-awbp-author-admit`
+`rule-protect-existing-test-files`, `rule-unexpected-output-diff-is-regression`, `finding-regression-guards-envelope`, `tool-awbp-probe`, `lesson-check-must-be-seen-red`, `tool-awbp-author-admit`

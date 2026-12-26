@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
-    "detail": "Database-migration module of the stable Core; the mechanical side is the shipped migration check template awbp/templates/ci/migration_check.py (item T18 of the review and security plan)."
+    "detail": "Database-migration module of the stable Core; the mechanical side is the shipped migration check template awbp/templates/ci/migration_check.py (item T18 of the review and security plan). The rehearsal warning is one Hermes incident of 2026-12-13. The safe rehearsal steps are our judgement from it."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -47,7 +47,7 @@
     "Classify the migration: backward compatible or not, and whether it can lose data.",
     "On a live system, add the new structure, migrate data and readers, and only then remove the old (expand, migrate, contract).",
     "Write the rollback or forward-recovery step before running the migration.",
-    "Where old and new application versions run side by side during rollout, test both against the migrated schema.",
+    "Before a rehearsal that must not stick, read the SQL file for its own BEGIN and COMMIT, which make it real. Rehearse on a copy. Only where the database can roll back schema changes (PostgreSQL mostly can, MySQL cannot), strip them, run inside your own transaction, roll back, and confirm from a new connection that nothing changed. Where old and new app versions run side by side, test both against the migrated schema.",
     "Before scheduling, check the migration against production-scale real data: estimate or measure run time and lock duration, check that new constraints hold on the real rows and that indexes exist for the new access paths, and profile the real data (nulls, duplicates, value ranges) instead of assuming it looks like the fixtures."
   ],
   "check": [
@@ -175,6 +175,15 @@
         "quote": "not checked: dynamic operations, runtime SQL, table size and lock time"
       },
       "section_hash": "6f691c093e998da2"
+    },
+    {
+      "text": "A rehearsal of a schema change on production committed for real because the SQL file carried its own COMMIT.",
+      "source": {
+        "path": "Setup/hermes-working-lessons.md",
+        "locator": "Databases",
+        "quote": "a rehearsal of a schema change on production committed for real, because the SQL file carried its own COMMIT."
+      },
+      "section_hash": "864cce747e3ef5ab"
     }
   ],
   "related": [
@@ -191,6 +200,6 @@
     "rule-no-prod-data-shape-from-fixtures"
   ],
   "tool": null,
-  "last_review": "2026-10-04",
+  "last_review": "2026-12-26",
   "retire_when": "the database platform refuses destructive DDL outside an approved change window, tested once there, and a model is shown to plan live migrations unaided; the mechanical check retires with the first condition alone"
 }

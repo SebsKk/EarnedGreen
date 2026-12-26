@@ -10,7 +10,7 @@
 **Concerns:** dependencies, security-boundary | **Phases:** configure, implement
 
 ## Do
-- Set a release age floor in the package manager: pnpm minimumReleaseAge (in minutes, so 10080 for seven days), uv exclude-newer with a relative duration, npm min-release-age, pip --uploaded-prior-to with a duration such as P7D.
+- Set a release age floor in the package manager: pnpm minimumReleaseAge (in minutes, so 10080 for seven days; pnpm 11 defaults to one day, not strictly; older versions do not wait), uv exclude-newer with a relative duration, npm min-release-age (in days, so 7), pip --uploaded-prior-to with a duration such as P7D.
 - Allow a younger release only for a named security fix, with the reason recorded in the change.
 - Check in CI that the release age setting is still present in the configuration files.
 
@@ -19,17 +19,23 @@
 
 ## Limits
 - About seven days is judgement: the source counts ten notable attacks, eight of them with windows under a week.
-- The units of npm's min-release-age were not checked; confirm them in the installed npm before relying on the number.
-- Each setting exists only from a given version (npm 11.10.0, pnpm 10.16, uv 0.9.17 for the relative form, pip 26.1); an older version does not have it.
+- Read in December 2026: pnpm 11 waits one day by default but installs a younger version when none in range is old enough, so set the value to enforce it; npm, uv and pip wait only when the setting is made (for uv and pip from a community page, not their own docs).
+- Each setting exists only from a given version (npm 11.10.0, pnpm 10.16, uv 0.9.17 for the relative form, pip 26.1 for durations; 26.0 takes only absolute dates); an older version does not have it.
 
 ## Evidence
-mechanism: Rests on the promoted sources page: Woodruff 2025 (n = 10 notable attacks, 8 with windows under a week, checked) and the package manager settings (Nesbitt 2026, InfoQ 2026, checked). The seven day figure is judgement.
+mechanism: Rests on the promoted sources page: Woodruff 2025 (n = 10 notable attacks, 8 with windows under a week, checked) and the package manager settings (Nesbitt 2026, InfoQ 2026, checked). The seven day figure is judgement. Defaults and units added 2026-12-26 (SRC-92 to SRC-94).
 
 ## Sources
 - Woodruff (2025): 8 of 10 notable supply chain attacks had windows of under a week (checked).
   - `Setup/review-and-security-sources.md` > 4. Application security: what models get wrong: "8 of 10 notable attacks had windows of under a week."
 - The release age settings and the versions that added them: npm min-release-age, pnpm minimumReleaseAge (in minutes), uv relative exclude-newer and pip --uploaded-prior-to (checked).
   - `Setup/review-and-security-sources.md` > 4. Application security: what models get wrong: "npm min-release-age from 11.10.0 (Feb 2026; its units not checked), pnpm minimumReleaseAge from 10.16 (minutes), uv relative exclude-newer from 0.9.17; pip 26.1 adds --uploaded-prior-to with durations such as P7D."
+- pnpm 11 waits one day by default and falls back to a younger version; a value set by you is enforced.
+  - `Setup/review-and-security-sources.md` > 7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries: "Since pnpm 11, minimumReleaseAge defaults to 1440 minutes, one day; that built in default falls back to a younger version when none in range is old enough, while a value you set yourself is enforced."
+- npm's min-release-age is in days and off by default.
+  - `Setup/review-and-security-sources.md` > 7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries: "npm's min-release-age takes a number of days and defaults to null"
+- uv and pip have no default release age.
+  - `Setup/review-and-security-sources.md` > 7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries: "The support matrix lists no default for uv's exclude-newer and none for pip's --uploaded-prior-to."
 
 ## Related
 `rule-new-dependency-must-exist`, `rule-install-from-lock-with-hashes`, `rule-known-vulnerable-dependency-fails`

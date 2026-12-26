@@ -42,4 +42,4 @@ stable-rule: Core runtime rules 1 and 7, instruction-precedence item 7 and the s
   - `Setup/review-and-security-sources.md` > 3. Application security: standards: "LLM01 Prompt Injection"
 
 ## Related
-`rule-instruction-precedence`, `rule-contain-mistakes`, `tool-mcp-server`, `rule-external-research-not-a-measurement`, `rule-client-documents-are-data`, `rule-crossed-data-never-executed`
+`rule-instruction-precedence`, `rule-contain-mistakes`, `tool-mcp-server`, `rule-external-research-not-a-measurement`, `rule-client-documents-are-data`, `rule-crossed-data-never-executed`, `rule-recalled-memory-is-dated-data`

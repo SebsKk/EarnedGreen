@@ -91,4 +91,4 @@ mechanism: Setup/earned-green.md, The mechanism (release 0.5.0 mechanics, which 
   - `START-HERE.md` > 5. Prove the green was earned: "that command finds (for Python's unittest, `tests/test_<name>.py`). The probe lists hunks in test"
 
 ## Related
-`definition-vacuity-gate`, `definition-necessity-probe`, `tool-awbp-probe`, `tool-awbp-adversary`
+`tool-awbp-probe`, `tool-awbp-adversary`, `lesson-check-must-be-seen-red`

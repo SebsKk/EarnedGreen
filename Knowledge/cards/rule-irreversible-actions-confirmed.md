@@ -22,13 +22,15 @@
 - Meta's Agents Rule of Two, which names changing state as one of the three properties to limit, is an opinion with no measurement behind it.
 
 ## Evidence
-mechanism: Rests on the promoted sources page: OWASP LLM06 (2025, checked) and Meta's Agents Rule of Two (opinion); the confirmation record design is our judgement. No Earned Green measurement. Kept apart from rule-human-approval-irreversible-actions, which governs the coding agent's own steps, not code it writes for a product agent.
+mechanism: Rests on the promoted sources page: OWASP LLM06 (2025, checked) and Meta's Agents Rule of Two (opinion); the confirmation record design is our judgement. No Earned Green measurement. Kept apart from rule-human-approval-irreversible-actions, which governs the coding agent's own steps, not code it writes for a product agent. In the 2026 edition the same risk is LLM03 (SRC-80, checked 2026-12-26).
 
 ## Sources
 - OWASP's Top 10 for LLM Applications, 2025, names excessive agency as LLM06 (checked).
   - `Setup/review-and-security-sources.md` > 3. Application security: standards: "LLM06 Excessive Agency"
 - Opinion (Meta, Agents Rule of Two): changing state or communicating externally is one of the three properties a session should not combine with the other two.
   - `Setup/review-and-security-sources.md` > 5. Opinion sources: "changing state or communicating externally"
+- OWASP's Top 10 for LLM Applications, 2026, names excessive agency as LLM03.
+  - `Setup/review-and-security-sources.md` > 7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries: "LLM03 Excessive Agency"
 
 ## Related
 `rule-gateway-tools-least-agency`, `rule-human-approval-irreversible-actions`

@@ -21,7 +21,12 @@
     "the gate fails on a requirement that no check covers and no evidence row proves",
     "a check claims to cover a requirement id that is not in the requirement list",
     "QA sign off summary for the mobile release lists passed tests but hides untested flows",
-    "the covers list on one broad test inflates coverage across five requirements"
+    "the covers list on one broad test inflates coverage across five requirements",
+    "write the PR description for this change; some requirements were not tested",
+    "the summary opened with all green and nobody read the unverified section",
+    "status update for the client: tests pass, but the mobile overflow was not checked",
+    "write a handover note whose first lines say what was not verified",
+    "the owner found the defect listed in the unverified column the report buried"
   ],
   "concerns": [
     "honest-reporting",
@@ -35,7 +40,7 @@
     "List each requirement as {id, statement}: the statement is what the report prints, and bare ids tell the reader something is uncovered but not what. List each check as {id, covers: [requirement ids], provenance}.",
     "Provenance: diff-derived, data, repo-tests (rank 4); host, relation, acceptance, finding (3); spec (2); authored, council (1); reviewed-unverified (0). Only rank 3 and above counts as independent, and reviewed-unverified never moves a requirement into the verified column.",
     "Run python -B <earned-green>/awbp/coverage_manifest.py --dimensions dims.json --checks checks.json (files hold {dimensions:[...]} and {checks:[...]}; --output F also writes the manifest); exit 1 flags a check claiming an undeclared requirement, and a duplicate requirement id, an id-less check or an unknown provenance stops it with an error. MCP: eg_coverage_manifest.",
-    "Put the NOT MECHANICALLY COVERED block first in the report, by name, before any green result."
+    "Put the NOT MECHANICALLY COVERED block first in the report, by name, before any green result; then the share of checks from independent sources, then what passed. A report written without the tool keeps the same order."
   ],
   "check": [
     {
@@ -301,7 +306,6 @@
     "tool-pre-submit-gate",
     "rule-verify-final-state",
     "deadend-model-review-not-certifying",
-    "lesson-lead-the-report-with-the-gap",
     "lesson-error-in-check-fails-it",
     "tool-mcp-server"
   ],
@@ -315,12 +319,14 @@
     "mechanism-model-review-non-certifying",
     "lesson-bare-ids-withhold-what-is-uncovered",
     "definition-provenance-rank-authored",
-    "definition-provenance-rank-diff-derived"
+    "definition-provenance-rank-diff-derived",
+    "lesson-nobody-read-unverified-column"
   ],
   "tool": {
     "cli": "python -B <earned-green>/awbp/coverage_manifest.py --dimensions F --checks F",
     "mcp_tool": "eg_coverage_manifest",
     "read_only": true,
     "platform": "any"
-  }
+  },
+  "last_review": "2026-12-26"
 }

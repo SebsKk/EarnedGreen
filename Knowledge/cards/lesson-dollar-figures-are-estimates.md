@@ -39,4 +39,4 @@ operational-lesson: BENCHMARKS.md: Earned Green's campaigns ran the Claude Code 
   - `BENCHMARKS.md` > How to read this: "record carries `"provider-reported-usd; subscription charge may differ"`"
 
 ## Related
-`finding-strategy-comparison-n1-no-winner`
+`lesson-single-trial-not-verdict`

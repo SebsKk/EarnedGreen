@@ -60,4 +60,4 @@ operational-lesson: Release 0.6.2. hermes-etl: every arm 100 (scores 0 to 100). 
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "all pre-registered): after the instrument was made valid"
 
 ## Related
-`finding-forcing-loop-hard-families`, `lesson-single-trial-not-verdict`, `lesson-instrument-pins-reference-quirks`
+`finding-forcing-loop-hard-families`, `lesson-single-trial-not-verdict`, `lesson-instrument-pins-reference-quirks`, `lesson-one-change-enough-cases`

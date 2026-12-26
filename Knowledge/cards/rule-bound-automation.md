@@ -13,6 +13,7 @@
 - Write the loop manifest before the first iteration: objective and immutable non-goals, measurable completion check, progress signal, maximum turns, and time and cost where available, repeated-failure and no-progress limits, kill switch, allowed actions and isolation boundary, escalation conditions, checkpoint and evidence paths.
 - Stop on completion, exhausted budget, no progress, repeated failure, a need for new authority, or unsafe uncertainty.
 - Keep irreversible or outward-facing actions out of the loop's allowed actions unless a human approves each one.
+- Take the progress signal from outside the agent (a test, a count, a stored result), never from its own verdict that the last step helped.
 
 ## Check
 - [mechanical] The loop has a written stop condition and a maximum number of turns before it starts.
@@ -22,7 +23,7 @@
 - These controls bound cost, risk and authority and are not a correctness claim: release 0.6.0 retracted the correctness-lift claims for verification loops on in-context tasks, and the measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates on vextrum-era-v3-gen4 and portal-insights-era-v1.
 
 ## Evidence
-stable-rule: Core runtime rule 9 and the loop-control module of the stable Core.
+stable-rule: Core runtime rule 9 and the loop-control module of the stable Core. The outside progress signal rests on one preliminary pilot with one agent (SRC-81).
 
 ## Sources
 - Core rule 9.
@@ -41,6 +42,8 @@ stable-rule: Core runtime rule 9 and the loop-control module of the stable Core.
   - `Core/knowledge-modules/loop-control.md` > Loop Control: "The measured exception is release 0.6.2's forcing loop over a frozen suite of diff-derived predicates, on its two measured-hard families"
 - The two families are vextrum-era-v3-gen4 and portal-insights-era-v1.
   - `Core/knowledge-modules/verification-loop.md` > Verification Loop: "88.7 vs 33.3 on vextrum-era-v3-gen4 and 71.3 vs 43.0 on portal-insights-era-v1"
+- In a pilot of 54 cycles the agent claimed an improvement every time and 56 percent of the cycles had none.
+  - `Setup/review-and-security-sources.md` > 7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries: "In a pilot of 54 cycles with one agent and a simulated user, the agent claimed an improvement every time and 56 percent of the cycles had none."
 
 ## Related
-`rule-keep-state-resumable`, `rule-human-approval-irreversible-actions`, `procedure-loop-manifest`
+`rule-keep-state-resumable`, `rule-human-approval-irreversible-actions`, `procedure-loop-manifest`, `lesson-unfinished-run-is-not-a-result`, `lesson-spend-limit-covers-whole-chain`, `rule-write-down-the-step-graph`

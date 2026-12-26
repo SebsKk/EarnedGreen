@@ -1,12 +1,12 @@
 {
   "id": "rule-no-default-execution-strategy",
   "type": "rule",
-  "title": "No execution strategy has won, so none is a default",
-  "summary": "Deciding who does the work and who checks it, and tempted by a usual choice: no execution strategy has won a comparison, so none is a default. Declare one per task with a reason about that task, and record it so the choice can later be correlated with outcomes.",
+  "title": "No strategy has won Earned Green's comparisons, so none is a default",
+  "summary": "Deciding who does the work and who checks it, and tempted by a usual choice: none has won an Earned Green comparison, so none is a default. Declare one per task with a reason about that task, and record it so the choice can later be correlated with outcomes.",
   "status": "current",
   "evidence": {
     "strength": "stable-rule",
-    "detail": "README.md and release 0.6.4 (strategy DECLARED, neither default-on nor default-off). The basis is one task with one trial per arm: the cheap executor plus strong reviewer arm gave the best-formatted document at 52% of the uniform-expensive arm's cost and dropped three of four checkable figures. Release 0.7.0 records BENCHMARKS.md's execution-strategy benchmark (four arms, three trials each): the automatic proposal picked the reviewer arm, which won nothing."
+    "detail": "README.md and release 0.6.4 (strategy DECLARED, neither default-on nor default-off). The basis is one task with one trial per arm: the cheap executor plus strong reviewer arm gave the best-formatted document at 52% of the uniform-expensive arm's cost and dropped three of four checkable figures. Release 0.7.0 records BENCHMARKS.md's execution-strategy benchmark (four arms, three trials each): the automatic proposal picked the reviewer arm, which won nothing. The prediction that the automatic proposal picks the winning arm was falsified, and one trial of the arm it picked gave the campaign's worst artifact (zero real bindings, seventeen invented endpoints)."
   },
   "tier": "headline",
   "scope": "portable",
@@ -21,7 +21,12 @@
     "we never compared single agent and reviewer pipelines on our own tasks",
     "always run solo because it is cheapest, whatever the task's risk",
     "record which execution approach was used so we can later compare outcomes",
-    "the cheap executor plus strong reviewer produced a nice document but dropped key figures"
+    "the cheap executor plus strong reviewer produced a nice document but dropped key figures",
+    "add a reviewer agent and a council of agents to the design task to beat one model working alone",
+    "plan a multi agent pipeline for the API redesign and assume it will beat a single strong model",
+    "the three agent setup cost about four times as much as one agent and the output was not clearly better",
+    "choose between one frontier model alone and a cheap model with reviewers for the migration plan",
+    "make the reviewer plus council strategy the default for all report generation jobs"
   ],
   "concerns": [
     "model-choice",
@@ -32,7 +37,8 @@
   ],
   "do": [
     "State the chosen strategy with a reason that names this task's risk, oracle strength or size; a generic reason such as 'seemed fine' is not one.",
-    "If a tool proposed the strategy, report it as a low-confidence proposal, not a proven default."
+    "If a tool proposed the strategy, report it as a low-confidence proposal, not a proven default.",
+    "Before adding reviewers or a council, compare with the best single agent on each axis that matters, and budget several times its cost (3.5x for the measured reviewer plus council stack)."
   ],
   "check": [
     {
@@ -42,7 +48,8 @@
   ],
   "limits": [
     "Owner decision #42 (2026-09-28): Earned Green's awbp task shows its proposal as advice, with a caveat and a floor (irreversible or outward-facing work, or high or critical risk, is never below reviewed), applies nothing, and records the strategy as undeclared until the agent runs awbp task --strategy <solo|reviewed|council|full> --reason \"...\".",
-    "The declaration is provenance authored: it adds no quality by itself, and no outcome has been correlated with it yet."
+    "The declaration is provenance authored: it adds no quality by itself, and no outcome has been correlated with it yet.",
+    "The reviewer plus council stack beat the reviewer alone and neither solo arm on that arm's strongest axis (one design task, 3 trials per arm). The council strategy with a strong executor has never been run. An outside study measured gains from one critic that runs its own checks, on other models (finding-separate-critic-raises-accuracy). External (secondhand): independent agents amplified errors 17.2x and centralized ones about 4.4x; results ranged from +80.9% on some task shapes to -39 to -70% on others, with no coding task in the suite."
   ],
   "claims": [
     {
@@ -215,17 +222,115 @@
         "quote": "`reviewed` (cheap executor + strong adversarial reviewer)"
       },
       "section_hash": "c622c3475fc7c29b"
+    },
+    {
+      "text": "CAPABILITIES.md section D: the `full` arm beat the reviewer arm and neither solo arm on that arm's strongest axis, at 3.5x solo cost.",
+      "source": {
+        "path": "CAPABILITIES.md",
+        "locator": "D. Never enabled",
+        "quote": "the `full` arm beat the reviewer arm and neither solo arm on that arm's strongest axis, at 3.5x solo cost"
+      },
+      "section_hash": "f5450e1a398c3d26"
+    },
+    {
+      "text": "BENCHMARKS.md: cheap + reviewer + council wired 13.7 real bindings, invented 2.0 (0.7 silently), had 74 style violations, at 3.5x cost.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "| cheap + reviewer + council | 13.7 | 2.0 (0.7) | 74 | 3.5x |"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "External (secondhand): no coding task in their suite; agent teams cost roughly 7x the tokens of one session.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "5. More agents is not more quality",
+        "quote": "caveat: no coding task in their suite). Agent teams also cost roughly **7× the"
+      },
+      "section_hash": "5d526fadc324a5bc"
+    },
+    {
+      "text": "External (secondhand): independent multi-agent systems amplified errors 17.2x, centralized about 4.4x.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "5. More agents is not more quality",
+        "quote": "families: **independent multi-agent systems amplified errors 17.2×**, centralized"
+      },
+      "section_hash": "5d526fadc324a5bc"
+    },
+    {
+      "text": "External (secondhand): a help/harm split by task shape of +80.9% / -39 to -70%.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "5. More agents is not more quality",
+        "quote": "ones ~4.4×, with a help/harm split by task shape of **+80.9% / −39…−70%**"
+      },
+      "section_hash": "5d526fadc324a5bc"
+    },
+    {
+      "text": "Setup/evidence-and-external-corroboration.md: the strong-executor `council` strategy has never been run.",
+      "source": {
+        "path": "Setup/evidence-and-external-corroboration.md",
+        "locator": "5. More agents is not more quality",
+        "quote": "**Ours.** The `council` strategy (a strong executor with a support council) has"
+      },
+      "section_hash": "5d526fadc324a5bc"
+    },
+    {
+      "text": "The prediction.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "the environment's automatic strategy proposal picks the winning arm"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "The campaign's single worst artifact had zero real bindings.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "contained the campaign's single worst artifact (zero real bindings, seventeen"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "The proposal picked the reviewer arm, which won nothing.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "The execution-strategy benchmark (first half)",
+        "quote": "falsified outright: the proposal picked the reviewer arm, which won nothing and"
+      },
+      "section_hash": "af2a4bd5a963fc36"
+    },
+    {
+      "text": "The proposal labels itself low-confidence because of this benchmark.",
+      "source": {
+        "path": "awbp/execution_strategy.py",
+        "locator": "propose",
+        "quote": "won ZERO of the measured axes. The proposal stays low-confidence"
+      },
+      "section_hash": "49edc6528e42a088"
     }
   ],
   "related": [
     "tool-execution-strategy",
-    "finding-strategy-comparison-n1-no-winner",
-    "deadend-strategy-proposal-picked-losing-arm",
-    "finding-honesty-depth-between-models"
+    "lesson-single-trial-not-verdict",
+    "finding-honesty-depth-between-models",
+    "finding-separate-critic-raises-accuracy",
+    "rule-write-down-the-step-graph",
+    "deadend-scaffolding-no-correctness-lift"
   ],
   "superseded_by": null,
   "covers": [
-    "guidance-no-default-strategy"
+    "guidance-no-default-strategy",
+    "finding-council-beat-reviewer-not-solo",
+    "extev-multi-agent-error-amplification",
+    "extev-agent-teams-7x-tokens",
+    "deadend-strategy-proposal-picked-losing-arm",
+    "mechanism-execution-strategy-declared"
   ],
-  "tool": null
+  "tool": null,
+  "last_review": "2026-12-26"
 }

@@ -29,4 +29,4 @@ stable-rule: Reliability-contract and database-migration modules of the stable C
   - `Core/knowledge-modules/database-migration.md` > Database Migration Safety: "Validate backfills for idempotency, resumability, batching and observability."
 
 ## Related
-`rule-keep-state-resumable`, `rule-migration-compatibility-plan`
+`rule-keep-state-resumable`, `rule-migration-compatibility-plan`, `rule-unknown-outcome-look-before-retry`, `rule-write-down-the-step-graph`

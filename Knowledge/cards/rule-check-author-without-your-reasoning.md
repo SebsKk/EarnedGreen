@@ -36,4 +36,4 @@ stable-rule: Earned Green's opt-in author command (awbp/awbp.py) and awbp/check_
   - `awbp/awbp.py` > AUTHOR_DEPRECATED: ""Null 1). Instead write the check as a test that fails on the old code, then admit it: {admit}")"
 
 ## Related
-`tool-awbp-author-admit`, `deadend-agent-authored-checks`, `rule-independent-grader-for-judgement`, superseded by `lesson-check-author-without-your-reasoning`
+`tool-awbp-author-admit`, `deadend-agent-authored-checks`, `rule-independent-grader-for-judgement`, superseded by `deadend-agent-authored-checks`

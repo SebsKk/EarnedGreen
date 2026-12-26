@@ -67,4 +67,4 @@ operational-lesson: Benchmark protocol in Setup/adaptive-modes.md and the pre-sp
   - `awbp/fixture_admission.py` > Gate.run: "self.check_reference("reference-alt-pass", self.fixture / "hidden/reference-alt"),"
 
 ## Related
-`rule-canary-call-before-paid-comparison`, `tool-calibration-gate`, `rule-validate-the-validator-first`, `lesson-instrument-pins-reference-quirks`, `tool-fixture-admission`
+`rule-canary-call-before-paid-comparison`, `tool-calibration-gate`, `lesson-instrument-wrong-more-than-work`, `lesson-instrument-pins-reference-quirks`, `tool-fixture-admission`

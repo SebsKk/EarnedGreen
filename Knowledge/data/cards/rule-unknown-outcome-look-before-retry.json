@@ -1,0 +1,78 @@
+{
+  "id": "rule-unknown-outcome-look-before-retry",
+  "type": "rule",
+  "title": "After a timeout on a write, find out what happened before trying again",
+  "summary": "A call that sends, creates, pays or starts something timed out or lost its answer: the outcome is unknown, not failed. Look up the other system by an id chosen before the call, and repeat only with that same id or once it shows nothing happened.",
+  "status": "current",
+  "evidence": {
+    "strength": "mechanism",
+    "detail": "Strength basis: published practice of AWS and Stripe (SRC-82, checked); the four states are our design. Not measured."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing or running a step that changes something in another system (an email, a payment, a record, a paid job, a deploy) where the answer can get lost, and a retry could do it twice",
+  "situations": [
+    "the payment API timed out, should the code call it again",
+    "sending the email raised a connection error after the request went out",
+    "the deploy command hung and I do not know if it deployed",
+    "creating the ticket returned a gateway timeout, retry it",
+    "a paid model batch was submitted but the response never came back",
+    "the job crashed right after posting to the client system"
+  ],
+  "concerns": [
+    "irreversible-action",
+    "cost-control",
+    "observability"
+  ],
+  "phases": [
+    "plan",
+    "implement"
+  ],
+  "do": [
+    "Choose an id for the action before the call, store it, and send it as the idempotency key or client reference where the other system takes one.",
+    "Keep four states: planned, sent, confirmed, unknown. A timeout after sending gives unknown, never failed.",
+    "For unknown, ask the other system about that id first. Retry with the same id, or only once it shows the action did not happen.",
+    "Where it can neither take an id nor be asked, stop and hand the case to a person."
+  ],
+  "check": [
+    {
+      "text": "A test drops the answer after the action was accepted, and the action happens once.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "Reads and other calls that change nothing can simply be retried when the failure is transient (rule-retry-only-transient-failures).",
+    "An idempotency key works only for as long as the other system keeps it, so check its documentation."
+  ],
+  "claims": [
+    {
+      "text": "Stripe accepts an idempotency key so a request can be retried without doing the operation twice.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries",
+        "quote": "safely retrying requests without accidentally performing the same operation twice"
+      },
+      "section_hash": "5823d918c2488cb2"
+    },
+    {
+      "text": "AWS puts a unique client request identifier in its API contracts so a repeated request is recognised.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries",
+        "quote": "AWS puts a unique client request identifier in its API contracts so a repeated request is recognised"
+      },
+      "section_hash": "5823d918c2488cb2"
+    }
+  ],
+  "related": [
+    "rule-retry-only-transient-failures",
+    "rule-resumable-job-checks",
+    "rule-human-approval-irreversible-actions",
+    "rule-write-down-the-step-graph"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": null,
+  "last_review": "2026-12-26",
+  "retire_when": "The client library or workflow engine we use for outside writes keeps the id, records an unknown outcome and looks it up before a retry by itself"
+}

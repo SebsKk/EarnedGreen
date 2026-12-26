@@ -117,4 +117,4 @@ mechanism: Owner request E1 replaced hand-written evidence.json with this comman
   - `awbp/awbp.py` > touch_task: "Refresh the current task's last activity. Never creates a lock"
 
 ## Related
-`tool-awbp-evidence-done`, `tool-pre-submit-gate`, `tool-awbp-check`, `rule-prove-every-ledger-requirement`, `deadend-agent-transcribed-evidence`
+`tool-awbp-evidence-done`, `tool-pre-submit-gate`, `tool-awbp-check`, `rule-prove-every-ledger-requirement`, `deadend-scaffolding-no-correctness-lift`

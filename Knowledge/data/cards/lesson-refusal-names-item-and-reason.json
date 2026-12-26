@@ -1,0 +1,75 @@
+{
+  "id": "lesson-refusal-names-item-and-reason",
+  "type": "lesson",
+  "title": "A refusal must name the item refused and the reason",
+  "summary": "Writing a check, validator or tool that can reject what an agent hands in: name the item and the reason, and return what was handed in. In a Hermes agent, refusals that named neither made the model repeat itself until time ran out, and hid a fault in the tools themselves.",
+  "status": "current",
+  "evidence": {
+    "strength": "operational-lesson",
+    "detail": "Strength basis: test runs of a Hermes agent on 2026-12-03 and 2026-12-04."
+  },
+  "tier": "supporting",
+  "scope": "portable",
+  "applies_when": "writing or debugging a validator, gate or tool whose rejections a model or a person must act on, or an agent that keeps handing in the same rejected answer",
+  "situations": [
+    "the validator returns invalid input and the agent tries the same thing again",
+    "the agent used all its turns resubmitting the form",
+    "the error says a reference is unknown but not which one",
+    "write the schema check for the answers our agent submits",
+    "the tool rejects ids that another tool offered a moment ago",
+    "the gate fails with one line and nobody knows what to fix"
+  ],
+  "concerns": [
+    "observability",
+    "root-cause",
+    "long-running-work"
+  ],
+  "phases": [
+    "implement",
+    "verify"
+  ],
+  "do": [
+    "In every refusal give the item (its id or field), the rule it broke and what would be accepted. Use ids, not personal or client data.",
+    "List all refused items at once, and return the rejected submission so only the failed part is repaired.",
+    "When an agent repeats a refused answer, first make the refusal name the item, then check whether the tools offer something the check never accepts."
+  ],
+  "check": [
+    {
+      "text": "A test sends one bad item among good ones, and the refusal names that item and its reason.",
+      "kind": "mechanical"
+    }
+  ],
+  "limits": [
+    "One product's test runs, not a controlled measurement. On a login or permission check, do not reveal to the caller what they may not know."
+  ],
+  "claims": [
+    {
+      "text": "Most failures of one stage were checks that refused the model without saying which item or why, and the model repeated itself until its time ran out.",
+      "source": {
+        "path": "Setup/hermes-working-lessons.md",
+        "locator": "Refusals and spending",
+        "quote": "most failures of one stage were code checks that refused the model without saying which item or why, and the model repeated itself until its time ran out."
+      },
+      "section_hash": "ef6e2cb981169a65"
+    },
+    {
+      "text": "Naming the refused item exposed the real fault: a tool offered references the check never accepted.",
+      "source": {
+        "path": "Setup/hermes-working-lessons.md",
+        "locator": "Refusals and spending",
+        "quote": "Naming the refused item exposed the real fault: a tool offered references that the check never accepted."
+      },
+      "section_hash": "ef6e2cb981169a65"
+    }
+  ],
+  "related": [
+    "rule-make-io-failures-loud",
+    "lesson-error-in-check-fails-it",
+    "rule-write-down-the-step-graph"
+  ],
+  "superseded_by": null,
+  "covers": [],
+  "tool": null,
+  "last_review": "2026-12-26",
+  "retire_when": "A shared validation library used by our agents names the item and reason in every refusal by construction"
+}

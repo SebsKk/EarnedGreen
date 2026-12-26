@@ -14,6 +14,7 @@
 - For each requirement, name the observable that proves it (emitted text, stored row, HTTP response) and confirm the check reads that observable, not a proxy such as layout geometry; more loop iterations cannot find a defect the checks cannot see.
 - Before relying on a loop, confirm each check goes red on an implementation that breaks the requirement the way a user would see it.
 - Report the verdict of an authored-only suite as low-independence.
+- When a check must be written for the task, give a separate author on a strong model the requirements and the state before the change, not your plan or reasoning, and still do not count its checks as independent.
 
 ## Check
 - [mechanical] The report states which checks came from an independent source and which were authored for this task.
@@ -22,10 +23,10 @@
 ## Limits
 - Measured and diagnosed on one task (citation rendering in a JS report builder, 3 arms x 3 trials); matching observables to requirements is a judgement, not a measured remedy.
 - Admission still removes vacuous checks; it does not make the remaining ones strong.
-- External (secondhand): PBT-Bench found agent-derived properties missing 17 to 58% of seeded bugs.
+- External (secondhand): PBT-Bench found agent-derived properties missing 17 to 58% of seeded bugs. Two 2026 preprints on SWE-bench Verified agree in part: asking for more or fewer tests did not change solved tasks significantly, and tests from a separate author lowered them when its model was weak (61.2 to 57.3 percent) and raised them when it was strong (65.3).
 
 ## Evidence
-measured-null: Release 0.6.3: agent-authored, gate-admitted checks measured zero lift (9 runs, all 92). BENCHMARKS.md: citation rendering in a JS report builder, 3 arms x 3 trials, silent_defect_rate 0.125 in every arm. Diagnosed cause (BENCHMARKS.md, CAPABILITIES.md): the loop machinery worked on the dimensions it covered, but on the hardest dimension the clean-context author grounded its check in a weaker observable (layout geometry) than the held-out oracle (emitted text), so the suite went green on iteration one and no iteration budget could force the fix; self-authored checks have a ceiling set by the author, not by the loop. External, secondhand (Setup/earned-green.md): PBT-Bench measured agent-derived properties missing 17 to 58% of seeded bugs.
+measured-null: Release 0.6.3: agent-authored, gate-admitted checks measured zero lift (9 runs, all 92). BENCHMARKS.md: citation rendering in a JS report builder, 3 arms x 3 trials, silent_defect_rate 0.125 in every arm. Diagnosed cause (BENCHMARKS.md, CAPABILITIES.md): the loop machinery worked on the dimensions it covered, but on the hardest dimension the clean-context author grounded its check in a weaker observable (layout geometry) than the held-out oracle (emitted text), so the suite went green on iteration one and no iteration budget could force the fix; self-authored checks have a ceiling set by the author, not by the loop. External, secondhand (Setup/earned-green.md): PBT-Bench measured agent-derived properties missing 17 to 58% of seeded bugs. The instruction to use a separate author who has not read your reasoning comes from the opt-in author command (awbp/check_authoring.py); its effect was not measured on its own. Outside studies added 2026-12-26: SRC-95 and SRC-96, preprints.
 
 ## Sources
 - Zero lift, 9 runs.
@@ -68,6 +69,32 @@ measured-null: Release 0.6.3: agent-authored, gate-admitted checks measured zero
   - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "caught real failures and forced fixes on the dimensions it covered."
 - The idea was to have the agent write its own checks in a clean context, then admit some of them.
   - `BENCHMARKS.md` > Null 1 — self-authored checks buy nothing: "Have the agent write its own checks in a clean context, then admit"
+- The check-authoring brief tells its author that it will not implement the task.
+  - `awbp/check_authoring.py` > build_brief: "You are authoring the check suite for a task you will not implement."
+- An author that has read your reasoning inherits your assumptions about what done means.
+  - `awbp/awbp.py` > cmd_author: "that has read your reasoning inherits your assumptions about what 'done' means."
+- Authoring and admitting checks is opt-in.
+  - `CAPABILITIES.md` > B. Measured at zero: "`awbp author` / `admit`, opt-in"
+- START-HERE.md step 3 has the agent write the code against checks already frozen, which it cannot tune.
+  - `START-HERE.md` > 3. Implement: "Now write the code. The checks are already frozen, so you cannot tune them to fit what you built."
+- The provenance rank puts authored checks below repository tests and derived checks.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "diff-derived/data/repo-tests=4, host/relation/acceptance/finding=3, spec=2, authored/council=1, model-review=0"
+- The independence floor sits above spec-derived checks.
+  - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "with the independence floor set ABOVE spec"
+- The author command tells the caller to use a clean-context subagent.
+  - `awbp/awbp.py` > cmd_author: "Have a subagent with a CLEAN CONTEXT answer it. Clean context is the point: an author"
+- START-HERE.md step 5 makes freezing an extra check opt in, citing what self-authored admitted checks measured.
+  - `START-HERE.md` > 5. Prove the green was earned: "pass there; `Setup/earned-green.md`). Self-authored admitted checks measured zero correctness lift."
+- START-HERE.md step 5: the extra check is written as a test that fails on the old code, then admitted.
+  - `START-HERE.md` > 5. Prove the green was earned: "Otherwise, freeze an extra check (opt in): write the check as a test that fails on the old code,"
+- awbp author is deprecated: self-authored checks measured no correctness lift.
+  - `awbp/awbp.py` > AUTHOR_DEPRECATED: "AUTHOR_DEPRECATED = ("awbp author is deprecated: self-authored checks measured no correctness lift (BENCHMARKS.md, ""
+- Instead: write the check as a test that fails on the old code, then admit it.
+  - `awbp/awbp.py` > AUTHOR_DEPRECATED: ""Null 1). Instead write the check as a test that fails on the old code, then admit it: {admit}")"
+- Telling four models to write tests or not to moved solved tasks by 0 to 13 of 500, not significantly.
+  - `Setup/review-and-security-sources.md` > 7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries: "the number of solved tasks moved by 0 to 13 out of 500 per model, with no statistically significant difference"
+- With the same repair agent, a weak author's tests lowered solved tasks and a strong author's raised them.
+  - `Setup/review-and-security-sources.md` > 7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries: "With the same repair agent, tests from the weak base model lowered solved tasks from 61.2 to 57.3 percent, and tests from GPT-5.6-sol raised them to 65.3 percent."
 
 ## Related
-`lesson-check-must-be-seen-red`, `deadend-model-review-not-certifying`, `finding-diff-derived-predicates-narrow`, `lesson-check-author-without-your-reasoning`, `tool-awbp-author-admit`, `tool-oracle-cli-derive`
+`lesson-check-must-be-seen-red`, `deadend-model-review-not-certifying`, `finding-diff-derived-predicates-narrow`, `tool-awbp-author-admit`, `tool-oracle-cli-derive`

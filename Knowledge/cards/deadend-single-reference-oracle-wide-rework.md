@@ -58,4 +58,4 @@ measured-null: Release 0.6.0 notes: measured on a real 4-commit era, exact proje
   - `awbp/diff_oracle.py` > derive_relational: "agreement of every other valid implementation"
 
 ## Related
-`finding-forcing-loop-hard-families`, `finding-diff-derived-predicates-narrow`, `lesson-lead-the-report-with-the-gap`, `tool-oracle-cli-derive`, `tool-coverage-manifest`
+`finding-forcing-loop-hard-families`, `finding-diff-derived-predicates-narrow`, `tool-coverage-manifest`, `tool-oracle-cli-derive`

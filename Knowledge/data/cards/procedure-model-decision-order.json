@@ -32,9 +32,10 @@
   ],
   "do": [
     "Keep any model or effort the user named; a recommendation applies to one session, task or subagent and must not silently persist as the user's default.",
-    "In Earned Green, python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile <profile> --risk <low|medium|high|critical> prints a suggested selector as advice (automation_allowed false unless a caller opts in). Over MCP it is eg_resolve_model, listed only inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1 and callable by name elsewhere.",
-    "If the catalogue is expired or availability unknown, recommend a refresh or the provider's current alias and record why, as the task pack does (a Claude slot keeps its family alias and notes the expiry; a tier with no alias, such as an OpenAI tier, is named only as the tier with a note that the version must be looked up), rather than guessing an id.",
-    "Record provider, requested selector, resolved model, effort, fallback and catalogue timestamp with the task's evidence."
+    "In Earned Green, python -B <earned-green>/awbp/resolve_capability_profile.py --provider anthropic-claude-code --profile <profile> --risk <low|medium|high|critical> prints a suggested selector as advice (automation_allowed false unless a caller opts in). Over MCP it is eg_resolve_model, listed only inside the Earned Green checkout or with AWBP_MCP_ALL_TOOLS=1 and callable by name elsewhere. Profile ids are in Models/profiles.json; an unknown one is refused. It refuses a risk above the profile's max_risk (exit 1) and reports human_gate: choose a profile that allows the risk, and get human approval where human_gate is true.",
+    "If the catalogue is expired or availability unknown, recommend a refresh or the provider's current alias and record why, as the task pack does (a Claude slot keeps its family alias and notes the expiry; a tier with no alias, such as an OpenAI tier, is named only as the tier with a note that the version must be looked up), rather than guessing an id. In Earned Green, powershell -NoProfile -ExecutionPolicy Bypass -File <earned-green>/tools/model-refresh-plan.ps1 says whether the catalogue is due.",
+    "Record provider, requested selector, resolved model, effort, fallback and catalogue timestamp with the task's evidence.",
+    "For an AI call inside a Hermes product, take the model from AI Compass, which holds the models our tests picked per kind of task (python -m hermes_ai_compass guide, where the library is installed), not from Earned Green's catalogue."
   ],
   "check": [
     {
@@ -44,7 +45,8 @@
   ],
   "limits": [
     "The profile and catalogue files are Earned Green's own (Models/profiles.json, Models/providers.json); other setups need their own mapping.",
-    "Every non-advisory awbp task pack records suggested selectors as advice (an advisory task writes no enforcement.json): automation_allowed is false by default, Claude slots name a family alias (haiku, sonnet, opus, fable), and a provider version is named only while the catalogue is unexpired."
+    "Every non-advisory awbp task pack records suggested selectors as advice (an advisory task writes no enforcement.json): automation_allowed is false by default, Claude slots name a family alias (haiku, sonnet, opus, fable), and a provider version is named only while the catalogue is unexpired.",
+    "Earned Green's own catalogue expired on 2026-10-03 and was not refreshed by 2026-12-26, so its version advice is off until it is; AI Compass covers AI calls inside a product, not the choice of a coding agent's model."
   ],
   "claims": [
     {
@@ -289,11 +291,100 @@
         "quote": "Automatic switching remains recommendation-only until repository A/B evals show better outcome quality after accounting for cost and latency."
       },
       "section_hash": "9da90a552b167eb5"
+    },
+    {
+      "text": "AI Compass holds the models our tests picked for each kind of AI task, and its guide command tells an agent how to use it.",
+      "source": {
+        "path": "Setup/hermes-working-lessons.md",
+        "locator": "Facts about our setup",
+        "quote": "AI Compass in the AI Space holds the models our tests picked for each kind of AI task inside a product, live chat and research included; its library runs a task on that model, and `python -m hermes_ai_compass guide` tells an agent how to use it."
+      },
+      "section_hash": "3e8343dd0d59fa2d"
+    },
+    {
+      "text": "Earned Green's own model catalogue expired on 2026-10-03 and had not been refreshed by 2026-12-26.",
+      "source": {
+        "path": "Setup/hermes-working-lessons.md",
+        "locator": "Facts about our setup",
+        "quote": "Earned Green's own model catalogue, Models/providers.json, expired on 3 October 2026 and had not been refreshed by 26 December 2026."
+      },
+      "section_hash": "3e8343dd0d59fa2d"
+    },
+    {
+      "text": "BENCHMARKS.md: the cost router (profile to model) is wired, n=1, unmeasured.",
+      "source": {
+        "path": "BENCHMARKS.md",
+        "locator": "What is measured, what is wired, what is neither",
+        "quote": "| cost router (profile → model) | **wired, n=1, unmeasured**"
+      },
+      "section_hash": "039c16f0f8e4e228"
+    },
+    {
+      "text": "An expired catalogue adds a blocking reason even then.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "blocked.append(f\"the model catalogue expired on {catalog['expires_at']}; refresh it\")"
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "The Python resolver requires --risk.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "main",
+        "quote": "parser.add_argument(\"--risk\", choices=RISK_LEVELS, required=True)"
+      },
+      "section_hash": "5af4ee6d104759bc"
+    },
+    {
+      "text": "A profile not in Models/profiles.json is refused as unknown.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "raise ValueError(f\"unknown capability profile {profile!r}\")"
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "It covers tools/model-refresh-plan.ps1.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "\"covers\": [\"ps1:tools/model-refresh-plan.ps1\"], \"powershell\": True,"
+      },
+      "section_hash": "fe7304d18624504c"
+    },
+    {
+      "text": "It says whether the model catalogue refresh is due.",
+      "source": {
+        "path": "awbp/mcp_capabilities.py",
+        "locator": "SPECS",
+        "quote": "\"Says whether the model catalogue refresh is due and lists each provider's discovery \""
+      },
+      "section_hash": "fe7304d18624504c"
+    },
+    {
+      "text": "The resolver refuses a task risk above the profile's max_risk.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "raise ValueError(f\"capability profile {profile!r} is below the task risk floor: it is not permitted for risk \""
+      },
+      "section_hash": "df7bc79a14f414bd"
+    },
+    {
+      "text": "The resolver's answer reports whether the profile needs a human gate.",
+      "source": {
+        "path": "awbp/resolve_capability_profile.py",
+        "locator": "resolve",
+        "quote": "\"human_gate\": bool(profile_def.get(\"human_gate\")),"
+      },
+      "section_hash": "df7bc79a14f414bd"
     }
   ],
   "related": [
-    "tool-execution-strategy",
-    "tool-model-route"
+    "tool-execution-strategy"
   ],
   "superseded_by": null,
   "covers": [
@@ -303,7 +394,12 @@
     "guidance-model-recommend-scoped",
     "guidance-record-actual-model-effort",
     "guidance-record-model-resolution",
-    "guidance-select-profile-not-model-id"
+    "guidance-select-profile-not-model-id",
+    "tool-resolve-capability-profile",
+    "tool-ps1-model-route",
+    "tool-ps1-model-refresh-plan",
+    "lesson-cost-router-wired-unmeasured",
+    "finding-cost-router-unmeasured"
   ],
   "tool": {
     "cli": "python -B <earned-green>/awbp/resolve_capability_profile.py --provider P --profile PROFILE --risk R",
@@ -311,5 +407,5 @@
     "read_only": true,
     "platform": "any"
   },
-  "last_review": "2026-10-03"
+  "last_review": "2026-12-26"
 }

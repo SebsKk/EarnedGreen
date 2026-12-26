@@ -22,13 +22,15 @@
 - A separate index per tenant meets the rule too; the canary test still applies.
 
 ## Evidence
-mechanism: Rests on the promoted sources page: OWASP LLM08 and LLM02 (2025, checked). The query time filter and canary design are our judgement. No Earned Green measurement.
+mechanism: Rests on the promoted sources page: OWASP LLM08 and LLM02 (2025, checked). The query time filter and canary design are our judgement. No Earned Green measurement. In the 2026 edition the same risk is LLM09 (SRC-80, checked 2026-12-26).
 
 ## Sources
 - OWASP's Top 10 for LLM Applications, 2025, names vector and embedding weaknesses as LLM08 (checked).
   - `Setup/review-and-security-sources.md` > 3. Application security: standards: "LLM08 Vector and Embedding Weaknesses"
 - The same list names sensitive information disclosure as LLM02 (checked).
   - `Setup/review-and-security-sources.md` > 3. Application security: standards: "LLM02 Sensitive Information Disclosure"
+- OWASP's Top 10 for LLM Applications, 2026, names vector and embedding weaknesses as LLM09.
+  - `Setup/review-and-security-sources.md` > 7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries: "LLM09 Vector and Embedding Weaknesses"
 
 ## Related
 `rule-gateway-tools-least-agency`, `rule-cache-and-shared-state-cases`

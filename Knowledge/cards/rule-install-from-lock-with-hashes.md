@@ -19,10 +19,10 @@
 
 ## Limits
 - NIST SSDF PS.3 and PW.4 ask for provenance of release components and for well secured third party components; tying them to lockfiles and hashes is our application, not the standard's words.
-- On the GitHub Free plan a failing install step shows red but cannot block a merge.
+- Without a ruleset or branch protection that requires it, a failing install step shows red but cannot block a merge; no Hermes repository read on 2026-12-26 had one (rule-merge-gate-is-server-side).
 
 ## Evidence
-mechanism: Rests on the promoted sources page (NIST SSDF PS.3 and PW.4, standard, applied to lockfiles by us; the CISA Shai-Hulud alert, over 500 packages, scale only) and release 0.7.4 notes (the GitHub Free plan probe).
+mechanism: Rests on the promoted sources page (NIST SSDF PS.3 and PW.4, standard, applied to lockfiles by us; the CISA Shai-Hulud alert, over 500 packages, scale only) and the working lessons page (no merge rule on any of the 30 Hermes repositories, 2026-12-26).
 
 ## Sources
 - NIST SSDF PS.3 asks to archive and protect each release, keeping provenance data for its components (standard).
@@ -33,8 +33,8 @@ mechanism: Rests on the promoted sources page (NIST SSDF PS.3 and PW.4, standard
   - `Setup/review-and-security-sources.md` > 3. Application security: standards: "none of these names lock files, hashes or CI audit gates"
 - The CISA alert of 23 Sep 2025 on the Shai-Hulud npm compromise, cited for scale only.
   - `Setup/review-and-security-sources.md` > 4. Application security: what models get wrong: "Over 500 packages compromised."
-- On the GitHub Free plan the Hermes organization is on, a CI check can show red but cannot block a merge (read only probe of 2026-10-03).
-  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "a CI check can show red but cannot block"
+- On 2026-12-26 none of the 30 repositories of the organization had a ruleset or a protected default branch, so a red check blocked no merge there.
+  - `Setup/hermes-working-lessons.md` > Facts about our setup: "On 26 December 2026 all 30 repositories of the organization were read: none had a ruleset and none had a protected default branch, so a red check still blocks no merge there."
 
 ## Related
 `rule-new-dependency-must-exist`, `rule-dependency-cooldown`, `rule-known-vulnerable-dependency-fails`

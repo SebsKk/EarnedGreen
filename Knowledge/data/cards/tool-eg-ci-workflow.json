@@ -2,7 +2,7 @@
   "id": "tool-eg-ci-workflow",
   "type": "tool",
   "title": "Add Earned Green's CI checks to a repository as one eg-required job",
-  "summary": "Adding CI checks to a product repository: ci_templates.py, init and the setup planner write eg-ci.yml calling the reusable eg-required.yml (for a new setup Earned Green's published one), one job that fails unless every check passed; notify starts only on red. On GitHub Free red cannot block a merge.",
+  "summary": "Adding CI checks to a product repository: ci_templates.py, init and the setup planner write eg-ci.yml calling the reusable eg-required.yml (for a new setup Earned Green's published one), one job that fails unless every check passed; notify starts only on red. Red blocks only if a rule requires it.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
@@ -47,7 +47,7 @@
   ],
   "limits": [
     "One job with steps, not one job per check: each check step continues on error and a Verdict step that always runs fails the job unless every outcome is success (failure, cancelled, skipped or empty all fail, except the seven checks a docs only change skips, shown as SKIPPED, which pass: release 0.7.10). A check that could not start shows NOT CHECKED, and one SETUP line fails the job and says the change is not at fault. The caller has no path filters. ci_templates.py writes every template whatever the stack. Only the setup writes a Node version it finds as eg-ci.yml's node-version input; ci_templates.py passes none. Not run on GitHub in this round. working-directory (default \".\", the root, so existing callers are unchanged) decides where the stack is detected and where the detected install, test, type check and lint commands, the dependency audit (that folder's requirements, uv.lock or installed environment, and npm audit on its package-lock.json), Bandit and red on base (red_on_base.py --project-dir) run; Node is also set up for a package.json at the root. Commands set in the caller still run from the repository root. Red on base with a working-directory other than the root needs an earned-green-ref whose red_on_base.py has --project-dir.",
-    "On the GitHub Free plan Hermes's private repositories have no branch protection or rulesets (release 0.7.4), so the status shows red but cannot stop a merge (rule-merge-gate-is-server-side). The notify job (eg-notify) runs no check and starts only when the run is red: the eg-required job failed, or was cancelled outside a pull request, with earned-green-repository set; or when GitHub's own step outcomes show a failed check while the job came out green (forged output, which code under test could write), and that run is forced red. A green run never starts it. It checks out Earned Green only, never the repository's code, and runs awbp/ci_notify.py, which builds one plain Slack message from approved fields and keeps one open list issue per repository; a Slack or GitHub problem is a warning and never turns a run red. It needs issues: write from the caller. The weekday sweep, eg-sweep.yml calling Earned Green's eg-sweep-shared.yml, closes what a later green run fixed, reminds about a red main branch and lists new exemptions; without the token it does nothing.",
+    "No Hermes repository read on 2026-12-26 had branch protection or a ruleset, so there the status shows red but cannot stop a merge (rule-merge-gate-is-server-side). The notify job (eg-notify) runs no check and starts only when the run is red: the eg-required job failed, or was cancelled outside a pull request, with earned-green-repository set; or when GitHub's own step outcomes show a failed check while the job came out green (forged output, which code under test could write), and that run is forced red. A green run never starts it. It checks out Earned Green only, never the repository's code, and runs awbp/ci_notify.py, which builds one plain Slack message from approved fields and keeps one open list issue per repository; a Slack or GitHub problem is a warning and never turns a run red. It needs issues: write from the caller. The weekday sweep, eg-sweep.yml calling Earned Green's eg-sweep-shared.yml, closes what a later green run fixed, reminds about a red main branch and lists new exemptions; without the token it does nothing.",
     "Scanners are free ones (Semgrep, Bandit, a dependency audit) and there is no AI review step. Actions minutes on private repositories are billed beyond the account's free quota. Release 0.7.10 inputs, which the caller template does not set; docs only and test selection need the Earned Green checkout (earned-green-repository and ORG_GITHUB_READ_TOKEN set) and a pinned release with awbp/test_select.py, otherwise everything runs: docs-only-fast-path (on by default: a pull request or merge queue change touching only *.md, *.rst or image files at the top of the project folder or the repository, or *.md, *.rst, *.txt or image files under a top level docs/ folder, skips the install, tests, type check, lint, dependency audit, SAST and migration check, shown as SKIPPED, which passes; gitleaks, Earned Green's secret scan, client identifiers, dependency names, test integrity and red on base still run; a push always runs everything), test-selection (off by default; opt in, pytest only, on a pull request it runs only the test files the change can reach, while pushes and the merge queue run every test and other test runners always run in full and every test whenever it is unsure, the selected run fails or runs no test; it saved no time on the trial and trusts the project's imports), inline-results (on by default, tool-eg-ci-steps) and dependency-cache (on by default). Moving a caller to 0.7.10 changes only the pin (uses: and earned-green-ref). Every check stays in one job. On the seven product repositories' trial every check gave the same result as 0.7.9 on the same change."
   ],
   "claims": [
@@ -104,15 +104,6 @@
         "quote": "a job skipped by a condition reports success, so a required job must not be skippable"
       },
       "section_hash": "f0e9d12b599047c9"
-    },
-    {
-      "text": "Release 0.7.4: on these private repositories a CI check can show red but cannot block.",
-      "source": {
-        "path": "Runtime/stable/release-notes/0.7.4.md",
-        "locator": "Release 0.7.4",
-        "quote": "a CI check can show red but cannot block, and local hooks and the Earned Green gate are the only enforcement"
-      },
-      "section_hash": "9a04bbf624983f2c"
     },
     {
       "text": "Owner decisions O2 and O3: free scanners, no AI review in CI.",
@@ -491,6 +482,15 @@
         "quote": "check(\"S2: token set but refused: one SETUP line saying so, the job stays red\","
       },
       "section_hash": "b2ab251dcb5a82a6"
+    },
+    {
+      "text": "On 2026-12-26 none of the 30 repositories of the organization had a ruleset or a protected default branch, so a red check blocked no merge there.",
+      "source": {
+        "path": "Setup/hermes-working-lessons.md",
+        "locator": "Facts about our setup",
+        "quote": "On 26 December 2026 all 30 repositories of the organization were read: none had a ruleset and none had a protected default branch, so a red check still blocks no merge there."
+      },
+      "section_hash": "3e8343dd0d59fa2d"
     }
   ],
   "related": [
@@ -515,6 +515,6 @@
     "read_only": false,
     "platform": "any"
   },
-  "last_review": "2026-10-12",
+  "last_review": "2026-12-26",
   "retire_when": "A shared organization workflow or another CI definition runs the same checks on every product repository and supersedes the template; a step inside it goes when GitHub's own scanning or another required check does the same job."
 }

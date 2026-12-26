@@ -127,4 +127,4 @@ mechanism: Core/runtime.md > Startup step 4 (since release 0.7.3 the Context Pac
   - `awbp/mcp_capabilities.py` > SPECS: "Deprecated: its main output, the mode tier, measured zero for correctness (BENCHMARKS.md, "
 
 ## Related
-`procedure-earned-green-startup`, `deadend-scaffolding-no-correctness-lift`, `deadend-mode-ladder-zero-lift`
+`procedure-earned-green-startup`, `deadend-scaffolding-no-correctness-lift`

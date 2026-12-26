@@ -3,7 +3,7 @@
 
 `rule-merge-gate-is-server-side` | rule | status: current | tier: supporting | scope: portable
 
-**Summary:** Relying on a CI check or review to keep bad code out of the default branch: only a server side rule (branch protection or a ruleset requiring the check) stops a merge; Hermes's private repositories on GitHub Free have none, so local hooks and the Earned Green gate are the only enforcement.
+**Summary:** Relying on a CI check or review to keep bad code out of the default branch: only a server side rule (branch protection or a ruleset requiring the check) stops a merge; none of the 30 Hermes repositories read on 2026-12-26 had one, so local hooks and the Earned Green gate are the only enforcement.
 
 **Applies when:** planning, claiming or relying on a merge gate: a required CI check or approval, no force push to the default branch, or a statement that a change cannot be merged without passing something
 
@@ -11,26 +11,26 @@
 
 ## Do
 - Before calling a check a gate, find out whether the repository's plan and settings let it block: a ruleset or branch protection on the default branch that requires the status, forbids force push and deletion, and requires review. GitHub states rulesets for Team and Enterprise, and organization level rulesets for Enterprise, so on Team each repository carries its own.
-- Where nothing server side blocks, as on Hermes's private repositories on the GitHub Free plan, say so: a red CI check is a signal, not a gate, and the enforcement is the local pre-push hook, the Claude Code hooks and the Earned Green pre-submit gate, which a person can skip.
+- Where nothing server side blocks, say so: a red CI check is a signal, not a gate, and the enforcement is the local pre-push hook, the Claude Code hooks and the Earned Green pre-submit gate, which a person can skip. Hermes is on GitHub Team, which allows rules, but none of the 30 Hermes repositories read on 2026-12-26 had one set; look at the repository's current rules before saying either way.
 - Write that a change cannot be merged, or that a check is required, only when the server side rule exists, and name it.
 
 ## Check
 - [judgement] Every statement that a check blocks a merge names the server side rule that makes it block, or says the check only reports.
 
 ## Limits
-- Owner decision O1 (release 0.7.4): no move to GitHub Team for now, so on those repositories nothing server side blocks a merge; a person can always push past the local hooks (git push --no-verify, or EG_SKIP_CHECKS with a logged reason).
-- The GitHub facts are dated: the plan probe ran on 2026-10-03 and the rulesets page was read on 2026-10-04. SLSA v1.2's source track asks for the same controls at higher levels: a control that stops force push at Source Level 2, two trusted persons agreeing to a change at Source Level 4.
+- Turning rules on is the owner's decision, not the agent's. Until then a person can always push past the local hooks (git push --no-verify, or EG_SKIP_CHECKS with a logged reason).
+- The GitHub facts are dated: the plan and the 30 repositories were read on 2026-12-26 and the rulesets page on 2026-10-04. SLSA v1.2's source track asks for the same controls at higher levels: a control that stops force push at Source Level 2, two trusted persons agreeing to a change at Source Level 4.
 
 ## Evidence
-mechanism: Release 0.7.4: a read only probe on 2026-10-03 found the Hermes-Intelligence organization on the GitHub Free plan, where the branch protection and rulesets APIs answer 403 for its private repositories; owner decision O1 keeps that plan for now. GitHub states rulesets for Team and Enterprise, at the organization level for Enterprise (sources page, checked). Not measured.
+mechanism: Read only check of 2026-12-26: GitHub reports the organization on the Team plan, and none of its 30 repositories had a ruleset or a protected default branch (Setup/hermes-working-lessons.md). This replaces the GitHub Free finding of 2026-10-03 and owner decision O1 of release 0.7.4. GitHub states rulesets for Team and Enterprise, at the organization level for Enterprise (sources page, checked). Not measured.
 
 ## Sources
-- The probe found the Hermes-Intelligence organization on the GitHub Free plan.
-  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "found the Hermes-Intelligence organization on the GitHub Free plan (plan name free, 0 seats)"
-- So branch protection and rulesets are unavailable on these private repositories, and a CI check can show red but cannot block.
-  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "So branch protection and rulesets are unavailable on these private repositories, and nothing on the server side can stop a merge: a CI check can show red but cannot block"
-- Owner decision O1: no move to GitHub Team for now; until then nothing server side blocks a merge.
-  - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "O1: no move to GitHub Team for now; the owner will raise it with the team; until then nothing server side blocks a merge, so local hooks and CI that reports red carry the load."
+- On 2026-12-26 GitHub reported the organization on the Team plan.
+  - `Setup/hermes-working-lessons.md` > Facts about our setup: "On 26 December 2026 GitHub reported the Hermes-Intelligence organization on the Team plan."
+- On 2026-12-26 none of the 30 repositories of the organization had a ruleset or a protected default branch, so a red check blocked no merge there.
+  - `Setup/hermes-working-lessons.md` > Facts about our setup: "On 26 December 2026 all 30 repositories of the organization were read: none had a ruleset and none had a protected default branch, so a red check still blocks no merge there."
+- This replaces the GitHub Free finding of 2026-10-03 and owner decision O1.
+  - `Setup/hermes-working-lessons.md` > Facts about our setup: "This replaces the GitHub Free finding of 3 October 2026 and owner decision O1"
 - Owner rule D6: a person can always push, and a skip is logged with its reason.
   - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "A person can always push, and a skip is logged with its reason."
 - GitHub: a ruleset applies on Team and Enterprise; organization level rulesets are stated for Enterprise, so on Team each repository carries its own.

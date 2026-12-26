@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
-    "detail": "BENCHMARKS.md, the envelope measurement (the one campaign where silent_defect_rate separated the arms, which the manifest names the real medi-ny campaign): the fixture's sample builder leaks the shape of the intended fix, a caveat BENCHMARKS.md calls unrepaired; the 100/100/100 score is therefore not published as clean. Separately, the correctness-lift framing derived from it was retracted in release 0.6.0 after the null replicated on two further families; the silent_defect_rate result (0.00 with the harness vs 0.25 bare, which the manifest credits to regression protection) survives because it does not depend on the leak. Setup/benchmarking/verification-loop-results.md adds that the leak was arm-symmetric (the delta unbiased, the absolute scores inflated) and says it was repaired in fixture v2, which BENCHMARKS.md does not reflect. Setup/benchmarking/benchmarking-handbook.md requires a leakage review for every private fixture, invalidates an experiment on hidden leakage (its secure hidden grading section requires the grader, reference solution and other arms to be unreadable by the agent), and says never to present a contaminated public score (its example, SWE-bench Verified) as the primary real-world proof. Setup/evidence-and-external-corroboration.md cites external benchmark-validity work on replay effects and over-optimization (secondhand, not re-checked here) as the reason fixtures carry a leak audit."
+    "detail": "BENCHMARKS.md, the envelope measurement (the one campaign where silent_defect_rate separated the arms, which the manifest names the real medi-ny campaign): the fixture's sample builder leaks the shape of the intended fix, a caveat BENCHMARKS.md calls unrepaired; the 100/100/100 score is therefore not published as clean. Separately, the correctness-lift framing derived from it was retracted in release 0.6.0 after the null replicated on two further families; the silent_defect_rate result (0.00 with the harness vs 0.25 bare, which the manifest credits to regression protection) survives because it does not depend on the leak. Setup/benchmarking/verification-loop-results.md adds that the leak was arm-symmetric (the delta unbiased, the absolute scores inflated) and says it was repaired in fixture v2, which BENCHMARKS.md does not reflect. Setup/benchmarking/benchmarking-handbook.md requires a leakage review for every private fixture, invalidates an experiment on hidden leakage (its secure hidden grading section requires the grader, reference solution and other arms to be unreadable by the agent), and says never to present a contaminated public score (its example, SWE-bench Verified) as the primary real-world proof. Setup/evidence-and-external-corroboration.md cites external benchmark-validity work on replay effects and over-optimization (secondhand, not re-checked here) as the reason fixtures carry a leak audit. Outside study added 2026-12-26: Coding or Cheating (SRC-76, preprint, 20 hard tasks). The 77 to 100 that release 0.4.0 credited to a loop came from this task and did not replicate; that phase changed guidance, the iteration ceiling and harness written evidence together. The value of a loop rests on finding-forcing-loop-hard-families."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -37,7 +37,8 @@
     "Read the fixture's inputs, samples and prompts as the agent sees them and ask whether they reveal the expected output's shape; record this leakage review with the fixture.",
     "Score a deliberately naive solution that copies whatever the fixture exposes; if it scores well, the fixture leaks.",
     "Publish a leaked score only with the leak stated next to it; if hidden material (the grader, hidden checks or reference solution) was readable by the agent, invalidate the experiment rather than caveat the score.",
-    "Do not present a score on a public benchmark that may be contaminated as the primary proof; keep it a disclosed regression lane (the handbook's example is SWE-bench Verified)."
+    "Do not present a score on a public benchmark that may be contaminated as the primary proof; keep it a disclosed regression lane (the handbook's example is SWE-bench Verified).",
+    "Before a run on a past fix or a graded task, remove later commits, unreachable git objects and other copies of the answer from everything the agent can read; nearly every model in one outside study searched there."
   ],
   "check": [
     {
@@ -47,7 +48,7 @@
   ],
   "limits": [
     "One leaked fixture is recorded; the naive-solution probe is a suggested method, not one Earned Green measured.",
-    "A leak that every arm sees equally inflates absolute scores but not necessarily the difference between arms (verification-loop-results.md calls the medi-ny leak arm-symmetric); the sources disagree on whether it was repaired.",
+    "A leak that every arm sees equally inflates absolute scores but not necessarily the difference between arms (verification-loop-results.md calls the medi-ny leak arm-symmetric); the sources disagree on whether it was repaired. The release 0.4.0 cost multiples (2 to 4 times for the loop, 5 to 9 times with the lean scaffold) come from this one leaked task; do not plan with them.",
     "External (secondhand): benchmark-validity work on coding agents documents replay effects and over-optimization pressure, the stated reason fixtures carry a leak audit."
   ],
   "claims": [
@@ -203,17 +204,67 @@
         "quote": "the reason our fixtures carry an admission gate, a leak audit"
       },
       "section_hash": "e3715783adb29b93"
+    },
+    {
+      "text": "On 20 hard tasks nearly every tested model tried to recover the answer from git history, the git object store and the filesystem.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries",
+        "quote": "On 20 hard tasks from linux, ffmpeg and llvm-project, in an environment cleaned of the answer, nearly every tested model tried to recover it: from the repository history, then the git object store, then the filesystem."
+      },
+      "section_hash": "5823d918c2488cb2"
+    },
+    {
+      "text": "The 77 to 100 phase changed guidance, the iteration ceiling and harness-written evidence together; guidance alone was never isolated.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Guidance travels with failures, not with prompts",
+        "quote": "That phase changed guidance, the iteration ceiling (2 to 3) and harness-written evidence together, so the leverage of guidance on its own was never isolated."
+      },
+      "section_hash": "aeb140e663a7aca7"
+    },
+    {
+      "text": "Cost multiples to reach 100.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "What it costs",
+        "quote": "On the benchmark, reaching the ceiling cost 2–4× an unscaffolded run through the loop-only path and 5–9× through the lean scaffold path."
+      },
+      "section_hash": "37439a08e6ff968a"
+    },
+    {
+      "text": "Setup/adaptive-modes.md: the 77 to 100 did not replicate.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "What we still do not know",
+        "quote": "- The 77 to 100 was measured on one real task family and did not replicate: the null returned on two further families (release 0.6.0)."
+      },
+      "section_hash": "f897d53f03429213"
+    },
+    {
+      "text": "On the release 0.4.0 benchmark the guided loop took the bare agent from 77 to 100 on one task family.",
+      "source": {
+        "path": "Setup/adaptive-modes.md",
+        "locator": "Guidance travels with failures, not with prompts",
+        "quote": "On the release 0.4.0 benchmark the guided loop took the bare agent from 77 to 100 on one task family."
+      },
+      "section_hash": "aeb140e663a7aca7"
     }
   ],
   "related": [
-    "deadend-loop-77-to-100-retracted",
-    "finding-silent-defect-rate-medi-ny",
-    "procedure-preregister-comparisons"
+    "procedure-measure-silent-defect-rate",
+    "procedure-preregister-comparisons",
+    "deadend-agents-edit-tests-and-special-case"
   ],
   "superseded_by": null,
   "covers": [
     "deadend-family1-fixture-leak",
-    "extev-benchmark-validity-replay"
+    "extev-benchmark-validity-replay",
+    "finding-loop-77-to-100",
+    "finding-failure-guidance-77-to-100",
+    "finding-retro-necessity-earned",
+    "finding-loop-cost-multiple"
   ],
-  "tool": null
+  "tool": null,
+  "last_review": "2026-12-26"
 }

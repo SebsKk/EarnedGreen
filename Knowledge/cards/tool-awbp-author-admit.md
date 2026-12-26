@@ -154,4 +154,4 @@ mechanism: Release 0.5.0 mechanism (Setup/earned-green.md), node/JS hardening re
   - `awbp/necessity_probe.py` > probe: "f"Then probe again: {_awbp(workspace, 'probe')}. Only when a requirement needs a check of its own ""
 
 ## Related
-`deadend-agent-authored-checks`, `tool-awbp-task`, `tool-oracle-cli-derive`, `lesson-verify-refactor-by-differential`, `tool-calibration-gate`
+`deadend-agent-authored-checks`, `tool-awbp-task`, `tool-oracle-cli-derive`, `lesson-verify-refactor-by-differential`, `tool-calibration-gate`, `lesson-check-must-be-seen-red`

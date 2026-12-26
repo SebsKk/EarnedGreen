@@ -55,4 +55,4 @@ mechanism: awbp/red_on_base.py runs the new and changed test files on the base c
   - `awbp/pre_submit_gate.py` > _test_command: "Python test files. check_command refuses those because it must not guess a plain script;"
 
 ## Related
-`deadend-agents-edit-tests-and-special-case`, `lesson-check-must-be-seen-red`, `definition-vacuity-gate`
+`deadend-agents-edit-tests-and-special-case`, `lesson-check-must-be-seen-red`

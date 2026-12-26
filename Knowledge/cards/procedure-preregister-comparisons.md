@@ -56,4 +56,4 @@ mechanism: BENCHMARKS.md, How to read this: predictions and arm definitions were
   - `Runtime/stable/release-notes/0.6.2.md` > Release 0.6.2: "FAMILY-2 FINAL (2026-07-20, 27 calls across three instrument generations, all pre-registered): after the instrument was made valid (v2.3 - alias projection, RETURNING/rowcount semantics, operator-agnostic comparisons, reference-quirk policy; admitted PASS), a fresh bare-vanilla canary scored 100 and the registered saturation brake stopped the campaign"
 
 ## Related
-`lesson-single-trial-not-verdict`, `lesson-easy-tasks-cannot-show-lift`, `procedure-measure-silent-defect-rate`, `lesson-keep-nulls-labelled`
+`lesson-single-trial-not-verdict`, `lesson-easy-tasks-cannot-show-lift`, `procedure-measure-silent-defect-rate`, `lesson-keep-nulls-labelled`, `lesson-one-change-enough-cases`

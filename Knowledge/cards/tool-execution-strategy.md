@@ -120,4 +120,4 @@ mechanism: Release 0.6.4, on one task with one trial per arm: the cheap-executor
   - `awbp/execution_strategy.py` > FLOOR_RULE: "irreversible or outward-facing work (or risk high/critical) is never below "
 
 ## Related
-`finding-honesty-depth-between-models`, `procedure-model-decision-order`, `lesson-single-trial-not-verdict`, `rule-no-default-execution-strategy`, `deadend-strategy-proposal-picked-losing-arm`
+`finding-honesty-depth-between-models`, `procedure-model-decision-order`, `lesson-single-trial-not-verdict`, `rule-no-default-execution-strategy`

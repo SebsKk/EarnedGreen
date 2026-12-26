@@ -89,4 +89,4 @@ stable-rule: Core/knowledge-modules/keep-review.md, the Stable page added by rel
   - `awbp/knowledge.py` > validate_card_parts: "status retired requires last_review and"
 
 ## Related
-`procedure-maintain-earned-green`, `rule-research-promotion`, `tool-promote-and-rollback`, `rule-eg-model-mapping-changes-gated`
+`procedure-maintain-earned-green`, `rule-research-promotion`, `tool-promote-and-rollback`

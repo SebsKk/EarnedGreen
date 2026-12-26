@@ -2,11 +2,11 @@
   "id": "rule-merge-gate-is-server-side",
   "type": "rule",
   "title": "Call a check a merge gate only where a server side rule makes it block",
-  "summary": "Relying on a CI check or review to keep bad code out of the default branch: only a server side rule (branch protection or a ruleset requiring the check) stops a merge; Hermes's private repositories on GitHub Free have none, so local hooks and the Earned Green gate are the only enforcement.",
+  "summary": "Relying on a CI check or review to keep bad code out of the default branch: only a server side rule (branch protection or a ruleset requiring the check) stops a merge; none of the 30 Hermes repositories read on 2026-12-26 had one, so local hooks and the Earned Green gate are the only enforcement.",
   "status": "current",
   "evidence": {
     "strength": "mechanism",
-    "detail": "Release 0.7.4: a read only probe on 2026-10-03 found the Hermes-Intelligence organization on the GitHub Free plan, where the branch protection and rulesets APIs answer 403 for its private repositories; owner decision O1 keeps that plan for now. GitHub states rulesets for Team and Enterprise, at the organization level for Enterprise (sources page, checked). Not measured."
+    "detail": "Read only check of 2026-12-26: GitHub reports the organization on the Team plan, and none of its 30 repositories had a ruleset or a protected default branch (Setup/hermes-working-lessons.md). This replaces the GitHub Free finding of 2026-10-03 and owner decision O1 of release 0.7.4. GitHub states rulesets for Team and Enterprise, at the organization level for Enterprise (sources page, checked). Not measured."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -30,7 +30,7 @@
   ],
   "do": [
     "Before calling a check a gate, find out whether the repository's plan and settings let it block: a ruleset or branch protection on the default branch that requires the status, forbids force push and deletion, and requires review. GitHub states rulesets for Team and Enterprise, and organization level rulesets for Enterprise, so on Team each repository carries its own.",
-    "Where nothing server side blocks, as on Hermes's private repositories on the GitHub Free plan, say so: a red CI check is a signal, not a gate, and the enforcement is the local pre-push hook, the Claude Code hooks and the Earned Green pre-submit gate, which a person can skip.",
+    "Where nothing server side blocks, say so: a red CI check is a signal, not a gate, and the enforcement is the local pre-push hook, the Claude Code hooks and the Earned Green pre-submit gate, which a person can skip. Hermes is on GitHub Team, which allows rules, but none of the 30 Hermes repositories read on 2026-12-26 had one set; look at the repository's current rules before saying either way.",
     "Write that a change cannot be merged, or that a check is required, only when the server side rule exists, and name it."
   ],
   "check": [
@@ -40,36 +40,36 @@
     }
   ],
   "limits": [
-    "Owner decision O1 (release 0.7.4): no move to GitHub Team for now, so on those repositories nothing server side blocks a merge; a person can always push past the local hooks (git push --no-verify, or EG_SKIP_CHECKS with a logged reason).",
-    "The GitHub facts are dated: the plan probe ran on 2026-10-03 and the rulesets page was read on 2026-10-04. SLSA v1.2's source track asks for the same controls at higher levels: a control that stops force push at Source Level 2, two trusted persons agreeing to a change at Source Level 4."
+    "Turning rules on is the owner's decision, not the agent's. Until then a person can always push past the local hooks (git push --no-verify, or EG_SKIP_CHECKS with a logged reason).",
+    "The GitHub facts are dated: the plan and the 30 repositories were read on 2026-12-26 and the rulesets page on 2026-10-04. SLSA v1.2's source track asks for the same controls at higher levels: a control that stops force push at Source Level 2, two trusted persons agreeing to a change at Source Level 4."
   ],
   "claims": [
     {
-      "text": "The probe found the Hermes-Intelligence organization on the GitHub Free plan.",
+      "text": "On 2026-12-26 GitHub reported the organization on the Team plan.",
       "source": {
-        "path": "Runtime/stable/release-notes/0.7.4.md",
-        "locator": "Release 0.7.4",
-        "quote": "found the Hermes-Intelligence organization on the GitHub Free plan (plan name free, 0 seats)"
+        "path": "Setup/hermes-working-lessons.md",
+        "locator": "Facts about our setup",
+        "quote": "On 26 December 2026 GitHub reported the Hermes-Intelligence organization on the Team plan."
       },
-      "section_hash": "9a04bbf624983f2c"
+      "section_hash": "3e8343dd0d59fa2d"
     },
     {
-      "text": "So branch protection and rulesets are unavailable on these private repositories, and a CI check can show red but cannot block.",
+      "text": "On 2026-12-26 none of the 30 repositories of the organization had a ruleset or a protected default branch, so a red check blocked no merge there.",
       "source": {
-        "path": "Runtime/stable/release-notes/0.7.4.md",
-        "locator": "Release 0.7.4",
-        "quote": "So branch protection and rulesets are unavailable on these private repositories, and nothing on the server side can stop a merge: a CI check can show red but cannot block"
+        "path": "Setup/hermes-working-lessons.md",
+        "locator": "Facts about our setup",
+        "quote": "On 26 December 2026 all 30 repositories of the organization were read: none had a ruleset and none had a protected default branch, so a red check still blocks no merge there."
       },
-      "section_hash": "9a04bbf624983f2c"
+      "section_hash": "3e8343dd0d59fa2d"
     },
     {
-      "text": "Owner decision O1: no move to GitHub Team for now; until then nothing server side blocks a merge.",
+      "text": "This replaces the GitHub Free finding of 2026-10-03 and owner decision O1.",
       "source": {
-        "path": "Runtime/stable/release-notes/0.7.4.md",
-        "locator": "Release 0.7.4",
-        "quote": "O1: no move to GitHub Team for now; the owner will raise it with the team; until then nothing server side blocks a merge, so local hooks and CI that reports red carry the load."
+        "path": "Setup/hermes-working-lessons.md",
+        "locator": "Facts about our setup",
+        "quote": "This replaces the GitHub Free finding of 3 October 2026 and owner decision O1"
       },
-      "section_hash": "9a04bbf624983f2c"
+      "section_hash": "3e8343dd0d59fa2d"
     },
     {
       "text": "Owner rule D6: a person can always push, and a skip is logged with its reason.",
@@ -109,6 +109,6 @@
     "fact-hermes-github-free-plan"
   ],
   "tool": null,
-  "last_review": "2026-10-04",
+  "last_review": "2026-12-26",
   "retire_when": "Every Hermes product repository has a server side ruleset that requires the CI status and forbids force push and deletion of the default branch, so the fact this card carries no longer differs from what an agent would assume, and agents report enforcement correctly without the card."
 }

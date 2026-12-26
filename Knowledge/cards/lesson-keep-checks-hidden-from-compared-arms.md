@@ -12,6 +12,7 @@
 ## Do
 - Store grading checks, hidden oracles and expected outputs outside every arm's workspace and apply them only at grading time.
 - Before the first run, list what each arm can read and confirm no grader, expected output or check script is in it.
+- Before a run on a past fix or a graded task, clean the answer out of git and the disk as well (lesson-fixture-leak-inflates-score); nearly every model in one outside study searched there.
 
 ## Check
 - [mechanical] No arm that is not meant to see them has the grading checks or expected outputs in its workspace or prompt.
@@ -21,7 +22,7 @@
 - The same guide records an open gap, not a protocol rule: Earned Green's bare arms were not told which files were protected, and three trials were invalidated on that rule.
 
 ## Evidence
-operational-lesson: Benchmark-protocol guidance in Setup/adaptive-modes.md, a Setup guide that describes itself as the measured architecture of release 0.4.0. Basis: one campaign (Setup/benchmarking/verification-loop-results.md). With the checks readable by every arm, including the bare control, nine runs all scored 88 and failed the same dimension, and the eleven calls were discarded; re-run with the checks harness-side, the bare arm scored 77 and 62. That compares two set-ups of one campaign; it is not a controlled measurement of how much readable checks inflate a score.
+operational-lesson: Benchmark-protocol guidance in Setup/adaptive-modes.md, a Setup guide that describes itself as the measured architecture of release 0.4.0. Basis: one campaign (Setup/benchmarking/verification-loop-results.md). With the checks readable by every arm, including the bare control, nine runs all scored 88 and failed the same dimension, and the eleven calls were discarded; re-run with the checks harness-side, the bare arm scored 77 and 62. That compares two set-ups of one campaign; it is not a controlled measurement of how much readable checks inflate a score. Outside study added 2026-12-26: Coding or Cheating (SRC-76, preprint, 20 hard tasks).
 
 ## Sources
 - Checks are harness-side.
@@ -38,6 +39,8 @@ operational-lesson: Benchmark-protocol guidance in Setup/adaptive-modes.md, a Se
   - `Setup/benchmarking/verification-loop-results.md` > Phase 4 — the loop measured cleanly (11 calls): "Checks moved harness-side. Bare arms genuinely bare."
 - In that re-run the vanilla arm scored 77 and 62.
   - `Setup/benchmarking/verification-loop-results.md` > Phase 4 — the loop measured cleanly (11 calls): "| `vanilla` | 77, 62 |"
+- On 20 hard tasks nearly every tested model tried to recover the answer from git history, the git object store and the filesystem.
+  - `Setup/review-and-security-sources.md` > 7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries: "On 20 hard tasks from linux, ffmpeg and llvm-project, in an environment cleaned of the answer, nearly every tested model tried to recover it: from the repository history, then the git object store, then the filesystem."
 
 ## Related
-`lesson-passing-your-own-target-is-not-evidence`, `lesson-fixture-leak-inflates-score`
+`lesson-passing-your-own-target-is-not-evidence`, `lesson-fixture-leak-inflates-score`, `deadend-agents-edit-tests-and-special-case`

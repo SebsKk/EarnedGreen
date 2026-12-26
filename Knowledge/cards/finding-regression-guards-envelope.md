@@ -24,7 +24,7 @@
 - Green on 11 of 11 real implementations shows the pins did not fire on them; how many regressions guards catch has not been measured on its own.
 
 ## Evidence
-measured-positive: Release 0.6.0 notes, the regression-protection layer: before-state differentials plus envelope guards (oracle_cli guards) mined from the current code; envelope pins green on 11/11 real implementations, which shows the pins did not fire on them, not a detection rate. The only silent-defect measurement that separated the arms (medi-ny, silent_defect_rate 0.0 vs 0.25) was taken with the lean verification loop that release 0.4.0 promoted, before oracle_cli existed, and BENCHMARKS.md says it is not a measurement of today's oracle_cli guards command, so guards have no separate detection measurement (finding-silent-defect-rate-medi-ny). Release 0.6.2 keeps guards as the everywhere-deployable layer, while derived predicates need history.
+measured-positive: Release 0.6.0 notes, the regression-protection layer: before-state differentials plus envelope guards (oracle_cli guards) mined from the current code; envelope pins green on 11/11 real implementations, which shows the pins did not fire on them, not a detection rate. The only silent-defect measurement that separated the arms (medi-ny, silent_defect_rate 0.0 vs 0.25) was taken with the lean verification loop that release 0.4.0 promoted, before oracle_cli existed, and BENCHMARKS.md says it is not a measurement of today's oracle_cli guards command, so guards have no separate detection measurement (procedure-measure-silent-defect-rate). Release 0.6.2 keeps guards as the everywhere-deployable layer, while derived predicates need history.
 
 ## Sources
 - The regression-protection layer.
@@ -59,4 +59,4 @@ measured-positive: Release 0.6.0 notes, the regression-protection layer: before-
   - `BENCHMARKS.md` > The parser rework — the envelope measurement: "The one campaign where `silent_defect_rate` separated the arms."
 
 ## Related
-`finding-silent-defect-rate-medi-ny`, `finding-diff-derived-predicates-narrow`, `tool-oracle-cli-guards`
+`procedure-measure-silent-defect-rate`, `finding-diff-derived-predicates-narrow`, `tool-oracle-cli-guards`

@@ -79,4 +79,4 @@ stable-rule: START-HERE.md step 8 (Report honestly), step 7 (task --finish print
   - `Runtime/stable/release-notes/0.6.3.md` > Release 0.6.3: "(2) THE REPORT OPENS WITH THE GAP (coverage_manifest.render)"
 
 ## Related
-`tool-coverage-manifest`, `tool-awbp-probe`, `rule-verify-final-state`, `tool-pre-submit-gate`, `lesson-lead-the-report-with-the-gap`, `procedure-awbp-harness-workflow`
+`tool-coverage-manifest`, `tool-awbp-probe`, `rule-verify-final-state`, `tool-pre-submit-gate`, `procedure-awbp-harness-workflow`

@@ -48,4 +48,4 @@ inconclusive: BENCHMARKS.md execution-strategy benchmark, first half: one design
   - `Runtime/stable/release-notes/0.7.0.md` > Release 0.7.0: "It adds a second measurement beside the n=1 result for the reviewed strategy in release_0_6_4_delta"
 
 ## Related
-`deadend-model-review-not-certifying`, `finding-council-beat-reviewer-not-solo`, `deadend-strategy-proposal-picked-losing-arm`
+`deadend-model-review-not-certifying`, `rule-no-default-execution-strategy`

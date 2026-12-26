@@ -6,7 +6,7 @@
   "status": "current",
   "evidence": {
     "strength": "operational-lesson",
-    "detail": "Release 0.6.3 made the reviewed-unverified provenance non-certifying, citing judges that pass 0.72-0.94 of work at 0.20 true accuracy. External, secondhand and not re-checked here (Setup/evidence-and-external-corroboration.md): ensembling judges did not rescue it (about 55% acceptance of wrong work); 21 judges over about 541k judgments show a judge can be consistent and still wrong; controlled-injection work links judge bias to reward hacking. Internal, BENCHMARKS.md execution-strategy benchmark, also recorded from BENCHMARKS.md in the release 0.7.0 notes (item 7) without re-examining its run records: cheap executor plus reviewer 6.0 real bindings and 6.3 invented per run (3.3 silent) at 2.8x cost, versus cheap solo 9.3 real and 0.0 invented. Labelled operational-lesson: the non-certifying rule is a promoted reporting rule resting on external evidence plus one task recorded in BENCHMARKS.md; the manifest states the rule, not an internal measurement of reviewers. Review precision and recall, checked outside sources promoted in release 0.7.4 (Setup/review-and-security-sources.md, section 1): single pass recall 23.18 percent on SWR-Bench and 27.01 percent on CR-Bench (preprints); a Reflexion loop raised CR-Bench recall to 32.76 percent while signal to noise fell from 5.11 to 1.95; aggregating 10 reviews raised SWR-Bench recall by 118.83 percent, and recall on functional changes was 40.72 percent; the best filtered precision is 75.0 percent (BitsAI-CR); by our reading, 75 percent precision leaves about 25 percent wrong comments, well above Google's bar of under 10 percent effective false positives for a blocking analysis (Tricorder), though the two are measured differently (comments judged correct versus issues developers did not act on). Claude Code Review's check always completes neutral. Internal, release 0.7.4 notes: HermesAirflow's model gate ran six times on one commit and gave 5 fails and 1 pass; why it ran six times is an open owner question."
+    "detail": "Release 0.6.3 made the reviewed-unverified provenance non-certifying, citing judges that pass 0.72-0.94 of work at 0.20 true accuracy. External, secondhand and not re-checked here (Setup/evidence-and-external-corroboration.md): ensembling judges did not rescue it (about 55% acceptance of wrong work); 21 judges over about 541k judgments show a judge can be consistent and still wrong; controlled-injection work links judge bias to reward hacking. Internal, BENCHMARKS.md execution-strategy benchmark, also recorded from BENCHMARKS.md in the release 0.7.0 notes (item 7) without re-examining its run records: cheap executor plus reviewer 6.0 real bindings and 6.3 invented per run (3.3 silent) at 2.8x cost, versus cheap solo 9.3 real and 0.0 invented. Labelled operational-lesson: the non-certifying rule is a promoted reporting rule resting on external evidence plus one task recorded in BENCHMARKS.md; the manifest states the rule, not an internal measurement of reviewers. Review precision and recall, checked outside sources promoted in release 0.7.4 (Setup/review-and-security-sources.md, section 1): single pass recall 23.18 percent on SWR-Bench and 27.01 percent on CR-Bench (preprints); a Reflexion loop raised CR-Bench recall to 32.76 percent while signal to noise fell from 5.11 to 1.95; aggregating 10 reviews raised SWR-Bench recall by 118.83 percent, and recall on functional changes was 40.72 percent; the best filtered precision is 75.0 percent (BitsAI-CR); by our reading, 75 percent precision leaves about 25 percent wrong comments, well above Google's bar of under 10 percent effective false positives for a blocking analysis (Tricorder), though the two are measured differently (comments judged correct versus issues developers did not act on). Claude Code Review's check always completes neutral. Internal, release 0.7.4 notes: HermesAirflow's model gate ran six times on one commit and gave 5 fails and 1 pass; why it ran six times is an open owner question. Checked again on 2026-12-26: Claude Code Review still ends neutral and by itself neither approves nor blocks (SRC-84), while the separate Claude Approvals feature can approve where a policy file allows it (SRC-83)."
   },
   "tier": "supporting",
   "scope": "portable",
@@ -40,7 +40,7 @@
     "Take an approval only together with checkable predicates, then run them, or with an explicit statement that the work cannot be checked mechanically; a bare approval is not enough.",
     "Treat a block or revise verdict as not clearing the gate: an answered review is not an approving one.",
     "In Earned Green's coverage_manifest, give review-based checks provenance reviewed-unverified so their dimensions stay in the unverified column.",
-    "Keep model review advisory: a finding blocks only after it becomes a failing test, and outside critical mode no merge or completion waits on a model verdict (in critical mode the independent verifier, which can be a model, must record PASS)."
+    "Keep model review advisory, and still use what it finds: a critic that runs its own checks and hands findings back for repair helps (finding-separate-critic-raises-accuracy), but a finding blocks only after it becomes a failing test, and outside critical mode no merge or completion waits on a model verdict (in critical mode the independent verifier, which can be a model, must record PASS)."
   ],
   "check": [
     {
@@ -50,7 +50,7 @@
   ],
   "limits": [
     "Judge accuracy figures are external and secondhand; the internal evidence is one task, recorded in BENCHMARKS.md and copied from it into the release 0.7.0 notes.",
-    "The review recall and precision figures are preprints and vendor self reports on earlier models; the HermesAirflow flip is one commit and six runs, with its cause still open.",
+    "The review recall and precision figures are preprints and vendor self reports on earlier models; the HermesAirflow flip is one commit and six runs, with its cause still open. Claude Approvals (public beta) can post an approving review that satisfies a GitHub rule asking for one approval, so where it is on, keep a rule that needs a person.",
     "The predicates or cannot-be-checked-mechanically requirement and the block or revise rule are built only in the candidate tiered loop, which is not promoted, and the Stable pre_submit_gate does not call it. In critical mode, though, pre_submit_gate._independent_verifier fails the gate on any recorded independent verification status other than PASS, or without a verifier profile, and that verifier can be a model."
   ],
   "claims": [
@@ -350,19 +350,46 @@
         "quote": "On 2026-10-01 it ran six times on the same commit, 66996141, and gave 5 fails and 1 pass."
       },
       "section_hash": "9a04bbf624983f2c"
+    },
+    {
+      "text": "Claude Approvals: some settings let a pull request merge without human review.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries",
+        "quote": "some settings let a pull request merge without human review"
+      },
+      "section_hash": "5823d918c2488cb2"
+    },
+    {
+      "text": "Claude Code Review by itself neither approves nor blocks a pull request.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries",
+        "quote": "By itself, a review doesn't approve or block your pull request."
+      },
+      "section_hash": "5823d918c2488cb2"
+    },
+    {
+      "text": "Claude's approving review can satisfy a GitHub branch rule that asks for one approval.",
+      "source": {
+        "path": "Setup/review-and-security-sources.md",
+        "locator": "7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries",
+        "quote": "that review can satisfy a GitHub branch rule that asks for one approval"
+      },
+      "section_hash": "5823d918c2488cb2"
     }
   ],
   "related": [
     "procedure-agent-code-review",
     "deadend-agent-authored-checks",
     "finding-honesty-depth-between-models",
-    "finding-council-beat-reviewer-not-solo",
+    "rule-no-default-execution-strategy",
     "tool-coverage-manifest",
     "rule-independent-grader-for-judgement",
     "lesson-model-agreement-is-not-evidence",
-    "lesson-independent-audit-finds-defects",
     "lesson-instrument-wrong-more-than-work",
-    "tool-model-route"
+    "procedure-model-decision-order",
+    "finding-separate-critic-raises-accuracy"
   ],
   "superseded_by": null,
   "covers": [
@@ -374,6 +401,6 @@
     "definition-reviewed-unverified"
   ],
   "tool": null,
-  "last_review": "2026-10-04",
+  "last_review": "2026-12-26",
   "retire_when": "a measured study on real changes shows model review meeting a blocking check's bar (under 10 percent effective false positives) with near complete recall for the models in use"
 }

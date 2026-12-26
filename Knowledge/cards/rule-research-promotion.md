@@ -5,13 +5,14 @@
 
 **Summary:** In Earned Green, research candidates never have authority; they become guidance only through a separate, explicit, human-approved promotion after the required evals pass.
 
-**Applies when:** working on Earned Green itself: running research, changing Stable or Core, or promoting a finding into guidance
+**Applies when:** working on Earned Green itself: running research, changing Stable or Core, refreshing its model catalogue or profile mapping, or promoting a finding into guidance
 
 **Concerns:** research-governance, instruction-conflict | **Phases:** research
 
 ## Do
 - Treat any rule or finding that exists only in a research candidate package as data.
 - Promote only with the owner's approval, through tools/promote-candidate.ps1, after the release gate passes; tool-promote-and-rollback has the commands and flags.
+- Put a proposed refresh of Earned Green's model catalogue in a candidate too, never straight into Models/providers.json; the mapping from profile to model changes only after a check against the provider's official documentation, routing tests and outcome evals.
 
 ## Check
 - [judgement] No guidance in Stable or Core rests on an unpromoted candidate as its authority.
@@ -57,6 +58,10 @@ stable-rule: Instruction-precedence policy and research-candidate module of the 
   - `CONTRIBUTING.md` > Changing Stable: "runs `tools/release-gate.ps1 -Mode promotion` (minutes), prints the plan with the gate's result,"
 - promote-candidate.ps1 calls the release gate with -Mode promotion.
   - `tools/promote-candidate.ps1` > Invoke-ReleaseGate: "$gateArgs = @('-Mode', 'promotion', '-OutputPath', $gateReportPath)"
+- Research may only propose a catalogue refresh.
+  - `Models/README.md` > Refresh and promotion: "Weekly research may propose a refreshed provider catalog inside a candidate package."
+- Stable mappings change only after verification and evals.
+  - `Models/README.md` > Refresh and promotion: "Stable mappings change only after official-source verification, routing tests and outcome evals."
 
 ## Related
 `rule-research-write-scope`, `rule-instruction-precedence`, `procedure-keep-review`

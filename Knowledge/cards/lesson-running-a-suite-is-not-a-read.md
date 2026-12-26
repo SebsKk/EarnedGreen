@@ -46,4 +46,4 @@ operational-lesson: Release 0.6.6, one open-source repository (213 MB, 4,925 com
   - `awbp/project_detect.py` > main: "... and {len(touched) - 6} more')"
 
 ## Related
-`lesson-execute-instructions-on-unseen-repo`, `lesson-evidence-write-once`, `definition-awbp-no-model-calls`
+`lesson-execute-instructions-on-unseen-repo`, `lesson-evidence-write-once`, `definition-awbp-no-model-calls`, `lesson-spend-limit-covers-whole-chain`

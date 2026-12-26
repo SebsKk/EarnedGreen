@@ -56,4 +56,4 @@ stable-rule: Risk-discovery module of the stable Core: seed examples from one re
   - `Runtime/stable/release-notes/0.6.9.md` > Release 0.6.9: "(2) adaptive-modules.json adds two entries at minimum mode standard."
 
 ## Related
-`rule-retry-only-transient-failures`, `lesson-silent-under-counting`, `lesson-check-must-be-seen-red`, `lesson-empty-result-is-not-a-pass`
+`rule-retry-only-transient-failures`, `lesson-silent-under-counting`, `lesson-check-must-be-seen-red`, `lesson-empty-result-is-not-a-pass`, `lesson-refusal-names-item-and-reason`

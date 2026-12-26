@@ -73,4 +73,4 @@ operational-lesson: Release 0.6.3: council_enabled stays false because an unmeas
   - `BENCHMARKS.md` > The execution-strategy benchmark (first half): ""the environment's automatic strategy proposal picks the winning arm" — was"
 
 ## Related
-`lesson-change-reporting-not-behaviour`, `finding-council-beat-reviewer-not-solo`, `lesson-keep-nulls-labelled`
+`deadend-scaffolding-no-correctness-lift`, `rule-no-default-execution-strategy`, `lesson-keep-nulls-labelled`

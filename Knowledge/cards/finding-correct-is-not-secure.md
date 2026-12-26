@@ -3,7 +3,7 @@
 
 `finding-correct-is-not-secure` | finding | status: current | tier: supporting | scope: portable
 
-**Summary:** About to accept generated code because its tests pass: in published studies about half of correct generated backends were exploitable, newer models did not fix it, and people using an assistant wrote less secure code than people without one.
+**Summary:** About to accept generated code because its tests pass: in one study about half of the correct generated backends were exploitable, and in October 2026 even the best models failed more than one security task in four. People using an assistant also wrote less secure code than people without one.
 
 **Applies when:** generated or agent written code that touches a trust boundary (authentication, tenant data, queries, file or network access, rendering) is about to be accepted, merged or reported done because its functional tests pass
 
@@ -18,10 +18,10 @@
 - [judgement] The report of a change on a trust boundary lists the security tests or scans run, apart from the functional tests.
 
 ## Limits
-- The studies used earlier models and several are vendor self reports; none measured Hermes code.
+- The studies of whether working code is secure used earlier models; the 2026 numbers are a vendor's own and test security alone, not code that already passed functional tests. None measured Hermes code. Most of the 2026 gain came from cross-site scripting; log injection stayed near 12 percent.
 
 ## Evidence
-external: All as admitted on the promoted sources page (Stable 0.7.4): BaxBench ICML 2025 (SRC-49); Pearce et al. IEEE S&P 2022, 89 scenarios and 1,689 programs (SRC-46); Perry et al. CCS 2023, a controlled user study (SRC-47); Veracode 2025, vendor (SRC-50). Release 0.7.4 does not claim these numbers hold for the models Hermes uses today.
+external: The older studies are as admitted on the promoted sources page (Stable 0.7.4): BaxBench ICML 2025 (SRC-49); Pearce et al. IEEE S&P 2022, 89 scenarios and 1,689 programs (SRC-46); Perry et al. CCS 2023, a controlled user study (SRC-47); Veracode 2025, vendor (SRC-50). Release 0.7.4 does not claim these numbers hold for the models Hermes uses today. Added 2026-12-26: Veracode October 2026, vendor (SRC-91): the average pass rate rose from 56 to 62 percent, the first real movement in its series, so the 2025 statement that newer models do not improve no longer holds and was removed from this card.
 
 ## Sources
 - BaxBench: 62 percent of the best model's backend solutions are incorrect or exploitable, and about half of the correct ones are exploitable.
@@ -30,10 +30,12 @@ external: All as admitted on the promoted sources page (Stable 0.7.4): BaxBench 
   - `Setup/review-and-security-sources.md` > 4. Application security: what models get wrong: "Pearce et al.: about 40 percent of Copilot programs vulnerable."
 - In a controlled study, people with an AI assistant wrote less secure code.
   - `Setup/review-and-security-sources.md` > 4. Application security: what models get wrong: "Perry et al.: people with an AI assistant wrote less secure code."
-- Veracode found no improvement with larger or newer models (vendor).
-  - `Setup/review-and-security-sources.md` > 4. Application security: what models get wrong: "no improvement with larger or newer models"
 - The outside numbers are not claimed to hold for the models Hermes uses today.
   - `Runtime/stable/release-notes/0.7.4.md` > Release 0.7.4: "that the outside numbers hold for the models Hermes uses today (most studies used earlier models, and several are vendor self reports)"
+- Veracode (vendor): the average security pass rate rose from 56 percent in July to 62 percent in October 2026.
+  - `Setup/review-and-security-sources.md` > 7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries: "The average security pass rate was 56 percent in July 2026, against 55 percent in the first report, and 62 percent in October 2026 across 18 models."
+- Veracode (vendor): the best two models passed 73 percent, so even they failed more than one task in four.
+  - `Setup/review-and-security-sources.md` > 7. Added on 26 December 2026: critics, reward hacking, memory, loops and retries: "The best two models, Claude Opus 5.5 and GPT-6-Sol, passed 73 percent, so even they failed more than one task in four."
 
 ## Related
 `finding-scanners-catch-a-minority`, `rule-authorization-on-every-endpoint`

@@ -64,4 +64,4 @@ operational-lesson: CAPABILITIES.md capability audit (a root guide). Its finding
   - `awbp/awbp.py` > next_steps: "steps.append({"step": "gate", "label": "the pre-submit gate", "command": gate_command(context),"
 
 ## Related
-`lesson-unmeasured-mechanism-ships-disabled`, `rule-verify-final-state`, `deadend-mode-ladder-zero-lift`
+`lesson-unmeasured-mechanism-ships-disabled`, `rule-verify-final-state`, `deadend-scaffolding-no-correctness-lift`

@@ -29,4 +29,4 @@ stable-rule: Core runtime rule 5 and the change-impact policy of the stable Core
   - `Core/policies/change-impact.md` > Change Impact Assurance: "Verification must include the narrow check and the widest affordable integration check."
 
 ## Related
-`rule-analyze-change-impact`, `rule-verify-final-state`
+`rule-analyze-change-impact`, `rule-verify-final-state`, `lesson-replace-live-step-compare-contents`

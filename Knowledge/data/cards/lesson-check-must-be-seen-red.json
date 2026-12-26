@@ -34,7 +34,7 @@
     "verify"
   ],
   "do": [
-    "Run each new check against the pre-change code or a deliberately hollow version and keep it only if it fails there by an assertion about behaviour, not an import error or missing symbol. In Earned Green, python -B <earned-green>/awbp/awbp.py admit <reply-file> (opt in) does this for a check added to the frozen suite on a task routed standard or critical (a lite task has no snapshot: finish it with python -B <earned-green>/awbp/awbp.py task --finish and start it again with --force-mode standard), and the pre-submit gate runs each new or changed test file on a copy of the pre-change snapshot, failing when a requirement's proof cites a test that is green there and warning otherwise; the gate checks only that the test is red there, not that it fails by an assertion, so the assertion rule is admit's.",
+    "Run each new check against the pre-change code or a deliberately hollow version and keep it only if it fails there by an assertion about behaviour, not an import error or missing symbol. In Earned Green, python -B <earned-green>/awbp/awbp.py admit <reply-file> (opt in) does this for a check added to the frozen suite on a task routed standard or critical (a lite task has no snapshot: finish it with python -B <earned-green>/awbp/awbp.py task --finish and start it again with --force-mode standard), and the pre-submit gate runs each new or changed test file on a copy of the pre-change snapshot, failing when a requirement's proof cites a test that is green there and warning otherwise; the gate checks only that the test is red there, not that it fails by an assertion, so the assertion rule is admit's. To make the assertion what fails, import the module, assert that the new name exists (for example with hasattr), then assert on behaviour.",
     "Give every pattern-based predicate an example it must match (must_fire_on): instrument_hygiene's selftest reports a rule that cannot fire on it as DEAD and its evaluate refuses to grade (demo: python -B <earned-green>/awbp/instrument_hygiene.py --selftest-demo). Earned Green's pre-submit gate, including the copy placed in a task's .agentic folder, runs that selftest on frozen checks carrying both a pattern and an example, and fails on a dead one; a check missing either is skipped without a message, and only when no frozen check carries both does the gate report no-examples (in its instrument_hygiene field), which does not fail.",
     "Confirm that a check's thresholds can actually trigger under its own default settings.",
     "Outside a harness task (a pull request, a hook or CI), python -B <earned-green>/awbp/red_on_base.py --base <base-ref> runs each new or changed test file on the base commit with the gate's rules; for a bug fix (--require-red, a bug label or a fix title) it fails unless at least one file is red there, and a file that could not run never counts as red."
@@ -419,6 +419,24 @@
         "quote": "\"reused_from\": \"pre_submit_gate._test_command, pre_submit_gate._old_code_outcome, \""
       },
       "section_hash": "95d63591caaac674"
+    },
+    {
+      "text": "So the module is imported, the new name asserted to exist (for example with hasattr), then behaviour asserted, so the assertion is what fails.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "that the new name exists (for example with `hasattr`), then assert on behaviour, so the assertion is"
+      },
+      "section_hash": "6f8e0edbbf2351c7"
+    },
+    {
+      "text": "Importing a missing name inside a test body still raises ImportError, an error, not an assertion.",
+      "source": {
+        "path": "Setup/earned-green.md",
+        "locator": "1. Vacuity gate — zero model calls",
+        "quote": "raises `ImportError`, an error, not an assertion. So authors are briefed to import the module, assert"
+      },
+      "section_hash": "6f8e0edbbf2351c7"
     }
   ],
   "related": [
@@ -439,8 +457,11 @@
     "mechanism-instrument-hygiene-selftest",
     "procedure-admit-checks-red-on-baseline",
     "definition-importerror-check-is-vacuous",
-    "definition-vacuity-gate-red-before"
+    "definition-vacuity-gate-red-before",
+    "definition-vacuity-gate-green-before",
+    "definition-suspicious-red",
+    "guidance-import-inside-test-assert-behaviour"
   ],
   "tool": null,
-  "last_review": "2026-10-04"
+  "last_review": "2026-12-26"
 }
